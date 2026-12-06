@@ -1,0 +1,15 @@
+*.zip
+# Private data must never be committed
+owner_private/
+engine/data/
+engine/reports/
+*.xlsx
+*.xls
+*.docx
+holdings*.csv
+user_profile*.json
+.env
+# Python / tooling
+__pycache__/
+.pytest_cache/
+*.pyc
