@@ -212,7 +212,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   6. March tax housekeeping: harvest up to Rs 1.25 lakh of LTCG and any losses where gains
      exist, and file the ITR on time.
 
-## 8. Recommended changes - status (see also documentation/CLAUDE_SKILLS_AND_AUTOMATIONS.md)
+## 8. Recommended changes - status (see also PROJECT_MASTER.md sections 6-7)
 
 | Change | Status (6 Dec 2026) |
 |---|---|
