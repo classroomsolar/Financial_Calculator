@@ -1,0 +1,165 @@
+"""Mutual-fund NAVs: AMFI NAVAll.txt (primary), MFapi.in (fallback). Both tested from GitHub Actions.
+
+AMFI NAVAll format (recorded 7 Dec 2026): semicolon-separated rows
+  Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+with category lines ("Open Ended Schemes(...)") and AMC-name lines between blocks. The older
+6-column layout (without Plan;Option) is also accepted, because the header decides the columns.
+NAV can be "N.A." -> stored as None (missing), never 0.
+
+MFapi (recorded): /mf/{code}/latest -> {"meta": {..., "scheme_code": 120716, ...},
+  "data": [{"date": "04-12-2026", "nav": "181.04740"}], "status": "SUCCESS"}.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+
+from sources import net
+
+AMFI_URLS = ("https://portal.amfiindia.com/spages/NAVAll.txt", "https://www.amfiindia.com/spages/NAVAll.txt")
+MFAPI_BASE = "https://api.mfapi.in/mf/"
+
+
+class NavError(Exception):
+    pass
+
+
+def _num(s):
+    try:
+        v = float(str(s).strip())
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
+def _date_amfi(s):
+    try:
+        return dt.datetime.strptime(s.strip(), "%d-%b-%Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def _date_mfapi(s):
+    try:
+        return dt.datetime.strptime(s.strip(), "%d-%m-%Y").date().isoformat()
+    except ValueError:
+        return None
+
+
+def parse_navall(text: str) -> dict[str, dict]:
+    """-> {scheme_code: {scheme_code, scheme_name, plan, option, isin_growth, isin_reinvestment,
+    nav, nav_date, amc, category}}."""
+    lines = [ln.rstrip("\r") for ln in text.replace("﻿", "").splitlines()]
+    header = next((ln for ln in lines if ln.lower().startswith("scheme code;")), None)
+    if header is None:
+        raise NavError("AMFI file has no 'Scheme Code;' header")
+    cols = [c.strip().lower() for c in header.split(";")]
+
+    def idx(*names):
+        for n in names:
+            for i, c in enumerate(cols):
+                if c.startswith(n):
+                    return i
+        return None
+
+    i_code, i_isin1, i_isin2 = idx("scheme code"), idx("isin div payout"), idx("isin div reinvestment")
+    i_name, i_plan, i_opt = idx("scheme name"), idx("plan"), idx("option")
+    i_nav, i_date = idx("net asset value"), idx("date")
+    if None in (i_code, i_name, i_nav, i_date):
+        raise NavError(f"AMFI header missing required columns: {header}")
+    out, category, amc = {}, None, None
+    for ln in lines:
+        s = ln.strip()
+        if not s or s == header.strip():
+            continue
+        parts = s.split(";")
+        if len(parts) < len(cols):
+            if "Schemes(" in s or s.endswith(")") and "Scheme" in s:
+                category = s
+            else:
+                amc = s
+            continue
+        code = parts[i_code].strip()
+        if not code.isdigit():
+            continue
+        out[code] = {
+            "scheme_code": code,
+            "scheme_name": parts[i_name].strip(),
+            "plan": parts[i_plan].strip() if i_plan is not None else None,
+            "option": parts[i_opt].strip() if i_opt is not None else None,
+            "isin_growth": (parts[i_isin1].strip() if i_isin1 is not None else "") or None,
+            "isin_reinvestment": (parts[i_isin2].strip() if i_isin2 is not None else "") or None,
+            "nav": _num(parts[i_nav]),
+            "nav_date": _date_amfi(parts[i_date]),
+            "amc": amc, "category": category,
+        }
+    if not out:
+        raise NavError("AMFI file parsed but contains no scheme rows")
+    return out
+
+
+def parse_mfapi(text: str, code: str) -> tuple[list[dict], dict]:
+    """-> ([{date, nav}] newest first, meta), validated against the requested code."""
+    d = json.loads(text)
+    if d.get("status") != "SUCCESS":
+        raise NavError(f"MFapi {code}: status {d.get('status')}")
+    meta = d.get("meta") or {}
+    if str(meta.get("scheme_code")) != str(code):
+        raise NavError(f"MFapi {code}: reply is for scheme {meta.get('scheme_code')}")
+    rows = [{"date": _date_mfapi(r.get("date", "")), "nav": _num(r.get("nav"))} for r in d.get("data", [])]
+    rows = [r for r in rows if r["date"]]
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return rows, meta
+
+
+def fetch_navs(codes: list[str], *, get=None) -> tuple[list[dict], dict]:
+    """Latest NAV for each public scheme code. -> (rows, pipeline_status entries).
+
+    get(url) -> text; defaults to sources.net. AMFI first; any code AMFI lacks (or all, if AMFI
+    fails) is tried on MFapi. A code found nowhere is reported, never invented.
+    """
+    get = get or (lambda url: net.request(url)[2])
+    codes = [str(c).strip() for c in codes if str(c).strip()]
+    status = {"amfi_nav": {"status": "disabled", "error": None}, "mfapi": {"status": "disabled", "error": None}}
+    found = {}
+    if codes:
+        amfi = None
+        for url in AMFI_URLS:
+            try:
+                amfi = parse_navall(get(url))
+                status["amfi_nav"] = {"status": "ok", "error": None}
+                break
+            except Exception as e:
+                status["amfi_nav"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200]}
+        for c in codes:
+            row = (amfi or {}).get(c)
+            if row and row["nav"] is not None and row["nav_date"]:
+                found[c] = {"scheme_code": c, "scheme_name": " - ".join(x for x in (row["scheme_name"], row["plan"], row["option"]) if x),
+                            "nav": row["nav"], "nav_date": row["nav_date"], "source": "amfi_navall"}
+        missing = [c for c in codes if c not in found]
+        if missing:
+            errs = []
+            for c in missing:
+                try:
+                    rows, meta = parse_mfapi(get(f"{MFAPI_BASE}{c}/latest"), c)
+                    if rows and rows[0]["nav"] is not None:
+                        found[c] = {"scheme_code": c, "scheme_name": meta.get("scheme_name"),
+                                    "nav": rows[0]["nav"], "nav_date": rows[0]["date"], "source": "mfapi"}
+                    else:
+                        errs.append(f"{c}: no NAV")
+                except Exception as e:
+                    errs.append(f"{c}: {type(e).__name__}: {e}"[:160])
+            status["mfapi"] = {"status": "failed" if errs and len(errs) == len(missing) else ("stale" if errs else "ok"),
+                               "error": "; ".join(errs) or None}
+    rows = [found[c] for c in codes if c in found]
+    not_found = [c for c in codes if c not in found]
+    if not_found:
+        status["nav_missing"] = {"status": "failed", "error": "no NAV from any source for " + ", ".join(not_found)}
+    return rows, status
+
+
+def mfapi_history(code: str, *, get=None) -> list[dict]:
+    get = get or (lambda url: net.request(url)[2])
+    rows, _ = parse_mfapi(get(f"{MFAPI_BASE}{code}"), code)
+    return rows
