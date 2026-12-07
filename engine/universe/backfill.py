@@ -214,7 +214,22 @@ def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple
     return keep, info
 
 
+CA_RETRY_WAITS = (20, 60)  # NSE's MCP fetches corporate actions live from NSE and sometimes answers
+                           # "could not be fetched from NSE right now ... try again shortly"
+
+
 def _corporate_actions(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
+    for wait in CA_RETRY_WAITS + (None,):
+        try:
+            return _corporate_actions_once(f, sym, frm, to)
+        except SourceDataError as e:
+            if wait is None or "try again" not in str(e).lower():
+                raise
+            f.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+def _corporate_actions_once(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
     data = f.call("get_corporate_actions", {"symbol": sym, "fromDate": frm, "toDate": to})
     if data.get("error"):
         raise SourceDataError(f"corporate actions {sym}: lookup failed ({data['error']})")

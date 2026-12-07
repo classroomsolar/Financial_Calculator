@@ -328,3 +328,19 @@ def test_old_store_rows_of_other_series_are_repaired_on_next_run(tmp_path):
     fixed = store.read_bars(store.raw_path(tmp_path, "Y"))[10]
     assert fixed["series"] == "EQ" and fixed["close"] == px("Y", dt.date.fromisoformat(fixed["date"]))
     assert [c[0] for c in mcp.log].count("get_stock_history") == 1   # one 1-month re-query, no refetch
+
+
+def test_corporate_actions_try_again_is_retried(tmp_path):
+    class Flaky(SyntheticMcp):
+        n = 0
+
+        def call(self, tool, a):
+            if tool == "get_corporate_actions" and Flaky.n < 2:
+                Flaky.n += 1
+                raise SourceDataError("Corporate actions for X could not be fetched from NSE right now. "
+                                      "This does NOT mean there are none - try again shortly.")
+            return super().call(tool, a)
+    waits = []
+    f = backfill.Fetcher(Flaky(), pause=0, sleep=waits.append)
+    backfill.run(tmp_path, ["X"], f, log=lambda *_: None)
+    assert manifest(tmp_path)["symbols"]["X"]["corporate_actions"]["status"] == "ok" and waits == [20, 60]
