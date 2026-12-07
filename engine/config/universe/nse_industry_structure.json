@@ -1,0 +1,409 @@
+{
+ "source_url": "https://www.niftyindices.com/docs/default-source/default-document-library/nse-indices_industry-classification-guideline-2023-07.pdf",
+ "source_title": "NSE Indices Ltd., Industry Classification Guideline, July 2023 (structure table, pages 3-8)",
+ "retrieved_on": "2026-12-07",
+ "retrieved_how": "Claude web connector (Firecrawl) read of the official PDF; table transcribed by script, '&amp;' unescaped",
+ "stated_counts": {
+  "macro_economic_sectors": 12,
+  "sectors": 22,
+  "industries": 59,
+  "basic_industries": 197
+ },
+ "counts_in_this_file": {
+  "macro_economic_sectors": 12,
+  "sectors": 22,
+  "industries": 59,
+  "basic_industries": 197
+ },
+ "note": "Copied for private, personal research use only (the guideline's disclaimer reserves NSE Indices' rights; do not publish). Used only to (a) map a niftyindices 'Industry' column value (= the Sector level) to its Macro-Economic Sector and (b) fill Industry / Basic Industry only where the guideline leaves exactly one possible child. VERIFY against a newer guideline when NSE Indices publishes one.",
+ "structure": {
+  "Commodities": {
+   "Chemicals": {
+    "Chemicals & Petrochemicals": [
+     "Commodity Chemicals",
+     "Specialty Chemicals",
+     "Carbon Black",
+     "Dyes And Pigments",
+     "Explosives",
+     "Petrochemicals",
+     "Printing Inks",
+     "Trading - Chemicals",
+     "Industrial Gases"
+    ],
+    "Fertilizers & Agrochemicals": [
+     "Fertilizers",
+     "Pesticides & Agrochemicals"
+    ]
+   },
+   "Construction Materials": {
+    "Cement & Cement Products": [
+     "Cement & Cement Products"
+    ],
+    "Other Construction Materials": [
+     "Other Construction Materials"
+    ]
+   },
+   "Metals & Mining": {
+    "Ferrous Metals": [
+     "Ferro & Silica Manganese",
+     "Pig Iron",
+     "Sponge Iron",
+     "Iron & Steel"
+    ],
+    "Non - Ferrous Metals": [
+     "Aluminium",
+     "Copper",
+     "Zinc",
+     "Precious Metals"
+    ],
+    "Diversified Metals": [
+     "Diversified Metals"
+    ],
+    "Minerals & Mining": [
+     "Industrial Minerals"
+    ],
+    "Metals & Minerals Trading": [
+     "Trading - Metals",
+     "Trading - Minerals"
+    ]
+   },
+   "Forest Materials": {
+    "Paper, Forest & Jute Products": [
+     "Paper & Paper Products",
+     "Forest Products",
+     "Jute & Jute Products"
+    ]
+   }
+  },
+  "Consumer Discretionary": {
+   "Automobile and Auto Components": {
+    "Automobiles": [
+     "Passenger Cars & Utility Vehicles",
+     "2/3 Wheelers",
+     "Auto Dealer"
+    ],
+    "Auto Components": [
+     "Auto Components & Equipments",
+     "Tyres & Rubber Products",
+     "Trading - Auto Components"
+    ]
+   },
+   "Consumer Durables": {
+    "Consumer Durables": [
+     "Cycles",
+     "Consumer Electronics",
+     "Furniture, Home Furnishing",
+     "Ceramics",
+     "Granites & Marbles",
+     "Gems, Jewellery And Watches",
+     "Glass - Consumer",
+     "Household Appliances",
+     "Houseware",
+     "Leather And Leather Products",
+     "Leisure Products",
+     "Plastic Products - Consumer",
+     "Plywood Boards/ Laminates",
+     "Sanitary Ware",
+     "Paints",
+     "Diversified consumer products",
+     "Footwear"
+    ]
+   },
+   "Textiles": {
+    "Textiles & Apparels": [
+     "Garments & Apparels",
+     "Other Textile Products",
+     "Trading - Textile Products"
+    ]
+   },
+   "Media, Entertainment & Publication": {
+    "Media": [
+     "Advertising & Media Agencies",
+     "Electronic Media",
+     "Web based media and service",
+     "Print Media"
+    ],
+    "Entertainment": [
+     "Film Production, Distribution & Exhibition",
+     "Digital Entertainment",
+     "Media & Entertainment",
+     "TV Broadcasting & Software Production"
+    ],
+    "Printing & Publication": [
+     "Printing & Publication"
+    ]
+   },
+   "Realty": {
+    "Realty": [
+     "Residential, Commercial Projects",
+     "Real Estate related services",
+     "Real Estate Investment Trusts (REITs)"
+    ]
+   },
+   "Consumer Services": {
+    "Leisure Services": [
+     "Hotels & Resorts",
+     "Restaurants",
+     "Amusement Parks/ Other Recreation",
+     "Wellness",
+     "Tour, Travel Related Services"
+    ],
+    "Other Consumer Services": [
+     "Education",
+     "E-Learning",
+     "Food Storage Facilities",
+     "Other Consumer Services"
+    ],
+    "Retailing": [
+     "Speciality Retail",
+     "Pharmacy Retail",
+     "Diversified Retail",
+     "E-Retail/ E-Commerce",
+     "Internet & Catalogue Retail",
+     "Distributors"
+    ]
+   }
+  },
+  "Energy": {
+   "Oil, Gas & Consumable Fuels": {
+    "Gas": [
+     "Gas Transmission/Marketing",
+     "LPG/CNG/PNG/LNG Supplier",
+     "Trading - Gas"
+    ],
+    "Oil": [
+     "Oil Exploration & Production",
+     "Offshore Support Solution Drilling",
+     "Oil Storage & Transportation",
+     "Oil Equipment & Services"
+    ],
+    "Petroleum Products": [
+     "Refineries & Marketing",
+     "Lubricants"
+    ],
+    "Consumable Fuels": [
+     "Coal",
+     "Trading - Coal"
+    ]
+   }
+  },
+  "Fast Moving Consumer Goods": {
+   "Fast Moving Consumer Goods": {
+    "Agricultural Food & other Products": [
+     "Edible Oil",
+     "Sugar",
+     "Tea & Coffee",
+     "Other Agricultural Products"
+    ],
+    "Beverages": [
+     "Breweries & Distilleries",
+     "Other Beverages"
+    ],
+    "Cigarettes & Tobacco Products": [
+     "Cigarettes & Tobacco Products"
+    ],
+    "Food Products": [
+     "Animal Feed",
+     "Dairy Products",
+     "Other Food Products",
+     "Packaged Foods",
+     "Seafood",
+     "Meat Products including Poultry"
+    ],
+    "Personal Products": [
+     "Personal Care"
+    ],
+    "Household Products": [
+     "Household Products",
+     "Stationary"
+    ],
+    "Diversified FMCG": [
+     "Diversified FMCG"
+    ]
+   }
+  },
+  "Financial Services": {
+   "Financial Services": {
+    "Finance": [
+     "Financial Institution",
+     "Housing Finance Company",
+     "Investment Company",
+     "Non Banking Financial Company (NBFC)",
+     "Other Financial Services",
+     "Holding Company",
+     "Microfinance Institutions",
+     "Securitisation"
+    ],
+    "Banks": [
+     "Public Sector Bank",
+     "Private Sector Bank",
+     "Other Bank"
+    ],
+    "Capital Markets": [
+     "Asset Management Company",
+     "Depositories, Clearing Houses and Other Intermediaries",
+     "Financial Products Distributor",
+     "Ratings",
+     "Exchange and Data Platform",
+     "Stockbroking & Allied",
+     "Other Capital Market related Services"
+    ],
+    "Insurance": [
+     "General Insurance",
+     "Life Insurance",
+     "Other Insurance Companies",
+     "Insurance Distributors"
+    ],
+    "Financial Technology (Fintech)": [
+     "Financial Technology (Fintech)"
+    ]
+   }
+  },
+  "Healthcare": {
+   "Healthcare": {
+    "Pharmaceuticals & Biotechnology": [
+     "Pharmaceuticals",
+     "Biotechnology"
+    ],
+    "Healthcare Equipment & Supplies": [
+     "Medical Equipment & Supplies"
+    ],
+    "Healthcare Services": [
+     "Hospital",
+     "Healthcare Service Provider",
+     "Healthcare Research, Analytics & Technology"
+    ]
+   }
+  },
+  "Industrials": {
+   "Construction": {
+    "Construction": [
+     "Civil Construction"
+    ]
+   },
+   "Capital Goods": {
+    "Aerospace & Defense": [
+     "Aerospace & Defense"
+    ],
+    "Agricultural, Commercial & Construction Vehicles": [
+     "Tractors",
+     "Commercial Vehicles",
+     "Construction Vehicles",
+     "Dealers–Commercial Vehicles, Tractors, Construction Vehicles"
+    ],
+    "Electrical Equipment": [
+     "Heavy Electrical Equipment",
+     "Other Electrical Equipment"
+    ],
+    "Industrial Manufacturing": [
+     "Railway Wagons",
+     "Ship Building & Allied Services",
+     "Industrial Products"
+    ],
+    "Industrial Products": [
+     "Cables - Electricals",
+     "Castings & Forgings",
+     "Packaging",
+     "Plastic Products - Industrial",
+     "Rubber",
+     "Other Industrial Products",
+     "Glass - Industrial",
+     "Aluminium, Copper & Zinc Products",
+     "Iron & Steel Products",
+     "Abrasives & Bearings",
+     "Compressors, Pumps & Diesel Engines",
+     "Electrodes & Refractories"
+    ]
+   }
+  },
+  "Information Technology": {
+   "Information Technology": {
+    "IT - Software": [
+     "Computers - Software & Consulting",
+     "Software Products"
+    ],
+    "IT - Services": [
+     "IT Enabled Services"
+    ],
+    "IT - Hardware": [
+     "Computers Hardware & Equipments"
+    ]
+   }
+  },
+  "Services": {
+   "Services": {
+    "Engineering Services": [
+     "Dredging"
+    ],
+    "Transport Services": [
+     "Airline",
+     "Logistics Solution Provider",
+     "Railways",
+     "Road Transport",
+     "Shipping",
+     "Transport Related Services"
+    ],
+    "Transport Infrastructure": [
+     "Airport & Airport services",
+     "Port & Port services",
+     "Road Assets-Toll, Annuity, Hybrid-Annuity"
+    ],
+    "Commercial Services & Supplies": [
+     "Trading & Distributors",
+     "Consulting Services",
+     "Data Processing Services",
+     "Diversified Commercial Services",
+     "Business Process Outsourcing (BPO)/ Knowledge Process Outsourcing (KPO)"
+    ],
+    "Public Services": [
+     "Urban Local Bodies",
+     "Development Authority"
+    ]
+   }
+  },
+  "Telecommunication": {
+   "Telecommunication": {
+    "Telecom - Services": [
+     "Telecom - Cellular & Fixed line services",
+     "Telecom - Infrastructure",
+     "Other Telecom Services"
+    ],
+    "Telecom - Equipment & Accessories": [
+     "Telecom - Equipment & Accessories"
+    ]
+   }
+  },
+  "Utilities": {
+   "Power": {
+    "Power": [
+     "Power Generation",
+     "Integrated Power Utilities",
+     "Power Trading",
+     "Power - Transmission",
+     "Power Distribution"
+    ]
+   },
+   "Utilities": {
+    "Other Utilities": [
+     "Water Supply & Management",
+     "Waste Management",
+     "Emergency Services",
+     "Multi Utilities",
+     "Other Utilities"
+    ]
+   }
+  },
+  "Diversified": {
+   "Diversified": {
+    "Diversified": [
+     "Diversified"
+    ]
+   }
+  }
+ },
+ "csv_sector_aliases": {
+  "_note": "niftyindices constituent CSVs write these two sector names without their commas (seen in ind_nifty500list.csv on 7 Dec 2026). Only comma-removal aliases are allowed here; classify.py checks that each alias equals the guideline name with commas removed.",
+  "Oil Gas & Consumable Fuels": "Oil, Gas & Consumable Fuels",
+  "Media Entertainment & Publication": "Media, Entertainment & Publication"
+ }
+}

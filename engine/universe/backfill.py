@@ -1,0 +1,406 @@
+"""Fill and update the price store from NSE's official MCP endpoint (GitHub Actions only).
+
+One code path for both jobs:
+  * backfill: a symbol with nothing stored gets ~5 years (60 months) in 3-month chunks;
+  * daily update: a symbol already stored gets only the sessions after its last stored date.
+Resumable and idempotent: the manifest is saved after every symbol, a symbol already at the
+latest session costs no history call, and a re-run never duplicates a date. Polite: one call at
+a time, a small pause between calls, retries with back-off (sources/net.py).
+
+CLI (store = a checkout of the `market-data` branch):
+  python engine/universe/backfill.py run    --store DIR --universe CSV [--max-symbols N] [--budget-minutes M]
+  python engine/universe/backfill.py verify --store DIR --universe CSV [--checks 20]
+Exit codes of `run`: 0 = every symbol and index is at the latest session (or failed with a recorded
+reason this run); 10 = symbols still pending (run again); 3 = NSE MCP unreachable.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import hashlib
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+from sources import net  # noqa: E402
+from sources.nse_mcp import (IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
+                             adjust_for_corporate_actions)
+from universe import constituents, store  # noqa: E402
+
+HISTORY_MONTHS = 60
+INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
+CALENDAR_INDEX = "Nifty 50"
+CALL_PAUSE_S = 0.25
+MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
+SURVIVORSHIP_LIMIT = (
+    "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past "
+    "Nifty 500 membership is NOT point-in-time: no official historical constituent file was found on "
+    "niftyindices.com or in the NSE MCP tools (checked 7 Dec 2026; niftyindices publishes only the current "
+    "list and semi-annual change press releases). Stocks that left the index or were delisted in the last "
+    "5 years are missing, so any backtest on this store is survivorship-biased. Step 4 must use the "
+    "approximation in RESEARCH_UPGRADE_SPEC section 4 (rebuild past membership by traded value) and label it, "
+    "and dated snapshots of the list are archived from now on.")
+
+
+def months_back(d: dt.date, months: int) -> dt.date:
+    y, m = divmod(d.year * 12 + d.month - 1 - months, 12)
+    return dt.date(y, m + 1, min(d.day, 28))
+
+
+def now_ist() -> str:
+    return dt.datetime.now(IST).isoformat(timespec="seconds")
+
+
+class Fetcher:
+    """Thin wrapper around NseMcpClient.call with a polite pause and a call counter."""
+
+    def __init__(self, client, pause: float = CALL_PAUSE_S, sleep=time.sleep):
+        self.client, self.pause, self.sleep, self.calls = client, pause, sleep, 0
+
+    def call(self, tool, args):
+        if self.calls and self.pause:
+            self.sleep(self.pause)
+        self.calls += 1
+        return self.client.call(tool, args)
+
+    def chunks(self, tool: str, key: str, name: str, chunk_months: int, end: str, stop_at: str) -> tuple[list, list]:
+        """Walk back in chunks from `end` until a row on/before `stop_at` is seen, the window is
+        exhausted, or MAX_EMPTY_CHUNKS chunks in a row bring nothing. -> (rows, notes)."""
+        rows, notes, empty = [], [], 0
+        cur = end
+        stop = dt.date.fromisoformat(stop_at)
+        for _ in range(HISTORY_MONTHS // chunk_months + 2):
+            try:
+                data = self.call(tool, {key: name, "months": chunk_months, "endDate": cur})
+                got = [r for r in (data.get("data") or []) if r.get("date")]
+            except SourceDataError as e:
+                data, got = {}, []
+                notes.append(f"chunk ending {cur}: {str(e)[:160]}")
+            if got:
+                empty = 0
+                rows.extend(got)
+                earliest = min(r["date"] for r in got)
+                if earliest <= stop_at:
+                    break
+            else:
+                empty += 1
+                if empty >= MAX_EMPTY_CHUNKS:
+                    notes.append(f"stopped: {MAX_EMPTY_CHUNKS} chunks in a row without data before {cur}")
+                    break
+            nxt = data.get("next_end_date")
+            cur_d = dt.date.fromisoformat(cur) if cur != "today" else dt.date.today()
+            nxt_d = dt.date.fromisoformat(nxt) if nxt else months_back(cur_d, chunk_months)
+            if nxt_d >= cur_d:
+                nxt_d = months_back(cur_d, chunk_months)
+            if nxt_d < stop:
+                break
+            cur = nxt_d.isoformat()
+        return rows, notes
+
+
+def read_universe_symbols(path: Path) -> list[str]:
+    """Accept either the classified contract file (nifty500.csv) or a raw niftyindices list."""
+    data = Path(path).read_bytes()
+    head = data.decode("utf-8-sig").splitlines()[0] if data else ""
+    if head.startswith("symbol,"):
+        with open(path, encoding="utf-8", newline="") as fh:
+            return [r["symbol"].strip().upper() for r in csv.DictReader(fh) if r.get("symbol")]
+    return [r["symbol"] for r in constituents.parse(data)]
+
+
+def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dict:
+    """Bring one symbol up to `target`. Returns its manifest entry (also stored in man)."""
+    entry = man["symbols"].get(sym, {})
+    old = store.read_bars(store.raw_path(st, sym))
+    start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
+    notes = []
+    if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target:
+        return entry                                       # already complete: no call at all
+    if old and old[-1]["date"] < target:
+        rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
+        merged, revisions = store.merge_bars(old, store.bars_from_mcp(rows))
+        if revisions:
+            notes.append(f"REVISION: NSE data changed for stored dates ({revisions[:3]}); refetched in full")
+            rows, n2 = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
+            notes += n2
+            merged = store.bars_from_mcp(rows)
+    elif not old:
+        rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
+        merged = store.bars_from_mcp(rows)
+    else:
+        merged = old
+    merged = [b for b in merged if b["date"] <= target]
+    if not merged:
+        entry.update(status="failed", error="no history rows", notes=notes[-5:], updated_at_ist=now_ist())
+        man["symbols"][sym] = entry
+        return entry
+    raw_bytes = store.to_csv_bytes(merged, store.RAW_COLUMNS)
+    store.write_gz(store.raw_path(st, sym), raw_bytes)
+    series = {}
+    for b in merged:
+        series[b.get("series") or ""] = series.get(b.get("series") or "", 0) + 1
+    entry.update(first_date=merged[0]["date"], last_date=merged[-1]["date"], rows=len(merged),
+                 raw_sha256=store.sha256(raw_bytes), source=store.SOURCE + " tool get_stock_history",
+                 series_counts=series, history_complete_from=start,
+                 history_starts_late=merged[0]["date"] > start, notes=notes[-5:],
+                 traded_value_missing=sum(1 for b in merged if b.get("traded_value") is None),
+                 updated_at_ist=now_ist(), status="ok")
+    # ---- corporate actions -> adjusted series (D15) ----
+    ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
+    try:
+        actions = _corporate_actions(f, sym, merged[0]["date"], target)
+        bars = [{"date": b["date"], "open": b["open"], "high": b["high"], "low": b["low"], "close": b["close"],
+                 "prevClose": b["prev_close"], "volume": b["volume"]} for b in merged]
+        _, applied = adjust_for_corporate_actions(bars, actions)
+        adj = store.adjust(merged, applied)
+        adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
+        store.write_gz(store.adj_path(st, sym), adj_bytes)
+        ca.update(status="ok", applied=applied,
+                  split_bonus_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose", "adjustmentFactor")}
+                                      for a in actions if a.get("actionType") in ("SPLIT", "BONUS")],
+                  other_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose")}
+                                for a in actions if a.get("actionType") not in ("SPLIT", "BONUS", "DIVIDEND")])
+        entry.update(adj_sha256=store.sha256(adj_bytes), adjusted_status=store.ADJUSTED_STATUS)
+        entry.pop("flags", None)
+    except (SourceDataError, McpError, net.HttpError) as e:
+        store.adj_path(st, sym).unlink(missing_ok=True)
+        ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:300])
+        entry.update(adj_sha256=None, adjusted_status="not written", flags=["CORPORATE_ACTIONS_UNVERIFIED"])
+    entry["corporate_actions"] = ca
+    entry["ca_checked_through"] = target if ca["status"] == "ok" else None
+    man["symbols"][sym] = entry
+    return entry
+
+
+def _corporate_actions(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
+    data = f.call("get_corporate_actions", {"symbol": sym, "fromDate": frm, "toDate": to})
+    if data.get("warning"):
+        raise SourceDataError(f"corporate actions {sym}: incomplete ({data['warning']})")
+    return data.get("actions", [])
+
+
+def update_index(st: Path, man: dict, f: Fetcher, name: str, target: str) -> dict:
+    entry = man["indices"].get(name, {})
+    old = store.read_bars(store.index_path(st, name))
+    if old and old[-1]["date"] >= target:
+        return entry
+    start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
+    stop = old[-1]["date"] if old else start
+    rows, notes = f.chunks("get_index_history", "indexName", name, 12, target, stop)
+    new = store.bars_from_mcp(rows, store.MCP_INDEX_FIELDS)
+    merged, revisions = store.merge_bars(old, new)
+    if revisions:
+        rows, notes = f.chunks("get_index_history", "indexName", name, 12, target, start)
+        merged = store.bars_from_mcp(rows, store.MCP_INDEX_FIELDS)
+        notes.append(f"REVISION refetch: {revisions[:3]}")
+    merged = [b for b in merged if b["date"] <= target]
+    if not merged:
+        entry.update(status="failed", notes=notes[-5:], updated_at_ist=now_ist())
+        man["indices"][name] = entry
+        return entry
+    data = store.to_csv_bytes(merged, store.INDEX_COLUMNS)
+    store.write_gz(store.index_path(st, name), data)
+    entry.update(status="ok", first_date=merged[0]["date"], last_date=merged[-1]["date"], rows=len(merged),
+                 sha256=store.sha256(data), source=store.SOURCE + " tool get_index_history",
+                 kind="price index (not TRI)", notes=notes[-5:], updated_at_ist=now_ist())
+    man["indices"][name] = entry
+    return entry
+
+
+def new_manifest() -> dict:
+    return {"schema": 1, "source": store.SOURCE, "adjusted_status": store.ADJUSTED_STATUS,
+            "survivorship_limit": SURVIVORSHIP_LIMIT, "history_months": HISTORY_MONTHS,
+            "symbols": {}, "indices": {}}
+
+
+def latest_session(f: Fetcher) -> str:
+    snap = f.call("get_index_snapshot", {"date": "today", "filter": "Nifty 50"})
+    d = snap.get("date")
+    if not d:
+        raise McpError("index snapshot without a date")
+    return d
+
+
+def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = None,
+        budget_s: float | None = None, clock=time.monotonic, log=print) -> int:
+    st = Path(st)
+    man = store.load_json(st / "manifest.json", new_manifest())
+    man.setdefault("symbols", {})
+    man.setdefault("indices", {})
+    t0 = clock()
+    man["run_started_at_ist"] = now_ist()
+    target = latest_session(f)
+    man["target_session"] = target
+    for name in INDICES:
+        try:
+            e = update_index(st, man, f, name, target)
+            log(f"index {name}: {e.get('status')} {e.get('first_date')}..{e.get('last_date')} rows {e.get('rows')}")
+        except (McpError, net.HttpError, SourceDataError) as e:
+            man["indices"].setdefault(name, {}).update(status="failed", error=str(e)[:300])
+            log(f"index {name}: FAILED {e}")
+    store.save_json(st / "manifest.json", man)
+    done_now = 0
+    for sym in symbols:
+        e = man["symbols"].get(sym, {})
+        complete = e.get("last_date") == target and e.get("ca_checked_through") == target
+        if complete:
+            continue
+        if (max_symbols is not None and done_now >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
+            break
+        try:
+            e = update_symbol(st, man, f, sym, target)
+            log(f"{sym}: {e.get('status')} {e.get('first_date')}..{e.get('last_date')} rows {e.get('rows')} "
+                f"ca {e.get('corporate_actions', {}).get('status')} calls {f.calls}")
+        except (McpError, net.HttpError, SourceDataError) as ex:
+            man["symbols"].setdefault(sym, {}).update(status="failed", error=str(ex)[:300], updated_at_ist=now_ist())
+            log(f"{sym}: FAILED {ex}")
+        done_now += 1
+        store.save_json(st / "manifest.json", man)
+    man["universe_symbols"] = len(symbols)
+    pending = [s for s in symbols if not (man["symbols"].get(s, {}).get("last_date") == target
+                                          and man["symbols"][s].get("ca_checked_through") == target)]
+    failed_this_target = [s for s in pending if man["symbols"].get(s, {}).get("status") == "failed"
+                          and man["symbols"][s].get("updated_at_ist", "") >= man.get("run_started_at_ist", "")]
+    man["pending"] = pending
+    man["updated_at_ist"] = now_ist()
+    store.save_json(st / "manifest.json", man)
+    log(f"target {target}: {len(symbols) - len(pending)}/{len(symbols)} complete, {len(pending)} pending, "
+        f"{f.calls} calls this run")
+    # symbols that failed in this pass do not keep the loop alive forever
+    left = [s for s in pending if s not in failed_this_target]
+    return 10 if left and done_now else 0
+
+
+# ---------------- verification / coverage report ----------------
+def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict]:
+    """Pick n random (symbol, date) pairs from the RAW store and compare the close with a DIFFERENT
+    NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session)."""
+    rng = random.Random(int(hashlib.sha256(seed.encode()).hexdigest(), 16))
+    syms = sorted(s for s, e in man["symbols"].items() if e.get("status") == "ok")
+    out = []
+    for sym in rng.sample(syms, min(n, len(syms))):
+        bars = store.read_bars(store.raw_path(st, sym))
+        b = rng.choice(bars)
+        row = {"symbol": sym, "date": b["date"], "stored_close": b["close"], "tool": "get_ltp_by_date"}
+        try:
+            got = f.call("get_ltp_by_date", {"symbol": sym, "date": b["date"]})
+            val = got if isinstance(got, (int, float)) else (got.get("ltp") or got.get("close") if isinstance(got, dict) else None)
+            row["nse_close"] = val
+            row["match"] = isinstance(val, (int, float)) and abs(val - b["close"]) <= 0.005
+        except (McpError, net.HttpError, SourceDataError) as e:
+            row.update(nse_close=None, match=False, error=str(e)[:200])
+        out.append(row)
+    return out
+
+
+def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) -> dict:
+    st = Path(st)
+    man = store.load_json(st / "manifest.json", new_manifest())
+    cal = [b["date"] for b in store.read_bars(store.index_path(st, CALENDAR_INDEX))]
+    report = {"generated_at_ist": now_ist(), "target_session": man.get("target_session"),
+              "calendar": f"{CALENDAR_INDEX} trading days in the store ({len(cal)} sessions"
+                          + (f", {cal[0]}..{cal[-1]})" if cal else ")"),
+              "universe_symbols": len(symbols), "survivorship_limit": SURVIVORSHIP_LIMIT,
+              "adjusted_status": store.ADJUSTED_STATUS}
+    per, jump_rows, missing_syms, unverified = {}, [], [], []
+    raw_jumps_explained = 0
+    for sym in symbols:
+        e = man["symbols"].get(sym)
+        if not e or e.get("status") != "ok":
+            missing_syms.append({"symbol": sym, "status": (e or {}).get("status", "not fetched"),
+                                 "error": (e or {}).get("error")})
+            continue
+        raw = store.read_bars(store.raw_path(st, sym))
+        g = store.gaps([b["date"] for b in raw], cal)
+        per[sym] = {"first_date": e["first_date"], "last_date": e["last_date"], "rows": e["rows"], **g}
+        ca = e.get("corporate_actions", {})
+        if ca.get("status") != "ok":
+            unverified.append({"symbol": sym, "error": ca.get("error")})
+            continue
+        applied_dates = {a["exDate"] for a in ca.get("applied", [])}
+        other = {a["exDate"]: a for a in ca.get("other_events", [])}
+        raw_jumps_explained += sum(1 for j in store.jumps(raw) if j["date"] in applied_dates)
+        for j in store.jumps(store.read_bars(store.adj_path(st, sym))):
+            if j["date"] in applied_dates:
+                status = "SPLIT/BONUS applied on this date but jump remains: CHECK the NSE factor"
+            elif j["date"] in other:
+                status = f"other corporate action on this date ({other[j['date']].get('purpose')}) - not a split/bonus"
+            else:
+                status = "no corporate action on this date in NSE's list (genuine move or missing event): CHECK"
+            jump_rows.append({"symbol": sym, **j, "corporate_action_status": status})
+    report["symbols_ok"] = len(per)
+    report["symbols_missing_or_failed"] = missing_syms
+    report["corporate_actions_unverified"] = unverified
+    report["jump_check"] = {"limit_pct": store.JUMP_LIMIT * 100, "series": "adjusted",
+                            "raw_jumps_explained_by_applied_split_bonus": raw_jumps_explained,
+                            "adjusted_jumps": jump_rows, "count": len(jump_rows)}
+    report["gaps"] = {s: v for s, v in per.items() if v["missing_sessions"] or v["starts_after_calendar_start"]
+                      or v["ends_before_calendar_end"]}
+    report["gap_summary"] = {"symbols_with_missing_sessions": sum(1 for v in per.values() if v["missing_sessions"]),
+                             "missing_sessions_total": sum(v["missing_sessions"] or 0 for v in per.values()),
+                             "symbols_starting_late": sum(1 for v in per.values() if v["starts_after_calendar_start"]),
+                             "symbols_ending_early": sum(1 for v in per.values() if v["ends_before_calendar_end"])}
+    report["indices"] = man.get("indices", {})
+    if f is not None and man.get("target_session"):
+        checks = spot_checks(st, man, f, n_checks, man["target_session"])
+        report["spot_checks"] = {"n": len(checks), "matches": sum(1 for c in checks if c["match"]),
+                                 "rule": "stored raw close vs get_ltp_by_date (a different NSE MCP tool), "
+                                         "abs difference <= 0.005", "rows": checks}
+        try:
+            snap = f.call("get_index_snapshot", {"date": "today", "filter": ""})
+            names = sorted(i.get("indexName", "") for i in snap.get("indices", []))
+            tri = [n for n in names if "TRI" in n.upper().split() or "TOTAL RETURN" in n.upper()]
+            report["tri_check"] = {"index_names_listed": len(names), "tri_names_found": tri,
+                                   "conclusion": ("TRI series available from the NSE MCP: " + ", ".join(tri)) if tri else
+                                   "The NSE MCP lists no Total Return Index (TRI) series. TRI for NIFTY 50 / "
+                                   "NIFTY200 MOMENTUM 30 / NIFTY200 QUALITY 30 must come from niftyindices manual "
+                                   "downloads (PROJECT_MASTER section 5). The stored index files are PRICE indices.",
+                                   "names": names}
+        except (McpError, net.HttpError, SourceDataError) as e:
+            report["tri_check"] = {"error": str(e)[:200]}
+    store.save_json(st / "coverage_report.json", report)
+    return report
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="NSE MCP price store backfill / daily update")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--store", required=True)
+    r.add_argument("--universe", required=True)
+    r.add_argument("--max-symbols", type=int)
+    r.add_argument("--budget-minutes", type=float)
+    v = sub.add_parser("verify")
+    v.add_argument("--store", required=True)
+    v.add_argument("--universe", required=True)
+    v.add_argument("--checks", type=int, default=20)
+    v.add_argument("--offline", action="store_true", help="no spot checks / TRI check (no network)")
+    a = ap.parse_args(argv)
+    symbols = read_universe_symbols(Path(a.universe))
+    f = None if getattr(a, "offline", False) else Fetcher(NseMcpClient())
+    try:
+        if a.cmd == "run":
+            budget = a.budget_minutes * 60 if a.budget_minutes else None
+            return run(Path(a.store), symbols, f, max_symbols=a.max_symbols, budget_s=budget)
+        rep = verify(Path(a.store), symbols, f, a.checks)
+        sc = rep.get("spot_checks", {})
+        print(json.dumps({"symbols_ok": rep["symbols_ok"], "missing": len(rep["symbols_missing_or_failed"]),
+                          "ca_unverified": len(rep["corporate_actions_unverified"]),
+                          "adjusted_jumps": rep["jump_check"]["count"], "gap_summary": rep["gap_summary"],
+                          "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
+                          "tri": rep.get("tri_check", {}).get("tri_names_found")}, indent=1))
+        return 0
+    except (McpError, net.HttpError) as e:
+        print(f"NSE MCP unavailable: {e}")
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
