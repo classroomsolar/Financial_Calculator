@@ -18,11 +18,17 @@
       "verified_from": "https://www.sebi.gov.in/rss.html (7 Dec 2026): 'SEBI RSS Feed includes latest Press Releases, Circulars, Orders / Rulings'",
       "format": "rss",
       "kind": "official",
-      "allowed_hosts": ["www.sebi.gov.in", "sebi.gov.in"],
+      "allowed_hosts": [
+        "www.sebi.gov.in",
+        "sebi.gov.in"
+      ],
       "naive_dates_are_ist": true,
       "enabled": true,
-      "probe": ["http1.1", "http2"],
-      "status_note": "set from the probe"
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
+      "status_note": "WORKS from GitHub Actions: parse OK on 4/4 probe runs over HTTP/1.1 and HTTP/2 on 7 Dec 2026 (runs 47777927010, 47779079081, 47779131629, 47779703847; log branch redflag-probe-log). The engine reader (urllib) also read it on GitHub (reader_checks.txt)."
     },
     {
       "id": "rbi_press_releases",
@@ -31,12 +37,19 @@
       "verified_from": "https://www.rbi.org.in/Scripts/rss.aspx (7 Dec 2026), link 'Press Releases'",
       "format": "rss",
       "kind": "official",
-      "allowed_hosts": ["rbi.org.in", "www.rbi.org.in", "website.rbi.org.in"],
+      "allowed_hosts": [
+        "rbi.org.in",
+        "www.rbi.org.in",
+        "website.rbi.org.in"
+      ],
       "naive_dates_are_ist": true,
       "naive_dates_note": "RBI pubDate carries no time zone (e.g. 'Mon, 07 Dec 2026 11:40:00'). Read as IST (RBI is in Mumbai). VERIFY against the press-release page time.",
       "enabled": true,
-      "probe": ["http1.1", "http2"],
-      "status_note": "set from the probe"
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
+      "status_note": "WORKS from GitHub Actions: parse OK on 4/4 probe runs over HTTP/1.1 and HTTP/2 on 7 Dec 2026 (runs 47777927010, 47779079081, 47779131629, 47779703847; log branch redflag-probe-log). The engine reader (urllib) also read it on GitHub (reader_checks.txt)."
     },
     {
       "id": "ibbi_public_announcements",
@@ -45,11 +58,17 @@
       "verified_from": "https://ibbi.gov.in/public-announcement (7 Dec 2026): HTML table 'Type of PA | Date of Announcement | Last date of Submission | Name of Corporate Debtor | Name of Applicant | Name of Insolvency Professional | Public Announcement | Remarks'",
       "format": "ibbi_html",
       "kind": "official",
-      "allowed_hosts": ["ibbi.gov.in", "www.ibbi.gov.in"],
+      "allowed_hosts": [
+        "ibbi.gov.in",
+        "www.ibbi.gov.in"
+      ],
       "naive_dates_are_ist": true,
       "enabled": true,
-      "probe": ["http1.1", "http2"],
-      "status_note": "set from the probe"
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
+      "status_note": "WORKS from GitHub Actions: parse OK on 4/4 probe runs over HTTP/1.1 and HTTP/2 on 7 Dec 2026 (runs 47777927010, 47779079081, 47779131629, 47779703847; log branch redflag-probe-log). The engine reader (urllib) also read it on GitHub (reader_checks.txt)."
     },
     {
       "id": "nse_rss_announcements",
@@ -58,11 +77,17 @@
       "verified_from": "https://www.nseindia.com/static/rss-feed (7 Dec 2026)",
       "format": "rss",
       "kind": "official",
-      "allowed_hosts": ["nsearchives.nseindia.com", "www.nseindia.com"],
+      "allowed_hosts": [
+        "nsearchives.nseindia.com",
+        "www.nseindia.com"
+      ],
       "naive_dates_are_ist": true,
       "enabled": false,
-      "probe": ["http1.1", "http2"],
-      "status_note": "BLOCKED from GitHub on 7 Dec 2026 (spec 2.0). Re-tested by the 2D probe; stays disabled unless the probe shows it working on 2+ runs."
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
+      "status_note": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it."
     },
     {
       "id": "nse_rss_encumbrance",
@@ -71,11 +96,17 @@
       "verified_from": "https://www.nseindia.com/static/rss-feed (7 Dec 2026)",
       "format": "rss",
       "kind": "official",
-      "allowed_hosts": ["nsearchives.nseindia.com", "www.nseindia.com"],
+      "allowed_hosts": [
+        "nsearchives.nseindia.com",
+        "www.nseindia.com"
+      ],
       "naive_dates_are_ist": true,
       "enabled": false,
-      "probe": ["http1.1", "http2"],
-      "status_note": "Same host as the blocked announcements feed. Re-tested by the 2D probe."
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
+      "status_note": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it."
     }
   ],
   "mcp_endpoints": [
@@ -83,13 +114,15 @@
       "id": "nse_mcp_bhavcopy",
       "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
       "verified_from": "https://www.nseindia.in/nse-mcp (PROJECT_MASTER section 6)",
-      "question": "does tools/list offer any announcements / filings / pledge / insider tool?"
+      "question": "does tools/list offer any announcements / filings / pledge / insider tool?",
+      "result": "7 Dec 2026, 4/4 probe runs: tools/list answered (25 tools on bhavcopy, 18 on cmmkt); none for announcements, filings, pledge or insider trading. Not a red-flag source."
     },
     {
       "id": "nse_mcp_cmmkt",
       "url": "https://mcp.nseindia.in/cmmkt/mcp",
       "verified_from": "https://www.nseindia.in/nse-mcp (PROJECT_MASTER section 6)",
-      "question": "does tools/list offer any announcements / filings / pledge / insider tool?"
+      "question": "does tools/list offer any announcements / filings / pledge / insider tool?",
+      "result": "7 Dec 2026, 4/4 probe runs: tools/list answered (25 tools on bhavcopy, 18 on cmmkt); none for announcements, filings, pledge or insider trading. Not a red-flag source."
     }
   ],
   "not_probed": [
