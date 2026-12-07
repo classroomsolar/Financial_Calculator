@@ -8,8 +8,17 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
 * Momentum = NSE Nifty200 Momentum 30 idea: 6-month and 12-month price return,
   each divided by annualised volatility, turned into z-scores across the universe,
   then averaged 50/50.
-* Quality = z-scores across the universe of ROE, ROCE, OCF/PAT and Debt/Equity
-  (lower is better), plus PE vs own 5-year median when available (lower is better).
+* Quality = z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE vs
+  own 5-year median when available (lower is better).
+* Banks/NBFCs (decision D16, PROPOSED - awaiting Sir; on only with cfg financials_model=True,
+  which engine/config/model.json sets): their quality block is ROA, ROE, gross NPA % (lower
+  better), net NPA % (lower better), CRAR and P/B vs own 5-year median (lower better,
+  optional). Quality z-scores are computed WITHIN each peer group (non-financials vs
+  financials), so a bank is never compared on D/E or ROCE. Momentum / low-vol z-scores and
+  the final ranking stay across the whole universe. A peer group with fewer than
+  cfg min_peer_group eligible members cannot give a meaningful quality z: its stocks get
+  INSUFFICIENT_DATA / PEER_GROUP_TOO_SMALL and are not ranked. Library defaults
+  (financials_model=False, min_peer_group=1) keep the pre-D16 behaviour for old callers.
 * Labels are RANK based, not fixed score cut-offs:
       BUY   = rank 1..top_n (default 20)      and every gate passed
       HOLD  = rank top_n+1..hold_rank (40)    or a BUY blocked by a gate
@@ -44,11 +53,17 @@ DEFAULTS = {
     "max_pledge_pct": 0.0,       # Sir's rule. NSE factor indices use 20%.
     "min_quality_coverage": 0.8,
     "winsor_z": 3.0,
+    "financials_model": False,   # D16 proposal; model.json turns it on for the daily job
+    "min_peer_group": 1,         # model.json uses 5; 1 = no peer-size gate (pre-D16 behaviour)
 }
 
 # metric -> +1 if higher is better, -1 if lower is better
 QUALITY_METRICS = {"roe_pct": 1, "roce_pct": 1, "ocf_to_pat": 1, "debt_to_equity": -1,
                    "pe_to_5y_median": -1}
+# Banks / NBFCs (D16, proposed). Debt/Equity and ROCE are meaningless for a lender.
+FINANCIAL_QUALITY_METRICS = {"roa_pct": 1, "roe_pct": 1, "gnpa_pct": -1, "nnpa_pct": -1, "crar_pct": 1,
+                             "pb_to_5y_median": -1}
+PEER_GROUPS = {"non_financial": QUALITY_METRICS, "financial": FINANCIAL_QUALITY_METRICS}
 
 ADVERSE_EVENT_TYPES = frozenset({
     "fraud_or_forensic", "sebi_or_regulator_order", "auditor_resignation",
@@ -123,6 +138,43 @@ def _zscores(values: dict[str, float], cap: float) -> dict[str, float]:
     return {k: max(-cap, min(cap, (v - mu) / sd)) for k, v in values.items()}
 
 
+def quality_inputs(f: dict, group: str = "non_financial", missing: list | None = None) -> dict[str, float]:
+    """Quality metrics available for one stock in its peer group. Appends absent ones to `missing`.
+    Only the group's own metrics are read: a bank's debt_to_equity is never looked at."""
+    missing = missing if missing is not None else []
+    metrics = {}
+    ratio = "pe_to_5y_median" if group == "non_financial" else "pb_to_5y_median"
+    for m in PEER_GROUPS[group]:
+        if m == ratio:
+            continue
+        v = _num(f.get(m))
+        if v is None:
+            missing.append(m)
+        else:
+            metrics[m] = v
+    num, den = (("pe", "pe_5y_median") if group == "non_financial" else ("pb", "pb_5y_median"))
+    a, b = _num(f.get(num)), _num(f.get(den))
+    if a is not None and b is not None and a > 0 and b > 0:
+        metrics[ratio] = a / b
+    else:
+        missing.append(ratio)
+    return metrics
+
+
+def peer_group_quality(members: dict[str, tuple[str, dict]], cap: float) -> dict[str, float]:
+    """members: {symbol: (peer_group, metrics)} -> {symbol: quality}.
+
+    Quality = mean of the direction-adjusted z-scores of the stock's available metrics, where
+    each z-score is computed only among stocks of the SAME peer group."""
+    qz = {sym: [] for sym in members}
+    for g, metric_dirs in PEER_GROUPS.items():
+        for m, sign in metric_dirs.items():
+            vals = {sym: sign * met[m] for sym, (grp, met) in members.items() if grp == g and m in met}
+            for sym, z in _zscores(vals, cap).items():
+                qz[sym].append(z)
+    return {sym: statistics.fmean(v) if v else 0.0 for sym, v in qz.items()}
+
+
 def _adverse(news) -> list[str]:
     if not news:
         return []
@@ -138,6 +190,8 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
               "is_financial": bool}, ...]
       fundamentals keys: roe_pct, roce_pct, ocf_to_pat, debt_to_equity,
                          promoter_pledge_pct, pe, pe_5y_median (pe/median optional)
+      financials (cfg financials_model=True): roa_pct, roe_pct, gnpa_pct, nnpa_pct, crar_pct,
+                         promoter_pledge_pct, pb, pb_5y_median (pb/median optional)
       news: {"feed_available": bool, "events": [{"type": ...}]}
     """
     cfg = {**DEFAULTS, **(cfg or {})}
@@ -155,26 +209,16 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
         row = {"symbol": sym, "rank": None, "score": None, "decision": None, "missing": [],
                "reasons": [], "flags": [], "components": {}, "real_trading_authorized": False}
         rows[sym] = row
-        if s.get("is_financial"):
+        if s.get("is_financial") and not cfg["financials_model"]:
             row.update(decision="INSUFFICIENT_DATA", reasons=["SECTOR_MODEL_MISSING"])
             continue
-        metrics = {}
-        for m in ("roe_pct", "roce_pct", "ocf_to_pat", "debt_to_equity"):
-            v = _num(f.get(m))
-            if v is None:
-                row["missing"].append(m)
-            else:
-                metrics[m] = v
-        pe, med = _num(f.get("pe")), _num(f.get("pe_5y_median"))
-        if pe is not None and med is not None and pe > 0 and med > 0:
-            metrics["pe_to_5y_median"] = pe / med
-        else:
-            row["missing"].append("pe_to_5y_median")
-        coverage = len(metrics) / len(QUALITY_METRICS)
+        group = "financial" if s.get("is_financial") else "non_financial"
+        metrics = quality_inputs(f, group, row["missing"])
+        coverage = len(metrics) / len(PEER_GROUPS[group])
         pledge = _num(f.get("promoter_pledge_pct"))
         feats, price_missing = price_features(s.get("closes"), cfg)
         row["missing"] += price_missing
-        row["components"] = {"quality_inputs": metrics, "quality_coverage": round(coverage, 3),
+        row["components"] = {"peer_group": group, "quality_inputs": metrics, "quality_coverage": round(coverage, 3),
                              "price": {k: (round(v, 4) if isinstance(v, float) else v)
                                        for k, v in feats.items()}}
         if pledge is None:
@@ -187,7 +231,7 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
             row.update(decision="AVOID")
             row["reasons"].append("PLEDGE_GATE")
             continue
-        row["_m"], row["_f"] = metrics, feats
+        row["_m"], row["_f"], row["_g"] = metrics, feats, group
         if not (s.get("news") or {}).get("feed_available"):
             row["flags"].append("NEWS_UNAVAILABLE")
         adverse = _adverse(s.get("news"))
@@ -195,14 +239,18 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
         row["_adverse"] = bool(adverse)
         eligible.append(sym)
 
+    # peer-group size gate: too few peers -> quality z would be noise, so do not rank them
+    sizes = {g: sum(1 for sym in eligible if rows[sym]["_g"] == g) for g in PEER_GROUPS}
+    for sym in list(eligible):
+        g = rows[sym]["_g"]
+        rows[sym]["components"]["peer_group_size"] = sizes[g]
+        if sizes[g] < cfg["min_peer_group"]:
+            rows[sym].update(decision="INSUFFICIENT_DATA")
+            rows[sym]["reasons"].append("PEER_GROUP_TOO_SMALL")
+            eligible.remove(sym)
+
     cap = cfg["winsor_z"]
-    # quality: mean of available metric z-scores (direction-adjusted)
-    qz = {sym: [] for sym in eligible}
-    for m, sign in QUALITY_METRICS.items():
-        vals = {sym: sign * rows[sym]["_m"][m] for sym in eligible if m in rows[sym]["_m"]}
-        for sym, z in _zscores(vals, cap).items():
-            qz[sym].append(z)
-    quality = {sym: statistics.fmean(v) if v else 0.0 for sym, v in qz.items()}
+    quality = peer_group_quality({sym: (rows[sym]["_g"], rows[sym]["_m"]) for sym in eligible}, cap)
     z6 = _zscores({s: rows[s]["_f"]["mom_6m"] for s in eligible}, cap)
     z12 = _zscores({s: rows[s]["_f"]["mom_12m"] for s in eligible}, cap)
     momentum = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in eligible}
@@ -241,6 +289,6 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
                                       else "REGIME_UNKNOWN_NO_NEW_BUYS")
         row["decision"] = decision
     for row in rows.values():
-        for k in ("_m", "_f", "_adverse"):
+        for k in ("_m", "_f", "_g", "_adverse"):
             row.pop(k, None)
     return sorted(rows.values(), key=lambda r: (r["rank"] is None, r["rank"] or 0, r["symbol"]))

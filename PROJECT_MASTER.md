@@ -20,7 +20,7 @@ the section of this file that now holds its content.
 
 | Area | State |
 |---|---|
-| Engine (Python, stdlib) | v0.4 modules + `scoring.py`, `costs_tax.py` + Phase 1 data layer (`sources/`, `build_latest.py`, `run_daily.py`). **141/141 offline tests pass** (`python -m pytest -q` from the repo root). |
+| Engine (Python, stdlib) | v0.4 modules + `scoring.py`, `costs_tax.py` + Phase 1 data layer (`sources/`, `build_latest.py`, `run_daily.py`, `fundamentals.py`). **185/185 offline tests pass** (`python -m pytest -q` from the repo root; branch `phase1/wp17-fundamentals-bank-model`, 7 Dec 2026). |
 | Live daily job (7 Dec 2026) | `daily_run.yml` ran on GitHub and committed a real `website/data/latest.json` (session 4 Dec 2026, NIFTY 50 RISK_ON, NAV for 120716). All 6 stocks show INSUFFICIENT_DATA until sourced fundamentals are added to `engine/inputs/fundamentals.csv`. |
 | Website | MarketMind UI v3, a single `website/index.html` with **synthetic demo data only**. Vercel builds `website/` from `main` on every push; SSO protection is on. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
@@ -106,25 +106,35 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   backtest_quality_gate.py refuses unreviewed real history
   portfolio_analytics_v04.py  XIRR, TWR, concentration HHI, scenario shocks, MF overlap
   pdf_pipeline.py          parked: licensed-PDF register / validate / local purge
-  scoring.py               50Q/50M rank model with gates
+  scoring.py               50Q/50M rank model with gates; quality z-scores within peer groups (non-financials vs
+                           banks/NBFCs, D16 PROPOSED); PEER_GROUP_TOO_SMALL below model.json min_peer_group (5)
+  fundamentals.py          NEW (WP 1.7): loads + validates both fundamentals files (source, asof, ranges, typos,
+                           duplicates; >15 months old = FUNDAMENTALS_STALE); `python engine/fundamentals.py check`
   sources/                 nse_mcp.py (NSE official MCP client: quotes, index/stock history, corporate actions,
                            session-date check, split/bonus adjustment), mf_nav.py (AMFI NAVAll + MFapi fallback),
-                           net.py (retries, honest UA), synthetic_mcp.py (SYNTHETIC server for --dry-run/tests)
+                           net.py (retries, honest UA; expect_json/validate retries a non-JSON 200 reply),
+                           synthetic_mcp.py (SYNTHETIC server for --dry-run/tests)
   build_latest.py          builds latest.json schema 2.0 (regime on 24 months of NIFTY so the 200-EMA settles; stocks
                            cross-checked against NSE bulk quotes, mismatch -> QUOTE_HISTORY_MISMATCH)
-  run_daily.py             --dry-run | real run; validator gates the write; exit 1 FAIL, exit 3 NSE down (old file kept)
+  run_daily.py             --dry-run | real run (--out elsewhere never touches website/data/latest.json); validator
+                           gates the write; exit 1 FAIL, exit 3 NSE down (old file kept)
   validate_latest_json.py  schema 2.0 + privacy validator (copy of the india-quant-engine skill script)
   news_dedupe.py           headline clustering (copy of the skill script)
-  config/watchlist.csv, mf_watchlist.csv, model.json   public run settings
+  config/watchlist.csv, mf_watchlist.csv, model.json   public run settings (model.json: data_ready_hour_ist,
+                           financials_model, min_peer_group)
+  config/nse_holidays.json NEW: NSE 2026 CM trading holidays from NSE circulars, status VERIFIED (section 10)
   inputs/fundamentals.csv  sourced quality inputs, one row per stock with source + asof (header only today)
+  inputs/fundamentals_financials.csv  NEW: banks/NBFCs - ROA, ROE, GNPA, NNPA, CRAR, pledge, P/B (header only today)
   inputs/red_flags.json    written by the 07:45 digest; adverse events veto BUY
   costs_tax.py             NEW: NSE delivery costs, holding period, FY tax ledger, harvest value
   config/costs_tax.json    NEW: every rate with effective date, source, status
   run_daily.ps1            Windows local runner (offline by default; -FetchNSE opt-in)
-  tests/                   141 tests; fixtures/recorded_2026_12_07 = real NSE MCP/AMFI/MFapi replies; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
+  tests/                   185 tests; fixtures/recorded_2026_12_07 = real NSE MCP/AMFI/MFapi replies; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
 website/                   index.html (MarketMind v3, synthetic demo data); data/latest.json written by daily_run.yml
 .github/workflows/         daily_run.yml (07:30 + 23:30 IST, log on branch daily-log), ci.yml (every push: pytest +
-                           dry run, log on branch ci-log), probe_sources.yml (weekly source-health check)
+                           dry run, log on branch ci-log; pull requests also run job live-check: a REAL run into
+                           /tmp, never committed, NSE outage = warning), probe_sources.yml (weekly source-health
+                           check). All use actions/checkout@v7 and actions/setup-python@v7 (Node 24).
 .github/scripts/           probe_nse_mcp.py: minimal NSE MCP client used by the probe (basis for engine/sources/nse_mcp.py)
 requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's wording, verbatim)
 ```
@@ -146,6 +156,7 @@ Never describe a TARGET item as existing.
 python -m pytest -q                                   # all engine tests, from the repo root
 python engine/run_daily.py --dry-run                  # offline SYNTHETIC end-to-end run, ends with the validator PASS line
 python engine/run_daily.py                            # real run (GitHub Actions only: this sandbox cannot reach NSE/AMFI)
+python engine/fundamentals.py check                   # validate both fundamentals files; lists watchlist symbols without a row
 cd engine
 python cli.py portfolio-audit --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/pa.json
 python cli.py daily-report    --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/dr.json
@@ -287,7 +298,7 @@ BUY label needs 8-12 elapsed weeks of paper tracking after the backtest passes.
 * Requirements cut to 140 after 5 withdrawals.
 * Not done yet: CI on push (moved to Phase 1) and register status columns (moved to Phase 5).
 
-**Phase 1 - Data foundation (in progress; WP 1.2, 1.5, 1.6 input side and 1.8 DONE 7 Dec 2026)**
+**Phase 1 - Data foundation (in progress; WP 1.2, 1.5, 1.6 input side and 1.8 DONE 7 Dec 2026; WP 1.7 engine side DONE on branch `phase1/wp17-fundamentals-bank-model`, data rows pending D3)**
 
 | WP | Work | Output |
 |---|---|---|
@@ -297,13 +308,13 @@ BUY label needs 8-12 elapsed weeks of paper tracking after the backtest passes.
 | 1.4 | Index closes (`ind_close_all`) + NIFTY TRI files with manifests | Regime gate + benchmark |
 | 1.5 | AMFI NAVAll + MFapi history | NAVs |
 | 1.6 | News veto inputs: the cron cannot reach NSE filings RSS or BS RSS, so the 07:45 digest supplies red flags; the engine accepts a `red_flags` file the brief can paste | News veto inputs |
-| 1.7 | Fundamentals: `engine/inputs/fundamentals.csv` (public figures, committed) from annual reports / exchange filings, with source + asof per row | Quality inputs (no free cloud source exists) |
+| 1.7 | Fundamentals: `engine/inputs/fundamentals.csv` and `fundamentals_financials.csv` (public figures, committed) from annual reports / exchange filings, with source + asof per row. **Engine side DONE (7 Dec 2026):** `engine/fundamentals.py` validates every row and `python engine/fundamentals.py check` lists problems and watchlist symbols without a row; `pipeline_status.fundamentals_file` / `fundamentals_financials_file` say ok, stale, failed or disabled (header only = disabled, "no sourced rows yet"). **Data rows PENDING (D3):** both files are header only, so every stock stays INSUFFICIENT_DATA | Quality inputs (no free cloud source exists) |
 | 1.8 | `build_latest.py`, validator, `run_daily.py --dry-run`, `.github/workflows/daily_run.yml` (07:30 + 23:30 IST), CI on push | The live daily job |
 
 **Phase 2 - Analytics core**
 * Already built: scoring model and cost/tax engine.
 * Remaining:
-  * bank/NBFC model
+  * bank/NBFC model: engine code written as D16 (PROPOSED, awaiting Sir); needs Sir's yes and sourced rows
   * ledger from broker exports (FIFO lots, XIRR with a multi-root guard, TWR)
   * cash planner and triage in Python, matching the JS
   * 0.033%/day goal monitor (section 11)
@@ -379,7 +390,7 @@ synthetic snapshot.
 | D-03 | Portfolio backtester + walk-forward + benchmark reports | Target |
 | D-04 | Website v4 | Target (v3 live with demo data) |
 | D-05 | GitHub Actions: CI + daily job + alerts | Target |
-| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | Unit tests: 97 |
+| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | Unit tests: 185 (7 Dec 2026) |
 | D-07 | Canonical SQLite store with raw and adjusted series | Store built; data not loaded |
 | D-08 | Public-safe latest.json + history | Target |
 | D-09 | Private-file templates (holdings.csv, user_profile.json), synthetic | In the dashboard skill |
@@ -410,6 +421,46 @@ synthetic snapshot.
 * D15 (7 Dec 2026): split/bonus adjustment is automatic (NSE's adjustmentFactor) for the daily
   `latest.json`, and human-reviewed for backtest history (section 5). Accepted risk: a wrong NSE
   factor distorts one stock's score for a day; the bulk-quote cross-check catches most such cases.
+
+**Proposed (code ready on a draft PR, NOT accepted until Sir says yes):**
+* D16 (7 Dec 2026) - bank/NBFC model. PROPOSED, awaiting Sir.
+  * Why: ROCE and Debt/Equity mean nothing for a lender (borrowing is its raw material), so
+    HDFCBANK and SBIN used to be parked as SECTOR_MODEL_MISSING.
+  * What: lenders (`is_financial=yes`) get their own quality block from
+    `engine/inputs/fundamentals_financials.csv`: ROA and ROE (higher better), gross NPA % and
+    net NPA % (lower better), CRAR (higher better), P/B vs its own 5-year median (lower better,
+    optional, like PE). Same gates as everyone else: at least 80% of these inputs, 253 sessions
+    of prices, a known pledge (any pledge -> AVOID), own 200-EMA, news veto, regime,
+    UNIVERSE_TOO_SMALL.
+  * How it is scored: quality z-scores are worked out only among peers (non-financials with
+    non-financials, lenders with lenders), so a bank is never compared on D/E or ROCE.
+    Momentum and the final ranking stay one list for the whole universe.
+  * Small groups: with fewer than 5 eligible members (`min_peer_group` in model.json) a peer
+    group's quality z is noise, so those stocks show INSUFFICIENT_DATA / PEER_GROUP_TOO_SMALL
+    and are not ranked. Today's watchlist has only 2 lenders, so they would stay unranked
+    until the Nifty 200 universe (D12) is in place.
+  * Sanity ranges on the inputs (typing-error guards, not quality judgements): ROA -20..20,
+    ROE -100..200, NPA and CRAR 0..100, net NPA % never above gross NPA %, P/B > 0 or blank.
+  * Switch: `financials_model` in `engine/config/model.json` (true on the PR). If Sir says no,
+    set it to false and lenders go back to SECTOR_MODEL_MISSING; nothing else changes.
+  * Not yet evidence-based for India: the backtest (Phase 4) must test it like everything else.
+
+**Verification notes (7 Dec 2026):**
+* Data-ready time (`data_ready_hour_ist`, default 18 IST in `engine/config/model.json`):
+  **VERIFY - not confirmed.** NSE's MCP page (https://www.nseindia.in/nse-mcp) says only that
+  end-of-day data is "Updated after market hours on every trading day with that day's final
+  numbers"; NSE's EOD data page gives no publication time; the bhavcopy connector's
+  `get_cache_status` shows dates, not times (at 11:48 IST on Mon 7 Dec it held data to Fri 4
+  Dec). 18:00 stays an assumption until a timed check of the connector is logged.
+* NSE trading holidays (`engine/config/nse_holidays.json`): **VERIFIED** for 2026 from NSE's
+  own circulars: NSE/CMTR/71775 (12 Dec 2025, 15 weekday holidays)
+  https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf and NSE/CMTR/72260 (12 Jan
+  2026, adds 15 Jan 2026, Maharashtra municipal elections)
+  https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf. NSE's holiday web page
+  (https://www.nseindia.com/resources/exchange-communication-holidays) loads its table by
+  script and showed no list to Claude's fetcher. Later NSE amendments, if any, must be added by
+  hand; the 2027 list must be added when NSE publishes it (the pipeline reports
+  `nse_holiday_calendar` stale for a year that is not listed).
 
 **Open (recommendation used unless Sir decides otherwise):**
 

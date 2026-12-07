@@ -16,7 +16,10 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 # drift per session, wiggle amplitude; chosen to give up/down/flat trends
 PROFILES = {"SYNTH_ALPHA": (0.0012, 0.004), "SYNTH_BETA": (0.0008, 0.004), "SYNTH_GAMMA": (-0.0010, 0.004),
             "SYNTH_DELTA": (0.0010, 0.004), "SYNTH_EPSILON": (0.0012, 0.004), "SYNTH_BANK": (0.0005, 0.004),
-            "SYNTH_BONUS": (0.0009, 0.004)}
+            "SYNTH_BONUS": (0.0009, 0.004), "SYNTH_ZETA": (0.0007, 0.004),
+            # SYNTHETIC lenders (bank/NBFC peer group, D16 proposal)
+            "SYNTH_BANK_B": (0.0006, 0.004), "SYNTH_BANK_C": (0.0003, 0.004),
+            "SYNTH_NBFC_D": (0.0011, 0.004), "SYNTH_NBFC_E": (-0.0002, 0.004)}
 BONUS_EX = 40    # SYNTH_BONUS: 1:1 bonus this many sessions before the end (raw price halves)
 
 

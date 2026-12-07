@@ -25,6 +25,11 @@ class NavError(Exception):
     pass
 
 
+def _default_get(url: str) -> str:
+    """AMFI NAVAll is plain text; MFapi replies must be JSON (a non-JSON 200 is retried, then HttpError)."""
+    return net.request(url, expect_json=url.startswith(MFAPI_BASE))[2]
+
+
 def _num(s):
     try:
         v = float(str(s).strip())
@@ -123,7 +128,7 @@ def fetch_navs(codes: list[str], *, get=None, today: dt.date | None = None) -> t
     fails) is tried on MFapi. A code found nowhere is reported, never invented. With `today`,
     every row carries stale=True/False and old NAVs are listed under status["nav_stale"].
     """
-    get = get or (lambda url: net.request(url)[2])
+    get = get or _default_get
     codes = [str(c).strip() for c in codes if str(c).strip()]
     status = {"amfi_nav": {"status": "disabled", "error": None}, "mfapi": {"status": "disabled", "error": None}}
     found = {}
@@ -173,6 +178,6 @@ def fetch_navs(codes: list[str], *, get=None, today: dt.date | None = None) -> t
 
 
 def mfapi_history(code: str, *, get=None) -> list[dict]:
-    get = get or (lambda url: net.request(url)[2])
+    get = get or _default_get
     rows, _ = parse_mfapi(get(f"{MFAPI_BASE}{code}"), code)
     return rows
