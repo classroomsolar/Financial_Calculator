@@ -152,6 +152,7 @@ def test_backfill_full_then_resume_and_idempotent(tmp_path):
     m = manifest(tmp_path)
     assert set(k for k, v in m["symbols"].items() if v.get("status") == "ok") == {"X", "Y"}
     assert m["symbols"]["X"]["first_date"] <= "2021-12-06" and m["symbols"]["X"]["last_date"] == "2026-12-04"
+    assert m["symbols"]["X"]["history_starts_late"] is False
     assert all(m["indices"][n]["status"] == "ok" for n in backfill.INDICES)
     rc = backfill.run(tmp_path, syms, F(mcp), log=lambda *_: None)
     assert rc == 0                                        # NOSUCH failed this pass: no endless loop

@@ -387,6 +387,18 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
             log(f"{sym}: FAILED {ex}")
         done_now += 1
         store.save_json(st / "manifest.json", man)
+    # "starts late" = more than a week after the 60-month start (NSE's MCP history begins 2021-12-07,
+    # 3 days after a 60-month window from 2026-12-04 would start); refreshed for every entry each run
+    late_after = (dt.date.fromisoformat(months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat())
+                  + dt.timedelta(days=7)).isoformat()
+    for e in list(man["symbols"].values()) + list(man["indices"].values()):
+        if e.get("first_date"):
+            e["history_starts_late"] = e["first_date"] > late_after
+    for name, e in man["indices"].items():
+        if e.get("history_starts_late") and not e.get("history_limit"):
+            e["history_limit"] = (f"NSE MCP index history starts {e['first_date']} (checked 7 Dec 2026: 'No data' "
+                                  "for earlier windows under every listed name). Older index levels and all TRI "
+                                  "must come from niftyindices manual downloads (PROJECT_MASTER section 5).")
     man["universe_symbols"] = len(symbols)
     pending = [s for s in symbols if not (man["symbols"].get(s, {}).get("last_date") == target
                                           and man["symbols"][s].get("ca_checked_through") == target

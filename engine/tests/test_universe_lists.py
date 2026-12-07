@@ -200,3 +200,24 @@ def test_committed_universe_file_matches_contract_if_present():
     assert man["rows"] == len(rows) and man["columns"] == constituents.EXPECTED_HEADER
     with open(p, encoding="utf-8") as fh:
         assert [r["symbol"] for r in csv.DictReader(fh)] == [r["symbol"] for r in constituents.parse(raw.read_bytes())]
+
+
+def test_committed_liquidity_snapshot_is_consistent():
+    import hashlib
+    from universe import liquidity
+    files = sorted(CFG.glob("liquidity_*_manifest.json"))
+    if not files:
+        pytest.skip("no liquidity snapshot committed")
+    for mf in files:
+        man = json.loads(mf.read_text(encoding="utf-8"))
+        data = (CFG / man["file"]).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == man["sha256"]
+        rows = list(csv.DictReader(data.decode().splitlines()))
+        assert list(rows[0]) == liquidity.CSV_COLUMNS
+        drop = [r for r in rows if r["status"] == "DROP_BOTTOM_10PCT"]
+        keep = [r for r in rows if r["status"] == "KEEP"]
+        assert len(drop) == man["dropped"] and len(keep) == man["eligible_count"]
+        assert min(float(r["avg_daily_traded_value_rs"]) for r in keep) >= \
+            max(float(r["avg_daily_traded_value_rs"]) for r in drop)
+        universe = {r["symbol"] for r in classify.read_universe(CFG / "nifty500.csv")}
+        assert {r["symbol"] for r in rows} == universe
