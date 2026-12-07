@@ -164,16 +164,27 @@ class NseMcpClient:
 
     def stock_history(self, symbol: str, months: int, end_date: str = "today") -> list[dict]:
         rows = self._history("get_stock_history", "symbol", symbol.upper(), months, end_date)
-        return [r for r in rows if r.get("series", "EQ") == "EQ"]
+        return _usable(rows, f"stock history {symbol}", series="EQ")
 
     def index_history(self, index_name: str, months: int, end_date: str = "today") -> list[dict]:
-        return self._history("get_index_history", "indexName", index_name, months, end_date)
+        return _usable(self._history("get_index_history", "indexName", index_name, months, end_date),
+                       f"index history {index_name}")
 
     def corporate_actions(self, symbol: str, from_date: str, to_date: str) -> list[dict]:
         data = self.call("get_corporate_actions", {"symbol": symbol.upper(), "fromDate": from_date, "toDate": to_date})
         if data.get("warning"):
             raise SourceDataError(f"corporate actions {symbol}: incomplete ({data['warning']})")
         return data.get("actions", [])
+
+
+def _usable(rows: list[dict], what: str, series: str | None = None) -> list[dict]:
+    """Keep bars with a positive numeric close (and the wanted series). Empty -> SourceDataError,
+    so callers never index into an empty list."""
+    out = [r for r in rows if (series is None or r.get("series", series) == series)
+           and isinstance(r.get("close"), (int, float)) and not isinstance(r.get("close"), bool) and r["close"] > 0]
+    if not out:
+        raise SourceDataError(f"{what}: no usable bars" + (f" in series {series}" if series else ""))
+    return out
 
 
 # ---- session date (the "holiday trap") ----
@@ -208,17 +219,31 @@ def check_session(returned: str | dt.date, expected: dt.date, max_gap_days: int 
 def adjust_for_corporate_actions(bars: list[dict], actions: list[dict]) -> tuple[list[dict], list[dict]]:
     """Back-adjust OHLC (x factor) and volume (/ factor) for SPLIT/BONUS before each ex-date.
 
-    Only events with 0 < adjustmentFactor < 1 change prices; dividends (factor 1.0) do not.
+    NSE's adjustmentFactor: 1:1 bonus -> 0.5, 10->2 split -> 0.2, 1-for-10 consolidation -> 10.
+    Only events with first bar < ex-date <= last bar change anything: an ex-date after the last
+    bar (e.g. a holiday-stale history) must not rescale the whole series, and one on or before
+    the first bar has nothing before it. A SPLIT/BONUS without a usable factor raises
+    SourceDataError: the stock is then excluded rather than ranked on a broken series.
     Returns (adjusted bars, events applied). Input bars are not modified.
     """
-    events = sorted([a for a in actions if a.get("actionType") in ("SPLIT", "BONUS")
-                     and isinstance(a.get("adjustmentFactor"), (int, float)) and 0 < a["adjustmentFactor"] < 1],
-                    key=lambda a: a["exDate"])
     out = [dict(b) for b in bars]
+    if not out:
+        return out, []
+    first, last = out[0]["date"], out[-1]["date"]
+    events = []
+    for a in actions:
+        if a.get("actionType") not in ("SPLIT", "BONUS"):
+            continue
+        ex, f = a.get("exDate"), a.get("adjustmentFactor")
+        if not ex or not (first < ex <= last):
+            continue
+        if isinstance(f, bool) or not isinstance(f, (int, float)) or not f > 0:
+            raise SourceDataError(f"{a.get('actionType')} on {ex} has no usable adjustmentFactor ({f!r})")
+        if f != 1:
+            events.append(a)
     applied = []
-    for ev in events:
+    for ev in sorted(events, key=lambda a: a["exDate"]):
         f, ex = float(ev["adjustmentFactor"]), ev["exDate"]
-        touched = False
         for b in out:
             if b["date"] < ex:
                 for k in ("open", "high", "low", "close", "prevClose", "ltp"):
@@ -226,7 +251,5 @@ def adjust_for_corporate_actions(bars: list[dict], actions: list[dict]) -> tuple
                         b[k] = b[k] * f
                 if isinstance(b.get("volume"), (int, float)):
                     b["volume"] = b["volume"] / f
-                touched = True
-        if touched:
-            applied.append({"exDate": ex, "actionType": ev["actionType"], "factor": f, "purpose": ev.get("purpose")})
+        applied.append({"exDate": ex, "actionType": ev["actionType"], "factor": f, "purpose": ev.get("purpose")})
     return out, applied

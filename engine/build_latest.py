@@ -116,7 +116,8 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     for it in doc.get("items") or []:
         try:
             t = dt.datetime.fromisoformat(it["published_ist"])
-            if t.tzinfo is None or not all(it.get(k) for k in ("title", "link", "source", "type")):
+            if t.tzinfo is None or not all(it.get(k) for k in ("title", "link", "source", "type")) \
+                    or not str(it["link"]).startswith("https://"):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             bad += 1
@@ -133,7 +134,7 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     age_h = (now - gen_t).total_seconds() / 3600
     errs = []
     if bad:
-        errs.append(f"{bad} item(s) skipped (missing title/link/source/type or timezone)")
+        errs.append(f"{bad} item(s) skipped (missing title/link/source/type, non-https link or no timezone)")
     if unmapped:
         errs.append("types not in the veto list (shown, no veto): " + ", ".join(sorted(unmapped)))
     state = "ok"
@@ -242,7 +243,12 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
             ca_err.append(f"{sym}: {type(e).__name__}: {e}"[:160])
             excluded.append(_excluded_row(sym, ["CORPORATE_ACTIONS_UNVERIFIED"], ["corporate_actions"], label, last))
             continue
-        adj, applied = adjust_for_corporate_actions(bars, acts)
+        try:
+            adj, applied = adjust_for_corporate_actions(bars, acts)
+        except SourceDataError as e:
+            ca_err.append(f"{sym}: {e}"[:160])
+            excluded.append(_excluded_row(sym, ["CORPORATE_ACTIONS_UNVERIFIED"], ["corporate_action_factor"], label, last))
+            continue
         closes_by[sym], applied_by[sym], asof_by[sym] = [b["close"] for b in adj], applied, last
         f = fundamentals.get(sym, {})
         universe.append({"symbol": sym, "is_financial": w["is_financial"],
@@ -297,7 +303,7 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
     watch = ranked + excluded
 
     # 4) NAVs
-    navs, nav_status = fetch_navs(mf_codes, get=nav_get) if mf_codes else ([], {})
+    navs, nav_status = fetch_navs(mf_codes, get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
     if synthetic:
         for n in navs:
