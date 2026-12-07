@@ -139,3 +139,54 @@ def test_fundamentals_row_without_source_rejected(tmp_path):
                  "SYNTH_ALPHA,22,24,1.1,0.1,0,20,26,,\n")
     fund, prob = bl.load_fundamentals(p)
     assert fund == {} and "no source/asof" in prob[0]
+
+
+def test_regime_uses_longer_index_history_than_stocks(tmp_path):
+    seen = []
+    base = SyntheticNse(ASOF, sessions=600)
+
+    def spy(url, payload, headers):
+        if payload.get("method") == "tools/call" and payload["params"]["name"] == "get_index_history":
+            seen.append(payload["params"]["arguments"]["months"])
+        return base(url, payload, headers)
+    doc = _build(tmp_path, post=spy)
+    assert sum(seen) == 24                                   # model.json index_history_months
+    assert doc["regime"]["sessions"] > 450                   # ~24 months of weekdays, EMA past its seed
+
+
+def test_quote_history_mismatch_excludes_symbol(tmp_path):
+    base = SyntheticNse(ASOF)
+
+    def off_by_one(url, payload, headers):
+        status, h, body = base(url, payload, headers)
+        if payload.get("method") == "tools/call" and payload["params"]["name"] == "get_bulk_quote":
+            msg = json.loads(body)
+            data = json.loads(msg["result"]["content"][0]["text"])
+            for q in data["quotes"]:
+                if q.get("symbol") == "SYNTH_ALPHA":
+                    q["close"] += 1.0
+            msg["result"]["content"][0]["text"] = json.dumps(data)
+            body = json.dumps(msg)
+        return status, h, body
+    doc = _build(tmp_path, post=off_by_one)
+    row = _rows(doc)["SYNTH_ALPHA"]
+    assert row["decision"] == "INSUFFICIENT_DATA" and row["reasons"] == ["QUOTE_HISTORY_MISMATCH"]
+    assert doc["pipeline_status"]["sources"]["nse_mcp_quotes"]["status"] == "failed"
+    assert v.validate(doc) == []
+
+
+def test_quotes_unavailable_is_reported_but_not_fatal(tmp_path):
+    base = SyntheticNse(ASOF)
+
+    def no_quotes(url, payload, headers):
+        if payload.get("method") == "tools/call" and payload["params"]["name"] == "get_bulk_quote":
+            raise bl.McpError("bulk quote down")
+        return base(url, payload, headers)
+    doc = _build(tmp_path, post=no_quotes)
+    assert doc["pipeline_status"]["sources"]["nse_mcp_quotes"]["status"] == "failed"
+    assert _rows(doc)["SYNTH_ALPHA"]["rank"] is not None   # cross-check only: ranking still runs
+
+
+def test_quotes_ok_when_they_match(tmp_path):
+    doc = _build(tmp_path)
+    assert doc["pipeline_status"]["sources"]["nse_mcp_quotes"]["status"] in ("ok", "stale")

@@ -99,6 +99,16 @@ class SyntheticNse:
             acts.append({"exDate": self.days[-100].isoformat(), "actionType": "DIVIDEND",
                          "purpose": "SYNTHETIC Dividend", "adjustmentFactor": 1.0})
             return 200, {}, _wrap(rid, {"symbol": a["symbol"], "count": len(acts), "actions": acts})
+        if name == "get_bulk_quote":
+            quotes = []
+            for sym in a["symbols"]:
+                if sym not in PROFILES:
+                    quotes.append({"symbol": sym, "error": "Symbol not found (SYNTHETIC)"})
+                    continue
+                last = self._stock_rows(sym)[-1]
+                quotes.append({"symbol": sym, "close": last["close"], "open": last["open"], "high": last["high"],
+                               "low": last["low"], "volume": last["volume"], "date": last["date"]})
+            return 200, {}, _wrap(rid, {"quotes": quotes, "count": len(quotes)})
         return 200, {}, _wrap(rid, {"error": f"SYNTHETIC server has no tool {name}"})
 
 
