@@ -274,3 +274,26 @@ def test_liquidity_csv_written(tmp_path):
                            "--out-json", str(tmp_path / "l.json")]) == 0
     lines = (tmp_path / "l.csv").read_text().splitlines()
     assert lines[0].split(",") == liquidity.CSV_COLUMNS and len(lines) == 3
+
+
+def test_trading_calendar_from_store_ignores_one_stray_or_missing_symbol(tmp_path):
+    def put(sym, dates):
+        bars = [{"date": d, "series": "EQ", "close": 1.0} for d in dates]
+        store.write_gz(store.raw_path(tmp_path, sym), store.to_csv_bytes(bars, store.RAW_COLUMNS))
+    put("A", ["d1", "d2", "d3", "d4"])
+    put("B", ["d1", "d2", "d4"])          # suspended on d3: d3 is still a session (2 of 3)
+    put("C", ["d1", "d3", "d4", "d5"])    # stray bar on d5 nobody else has: B and A ended -> 1 of 1 alive
+    put("D", ["d2", "d3", "d4"])
+    cal = store.trading_calendar(tmp_path, ["A", "B", "C", "D", "NONE"])
+    assert cal == ["d1", "d2", "d3", "d4", "d5"]
+    put("E", ["d1", "d2", "d3", "d4", "d5"])   # now d5 has 2 of 2 alive
+    put("F", ["d1", "d2", "d3", "d4", "d6"])   # d6: F alone among F (alive) -> counted
+    assert "d5" in store.trading_calendar(tmp_path, ["A", "B", "C", "D", "E", "F"])
+
+
+def test_index_history_limit_recorded(tmp_path):
+    mcp = SyntheticMcp(listing={n: dt.date(2024, 10, 7) for n in backfill.INDICES})
+    backfill.run(tmp_path, ["Y"], F(mcp), log=lambda *_: None)
+    e = manifest(tmp_path)["indices"]["Nifty 50"]
+    assert e["first_date"] == "2024-10-07" and e["history_starts_late"] and "niftyindices" in e["history_limit"]
+    assert e["kind"] == "price index (not TRI)"

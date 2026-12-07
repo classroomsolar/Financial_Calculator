@@ -259,6 +259,43 @@ def read_universe(path: Path) -> list[dict]:
         return list(rd)
 
 
+def write_manifest(path: Path, raw_file: Path, lists_dir: Path, rows: list[dict], lists: dict, cov: dict,
+                   out_csv: Path) -> dict:
+    """nifty500_manifest.json: where the snapshot came from (from the workflow's fetch_log.json),
+    its fingerprint, the classification lists used, and the survivorship limit."""
+    from universe.backfill import SURVIVORSHIP_LIMIT
+    log = json.loads((lists_dir / "fetch_log.json").read_text(encoding="utf-8"))
+    entry = next(e for e in log["lists"].values() if e["file"] == raw_file.name) if raw_file.name in \
+        {e["file"] for e in log["lists"].values()} else None
+    data = raw_file.read_bytes()
+    if entry is None or entry.get("sha256") != constituents.sha256(data):
+        raise ValueError(f"{raw_file.name}: not in fetch_log.json or sha256 differs; refusing to write a manifest")
+    v = constituents.validate(rows, 480, 520)
+    rf = raw_file.resolve()
+    man = {"file": rf.relative_to(CONFIG_DIR).as_posix() if CONFIG_DIR in rf.parents else raw_file.name,
+           "source_url": entry["url"],
+           "page_url": constituents.load_sources()["lists"]["nifty500"]["page_url"],
+           "retrieved_at_ist": log["retrieved_at_ist"],
+           "retrieved_how": f"GitHub Actions workflow market-data: plain HTTPS GET, User-Agent '{log['user_agent']}', "
+                            f"HTTP {entry.get('http')}; exact bytes copied from branch market-data-log",
+           "sha256": entry["sha256"], "bytes": entry["bytes"], "rows": len(rows),
+           "columns": constituents.EXPECTED_HEADER,
+           "validation": {k: v[k] for k in ("ok", "problems", "notes", "series", "industries")},
+           "classified_file": out_csv.name, "classified_columns": OUTPUT_COLUMNS,
+           "classification_lists": {k: {"file": L["file"], "members": len(L["symbols"]),
+                                        "url": L["spec"]["url"],
+                                        "sha256": next((e.get("sha256") for e in log["lists"].values()
+                                                        if e["file"] == L["file"]), None)}
+                                    for k, L in lists.items()},
+           "classification_summary": {"filled": cov["filled"], "financial": cov["financial"],
+                                      "conflicts": len(cov["conflicts"])},
+           "survivorship_limit": SURVIVORSHIP_LIMIT,
+           "review": "Next NSE Indices semi-annual reconstitution: refresh this snapshot (new dated folder), never "
+                     "edit it in place."}
+    path.write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return man
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Build the classified universe file")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -269,6 +306,7 @@ def main(argv=None) -> int:
     b.add_argument("--overrides", default=str(OVERRIDES_FILE))
     b.add_argument("--out", default=str(CONFIG_DIR / "nifty500.csv"))
     b.add_argument("--coverage", default=str(CONFIG_DIR / "classification_coverage.json"))
+    b.add_argument("--manifest", help="also write the universe manifest here (needs fetch_log.json in --lists-dir)")
     a = ap.parse_args(argv)
     p = Path(a.nifty500)
     rows = constituents.parse(p.read_bytes())
@@ -284,6 +322,8 @@ def main(argv=None) -> int:
     cov["override_problems"] = ov_problems
     write_csv(out, Path(a.out))
     Path(a.coverage).write_text(json.dumps(cov, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if a.manifest:
+        write_manifest(Path(a.manifest), p, Path(a.lists_dir), rows, lists, cov, Path(a.out))
     print(f"{len(out)} rows -> {a.out}; filled {cov['filled']}; financial {cov['financial']}; "
           f"lists missing {missing}; conflicts {len(cov['conflicts'])}")
     return 0
