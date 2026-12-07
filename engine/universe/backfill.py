@@ -38,8 +38,8 @@ HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
 CALENDAR_INDEX = "Nifty 50"
 CALL_PAUSE_S = 0.25
-STORE_REV = 2             # 2 = non-normal series rows (BL, T0, ...) dropped and re-queried
-MAX_REPAIRS = 15           # re-queries per symbol per run for dates that came back in another series
+STORE_REV = 3             # 2 = non-normal series rows dropped and re-queried; 3 = month-window repair
+MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 years of affected dates)
 MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
 SURVIVORSHIP_LIMIT = (
     "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past "
@@ -117,6 +117,11 @@ def read_universe_symbols(path: Path) -> list[str]:
     return [r["symbol"] for r in constituents.parse(data)]
 
 
+def _rev_ok(e: dict) -> bool:
+    """Entry written by the current store logic (or by rev 2 with nothing left to repair)."""
+    return e.get("store_rev") == STORE_REV or (e.get("store_rev") == 2 and not e.get("series_unresolved_dates"))
+
+
 def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dict:
     """Bring one symbol up to `target`. Returns its manifest entry (also stored in man)."""
     entry = man["symbols"].get(sym, {})
@@ -124,7 +129,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
     notes = []
     if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target \
-            and entry.get("store_rev") == STORE_REV:
+            and _rev_ok(entry):
         return entry                                       # already complete: no call at all
     if old and old[-1]["date"] < target:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
@@ -184,33 +189,52 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
 
 
 def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple[list[dict], dict]:
-    """Drop rows of non-normal series (BL, T0, ...) and re-query each such date with a 1-month window;
-    keep the normal-series row if NSE's MCP gives one. Dates that stay unresolved are left out (a gap)
-    and listed. Earlier unresolved dates are retried on later runs."""
+    """Drop rows of non-normal series (BL block deals, T0, N1/N3 debentures, ...) and re-query those
+    dates in 1-month windows (one call covers every such date in the month before its end date).
+    A date whose window still has no normal-series row is recorded in series_unresolved_dates and
+    not retried (NSE's MCP keeps one row per symbol and date, so the EQ row is lost at the source:
+    e.g. BRITANNIA 2021-12..2024-05 holds only its N3 debenture rows). Dates left over when the
+    per-run call cap is reached go to series_repair_pending and are tried on the next run."""
     keep, dropped = store.normal_series(bars)
-    todo = sorted({b["date"] for b in dropped} | set(entry.get("series_unresolved_dates") or []))
     have = {b["date"] for b in keep}
-    todo = [d for d in todo if d not in have]
-    fixed, unresolved = [], []
-    for i, d in enumerate(todo):
-        if i >= MAX_REPAIRS:
-            unresolved.append(d)
-            continue
+    tried = set(entry.get("series_unresolved_dates") or [])
+    carried = set(entry.get("series_repair_pending") or [])
+    if entry.get("store_rev") == 2:          # rev 2 marked dates unresolved without trying them all
+        carried, tried = carried | tried, set()
+    todo = sorted(({b["date"] for b in dropped} | carried) - have - tried, reverse=True)
+    fixed, unresolved, pending, calls = [], [], [], 0
+    left = list(todo)
+    while left:
+        end = left[0]
+        if calls >= MAX_REPAIR_CALLS:
+            pending = sorted(left)
+            break
+        calls += 1
+        lo = months_back(dt.date.fromisoformat(end), 1).isoformat()
+        window = [d for d in left if lo < d <= end]
         try:
-            data = f.call("get_stock_history", {"symbol": sym, "months": 1, "endDate": d})
-            rows = [r for r in (data.get("data") or []) if r.get("date") == d]
+            data = f.call("get_stock_history", {"symbol": sym, "months": 1, "endDate": end})
+            rows = [r for r in (data.get("data") or []) if r.get("date") in set(window)]
         except SourceDataError:
             rows = []
         good, _ = store.normal_series(store.bars_from_mcp(rows))
-        if good:
-            keep.append(good[0])
-            fixed.append(d)
-        else:
-            unresolved.append(d)
+        got = {b["date"]: b for b in good}
+        for d in window:
+            if d in got:
+                keep.append(got[d])
+                fixed.append(d)
+            else:
+                unresolved.append(d)
+        left = [d for d in left if d not in set(window)]
     keep.sort(key=lambda b: b["date"])
+    all_unresolved = sorted(tried | set(unresolved))
     info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
             "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
-            "series_unresolved_dates": unresolved}
+            "series_unresolved_dates": all_unresolved, "series_repair_pending": pending}
+    info["flags_series"] = []
+    if all_unresolved:
+        info["flags_series"] = [f"SOURCE_SERIES_COLLISION: {len(all_unresolved)} session(s) have no normal-series "
+                                "row in NSE's MCP (another series stored instead); left as gaps"]
     return keep, info
 
 
@@ -307,7 +331,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     for sym in symbols:
         e = man["symbols"].get(sym, {})
         complete = e.get("last_date") == target and e.get("ca_checked_through") == target \
-            and e.get("store_rev") == STORE_REV
+            and _rev_ok(e)
         if complete:
             continue
         if (max_symbols is not None and done_now >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
@@ -324,7 +348,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     man["universe_symbols"] = len(symbols)
     pending = [s for s in symbols if not (man["symbols"].get(s, {}).get("last_date") == target
                                           and man["symbols"][s].get("ca_checked_through") == target
-                                          and man["symbols"][s].get("store_rev") == STORE_REV)]
+                                          and _rev_ok(man["symbols"][s]))]
     failed_this_target = [s for s in pending if man["symbols"].get(s, {}).get("status") == "failed"
                           and man["symbols"][s].get("updated_at_ist", "") >= man.get("run_started_at_ist", "")]
     man["pending"] = pending

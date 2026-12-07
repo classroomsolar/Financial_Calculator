@@ -344,3 +344,30 @@ def test_corporate_actions_try_again_is_retried(tmp_path):
     f = backfill.Fetcher(Flaky(), pause=0, sleep=waits.append)
     backfill.run(tmp_path, ["X"], f, log=lambda *_: None)
     assert manifest(tmp_path)["symbols"]["X"]["corporate_actions"]["status"] == "ok" and waits == [20, 60]
+
+
+def test_series_collision_at_source_is_a_recorded_gap_not_retried(tmp_path):
+    lost = {("Y", d) for d in weekdays(dt.date(2022, 3, 1), dt.date(2022, 6, 30))}
+
+    class Collide(SyntheticMcp):
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            if tool == "get_stock_history":
+                for r in out["data"]:
+                    if (r["symbol"], dt.date.fromisoformat(r["date"])) in lost:
+                        r["series"] = "N3"          # like BRITANNIA: only the debenture row exists
+            return out
+    mcp = Collide()
+    backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lambda *_: None)
+    e = manifest(tmp_path)["symbols"]["Y"]
+    assert len(e["series_unresolved_dates"]) == len(lost) and e["series_repair_pending"] == []
+    assert e["flags_series"][0].startswith("SOURCE_SERIES_COLLISION")
+    repairs = [c for c in mcp.log if c[0] == "get_stock_history" and c[1]["months"] == 1]
+    assert 4 <= len(repairs) <= 6                      # month windows, not one call per date
+    assert not any(b["date"] < "2022-07-01" and b["date"] >= "2022-03-01"
+                   for b in store.read_bars(store.raw_path(tmp_path, "Y")))
+    n = len(mcp.log)
+    backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lambda *_: None)
+    assert [c[0] for c in mcp.log[n:]] == ["get_index_snapshot"]   # complete: nothing retried
+    rep = backfill.verify(tmp_path, ["Y", "X"], None)
+    assert rep["gap_summary"]["missing_sessions_total"] >= len(lost) - 5
