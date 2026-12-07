@@ -15,16 +15,16 @@
     "ema_span": 200,
     "ranked_count": 0
   },
-  "generated_at_ist": "2026-12-07T08:18:51+05:30",
+  "generated_at_ist": "2026-12-07T08:40:48+05:30",
   "data_asof": "2026-12-04",
   "regime": {
     "state": "RISK_ON",
     "close": 25698.9,
-    "ema200": 24365.0814,
+    "ema200": 24177.8695,
     "index": "Nifty 50",
     "source": "NSE official MCP get_index_history",
     "asof": "2026-12-04",
-    "sessions": 287
+    "sessions": 491
   },
   "watchlist": [
     {
@@ -250,7 +250,8 @@
       "scheme_name": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
       "nav": 181.0474,
       "nav_date": "2026-12-04",
-      "source": "amfi_navall"
+      "source": "amfi_navall",
+      "stale": false
     }
   ],
   "news": [],
@@ -271,6 +272,10 @@
         "status": "ok",
         "error": null,
         "asof": "2026-12-04"
+      },
+      "nse_mcp_quotes": {
+        "status": "ok",
+        "error": null
       },
       "nse_mcp_corporate_actions": {
         "status": "ok",
