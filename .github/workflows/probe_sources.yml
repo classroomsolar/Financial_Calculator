@@ -6,7 +6,7 @@ name: probe-sources
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/probe_sources.yml"]
+    paths: [".github/workflows/probe_sources.yml", ".github/scripts/probe_nse_mcp.py"]
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -52,6 +52,7 @@ jobs:
           probe AMFI_NAVALL_WWW "https://www.amfiindia.com/spages/NAVAll.txt"
           probe MFAPI_SEARCH "https://api.mfapi.in/mf/search?q=nifty%2050%20index"
           probe BS_RSS_MARKETS "https://www.business-standard.com/rss/markets-106.rss"
+          python .github/scripts/probe_nse_mcp.py >> probe_report.txt 2>&1 || true
           cat probe_report.txt
       - name: Save report to probe-results branch
         run: |
