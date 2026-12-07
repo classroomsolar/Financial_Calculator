@@ -38,7 +38,7 @@ HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
 CALENDAR_INDEX = "Nifty 50"
 CALL_PAUSE_S = 0.25
-STORE_REV = 3             # 2 = non-normal series rows dropped and re-queried; 3 = month-window repair
+STORE_REV = 4             # 2 = other series dropped; 3 = month-window repair; 4 = factor price check
 MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 years of affected dates)
 MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
 SURVIVORSHIP_LIMIT = (
@@ -118,8 +118,16 @@ def read_universe_symbols(path: Path) -> list[str]:
 
 
 def _rev_ok(e: dict) -> bool:
-    """Entry written by the current store logic (or by rev 2 with nothing left to repair)."""
-    return e.get("store_rev") == STORE_REV or (e.get("store_rev") == 2 and not e.get("series_unresolved_dates"))
+    """Entry written by the current store logic."""
+    return e.get("store_rev") == STORE_REV
+
+
+def _offline_upgrade(e: dict, target: str) -> bool:
+    """A complete entry from rev 2/3 whose corporate actions were fetched for `target`: its adjusted
+    series can be rebuilt from the events saved in the manifest, without any call."""
+    ca = e.get("corporate_actions") or {}
+    return (e.get("store_rev") == 3 or (e.get("store_rev") == 2 and not e.get("series_unresolved_dates"))) \
+        and e.get("ca_checked_through") == target and ca.get("status") == "ok" and "split_bonus_events" in ca
 
 
 def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dict:
@@ -131,6 +139,13 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target \
             and _rev_ok(entry):
         return entry                                       # already complete: no call at all
+    if old and old[-1]["date"] >= target and _offline_upgrade(entry, target):
+        ca = entry["corporate_actions"]
+        actions = [dict(a) for a in ca["split_bonus_events"]] + [dict(a) for a in ca.get("other_events", [])]
+        entry["store_rev"] = STORE_REV
+        _adjusted(st, sym, old, actions, entry, {k: ca[k] for k in ("checked_from", "checked_to", "source")}, target)
+        man["symbols"][sym] = entry
+        return entry
     if old and old[-1]["date"] < target:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
         merged, revisions = store.merge_bars(old, store.bars_from_mcp(rows))
@@ -165,27 +180,54 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
     try:
         actions = _corporate_actions(f, sym, merged[0]["date"], target)
-        bars = [{"date": b["date"], "open": b["open"], "high": b["high"], "low": b["low"], "close": b["close"],
-                 "prevClose": b["prev_close"], "volume": b["volume"]} for b in merged]
-        _, applied = adjust_for_corporate_actions(bars, actions)
-        adj = store.adjust(merged, applied)
-        adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
-        store.write_gz(store.adj_path(st, sym), adj_bytes)
-        ca.update(status="ok", applied=applied,
-                  split_bonus_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose", "adjustmentFactor")}
-                                      for a in actions if a.get("actionType") in ("SPLIT", "BONUS")],
-                  other_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose")}
-                                for a in actions if a.get("actionType") not in ("SPLIT", "BONUS", "DIVIDEND")])
-        entry.update(adj_sha256=store.sha256(adj_bytes), adjusted_status=store.ADJUSTED_STATUS)
-        entry.pop("flags", None)
     except (SourceDataError, McpError, net.HttpError) as e:
-        store.adj_path(st, sym).unlink(missing_ok=True)
+        actions = None
         ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:300])
-        entry.update(adj_sha256=None, adjusted_status="not written", flags=["CORPORATE_ACTIONS_UNVERIFIED"])
-    entry["corporate_actions"] = ca
-    entry["ca_checked_through"] = target if ca["status"] == "ok" else None
+    _adjusted(st, sym, merged, actions, entry, ca, target)
     man["symbols"][sym] = entry
     return entry
+
+
+def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, entry: dict, ca: dict,
+              target: str) -> None:
+    """Write adj/<sym> from NSE's split/bonus factors after the price check, or withhold it and flag
+    CORPORATE_ACTIONS_UNVERIFIED (lookup failed, factor unusable, or factor contradicted by prices)."""
+    flags = []
+    if actions is not None:
+        try:
+            bars = [{"date": b["date"], "open": b["open"], "high": b["high"], "low": b["low"], "close": b["close"],
+                     "prevClose": b["prev_close"], "volume": b["volume"]} for b in raw]
+            _, applied = adjust_for_corporate_actions(bars, actions)
+            keep, bad, unchecked = store.check_factors(raw, applied)
+            ca.update(applied=keep,
+                      split_bonus_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose", "adjustmentFactor")}
+                                          for a in actions if a.get("actionType") in ("SPLIT", "BONUS")],
+                      other_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose")}
+                                    for a in actions if a.get("actionType") not in ("SPLIT", "BONUS", "DIVIDEND")],
+                      unchecked_factors=[a["exDate"] for a in unchecked])
+            if bad:
+                raise SourceDataError("NSE factor contradicted by the prices: " + "; ".join(
+                    f"{b['exDate']} {b['actionType']} factor {b['factor']} ({b.get('purpose')}) but raw close moved "
+                    f"x{b['raw_move']} ({b['from']}->{b['to']})" for b in bad))
+            ca["status"] = "ok"
+        except SourceDataError as e:
+            ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:400])
+    first, last = raw[0]["date"], raw[-1]["date"]
+    demergers = [a for a in ca.get("other_events", []) if "demerger" in (a.get("purpose") or "").lower()
+                 and first < a["exDate"] <= last]
+    flags += [f"DEMERGER_UNADJUSTED {a['exDate']}" for a in demergers]
+    if ca.get("status") == "ok":
+        adj = store.adjust(raw, ca["applied"])
+        adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
+        store.write_gz(store.adj_path(st, sym), adj_bytes)
+        entry.update(adj_sha256=store.sha256(adj_bytes), adjusted_status=store.ADJUSTED_STATUS)
+    else:
+        store.adj_path(st, sym).unlink(missing_ok=True)
+        entry.update(adj_sha256=None, adjusted_status="not written")
+        flags.insert(0, "CORPORATE_ACTIONS_UNVERIFIED")
+    entry["flags"] = flags + list(entry.get("flags_series") or [])
+    entry["corporate_actions"] = ca
+    entry["ca_checked_through"] = target if ca.get("status") == "ok" or ca.get("applied") is not None else None
 
 
 def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple[list[dict], dict]:
@@ -400,7 +442,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                   "weekend_sessions": [d for d in cal if dt.date.fromisoformat(d).weekday() >= 5]},
               "universe_symbols": len(symbols), "survivorship_limit": SURVIVORSHIP_LIMIT,
               "adjusted_status": store.ADJUSTED_STATUS}
-    per, jump_rows, missing_syms, unverified = {}, [], [], []
+    per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
+    pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
     for sym in symbols:
         e = man["symbols"].get(sym)
@@ -412,6 +455,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         g = store.gaps([b["date"] for b in raw], cal)
         per[sym] = {"first_date": e["first_date"], "last_date": e["last_date"], "rows": e["rows"], **g}
         ca = e.get("corporate_actions", {})
+        demergers += [{"symbol": sym, "flag": fl} for fl in e.get("flags") or [] if fl.startswith("DEMERGER")]
         if ca.get("status") != "ok":
             unverified.append({"symbol": sym, "error": ca.get("error")})
             continue
@@ -419,7 +463,10 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         other = {a["exDate"]: a for a in ca.get("other_events", [])}
         raw_jumps_explained += sum(1 for j in store.jumps(raw) if j["date"] in applied_dates)
         for j in store.jumps(store.read_bars(store.adj_path(st, sym))):
-            if j["date"] in applied_dates:
+            skipped = pos.get(j["date"], 0) - pos.get(j["prev_date"], 0) - 1
+            if skipped > 0:
+                status = (f"move across a data gap of {skipped} missing session(s) (see gaps; not a one-day jump)")
+            elif j["date"] in applied_dates:
                 status = "SPLIT/BONUS applied on this date but jump remains: CHECK the NSE factor"
             elif j["date"] in other:
                 status = f"other corporate action on this date ({other[j['date']].get('purpose')}) - not a split/bonus"
@@ -427,6 +474,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                 status = "no corporate action on this date in NSE's list (genuine move or missing event): CHECK"
             jump_rows.append({"symbol": sym, **j, "corporate_action_status": status})
     report["symbols_ok"] = len(per)
+    report["demergers_unadjusted"] = demergers
     report["symbols_missing_or_failed"] = missing_syms
     report["corporate_actions_unverified"] = unverified
     report["jump_check"] = {"limit_pct": store.JUMP_LIMIT * 100, "series": "adjusted",
