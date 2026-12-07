@@ -34,7 +34,9 @@ def px(sym, d):
 
 
 class SyntheticMcp:
-    def __init__(self, last=LAST, listing=None, holes=(), ca_fail=(), no_factor=(), tv_missing=(), revise=None):
+    def __init__(self, last=LAST, listing=None, holes=(), ca_fail=(), no_factor=(), tv_missing=(), revise=None,
+                 block=()):
+        self.block = set(block)          # (sym, date): long chunks return a BL row instead of EQ
         self.last, self.listing, self.holes = last, listing or {}, set(holes)
         self.ca_fail, self.no_factor, self.tv_missing, self.revise = set(ca_fail), set(no_factor), set(tv_missing), revise
         self.log = []
@@ -60,7 +62,10 @@ class SyntheticMcp:
                 c = px(name, d)
                 if self.revise and self.revise == (name, d):
                     c += 1.0
-                r = {"symbol": name, "series": "EQ", "open": c, "high": c, "low": c, "close": c, "prevClose": c,
+                ser = "EQ"
+                if (name, d) in self.block and a["months"] > 1:
+                    ser, c = "BL", c - 3.0
+                r = {"symbol": name, "series": ser, "open": c, "high": c, "low": c, "close": c, "prevClose": c,
                      "volume": 1000, "totalTradedValue": None if name in self.tv_missing else c * 1000,
                      "turnoverCr": 1.0, "date": d.isoformat()}
                 rows.append(r)
@@ -297,3 +302,29 @@ def test_index_history_limit_recorded(tmp_path):
     e = manifest(tmp_path)["indices"]["Nifty 50"]
     assert e["first_date"] == "2024-10-07" and e["history_starts_late"] and "niftyindices" in e["history_limit"]
     assert e["kind"] == "price index (not TRI)"
+
+
+def test_block_deal_row_is_replaced_by_the_eq_row(tmp_path):
+    bad = {("Y", dt.date(2024, 8, 26)), ("Y", dt.date(2025, 1, 6)), ("X", dt.date(2023, 3, 1))}
+    mcp = SyntheticMcp(block=bad)
+    backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lambda *_: None)
+    y = {b["date"]: b for b in store.read_bars(store.raw_path(tmp_path, "Y"))}
+    assert y["2024-08-26"]["series"] == "EQ" and y["2024-08-26"]["close"] == px("Y", dt.date(2024, 8, 26))
+    e = manifest(tmp_path)["symbols"]["Y"]
+    assert e["series_dates_repaired"] == ["2024-08-26", "2025-01-06"] and e["series_unresolved_dates"] == []
+    assert {r["series"] for r in e["series_rows_dropped"]} == {"BL"} and e["series_counts"] == {"EQ": e["rows"]}
+
+
+def test_old_store_rows_of_other_series_are_repaired_on_next_run(tmp_path):
+    backfill.run(tmp_path, ["Y"], F(SyntheticMcp()), log=lambda *_: None)
+    bars = store.read_bars(store.raw_path(tmp_path, "Y"))
+    bars[10] = dict(bars[10], series="T0", close=1.0)
+    store.write_gz(store.raw_path(tmp_path, "Y"), store.to_csv_bytes(bars, store.RAW_COLUMNS))
+    m = manifest(tmp_path)
+    m["symbols"]["Y"].pop("store_rev")                   # written by an older version
+    store.save_json(tmp_path / "manifest.json", m)
+    mcp = SyntheticMcp()
+    backfill.run(tmp_path, ["Y"], F(mcp), log=lambda *_: None)
+    fixed = store.read_bars(store.raw_path(tmp_path, "Y"))[10]
+    assert fixed["series"] == "EQ" and fixed["close"] == px("Y", dt.date.fromisoformat(fixed["date"]))
+    assert [c[0] for c in mcp.log].count("get_stock_history") == 1   # one 1-month re-query, no refetch

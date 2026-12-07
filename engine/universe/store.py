@@ -31,7 +31,12 @@ ADJ_COLUMNS = RAW_COLUMNS + ["adj_factor"]
 INDEX_COLUMNS = ["date", "open", "high", "low", "close", "volume", "turnover_cr"]
 ADJUSTED_STATUS = "daily-use adjusted, not backtest-approved"
 SOURCE = "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp"
-JUMP_LIMIT = 0.40          # day-on-day move that must be explained (brief: list any jump > 40%)
+JUMP_LIMIT = 0.40
+# Normal-market series kept in the daily store. NSE also reports other series for the same stock
+# (BL = block-deal window, T0 = T+0 settlement, etc.) whose prices are NOT the day's close; NSE's MCP
+# was seen returning such a row INSTEAD of the EQ row for a date (AUBANK 2024-08-26, BL at 630.0
+# while the EQ close was 633.45). Those rows are dropped and the date is re-queried (backfill.py).
+NORMAL_SERIES = ("EQ", "BE", "BZ", "RR", "IV")          # day-on-day move that must be explained (brief: list any jump > 40%)
 
 # MCP field -> store column (stock history). Recorded reply: tests/fixtures/recorded_2026_12_07.
 MCP_STOCK_FIELDS = {"date": "date", "series": "series", "open": "open", "high": "high", "low": "low",
@@ -74,7 +79,8 @@ def _fmt(v) -> str:
 
 
 def bars_from_mcp(rows: list[dict], fields: dict = MCP_STOCK_FIELDS) -> list[dict]:
-    """MCP rows -> store bars (one per date; EQ preferred when a date appears twice). Sorted."""
+    """MCP rows -> store bars (one per date; a normal-market series row wins over another series,
+    EQ over any other). Sorted."""
     by_date: dict[str, dict] = {}
     for r in rows:
         d = r.get("date")
@@ -82,9 +88,17 @@ def bars_from_mcp(rows: list[dict], fields: dict = MCP_STOCK_FIELDS) -> list[dic
             continue
         b = {col: (r.get(src) if col in ("date", "series") else _num(r.get(src))) for src, col in fields.items()}
         old = by_date.get(d)
-        if old is None or (old.get("series") != "EQ" and b.get("series") == "EQ"):
+        rank = lambda x: 2 if x.get("series") in (None, "EQ") else 1 if x.get("series") in NORMAL_SERIES else 0  # noqa: E731
+        if old is None or rank(b) > rank(old):
             by_date[d] = b
     return [by_date[d] for d in sorted(by_date)]
+
+
+def normal_series(bars: list[dict]) -> tuple[list[dict], list[dict]]:
+    """-> (bars of normal-market series, dropped bars of other series)."""
+    keep = [b for b in bars if (b.get("series") or "EQ") in NORMAL_SERIES]
+    drop = [b for b in bars if (b.get("series") or "EQ") not in NORMAL_SERIES]
+    return keep, drop
 
 
 def to_csv_bytes(bars: list[dict], columns: list[str]) -> bytes:
