@@ -176,6 +176,12 @@ def test_token_refused_is_drive_error_without_secret():
     assert "SECRET-PRIVATE-KEY-TEXT" not in str(e.value)
 
 
+def test_missing_google_auth_is_a_clear_drive_error(monkeypatch):
+    monkeypatch.setitem(sys.modules, "google", None)
+    with pytest.raises(drive.DriveError, match="google-auth is not installed"):
+        drive._google_signer(KEY)
+
+
 def test_real_google_auth_signer_makes_a_verifiable_rs256_jwt():
     """Runs only where the pinned google-auth is installed (the news_reader workflow); skipped in plain CI."""
     pytest.importorskip("google.auth")
