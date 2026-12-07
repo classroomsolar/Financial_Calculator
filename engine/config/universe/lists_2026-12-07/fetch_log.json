@@ -1,5 +1,5 @@
 {
- "retrieved_at_ist": "2026-12-07T13:44:50+05:30",
+ "retrieved_at_ist": "2026-12-07T14:10:29+05:30",
  "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
  "lists": {
   "nifty500": {
@@ -69,6 +69,16 @@
    "bytes": 919,
    "sha256": "9f305a13548db8fbd1469ed337a6b724048edd1f81b218fe19b0f9e1bf30c936",
    "rows": 11,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_capital_markets": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalMarkets_list.csv",
+   "file": "ind_niftyCapitalMarkets_list.csv",
+   "http": 200,
+   "bytes": 1289,
+   "sha256": "0c3ff0f1c0404be7074afcf11db17489aad7683f3cdf7895d295cb53f7ff6d62",
+   "rows": 17,
    "problems": [],
    "status": "ok"
   },
