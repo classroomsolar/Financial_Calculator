@@ -12,8 +12,12 @@ Hard rules:
 - Never treat a TARGET file as existing. Check with `git ls-files` first.
 - Never fabricate Indian financial numbers, endpoints or rates. Costs and tax come only from
   `engine/config/costs_tax.json` (dated, sourced).
-- CI and the daily job use only NSE archive files, AMFI and MFapi.in. No yfinance, bfinance,
-  financeindia or live `www.nseindia.com/api/` calls.
+- CI and the daily job use only the NSE official MCP endpoint (prices, indices, corporate
+  actions), AMFI NAVAll and MFapi.in. These were tested from GitHub Actions on 7 Dec 2026.
+  NSE archive files and Business Standard RSS are BLOCKED from GitHub, so news comes via the
+  Claude digest. No yfinance, bfinance, financeindia, live `www.nseindia.com/api/` calls,
+  browser impersonation or proxies.
+- CI installs `pytest pypdf`.
 - `website/data/latest.json` stays public-safe. Holdings and profile are read in the browser
   only. Never commit personal data. Every push to `main` deploys `website/` on Vercel.
 - No order execution, ever. Research labels only.

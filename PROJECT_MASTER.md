@@ -25,7 +25,8 @@ the section of this file that now holds its content.
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
 | Research | Completed and accepted 6 Dec 2026 (RESEARCH_UPGRADE_SPEC.md). |
 | Claude tooling | 6 skills, NSE official MCP connectors and a 07:45 IST weekday scheduled digest (section 6). |
-| Next phase | Data parsers -> `run_daily.py` + `latest.json` -> `backtest.py` -> dashboard features -> GitHub Actions (section 7). |
+| Next phase | NSE MCP + AMFI ingest -> `run_daily.py` + `latest.json` -> `backtest.py` -> dashboard features -> GitHub Actions (section 7). |
+| Cloud tests (7 Dec) | On GitHub Actions: Python and the 97 tests run; NSE MCP, AMFI and MFapi download; NSE archive files and Business Standard RSS are BLOCKED (spec section 2.0). |
 
 ## 2. Goal and principles
 
@@ -56,8 +57,9 @@ Principles (from Sir's decisions, October and December 2026):
 ### 3.1 How the pieces fit
 
 ```
-NSE archive files, AMFI NAVs, MFapi.in, NSE filings RSS, Business Standard RSS
+NSE official MCP endpoint (prices, indices, corporate actions), AMFI NAVAll, MFapi.in
         |  (GitHub Actions, 07:30 IST and 23:30 IST, weekdays)          [TARGET]
+        |  tested working from GitHub Actions on 7 Dec 2026; NSE archive files and BS RSS are BLOCKED there
         v
 engine/ (Python): ingest -> immutable SQLite store -> scoring -> website/data/latest.json (public-safe)
         |
@@ -84,6 +86,7 @@ Claude: 07:45 digest (scheduled) -> 08:00 brief (Sir pastes digest + FE/ET/Mint 
 | AD10 (Dec) | Data for CI only from NSE archives, AMFI and MFapi. No yfinance, bfinance, financeindia or live `www.nseindia.com/api/` in CI. | 403/429 from cloud IPs; robots.txt; scraping risk |
 | AD11 (Dec) | Model = 50% quality + 50% volatility-adjusted momentum, rank-based. News veto. NIFTY 50 below its 200-EMA = no new buys. Semi-annual rebalance. | NSE factor-index evidence (spec section 3) |
 | AD12 (Dec) | Claude replaces Google AI Studio and the ChatGPT automations. | Sir's decision, 6 Dec 2026 |
+| AD13 (7 Dec) | Cron data = NSE official MCP endpoint (primary) + AMFI + MFapi. News and filings are read by Claude (07:45 digest). If the cron fails, the digest still reads prices through the NSE connector, and a manual browser download is the last resort. | Probe on GitHub Actions: archives and BS blocked, MCP/AMFI/MFapi work (spec section 2.0) |
 
 ## 4. Repository map - built vs target
 
@@ -108,6 +111,8 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   run_daily.ps1            Windows local runner (offline by default; -FetchNSE opt-in)
   tests/                   97 tests; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
 website/                   index.html (MarketMind v3, synthetic demo data)
+.github/workflows/         probe_sources.yml: weekly + manual source-health check on GitHub's servers
+.github/scripts/           probe_nse_mcp.py: minimal NSE MCP client used by the probe (basis for engine/sources/nse_mcp.py)
 requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's wording, verbatim)
 ```
 
@@ -263,11 +268,11 @@ BUY label needs 8-12 elapsed weeks of paper tracking after the backtest passes.
 | WP | Work | Output |
 |---|---|---|
 | 1.1 | Securities master: symbol, ISIN, series, listing and delisting, symbol changes | Universe beyond the fixed default list |
-| 1.2 | Archive ingest: UDiFF + `sec_bhavdata_full` + legacy parser; trade date checked inside the file; holiday calendar; retry | 3-5 years of raw prices |
+| 1.2 | Price ingest from the NSE MCP endpoint (`engine/sources/nse_mcp.py`): bulk quotes, index snapshot/history, stock history and corporate actions; trade date checked; retry; every day stored. The existing UDiFF parser stays for manually downloaded files | 3-5 years of prices |
 | 1.3 | Corporate actions from bhavcopy jumps + NSE `Corporate_action.xml`, with human review | Adjusted series |
 | 1.4 | Index closes (`ind_close_all`) + NIFTY TRI files with manifests | Regime gate + benchmark |
 | 1.5 | AMFI NAVAll + MFapi history | NAVs |
-| 1.6 | NSE filings RSS red-flag reader + BS RSS with dedupe | News veto inputs |
+| 1.6 | News veto inputs: the cron cannot reach NSE filings RSS or BS RSS, so the 07:45 digest supplies red flags; the engine accepts a `red_flags` file the brief can paste | News veto inputs |
 | 1.7 | Fundamentals: `engine/data/manual/fundamentals.csv` from annual reports / exchange filings, with a source per row | Quality inputs (no free cloud source exists) |
 | 1.8 | `build_latest.py`, validator, `run_daily.py --dry-run`, `.github/workflows/daily_run.yml` (07:30 + 23:30 IST), CI on push | The live daily job |
 
@@ -377,7 +382,7 @@ synthetic snapshot.
 * D9: AI Studio dropped.
 * D14: triage triggers on a loss above 15% OR above Rs 3 lakh.
 * R16: old 50/25/25 formula superseded.
-* Model, data and schedule: AD10-AD12.
+* Model, data and schedule: AD10-AD13.
 
 **Open (recommendation used unless Sir decides otherwise):**
 
@@ -445,7 +450,7 @@ original register must not be lost:
 | Risk | Mitigation |
 |---|---|
 | No free point-in-time fundamentals (half the score) | Manual CSV from filings; label gaps INSUFFICIENT_DATA; re-weight only after the backtest |
-| NSE blocks cloud downloads | Archive files only; retry and alert; manual attest fallback (built) |
+| NSE blocks cloud downloads (archives ARE blocked, tested 7 Dec 2026) | Use the official MCP endpoint (works); the digest reads prices through the connector if the cron fails; manual browser download + attest as last resort; weekly probe-sources run as an early warning |
 | Scheduled runs start late | Run at 07:30; the brief flags STALE |
 | Overfitting | 3 frozen variants, out-of-sample year, independent auditor, paper tracking |
 | Tax or cost rules change | Dated entries in `costs_tax.json`; check every April, after each Budget, and each quarter for PPF |

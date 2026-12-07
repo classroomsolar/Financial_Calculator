@@ -1,13 +1,12 @@
-# One-off probe: can GitHub's servers download the public archive files the daily job needs?
+# Source health probe: can GitHub's servers download the public archive files the daily job needs?
 # Only public archive/feed URLs allowed by RESEARCH_UPGRADE_SPEC.md section 2.
 # No live www.nseindia.com/api calls and no browser impersonation.
-# Runs when this file is pushed, or by hand. Writes probe_report.txt to the 'probe-results' branch.
+# Runs weekly and by hand. Results of the first run (7 Dec 2026) are in RESEARCH_UPGRADE_SPEC.md 2.0. Writes probe_report.txt to the 'probe-results' branch.
 name: probe-sources
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/probe_sources.yml", ".github/scripts/probe_nse_mcp.py"]
-  workflow_dispatch: {}
+  workflow_dispatch: {}          # Actions -> probe-sources -> Run workflow
+  schedule:
+    - cron: "15 1 * * 1"         # Mondays 06:45 IST: early warning if a source starts failing
 permissions:
   contents: write
 jobs:

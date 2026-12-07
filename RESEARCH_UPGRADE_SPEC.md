@@ -33,6 +33,28 @@ Sir chose to leave are listed at the end and do not block work.
 
 ## 2. Data sources
 
+### 2.0 TESTED FROM GITHUB ACTIONS, 7 Dec 2026 (overrides the table below where they differ)
+
+`.github/workflows/probe_sources.yml` ran on GitHub's servers with an honest User-Agent, no
+browser impersonation and no live NSE API. Results:
+
+| Source | Result | Use |
+|---|---|---|
+| NSE official MCP `https://mcp.nseindia.in/bhavcopy/cm/mcp` (get_bulk_quote, get_index_snapshot) | **WORKS** (HTTP 200, real 4 Dec 2026 closes) | **PRIMARY for prices, indices and corporate actions in the daily job** |
+| AMFI `NAVAll.txt` (portal. and www.) | **WORKS** (HTTP 200, 1.5 MB) | Primary for MF NAVs |
+| MFapi.in | **WORKS** (HTTP 200) | NAV history, fallback |
+| NSE archive files (`nsearchives.nseindia.com`: UDiFF bhavcopy, sec_bhavdata_full, ind_close_all, filings RSS) | **BLOCKED** (connection reset over HTTP/2, timeout over HTTP/1.1) | Not usable from the cloud job. Manual browser download stays as the last-resort fallback |
+| Business Standard RSS | **BLOCKED** (HTTP 403) | Not usable from the cloud job. Claude's own fetcher can read it (the 07:45 digest) |
+| Engine tests on GitHub's Python 3.11 | 97 passed (needs `pip install pytest pypdf`) | CI works |
+
+Therefore: prices, indices and corporate actions come from the NSE MCP endpoint. Fund NAVs
+come from AMFI, with MFapi as backup. News and filings are read on the Claude side by the
+07:45 digest, not by the cron. NSE's terms for the MCP: "for information and learning", not
+for real-time trading, investment advice or commercial products. This personal research use
+stays within that. Re-run the probe (Actions -> probe-sources -> Run workflow) whenever a
+source starts failing.
+
+
 | Data need | Primary (cron-safe) | Fallback | Works from GitHub Actions? |
 |---|---|---|---|
 | EOD stock prices | NSE UDiFF bhavcopy `nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv.zip` (from Jan 2024) | `sec_bhavdata_full_DDMMYYYY.csv` (same host; seen back to 2020); legacy `cmDDMONYYYYbhav.csv.zip` (until Jul 2024) for history | Yes [Secondary] |
