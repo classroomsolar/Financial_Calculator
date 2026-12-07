@@ -1,6 +1,10 @@
 # RESEARCH_UPGRADE_SPEC.md - research findings and accepted decisions
 
-Status: research completed 6 Dec 2026; Sir accepted the recommendations the same day.
+Status: research round 1 completed 6 Dec 2026 and accepted the same day. Rounds 2 and 3
+(7 Dec 2026: no-subscription pipeline; system design and borrowed ideas) are in sections
+11 and 12; the decisions taken from them are D2-D30 in PROJECT_MASTER.md section 10.
+Where a later round changed a round-1 decision, the round-1 text below is marked
+"Amended 7 Dec".
 Each claim is tagged [Verified] (primary source), [Secondary] or [Assumption]. Open items
 Sir chose to leave are listed at the end and do not block work.
 
@@ -19,8 +23,8 @@ Sir chose to leave are listed at the end and do not block work.
 
 ## 1. Bottom line
 
-* Data: build the daily job on NSE's public archive files (`nsearchives.nseindia.com`) and
-  AMFI/MFapi.in. Do not call the live `www.nseindia.com/api/` or Yahoo Finance from GitHub
+* Data (Amended 7 Dec): the archive files turned out to be BLOCKED from GitHub (section 2.0);
+  the daily job uses the NSE official MCP endpoint and AMFI/MFapi.in. Do not call the live `www.nseindia.com/api/` or Yahoo Finance from GitHub
   Actions. They return 403/429 to cloud IPs and NSE's robots.txt disallows `/api/`.
 * Strategy: index funds via SIP are the core. The stock model is a capped satellite (at most
   10-20% of equity). It gets real money only after it beats the Nifty 50 TRI after costs and
@@ -131,9 +135,9 @@ Decisions (accepted):
 |---|---|---|
 | Quality block | 50%: ROE, ROCE, OCF/PAT, D/E, 0% pledge, PE vs 5-year median | 50%: z-scores of ROE, ROCE, OCF/PAT, D/E (lower better), PE vs own 5-year median (lower better, optional). Pledge is a hard gate (Sir's 0%; NSE uses 20%). Completeness gate: at least 80% of quality inputs. |
 | Momentum block | 40% | 50% by default: NSE-style 6M and 12M return divided by volatility, z-scored, averaged 50/50. The stock must be above its own 200-EMA to be a BUY. |
-| News | 10% score | 0% weight. Veto only: auditor resignation, qualified opinion, SEBI/ED order, default/downgrade, pledge increase, insolvency and similar events block a BUY and trigger a review. |
+| News | 10% score | 0% weight. Veto only: auditor resignation, qualified opinion, SEBI/ED order, default/downgrade, pledge increase, insolvency and similar events block a BUY and trigger a review. Amended 7 Dec: the newspapers are read in full every day; expert stock calls may earn a capped rank tilt only through the scorecard gate (D18); market/sector views are reasons, never a BUY on their own (D19); a CONFIRMED red flag is a sell (D20). |
 | Regime | NIFTY 50 200-EMA gate | "No new BUY" when NIFTY 50 is below its 200-EMA or the data is missing. No forced sells. |
-| Labels | Score >=75 BUY, 55-74 HOLD, <55 AVOID | Rank in the Nifty 200 universe: top 20 BUY, 21-40 HOLD, below 40 AVOID. |
+| Labels | Score >=75 BUY, 55-74 HOLD, <55 AVOID | Rank in the universe: top 20 BUY, 21-40 HOLD, below 40 AVOID. Amended 7 Dec: universe = Nifty 500 minus the bottom 10% by 6-month average traded value (D12). |
 | Variants allowed in the backtest | - | Exactly three: 50Q/50M (default), 50Q/40M/10 low-vol, 50Q/40M/10 news. Report all three. |
 | Old 50/25/25 | definition unknown | Assumed to be 50 fundamentals / 25 momentum / 25 news. Superseded. |
 
@@ -146,7 +150,8 @@ after Sir's own costs and taxes, buy the index fund instead.
 
 ## 4. Backtest design (`engine/backtest.py`, target deliverable)
 
-* Universe: use the constituents valid on each rebalance date, not today's list. Archive
+* Universe (Amended 7 Dec: Nifty 500 + liquidity screen): use the constituents valid on each
+  rebalance date, not today's list. Archive
   niftyindices CSVs from now on. Until then, rebuild the past as "top 200 by traded value"
   from bhavcopy, and label it as an approximation.
 * Point-in-time data: annual figures become usable on the later of the filing date or 60 days
@@ -154,6 +159,12 @@ after Sir's own costs and taxes, buy the index fund instead.
   [Assumption: conservative lag].
 * No look-ahead: compute signals on day T's close and trade at T+1.
 * Rebalance semi-annually (quarterly as a test variant). Check monthly for red-flag exits only.
+  Amended 7 Dec (D21-D24): rank check WEEKLY with the buffer (buy top 20, sell when rank is
+  worse than 40); stop-loss (18% below entry or 20% below the highest close since entry) and
+  confirmed red flags act at the next open; trim above 10% weight back to 5%; sector cap 25%;
+  tax-aware delay for rank exits ranked 41-50 within 30 days of 12 months. Semi-annual and
+  quarterly checks stay as test variants. Robustness grid reported in full: buffer 30/40/50,
+  stop 15/18/20%, positions 15/20/25.
 * Hold the top 20 at equal weight, max 5% per stock. Idle cash earns a liquid-fund proxy.
 * Costs come from `engine/config/costs_tax.json` via `costs_tax.trade_cost`. A round trip
   costs about 0.22% plus the DP charge and slippage.
@@ -179,8 +190,9 @@ Pass criteria before any real money (all must hold after costs and tax):
 4. Rolling 1-year excess return positive in at least 50% of windows.
 5. All three variants within 2 points of each other (no single lucky variant).
 
-If it passes: start at 5% of equity. Scale to at most 20% after 12 months of live tracking that
-stays inside the backtest's range.
+If it passes (Amended 7 Dec, D13): after the auditor confirms the PASS and one clean live
+rehearsal, start with 25% of the amount Sir assigns to the stock model; the rest waits in a
+Nifty 50 index fund; add 25% a quarter while live results stay inside the backtest range.
 
 ## 5. Tax, FY 2026-27 (tax year 2026-27 under the Income-tax Act, 2025)
 
@@ -207,7 +219,7 @@ different holding or wait.
 |---|---|---|
 | 1 | Red flag: auditor resignation, qualified opinion, SEBI/ED action, pledge rising or above 20%, default/downgrade | EXIT (harvest the loss) |
 | 2 | Below its 200-day average AND 12-month return negative AND rank outside the top 40 | EXIT / harvest |
-| 3 | Fresh-money test: would the model buy it today (top 40 and gates pass)? | No -> EXIT. Yes -> TURNAROUND HOLD until the next rebalance |
+| 3 | Fresh-money test: would the model buy it today (top 40 and gates pass)? | No -> EXIT. Yes -> TURNAROUND HOLD until the next weekly rank check (Amended 7 Dec) |
 | 4 | Held 12 months or less and exiting anyway | Prefer selling before the 12-month mark: STCL offsets both STCG and LTCG |
 | 5 | Gains available this year? | Show harvest value in rupees (step above) |
 | 6 | Opportunity cost | No edge versus a Nifty 50 index fund -> move the money there |
@@ -234,31 +246,37 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   6. March tax housekeeping: harvest up to Rs 1.25 lakh of LTCG and any losses where gains
      exist, and file the ITR on time.
 
-## 8. Recommended changes - status (see also PROJECT_MASTER.md sections 6-7)
+## 8. Recommended changes - status (7 Dec 2026, evening; build steps in PROJECT_MASTER.md section 7)
 
-| Change | Status (6 Dec 2026) |
+| Change | Status |
 |---|---|
 | Cost/tax constants with dates and sources (`engine/config/costs_tax.json`) | DONE |
 | `engine/costs_tax.py`: trade cost, holding period, FY tax ledger, harvest value | DONE, tested |
-| `engine/scoring.py`: 50Q/50M rank model, gates, news veto, regime no-new-buys | DONE, tested |
-| `pytest` runs from the repo root (`engine/conftest.py`) | DONE |
-| `engine/backtest.py` per section 4, with legacy bhavcopy parser and index-close loader | TARGET |
-| `engine/run_daily.py` + `.github/workflows/daily_run.yml` writing `website/data/latest.json` (NSE MCP + AMFI/MFapi) | DONE 7 Dec 2026, first real run on GitHub passed |
-| Evening run about 23:30 IST for MF NAVs | DONE (cron `0 18 * * 1-5`) |
-| NSE filings RSS red-flag reader | Engine side DONE (`engine/inputs/red_flags.json`); the 07:45 digest must still write the file |
-| CI on every push (pytest + dry run) | DONE 7 Dec 2026 (`.github/workflows/ci.yml`) |
-| Dashboard: FileReader import, allocator, triage table, prompt exporter | TARGET |
-| 8 AM brief: as-of date, news as veto for held stocks, NSE MCP connector | DONE (skill updated; NSE MCP connected 6 Dec 2026) |
-| 7:45 AM IST weekday digest (NSE MCP + filings RSS + BS RSS) | DONE 7 Dec 2026 (skill + scheduled task) |
-| Independent backtest auditor + report contract 1.0 | DONE as a skill; runs once backtest.py exists |
+| `engine/scoring.py`: 50Q/50M rank model, gates, news veto, regime no-new-buys, D16 bank/NBFC peer groups | DONE, tested |
+| `engine/run_daily.py` + `daily_run.yml` (07:30 + 23:30 IST) writing `latest.json` | DONE 7 Dec 2026 |
+| CI on every push + live check on pull requests | DONE 7 Dec 2026 |
+| Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; data from Sir's quarterly Screener export (D3), import in Step 2A |
+| NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
+| Nifty 500 universe, industry map, 5-year price store, liquidity screen | TARGET Step 2A |
+| Automatic newspaper reader (Drive + AI API, whole paper) | TARGET Step 2B |
+| Website v4 with "i" help and Learn | TARGET Step 2C |
+| Official red-flag readers + SUSPECTED/CONFIRMED rules | TARGET Step 2D |
+| Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1 | TARGET Step 3 |
+| `engine/backtest.py` per section 4 as amended | TARGET Step 4 |
+| Independent backtest audit | Skill DONE; runs in Step 5 |
+| 7:45 AM digest (Claude scheduled task) | Interim; switched off at Step 7 |
 | March tax year-end checklist | DONE as a skill |
 
-## 9. Open items (Sir: leave unless they become blocking)
+## 9. Open items (do not block the build)
 
-Methodology of the other NSE factor indices; India evidence on 200-day filters and daily news;
-the primary text of the new Act sections and NPS, debt-fund and arbitrage-fund rules; a free
-point-in-time fundamentals source; whether FE/ET/Mint RSS works from a runner; the PPF rate for
-Jan-Mar 2027 (check on 1 Jan 2027).
+* Data-ready time of NSE end-of-day data (18:00 IST assumed; VERIFY with a timed connector check).
+* Point-in-time Nifty 500 membership history (Step 2A; if not sourceable, the backtest states its
+  survivorship limit).
+* Which official red-flag sources answer from GitHub (Step 2D probe).
+* Whether Sir's Screener export carries every bank/NBFC field (Step 2A reports gaps).
+* Reader accuracy on Sir's real papers (measured in Step 2B and Step 6).
+* PPF rate for Jan-Mar 2027 (check on 1 Jan 2027); NSE 2027 holiday list when published.
+* Primary text of the new Income-tax Act sections; NPS, debt-fund and arbitrage-fund rules.
 
 ## 10. Sources
 
@@ -288,3 +306,72 @@ Jan-Mar 2027 (check on 1 Jan 2027).
 * PPF Oct-Dec 2026: https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html
 * SPIVA: https://www.spglobal.com/spdji/en/research-insights/spiva/spiva-library/
 * Nifty 50 whitepapers: https://www.niftyindices.com/docs/default-source/indices/nifty-50/nifty-50-whitepaper_2025.pdf ; https://www.niftyindices.com/docs/default-source/indices/nifty-50/nifty-50-whitepaper_2023.pdf
+
+* Research round 2 and 3 sources (7 Dec 2026): GitHub Actions runner sizes and minutes
+  https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions ;
+  PyMuPDF FAQ https://pymupdf.readthedocs.io/en/latest/faq/index.html ; NSE Indices industry
+  classification 2023 https://www.niftyindices.com/docs/default-source/default-document-library/nse-indices_industry-classification-guideline-2023-07.pdf ;
+  SEBI RSS https://www.sebi.gov.in/rss.html ; Novy-Marx & Velikov, A Taxonomy of Anomalies and
+  Their Trading Costs https://www.nber.org/system/files/working_papers/w20721/w20721.pdf ;
+  Han, Zhou & Zhu, Taming Momentum Crashes https://smallake.kr/wp-content/uploads/2017/03/SSRN-id2407199.pdf ;
+  Copyright Act s.52 https://indiankanoon.org/doc/1013176/ ; FINSABER https://github.com/waylonli/FINSABER ;
+  TradingAgents https://github.com/TauricResearch/TradingAgents ; ai-hedge-fund https://github.com/virattt/ai-hedge-fund ;
+  FinRobot https://github.com/AI4Finance-Foundation/FinRobot ; Nifty200 Momentum 30 SID
+  https://portal.amfiindia.com/spages/13869.pdf ; Screener Premium https://www.screener.in/premium/ ;
+  Anthropic PDF support https://platform.claude.com/docs/en/build-with-claude/pdf-support
+
+## 11. Research round 2 (7 Dec 2026): can the daily newspaper analysis run without a chat subscription?
+
+Question: run the whole pipeline, including reading FE, ET, Mint and BS, on free cloud
+computing with no paid AI. Findings [Secondary unless noted]:
+
+* The free GitHub runner for a private repo is 2 vCPU / 8 GB, with 2,000 free minutes a month
+  [Verified: GitHub Docs]. Reading 80-160 newspaper pages a day with a local AI model on that
+  CPU would take hours, so it does not fit. A keyword/regex reader fits but misses most calls
+  written in prose and needs constant tuning.
+* Conclusion taken (D17, AD14): an AI reader called through an API from GitHub Actions. It is
+  not a chat subscription; the cron calls it directly. Sir decides his own subscription.
+* PDF handling: scanned pages need OCR; multi-column pages need column-aware reading. Sending
+  the PDF pages to an AI that accepts PDF input avoids most of this.
+* NSE's MCP endpoint has no announcements, shareholding or pledge tools; NSE filings RSS and
+  archive files are blocked from GitHub. Red flags therefore need another official source
+  reachable from GitHub (SEBI feeds to be probed in Step 2D) plus the newspapers.
+* Newspaper and TV tips in studies (Business Standard buy calls, Indian finfluencers, Jim
+  Cramer) show most of the effect around publication, fading or reversing within 1-4 weeks.
+  Hence next-open pricing and a scorecard before any weight (D18, D24).
+* Sell-rule evidence: a buy/hold buffer (enter in the top N, leave below about 2N) is the most
+  effective simple cost control (Novy-Marx & Velikov, RFS 2016); NSE's Momentum 30 uses a rank
+  buffer. A stop-loss cut momentum crash losses sharply in US data (Han, Zhou & Zhu: worst
+  month -49.79% to -11.36%, equal-weighted, 1926-2013); expect less for an Indian long-only
+  portfolio, so the level is tested in the backtest. No evidence was found for fixed
+  take-profit targets on momentum portfolios (D23).
+* Costs and tax: about 0.22% statutory per delivery round trip; STCG 20% (12 months or less),
+  LTCG 12.5% above Rs 1.25 lakh. Frequent trading must beat that hurdle.
+* Universe: Nifty 500 covers about 92% of NSE free-float market cap; with a liquidity screen it
+  gives momentum more breadth than Nifty 200 at the same data effort (D12).
+* Drive access: a service account with read-only scope, folder shared as Viewer (AD15).
+* Copyright: Copyright Act s.52(1)(a)(i) allows fair dealing for private or personal use;
+  storing only extracted facts and own-words summaries fits best; republishing text does not.
+  Subscription terms were not reviewed.
+
+## 12. Research round 3 (7 Dec 2026): design of a working system, borrowed ideas
+
+* Open-source AI trading agents are design references, not proven money-makers. TradingAgents
+  and ai-hedge-fund are the most popular; ai-hedge-fund calls itself a proof of concept. The
+  FINSABER study (KDD 2026) found earlier LLM-strategy advantages largely disappear over 20
+  years and a broad universe. Real-money LLM contests (Alpha Arena 2025) were mostly losses.
+* LLM backtests suffer look-ahead (models remember the period they were trained on), so the
+  newspaper layer is validated forward through the scorecard, never by backtest.
+* What we borrow (AD17): NSE Momentum 30 formula, buffer, pledge and liquidity screens;
+  separate reader / judge / risk roles and a written reason per decision (TradingAgents);
+  kill switch, approval step and append-only paper ledger (ai-hedge-fund); schema-validated AI
+  output (FinRobot); signal at close, execution and call pricing at the next open (FINSABER);
+  per-expert scorecard (TipRanks).
+* Fundamentals: no free clean API; Screener has no API and its terms allow personal viewing,
+  so a manual quarterly export by Sir is the lawful simple route (D3).
+* Website: Today, My Portfolio, Rankings, Stock detail, Experts & Market, Performance vs index
+  fund, Learn; one glossary file drives the "i" popovers; a test fails the build if any item
+  lacks help text.
+* Honest limits: momentum has losing years (NSE names 2008 and 2018); five years of history
+  is about one cycle, so the backtest is a "no obvious flaw" test, not proof; if the strategy
+  trails a Nifty 50 index fund after tax over a rolling 12-24 months, the website says so.

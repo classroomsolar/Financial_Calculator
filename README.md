@@ -1,6 +1,7 @@
 # Financial_Calculator
 
-Private India wealth and equity research engine for one owner. It produces research only and
+Private India wealth and equity research system for one owner: each morning it reads NSE data
+and the four newspapers the owner uploads, and publishes buy/sell research with reasons. It
 never places an order.
 
 **Start here:**
@@ -11,8 +12,8 @@ never places an order.
 
 | Folder | Contents |
 |---|---|
-| `engine/` | Python engine (standard library), 97 offline tests, synthetic fixtures, dated cost/tax constants |
-| `website/` | MarketMind UI v3 (`index.html`), synthetic demo data only; deployed by Vercel from `main` |
+| `engine/` | Python engine (standard library), 185 offline tests, synthetic fixtures, dated cost/tax constants |
+| `website/` | MarketMind UI v3 (`index.html`), synthetic demo data only (v4 in build); deployed by Vercel from `main` |
 | `requirements/` | The owner's 140 requirements, in his words (CSV) |
 
 Run the tests from the repo root: `python -m pytest -q`
