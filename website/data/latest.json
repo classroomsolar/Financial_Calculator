@@ -13,9 +13,11 @@
     "min_universe_for_buy": 100,
     "universe": "engine/config/watchlist.csv (target: Nifty 200). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
     "ema_span": 200,
+    "financials_model": true,
+    "min_peer_group": 5,
     "ranked_count": 0
   },
-  "generated_at_ist": "2026-12-07T08:40:48+05:30",
+  "generated_at_ist": "2026-12-07T13:01:15+05:30",
   "data_asof": "2026-12-04",
   "regime": {
     "state": "RISK_ON",
@@ -32,16 +34,36 @@
       "rank": null,
       "score": null,
       "decision": "INSUFFICIENT_DATA",
-      "missing": [],
+      "missing": [
+        "roa_pct",
+        "roe_pct",
+        "gnpa_pct",
+        "nnpa_pct",
+        "crar_pct",
+        "pb_to_5y_median",
+        "promoter_pledge_pct"
+      ],
       "reasons": [
-        "SECTOR_MODEL_MISSING"
+        "COMPLETENESS_GATE"
       ],
       "flags": [],
-      "components": {},
+      "components": {
+        "peer_group": "financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 862.1,
+          "ema200": 804.282,
+          "above_ema200": true,
+          "mom_6m": 0.6083,
+          "mom_12m": -0.5359,
+          "vol_12m": 0.2407
+        }
+      },
       "real_trading_authorized": false,
       "triage_inputs": {
         "rank": null,
-        "below_200dma": null,
+        "below_200dma": false,
         "return_12m_pct": -12.9,
         "red_flags": []
       },
@@ -69,6 +91,7 @@
       ],
       "flags": [],
       "components": {
+        "peer_group": "non_financial",
         "quality_inputs": {},
         "quality_coverage": 0.0,
         "price": {
@@ -111,6 +134,7 @@
       ],
       "flags": [],
       "components": {
+        "peer_group": "non_financial",
         "quality_inputs": {},
         "quality_coverage": 0.0,
         "price": {
@@ -153,6 +177,7 @@
       ],
       "flags": [],
       "components": {
+        "peer_group": "non_financial",
         "quality_inputs": {},
         "quality_coverage": 0.0,
         "price": {
@@ -182,16 +207,36 @@
       "rank": null,
       "score": null,
       "decision": "INSUFFICIENT_DATA",
-      "missing": [],
+      "missing": [
+        "roa_pct",
+        "roe_pct",
+        "gnpa_pct",
+        "nnpa_pct",
+        "crar_pct",
+        "pb_to_5y_median",
+        "promoter_pledge_pct"
+      ],
       "reasons": [
-        "SECTOR_MODEL_MISSING"
+        "COMPLETENESS_GATE"
       ],
       "flags": [],
-      "components": {},
+      "components": {
+        "peer_group": "financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 1126.9,
+          "ema200": 1028.9565,
+          "above_ema200": true,
+          "mom_6m": 0.7706,
+          "mom_12m": 0.5841,
+          "vol_12m": 0.2494
+        }
+      },
       "real_trading_authorized": false,
       "triage_inputs": {
         "rank": null,
-        "below_200dma": null,
+        "below_200dma": false,
         "return_12m_pct": 14.57,
         "red_flags": []
       },
@@ -219,6 +264,7 @@
       ],
       "flags": [],
       "components": {
+        "peer_group": "non_financial",
         "quality_inputs": {},
         "quality_coverage": 0.0,
         "price": {
@@ -283,7 +329,28 @@
       },
       "fundamentals_file": {
         "status": "disabled",
-        "error": "inputs/fundamentals.csv has no rows yet"
+        "error": "no sourced rows yet in fundamentals.csv (header only)",
+        "rows": 0,
+        "symbols_missing": [
+          "RELIANCE",
+          "TCS",
+          "INFY",
+          "ITC"
+        ]
+      },
+      "fundamentals_financials_file": {
+        "status": "disabled",
+        "error": "no sourced rows yet in fundamentals_financials.csv (header only)",
+        "rows": 0,
+        "symbols_missing": [
+          "HDFCBANK",
+          "SBIN"
+        ]
+      },
+      "nse_holiday_calendar": {
+        "status": "ok",
+        "error": null,
+        "source": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf"
       },
       "amfi_nav": {
         "status": "ok",
