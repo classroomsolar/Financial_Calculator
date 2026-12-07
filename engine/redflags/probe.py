@@ -73,13 +73,18 @@ def try_parse(body: str, cfg: dict) -> dict:
 
 
 def sample_text(body: str, cfg: dict) -> str:
-    """A small, PAN-free sample of the reply: the feed as is, or only the table of an HTML page."""
-    s = body
+    """A small sample of the reply for building test fixtures, without personal data:
+    PAN-like codes, e-mail addresses and HTML comments are removed. For the IBBI page only the parsed
+    company rows are kept (applicant and insolvency-professional names and addresses are dropped)."""
     if cfg.get("format") == "ibbi_html":
-        a, b = s.find("<table"), s.rfind("</table>")
-        if a >= 0 and b > a:
-            s = s[a:b + 8]
-    return sources.redact(s[:SAMPLE_MAX])
+        try:
+            items, _ = sources.parse(body, cfg)
+        except sources.ReaderError:
+            return ""
+        return "\n".join(json.dumps({k: i[k] for k in ("title", "link", "published_ist", "subject")}) for i in items) + "\n"
+    s = re.sub(r"<!--.*?-->", "", body[:SAMPLE_MAX], flags=re.S)
+    s = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[e-mail removed]", s)
+    return sources.redact(s)
 
 
 def mcp_post(url, payload, session=None, timeout=40):

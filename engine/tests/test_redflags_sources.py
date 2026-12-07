@@ -234,3 +234,12 @@ def test_probe_history_is_cumulative(monkeypatch, tmp_path):
     assert "2 run(s)" in table and "sebi_rss                     http2   2/2" in table
     assert "nse_rss_announcements        http1.1 0/2" in table
     assert (out / "samples" / "sebi_rss.txt").exists()
+
+
+def test_probe_samples_carry_no_personal_data():
+    ibbi = probe.sample_text(_read("ibbi_public_announcements_2026-12-07.html"), SRC["ibbi_public_announcements"])
+    rows = [json.loads(line) for line in ibbi.splitlines()]
+    assert len(rows) == 4 and set(rows[0]) == {"title", "link", "published_ist", "subject"}
+    assert "[name removed]" not in ibbi                      # applicant / professional columns are not kept
+    rss = probe.sample_text('<rss><!-- 77, Some Street --><x>mail a.b@example.com PAN ABCDE1234F</x></rss>', SRC["sebi_rss"])
+    assert "Some Street" not in rss and "@" not in rss and "ABCDE1234F" not in rss
