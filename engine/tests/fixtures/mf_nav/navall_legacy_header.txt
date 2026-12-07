@@ -1,0 +1,6 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Net Asset Value;Date
+
+Open Ended Schemes(Index Funds - Equity Funds)
+
+UTI Mutual Fund
+120716;INF789F01XA0;-;UTI Nifty 50 Index Fund - Direct Plan - Growth;181.04740;04-Dec-2026
