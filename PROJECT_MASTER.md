@@ -234,7 +234,10 @@ Connectors:
 * **NSE_cm-market** (`https://mcp.nseindia.in/cmmkt/mcp`): 1-3 minutes delayed.
 * NSE terms for both: "for information and learning", not trading or investment advice.
 * GitHub (this repo) and Vercel.
-* Financial Express, Economic Times, Mint and e-papers are not fetchable. Sir pastes them.
+* Not fetchable by Claude (tested 6-7 Dec 2026): Financial Express, Economic Times, Mint,
+  Moneycontrol, BusinessLine, and all e-papers (login). For a deep read, Sir uploads today's
+  e-paper PDFs or screenshots (or pastes article text) into the 8 AM chat. The advisor skill
+  scans every page and analyses only what touches holdings, watchlist, sectors, rates or policy.
 
 Scheduled task:
 * **India 7:45 AM market digest**: Mon-Fri 07:45 IST (`CRON_TZ=Asia/Kolkata 45 7 * * 1-5`).
@@ -246,8 +249,8 @@ Scheduled task:
 **Daily routine (IST):**
 1. 07:30: engine builds `latest.json` [TARGET].
 2. 07:45: digest arrives on Sir's phone.
-3. 08:00: Sir exports the dashboard prompt [TARGET], pastes the digest and any FE/ET/Mint
-   articles, and gets the brief.
+3. 08:00: Sir exports the dashboard prompt [TARGET], pastes the digest, uploads today's
+   FE/BS/ET/Mint e-paper PDFs or screenshots, and gets the brief.
 4. 09:15: market opens. Model ranks change only at the semi-annual rebalance. Red flags are
    verified on the exchange filing first.
 
