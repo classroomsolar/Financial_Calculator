@@ -1,0 +1,229 @@
+{
+  "_about": "India cost and tax constants used by costs.py, tax.py and the backtest. Every value carries an effective date and a source. Change a value ONLY by adding a new dated entry, never by editing an old one, so past backtests stay reproducible. Research basis: RESEARCH_UPGRADE_SPEC.md (Dec 2026).",
+  "_reviewed_on": "2026-12-06",
+  "trading_costs_equity_delivery_nse": {
+    "brokerage_rate": [
+      {
+        "value": 0.0,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "Zerodha equity delivery brokerage is zero. Other brokers differ; override per broker. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "stt_buy_rate": [
+      {
+        "value": 0.001,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "0.1% on buy value, delivery. Budget 2026 changed only F&O STT. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "stt_sell_rate": [
+      {
+        "value": 0.001,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "0.1% on sell value, delivery. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "exchange_txn_rate": [
+      {
+        "value": 2.97e-05,
+        "effective_from": "2024-10-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+        "note": "NSE cash 0.00297% from 1 Oct 2024 (as stated in the 2026 revision circular). Earlier rate not verified: backtests before this date use this value and must be flagged APPROXIMATE."
+      },
+      {
+        "value": 3.07e-05,
+        "effective_from": "2026-03-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+        "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026."
+      }
+    ],
+    "sebi_fee_rate": [
+      {
+        "value": 1e-06,
+        "effective_from": "2020-01-01",
+        "status": "SECONDARY",
+        "source": "https://zerodha.com/charges/",
+        "note": "Rs 10 per crore. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "stamp_duty_buy_rate": [
+      {
+        "value": 0.00015,
+        "effective_from": "2020-07-01",
+        "status": "SECONDARY",
+        "source": "https://zerodha.com/charges/",
+        "note": "0.015% on buy side, delivery."
+      }
+    ],
+    "gst_rate": [
+      {
+        "value": 0.18,
+        "effective_from": "2017-07-01",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "18% on brokerage + SEBI fee + exchange transaction charge."
+      }
+    ],
+    "dp_charge_per_scrip_sell_inr": [
+      {
+        "value": 15.34,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
+        "note": "Zerodha: Rs 3.50 CDSL + Rs 9.50 Zerodha + GST, per scrip per sell day. Broker-specific. Current value applied to the whole backtest window; past DP rates not checked."
+      }
+    ],
+    "slippage_rate_assumption": [
+      {
+        "value": {
+          "top_100": 0.0005,
+          "rank_101_200": 0.0015
+        },
+        "effective_from": "2000-01-01",
+        "status": "ASSUMPTION",
+        "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
+        "note": "Design assumption per side. Stress tests double it."
+      }
+    ]
+  },
+  "capital_gains_listed_equity_and_equity_mf": {
+    "long_term_if_held_more_than_months": [
+      {
+        "value": 12,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Long-term only if the sale date is after buy date + 12 calendar months."
+      }
+    ],
+    "stcg_rate": [
+      {
+        "value": 0.15,
+        "effective_from": "2009-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+        "note": "Old s.111A rate for transfers before 23 Jul 2024."
+      },
+      {
+        "value": 0.2,
+        "effective_from": "2024-07-23",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+        "note": "Finance (No.2) Act 2024, transfers on/after 23 Jul 2024. Now s.196 of the Income-tax Act 2025 (from 1 Apr 2026); rate unchanged."
+      }
+    ],
+    "ltcg_rate": [
+      {
+        "value": 0.1,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Old s.112A rate for transfers before 23 Jul 2024."
+      },
+      {
+        "value": 0.125,
+        "effective_from": "2024-07-23",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Transfers on/after 23 Jul 2024. Now s.198 of the Income-tax Act 2025; rate unchanged."
+      }
+    ],
+    "ltcg_annual_exemption_inr": [
+      {
+        "value": 100000,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Applies per financial year (April-March)."
+      },
+      {
+        "value": 125000,
+        "effective_from": "2024-04-01",
+        "status": "SECONDARY",
+        "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+        "note": "Raised by Finance (No.2) Act 2024; treated as Rs 1.25 lakh aggregate for FY 2024-25 onwards."
+      }
+    ],
+    "health_education_cess": [
+      {
+        "value": 0.04,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
+        "note": "4% on tax plus surcharge."
+      }
+    ],
+    "surcharge_cap_on_these_gains": [
+      {
+        "value": 0.15,
+        "effective_from": "2022-04-01",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-",
+        "note": "Surcharge on s.111A/112A (now 196/198) gains capped at 15%. Default model surcharge is 0 (income below Rs 50 lakh)."
+      }
+    ],
+    "rebate_87a_applies_to_special_rate_gains": [
+      {
+        "value": false,
+        "effective_from": "2025-04-01",
+        "status": "SECONDARY",
+        "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+        "note": "New-regime rebate (now s.156) is not available against tax on STCG/LTCG at special rates."
+      }
+    ],
+    "loss_carry_forward_years": [
+      {
+        "value": 8,
+        "effective_from": "2000-04-01",
+        "status": "SECONDARY",
+        "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+        "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
+      }
+    ]
+  },
+  "other_instruments": {
+    "ppf_rate": [
+      {
+        "value": 0.071,
+        "effective_from": "2026-10-01",
+        "valid_until": "2026-12-31",
+        "status": "SECONDARY",
+        "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html",
+        "note": "Reset every quarter. EXPIRES 31 Dec 2026: re-check the Jan-Mar 2027 rate."
+      }
+    ],
+    "fd_tds_threshold_inr": [
+      {
+        "value": {
+          "general": 50000,
+          "senior_citizen": 100000
+        },
+        "effective_from": "2025-04-01",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
+        "note": "Per bank per year. FD interest itself is taxed at slab rate."
+      }
+    ]
+  },
+  "section_map_1961_to_2025": {
+    "_status": "SECONDARY - confirm against the official concordance before quoting in a tax filing",
+    "_source": "https://taxgarden.in/blog/old-vs-new-income-tax-sections-2026-mapping-table",
+    "111A": "196",
+    "112": "197",
+    "112A": "198",
+    "115BAC": "202",
+    "87A": "156",
+    "80C": "123",
+    "45": "67",
+    "192": "392",
+    "194A": "393"
+  }
+}

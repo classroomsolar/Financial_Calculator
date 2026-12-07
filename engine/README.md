@@ -6,7 +6,8 @@ See [v0.4 notes](docs/RELEASE_NOTES_v04.md) and [exchange inputs](docs/EXCHANGE_
 - Auditable store CLI: `python cli.py market-store-audit`.
 - Genuine-source benchmark helper: `python cli.py nifty-tri-compare --tri-csv ... --manifest ... --strategy-report ... --output ...`.
 - Backtest CLI now requires `--history-review` for non-synthetic studies; synthetic fixtures still require `--synthetic-test`.
-- Suite count: **50/50 offline synthetic tests**; no real market performance demonstrated.
+- Suite count: **97 offline synthetic tests** (run `pytest` from the repo root); no real market performance demonstrated.
+- New 6 Dec 2026: `scoring.py` (50% quality / 50% volatility-adjusted momentum rank model, news veto, regime no-new-buys) and `costs_tax.py` + `config/costs_tax.json` (dated NSE costs and capital-gains tax). See `../RESEARCH_UPGRADE_SPEC.md`.
 
 ---
 

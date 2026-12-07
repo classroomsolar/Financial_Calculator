@@ -1,0 +1,236 @@
+"""India trading costs and capital-gains tax for listed equity / equity mutual funds.
+
+Standard library only. All rates come from config/costs_tax.json, where each value
+has an effective date and a source. Nothing here is a forecast or advice.
+
+Plain-language summary
+----------------------
+* trade_cost(): what a delivery buy or sell on NSE costs you in rupees
+  (STT + exchange charge + SEBI fee + stamp duty + GST + DP charge + slippage).
+* is_long_term(): a listed share is long-term only if you sell it AFTER
+  buy date + 12 calendar months.
+* fy_tax(): one financial year's (April-March) capital-gains tax, with the
+  Indian set-off rules and loss carry-forward.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+from pathlib import Path
+
+CONFIG_PATH = Path(__file__).resolve().parent / "config" / "costs_tax.json"
+
+
+def load_constants(path: Path | None = None) -> dict:
+    return json.loads(Path(path or CONFIG_PATH).read_text(encoding="utf-8"))
+
+
+def _d(x) -> dt.date:
+    if isinstance(x, dt.datetime):
+        return x.date()
+    if isinstance(x, dt.date):
+        return x
+    return dt.date.fromisoformat(str(x))
+
+
+def rate_on(entries: list[dict], on) -> tuple[object, dict]:
+    """Pick the entry in force on a date. Returns (value, info).
+
+    info["approximate"] is True when the date is before the earliest known entry,
+    in which case the earliest entry is used and the caller must flag the result.
+    """
+    day = _d(on)
+    ordered = sorted(entries, key=lambda e: e["effective_from"])
+    chosen, approximate = None, False
+    for e in ordered:
+        if _d(e["effective_from"]) <= day:
+            chosen = e
+    if chosen is None:
+        chosen, approximate = ordered[0], True
+    expired = bool(chosen.get("valid_until")) and day > _d(chosen["valid_until"])
+    return chosen["value"], {"status": chosen.get("status"), "source": chosen.get("source"),
+                             "approximate": approximate, "expired": expired}
+
+
+def _finite_positive(x, name):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0:
+        raise ValueError(f"{name} must be a positive finite number")
+    return float(x)
+
+
+def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_100",
+               include_slippage: bool = True, slippage_multiplier: float = 1.0,
+               constants: dict | None = None) -> dict:
+    """Rupee cost of one NSE equity-delivery trade (one scrip, one day).
+
+    Worked example (Rs 1,00,000 buy on 2026-03-02, no slippage):
+      STT 100.00 + exchange 3.07 + SEBI 0.10 + stamp 15.00 + GST 18% of (0 + 3.07 + 0.10) = 0.57
+      total = 118.74, i.e. about 0.1187%.
+    """
+    if side not in ("buy", "sell"):
+        raise ValueError("side must be 'buy' or 'sell'")
+    value = _finite_positive(value_inr, "value_inr")
+    c = (constants or load_constants())["trading_costs_equity_delivery_nse"]
+    flags = []
+
+    def r(key):
+        v, info = rate_on(c[key], on)
+        if info["approximate"]:
+            flags.append(f"APPROXIMATE_RATE:{key}")
+        return v
+
+    brokerage = value * r("brokerage_rate")
+    stt = value * r("stt_buy_rate" if side == "buy" else "stt_sell_rate")
+    exchange = value * r("exchange_txn_rate")
+    sebi = value * r("sebi_fee_rate")
+    stamp = value * r("stamp_duty_buy_rate") if side == "buy" else 0.0
+    gst = r("gst_rate") * (brokerage + exchange + sebi)
+    dp = r("dp_charge_per_scrip_sell_inr") if side == "sell" else 0.0
+    slip = 0.0
+    if include_slippage:
+        buckets = r("slippage_rate_assumption")
+        if liquidity_bucket not in buckets:
+            raise ValueError(f"liquidity_bucket must be one of {sorted(buckets)}")
+        slip = value * buckets[liquidity_bucket] * slippage_multiplier
+        flags.append("SLIPPAGE_IS_ASSUMPTION")
+    parts = {"brokerage": brokerage, "stt": stt, "exchange_txn": exchange, "sebi_fee": sebi,
+             "stamp_duty": stamp, "gst": gst, "dp_charge": dp, "slippage": slip}
+    total = sum(parts.values())
+    return {"side": side, "value_inr": value, "on": str(_d(on)),
+            "parts_inr": {k: round(v, 4) for k, v in parts.items()},
+            "total_inr": round(total, 4), "total_pct": round(100 * total / value, 6),
+            "flags": flags}
+
+
+def add_months(day: dt.date, months: int) -> dt.date:
+    """Calendar month addition; 31 Jan + 1 month -> 28/29 Feb."""
+    m = day.month - 1 + months
+    y, m = day.year + m // 12, m % 12 + 1
+    last = [31, 29 if (y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)) else 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+    return dt.date(y, m, min(day.day, last))
+
+
+def is_long_term(buy_date, sell_date, constants: dict | None = None) -> bool:
+    buy, sell = _d(buy_date), _d(sell_date)
+    if sell < buy:
+        raise ValueError("sell_date is before buy_date")
+    cg = (constants or load_constants())["capital_gains_listed_equity_and_equity_mf"]
+    months, _ = rate_on(cg["long_term_if_held_more_than_months"], sell)
+    return sell > add_months(buy, months)
+
+
+def financial_year(day) -> str:
+    d = _d(day)
+    start = d.year if d.month >= 4 else d.year - 1
+    return f"FY{start}-{str(start + 1)[2:]}"
+
+
+def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: float = 0.0,
+           surcharge_rate: float = 0.0, constants: dict | None = None) -> dict:
+    """Capital-gains tax for ONE financial year.
+
+    realised: [{"buy_date": "YYYY-MM-DD", "sell_date": "YYYY-MM-DD", "gain_inr": float}, ...]
+              gain_inr is after costs (sale value - cost - trade charges); negative = loss.
+    carried_stcl / carried_ltcl: losses brought forward from earlier years (positive numbers).
+
+    Rules applied (in this order):
+      1. Split each gain into short-term or long-term and by rate period
+         (before / on-or-after 23 Jul 2024).
+      2. Short-term losses reduce short-term gains first, then long-term gains.
+      3. Long-term losses reduce only long-term gains.
+      4. The yearly LTCG exemption comes off what is left of long-term gains.
+      5. Tax = gains x rate; + surcharge (capped at 15%); + 4% cess.
+    Unused losses are returned as carry-forward (usable for 8 years if the ITR is filed on time).
+    Grandfathering of pre-31-Jan-2018 cost is NOT modelled.
+    """
+    if not realised and not carried_stcl and not carried_ltcl:
+        return {"fy": None, "tax_inr": 0.0, "stcg_taxable": 0.0, "ltcg_taxable": 0.0,
+                "carry_forward_stcl": 0.0, "carry_forward_ltcl": 0.0, "detail": [], "flags": []}
+    k = constants or load_constants()
+    cg = k["capital_gains_listed_equity_and_equity_mf"]
+    fys = {financial_year(r["sell_date"]) for r in realised}
+    if len(fys) > 1:
+        raise ValueError(f"all sales must be in one financial year, got {sorted(fys)}")
+    fy = fys.pop() if fys else None
+    if surcharge_rate < 0:
+        raise ValueError("surcharge_rate cannot be negative")
+    cap, _ = rate_on(cg["surcharge_cap_on_these_gains"], dt.date.today())
+    surcharge = min(surcharge_rate, cap)
+
+    # buckets keyed by (term, rate)
+    gains: dict[tuple[str, float], float] = {}
+    st_loss, lt_loss = float(carried_stcl), float(carried_ltcl)
+    last_sell = None
+    detail = []
+    for r in realised:
+        g = float(r["gain_inr"])
+        if not math.isfinite(g):
+            raise ValueError("gain_inr must be finite")
+        sell = _d(r["sell_date"])
+        last_sell = max(last_sell, sell) if last_sell else sell
+        term = "LT" if is_long_term(r["buy_date"], sell, k) else "ST"
+        rate, _ = rate_on(cg["ltcg_rate" if term == "LT" else "stcg_rate"], sell)
+        detail.append({"sell_date": str(sell), "term": term, "rate": rate, "gain_inr": g})
+        if g < 0:
+            if term == "ST":
+                st_loss += -g
+            else:
+                lt_loss += -g
+        else:
+            gains[(term, rate)] = gains.get((term, rate), 0.0) + g
+
+    def absorb(term_order, loss):
+        # Use the loss against the highest-rate bucket first (saves the most tax).
+        for term in term_order:
+            for key in sorted([x for x in gains if x[0] == term], key=lambda x: -x[1]):
+                use = min(gains[key], loss)
+                gains[key] -= use
+                loss -= use
+                if loss <= 0:
+                    return 0.0
+        return loss
+
+    st_loss = absorb(["ST", "LT"], st_loss)
+    lt_loss = absorb(["LT"], lt_loss)
+
+    exemption, _ = rate_on(cg["ltcg_annual_exemption_inr"], last_sell or dt.date.today())
+    remaining = float(exemption)
+    for key in sorted([x for x in gains if x[0] == "LT"], key=lambda x: -x[1]):
+        use = min(gains[key], remaining)
+        gains[key] -= use
+        remaining -= use
+
+    base_tax = sum(v * key[1] for key, v in gains.items())
+    cess, _ = rate_on(cg["health_education_cess"], last_sell or dt.date.today())
+    tax = base_tax * (1 + surcharge) * (1 + cess)
+    return {"fy": fy,
+            "stcg_taxable": round(sum(v for key, v in gains.items() if key[0] == "ST"), 2),
+            "ltcg_taxable": round(sum(v for key, v in gains.items() if key[0] == "LT"), 2),
+            "ltcg_exemption_used": round(float(exemption) - remaining, 2),
+            "tax_before_cess": round(base_tax * (1 + surcharge), 2),
+            "tax_inr": round(tax, 2),
+            "carry_forward_stcl": round(st_loss, 2), "carry_forward_ltcl": round(lt_loss, 2),
+            "detail": detail,
+            "flags": ["GRANDFATHERING_NOT_MODELLED", "87A_REBATE_NOT_APPLIED_TO_SPECIAL_RATE_GAINS"]}
+
+
+def harvest_value(loss_inr: float, offsets: str, *, constants: dict | None = None, on=None) -> float:
+    """Rupees of tax a realised loss can save THIS year.
+
+    offsets: "STCG" (loss used against short-term gains) or "LTCG_ABOVE_EXEMPTION".
+    Example: Rs 1,00,000 loss against STCG on 2026-12-06 -> 1,00,000 x 20% x 1.04 = Rs 20,800.
+    Returns 0 when there are no gains to offset - pass offsets only if gains exist.
+    """
+    if loss_inr <= 0:
+        return 0.0
+    k = constants or load_constants()
+    cg = k["capital_gains_listed_equity_and_equity_mf"]
+    day = on or dt.date.today()
+    key = {"STCG": "stcg_rate", "LTCG_ABOVE_EXEMPTION": "ltcg_rate"}.get(offsets)
+    if key is None:
+        raise ValueError("offsets must be 'STCG' or 'LTCG_ABOVE_EXEMPTION'")
+    rate, _ = rate_on(cg[key], day)
+    cess, _ = rate_on(cg["health_education_cess"], day)
+    return round(loss_inr * rate * (1 + cess), 2)
