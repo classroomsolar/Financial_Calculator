@@ -212,7 +212,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   6. March tax housekeeping: harvest up to Rs 1.25 lakh of LTCG and any losses where gains
      exist, and file the ITR on time.
 
-## 8. Recommended changes - status
+## 8. Recommended changes - status (see also documentation/CLAUDE_SKILLS_AND_AUTOMATIONS.md)
 
 | Change | Status (6 Dec 2026) |
 |---|---|
@@ -225,7 +225,10 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | Evening run about 23:30 IST for MF NAVs | TARGET |
 | NSE filings RSS red-flag reader | TARGET |
 | Dashboard: FileReader import, allocator, triage table, prompt exporter | TARGET |
-| 8 AM brief: as-of date, news as veto for held stocks, NSE MCP connector | Skill updated |
+| 8 AM brief: as-of date, news as veto for held stocks, NSE MCP connector | DONE (skill updated; NSE MCP connected 6 Dec 2026) |
+| 7:45 AM IST weekday digest (NSE MCP + filings RSS + BS RSS) | DONE 7 Dec 2026 (skill + scheduled task) |
+| Independent backtest auditor + report contract 1.0 | DONE as a skill; runs once backtest.py exists |
+| March tax year-end checklist | DONE as a skill |
 
 ## 9. Open items (Sir: leave unless they become blocking)
 

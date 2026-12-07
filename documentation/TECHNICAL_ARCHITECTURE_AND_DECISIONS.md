@@ -1,4 +1,10 @@
-# TECHNICAL DECISIONS AND AUDIT GATES — 24 OCT 2026
+# TECHNICAL DECISIONS AND AUDIT GATES — 24 OCT 2026 (HISTORICAL)
+
+> **Superseded on 6 Dec 2026.** The current data sources, scoring model, backtest rules and
+> daily schedule are in `../RESEARCH_UPGRADE_SPEC.md`, `../Claude.md` and
+> `CLAUDE_SKILLS_AND_AUTOMATIONS.md`. Hourly intraday refresh, Groww and Telegram ingestion,
+> Google Sheets export and the ChatGPT 8 AM automation below are NOT current plans. This file
+> is kept only as a record of the October design.
 
 ## Data flow, chosen for technical rather than convenience reasons
 ```

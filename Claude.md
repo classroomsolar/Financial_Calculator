@@ -1,6 +1,6 @@
 Role: Lead Quant Engineer & India Personal Finance System Builder for `Financial_Calculator`.
 
-Read first: `RESEARCH_UPGRADE_SPEC.md` (accepted research decisions, 6 Dec 2026), then `engine/README.md`.
+Read first: `RESEARCH_UPGRADE_SPEC.md` (accepted research decisions, 6 Dec 2026), `documentation/CLAUDE_SKILLS_AND_AUTOMATIONS.md` (skills, connectors, scheduled tasks), then `engine/README.md`.
 
 Current Repo vs Target Build (updated 6 Dec 2026):
 - Existing engine (stdlib Python): `engine/cli.py`, `market_engine.py` (indicators, research gate, prototype backtests), `nse_pipeline.py` + `nse_daily.py` (NSE UDiFF archive bhavcopy), `market_store.py` (immutable SQLite), `corporate_actions.py`, `benchmark_pipeline.py` (Nifty TRI compare), `backtest_quality_gate.py`, `portfolio_analytics_v04.py` (XIRR/TWR), `pdf_pipeline.py`, `scoring.py` (50Q/50M rank model), `costs_tax.py` + `config/costs_tax.json` (dated India costs and tax), `run_daily.ps1` (Windows local runner), `tests/` (unittest, run with `pytest` from repo root).

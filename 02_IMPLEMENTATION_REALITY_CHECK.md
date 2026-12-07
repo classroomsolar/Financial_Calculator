@@ -1,4 +1,18 @@
-# IMPLEMENTATION STATUS — VERIFIED 25 OCTOBER 2026
+# IMPLEMENTATION STATUS
+
+## Update 7 Dec 2026 (IST) - supersedes the October rows where they differ
+
+| Capability | Verified facts | Limitations / next work |
+|---|---|---|
+| Financial engine | 97/97 offline tests PASS (`python -m pytest -q` from repo root). New: `scoring.py` (50% quality / 50% momentum rank model, news veto, regime no-new-buys), `costs_tax.py` + dated `config/costs_tax.json` | `run_daily.py`, `backtest.py`, archive history parsers, NSE filings RSS reader, `latest.json` and the GitHub Actions workflow are TARGET deliverables |
+| Data sources | Decided: NSE archive bhavcopy / index closes / filings RSS, AMFI NAVAll, MFapi.in, Business Standard RSS. NSE official MCP connected to Claude (information use) | No yfinance / bfinance / financeindia / live NSE API in CI. FE, ET and Mint are pasted by Sir, not fetched |
+| Hosting | Vercel builds `website/` from `main` on every push (Git connected 6 Dec 2026); SSO on; old deployments with personal data deleted by Sir | Confirm in the browser that the MarketMind demo page loads |
+| Claude automation | Six Claude skills; a 7:45 AM IST weekday scheduled digest (see `documentation/CLAUDE_SKILLS_AND_AUTOMATIONS.md`) | Old ChatGPT automations are retired; the 8 AM review is now the Claude skill |
+| Spec files named earlier | `code_review/FIX_PLAN_PRIORITY.md` deleted 6 Dec 2026 (AI Studio bundle); `verification/TEST_CASES.md` not created yet (template ready in the engine skill) | - |
+
+## October 2026 status (historical)
+
+Verified 25 October 2026.
 
 | Capability | Verified facts | Important limitations / next work |
 |---|---|---|

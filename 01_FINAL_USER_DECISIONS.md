@@ -33,3 +33,21 @@ This file consolidates clarified final decisions. The **full** 140-entry registe
 ## Delivery requirements
 - Short, plain English, British accent in voice, no interruptions while speaking; do not make owner repeat requirements. Provide honest explicit comparison between planned, implemented, verified, unpublished and blocked features.
 - Finish as much as actually possible before originally stated 27 Oct 2026 account transfer date, continue long-term as a single project and keep a clean checked ZIP, not multiple conflicting releases.
+
+
+## Decisions update - 6/7 Dec 2026 (owner accepted Claude's research recommendations)
+
+- Strategy: index funds by SIP are the core. The rules-based stock model is a satellite capped
+  at 20% of equity. It may hold real money only after a backtest PASS confirmed by the
+  independent auditor skill. Start at 5% of equity.
+- Model: 50% quality / 50% volatility-adjusted momentum, rank-based labels (top 20 BUY,
+  21-40 HOLD). News is a veto only. NIFTY 50 below its 200-EMA means no new buys and no
+  forced sells. Rebalance semi-annually.
+- Data: NSE archive files, AMFI and MFapi.in for the daily job. The NSE official MCP is
+  connected to Claude. FE, ET and Mint articles are pasted by the owner. No yfinance,
+  bfinance or financeindia in the cron.
+- Schedule: 07:30 IST engine run (target), 07:45 IST Claude digest (live from 7 Dec 2026),
+  08:00 IST brief.
+  This replaces the October plan of a 09:30 snapshot with hourly intraday refreshes.
+- Tools: Claude replaces Google AI Studio and the ChatGPT automations. Underwater review
+  trigger: loss above 15% or above Rs 3 lakh.
