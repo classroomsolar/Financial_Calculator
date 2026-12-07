@@ -21,14 +21,14 @@ jobs:
           python-version: "3.11"
       - name: Engine tests run in the cloud
         run: |
-          pip install -q pytest
-          python -m pytest -q 2>&1 | tail -1 > pytest_line.txt || true
+          pip install -q pytest pypdf
+          python -m pytest -q -rf 2>&1 | grep -E "^FAILED|passed|failed" | head -8 | tr "\n" " " > pytest_line.txt || true
       - name: Probe public sources
         run: |
           UA="Financial_Calculator-research/1.0 (private personal research; GitHub Actions)"
           probe () {
             name="$1"; url="$2"
-            code=$(curl -sS -L -A "$UA" --max-time 30 -o body.bin -w "%{http_code}" "$url" 2>err.txt || echo "ERR")
+            code=$(curl -sS -L $CURL_EXTRA -A "$UA" --max-time 30 -o body.bin -w "%{http_code}" "$url" 2>err.txt || echo "ERR")
             size=$(stat -c %s body.bin 2>/dev/null || echo 0)
             head=$(head -c 120 body.bin 2>/dev/null | tr -d '\r' | tr '\n' ' ' | tr -cd '[:print:]')
             echo "$name | HTTP $code | $size bytes | $(cat err.txt) | $head" >> probe_report.txt
@@ -37,10 +37,17 @@ jobs:
           }
           echo "probe run $(date -u) on GitHub Actions" > probe_report.txt
           echo "pytest: $(cat pytest_line.txt)" >> probe_report.txt
+          export CURL_EXTRA=""
           probe NSE_UDIFF_20261204 "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261204_F_0000.csv.zip"
           probe NSE_SEC_BHAVDATA_FULL_04122026 "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_04122026.csv"
           probe NSE_IND_CLOSE_ALL_04122026 "https://nsearchives.nseindia.com/content/indices/ind_close_all_04122026.csv"
           probe NSE_RSS_ANNOUNCEMENTS "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+          export CURL_EXTRA="--http1.1"
+          probe NSE_UDIFF_20261204_HTTP11 "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261204_F_0000.csv.zip"
+          probe NSE_IND_CLOSE_ALL_HTTP11 "https://nsearchives.nseindia.com/content/indices/ind_close_all_04122026.csv"
+          probe NSE_RSS_ANNOUNCEMENTS_HTTP11 "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+          probe BS_RSS_MARKETS_HTTP11 "https://www.business-standard.com/rss/markets-106.rss"
+          export CURL_EXTRA=""
           probe AMFI_NAVALL_PORTAL "https://portal.amfiindia.com/spages/NAVAll.txt"
           probe AMFI_NAVALL_WWW "https://www.amfiindia.com/spages/NAVAll.txt"
           probe MFAPI_SEARCH "https://api.mfapi.in/mf/search?q=nifty%2050%20index"
