@@ -79,6 +79,11 @@ class SyntheticMcp:
             if a["symbol"] == "X":
                 acts.append({"exDate": SPLIT_DAY.isoformat(), "actionType": "SPLIT", "purpose": "Split 10 to 5",
                              "adjustmentFactor": None if "X" in self.no_factor else 0.5})
+            if a["symbol"] == "Y":          # like TVSMOTOR 2025-08-25: preference-share bonus, equity price unmoved
+                acts.append({"exDate": "2025-08-25", "actionType": "BONUS", "purpose": "Scheme Of Arrangement - "
+                             "Bonus Ncrps 4:1", "adjustmentFactor": 0.2})
+                acts.append({"exDate": "2026-04-30", "actionType": "OTHER", "purpose": "Demerger",
+                             "adjustmentFactor": 1.0})
             return {"symbol": a["symbol"], "actions": acts}
         if tool == "get_ltp_by_date":
             return px(a["symbol"], dt.date.fromisoformat(a["date"]))
@@ -185,7 +190,7 @@ def test_revision_triggers_full_refetch(tmp_path):
 
 def test_split_adjustment_and_no_false_jump(tmp_path):
     mcp = SyntheticMcp()
-    backfill.run(tmp_path, ["X", "Y"], F(mcp), log=lambda *_: None)
+    backfill.run(tmp_path, ["X", "Z"], F(mcp), log=lambda *_: None)
     raw = store.read_bars(store.raw_path(tmp_path, "X"))
     adj = store.read_bars(store.adj_path(tmp_path, "X"))
     assert len(store.jumps(raw)) == 1 and store.jumps(adj) == []
@@ -215,7 +220,7 @@ def test_verify_report_gaps_jumps_spot_checks_tri(tmp_path):
     assert rep["jump_check"]["count"] == 0 and rep["jump_check"]["raw_jumps_explained_by_applied_split_bonus"] == 1
     assert rep["spot_checks"]["n"] == 3 and rep["spot_checks"]["matches"] == 3   # only 3 ok symbols
     assert rep["spot_checks"]["rows"][0]["tool"] == "get_ltp_by_date"
-    assert [x["symbol"] for x in rep["corporate_actions_unverified"]] == ["Z"]
+    assert [x["symbol"] for x in rep["corporate_actions_unverified"]] == ["Y", "Z"]   # Y: contradicted factor
     assert rep["symbols_missing_or_failed"][0]["symbol"] == "NOSUCH"
     assert rep["tri_check"]["tri_names_found"] == [] and "niftyindices" in rep["tri_check"]["conclusion"]
     assert "survivorship" in rep["survivorship_limit"].lower()
@@ -371,3 +376,61 @@ def test_series_collision_at_source_is_a_recorded_gap_not_retried(tmp_path):
     assert [c[0] for c in mcp.log[n:]] == ["get_index_snapshot"]   # complete: nothing retried
     rep = backfill.verify(tmp_path, ["Y", "X"], None)
     assert rep["gap_summary"]["missing_sessions_total"] >= len(lost) - 5
+
+
+def test_factor_contradicted_by_prices_withholds_adjusted_and_flags_demerger(tmp_path):
+    backfill.run(tmp_path, ["X", "Y"], F(SyntheticMcp()), log=lambda *_: None)
+    e = manifest(tmp_path)["symbols"]["Y"]
+    assert e["corporate_actions"]["status"] == "CORPORATE_ACTIONS_UNVERIFIED"
+    assert "contradicted" in e["corporate_actions"]["error"] and "Ncrps" in e["corporate_actions"]["error"]
+    assert e["flags"] == ["CORPORATE_ACTIONS_UNVERIFIED", "DEMERGER_UNADJUSTED 2026-04-30"]
+    assert not store.adj_path(tmp_path, "Y").exists()
+    assert e["ca_checked_through"] == "2026-12-04"          # a lookup that worked is not retried daily
+    x = manifest(tmp_path)["symbols"]["X"]["corporate_actions"]["applied"][0]
+    assert x["price_check"] == "confirmed" and x["raw_move"] == pytest.approx(0.5, abs=0.01)
+    rep = backfill.verify(tmp_path, ["X", "Y"], None)
+    assert rep["demergers_unadjusted"] == [{"symbol": "Y", "flag": "DEMERGER_UNADJUSTED 2026-04-30"}]
+
+
+def test_offline_upgrade_of_older_entries_needs_no_call(tmp_path):
+    backfill.run(tmp_path, ["X", "Z"], F(SyntheticMcp()), log=lambda *_: None)
+    m = manifest(tmp_path)
+    for s in ("X", "Z"):
+        m["symbols"][s]["store_rev"] = 3
+        for a in m["symbols"][s]["corporate_actions"]["applied"]:
+            a.pop("price_check")
+    store.save_json(tmp_path / "manifest.json", m)
+    store.adj_path(tmp_path, "X").unlink()
+    mcp = SyntheticMcp()
+    backfill.run(tmp_path, ["X", "Z"], F(mcp), log=lambda *_: None)
+    assert [c[0] for c in mcp.log] == ["get_index_snapshot"]
+    m = manifest(tmp_path)
+    assert m["symbols"]["X"]["store_rev"] == backfill.STORE_REV and store.adj_path(tmp_path, "X").exists()
+    assert m["symbols"]["X"]["corporate_actions"]["applied"][0]["price_check"] == "confirmed"
+
+
+def test_jump_across_a_gap_is_labelled(tmp_path):
+    holes = {("Z", d) for d in weekdays(dt.date(2023, 1, 2), dt.date(2023, 6, 30))}
+
+    class Moves(SyntheticMcp):
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            if tool == "get_stock_history" and a.get("symbol") == "Z":
+                for r in out["data"]:
+                    if r["date"] >= "2023-07-01":
+                        for k in ("open", "high", "low", "close", "prevClose"):
+                            r[k] = r[k] * 2
+            return out
+    backfill.run(tmp_path, ["X", "Z"], F(Moves(holes=holes)), log=lambda *_: None)
+    rep = backfill.verify(tmp_path, ["X", "Z"], None)
+    j = rep["jump_check"]["adjusted_jumps"]
+    assert len(j) == 1 and j[0]["symbol"] == "Z" and "data gap" in j[0]["corporate_action_status"]
+
+
+def test_factor_inside_a_data_gap_is_kept_unchecked():
+    raw = [{"date": "2023-08-30", "close": 400.0}, {"date": "2023-11-13", "close": 450.0}]
+    keep, bad, unchecked = store.check_factors(raw, [{"exDate": "2023-09-21", "actionType": "BONUS", "factor": 0.8}])
+    assert bad == [] and len(unchecked) == 1 and keep[0]["price_check"].startswith("unchecked")
+    raw = [{"date": "2025-08-22", "close": 3294.6}, {"date": "2025-08-25", "close": 3284.7}]
+    keep, bad, _ = store.check_factors(raw, [{"exDate": "2025-08-25", "actionType": "BONUS", "factor": 0.2}])
+    assert keep == [] and bad[0]["price_check"] == "contradicted"

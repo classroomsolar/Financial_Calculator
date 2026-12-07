@@ -194,6 +194,46 @@ def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     return out
 
 
+def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """Price check of NSE's split/bonus factors (D15 safety net).
+
+    For each ex-date (factors of the same date multiplied), compare the raw close move across the
+    ex-date, r = first close on/after ex-date / last close before it, with the factor f. The factor is
+    CONFIRMED when adjusting makes the move smaller (|ln(r/f)| < |ln(r)|): a real 1:1 bonus halves the
+    price, so r ~ 0.5 ~ f. It is CONTRADICTED when the price did not move that way - e.g. NSE's MCP
+    lists TVSMOTOR 2025-08-25 'Bonus NCRPS 4:1' (preference shares) as BONUS factor 0.2 while the
+    equity close went 3294.6 -> 3284.7. Without a bar on both sides within a week (e.g. PFC's 2023-09-21
+    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted.
+    -> (confirmed or unchecked events, contradicted events, unchecked events)."""
+    import math
+    by_date: dict[str, list[dict]] = {}
+    for ev in applied:
+        by_date.setdefault(ev["exDate"], []).append(ev)
+    keep, bad, unchecked = [], [], []
+    for ex, evs in sorted(by_date.items()):
+        f = 1.0
+        for ev in evs:
+            f *= float(ev["factor"])
+        prev = next((b for b in reversed(raw) if b["date"] < ex), None)
+        cur = next((b for b in raw if b["date"] >= ex), None)
+        import datetime as _dt
+        if not prev or not cur or not prev.get("close") or not cur.get("close") or \
+                (_dt.date.fromisoformat(cur["date"]) - _dt.date.fromisoformat(prev["date"])).days > 7:
+            # no bar on one side, or the two bars are more than a week apart (a data gap): a price
+            # move across a gap says nothing about the factor, so NSE's factor is kept unchecked
+            note = {"price_check": "unchecked (no adjacent bars around the ex-date)"}
+            unchecked += [dict(ev, **note) for ev in evs]
+            keep += [dict(ev, **note) for ev in evs]
+            continue
+        r = cur["close"] / prev["close"]
+        info = {"raw_move": round(r, 4), "from": prev["date"], "to": cur["date"], "combined_factor": round(f, 6)}
+        if abs(math.log(r / f)) < abs(math.log(r)):
+            keep += [dict(ev, price_check="confirmed", **info) for ev in evs]
+        else:
+            bad += [dict(ev, price_check="contradicted", **info) for ev in evs]
+    return keep, bad, unchecked
+
+
 def jumps(bars: list[dict], limit: float = JUMP_LIMIT) -> list[dict]:
     """Day-on-day close moves larger than `limit` (fraction). Uses consecutive stored bars."""
     out = []
