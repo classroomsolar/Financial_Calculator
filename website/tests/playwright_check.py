@@ -1,0 +1,187 @@
+"""Headless browser check for website v4 (Step 2C acceptance).
+
+Usage (from the repo root):
+    pip install playwright && python -m playwright install chromium   (or pass --chrome PATH)
+    python website/tests/playwright_check.py [--chrome /usr/bin/google-chrome] [--shots /tmp/shots]
+
+For each viewport (390x844 and 1440x900), each data mode (Auto, Sample only) and each of the
+8 pages it checks:
+  * no horizontal overflow: document scrollWidth <= clientWidth
+  * zero console errors and zero page errors (CSP violations show up as console errors)
+  * zero requests to any host other than the local test server
+  * every data-term in the rendered page has a glossary entry, and every data-term element is
+    covered by an "i" button (its own, its <select>'s for an <option>, or its column header's
+    for a table cell)
+It also runs the shared vectors (website/data/test_vectors.json) through the page's own
+window.WealthCore, checks the "i" popover (opens, focus inside, Tab trapped, Esc closes and
+returns focus), and loads the SAMPLE files through the page's own button. Screenshots go to
+--shots (local only, never committed). Uses SYNTHETIC/SAMPLE data only.
+"""
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import json
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+SITE = Path(__file__).resolve().parents[1]
+PAGES = ["today", "portfolio", "planner", "rankings", "stock", "experts", "performance", "learn"]
+VIEWPORTS = [(390, 844), (1440, 900)]
+TODAY = "2026-12-07"   # fixed date so the run is repeatable (the page reads ?today=)
+
+VECTOR_JS = """async () => {
+  const W = window.WealthCore, V = await (await fetch('data/test_vectors.json')).json();
+  const bad = [], close = (a, b, t = 0.01) => Math.abs(a - b) <= t;
+  for (const v of V.triage) {
+    const a = v.args, r = W.triage(a.holding, a.price, a.row, a.today, a.portfolio_value, a.opts), e = v.expect;
+    if (r.decision !== e.decision) bad.push(v.id + ' decision ' + r.decision);
+    if ('step' in e && r.step !== e.step) bad.push(v.id + ' step ' + r.step);
+    if ('harvest_value' in e && !close(r.harvest_value, e.harvest_value)) bad.push(v.id + ' harvest ' + r.harvest_value);
+    for (const x of e.reasons_include || []) if (!r.reasons.includes(x)) bad.push(v.id + ' reason ' + x);
+    if (e.reasons_include_text && !r.reasons.join(' ').includes(e.reasons_include_text)) bad.push(v.id + ' reason text');
+    if (e.harvest_math_includes && !(r.harvest_math || '').includes(e.harvest_math_includes)) bad.push(v.id + ' harvest math');
+  }
+  for (const v of V.tax_term) if ((W.taxTerm(v.buy, v.sell, 12).term === 'LONG_TERM') !== v.long_term) bad.push('tax_term ' + v.buy + '>' + v.sell);
+  for (const v of V.trade_cost) { const r = W.tradeCost(v.side, v.value, V.constants[v.on], {includeSlippage: v.include_slippage, bucket: v.bucket}); if (!r.ok || !close(r.total_inr, v.expected_total_inr)) bad.push('trade_cost ' + v.value); }
+  for (const v of V.goal) { const g = W.goalForDays(v.days, v.daily_pct); if (!close(g.simple_pct, v.simple_pct, 1e-6) || !close(g.compound_pct, v.compound_pct, 1e-6)) bad.push('goal ' + v.days); }
+  for (const v of V.stop_distance) { const s = W.stopDistance(v.entry, v.close, v.highest, v.rules); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'boolean' ? s[k] !== x : !close(s[k], x)) bad.push('stop ' + k); }
+  for (const v of V.after_cost) { const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'number' ? !close(r[k], x) : r[k] !== x) bad.push('after_cost ' + k + ' ' + r[k]); }
+  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length;
+  return {checked: n, failures: bad};
+}"""
+
+COVERAGE_JS = """(glossary) => {
+  const page = document.querySelector('.page.active');
+  const scope = [page, document.querySelector('.topbar'), document.querySelector('#sampleStrip'), document.querySelector('#banners'), document.querySelector('.footer')].filter(Boolean);
+  const missingEntry = new Set(), uncovered = [];
+  let total = 0;
+  const hasBtn = (e) => e.querySelector(':scope > .ibtn') || (e.nextElementSibling && e.nextElementSibling.classList.contains('ibtn'));
+  for (const root of scope) for (const e of root.querySelectorAll('[data-term]')) {
+    if (!e.getClientRects().length && e.tagName !== 'OPTION') continue;      // hidden (e.g. collapsed details)
+    total++;
+    const k = e.getAttribute('data-term');
+    if (!glossary[k]) missingEntry.add(k);
+    if (e.tagName === 'OPTION') { const sel = e.closest('select'), l = sel.closest('label'), s2 = l && l.querySelector('span[data-term] > .ibtn'); if (!hasBtn(sel) && !s2) uncovered.push('option ' + k); continue; }
+    if (e.tagName === 'TD') {
+      const table = e.closest('table'), idx = Array.from(e.parentElement.children).indexOf(e);
+      const th = table && table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[idx];
+      if (!(th && th.querySelector('.ibtn'))) uncovered.push('td ' + k);
+      continue;
+    }
+    const lab = e.closest('label'), sp = lab && lab.querySelector('span[data-term]');
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.tagName) && sp && sp.getAttribute('data-term') === k && sp.querySelector('.ibtn')) continue;  // label text carries the i
+    if (!hasBtn(e)) uncovered.push(e.tagName.toLowerCase() + ' ' + k);
+  }
+  return {total, missingEntry: [...missingEntry], uncovered: uncovered.slice(0, 20), uncoveredCount: uncovered.length};
+}"""
+
+
+def serve() -> tuple[http.server.ThreadingHTTPServer, str]:
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(SITE)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--chrome", default=None, help="path to a Chrome/Chromium binary (default: Playwright's chromium)")
+    ap.add_argument("--shots", default=None, help="folder for screenshots (local only)")
+    args = ap.parse_args()
+    glossary = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
+    srv, base = serve()
+    shots = Path(args.shots) if args.shots else None
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+    results, problems = [], []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
+        for (w, h) in VIEWPORTS:
+            ctx = browser.new_context(viewport={"width": w, "height": h})
+            page = ctx.new_page()
+            errors, requests = [], []
+            page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+            page.on("request", lambda r: requests.append(r.url))
+            page.goto(f"{base}/index.html?today={TODAY}#/today")
+            page.wait_for_selector("body[data-ready='1']", timeout=15000)
+            page.evaluate("location.hash = '#/portfolio'")
+            page.click("#loadSample")
+            page.wait_for_function("() => window.MM.state().holdings > 0", timeout=10000)
+            for mode in ("auto", "sample"):
+                page.select_option("#dataMode", mode)
+                for name in PAGES:
+                    page.evaluate(f"location.hash = '#/{name}'")
+                    page.wait_for_function(f"() => document.querySelector('#page-{name}').classList.contains('active')")
+                    page.wait_for_timeout(150)
+                    sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+                    cov = page.evaluate(COVERAGE_JS, glossary)
+                    ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
+                    results.append({"viewport": f"{w}x{h}", "mode": mode, "page": name, "scrollWidth": sw, "clientWidth": cw,
+                                    "terms": cov["total"], "missing_glossary": cov["missingEntry"], "uncovered": cov["uncoveredCount"], "ok": ok})
+                    if not ok:
+                        problems.append(f"{w}x{h} {mode} {name}: scroll {sw}/{cw} missing {cov['missingEntry']} uncovered {cov['uncovered']}")
+                    if shots:
+                        page.screenshot(path=str(shots / f"{w}x{h}_{mode}_{name}.png"), full_page=True)
+            # popover accessibility on the Today page
+            page.select_option("#dataMode", "auto")
+            page.evaluate("location.hash = '#/today'")
+            page.wait_for_timeout(150)
+            btn = page.locator("#page-today .ibtn").first
+            btn.focus()
+            page.keyboard.press("Enter")
+            pop_open = page.evaluate("!document.getElementById('helpPop').hidden")
+            focus_in = page.evaluate("document.getElementById('helpPop').contains(document.activeElement)")
+            for _ in range(6):
+                page.keyboard.press("Tab")
+            trapped = page.evaluate("document.getElementById('helpPop').contains(document.activeElement)")
+            expanded = btn.get_attribute("aria-expanded")
+            page.keyboard.press("Escape")
+            closed = page.evaluate("document.getElementById('helpPop').hidden")
+            back = page.evaluate("document.activeElement && document.activeElement.classList.contains('ibtn')")
+            pop_ok = pop_open and focus_in and trapped and expanded == "true" and closed and back
+            if not pop_ok:
+                problems.append(f"{w}x{h} popover open={pop_open} focus_in={focus_in} trapped={trapped} expanded={expanded} closed={closed} focus_back={back}")
+            # palette (Ctrl+K)
+            page.keyboard.press("Control+k")
+            pal = page.evaluate("!document.getElementById('palette').hidden")
+            page.keyboard.press("Escape")
+            if not pal:
+                problems.append(f"{w}x{h} Ctrl+K palette did not open")
+            vec = page.evaluate(VECTOR_JS)
+            if vec["failures"]:
+                problems.append(f"{w}x{h} vectors: {vec['failures']}")
+            foreign = sorted({u for u in requests if not u.startswith(base)})
+            if foreign:
+                problems.append(f"{w}x{h} foreign requests: {foreign}")
+            if errors:
+                problems.append(f"{w}x{h} console errors: {errors[:5]}")
+            local = sorted({u.replace(base, "").split("?")[0] for u in requests})
+            print(f"VIEWPORT {w}x{h}: pages checked {sum(1 for r in results if r['viewport'] == f'{w}x{h}')}, "
+                  f"max scrollWidth-clientWidth {max(r['scrollWidth'] - r['clientWidth'] for r in results if r['viewport'] == f'{w}x{h}')}, "
+                  f"console errors {len(errors)}, foreign requests {len(foreign)}, popover ok {pop_ok}, palette ok {pal}, "
+                  f"JS vectors {vec['checked'] - len(vec['failures'])}/{vec['checked']} pass")
+            print(f"  requests: {local}")
+            ctx.close()
+        browser.close()
+    srv.shutdown()
+    for r in results:
+        print(f"  {r['viewport']:>9} {r['mode']:<6} {r['page']:<11} scroll {r['scrollWidth']}/{r['clientWidth']} "
+              f"data-terms {r['terms']:>4} missing-glossary {len(r['missing_glossary'])} uncovered {r['uncovered']} {'OK' if r['ok'] else 'FAIL'}")
+    print("RESULT", "PASS" if not problems else "FAIL", f"| {len(results)} page views | problems: {problems}")
+    return 0 if not problems else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,370 @@
+"""Builds the SAMPLE files the website shows until the engine publishes latest.json 2.1 (Step 3).
+
+Usage (from the repo root):  python website/tests/make_sample_data.py
+
+Writes:
+  website/data/sample_latest_2_1.json        SAMPLE DATA - not real (fictional SMPL_* companies)
+  website/data/sample_holdings_SYNTHETIC.csv SYNTHETIC holdings for the "load sample files" button
+  website/data/sample_profile_SYNTHETIC.json SYNTHETIC planner profile (rates are EXAMPLE ONLY)
+
+Everything here is invented for layout and test purposes except `tax_constants`, which is
+copied (resolved for one date) from engine/config/costs_tax.json by `tax_constants_for()`.
+engine/tests/test_website_v4.py re-runs that function to make sure the copy never drifts.
+Stdlib only. Deterministic (fixed random seed), so re-running gives identical files.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+import random
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "website" / "data"
+COSTS = ROOT / "engine" / "config" / "costs_tax.json"
+
+SAMPLE_LABEL = "SAMPLE DATA - not real"
+ASOF = "2026-12-04"          # sample session date (a Friday)
+GENERATED = "2026-12-07T07:42:00+05:30"
+NEXT_OPEN = "2026-12-07"
+
+# Keys the website reads from latest.json tax_constants (Step 3: the engine writes the same block).
+TAX_KEYS = {
+    "trading_costs_equity_delivery_nse": [
+        "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
+        "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption"],
+    "capital_gains_listed_equity_and_equity_mf": [
+        "long_term_if_held_more_than_months", "stcg_rate", "ltcg_rate", "ltcg_annual_exemption_inr",
+        "health_education_cess", "surcharge_cap_on_these_gains", "rebate_87a_applies_to_special_rate_gains",
+        "loss_carry_forward_years"],
+    "other_instruments": ["ppf_rate", "fd_tds_threshold_inr"],
+}
+
+
+def tax_constants_for(day: str, costs: dict | None = None) -> dict:
+    """Resolve every website tax/cost key in force on `day` from costs_tax.json (no other source)."""
+    costs = costs or json.loads(COSTS.read_text(encoding="utf-8"))
+    values = {}
+    for section, keys in TAX_KEYS.items():
+        for key in keys:
+            entries = sorted(costs[section][key], key=lambda e: e["effective_from"])
+            chosen = [e for e in entries if e["effective_from"] <= day] or entries[:1]
+            e = chosen[-1]
+            values[key] = {"value": e["value"], "effective_from": e["effective_from"],
+                           "status": e.get("status"), "source": e.get("source")}
+    sm = costs.get("section_map_1961_to_2025", {})
+    return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
+            "resolved_for": day, "values": values,
+            "section_map": {k: v for k, v in sm.items() if not k.startswith("_")},
+            "section_map_status": sm.get("_status")}
+
+
+def weekdays_back(end: str, n: int) -> list[str]:
+    d, out = dt.date.fromisoformat(end), []
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d -= dt.timedelta(days=1)
+    return out[::-1]
+
+
+# symbol, fictional name, sector, industry, rank, decision, close, 12m return %, below 200dma
+STOCKS = [
+    ("SMPL_ALPHA", "Sample Alpha Ltd (fictional)", "Information Technology", "IT - Software", 1, "BUY", 1840.0, 38.2, False),
+    ("SMPL_BETA", "Sample Beta Ltd (fictional)", "Capital Goods", "Electrical Equipment", 2, "BUY", 612.5, 41.0, False),
+    ("SMPL_GAMMA", "Sample Gamma Ltd (fictional)", "Healthcare", "Pharmaceuticals", 3, "BUY", 955.0, 33.4, False),
+    ("SMPL_ARC", "Sample Arc Ltd (fictional)", "Automobile and Auto Components", "Auto Components", 5, "BUY", 410.2, 29.9, False),
+    ("SMPL_ZETA", "Sample Zeta Ltd (fictional)", "Financial Services", "Private Sector Bank", 7, "BUY", 1222.0, 27.1, False),
+    ("SMPL_DELTA", "Sample Delta Ltd (fictional)", "Consumer Durables", "Consumer Electronics", 9, "BUY", 328.0, 18.5, False),
+    ("SMPL_BAY", "Sample Bay Ltd (fictional)", "Fast Moving Consumer Goods", "Packaged Foods", 11, "BUY", 2210.0, 22.6, False),
+    ("SMPL_EPSILON", "Sample Epsilon Ltd (fictional)", "Power", "Power Generation", 12, "BUY", 188.4, 24.0, False),
+    ("SMPL_COVE", "Sample Cove Ltd (fictional)", "Financial Services", "Non Banking Financial Company (NBFC)", 14, "BUY", 765.0, 19.8, False),
+    ("SMPL_ETA", "Sample Eta Ltd (fictional)", "Metals & Mining", "Aluminium", 15, "BUY", 142.7, 21.3, False),
+    ("SMPL_DUNE", "Sample Dune Ltd (fictional)", "Capital Goods", "Heavy Electrical Equipment", 17, "BUY", 3120.0, 17.6, False),
+    ("SMPL_THETA", "Sample Theta Ltd (fictional)", "Oil Gas & Consumable Fuels", "Refineries & Marketing", 18, "HOLD", 455.0, 16.2, False),
+    ("SMPL_ELM", "Sample Elm Ltd (fictional)", "Healthcare", "Hospital", 20, "BUY", 1490.0, 15.9, False),
+    ("SMPL_IOTA", "Sample Iota Ltd (fictional)", "Information Technology", "IT - Services", 22, "HOLD", 702.0, 12.0, False),
+    ("SMPL_KAPPA", "Sample Kappa Ltd (fictional)", "Fast Moving Consumer Goods", "Personal Care", 25, "HOLD", 2650.0, 10.4, False),
+    ("SMPL_FERN", "Sample Fern Ltd (fictional)", "Chemicals", "Specialty Chemicals", 26, "HOLD", 540.0, 9.7, False),
+    ("SMPL_LAMBDA", "Sample Lambda Ltd (fictional)", "Financial Services", "Life Insurance", 28, "HOLD", 615.0, 8.8, False),
+    ("SMPL_MU", "Sample Mu Ltd (fictional)", "Construction", "Civil Construction", 31, "HOLD", 233.0, 6.1, False),
+    ("SMPL_NU", "Sample Nu Ltd (fictional)", "Automobile and Auto Components", "Passenger Cars & Utility Vehicles", 34, "HOLD", 980.0, 4.9, True),
+    ("SMPL_XI", "Sample Xi Ltd (fictional)", "Telecommunication", "Telecom - Cellular & Fixed line services", 38, "HOLD", 1460.0, 3.2, False),
+    ("SMPL_OMICRON", "Sample Omicron Ltd (fictional)", "Realty", "Residential, Commercial Projects", 41, "AVOID", 512.0, 1.4, True),
+    ("SMPL_PI", "Sample Pi Ltd (fictional)", "Textiles", "Garments & Apparels", 44, "AVOID", 96.5, -2.0, True),
+    ("SMPL_RHO", "Sample Rho Ltd (fictional)", "Information Technology", "Software Products", 45, "AVOID", 830.0, -3.5, True),
+    ("SMPL_SIGMA", "Sample Sigma Ltd (fictional)", "Financial Services", "Non Banking Financial Company (NBFC)", None, "AVOID", 156.0, -21.0, True),
+    ("SMPL_TAU", "Sample Tau Ltd (fictional)", "Metals & Mining", "Iron & Steel", 52, "AVOID", 118.0, -15.0, True),
+    ("SMPL_UPSILON", "Sample Upsilon Ltd (fictional)", "Media Entertainment & Publication", "Media & Entertainment", 60, "AVOID", 74.0, -9.0, True),
+    ("SMPL_PHI", "Sample Phi Ltd (fictional)", "Consumer Services", "Speciality Retail", 75, "AVOID", 1320.0, -12.5, True),
+    ("SMPL_CHI", "Sample Chi Ltd (fictional)", "Capital Goods", "Industrial Products", None, "AVOID", 288.0, 7.0, False),
+    ("SMPL_PSI", "Sample Psi Ltd (fictional)", "Financial Services", "Public Sector Bank", None, "INSUFFICIENT_DATA", 99.0, 11.0, False),
+    ("SMPL_OMEGA", "Sample Omega Ltd (fictional)", "Diversified", "Diversified", None, "INSUFFICIENT_DATA", 640.0, -4.0, True),
+]
+FIN_INDUSTRIES = {"Private Sector Bank", "Public Sector Bank", "Non Banking Financial Company (NBFC)"}
+
+
+def price_series(rng: random.Random, last: float, ret_12m: float, n: int) -> list[float]:
+    """Random walk that ends exactly at `last` and roughly matches the 12-month return."""
+    drift = math.log(1 + ret_12m / 100) / 250
+    xs, v = [], 0.0
+    for _ in range(n):
+        v += drift + rng.gauss(0, 0.014)
+        xs.append(v)
+    shift = math.log(last) - xs[-1]
+    return [round(math.exp(x + shift), 2) for x in xs]
+
+
+def build() -> dict:
+    rng = random.Random(20261207)
+    dates = weekdays_back(ASOF, 260)
+    watch, closes = [], {}
+    for sym, name, sector, industry, rank, decision, close, r12, below in STOCKS:
+        series = price_series(rng, close, r12, len(dates))
+        if sym == "SMPL_DELTA":            # a fall from a recent high, so the stop-loss example triggers
+            peak = len(series) - 60
+            series = [round(p * (1.0 if i < peak else max(0.78, 1 - (i - peak) * 0.004)), 2) for i, p in enumerate(series)]
+            series[-1] = close
+        closes[sym] = series
+        ema = series[0]
+        for p in series[1:]:
+            ema = p * (2 / 201) + ema * (1 - 2 / 201)
+        is_fin = industry in FIN_INDUSTRIES
+        missing, reasons, flags = [], [], []
+        if decision == "INSUFFICIENT_DATA":
+            missing = ["gnpa_pct", "nnpa_pct", "crar_pct"] if is_fin else ["roce_pct", "ocf_to_pat"]
+            reasons = ["COMPLETENESS_GATE"]
+        if sym == "SMPL_CHI":
+            reasons, flags = ["PLEDGE_GATE"], ["PROMOTER_PLEDGE_ABOVE_ZERO"]
+        if sym == "SMPL_SIGMA":
+            reasons, flags = ["RED_FLAG_VETO"], ["ADVERSE_EVENT:auditor_resignation"]
+        if sym == "SMPL_THETA":
+            reasons, flags = ["SUSPECTED_RED_FLAG_NO_NEW_BUYS"], ["SUSPECTED:pledge_increase"]
+        if rank is not None and rank > 40 and not reasons:
+            reasons = ["RANK_BELOW_HOLD_BUFFER"]
+        if rank is not None and rank <= 20 and decision == "BUY":
+            reasons = ["TOP_20"]
+        q = None if decision == "INSUFFICIENT_DATA" else round(rng.uniform(-1.2, 1.8) if rank and rank <= 20 else rng.uniform(-1.5, 0.9), 3)
+        m = None if decision == "INSUFFICIENT_DATA" else round(rng.uniform(0.6, 2.2) if rank and rank <= 20 else rng.uniform(-1.8, 0.7), 3)
+        score = None if rank is None else round(100 - rank * 1.1, 2)
+        prev = None if rank is None else max(1, rank + rng.choice([-6, -3, -1, 0, 1, 2, 4, 8]))
+        if sym == "SMPL_GAMMA":
+            prev = 24
+        if sym == "SMPL_TAU":
+            prev = 38
+        watch.append({
+            "symbol": sym, "name": name, "sector": sector, "industry": industry,
+            "rank": rank, "prev_rank": prev, "score": score, "decision": decision,
+            "missing": missing, "reasons": reasons, "flags": flags,
+            "components": {
+                "peer_group": "financial" if is_fin else "non_financial",
+                "quality_z": q, "momentum_z": m,
+                "quality_coverage": 0.6 if decision == "INSUFFICIENT_DATA" else 1.0,
+                "price": {"close": close, "ema200": round(ema, 2), "above_ema200": close > ema,
+                          "mom_6m": None if m is None else round(m * 0.9, 4),
+                          "mom_12m": None if m is None else round(m * 1.1, 4),
+                          "vol_12m": round(rng.uniform(0.18, 0.42), 4)},
+            },
+            "real_trading_authorized": False,
+            "triage_inputs": {"rank": rank, "below_200dma": below, "return_12m_pct": r12,
+                              "red_flags": ["auditor_resignation"] if sym == "SMPL_SIGMA" else []},
+            "source": "SAMPLE (fictional)", "asof": ASOF,
+            "fundamentals_source": None if decision == "INSUFFICIENT_DATA" else "SAMPLE (fictional)",
+            "fundamentals_asof": None if decision == "INSUFFICIENT_DATA" else "2026-09-30",
+            "corporate_actions_applied": [],
+        })
+
+    def ev(kind, text, source="SAMPLE engine", asof=ASOF):
+        return {"kind": kind, "text": text, "source": source, "asof": asof}
+
+    def act(sym, action, rule, reason, evidence, blocked=None):
+        w = next(x for x in watch if x["symbol"] == sym)
+        return {"symbol": sym, "name": w["name"], "action": action, "rule": rule, "reason": reason,
+                "evidence": evidence, "rank": w["rank"], "prev_rank": w["prev_rank"],
+                "sector": w["sector"], "industry": w["industry"],
+                "signal_at": "close " + ASOF, "execute_at": "next open " + NEXT_OPEN,
+                "blocked_by": blocked or [], "real_trading_authorized": False}
+
+    actions = [
+        act("SMPL_SIGMA", "SELL", "D22c", "Confirmed red flag: the statutory auditor resigned (exchange filing, reported by two papers).",
+            [ev("OFFICIAL", "Exchange filing: auditor resignation (sample).", "SAMPLE official filing"),
+             ev("NEWSPAPER", "FE p.7 and ET p.3 report the resignation (sample).", "SAMPLE FE/ET"),
+             ev("RULE", "A confirmed red flag is a sell at the next open, whatever the rank.")]),
+        act("SMPL_TAU", "SELL", "D22a", "Rank fell to 52, worse than the hold buffer of 40, at the weekly check.",
+            [ev("RANK", "Rank 38 last week, 52 this week (sample)."),
+             ev("PRICE", "Below its own 200-day EMA; 12-month return -15% (sample)."),
+             ev("RULE", "Rank exits wait for LTCG only for ranks 41-50 within 30 days of 12 months; not this case.")]),
+        act("SMPL_DELTA", "SELL", "D22b", "Close is more than 20% below the highest close since entry (trailing stop-loss).",
+            [ev("PRICE", "Highest close since entry vs today's close (sample series)."),
+             ev("RULE", "Stop-loss: 18% below entry or 20% below the highest close since entry; sell at the next open.")]),
+        act("SMPL_ALPHA", "TRIM", "D22d", "The position grew above 10% of the model portfolio; trim back to 5%.",
+            [ev("RULE", "Trim when a holding is above 10% of the portfolio (sample weight 11.4%)."),
+             ev("RANK", "Still rank 1: the trim is about risk, not a weaker view.")]),
+        act("SMPL_GAMMA", "BUY", "D21", "Entered the top 20 (rank 3, up from 24); all gates pass; sector below the 25% cap.",
+            [ev("RANK", "Rank 24 -> 3 (sample)."),
+             ev("PRICE", "Above its own 200-day EMA (sample)."),
+             ev("NEWSPAPER", "Mint p.9: a broker call to buy (shown for context; earns no rank weight yet).", "SAMPLE Mint"),
+             ev("RULE", "Regime RISK_ON, data fresh, no red flag, sector Healthcare at 10% of the model portfolio.")]),
+        act("SMPL_ZETA", "BUY", "D21", "Rank 7 with a free slot after today's sells; bank peer-group quality and momentum both strong.",
+            [ev("RANK", "Rank 7 (sample); banks scored only against banks (D16)."),
+             ev("SECTOR", "Financial Services would be 20% of the model portfolio, below the 25% cap.")]),
+        act("SMPL_THETA", "WATCH", "D20", "Suspected red flag (one paper reports a rise in promoter pledge): no new buys until checked.",
+            [ev("NEWSPAPER", "BS p.11: promoter pledge reportedly up (sample; one paper only).", "SAMPLE BS"),
+             ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item or two papers.")],
+            blocked=["SUSPECTED_RED_FLAG"]),
+        act("SMPL_RHO", "WATCH", "D22f", "Rank 45 (worse than 40) but the holding turns long-term within 30 days: the rank exit waits for LTCG.",
+            [ev("RANK", "Rank 45 (sample)."),
+             ev("RULE", "Tax-aware delay applies only to rank exits ranked 41-50, never to stop-loss or red flags.")]),
+    ]
+
+    newspapers = {"date": NEXT_OPEN, "papers": [
+        {"paper": "FE", "name": "Financial Express", "status": "READ", "pages_read": 24, "pages_total": 24, "uploaded_at_ist": "2026-12-07T06:58:00+05:30", "items_extracted": 41},
+        {"paper": "ET", "name": "The Economic Times", "status": "READ", "pages_read": 32, "pages_total": 32, "uploaded_at_ist": "2026-12-07T07:01:00+05:30", "items_extracted": 57},
+        {"paper": "Mint", "name": "Mint", "status": "PARTIAL", "pages_read": 18, "pages_total": 20, "uploaded_at_ist": "2026-12-07T07:05:00+05:30", "items_extracted": 29, "note": "2 scanned pages unreadable (sample)"},
+        {"paper": "BS", "name": "Business Standard", "status": "MISSING", "pages_read": 0, "pages_total": 0, "uploaded_at_ist": None, "items_extracted": 0, "note": "not uploaded by 07:30 (sample)"},
+    ]}
+
+    views = [
+        {"id": "v1", "paper": "Mint", "page": 9, "kind": "STOCK_CALL", "symbol": "SMPL_GAMMA", "resolved": True, "company_text": "Sample Gamma",
+         "call": "BUY", "entry": 950.0, "target": 1100.0, "stop_loss": 880.0, "horizon": "3 months",
+         "expert": "Sample Analyst A (fictional)", "firm": "Sample Securities (fictional)", "source_id": "s1",
+         "summary": "Analyst sees steady export growth and new launches; suggests buying near current levels (sample, own words).", "tracked_from": "next open " + NEXT_OPEN},
+        {"id": "v2", "paper": "ET", "page": 14, "kind": "STOCK_CALL", "symbol": "SMPL_TAU", "resolved": True, "company_text": "Sample Tau",
+         "call": "SELL", "entry": 118.0, "target": 100.0, "stop_loss": 126.0, "horizon": "1 month",
+         "expert": "Sample Analyst B (fictional)", "firm": "Sample Broking (fictional)", "source_id": "s2",
+         "summary": "Weak steel prices and rising debt; analyst prefers to exit on bounces (sample, own words).", "tracked_from": "next open " + NEXT_OPEN},
+        {"id": "v3", "paper": "FE", "page": 5, "kind": "STOCK_CALL", "symbol": None, "resolved": False, "company_text": "Fictional Widgets",
+         "call": "BUY", "entry": None, "target": None, "stop_loss": None, "horizon": None,
+         "expert": "Sample Analyst C (fictional)", "firm": None, "source_id": "s3",
+         "summary": "Company name could not be matched to an NSE symbol; shown as unresolved, never guessed (sample).", "tracked_from": None},
+        {"id": "v4", "paper": "ET", "page": 1, "kind": "MARKET_VIEW", "symbol": None, "resolved": True, "company_text": None,
+         "call": None, "entry": None, "target": None, "stop_loss": None, "horizon": None, "expert": None, "firm": None, "source_id": None,
+         "summary": "Foreign selling eased this week; domestic funds kept buying. Most strategists expect a range-bound market (sample, own words).", "tracked_from": None},
+        {"id": "v5", "paper": "FE", "page": 2, "kind": "MACRO", "symbol": None, "resolved": True, "company_text": None,
+         "call": None, "entry": None, "target": None, "stop_loss": None, "horizon": None, "expert": None, "firm": None, "source_id": None,
+         "summary": "Sample macro item: the central bank policy meeting is due next week; papers expect no change (sample, own words).", "tracked_from": None},
+    ]
+
+    scorecard = [
+        {"source_id": "s1", "expert": "Sample Analyst A (fictional)", "firm": "Sample Securities (fictional)", "calls_total": 15, "calls_resolved": 12, "hits": 9,
+         "hit_rate_raw_pct": 75.0, "hit_rate_shrunk_pct": round((9 + 10) / (12 + 20) * 100, 2), "avg_excess_return_pct": 1.8,
+         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)"},
+        {"source_id": "s2", "expert": "Sample Analyst B (fictional)", "firm": "Sample Broking (fictional)", "calls_total": 40, "calls_resolved": 34, "hits": 21,
+         "hit_rate_raw_pct": round(21 / 34 * 100, 2), "hit_rate_shrunk_pct": round((21 + 10) / (34 + 20) * 100, 2), "avg_excess_return_pct": 0.9,
+         "eligible_for_weight": True, "reason": "30+ resolved, positive excess after 0.22% costs, shrunk hit rate above 50%", "window": "calls since 2026-06-01 (sample)"},
+        {"source_id": "s4", "expert": "Sample Analyst D (fictional)", "firm": "Sample Capital (fictional)", "calls_total": 48, "calls_resolved": 41, "hits": 19,
+         "hit_rate_raw_pct": round(19 / 41 * 100, 2), "hit_rate_shrunk_pct": round((19 + 10) / (41 + 20) * 100, 2), "avg_excess_return_pct": -0.6,
+         "eligible_for_weight": False, "reason": "Average excess return is negative; shrunk hit rate below 50%", "window": "calls since 2026-06-01 (sample)"},
+        {"source_id": "s3", "expert": "Sample Analyst C (fictional)", "firm": None, "calls_total": 9, "calls_resolved": 8, "hits": 3,
+         "hit_rate_raw_pct": 37.5, "hit_rate_shrunk_pct": round((3 + 10) / (8 + 20) * 100, 2), "avg_excess_return_pct": -2.1,
+         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)"},
+    ]
+
+    perf_dates = weekdays_back(ASOF, 66)[::5]
+    m_v, f_v, series = 100.0, 100.0, []
+    for i, d in enumerate(perf_dates):
+        if i:
+            m_v *= 1 + rng.gauss(0.0016, 0.018)
+            f_v *= 1 + rng.gauss(0.0030, 0.011)
+        series.append({"date": d, "model": round(m_v, 2), "index_fund": round(f_v, 2)})
+    performance = {
+        "asof": ASOF, "start_date": perf_dates[0], "period_months": 3,
+        "model_portfolio": {"label": "Paper ledger (model portfolio, no real money)", "return_pct_pre_tax": round(m_v - 100 + 0.6, 2),
+                            "return_pct_post_tax": round(m_v - 100, 2), "max_drawdown_pct": -7.9, "costs_paid_pct": 0.41, "tax_paid_pct": 0.19, "trades": 26},
+        "index_fund": {"label": "Nifty 50 index fund (sample)", "return_pct_pre_tax": round(f_v - 100 + 0.1, 2),
+                       "return_pct_post_tax": round(f_v - 100, 2), "max_drawdown_pct": -4.2, "costs_paid_pct": 0.05, "tax_paid_pct": 0.05},
+        "verdict": "INDEX_BETTER" if f_v > m_v else "MODEL_BETTER",
+        "too_early": True,
+        "note": "Three months is far too short to judge a momentum model; the comparison is after costs and tax (sample).",
+        "series": series,
+    }
+
+    return {
+        "schema_version": "2.1",
+        "sample": True, "sample_label": SAMPLE_LABEL, "synthetic": True,
+        "model": {"name": "50Q/50M rank (accepted 6 Dec 2026)", "weights": {"quality": 0.5, "momentum": 0.5, "low_vol": 0.0, "news": 0.0},
+                  "top_n": 20, "hold_rank": 40, "min_universe_for_buy": 100, "universe": "SAMPLE: a 30-row extract of a fictional Nifty 500 universe",
+                  "ema_span": 200, "financials_model": True, "min_peer_group": 5, "ranked_count": 452},
+        "generated_at_ist": GENERATED, "data_asof": ASOF,
+        "paused": False, "paused_reason": None,
+        "freshness": {"expected_session": ASOF, "data_asof": ASOF, "is_stale": False, "stale_reasons": [],
+                      "no_new_buys": False, "no_new_buys_reasons": []},
+        "regime": {"state": "RISK_ON", "close": 10000.0, "ema200": 9500.0, "index": "Nifty 50", "source": "SAMPLE (fictional numbers)", "asof": ASOF, "sessions": 491},
+        "market_outlook": {"stance": "NEUTRAL", "summary": "Papers mostly expect a range-bound week: foreign selling eased, domestic flows steady, policy meeting ahead (sample, own words).",
+                           "drivers": ["foreign flows", "policy meeting", "quarterly results season over"], "papers": ["ET", "FE", "Mint"]},
+        "sector_views": [
+            {"sector": "Information Technology", "view": "POSITIVE", "summary": "Deal wins and a weaker rupee seen helping exporters (sample).", "papers": ["ET", "Mint"], "expires_after_sessions": 60},
+            {"sector": "Metals & Mining", "view": "NEGATIVE", "summary": "Global steel prices soft; margins under pressure (sample).", "papers": ["FE"], "expires_after_sessions": 60},
+            {"sector": "Financial Services", "view": "NEUTRAL", "summary": "Credit growth steady; unsecured lending still watched (sample).", "papers": ["ET", "FE", "Mint"], "expires_after_sessions": 60},
+        ],
+        "red_flags": [
+            {"symbol": "SMPL_SIGMA", "level": "CONFIRMED", "type": "auditor_resignation", "summary": "Statutory auditor resigned (sample).",
+             "sources": [{"kind": "official", "name": "Exchange filing (sample)", "asof": ASOF}, {"kind": "newspaper", "name": "FE p.7 (sample)", "asof": NEXT_OPEN}, {"kind": "newspaper", "name": "ET p.3 (sample)", "asof": NEXT_OPEN}],
+             "effect": "SELL at the next open (D20, D22c)"},
+            {"symbol": "SMPL_THETA", "level": "SUSPECTED", "type": "pledge_increase", "summary": "One paper reports a rise in promoter pledge (sample).",
+             "sources": [{"kind": "newspaper", "name": "BS p.11 (sample)", "asof": NEXT_OPEN}], "effect": "No new buys until confirmed or cleared (D20)"},
+        ],
+        "actions": actions,
+        "newspapers": newspapers,
+        "newspaper_views": views,
+        "scorecard": scorecard,
+        "scorecard_rules": {"min_resolved_calls": 30, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30},
+        "performance": performance,
+        "sell_rules": {"hold_rank": 40, "buy_top_n": 20, "stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20,
+                       "trim_above_weight_pct": 10, "trim_to_weight_pct": 5, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
+                       "positions": 20, "position_weight_pct": 5, "sector_cap_pct": 25, "source": "PROJECT_MASTER.md D21-D22"},
+        "tax_constants": tax_constants_for(ASOF),
+        "watchlist": watch,
+        "price_history": {"dates": dates, "closes": closes, "note": "SAMPLE random walks for fictional symbols"},
+        "mf_navs": [],
+        "news": [],
+        "pipeline_status": {"expected_session": ASOF, "market_open": True, "sources": {
+            "nse_mcp_prices": {"status": "ok", "error": None, "asof": ASOF},
+            "newspaper_reader": {"status": "ok", "error": None, "asof": NEXT_OPEN},
+            "red_flags_official": {"status": "ok", "error": None, "asof": ASOF}}},
+        "disclaimer": SAMPLE_LABEL + ". Fictional companies and numbers for layout only. Research output only; no orders are placed.",
+    }
+
+
+def holdings_csv() -> str:
+    rows = [
+        "type,id,name,quantity,avg_cost,buy_date",
+        "STOCK,SMPL_ALPHA,Sample Alpha Ltd (fictional),120,1210,2025-05-12",
+        "STOCK,SMPL_DELTA,Sample Delta Ltd (fictional),150,415,2026-07-01",
+        "STOCK,SMPL_RHO,Sample Rho Ltd (fictional),60,872,2025-12-27",
+        "STOCK,SMPL_SIGMA,Sample Sigma Ltd (fictional),400,200,2026-03-10",
+        "STOCK,SMPL_TAU,Sample Tau Ltd (fictional),500,142,2025-01-15",
+        "STOCK,SMPL_GAMMA,Sample Gamma Ltd (fictional),40,900,2026-10-20",
+        "STOCK,SMPL_GAPS,Sample Gaps Ltd (fictional - not in the data),10,500,2026-02-02",
+        "MF,120716,UTI Nifty 50 Index Fund - Direct Plan - Growth (SYNTHETIC units),400,150,2025-06-01",
+    ]
+    return "\n".join(rows) + "\n"
+
+
+def profile() -> dict:
+    ex = "EXAMPLE ONLY - not a real quote; put your own bank/fund figure here"
+    return {
+        "_note": "SYNTHETIC example profile for the website's 'load sample files' button. Replace every value with your own; each rate needs its source and date.",
+        "allocation": {"investable_cash": 1000000, "monthly_expenses": 50000, "emergency_months": 6, "emergency_fund_existing": 100000,
+                       "short_term_need": {"amount": 200000, "months": 9}, "ppf_planned_this_fy": 150000, "ppf_contributed_this_fy": 50000,
+                       "nps_planned_this_fy": 50000, "equity_split": {"index_pct": 70, "flexi_pct": 20, "satellite_pct": 10},
+                       "satellite_backtest_pass": False, "gains_available_this_fy": "STCG", "tax_regime": "new"},
+        "rates": {"FD": {"value": 7.0, "source": ex, "asof": "2026-12-01"},
+                  "LIQUID": {"value": 6.5, "source": ex, "asof": "2026-12-01"},
+                  "ARBITRAGE": {"value": 7.0, "source": ex, "asof": "2026-12-01"},
+                  "PPF": {"value": 7.1, "source": ex + " (quarterly small-savings notification)", "asof": "2026-10-01"}},
+        "tax": {"slabRatePct": 30, "ltcgExemptionRemaining": 125000, "ppfAnnualCap": 150000,
+                "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption", "asof": "2026-12-01"},
+    }
+
+
+def main() -> None:
+    (DATA / "sample_latest_2_1.json").write_text(json.dumps(build(), indent=1) + "\n", encoding="utf-8")
+    (DATA / "sample_holdings_SYNTHETIC.csv").write_text(holdings_csv(), encoding="utf-8")
+    (DATA / "sample_profile_SYNTHETIC.json").write_text(json.dumps(profile(), indent=1) + "\n", encoding="utf-8")
+    print("wrote sample_latest_2_1.json, sample_holdings_SYNTHETIC.csv, sample_profile_SYNTHETIC.json")
+
+
+if __name__ == "__main__":
+    main()
