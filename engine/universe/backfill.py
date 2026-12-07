@@ -38,6 +38,8 @@ HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
 CALENDAR_INDEX = "Nifty 50"
 CALL_PAUSE_S = 0.25
+STORE_REV = 2             # 2 = non-normal series rows (BL, T0, ...) dropped and re-queried
+MAX_REPAIRS = 15           # re-queries per symbol per run for dates that came back in another series
 MAX_EMPTY_CHUNKS = 2       # stop going back after 6 months with no data (listing date reached)
 SURVIVORSHIP_LIMIT = (
     "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past "
@@ -121,7 +123,8 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     old = store.read_bars(store.raw_path(st, sym))
     start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
     notes = []
-    if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target:
+    if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target \
+            and entry.get("store_rev") == STORE_REV:
         return entry                                       # already complete: no call at all
     if old and old[-1]["date"] < target:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, old[-1]["date"])
@@ -137,6 +140,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     else:
         merged = old
     merged = [b for b in merged if b["date"] <= target]
+    merged, repairs = _repair_series(f, sym, merged, entry)
     if not merged:
         entry.update(status="failed", error="no history rows", notes=notes[-5:], updated_at_ist=now_ist())
         man["symbols"][sym] = entry
@@ -151,7 +155,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
                  series_counts=series, history_complete_from=start,
                  history_starts_late=merged[0]["date"] > start, notes=notes[-5:],
                  traded_value_missing=sum(1 for b in merged if b.get("traded_value") is None),
-                 updated_at_ist=now_ist(), status="ok")
+                 updated_at_ist=now_ist(), status="ok", store_rev=STORE_REV, **repairs)
     # ---- corporate actions -> adjusted series (D15) ----
     ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
     try:
@@ -177,6 +181,37 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     entry["ca_checked_through"] = target if ca["status"] == "ok" else None
     man["symbols"][sym] = entry
     return entry
+
+
+def _repair_series(f: Fetcher, sym: str, bars: list[dict], entry: dict) -> tuple[list[dict], dict]:
+    """Drop rows of non-normal series (BL, T0, ...) and re-query each such date with a 1-month window;
+    keep the normal-series row if NSE's MCP gives one. Dates that stay unresolved are left out (a gap)
+    and listed. Earlier unresolved dates are retried on later runs."""
+    keep, dropped = store.normal_series(bars)
+    todo = sorted({b["date"] for b in dropped} | set(entry.get("series_unresolved_dates") or []))
+    have = {b["date"] for b in keep}
+    todo = [d for d in todo if d not in have]
+    fixed, unresolved = [], []
+    for i, d in enumerate(todo):
+        if i >= MAX_REPAIRS:
+            unresolved.append(d)
+            continue
+        try:
+            data = f.call("get_stock_history", {"symbol": sym, "months": 1, "endDate": d})
+            rows = [r for r in (data.get("data") or []) if r.get("date") == d]
+        except SourceDataError:
+            rows = []
+        good, _ = store.normal_series(store.bars_from_mcp(rows))
+        if good:
+            keep.append(good[0])
+            fixed.append(d)
+        else:
+            unresolved.append(d)
+    keep.sort(key=lambda b: b["date"])
+    info = {"series_rows_dropped": [{"date": b["date"], "series": b.get("series")} for b in dropped][:50],
+            "series_dates_repaired": sorted(set(entry.get("series_dates_repaired") or []) | set(fixed)),
+            "series_unresolved_dates": unresolved}
+    return keep, info
 
 
 def _corporate_actions(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
@@ -256,7 +291,8 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     done_now = 0
     for sym in symbols:
         e = man["symbols"].get(sym, {})
-        complete = e.get("last_date") == target and e.get("ca_checked_through") == target
+        complete = e.get("last_date") == target and e.get("ca_checked_through") == target \
+            and e.get("store_rev") == STORE_REV
         if complete:
             continue
         if (max_symbols is not None and done_now >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
@@ -272,7 +308,8 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         store.save_json(st / "manifest.json", man)
     man["universe_symbols"] = len(symbols)
     pending = [s for s in symbols if not (man["symbols"].get(s, {}).get("last_date") == target
-                                          and man["symbols"][s].get("ca_checked_through") == target)]
+                                          and man["symbols"][s].get("ca_checked_through") == target
+                                          and man["symbols"][s].get("store_rev") == STORE_REV)]
     failed_this_target = [s for s in pending if man["symbols"].get(s, {}).get("status") == "failed"
                           and man["symbols"][s].get("updated_at_ist", "") >= man.get("run_started_at_ist", "")]
     man["pending"] = pending
