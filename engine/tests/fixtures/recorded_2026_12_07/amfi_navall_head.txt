@@ -1,0 +1,56 @@
+Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+ 
+Open Ended Schemes(Children’s Fund - Childrens' Fund)
+ 
+Axis Mutual Fund
+ 
+135762;INF846K01WO1;-;Axis Children's Fund;Direct Plan;Growth Option;31.6725;04-Dec-2026
+135765;INF846K01WP8;-;Axis Children's Fund;Direct Plan;IDCW Option;29.1761;04-Dec-2026
+135759;INF846K01WJ1;-;Axis Children's Fund;Regular Plan;Growth Option;27.5279;04-Dec-2026
+135760;INF846K01WK9;-;Axis Children's Fund;Regular Plan;IDCW Option;25.3967;04-Dec-2026
+135764;INF846K01WR4;-;Axis Children's Fund;Direct Plan;Growth Option;32.2782;04-Dec-2026
+135763;INF846K01WS2;INF846K01WQ6;Axis Children's Fund;Direct Plan;IDCW Option;29.2312;04-Dec-2026
+135766;INF846K01WM5;-;Axis Children's Fund;Regular Plan;Growth Option;27.5245;04-Dec-2026
+135761;INF846K01WN3;INF846K01WL7;Axis Children's Fund;Regular Plan;IDCW Option;25.3737;04-Dec-2026
+ 
+Open Ended Schemes(Debt Scheme - Banking and PSU Fund)
+ 
+Franklin Templeton Mutual Fund
+ 
+129008;INF090I01KR8;-;Franklin India Banking & PSU Debt Fund;Direct Plan;Growth;25.4706;04-Dec-2026
+129006;INF090I01KO5;-;Franklin India Banking & PSU Debt Fund;Regular Plan;Growth;24.2797;04-Dec-2026
+129009;INF090I01KS6;INF090I01KT4;Franklin India Banking & PSU Debt Fund;Direct Plan;IDCW;11.5257;04-Dec-2026
+129007;INF090I01KP2;INF090I01KQ0;Franklin India Banking & PSU Debt Fund;Regular Plan;IDCW;10.9005;04-Dec-2026
+ 
+HDFC Mutual Fund
+ 
+128628;INF179KA1JC4;-;HDFC Banking and PSU Debt Fund;Regular Plan;Growth Option;24.4105;04-Dec-2026
+128629;INF179KA1IZ7;-;HDFC Banking and PSU Debt Fund;Direct Plan;Growth Option;25.5505;04-Dec-2026
+128627;INF179KA1JD2;INF179KA1JE0;HDFC Banking and PSU Debt Fund;Regular Plan;IDCW Option;10.1232;04-Dec-2026
+128626;INF179KA1JA8;INF179KA1JB6;HDFC Banking and PSU Debt Fund;Direct Plan;IDCW Option;10.0144;04-Dec-2026
+ 
+ITI Mutual Fund
+ 
+148534;INF00XX01861;-;ITI Banking & PSU Debt Fund;Direct Plan;Growth Option;14.3140;04-Dec-2026
+148536;INF00XX01879;INF00XX01887;ITI Banking & PSU Debt Fund;Direct Plan;IDCW Option;14.3123;04-Dec-2026
+148535;INF00XX01838;-;ITI Banking & PSU Debt Fund;Regular Plan;Growth Option;13.8429;04-Dec-2026
+148533;INF00XX01846;INF00XX01853;ITI Banking & PSU Debt Fund;Regular Plan;IDCW Option;13.8441;04-Dec-2026
+ 
+Kotak Mahindra Mutual Fund
+ 
+...SNIP...
+115512;INF209KB19D1;-;Aditya Birla Sun Life Nifty 50 ETF;;;30.1816;04-Dec-2026
+153531;INF1J2R01064;-;ANGEL ONE NIFTY 50 ETF;Direct Plan;;10.6317;04-Dec-2026
+141545;INF846K01W98;-;Axis Nifty 50 ETF;;;284.9553;04-Dec-2026
+115284;INF205KA1CC7;-;Invesco India Nifty 50 Exchange Traded Fund;Regular Plan;Growth;295.2523;04-Dec-2026
+154550;INF22M001184;-;JioBlackRock Nifty 50 ETF;;;13.1861;04-Dec-2026
+145633;INF769K01EG9;-;Mirae Asset Nifty 50 ETF;;;280.0452;04-Dec-2026
+154169;INF769K01QA6;-;Mirae Asset Nifty 500 Healthcare ETF;;;23.7800;04-Dec-2026
+154299;INF769K01QV2;-;Mirae Asset Nifty 500 Value 50 ETF;;;15.6248;04-Dec-2026
+135320;INF789F1AZC0;-;UTI Nifty 50 ETF;Direct Plan;;285.4357;04-Dec-2026
+154602;INF789F1AG76;-;UTI Nifty 500 Exchange Traded Fund;;;38.7455;04-Dec-2026
+153905;INF0R8F01166;-;Zerodha CASE Nifty 50 ETF;Direct Plan;;10.3430;04-Dec-2026
+153699;INF666M01LL8;-;Groww Nifty 50 ETF;;;10.4011;04-Dec-2026
+153583;INF666M01LB9;-;Groww Nifty 500 Low Volatility 50 ETF;;;10.682;04-Dec-2026
+153452;INF666M01KJ4;-;Groww Nifty 500 Momentum 50 ETF;;;11.0493;04-Dec-2026
+153453;INF666M01JX7;-;Groww Nifty 500 Momentum 50 ETF FOF;Direct Plan;Growth;10.9222;04-Dec-2026

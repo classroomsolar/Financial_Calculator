@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"{\"error\":\"Symbol not found: NOSUCHSYMBOL\",\"hint\":\"Use search_symbols tool to find valid symbols\"}"}],"isError":false}}
