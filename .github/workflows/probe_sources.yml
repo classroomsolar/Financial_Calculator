@@ -1,0 +1,60 @@
+# One-off probe: can GitHub's servers download the public archive files the daily job needs?
+# Only public archive/feed URLs allowed by RESEARCH_UPGRADE_SPEC.md section 2.
+# No live www.nseindia.com/api calls and no browser impersonation.
+# Runs when this file is pushed, or by hand. Writes probe_report.txt to the 'probe-results' branch.
+name: probe-sources
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/probe_sources.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Engine tests run in the cloud
+        run: |
+          pip install -q pytest
+          python -m pytest -q 2>&1 | tail -1 > pytest_line.txt || true
+      - name: Probe public sources
+        run: |
+          UA="Financial_Calculator-research/1.0 (private personal research; GitHub Actions)"
+          probe () {
+            name="$1"; url="$2"
+            code=$(curl -sS -L -A "$UA" --max-time 30 -o body.bin -w "%{http_code}" "$url" 2>err.txt || echo "ERR")
+            size=$(stat -c %s body.bin 2>/dev/null || echo 0)
+            head=$(head -c 120 body.bin 2>/dev/null | tr -d '\r' | tr '\n' ' ' | tr -cd '[:print:]')
+            echo "$name | HTTP $code | $size bytes | $(cat err.txt) | $head" >> probe_report.txt
+            rm -f body.bin err.txt
+            sleep 2
+          }
+          echo "probe run $(date -u) on GitHub Actions" > probe_report.txt
+          echo "pytest: $(cat pytest_line.txt)" >> probe_report.txt
+          probe NSE_UDIFF_20261204 "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261204_F_0000.csv.zip"
+          probe NSE_SEC_BHAVDATA_FULL_04122026 "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_04122026.csv"
+          probe NSE_IND_CLOSE_ALL_04122026 "https://nsearchives.nseindia.com/content/indices/ind_close_all_04122026.csv"
+          probe NSE_RSS_ANNOUNCEMENTS "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+          probe AMFI_NAVALL_PORTAL "https://portal.amfiindia.com/spages/NAVAll.txt"
+          probe AMFI_NAVALL_WWW "https://www.amfiindia.com/spages/NAVAll.txt"
+          probe MFAPI_SEARCH "https://api.mfapi.in/mf/search?q=nifty%2050%20index"
+          probe BS_RSS_MARKETS "https://www.business-standard.com/rss/markets-106.rss"
+          cat probe_report.txt
+      - name: Save report to probe-results branch
+        run: |
+          git config user.name "probe-bot"
+          git config user.email "probe-bot@users.noreply.github.com"
+          cp probe_report.txt /tmp/probe_report.txt
+          git checkout --orphan probe-results
+          git rm -rq --cached .
+          git clean -fdq
+          cp /tmp/probe_report.txt probe_report.txt
+          git add probe_report.txt
+          git commit -qm "probe report"
+          git push -f origin probe-results
