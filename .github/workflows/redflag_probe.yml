@@ -39,6 +39,20 @@ jobs:
         run: |
           python engine/redflags/probe.py --history /tmp/prev_history.json --out-dir /tmp/probe_out
           { echo '### Red-flag source probe (cumulative)'; echo '```'; cat /tmp/probe_out/probe_table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Engine reader check (the real readers, Python urllib, enabled sources only)
+        run: |
+          # The probe above uses curl; this runs the engine's own reader code the daily job would use.
+          # Output goes to /tmp only (never engine/inputs/); only the summary lines are logged.
+          rc=0; python engine/redflags/run.py --out /tmp/rf_candidate.json > /tmp/reader.txt 2>&1 || rc=$?
+          { echo "reader check run $GITHUB_RUN_ID $(date -u +%FT%TZ) exit=$rc"; cat /tmp/reader.txt
+            python -c "import json; d=json.load(open('/tmp/rf_candidate.json')); print('counts', json.dumps(d['counts'])); [print('source', k, json.dumps(v)) for k, v in d['sources'].items()]" 2>&1
+            echo; } > /tmp/reader_block.txt
+          cat /tmp/reader_block.txt
+          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
+            git show FETCH_HEAD:reader_checks.txt > /tmp/probe_out/reader_checks.txt 2>/dev/null || true
+          fi
+          cat /tmp/reader_block.txt >> /tmp/probe_out/reader_checks.txt
+          { echo '### Engine reader check'; echo '```'; cat /tmp/reader_block.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to redflag-probe-log branch
         run: |
           git config user.name "redflag-probe-bot"
