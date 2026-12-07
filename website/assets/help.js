@@ -89,7 +89,7 @@
     return Array.prototype.filter.call(pop.querySelectorAll('a[href], button, input, select, [tabindex]:not([tabindex="-1"])'), function (e) { return !e.disabled && e.offsetParent !== null; });
   }
 
-  // A form control inside <label class="field"><span data-term="k">..</span><input data-term="k"></label>
+  // A form control inside a label.field whose text span carries the same data-term
   function labelSpan(ctrl) {
     var lab = ctrl.closest && ctrl.closest('label');
     var sp = lab && lab.querySelector('span[data-term]');
