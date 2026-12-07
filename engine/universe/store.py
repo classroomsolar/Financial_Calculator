@@ -193,6 +193,28 @@ def jumps(bars: list[dict], limit: float = JUMP_LIMIT) -> list[dict]:
     return out
 
 
+def trading_calendar(st: Path, symbols: list[str], min_share: float = 0.5) -> list[str]:
+    """NSE trading days seen in the store itself: a date is a session when at least `min_share` of the
+    symbols whose stored range covers that date have a bar on it. (NSE's MCP index history starts only
+    on 2024-10-07, so the NIFTY 50 file cannot serve as a 5-year calendar.) A market holiday has no
+    bars at all, so it never qualifies; one suspended stock cannot create or remove a session."""
+    counts: dict[str, int] = {}
+    spans = []
+    for sym in symbols:
+        bars = read_bars(raw_path(st, sym))
+        if not bars:
+            continue
+        spans.append((bars[0]["date"], bars[-1]["date"]))
+        for b in bars:
+            counts[b["date"]] = counts.get(b["date"], 0) + 1
+    cal = []
+    for d in sorted(counts):
+        alive = sum(1 for a, z in spans if a <= d <= z)
+        if alive and counts[d] >= min_share * alive:
+            cal.append(d)
+    return cal
+
+
 def gaps(dates: list[str], calendar: list[str]) -> dict:
     """Sessions of the reference calendar (NIFTY 50 trading days) missing for a symbol between its
     first and last stored date, as date ranges; plus how it sits against the calendar ends."""

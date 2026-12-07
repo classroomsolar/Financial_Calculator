@@ -1,0 +1,86 @@
+{
+ "retrieved_at_ist": "2026-12-07T13:44:50+05:30",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "lists": {
+  "nifty500": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
+   "file": "ind_nifty500list.csv",
+   "http": 200,
+   "bytes": 32711,
+   "sha256": "27031da08986536fd0b7f9a7ec6ae6271a4f4716d5aa85e5bd939b8479769a66",
+   "rows": 500,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv",
+   "file": "ind_niftybanklist.csv",
+   "http": 200,
+   "bytes": 916,
+   "sha256": "eac5d4d5a1d9cfdbfceca604b274bcc999a1f1f36405263569cc2466ef55c64f",
+   "rows": 14,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_private_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty_privatebanklist.csv",
+   "file": "ind_nifty_privatebanklist.csv",
+   "http": 200,
+   "bytes": 669,
+   "sha256": "082756a2101687020380fd7718a7c59afa9a76b5f753c7b6ff7320da1a083eb6",
+   "rows": 10,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_psu_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypsubanklist.csv",
+   "file": "ind_niftypsubanklist.csv",
+   "http": 200,
+   "bytes": 760,
+   "sha256": "2358aa7e864324e4798d3176fecddf2dd5f6829420a1c9c98e082fb59c4944c8",
+   "rows": 12,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_nbfc": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyNBFC_list.csv",
+   "file": "ind_niftyNBFC_list.csv",
+   "http": 200,
+   "bytes": 1512,
+   "sha256": "1f3a6a3912a1363807fea57634416720a61329da710f2d4a5a626b57e37a4a59",
+   "rows": 21,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_housing_finance": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv",
+   "file": "ind_niftyHousingFinance_list.csv",
+   "http": 200,
+   "bytes": 774,
+   "sha256": "a91469a320d6a9152c6446e30398bd8fecd8679153b7a29c8fa516ac8672b2a9",
+   "rows": 10,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_insurance": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv",
+   "file": "ind_niftyInsurance_list.csv",
+   "http": 200,
+   "bytes": 919,
+   "sha256": "9f305a13548db8fbd1469ed337a6b724048edd1f81b218fe19b0f9e1bf30c936",
+   "rows": 11,
+   "problems": [],
+   "status": "ok"
+  },
+  "nifty_fin_services_ex_bank": {
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
+   "file": "ind_niftyfinancialservicesexbank_list.csv",
+   "http": 200,
+   "bytes": 2166,
+   "sha256": "e73f93c32c412f38d28375d41bb95029e530c69b6b5d692820efc9bbd7b177a6",
+   "rows": 30,
+   "problems": [],
+   "status": "ok"
+  }
+ }
+}

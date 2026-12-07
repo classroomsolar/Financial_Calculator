@@ -211,7 +211,12 @@ def update_index(st: Path, man: dict, f: Fetcher, name: str, target: str) -> dic
     store.write_gz(store.index_path(st, name), data)
     entry.update(status="ok", first_date=merged[0]["date"], last_date=merged[-1]["date"], rows=len(merged),
                  sha256=store.sha256(data), source=store.SOURCE + " tool get_index_history",
-                 kind="price index (not TRI)", notes=notes[-5:], updated_at_ist=now_ist())
+                 kind="price index (not TRI)", notes=notes[-5:], updated_at_ist=now_ist(),
+                 history_starts_late=merged[0]["date"] > start)
+    if merged[0]["date"] > start:
+        entry["history_limit"] = (f"NSE MCP index history starts {merged[0]['date']} (checked 7 Dec 2026: 'No data' "
+                                  "for earlier windows under every listed name). Older index levels and all TRI "
+                                  "must come from niftyindices manual downloads (PROJECT_MASTER section 5).")
     man["indices"][name] = entry
     return entry
 
@@ -305,10 +310,18 @@ def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict
 def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) -> dict:
     st = Path(st)
     man = store.load_json(st / "manifest.json", new_manifest())
-    cal = [b["date"] for b in store.read_bars(store.index_path(st, CALENDAR_INDEX))]
+    cal = store.trading_calendar(st, symbols)
+    idx_cal = [b["date"] for b in store.read_bars(store.index_path(st, CALENDAR_INDEX))]
+    hol = _holidays()
     report = {"generated_at_ist": now_ist(), "target_session": man.get("target_session"),
-              "calendar": f"{CALENDAR_INDEX} trading days in the store ({len(cal)} sessions"
-                          + (f", {cal[0]}..{cal[-1]})" if cal else ")"),
+              "calendar": f"sessions seen in the store (date with bars for at least half of the listed symbols): "
+                          f"{len(cal)} sessions" + (f", {cal[0]}..{cal[-1]}" if cal else ""),
+              "calendar_checks": {
+                  "index_dates_missing_from_calendar": [d for d in idx_cal if d not in set(cal)][:50],
+                  "calendar_dates_missing_from_index": [d for d in cal if idx_cal and d >= idx_cal[0]
+                                                        and d not in set(idx_cal)][:50],
+                  "calendar_dates_on_verified_nse_holidays": sorted(set(cal) & hol),
+                  "weekend_sessions": [d for d in cal if dt.date.fromisoformat(d).weekday() >= 5]},
               "universe_symbols": len(symbols), "survivorship_limit": SURVIVORSHIP_LIMIT,
               "adjusted_status": store.ADJUSTED_STATUS}
     per, jump_rows, missing_syms, unverified = {}, [], [], []
@@ -369,6 +382,15 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             report["tri_check"] = {"error": str(e)[:200]}
     store.save_json(st / "coverage_report.json", report)
     return report
+
+
+def _holidays() -> set[str]:
+    p = ENGINE / "config" / "nse_holidays.json"
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        return {h["date"] for y in doc.get("years", {}).values() for h in y}
+    except (OSError, ValueError, KeyError):
+        return set()
 
 
 def main(argv=None) -> int:

@@ -8,7 +8,7 @@ Definitions (fixed here so every run is the same):
   * traded value of a session = NSE's own `totalTradedValue` from get_stock_history (rupees),
     stored as `traded_value` in the raw price store. Only if that field is missing for a session,
     close x volume is used for that session and the row says how many sessions needed it.
-  * window = sessions of the NIFTY 50 calendar after (asof - 6 calendar months) up to asof.
+  * window = store trading sessions (store.trading_calendar) after (asof - 6 calendar months) up to asof.
   * average = total traded value / sessions in the window on or after the stock's first stored
     date. A session in that span with no bar counts as zero (a day with no trade). A stock listed
     inside the window is averaged over its own sessions only and flagged SHORT_HISTORY.
@@ -34,7 +34,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
 from universe import store  # noqa: E402
-from universe.backfill import CALENDAR_INDEX, months_back, read_universe_symbols  # noqa: E402
+from universe.backfill import months_back, read_universe_symbols  # noqa: E402
 
 WINDOW_MONTHS = 6
 DROP_FRACTION = 0.10
@@ -44,9 +44,9 @@ CSV_COLUMNS = ["symbol", "liquidity_rank", "avg_daily_traded_value_rs", "session
 
 def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = WINDOW_MONTHS,
            drop_fraction: float = DROP_FRACTION) -> dict:
-    cal = [b["date"] for b in store.read_bars(store.index_path(st, CALENDAR_INDEX))]
+    cal = store.trading_calendar(st, symbols)
     if not cal:
-        raise ValueError(f"no {CALENDAR_INDEX} calendar in the store")
+        raise ValueError("no price data in the store")
     asof = asof or cal[-1]
     start = months_back(dt.date.fromisoformat(asof), months).isoformat()
     window = [d for d in cal if start < d <= asof]
