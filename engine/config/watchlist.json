@@ -1,0 +1,17 @@
+{
+  "_note": "PUBLIC research watchlist for the daily job. Public tickers and public AMFI scheme codes only; it never records whether Sir owns anything. Stocks = the 07:45 digest's public watchlist (PROJECT_MASTER.md section 6). Scheme codes checked live on MFapi.in on 7 Dec 2026. Edit freely; the full Nifty 200 universe arrives with WP 1.1.",
+  "universe_label": "public watchlist (6 symbols), NOT the Nifty 200 model universe",
+  "index": "Nifty 50",
+  "top_n": 20,
+  "hold_rank": 40,
+  "min_universe": 100,
+  "stocks": [
+    {"symbol": "RELIANCE", "is_financial": false},
+    {"symbol": "TCS", "is_financial": false},
+    {"symbol": "INFY", "is_financial": false},
+    {"symbol": "HDFCBANK", "is_financial": true},
+    {"symbol": "ITC", "is_financial": false},
+    {"symbol": "SBIN", "is_financial": true}
+  ],
+  "mf_schemes": ["120716", "153529"]
+}

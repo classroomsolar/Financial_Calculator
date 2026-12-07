@@ -108,8 +108,20 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   scoring.py               NEW: 50Q/50M rank model with gates
   costs_tax.py             NEW: NSE delivery costs, holding period, FY tax ledger, harvest value
   config/costs_tax.json    NEW: every rate with effective date, source, status
+  sources/nse_mcp.py       NEW Phase 1: NSE official MCP client (quotes, index snapshot/history, stock history,
+                           corporate actions); retries, session-date check, split/bonus detection
+  sources/mf_nav.py        NEW Phase 1: AMFI NAVAll (primary, header-driven) + MFapi fallback, stale flag
+  sources/manual_inputs.py NEW Phase 1: red-flags file from the 07:45 digest; optional fundamentals CSV
+  build_latest.py          NEW Phase 1: latest.json schema 2.0 (+ corporate-action, not-current, universe-size gates)
+  validate_latest_json.py  NEW Phase 1: engine copy of the skill validator + schema/synthetic/trading-flag checks
+  run_daily.py             NEW Phase 1: fetch -> rank -> build -> validate; --dry-run (SYNTHETIC, offline),
+                           --dry-run --live (real sources, not published)
+  dry_run_fixtures.py      NEW Phase 1: SYNTHETIC inputs for --dry-run (SYNTH_* symbols, example.invalid links)
+  config/watchlist.json    NEW Phase 1: public watchlist (6 digest tickers) + 2 public AMFI scheme codes
+  inputs/                  NEW Phase 1: public-safe red_flags.json (digest) and fundamentals.csv (WP 1.7) go here
   run_daily.ps1            Windows local runner (offline by default; -FetchNSE opt-in)
-  tests/                   97 tests; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
+  tests/                   tests; samples/ = SYNTHETIC_ONLY fixtures (never market evidence);
+                           tests/fixtures/ = recorded NSE MCP / AMFI / MFapi answer shapes (parser tests only)
 website/                   index.html (MarketMind v3, synthetic demo data)
 .github/workflows/         probe_sources.yml: weekly + manual source-health check on GitHub's servers
 .github/scripts/           probe_nse_mcp.py: minimal NSE MCP client used by the probe (basis for engine/sources/nse_mcp.py)
@@ -117,9 +129,9 @@ requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's w
 ```
 
 **TARGET (not built yet):**
-1. `engine/sources/` with archive price parsers (`sec_bhavdata_full`, legacy `cm..bhav`),
-   index closes, AMFI/MFapi NAVs, NSE filings RSS and Business Standard RSS
-2. `engine/build_latest.py` and `engine/run_daily.py`
+1. `engine/sources/` manual archive-file parsers (`sec_bhavdata_full`, legacy `cm..bhav`) for
+   backtest history; securities master (WP 1.1); fundamentals file content (WP 1.7)
+2. (built 7 Dec 2026: `nse_mcp.py`, `mf_nav.py`, `build_latest.py`, `run_daily.py`; see map above)
 3. `engine/backtest.py`
 4. `engine/triage.py` (local only)
 5. `website/data/latest.json`
@@ -133,6 +145,9 @@ Never describe a TARGET item as existing.
 
 ```
 python -m pytest -q                                   # all engine tests, from the repo root
+python engine/run_daily.py --dry-run                  # offline SYNTHETIC end-to-end run -> engine/reports/latest_dryrun.json
+python engine/run_daily.py --dry-run --live           # real sources, written to engine/reports/ only (needs network)
+python engine/run_daily.py                            # the scheduled job: writes website/data/latest.json
 cd engine
 python cli.py portfolio-audit --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/pa.json
 python cli.py daily-report    --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/dr.json
