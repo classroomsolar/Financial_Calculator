@@ -1,0 +1,32 @@
+# One-off: record real response formats from NSE MCP, AMFI and MFapi for offline test fixtures.
+# Runs when the capture script changes. Output goes to the 'samples' branch (public data only).
+name: capture-samples
+on:
+  push:
+    branches: [main]
+    paths: [".github/scripts/capture_samples.py", ".github/workflows/capture_samples.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python .github/scripts/capture_samples.py
+      - name: Save to samples branch
+        run: |
+          git config user.name "capture-bot"
+          git config user.email "capture-bot@users.noreply.github.com"
+          cp -r samples_out /tmp/samples_out
+          git checkout --orphan samples
+          git rm -rq --cached .
+          git clean -fdq
+          cp /tmp/samples_out/* .
+          git add .
+          git commit -qm "captured samples"
+          git push -f origin samples
