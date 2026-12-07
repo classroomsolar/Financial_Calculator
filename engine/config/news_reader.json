@@ -1,0 +1,50 @@
+{
+  "_note": "Settings for the newspaper reader (engine/news/run_reader.py). Public, no secrets. Secrets come only from GitHub Secrets: ANTHROPIC_API_KEY and GOOGLE_SERVICE_ACCOUNT_JSON (base64 of the key file, raw JSON also accepted).",
+  "drive": {
+    "folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
+    "scope": "https://www.googleapis.com/auth/drive.readonly",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "files_url": "https://www.googleapis.com/drive/v3/files",
+    "page_size": 100,
+    "max_list_pages": 10,
+    "max_pdf_bytes": 157286400,
+    "timeout_s": 120,
+    "retries": 3,
+    "backoff_s": 2.0
+  },
+  "papers": {
+    "FE": {"name": "Financial Express", "patterns": ["financial[ _.-]*express", "(?<![a-z0-9])fe(?![a-z])"]},
+    "ET": {"name": "The Economic Times", "patterns": ["economic[ _.-]*times", "(?<![a-z0-9])et(?![a-z])"]},
+    "MINT": {"name": "Mint", "patterns": ["live[ _.-]*mint", "(?<![a-z0-9])mint(?![a-z])"]},
+    "BS": {"name": "Business Standard", "patterns": ["business[ _.-]*standard", "(?<![a-z0-9])bs(?![a-z])"]}
+  },
+  "papers_note": "Regular expressions (case-insensitive) matched against the Drive file name. A file matching two papers is AMBIGUOUS and skipped. A date in the name decides the day; a name without a date falls back to the Drive createdTime (upload time) in IST.",
+  "ai": {
+    "url": "https://api.anthropic.com/v1/messages",
+    "anthropic_version": "2026-10-21",
+    "model": "claude-sonnet-5-5",
+    "max_tokens": 16000,
+    "pages_per_chunk": 4,
+    "min_pages_per_chunk": 1,
+    "timeout_s": 600,
+    "retries": 4,
+    "backoff_s": 5.0,
+    "max_retry_after_s": 120,
+    "max_requests_per_run": 120,
+    "max_pages_per_run": 400,
+    "max_pages_per_paper": 120
+  },
+  "copy_check": {
+    "max_summary_words": 40,
+    "max_summary_words_scanned": 25,
+    "max_run_words": 12
+  },
+  "resolver": {
+    "symbol_master": "engine/config/universe/nifty500.csv",
+    "aliases": "engine/news/aliases.csv",
+    "fuzzy_min_ratio": 0.92,
+    "fuzzy_min_margin": 0.06
+  },
+  "sector_map": "engine/news/sector_map.json",
+  "schema": "engine/news/schema.json"
+}
