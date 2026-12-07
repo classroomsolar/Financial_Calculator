@@ -1,0 +1,103 @@
+# Step 2A market data (decisions D12, D15, D28): official Nifty 500 + sectoral constituent lists from
+# niftyindices.com, and the 5-year NSE price store from the NSE official MCP endpoint.
+# Data goes ONLY to the orphan branch 'market-data' (one squashed commit, force-pushed); the run log
+# goes to 'market-data-log'. This workflow never writes to main.
+# Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
+# call, so a re-run (or the next push) continues where the last one stopped.
+name: market-data
+on:
+  pull_request:
+    paths:
+      - "engine/universe/**"
+      - "engine/config/universe/**"
+      - ".github/workflows/market_data.yml"
+  workflow_dispatch: {}
+  schedule:
+    - cron: "30 13 * * 1-5"      # 19:00 IST weekdays: incremental update (GitHub runs schedules from main only)
+permissions:
+  contents: write                # only for the market-data and market-data-log branches
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      BUDGET_MINUTES: "285"      # stop starting new batches after this; leaves time to verify and push
+      BATCH: "40"                # symbols per pass; the store is pushed after every pass
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Prepare branches
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for b in market-data market-data-log; do
+            d=$([ "$b" = market-data ] && echo store || echo logdir)
+            if git ls-remote --exit-code --heads "$URL" "$b" >/dev/null 2>&1; then
+              git clone -q --depth 1 --branch "$b" "$URL" "$d"
+            else
+              git init -q "$d"; git -C "$d" remote add origin "$URL"; git -C "$d" symbolic-ref HEAD "refs/heads/$b"
+            fi
+            git -C "$d" config user.name "market-data-bot"
+            git -C "$d" config user.email "market-data-bot@users.noreply.github.com"
+          done
+          mkdir -p logdir/lists
+          cat > /tmp/push.sh <<'EOF'
+          # $1 = dir, $2 = branch, $3 = message. One squashed orphan commit, force-pushed (keeps the branch small).
+          cd "$1" && git add -A && c=$(git commit-tree "$(git write-tree)" -m "$3") \
+            && git update-ref "refs/heads/$2" "$c" && git symbolic-ref HEAD "refs/heads/$2" && git reset -q \
+            && for i in 1 2 3 4 5; do git push -qf origin "$2" && break; sleep 15; done
+          EOF
+      - name: Fetch official constituent lists (niftyindices.com)
+        run: |
+          python engine/universe/constituents.py fetch --out /tmp/lists > lists.txt 2>&1 || true
+          cat lists.txt
+          cp /tmp/lists/* logdir/lists/ 2>/dev/null || true
+          if [ -f engine/config/universe/nifty500.csv ]; then U=engine/config/universe/nifty500.csv
+          elif [ -f /tmp/lists/ind_nifty500list.csv ]; then U=/tmp/lists/ind_nifty500list.csv
+          else echo "::error::no universe list (niftyindices unreachable and none committed)"; exit 1; fi
+          echo "UNIVERSE=$U" >> "$GITHUB_ENV"; echo "universe file: $U"
+      - name: Backfill / incremental update (NSE official MCP)
+        run: |
+          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0
+          while true; do
+            pass=$((pass+1)); rc=0
+            python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$BATCH" >> run.log 2>&1 || rc=$?
+            echo "pass $pass exit $rc $(date -u +%FT%TZ)" | tee -a run.log
+            bash /tmp/push.sh store market-data "market data pass $pass run $GITHUB_RUN_ID"
+            { echo "run $GITHUB_RUN_ID pass $pass $(date -u +%FT%TZ) sha $GITHUB_SHA"; tail -60 run.log; } > logdir/progress.txt
+            bash /tmp/push.sh logdir market-data-log "progress run $GITHUB_RUN_ID pass $pass"
+            [ "$rc" -eq 10 ] || break
+            [ "$(date +%s)" -lt "$end" ] || { echo "time budget used; the next run resumes" | tee -a run.log; break; }
+          done
+          tail -5 run.log
+      - name: Verify store, liquidity screen, classification
+        if: always()
+        run: |
+          python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || true
+          python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || true
+          if [ -f /tmp/lists/ind_nifty500list.csv ]; then
+            python engine/universe/classify.py build --nifty500 /tmp/lists/ind_nifty500list.csv --lists-dir /tmp/lists \
+              --asof "$(TZ=Asia/Kolkata date +%F)" --out logdir/nifty500_classified.csv --coverage logdir/classification_coverage.json \
+              > classify.txt 2>&1 || true
+          fi
+          cat verify.txt liquidity.txt classify.txt 2>/dev/null
+          bash /tmp/push.sh store market-data "market data verified run $GITHUB_RUN_ID"
+      - name: Publish log to market-data-log
+        if: always()
+        run: |
+          { echo "market-data run $GITHUB_RUN_ID | event $GITHUB_EVENT_NAME | sha $GITHUB_SHA | $(date -u +%FT%TZ)"
+            echo "--- lists"; cat lists.txt 2>/dev/null
+            echo "--- run (last 80 lines)"; tail -80 run.log 2>/dev/null
+            echo "--- verify"; cat verify.txt 2>/dev/null
+            echo "--- liquidity"; cat liquidity.txt 2>/dev/null
+            echo "--- classify"; cat classify.txt 2>/dev/null; } > logdir/run_log.txt
+          cp store/coverage_report.json store/manifest.json logdir/ 2>/dev/null || true
+          cp store/liquidity_screen.json logdir/ 2>/dev/null || true
+          { echo '### market-data'; echo '```'; tail -40 logdir/run_log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          bash /tmp/push.sh logdir market-data-log "market-data log run $GITHUB_RUN_ID"

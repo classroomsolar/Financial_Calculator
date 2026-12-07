@@ -1,0 +1,31 @@
+{
+  "note": "Official NSE Indices (niftyindices.com) constituent files used by engine/universe. Every URL below was read from the 'Index Constituent' download link on the index's own niftyindices.com page on 7 Dec 2026 (pages listed in page_url). Fetched only by the market-data workflow on GitHub (honest User-Agent, plain GET) or, if that is blocked, by a documented manual/connector fetch recorded in the manifest. Never typed by hand.",
+  "expected_header": ["Company Name", "Industry", "Symbol", "Series", "ISIN Code"],
+  "lists": {
+    "nifty500": {"url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
+                 "page_url": "https://niftyindices.com/indices/equity/broad-based-indices/nifty-500",
+                 "role": "universe"},
+    "nifty_bank": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv",
+                   "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-bank",
+                   "role": "classification", "financial_type": "bank", "industry": "Banks", "basic_industry": null},
+    "nifty_private_bank": {"url": "https://www.niftyindices.com/IndexConstituent/ind_nifty_privatebanklist.csv",
+                           "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-private-bank",
+                           "role": "classification", "financial_type": "bank", "industry": "Banks", "basic_industry": "Private Sector Bank"},
+    "nifty_psu_bank": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftypsubanklist.csv",
+                       "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-psu-bank",
+                       "role": "classification", "financial_type": "bank", "industry": "Banks", "basic_industry": "Public Sector Bank"},
+    "nifty_nbfc": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftyNBFC_list.csv",
+                   "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-nbfc",
+                   "role": "classification", "financial_type": "nbfc", "industry": "Finance", "basic_industry": null},
+    "nifty_housing_finance": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv",
+                              "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-housing-finance",
+                              "role": "classification", "financial_type": "nbfc", "industry": "Finance", "basic_industry": "Housing Finance Company"},
+    "nifty_insurance": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv",
+                        "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-insurance",
+                        "role": "classification", "financial_type": "insurer", "industry": "Insurance", "basic_industry": null},
+    "nifty_fin_services_ex_bank": {"url": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
+                                   "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-financial--services-ex-bank",
+                                   "role": "classification_negative", "not_financial_type": "bank"}
+  },
+  "classification_rule_note": "A sectoral index list only says 'this stock is in index X'. Its use as a type label rests on the index's stated scope on its niftyindices page (e.g. Nifty PSU Bank = public sector banks). VERIFY each mapping against the index methodology/factsheet before relying on it for money decisions. Stocks in no list keep financial_type empty with a reason; a reviewed row in classification_overrides.csv (with its own source) is the only other way to fill it."
+}
