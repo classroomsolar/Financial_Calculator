@@ -1,0 +1,39 @@
+# CI: every push to main (and every pull request) runs the test suite and the offline dry run.
+# The result is also written to the 'ci-log' branch so it can be read without the Actions page.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: write          # only used to publish the log to the ci-log branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: pytest + run_daily.py --dry-run
+        run: |
+          pip install -q pytest pypdf
+          rc=0; python -m pytest -q > pytest.txt 2>&1 || rc=$?; echo "pytest exit=$rc" >> pytest.txt
+          rc=0; python engine/run_daily.py --dry-run > dry.txt 2>&1 || rc=$?; echo "dry-run exit=$rc" >> dry.txt
+          tail -25 pytest.txt; cat dry.txt
+          grep -q "^pytest exit=0$" pytest.txt && grep -q "^dry-run exit=0$" dry.txt
+      - name: Publish log to ci-log branch
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          { echo "ci ${{ job.status }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
+            echo "--- pytest (last 25 lines)"; tail -25 pytest.txt 2>/dev/null
+            echo "--- dry run"; cat dry.txt 2>/dev/null; } > /tmp/ci_log.txt
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -q --orphan ci-log; git rm -rq --cached .; git clean -fdqx
+          cp /tmp/ci_log.txt ci_log.txt; git add ci_log.txt; git commit -qm "ci log $GITHUB_SHA"
+          git push -qf origin ci-log

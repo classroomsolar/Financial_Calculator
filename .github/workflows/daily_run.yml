@@ -1,0 +1,58 @@
+# Daily engine run: NSE official MCP (prices, NIFTY 50, corporate actions) + AMFI/MFapi NAVs
+# -> engine/run_daily.py -> validator -> commit ONLY website/data/latest.json (Vercel deploys it).
+# Cron is UTC: 02:00 = 07:30 IST (before the 07:45 digest and the 8 AM brief),
+#              18:00 = 23:30 IST (end-of-day prices and the evening's NAVs).
+# Exit 3 from run_daily.py = NSE unavailable: nothing is committed, the old file stays, the run shows red.
+# The run log is also written to the 'daily-log' branch.
+name: daily-run
+on:
+  schedule:
+    - cron: "0 2 * * 1-5"
+    - cron: "0 18 * * 1-5"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [".github/workflows/daily_run.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tests
+        run: |
+          pip install -q pytest pypdf
+          python -m pytest -q 2>&1 | tee pytest.txt | tail -5
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Build latest.json (real sources)
+        run: |
+          rc=0; python engine/run_daily.py > run.txt 2>&1 || rc=$?
+          echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
+      - name: Validate again before commit
+        run: python engine/validate_latest_json.py website/data/latest.json | tee -a run.txt
+      - name: Commit latest.json only
+        run: |
+          git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
+          git add website/data/latest.json
+          if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi
+          git commit -q -m "data: latest.json $(date -u +%FT%TZ)" -m "$(cat run.txt)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          exit 1
+      - name: Publish log to daily-log branch
+        if: always()
+        run: |
+          { echo "daily-run ${{ job.status }} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
+            echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
+            echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
+          git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
+          git checkout -q -f --orphan daily-log; git rm -rq --cached .; git clean -fdqx
+          cp /tmp/daily_log.txt daily_log.txt; git add daily_log.txt; git commit -qm "daily log $GITHUB_SHA"
+          git push -qf origin daily-log
