@@ -24,11 +24,14 @@ def _build(tmp_path, *, model=None, red=True, index_drift=0.0006, post=None, wat
     rf = tmp_path / "rf.json"
     if red:
         write_red_flags(rf, NOW)
-    fund, prob = bl.load_fundamentals(SAMPLES / "SYNTHETIC_ONLY_fundamentals.csv")
+    fund, prob, fres = bl.load_fundamentals_files(
+        [SAMPLES / "SYNTHETIC_ONLY_fundamentals.csv", SAMPLES / "SYNTHETIC_ONLY_fundamentals_financials.csv"],
+        today=NOW.date())
     client = NseMcpClient(post=post or SyntheticNse(ASOF, index_drift=index_drift))
     return bl.build(client, watchlist=bl.load_watchlist(SAMPLES / watch), mf_codes=["100001"],
                     fundamentals=fund, fundamentals_problems=prob, red_flags_path=rf, model=m, now=NOW,
-                    nav_get=synthetic_nav_get(ASOF), synthetic=True)
+                    nav_get=synthetic_nav_get(ASOF), synthetic=True, fundamentals_results=fres,
+                    holidays=bl.load_holidays())
 
 
 def _rows(doc):
@@ -52,11 +55,12 @@ def test_gates_veto_bonus_universe_and_missing(tmp_path):
     assert r["SYNTH_EPSILON"]["decision"] == "HOLD"
     assert "NEWS_VETO_REVIEW_REQUIRED" in r["SYNTH_EPSILON"]["reasons"]
     assert r["SYNTH_EPSILON"]["triage_inputs"]["red_flags"] == ["auditor_resignation"]
-    assert "UNIVERSE_TOO_SMALL" in r["SYNTH_ALPHA"]["reasons"]            # 5 ranked < 100
+    assert "UNIVERSE_TOO_SMALL" in r["SYNTH_ALPHA"]["reasons"]            # 11 ranked < 100
     assert not any(w["decision"] == "BUY" for w in doc["watchlist"])
     assert r["SYNTH_BONUS"]["corporate_actions_applied"][0]["actionType"] == "BONUS"
     assert r["SYNTH_BONUS"]["triage_inputs"]["return_12m_pct"] > 0          # raw prices would show about -37%
-    assert r["SYNTH_BANK"]["reasons"] == ["SECTOR_MODEL_MISSING"]
+    # D16 (proposed): banks are ranked in their own quality peer group instead of SECTOR_MODEL_MISSING
+    assert r["SYNTH_BANK"]["rank"] is not None and r["SYNTH_BANK"]["components"]["peer_group"] == "financial"
     assert r["SYNTH_DELTA"]["reasons"] == ["COMPLETENESS_GATE"]
     assert r["SYNTH_MISSING"]["reasons"] == ["PRICE_SOURCE_FAILED"]
     assert doc["pipeline_status"]["sources"]["nse_mcp_prices"]["status"] == "stale"

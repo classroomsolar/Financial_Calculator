@@ -1,11 +1,15 @@
 """Build the public-safe website/data/latest.json (schema 2.0) from cron-safe sources.
 
 Inputs (all public, all committed):
-  config/watchlist.csv      symbols to rank (is_financial=yes -> SECTOR_MODEL_MISSING)
+  config/watchlist.csv      symbols to rank (is_financial=yes -> bank/NBFC peer group, D16 proposed)
   config/mf_watchlist.csv   public AMFI scheme codes
-  config/model.json         weights, top_n, hold_rank, min_universe_for_buy, regime index
+  config/model.json         weights, top_n, hold_rank, min_universe_for_buy, regime index,
+                            min_peer_group, financials_model, data_ready_hour_ist
+  config/nse_holidays.json  NSE trading holidays, copied only from NSE's own circulars
   inputs/fundamentals.csv   ROE/ROCE/OCF-PAT/DE/pledge/PE with source + asof per row
+  inputs/fundamentals_financials.csv   banks/NBFCs: ROA/ROE/GNPA/NNPA/CRAR/pledge/PB
                             (header only -> every stock is honestly INSUFFICIENT_DATA)
+                            loading and validation live in fundamentals.py
   inputs/red_flags.json     written by the 07:45 digest; adverse events act as a veto only
 
 Never reads holdings or the user profile. The output never says whether Sir owns a stock.
@@ -17,6 +21,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
+import fundamentals as fund_mod
 from news_dedupe import dedupe
 from scoring import ADVERSE_EVENT_TYPES, rank_universe, regime_state
 from sources.mf_nav import fetch_navs
@@ -26,7 +31,9 @@ from sources.nse_mcp import (IST, McpError, SourceDataError, adjust_for_corporat
 
 ENGINE = Path(__file__).resolve().parent
 SCHEMA_VERSION = "2.0"
-FUND_FIELDS = ("roe_pct", "roce_pct", "ocf_to_pat", "debt_to_equity", "promoter_pledge_pct", "pe", "pe_5y_median")
+FUND_FIELDS = fund_mod.NON_FINANCIAL_FIELDS                       # kept for old callers
+ALL_FUND_FIELDS = tuple(dict.fromkeys(fund_mod.NON_FINANCIAL_FIELDS + fund_mod.FINANCIAL_FIELDS))
+HOLIDAYS_FILE = ENGINE / "config" / "nse_holidays.json"
 SOURCE_ERRORS = (McpError, SourceDataError, HttpError, OSError, ValueError, KeyError)
 DISCLAIMER = ("Research output only. Not investment advice. No orders are placed. "
               "NSE data is used for information and learning; AMFI and MFapi.in for NAVs.")
@@ -71,27 +78,53 @@ def _num(v):
     return float(v)
 
 
-def load_fundamentals(path) -> tuple[dict, list[str]]:
-    """-> ({symbol: {field: float|None, source, asof}}, problems). Rows without source+asof are rejected."""
-    out, problems = {}, []
-    p = Path(path)
-    if not p.exists():
-        return out, [f"{p.name} not found"]
-    with open(p, encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh):
-            sym = (r.get("symbol") or "").strip().upper()
-            if not sym:
-                continue
-            if not (r.get("source") or "").strip() or not (r.get("asof") or "").strip():
-                problems.append(f"{sym}: no source/asof, row ignored")
-                continue
-            try:
-                vals = {k: _num(r.get(k)) for k in FUND_FIELDS}
-            except ValueError as e:
-                problems.append(f"{sym}: {e}")
-                continue
-            out[sym] = {**vals, "source": r["source"].strip(), "asof": r["asof"].strip()}
-    return out, problems
+def load_fundamentals(path, today: dt.date | None = None) -> tuple[dict, list[str]]:
+    """-> ({symbol: row}, problems). Thin wrapper over fundamentals.load (kind from the header)."""
+    res = fund_mod.load(path, today=today)
+    problems = ([res["file_error"]] if res["file_error"] else []) + res["problems"]
+    return res["rows"], problems
+
+
+def load_fundamentals_files(paths, today: dt.date | None = None) -> tuple[dict, list[str], list[dict]]:
+    """Load several fundamentals files -> (merged rows, all problems, per-file results for pipeline_status)."""
+    results = [fund_mod.load(p, today=today) for p in paths]
+    merged = fund_mod.merge(results)
+    problems = [x for r in results for x in ([r["file_error"]] if r["file_error"] else []) + r["problems"]]
+    return merged, problems, results
+
+
+def load_holidays(path=HOLIDAYS_FILE) -> dict:
+    """NSE trading holidays -> {"dates": {date: description}, "years": {year,...}, "status", "error", "source_url"}.
+
+    Only a file with status VERIFIED (copied from NSE's own circulars) is used; anything else
+    means "holidays unknown" and a holiday then shows up as stale data, as before."""
+    p = Path(path) if path else None
+    empty = {"dates": {}, "years": set(), "source_url": None}
+    if p is None or not p.exists():
+        return empty | {"status": "disabled", "error": "no NSE holiday file"}
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if doc.get("status") != "VERIFIED":
+            return empty | {"status": "disabled", "source_url": doc.get("source_url"),
+                            "error": f"holiday list status {doc.get('status')!r}, not VERIFIED: not used"}
+        dates = {}
+        for year, items in (doc.get("years") or {}).items():
+            for it in items:
+                d = dt.date.fromisoformat(it["date"])
+                if str(d.year) != str(year):
+                    raise ValueError(f"{it['date']} listed under {year}")
+                dates[d] = str(it.get("description") or "NSE trading holiday")
+        return {"dates": dates, "years": {int(y) for y in (doc.get("years") or {})}, "status": "ok",
+                "error": None, "source_url": doc.get("source_url")}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return empty | {"status": "failed", "error": f"unreadable holiday file: {type(e).__name__}: {e}"[:200]}
+
+
+def session_dates(now: dt.datetime, model: dict, holidays: dict | None) -> tuple[dt.date, dt.date]:
+    """-> (expected session skipping listed holidays, naive expected session ignoring holidays)."""
+    ready = int(model.get("data_ready_hour_ist", 18))
+    hol = set((holidays or {}).get("dates") or {})
+    return expected_session(now, ready, hol), expected_session(now, ready)
 
 
 def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, list[dict], dict]:
@@ -173,9 +206,15 @@ def _news_section(items):
 
 # ---------- main builder ----------
 def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, red_flags_path, model, now,
-          nav_get=None, synthetic=False) -> dict:
+          nav_get=None, synthetic=False, fundamentals_results=None, holidays=None) -> dict:
+    """fundamentals_results: per-file results from load_fundamentals_files (pipeline_status per file).
+    holidays: load_holidays() result; None = holidays unknown (pre-holiday-list behaviour)."""
     now = now.astimezone(IST)
-    expected = expected_session(now)
+    expected, naive = session_dates(now, model, holidays)
+    market_note = None
+    if naive != expected and naive in (holidays or {}).get("dates", {}):
+        market_note = (f"NSE trading holiday on {naive.isoformat()} ({holidays['dates'][naive]}); "
+                       f"expected session moved back to {expected.isoformat()}")
     months = int(model.get("history_months", 14))
     label = "SYNTHETIC_TEST_ONLY" if synthetic else "NSE official MCP"
     status: dict = {}
@@ -215,7 +254,7 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
             quotes, quote_err = client.bulk_quote([w["symbol"] for w in watchlist])
         except SOURCE_ERRORS as e:
             status["nse_mcp_quotes"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200]}
-    mismatch = []
+    mismatch, not_compared = [], []
     for w in watchlist:
         sym = w["symbol"]
         try:
@@ -233,7 +272,10 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
         if st == "stale":
             stale.append(f"{sym}: {msg}")
         q = quotes.get(sym)
-        if q and q.get("date") == last and abs(float(q["close"]) - float(bars[-1]["close"])) > 0.005:
+        if q and q.get("date") != last:
+            # Different sessions cannot be compared; say so instead of reporting the check as ok.
+            not_compared.append(f"{sym}: quote date {q.get('date')} vs history date {last}, not compared")
+        elif q and abs(float(q["close"]) - float(bars[-1]["close"])) > 0.005:
             mismatch.append(f"{sym}: quote {q['close']} vs history {bars[-1]['close']} on {last}")
             excluded.append(_excluded_row(sym, ["QUOTE_HISTORY_MISMATCH"], ["price_history_reconciled"], label, last))
             continue
@@ -252,7 +294,7 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
         closes_by[sym], applied_by[sym], asof_by[sym] = [b["close"] for b in adj], applied, last
         f = fundamentals.get(sym, {})
         universe.append({"symbol": sym, "is_financial": w["is_financial"],
-                         "fundamentals": {k: f.get(k) for k in FUND_FIELDS}, "closes": closes_by[sym],
+                         "fundamentals": {k: f.get(k) for k in ALL_FUND_FIELDS}, "closes": closes_by[sym],
                          "news": {"feed_available": feed_ok, "events": red_by_sym.get(sym, [])}})
         data_asof = max(data_asof or last, last)
 
@@ -265,18 +307,37 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
         "error": "; ".join(price_err + stale)[:600] or None, "asof": max(asof_by.values()) if asof_by else None}
     if "nse_mcp_quotes" not in status and watchlist:
         unchecked = sorted(s for s in quote_err if s in {w["symbol"] for w in watchlist})
-        status["nse_mcp_quotes"] = {"status": "failed" if mismatch else ("stale" if unchecked else "ok"),
-                                    "error": "; ".join(mismatch + [f"{s}: no quote ({quote_err[s]})"[:80]
-                                                                   for s in unchecked])[:600] or None}
+        status["nse_mcp_quotes"] = {"status": "failed" if mismatch else ("stale" if unchecked or not_compared
+                                                                         else "ok"),
+                                    "error": "; ".join(mismatch + not_compared +
+                                                       [f"{s}: no quote ({quote_err[s]})"[:80]
+                                                        for s in unchecked])[:600] or None}
     status["nse_mcp_corporate_actions"] = {"status": "failed" if ca_err and len(ca_err) == len(watchlist) else
                                            ("stale" if ca_err else ("ok" if watchlist else "disabled")),
                                            "error": "; ".join(ca_err)[:600] or None}
-    status["fundamentals_file"] = {"status": "ok" if fundamentals else "disabled",
-                                   "error": "; ".join(fundamentals_problems)[:400] or
-                                   (None if fundamentals else "inputs/fundamentals.csv has no rows yet")}
+    if fundamentals_results is not None:
+        for res in fundamentals_results:
+            status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(res, watchlist)
+    else:                                   # old callers: one merged dict, no per-file detail
+        status["fundamentals_file"] = {
+            "status": ("stale" if fundamentals_problems else "ok") if fundamentals else
+                      ("failed" if fundamentals_problems else "disabled"),
+            "error": "; ".join(fundamentals_problems)[:400] or (None if fundamentals else "no sourced rows yet"),
+            "rows": len(fundamentals),
+            "symbols_missing": [w["symbol"] for w in watchlist if w["symbol"] not in fundamentals]}
+    hol_status = {"status": (holidays or {}).get("status", "disabled"),
+                  "error": (holidays or {}).get("error") or (None if holidays else "holiday list not supplied")}
+    if hol_status["status"] == "ok" and expected.year not in holidays["years"]:
+        hol_status = {"status": "stale", "error": f"no NSE holiday list for {expected.year} yet; "
+                                                  "a holiday will show as stale data"}
+    if holidays and holidays.get("source_url"):
+        hol_status["source"] = holidays["source_url"]
+    status["nse_holiday_calendar"] = hol_status
 
     # 3) rank
-    cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200))}
+    cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
+           "financials_model": bool(model.get("financials_model", False)),
+           "min_peer_group": int(model.get("min_peer_group", 1))}
     ranked = rank_universe(universe, regime=regime, weights=model["weights"], cfg=cfg) if universe else []
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
     min_u = int(model.get("min_universe_for_buy", 100))
@@ -294,6 +355,8 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
             "red_flags": sorted({e["type"] for e in red_by_sym.get(sym, [])}),
         }
         f = fundamentals.get(sym)
+        if f and f.get("stale"):
+            r["flags"].append("FUNDAMENTALS_STALE")
         r.update(source=f"{label} get_stock_history (split/bonus adjusted)", asof=asof_by[sym],
                  fundamentals_source=(f or {}).get("source"), fundamentals_asof=(f or {}).get("asof"),
                  corporate_actions_applied=applied_by[sym])
@@ -315,7 +378,7 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy",
-                                         "universe", "ema_span") if k in model} | {"ranked_count": n_ranked},
+                                         "universe", "ema_span", "financials_model", "min_peer_group") if k in model} | {"ranked_count": n_ranked},
         "generated_at_ist": now.isoformat(timespec="seconds"),
         "data_asof": data_asof,
         "regime": regime,
@@ -323,7 +386,9 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
         "mf_navs": navs,
         "news": _news_section(red_news),
         "pipeline_status": {"expected_session": expected.isoformat(),
-                            "market_open": True if data_asof == expected.isoformat() else None,
+                            "market_open": False if market_note else
+                            (True if data_asof == expected.isoformat() else None),
+                            **({"market_closed_reason": market_note} if market_note else {}),
                             "sources": status},
         "disclaimer": DISCLAIMER,
     }

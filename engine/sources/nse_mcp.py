@@ -188,16 +188,20 @@ def _usable(rows: list[dict], what: str, series: str | None = None) -> list[dict
 
 
 # ---- session date (the "holiday trap") ----
-def expected_session(now_ist: dt.datetime, ready_hour: int = 18) -> dt.date:
-    """Latest weekday whose end-of-day data should exist at now_ist.
+def expected_session(now_ist: dt.datetime, ready_hour: int = 18, holidays=None) -> dt.date:
+    """Latest trading day whose end-of-day data should exist at now_ist.
 
-    NSE end-of-day data is normally final in the evening; before `ready_hour` IST the
-    expected session is the previous weekday. Exchange holidays are NOT known here: a
-    holiday shows up as an older session date, reported as 'stale' by check_session().
+    Before `ready_hour` IST the expected session is the previous day. `ready_hour` comes from
+    engine/config/model.json data_ready_hour_ist (default 18). The 18:00 figure is an
+    assumption, NOT verified against an NSE publication time (PROJECT_MASTER section 10).
+    Weekends are skipped, and so are dates in `holidays` (a set of dates from the VERIFIED
+    engine/config/nse_holidays.json). Without a holiday list a holiday shows up as an older
+    session date, reported as 'stale' by check_session().
     """
+    hol = set(holidays or ())
     now_ist = now_ist.astimezone(IST)
     d = now_ist.date() if now_ist.hour >= ready_hour else now_ist.date() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    while d.weekday() >= 5 or d in hol:
         d -= dt.timedelta(days=1)
     return d
 
