@@ -139,6 +139,7 @@ class TaxTests(unittest.TestCase):
         self.assertEqual(harvest_value(100000, "STCG", on="2026-12-06"), 20800.0)
         self.assertEqual(harvest_value(100000, "LTCG_ABOVE_EXEMPTION", on="2026-12-06"), 13000.0)
         self.assertEqual(harvest_value(0, "STCG"), 0.0)
+        self.assertEqual(harvest_value(100000, "STCG", loss_term="LT", on="2026-12-06"), 0.0)
 
 
 class ScoringTests(unittest.TestCase):

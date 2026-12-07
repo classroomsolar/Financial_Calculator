@@ -216,14 +216,18 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
             "flags": ["GRANDFATHERING_NOT_MODELLED", "87A_REBATE_NOT_APPLIED_TO_SPECIAL_RATE_GAINS"]}
 
 
-def harvest_value(loss_inr: float, offsets: str, *, constants: dict | None = None, on=None) -> float:
+def harvest_value(loss_inr: float, offsets: str, *, loss_term: str = "ST",
+                  constants: dict | None = None, on=None) -> float:
     """Rupees of tax a realised loss can save THIS year.
 
     offsets: "STCG" (loss used against short-term gains) or "LTCG_ABOVE_EXEMPTION".
     Example: Rs 1,00,000 loss against STCG on 2026-12-06 -> 1,00,000 x 20% x 1.04 = Rs 20,800.
     Returns 0 when there are no gains to offset - pass offsets only if gains exist.
+    loss_term "LT": a long-term loss can never offset STCG, so that combination returns 0.
     """
-    if loss_inr <= 0:
+    if loss_term not in ("ST", "LT"):
+        raise ValueError("loss_term must be 'ST' or 'LT'")
+    if loss_inr <= 0 or (loss_term == "LT" and offsets == "STCG"):
         return 0.0
     k = constants or load_constants()
     cg = k["capital_gains_listed_equity_and_equity_mf"]
