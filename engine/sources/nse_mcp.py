@@ -48,6 +48,14 @@ def _parse_body(body: str) -> dict:
         raise McpError(f"reply is not JSON: {text[:120]!r}") from e
 
 
+def _validate_body(body: str) -> None:
+    """net.request validator: raise ValueError when the reply is neither JSON nor SSE-wrapped JSON."""
+    try:
+        _parse_body(body)
+    except McpError as e:
+        raise ValueError(str(e)) from e
+
+
 class NseMcpClient:
     """Small, explicit client. `post` is injectable so tests run offline."""
 
@@ -74,6 +82,8 @@ class NseMcpClient:
             kw = {"timeout": self.timeout, "retries": self.retries, "backoff": self.backoff}
             if self._sleep is not None:
                 kw["sleep"] = self._sleep
+            if "id" in payload:          # a reply is expected: an unparseable body is retried
+                kw["validate"] = _validate_body
             status, resp_headers, text = net.request(self.url, data=body, headers=headers, **kw)
         sid = {k.lower(): v for k, v in (resp_headers or {}).items()}.get("mcp-session-id")
         if sid:
