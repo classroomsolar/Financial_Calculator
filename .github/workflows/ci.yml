@@ -1,4 +1,5 @@
 # CI: every push to main (and every pull request) runs the test suite and the offline dry run.
+# Pull requests also get a live check (job live-check): real sources into /tmp, never committed.
 # The result is also written to the 'ci-log' branch so it can be read without the Actions page.
 name: ci
 on:
@@ -16,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: pytest + run_daily.py --dry-run
@@ -37,3 +38,35 @@ jobs:
           git checkout -q --orphan ci-log; git rm -rq --cached .; git clean -fdqx
           cp /tmp/ci_log.txt ci_log.txt; git add ci_log.txt; git commit -qm "ci log $GITHUB_SHA"
           git push -qf origin ci-log
+  live-check:
+    # Pull requests only: a REAL run (NSE official MCP, AMFI, MFapi) written to /tmp, then the
+    # validator. Nothing is committed and website/data/latest.json is never written.
+    # run_daily.py exit 3 (NSE unavailable) = warning, PR not blocked; validator FAIL (exit 1) = failure.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Real run to /tmp/live_latest.json (not committed)
+        run: |
+          rc=0; python engine/run_daily.py --out /tmp/live_latest.json > live.txt 2>&1 || rc=$?
+          echo "run_daily exit=$rc" >> live.txt
+          cat live.txt
+          { echo '### Live check (real sources, not committed)'; echo '```'; cat live.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning title=NSE unavailable::run_daily.py exit 3 - live check skipped, PR not blocked"
+            exit 0
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Live run failed::run_daily.py exit $rc"
+            exit 1
+          fi
+          python engine/validate_latest_json.py /tmp/live_latest.json
+          test -z "$(git status --porcelain -- website/data/latest.json)" || { echo "::error::website/data/latest.json was modified"; exit 1; }
