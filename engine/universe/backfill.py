@@ -181,6 +181,8 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
 
 def _corporate_actions(f: Fetcher, sym: str, frm: str, to: str) -> list[dict]:
     data = f.call("get_corporate_actions", {"symbol": sym, "fromDate": frm, "toDate": to})
+    if data.get("error"):
+        raise SourceDataError(f"corporate actions {sym}: lookup failed ({data['error']})")
     if data.get("warning"):
         raise SourceDataError(f"corporate actions {sym}: incomplete ({data['warning']})")
     return data.get("actions", [])
@@ -275,7 +277,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         f"{f.calls} calls this run")
     # symbols that failed in this pass do not keep the loop alive forever
     left = [s for s in pending if s not in failed_this_target]
-    return 10 if left and done_now else 0
+    return 10 if left else 0
 
 
 # ---------------- verification / coverage report ----------------

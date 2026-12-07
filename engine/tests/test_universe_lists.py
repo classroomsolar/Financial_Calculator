@@ -1,0 +1,202 @@
+"""Step 2A: niftyindices constituent lists (constituents.py) and the industry map (classify.py).
+Offline. SYNTHETIC_* fixtures are made up; REAL_HEAD_* is the real file's header and first rows."""
+import csv
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from universe import classify, constituents  # noqa: E402
+
+FIX = Path(__file__).resolve().parent / "fixtures" / "universe"
+CFG = Path(__file__).resolve().parents[1] / "config" / "universe"
+
+
+def synthetic_rows():
+    return constituents.parse((FIX / "SYNTHETIC_ind_list.csv").read_bytes())
+
+
+# ---------------- constituents ----------------
+def test_real_header_and_rows_parse():
+    rows = constituents.parse((FIX / "REAL_HEAD_ind_nifty500list_2026-12-07.csv").read_bytes())
+    assert len(rows) == 6
+    assert rows[0]["symbol"] == "360ONE" and rows[0]["nifty_industry"] == "Financial Services"
+    v = constituents.validate(rows)
+    assert v["ok"], v["problems"]
+
+
+def test_bom_and_crlf_accepted():
+    data = ("﻿Company Name,Industry,Symbol,Series,ISIN Code\r\nA Ltd.,Power,AAA,EQ,INE000A01011\r\n").encode()
+    rows = constituents.parse(data)
+    assert rows[0]["symbol"] == "AAA"
+
+
+@pytest.mark.parametrize("text, msg", [
+    ("<!DOCTYPE html><html>blocked</html>", "HTML"),
+    ("Company,Industry,Symbol,Series,ISIN\nA,B,C,EQ,INE000A01011\n", "unexpected header"),
+    ("", "empty"),
+    ("Company Name,Industry,Symbol,Series,ISIN Code\nA Ltd.,Power,AAA,EQ\n", "cells"),
+])
+def test_bad_files_refused(text, msg):
+    with pytest.raises(constituents.ConstituentError, match=msg):
+        constituents.parse(text.encode())
+
+
+def test_validate_catches_duplicates_bad_isin_and_count():
+    rows = synthetic_rows()
+    rows.append(dict(rows[0], line=99))                      # duplicate symbol and ISIN
+    rows.append({"company_name": "X", "nifty_industry": "Power", "symbol": "XX", "series": "EQ",
+                 "isin": "US0000000001", "line": 100})       # not an Indian ISIN
+    v = constituents.validate(rows, min_rows=480, max_rows=520)
+    text = " ".join(v["problems"])
+    assert not v["ok"]
+    assert "duplicate symbol ALPHABANK" in text and "duplicate ISIN" in text
+    assert "not a 12-character Indian ISIN" in text and "expected 480..520" in text
+
+
+def test_non_ine_indian_isin_is_a_note_not_a_rejection():
+    rows = synthetic_rows()
+    rows[0]["isin"] = "INF000A01011"
+    v = constituents.validate(rows)
+    assert v["ok"] and any("does not start with INE" in n for n in v["notes"])
+
+
+def test_manifest_fields():
+    data = (FIX / "SYNTHETIC_ind_list.csv").read_bytes()
+    m = constituents.manifest(data, constituents.parse(data), source_url="https://example.invalid/x.csv",
+                              retrieved_how="test", retrieved_at_ist="2026-12-07T10:00:00+05:30", file_name="x.csv")
+    assert m["rows"] == 8 and m["sha256"] == constituents.sha256(data) and m["columns"] == constituents.EXPECTED_HEADER
+
+
+def test_fetch_all_records_each_list_and_never_raises(tmp_path):
+    good = (FIX / "SYNTHETIC_ind_list.csv").read_bytes()
+
+    def fake_get(url):
+        if "nifty500" in url:
+            return 200, good
+        if "Insurance" in url:
+            return 200, b"<html>blocked</html>"
+        raise constituents.net.HttpError(f"{url}: HTTP 403")
+
+    log = constituents.fetch_all(tmp_path, request=fake_get)
+    assert log["lists"]["nifty500"]["status"] == "ok" and (tmp_path / "ind_nifty500list.csv").read_bytes() == good
+    assert log["lists"]["nifty_insurance"]["status"] == "failed" and "HTML" in log["lists"]["nifty_insurance"]["error"]
+    assert log["lists"]["nifty_bank"]["status"] == "failed"
+    assert json.loads((tmp_path / "fetch_log.json").read_text())["user_agent"].startswith("Financial_Calculator")
+
+
+def test_sources_config_urls_are_niftyindices_only():
+    src = constituents.load_sources()
+    for k, spec in src["lists"].items():
+        assert spec["url"].startswith("https://www.niftyindices.com/IndexConstituent/"), k
+        assert "page_url" in spec
+
+
+# ---------------- classification ----------------
+def test_guideline_structure_counts_match_the_pdf():
+    s = classify.load_structure()
+    doc = s["doc"]
+    assert doc["counts_in_this_file"] == {"macro_economic_sectors": 12, "sectors": 22, "industries": 59,
+                                          "basic_industries": 197}
+    assert s["sector_macro"]["Capital Goods"] == "Industrials"
+    assert s["aliases"]["Oil Gas & Consumable Fuels"] == "Oil, Gas & Consumable Fuels"
+
+
+def _lists(**members):
+    src = constituents.load_sources()["lists"]
+    return {k: {"spec": src[k], "symbols": set(v), "file": src[k]["url"].rsplit("/", 1)[-1]} for k, v in members.items()}
+
+
+def test_build_classifies_only_from_sourced_inputs():
+    lists = _lists(nifty_psu_bank={"ALPHABANK"}, nifty_bank={"ALPHABANK"}, nifty_nbfc={"BETAFIN"},
+                   nifty_insurance={"GAMMALIFE"}, nifty_fin_services_ex_bank={"BETAFIN", "GAMMALIFE"})
+    out, cov = classify.build(synthetic_rows(), lists, classify.load_structure(), asof="2026-12-07",
+                              universe_file="SYNTHETIC_ind_list.csv")
+    by = {r["symbol"]: r for r in out}
+    assert list(out[0]) == classify.OUTPUT_COLUMNS
+    a = by["ALPHABANK"]
+    assert (a["is_financial"], a["financial_type"], a["industry"], a["basic_industry"]) == \
+        ("yes", "bank", "Banks", "Public Sector Bank")
+    assert (by["BETAFIN"]["financial_type"], by["BETAFIN"]["industry"], by["BETAFIN"]["basic_industry"]) == ("nbfc", "Finance", "")
+    assert by["GAMMALIFE"]["financial_type"] == "insurer"
+    d = by["DELTACAP"]                                   # Financial Services, in no list: left empty
+    assert d["is_financial"] == "yes" and d["financial_type"] == "" and d["industry"] == ""
+    assert any(g["symbol"] == "DELTACAP" for g in cov["gaps"]["financial_type"])
+    e = by["EPSPOWER"]                                   # single-child rule: Power -> Power, basic unknown
+    assert (e["macro_sector"], e["sector"], e["industry"], e["basic_industry"], e["financial_type"]) == \
+        ("Utilities", "Power", "Power", "", "none")
+    z = by["ZETAOIL"]                                    # comma-less CSV name restored
+    assert z["sector"] == "Oil, Gas & Consumable Fuels" and z["macro_sector"] == "Energy" and z["industry"] == ""
+    assert by["ETAREIT"]["industry"] == "Realty" and by["ETAREIT"]["series"] == "RR"
+    assert cov["filled"]["sector"] == 8 and cov["financial"]["by_type"]["bank"] == 1
+    assert all(r["asof"] == "2026-12-07" and r["classification_source"] for r in out)
+
+
+def test_conflicting_lists_leave_type_empty():
+    lists = _lists(nifty_bank={"BETAFIN"}, nifty_nbfc={"BETAFIN"}, nifty_fin_services_ex_bank={"ALPHABANK"},
+                   nifty_private_bank={"ALPHABANK", "EPSPOWER"})
+    out, cov = classify.build(synthetic_rows(), lists, classify.load_structure(), asof="2026-12-07",
+                              universe_file="f.csv")
+    by = {r["symbol"]: r for r in out}
+    assert by["BETAFIN"]["financial_type"] == ""          # bank AND nbfc lists
+    assert by["ALPHABANK"]["financial_type"] == ""        # bank list but also in "ex-bank" list
+    assert by["EPSPOWER"]["financial_type"] == "none"     # a bank list cannot make a power company a bank
+    issues = " ".join(c["issue"] for c in cov["conflicts"])
+    assert "different types" in issues and "ex_bank" in issues and "sector is 'Power'" in issues
+
+
+def test_unknown_sector_is_reported_not_mapped():
+    rows = synthetic_rows()
+    rows[4]["nifty_industry"] = "Space Mining"
+    out, cov = classify.build(rows, {}, classify.load_structure(), asof="2026-12-07", universe_file="f.csv")
+    r = next(r for r in out if r["symbol"] == "EPSPOWER")
+    assert r["sector"] == "" and r["macro_sector"] == "" and r["is_financial"] == ""
+    assert cov["unknown_sectors"] == {"Space Mining": ["EPSPOWER"]}
+
+
+def test_overrides_need_source_and_review(tmp_path):
+    p = tmp_path / "ov.csv"
+    p.write_text("symbol,industry,basic_industry,financial_type,source,reviewed_by,reviewed_on\n"
+                 "DELTACAP,Capital Markets,Asset Management Company,other_financial,"
+                 "Annual Report FY2025-26 p.12,Sir,2026-12-07\n"
+                 "BETAFIN,Finance,,nbfc,,Sir,2026-12-07\n"
+                 "EPSPOWER,Banks,Space Bank,bank,Annual Report p.1,Sir,2026-12-07\n", encoding="utf-8")
+    s = classify.load_structure()
+    ov, problems = classify.load_overrides(p, s, {r["symbol"] for r in synthetic_rows()})
+    assert set(ov) == {"DELTACAP"}
+    assert any("BETAFIN" in x and "source" in x for x in problems)
+    assert any("EPSPOWER" in x and "Space Bank" in x for x in problems)
+    out, _ = classify.build(synthetic_rows(), {}, s, asof="2026-12-07", universe_file="f.csv", overrides=ov)
+    d = next(r for r in out if r["symbol"] == "DELTACAP")
+    assert (d["industry"], d["basic_industry"], d["financial_type"]) == \
+        ("Capital Markets", "Asset Management Company", "other_financial")
+    assert "override (reviewed by Sir 2026-12-07)" in d["classification_source"]
+
+
+def test_committed_overrides_file_has_the_exact_header():
+    s = classify.load_structure()
+    ov, problems = classify.load_overrides(CFG / "classification_overrides.csv", s, set())
+    assert ov == {} and problems == []
+
+
+def test_committed_universe_file_matches_contract_if_present():
+    p = CFG / "nifty500.csv"
+    if not p.exists():
+        pytest.skip("nifty500.csv not committed yet")
+    rows = classify.read_universe(p)
+    assert 480 <= len(rows) <= 520
+    assert len({r["symbol"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["is_financial"] in ("yes", "no")
+        assert r["financial_type"] in ("", "none") + classify.FINANCIAL_TYPES
+        assert (r["is_financial"] == "no") == (r["financial_type"] == "none")
+    man = json.loads((CFG / "nifty500_manifest.json").read_text(encoding="utf-8"))
+    for k in ("source_url", "retrieved_at_ist", "retrieved_how", "sha256", "rows", "columns"):
+        assert man[k], k
+    raw = CFG / man["file"]
+    assert constituents.sha256(raw.read_bytes()) == man["sha256"]
+    assert man["rows"] == len(rows) and man["columns"] == constituents.EXPECTED_HEADER
+    with open(p, encoding="utf-8") as fh:
+        assert [r["symbol"] for r in csv.DictReader(fh)] == [r["symbol"] for r in constituents.parse(raw.read_bytes())]
