@@ -1,0 +1,74 @@
+{
+ "_note": "SYNTHETIC - shaped like the documented API replies (docs read 7 Dec 2026); not a recorded real reply; fictional content.",
+ "id": "msg_SYNTHETIC01",
+ "type": "message",
+ "role": "assistant",
+ "model": "synthetic-model",
+ "stop_reason": "tool_use",
+ "stop_sequence": null,
+ "content": [
+  {
+   "type": "tool_use",
+   "id": "toolu_SYNTHETIC01",
+   "name": "record_newspaper_facts",
+   "input": {
+    "page_notes": [
+     {
+      "page": 5,
+      "status": "READ"
+     },
+     {
+      "page": 6,
+      "status": "NO_RELEVANT_CONTENT"
+     }
+    ],
+    "market_views": [],
+    "views": [],
+    "stock_calls": [
+     {
+      "page": 5,
+      "company_text": "Alpha Steel",
+      "ticker_text": null,
+      "action_text": "Buy",
+      "action": "BUY",
+      "entry_text": "Rs 1,100",
+      "target_text": "Rs 1,250",
+      "stop_loss_text": "Rs 1,040",
+      "horizon_text": "3 months",
+      "expert_name": "R. Example",
+      "firm": "Example Securities",
+      "call_type": "technical",
+      "summary": "Chart analyst suggests buying the steel stock with a stated target and stop."
+     },
+     {
+      "page": 9,
+      "company_text": "Beta Bank",
+      "ticker_text": null,
+      "action_text": "Sell",
+      "action": "SELL",
+      "entry_text": null,
+      "target_text": null,
+      "stop_loss_text": null,
+      "horizon_text": null,
+      "expert_name": null,
+      "firm": null,
+      "call_type": "other",
+      "summary": "Page outside the chunk."
+     },
+     {
+      "page": 6,
+      "company_text": "Gamma Pharma",
+      "action": "BUY"
+     }
+    ],
+    "company_news": [],
+    "red_flags": [],
+    "macro_figures": []
+   }
+  }
+ ],
+ "usage": {
+  "input_tokens": 1000,
+  "output_tokens": 200
+ }
+}

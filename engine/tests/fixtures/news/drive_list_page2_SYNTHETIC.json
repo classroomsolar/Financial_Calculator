@@ -1,0 +1,16 @@
+{
+ "kind": "drive#fileList",
+ "incompleteSearch": false,
+ "files": [
+  {
+   "id": "synFILE2bbbbbbbb",
+   "name": "Mint.pdf",
+   "mimeType": "application/pdf",
+   "size": "2000",
+   "createdTime": "2026-12-06T22:10:00.000Z",
+   "modifiedTime": "2026-12-06T22:10:00.000Z",
+   "md5Checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+ ],
+ "_note": "SYNTHETIC - shaped like the documented API replies (docs read 7 Dec 2026); not a recorded real reply; fictional content."
+}
