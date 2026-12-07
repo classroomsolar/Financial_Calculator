@@ -124,6 +124,8 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
                            tests/fixtures/ = recorded NSE MCP / AMFI / MFapi answer shapes (parser tests only)
 website/                   index.html (MarketMind v3, synthetic demo data)
 .github/workflows/         probe_sources.yml: weekly + manual source-health check on GitHub's servers
+                           ci.yml (NEW): every push/PR - pytest + SYNTHETIC dry run; live-source smoke run (not published)
+                           daily_run.yml (NEW): 07:30 + 23:30 IST weekdays - build, validate, commit only latest.json
 .github/scripts/           probe_nse_mcp.py: minimal NSE MCP client used by the probe (basis for engine/sources/nse_mcp.py)
 requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's wording, verbatim)
 ```
@@ -135,7 +137,7 @@ requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's w
 3. `engine/backtest.py`
 4. `engine/triage.py` (local only)
 5. `website/data/latest.json`
-6. `.github/workflows/daily_run.yml`
+6. (built 7 Dec 2026: `.github/workflows/daily_run.yml`; first scheduled run after merge to main)
 7. `verification/TEST_CASES.md`
 8. Dashboard: FileReader import, cash planner, triage view, prompt exporter
 

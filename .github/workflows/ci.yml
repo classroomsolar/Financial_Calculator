@@ -1,0 +1,60 @@
+# CI on every push and pull request: offline tests + offline SYNTHETIC dry run (must pass),
+# then a live-source smoke run that writes only to engine/reports/ (never publishes).
+# Sources allowed in CI: NSE official MCP endpoint, AMFI NAVAll, MFapi.in (CLAUDE.md).
+name: ci
+on:
+  push: {}
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -q pytest pypdf
+      - name: Tests
+        run: python -m pytest -q
+      - name: Dry run (SYNTHETIC, offline) + validator
+        run: python engine/run_daily.py --dry-run
+
+  live-smoke:
+    # Same pipeline against the real sources; output stays in engine/reports/ (not committed).
+    # Informational: a source outage shows here as failed/stale without blocking merges.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Live dry run (real sources, not published)
+        run: python engine/run_daily.py --dry-run --live --out engine/reports/latest_live_check.json
+      - name: Show result
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("engine/reports/latest_live_check.json")
+          if p.exists():
+              d = json.loads(p.read_text())
+              print("data_asof", d["data_asof"], "| regime", json.dumps(d["regime"]))
+              for n in d["mf_navs"]:
+                  print("nav", n["scheme_code"], n["nav"], n["nav_date"], n["source"], "stale" if n["stale"] else "")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latest_live_check
+          path: engine/reports/latest_live_check.json
+          if-no-files-found: ignore
