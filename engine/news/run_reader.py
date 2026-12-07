@@ -135,6 +135,7 @@ def run(day: dt.date, out_dir: Path, cfg: dict, *, mode: str, env: dict, now: dt
             report["errors"].append("secrets not set: " + ", ".join(missing) + " (GitHub -> Settings -> Secrets)")
             for p in PAPERS:
                 papers[p]["note"] = "not run: secrets not set"
+            _delete_pdfs(None, report)          # nothing was downloaded: recorded as deleted
             return finish("SECRETS_MISSING", 0)
 
     tmp = None

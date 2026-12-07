@@ -64,6 +64,7 @@ def test_secrets_missing_exits_zero_with_status(tmp_path):
     doc = json.loads((tmp_path / "facts_2026-12-07.json").read_text())
     assert doc["status"] == "SECRETS_MISSING" and validate.validate_def(doc, "facts_file") == []
     assert all(p["status"] == "NOT_RUN" for p in doc["papers"])
+    assert rep["pdfs_deleted"] is True and rep["pdfs_downloaded"] == 0
 
 
 def test_one_secret_missing_is_still_secrets_missing(tmp_path):

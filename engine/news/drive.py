@@ -71,7 +71,10 @@ def load_service_account(value: str | None) -> dict:
 
 def _google_signer(info: dict):
     """RS256 signer from the pinned google-auth package (imported only here)."""
-    from google.auth import crypt, jwt  # lazy: only installed in .github/workflows/news_reader.yml
+    try:
+        from google.auth import crypt, jwt  # lazy: only installed in .github/workflows/news_reader.yml
+    except ImportError:
+        raise DriveError("google-auth is not installed (pip install google-auth==2.63.3)") from None
 
     signer = crypt.RSASigner.from_service_account_info(info)
     return lambda payload: jwt.encode(signer, payload).decode("ascii")
