@@ -1,0 +1,103 @@
+{
+  "schema": "redflag-sources-1.0",
+  "note": "Official red-flag sources for engine/redflags (Step 2D). Every URL below was copied from the publisher's own page on the date shown in 'verified_from'. 'enabled' is set from the GitHub probe (.github/workflows/redflag_probe.yml, log branch redflag-probe-log): a source that fails from GitHub stays disabled with the reason and the date. No BSE. Honest User-Agent; no impersonation.",
+  "universe_csv": "engine/config/universe/nifty500.csv",
+  "universe_note": "Written by Step 2A (columns symbol, company_name, isin). Not on this branch yet: until it exists every item stays 'unresolved' and the status says so.",
+  "lookback_days": 30,
+  "lookback_note": "Items older than this (by published date) are dropped as stale. Decision 2D: 30 calendar days, long enough for a buy-block after an allegation, short enough that an old event does not keep blocking for ever. VERIFY in the Step 4 backtest/Step 6 rehearsal.",
+  "future_tolerance_hours": 2,
+  "newspaper_link_mode": "off",
+  "newspaper_link_note": "Newspaper-only red flags have no https link. 'off' (default) = they go to the 'newspaper_only' list, which build_latest.load_red_flags ignores. 'nse_quote' = Step 3 switch: link to the company's official NSE quote page (pattern below, checked 7 Dec 2026) plus source_ref such as 'FE 2026-12-08 p.5'.",
+  "nse_quote_url_pattern": "https://www.nseindia.com/get-quotes/equity?symbol={symbol}",
+  "nse_quote_url_verified_from": "https://www.nseindia.com/get-quotes/equity?symbol=RELIANCE answered HTTP 200 (redirects to NSE's canonical company page), 7 Dec 2026",
+  "sources": [
+    {
+      "id": "sebi_rss",
+      "name": "SEBI RSS (press releases, circulars, orders)",
+      "url": "https://www.sebi.gov.in/sebirss.xml",
+      "verified_from": "https://www.sebi.gov.in/rss.html (7 Dec 2026): 'SEBI RSS Feed includes latest Press Releases, Circulars, Orders / Rulings'",
+      "format": "rss",
+      "kind": "official",
+      "allowed_hosts": ["www.sebi.gov.in", "sebi.gov.in"],
+      "naive_dates_are_ist": true,
+      "enabled": true,
+      "probe": ["http1.1", "http2"],
+      "status_note": "set from the probe"
+    },
+    {
+      "id": "rbi_press_releases",
+      "name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+      "url": "https://rbi.org.in/pressreleases_rss.xml",
+      "verified_from": "https://www.rbi.org.in/Scripts/rss.aspx (7 Dec 2026), link 'Press Releases'",
+      "format": "rss",
+      "kind": "official",
+      "allowed_hosts": ["rbi.org.in", "www.rbi.org.in", "website.rbi.org.in"],
+      "naive_dates_are_ist": true,
+      "naive_dates_note": "RBI pubDate carries no time zone (e.g. 'Mon, 07 Dec 2026 11:40:00'). Read as IST (RBI is in Mumbai). VERIFY against the press-release page time.",
+      "enabled": true,
+      "probe": ["http1.1", "http2"],
+      "status_note": "set from the probe"
+    },
+    {
+      "id": "ibbi_public_announcements",
+      "name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+      "url": "https://ibbi.gov.in/public-announcement",
+      "verified_from": "https://ibbi.gov.in/public-announcement (7 Dec 2026): HTML table 'Type of PA | Date of Announcement | Last date of Submission | Name of Corporate Debtor | Name of Applicant | Name of Insolvency Professional | Public Announcement | Remarks'",
+      "format": "ibbi_html",
+      "kind": "official",
+      "allowed_hosts": ["ibbi.gov.in", "www.ibbi.gov.in"],
+      "naive_dates_are_ist": true,
+      "enabled": true,
+      "probe": ["http1.1", "http2"],
+      "status_note": "set from the probe"
+    },
+    {
+      "id": "nse_rss_announcements",
+      "name": "NSE filings RSS - corporate announcements",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
+      "verified_from": "https://www.nseindia.com/static/rss-feed (7 Dec 2026)",
+      "format": "rss",
+      "kind": "official",
+      "allowed_hosts": ["nsearchives.nseindia.com", "www.nseindia.com"],
+      "naive_dates_are_ist": true,
+      "enabled": false,
+      "probe": ["http1.1", "http2"],
+      "status_note": "BLOCKED from GitHub on 7 Dec 2026 (spec 2.0). Re-tested by the 2D probe; stays disabled unless the probe shows it working on 2+ runs."
+    },
+    {
+      "id": "nse_rss_encumbrance",
+      "name": "NSE filings RSS - promoter encumbrance (pledge) reasons",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+      "verified_from": "https://www.nseindia.com/static/rss-feed (7 Dec 2026)",
+      "format": "rss",
+      "kind": "official",
+      "allowed_hosts": ["nsearchives.nseindia.com", "www.nseindia.com"],
+      "naive_dates_are_ist": true,
+      "enabled": false,
+      "probe": ["http1.1", "http2"],
+      "status_note": "Same host as the blocked announcements feed. Re-tested by the 2D probe."
+    }
+  ],
+  "mcp_endpoints": [
+    {
+      "id": "nse_mcp_bhavcopy",
+      "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+      "verified_from": "https://www.nseindia.in/nse-mcp (PROJECT_MASTER section 6)",
+      "question": "does tools/list offer any announcements / filings / pledge / insider tool?"
+    },
+    {
+      "id": "nse_mcp_cmmkt",
+      "url": "https://mcp.nseindia.in/cmmkt/mcp",
+      "verified_from": "https://www.nseindia.in/nse-mcp (PROJECT_MASTER section 6)",
+      "question": "does tools/list offer any announcements / filings / pledge / insider tool?"
+    }
+  ],
+  "not_probed": [
+    {
+      "id": "credit_rating_agencies",
+      "name": "CRISIL, ICRA, CARE, India Ratings rating actions",
+      "reason": "No official machine-readable rating-action list or feed found on the agencies' own sites (web search 7 Dec 2026). The only RSS seen was on BSE pages, and BSE is not used (D28). VERIFY: re-check the agencies' sites; until then downgrades come from the newspapers.",
+      "date": "2026-12-07"
+    }
+  ]
+}
