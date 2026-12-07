@@ -13,3 +13,7 @@ user_profile*.json
 __pycache__/
 .pytest_cache/
 *.pyc
+# Newspaper PDFs must never be committed (reader downloads them to a temp folder and deletes them)
+*.pdf
+*.PDF
+news_pdfs_*/

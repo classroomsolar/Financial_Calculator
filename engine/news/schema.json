@@ -1,0 +1,1247 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "engine/news/schema.json",
+ "title": "Newspaper facts (Step 2B reader)",
+ "description": "Two shapes. ai_chunk: what the AI reader must return for one chunk of pages (sent to it as the tool input schema). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the AI's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift.",
+ "x-version": "news-facts-1.0",
+ "x-roots": [
+  "#/$defs/ai_chunk",
+  "#/$defs/facts_file"
+ ],
+ "$defs": {
+  "page_note": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "status"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "READ",
+      "NO_RELEVANT_CONTENT",
+      "UNREADABLE"
+     ]
+    }
+   }
+  },
+  "ai_market_view": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "market_text",
+    "stance",
+    "levels_text",
+    "horizon_text",
+    "expert_name",
+    "firm",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "market_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "stance": {
+     "type": "string",
+     "enum": [
+      "BULLISH",
+      "BEARISH",
+      "NEUTRAL",
+      "MIXED",
+      "NOT_STATED"
+     ]
+    },
+    "levels_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 160
+    },
+    "horizon_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "expert_name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "firm": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "A view on the overall market or an index (e.g. the Nifty), as printed."
+  },
+  "ai_view": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "kind",
+    "subject_text",
+    "stance",
+    "horizon_text",
+    "expert_name",
+    "firm",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "SECTOR",
+      "COMMODITY",
+      "POLICY",
+      "MACRO",
+      "CURRENCY",
+      "RATES",
+      "GLOBAL",
+      "THEME",
+      "OTHER"
+     ]
+    },
+    "subject_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "stance": {
+     "type": "string",
+     "enum": [
+      "BULLISH",
+      "BEARISH",
+      "NEUTRAL",
+      "MIXED",
+      "NOT_STATED"
+     ]
+    },
+    "horizon_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "expert_name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "firm": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "A sector, commodity, policy, macro, currency, rates, global or other view - whatever the paper discusses."
+  },
+  "ai_stock_call": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "company_text",
+    "ticker_text",
+    "action_text",
+    "action",
+    "entry_text",
+    "target_text",
+    "stop_loss_text",
+    "horizon_text",
+    "expert_name",
+    "firm",
+    "call_type",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "company_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "ticker_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "action_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "BUY",
+      "SELL",
+      "HOLD",
+      "ACCUMULATE",
+      "REDUCE",
+      "ADD",
+      "BOOK_PROFIT",
+      "AVOID",
+      "OTHER"
+     ]
+    },
+    "entry_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "target_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "stop_loss_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "horizon_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "expert_name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "firm": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "call_type": {
+     "type": "string",
+     "enum": [
+      "technical",
+      "fundamental",
+      "derivatives",
+      "other"
+     ]
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "A recommendation on one listed company by a named or unnamed expert/brokerage. Prices exactly as printed."
+  },
+  "ai_company_news": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "company_text",
+    "ticker_text",
+    "category",
+    "sentiment",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "company_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "ticker_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "category": {
+     "type": "string",
+     "enum": [
+      "RESULTS",
+      "ORDER_WIN",
+      "MERGER_ACQUISITION",
+      "MANAGEMENT_CHANGE",
+      "CAPEX_EXPANSION",
+      "FUNDRAISE",
+      "DIVIDEND_BUYBACK",
+      "REGULATORY",
+      "LEGAL",
+      "PRODUCT_LAUNCH",
+      "OTHER"
+     ]
+    },
+    "sentiment": {
+     "type": "string",
+     "enum": [
+      "POSITIVE",
+      "NEGATIVE",
+      "NEUTRAL"
+     ]
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "A news item about one listed company that is not itself a red flag."
+  },
+  "ai_red_flag": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "company_text",
+    "ticker_text",
+    "type",
+    "other_text",
+    "below_investment_grade_or_default",
+    "alleged_by_regulator",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "company_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "ticker_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "type": {
+     "type": "string",
+     "x-enum-from": "scoring.ADVERSE_EVENT_TYPES + other"
+    },
+    "other_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "below_investment_grade_or_default": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "alleged_by_regulator": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "An adverse event about one listed company (fraud, regulator order, auditor resignation, qualified opinion, default or downgrade, pledge increase, promoter exit, insolvency, plant shutdown, guidance cut, or other)."
+  },
+  "ai_macro_figure": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "name",
+    "value_text",
+    "unit_text",
+    "period_text",
+    "summary"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "value_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "unit_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "period_text": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "summary": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 400,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words copied from the paper."
+    }
+   },
+   "description": "One macro or market statistic exactly as printed (e.g. CPI inflation, GDP growth, FPI flows, crude price)."
+  },
+  "ai_chunk": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page_notes",
+    "market_views",
+    "views",
+    "stock_calls",
+    "company_news",
+    "red_flags",
+    "macro_figures"
+   ],
+   "properties": {
+    "page_notes": {
+     "type": "array",
+     "maxItems": 400,
+     "items": {
+      "$ref": "#/$defs/page_note"
+     }
+    },
+    "market_views": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_market_view"
+     }
+    },
+    "views": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_view"
+     }
+    },
+    "stock_calls": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_stock_call"
+     }
+    },
+    "company_news": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_company_news"
+     }
+    },
+    "red_flags": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_red_flag"
+     }
+    },
+    "macro_figures": {
+     "type": "array",
+     "maxItems": 300,
+     "items": {
+      "$ref": "#/$defs/ai_macro_figure"
+     }
+    }
+   },
+   "description": "Everything found on the pages of this chunk. Empty lists when nothing of that kind is printed."
+  },
+  "parsed_number": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "parse",
+    "value",
+    "low",
+    "high"
+   ],
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "parse": {
+     "type": "string",
+     "enum": [
+      "SINGLE",
+      "RANGE",
+      "UNPARSED"
+     ]
+    },
+    "value": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "low": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "high": {
+     "type": [
+      "number",
+      "null"
+     ]
+    }
+   }
+  },
+  "resolution": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "nse_symbol",
+    "matched_name",
+    "in_master",
+    "detail"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "EXACT_SYMBOL",
+      "EXACT_NAME",
+      "ALIAS",
+      "FUZZY",
+      "UNRESOLVED"
+     ]
+    },
+    "nse_symbol": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[A-Z0-9&_-]{1,20}$"
+    },
+    "matched_name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 160
+    },
+    "in_master": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "detail": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 200
+    }
+   }
+  },
+  "industry_mapping": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "level",
+    "code",
+    "name",
+    "path",
+    "text"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "MAPPED_EXACT",
+      "MAPPED_SYNONYM",
+      "UNMAPPED"
+     ]
+    },
+    "level": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "enum": [
+      "macro_sector",
+      "sector",
+      "industry",
+      "basic_industry",
+      null
+     ]
+    },
+    "code": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "name": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "path": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     }
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   }
+  },
+  "source": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "paper",
+    "date",
+    "page"
+   ],
+   "properties": {
+    "paper": {
+     "type": "string",
+     "enum": [
+      "FE",
+      "ET",
+      "MINT",
+      "BS"
+     ]
+    },
+    "date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    }
+   }
+  },
+  "copy_check": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status",
+    "words",
+    "detail"
+   ],
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "PASS",
+      "TRIMMED",
+      "REMOVED_COPY_RUN",
+      "UNVERIFIABLE_SCANNED",
+      "NO_SUMMARY"
+     ]
+    },
+    "words": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 40
+    },
+    "detail": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 200
+    }
+   }
+  },
+  "fact_market_views": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_market_view"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {}
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "fact_views": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_view"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "nse_industry"
+     ],
+     "properties": {
+      "nse_industry": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "$ref": "#/$defs/industry_mapping"
+        }
+       ]
+      }
+     }
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "fact_stock_calls": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_stock_call"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "resolution",
+      "entry",
+      "target",
+      "stop_loss"
+     ],
+     "properties": {
+      "resolution": {
+       "$ref": "#/$defs/resolution"
+      },
+      "entry": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "$ref": "#/$defs/parsed_number"
+        }
+       ]
+      },
+      "target": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "$ref": "#/$defs/parsed_number"
+        }
+       ]
+      },
+      "stop_loss": {
+       "anyOf": [
+        {
+         "type": "null"
+        },
+        {
+         "$ref": "#/$defs/parsed_number"
+        }
+       ]
+      }
+     }
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "fact_company_news": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_company_news"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "resolution"
+     ],
+     "properties": {
+      "resolution": {
+       "$ref": "#/$defs/resolution"
+      }
+     }
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "fact_red_flags": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_red_flag"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "resolution",
+      "hard_event",
+      "adverse_type_known"
+     ],
+     "properties": {
+      "resolution": {
+       "$ref": "#/$defs/resolution"
+      },
+      "hard_event": {
+       "type": "boolean"
+      },
+      "adverse_type_known": {
+       "type": "boolean"
+      }
+     }
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "fact_macro_figures": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "source",
+    "fact",
+    "derived",
+    "copy_check"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+    },
+    "source": {
+     "$ref": "#/$defs/source"
+    },
+    "fact": {
+     "$ref": "#/$defs/ai_macro_figure"
+    },
+    "derived": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "value"
+     ],
+     "properties": {
+      "value": {
+       "$ref": "#/$defs/parsed_number"
+      }
+     }
+    },
+    "copy_check": {
+     "$ref": "#/$defs/copy_check"
+    }
+   }
+  },
+  "paper_status": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "paper",
+    "status",
+    "pages_total",
+    "pages_read",
+    "pages_unconfirmed",
+    "note"
+   ],
+   "properties": {
+    "paper": {
+     "type": "string",
+     "enum": [
+      "FE",
+      "ET",
+      "MINT",
+      "BS"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "READ",
+      "PARTIAL",
+      "MISSING",
+      "AMBIGUOUS",
+      "FAILED",
+      "NOT_RUN"
+     ]
+    },
+    "pages_total": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "pages_read": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pages_unconfirmed": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+     },
+     "maxItems": 2000
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 300
+    }
+   }
+  },
+  "facts_file": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schema_version",
+    "kind",
+    "date",
+    "generated_at_ist",
+    "mode",
+    "synthetic",
+    "status",
+    "papers",
+    "items",
+    "note"
+   ],
+   "properties": {
+    "schema_version": {
+     "const": "news-facts-1.0"
+    },
+    "kind": {
+     "const": "newspaper_facts"
+    },
+    "date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "generated_at_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\\+05:30$"
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "dry_run",
+      "real"
+     ]
+    },
+    "synthetic": {
+     "type": "boolean"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "OK",
+      "PARTIAL",
+      "NO_PAPERS",
+      "SECRETS_MISSING"
+     ]
+    },
+    "papers": {
+     "type": "array",
+     "minItems": 4,
+     "maxItems": 4,
+     "items": {
+      "$ref": "#/$defs/paper_status"
+     }
+    },
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "market_views",
+      "views",
+      "stock_calls",
+      "company_news",
+      "red_flags",
+      "macro_figures"
+     ],
+     "properties": {
+      "market_views": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_market_views"
+       }
+      },
+      "views": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_views"
+       }
+      },
+      "stock_calls": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_stock_calls"
+       }
+      },
+      "company_news": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_company_news"
+       }
+      },
+      "red_flags": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_red_flags"
+       }
+      },
+      "macro_figures": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fact_macro_figures"
+       }
+      }
+     }
+    },
+    "note": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 400
+    }
+   }
+  }
+ }
+}
