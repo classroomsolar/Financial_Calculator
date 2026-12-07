@@ -55,17 +55,14 @@ jobs:
           { echo '### Engine reader check'; echo '```'; cat /tmp/reader_block.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to redflag-probe-log branch
         run: |
+          # One orphan commit each time (force push, like ci-log): the history of runs lives inside
+          # probe_history.json, so no old sample ever stays in the branch history.
           git config user.name "redflag-probe-bot"
           git config user.email "redflag-probe-bot@users.noreply.github.com"
-          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
-            git fetch -q origin redflag-probe-log
-            git checkout -q -B redflag-probe-log FETCH_HEAD
-          else
-            git checkout -q --orphan redflag-probe-log
-            git rm -rq --cached .
-          fi
+          git checkout -q --orphan redflag-probe-log-new
+          git rm -rq --cached .
           git clean -fdqx
           cp -r /tmp/probe_out/. .
           git add -A
-          git commit -qm "redflag probe run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
-          for i in 1 2 3; do git push -q origin redflag-probe-log && break; sleep 10; done
+          git commit -qm "redflag probe log after run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
+          for i in 1 2 3; do git push -qf origin HEAD:redflag-probe-log && break; sleep 10; done
