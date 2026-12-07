@@ -24,6 +24,5 @@ Hard rules:
 - Keep documentation in the two master files; do not add new top-level .md files.
 
 Acceptance standard: before calling any code task done, run `python -m pytest -q` from the
-repo root and a full dry run of `engine/run_daily.py`. Until that exists, run the Python steps
-of `engine/run_daily.ps1` on `engine/samples/SYNTHETIC_ONLY_portfolio_snapshot.json`. Paste
-the exact passing output.
+repo root and `python engine/run_daily.py --dry-run` (must end with the validator PASS line).
+Paste the exact passing output. The real run happens only on GitHub (branch `daily-log` holds its log).

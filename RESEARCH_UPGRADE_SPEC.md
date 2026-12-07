@@ -243,9 +243,10 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | `engine/scoring.py`: 50Q/50M rank model, gates, news veto, regime no-new-buys | DONE, tested |
 | `pytest` runs from the repo root (`engine/conftest.py`) | DONE |
 | `engine/backtest.py` per section 4, with legacy bhavcopy parser and index-close loader | TARGET |
-| `engine/run_daily.py` + `.github/workflows/daily_run.yml` writing `website/data/latest.json` (archive sources only) | TARGET |
-| Evening run about 23:30 IST for MF NAVs | TARGET |
-| NSE filings RSS red-flag reader | TARGET |
+| `engine/run_daily.py` + `.github/workflows/daily_run.yml` writing `website/data/latest.json` (NSE MCP + AMFI/MFapi) | DONE 7 Dec 2026, first real run on GitHub passed |
+| Evening run about 23:30 IST for MF NAVs | DONE (cron `0 18 * * 1-5`) |
+| NSE filings RSS red-flag reader | Engine side DONE (`engine/inputs/red_flags.json`); the 07:45 digest must still write the file |
+| CI on every push (pytest + dry run) | DONE 7 Dec 2026 (`.github/workflows/ci.yml`) |
 | Dashboard: FileReader import, allocator, triage table, prompt exporter | TARGET |
 | 8 AM brief: as-of date, news as veto for held stocks, NSE MCP connector | DONE (skill updated; NSE MCP connected 6 Dec 2026) |
 | 7:45 AM IST weekday digest (NSE MCP + filings RSS + BS RSS) | DONE 7 Dec 2026 (skill + scheduled task) |

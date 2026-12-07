@@ -20,12 +20,13 @@ the section of this file that now holds its content.
 
 | Area | State |
 |---|---|
-| Engine (Python, stdlib) | v0.4 modules plus new `scoring.py` and `costs_tax.py`. **97/97 offline tests pass** (`python -m pytest -q` from the repo root). No live data feed in the repo yet. |
+| Engine (Python, stdlib) | v0.4 modules + `scoring.py`, `costs_tax.py` + Phase 1 data layer (`sources/`, `build_latest.py`, `run_daily.py`). **127/127 offline tests pass** (`python -m pytest -q` from the repo root). |
+| Live daily job (7 Dec 2026) | `daily_run.yml` ran on GitHub and committed a real `website/data/latest.json` (session 4 Dec 2026, NIFTY 50 RISK_ON, NAV for 120716). All 6 stocks show INSUFFICIENT_DATA until sourced fundamentals are added to `engine/inputs/fundamentals.csv`. |
 | Website | MarketMind UI v3, a single `website/index.html` with **synthetic demo data only**. Vercel builds `website/` from `main` on every push; SSO protection is on. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
 | Research | Completed and accepted 6 Dec 2026 (RESEARCH_UPGRADE_SPEC.md). |
 | Claude tooling | 6 skills, NSE official MCP connectors and a 07:45 IST weekday scheduled digest (section 6). |
-| Next phase | NSE MCP + AMFI ingest -> `run_daily.py` + `latest.json` -> `backtest.py` -> dashboard features -> GitHub Actions (section 7). |
+| Next phase | Phase 1 remainder (securities master, 3-5 years of stored prices, fundamentals, digest -> red_flags.json), then `backtest.py` and the dashboard (section 7). |
 | Cloud tests (7 Dec) | On GitHub Actions: Python and the 97 tests run; NSE MCP, AMFI and MFapi download; NSE archive files and Business Standard RSS are BLOCKED (spec section 2.0). |
 
 ## 2. Goal and principles
@@ -105,27 +106,36 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   backtest_quality_gate.py refuses unreviewed real history
   portfolio_analytics_v04.py  XIRR, TWR, concentration HHI, scenario shocks, MF overlap
   pdf_pipeline.py          parked: licensed-PDF register / validate / local purge
-  scoring.py               NEW: 50Q/50M rank model with gates
+  scoring.py               50Q/50M rank model with gates
+  sources/                 nse_mcp.py (NSE official MCP client: quotes, index/stock history, corporate actions,
+                           session-date check, split/bonus adjustment), mf_nav.py (AMFI NAVAll + MFapi fallback),
+                           net.py (retries, honest UA), synthetic_mcp.py (SYNTHETIC server for --dry-run/tests)
+  build_latest.py          builds latest.json schema 2.0 (regime, ranks, triage_inputs, NAVs, headlines, status)
+  run_daily.py             --dry-run | real run; validator gates the write; exit 1 FAIL, exit 3 NSE down (old file kept)
+  validate_latest_json.py  schema 2.0 + privacy validator (copy of the india-quant-engine skill script)
+  news_dedupe.py           headline clustering (copy of the skill script)
+  config/watchlist.csv, mf_watchlist.csv, model.json   public run settings
+  inputs/fundamentals.csv  sourced quality inputs, one row per stock with source + asof (header only today)
+  inputs/red_flags.json    written by the 07:45 digest; adverse events veto BUY
   costs_tax.py             NEW: NSE delivery costs, holding period, FY tax ledger, harvest value
   config/costs_tax.json    NEW: every rate with effective date, source, status
   run_daily.ps1            Windows local runner (offline by default; -FetchNSE opt-in)
-  tests/                   97 tests; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
-website/                   index.html (MarketMind v3, synthetic demo data)
-.github/workflows/         probe_sources.yml: weekly + manual source-health check on GitHub's servers
+  tests/                   127 tests; fixtures/recorded_2026_12_07 = real NSE MCP/AMFI/MFapi replies; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
+website/                   index.html (MarketMind v3, synthetic demo data); data/latest.json written by daily_run.yml
+.github/workflows/         daily_run.yml (07:30 + 23:30 IST, log on branch daily-log), ci.yml (every push: pytest +
+                           dry run, log on branch ci-log), probe_sources.yml (weekly source-health check)
 .github/scripts/           probe_nse_mcp.py: minimal NSE MCP client used by the probe (basis for engine/sources/nse_mcp.py)
 requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's wording, verbatim)
 ```
 
 **TARGET (not built yet):**
-1. `engine/sources/` with archive price parsers (`sec_bhavdata_full`, legacy `cm..bhav`),
-   index closes, AMFI/MFapi NAVs, NSE filings RSS and Business Standard RSS
-2. `engine/build_latest.py` and `engine/run_daily.py`
+1. Securities master and a stored 3-5 year price history (needed by the backtest)
+2. Manual-file parsers for `sec_bhavdata_full` / legacy `cm..bhav` (archives are blocked from GitHub)
 3. `engine/backtest.py`
 4. `engine/triage.py` (local only)
-5. `website/data/latest.json`
-6. `.github/workflows/daily_run.yml`
-7. `verification/TEST_CASES.md`
-8. Dashboard: FileReader import, cash planner, triage view, prompt exporter
+5. `verification/TEST_CASES.md`
+6. Dashboard: FileReader import, cash planner, triage view, prompt exporter, reading data/latest.json
+7. The 07:45 digest writing `engine/inputs/red_flags.json` to the repo
 
 Never describe a TARGET item as existing.
 
@@ -133,6 +143,8 @@ Never describe a TARGET item as existing.
 
 ```
 python -m pytest -q                                   # all engine tests, from the repo root
+python engine/run_daily.py --dry-run                  # offline SYNTHETIC end-to-end run, ends with the validator PASS line
+python engine/run_daily.py                            # real run (GitHub Actions only: this sandbox cannot reach NSE/AMFI)
 cd engine
 python cli.py portfolio-audit --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/pa.json
 python cli.py daily-report    --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/dr.json
@@ -266,7 +278,7 @@ BUY label needs 8-12 elapsed weeks of paper tracking after the backtest passes.
 * Requirements cut to 140 after 5 withdrawals.
 * Not done yet: CI on push (moved to Phase 1) and register status columns (moved to Phase 5).
 
-**Phase 1 - Data foundation (next)**
+**Phase 1 - Data foundation (in progress; WP 1.2, 1.5, 1.6 input side and 1.8 DONE 7 Dec 2026)**
 
 | WP | Work | Output |
 |---|---|---|
@@ -276,7 +288,7 @@ BUY label needs 8-12 elapsed weeks of paper tracking after the backtest passes.
 | 1.4 | Index closes (`ind_close_all`) + NIFTY TRI files with manifests | Regime gate + benchmark |
 | 1.5 | AMFI NAVAll + MFapi history | NAVs |
 | 1.6 | News veto inputs: the cron cannot reach NSE filings RSS or BS RSS, so the 07:45 digest supplies red flags; the engine accepts a `red_flags` file the brief can paste | News veto inputs |
-| 1.7 | Fundamentals: `engine/data/manual/fundamentals.csv` from annual reports / exchange filings, with a source per row | Quality inputs (no free cloud source exists) |
+| 1.7 | Fundamentals: `engine/inputs/fundamentals.csv` (public figures, committed) from annual reports / exchange filings, with source + asof per row | Quality inputs (no free cloud source exists) |
 | 1.8 | `build_latest.py`, validator, `run_daily.py --dry-run`, `.github/workflows/daily_run.yml` (07:30 + 23:30 IST), CI on push | The live daily job |
 
 **Phase 2 - Analytics core**
