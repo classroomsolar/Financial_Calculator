@@ -1,0 +1,121 @@
+// node --test website/tests/test_wealth_core.mjs   (Node 18+; no dependencies)
+// Runs the shared vectors (website/data/test_vectors.json) against website/assets/wealth_core.js.
+// The same vectors run in the browser during the Playwright check and, for the Python side,
+// in engine/tests/test_website_v4.py.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const W = require(join(here, '..', 'assets', 'wealth_core.js'));
+const V = JSON.parse(readFileSync(join(here, '..', 'data', 'test_vectors.json'), 'utf8'));
+const close = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
+
+for (const v of V.triage) {
+  test(`${v.id}: ${v.note}`, () => {
+    const a = v.args;
+    const r = W.triage(a.holding, a.price, a.row, a.today, a.portfolio_value, a.opts);
+    const e = v.expect;
+    assert.equal(r.decision, e.decision);
+    if ('step' in e) assert.equal(r.step, e.step);
+    if ('harvest_value' in e) assert.ok(close(r.harvest_value, e.harvest_value), `harvest ${r.harvest_value}`);
+    for (const x of e.reasons_include || []) assert.ok(r.reasons.includes(x), `missing reason ${x}`);
+    if (e.reasons_include_text) assert.match(r.reasons.join(' '), new RegExp(e.reasons_include_text));
+    if (e.harvest_math_includes) assert.match(r.harvest_math, new RegExp(e.harvest_math_includes));
+    assert.equal(r.real_trading_authorized, false);
+  });
+}
+
+test('tax term (long-term only AFTER buy + 12 calendar months, Python month arithmetic)', () => {
+  for (const v of V.tax_term) {
+    const t = W.taxTerm(v.buy, v.sell, 12);
+    assert.equal(t.term === 'LONG_TERM', v.long_term, `${v.buy} -> ${v.sell}`);
+  }
+});
+
+test('trade costs match engine/costs_tax.trade_cost', () => {
+  for (const v of V.trade_cost) {
+    const r = W.tradeCost(v.side, v.value, V.constants[v.on], { includeSlippage: v.include_slippage, bucket: v.bucket });
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.ok(close(r.total_inr, v.expected_total_inr), `${r.total_inr} vs ${v.expected_total_inr}`);
+  }
+});
+
+test('trade cost refuses to guess when constants are missing', () => {
+  const r = W.tradeCost('sell', 1000, null);
+  assert.equal(r.ok, false); assert.equal(r.reason, 'CONSTANTS_NOT_AVAILABLE');
+});
+
+test('0.033%/day goal: simple and compound', () => {
+  for (const v of V.goal) {
+    const g = W.goalForDays(v.days, v.daily_pct);
+    assert.ok(close(g.simple_pct, v.simple_pct, 1e-6)); assert.ok(close(g.compound_pct, v.compound_pct, 1e-6));
+  }
+});
+
+test('stop-loss distances (D22b)', () => {
+  for (const v of V.stop_distance) {
+    const s = W.stopDistance(v.entry, v.close, v.highest, v.rules);
+    for (const [k, x] of Object.entries(v.expect)) {
+      if (typeof x === 'boolean') assert.equal(s[k], x, k); else assert.ok(close(s[k], x), `${k} ${s[k]} vs ${x}`);
+    }
+  }
+});
+
+test('after-cost goal check', () => {
+  for (const v of V.after_cost) {
+    const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]);
+    assert.ok(r.ok, JSON.stringify(r));
+    for (const [k, x] of Object.entries(v.expect)) {
+      if (typeof x === 'number') assert.ok(close(r[k], x), `${k} ${r[k]} vs ${x}`); else assert.equal(r[k], x, k);
+    }
+  }
+});
+
+test('CSV: valid rows parse, bad rows reported with line numbers', () => {
+  const csv = 'type,id,name,quantity,avg_cost,buy_date\nSTOCK,synth_a,Synthetic A,10,1200,2025-01-15\n' +
+    'MF,120503,"Index Fund, Direct",50.5,100,2026-06-01\nSTOCK,XYZ,Bad,-1,10,2026-01-01\n';
+  const r = W.parseHoldingsCsv(csv);
+  assert.equal(r.rows.length, 2); assert.equal(r.rows[0].id, 'SYNTH_A');
+  assert.equal(r.rows[1].name, 'Index Fund, Direct');
+  assert.deepEqual(r.errors, ['LINE_4_INVALID:quantity']);
+});
+
+test('Planner: FD post-tax 7 x (1 - 30% x 1.04) = 4.82; missing inputs never become zero', () => {
+  const TAX = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ltcgExemptionRemaining: 0, ppfAnnualCap: 150000, source: 'T', asof: '2026-12-06' };
+  assert.equal(W.postTaxYield('FD', 7, TAX).postTaxPct, 4.82);
+  assert.equal(W.postTaxYield('FD', null, TAX).reason, 'RATE_MISSING');
+  assert.equal(W.postTaxYield('ARBITRAGE', 7, TAX, { holdingMonths: 6, amount: 100000 }).postTaxPct, 5.52);
+  assert.equal(W.postTaxYield('ARBITRAGE', 7, TAX, { holdingMonths: 12, amount: 100000 }).longTerm, false);
+});
+
+test('Planner waterfall: emergency -> short-term -> PPF room -> NPS -> equity split', () => {
+  const SRC = { source: 'TEST', asof: '2026-12-01' };
+  const RATES = { FD: { value: 7, ...SRC }, LIQUID: { value: 6.5, ...SRC }, ARBITRAGE: { value: 7, ...SRC }, PPF: { value: 7.1, ...SRC } };
+  const TAX = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ppfAnnualCap: 150000, ...SRC };
+  const profile = { investable_cash: 1000000, monthly_expenses: 50000, emergency_months: 6, emergency_fund_existing: 100000,
+    short_term_need: { amount: 200000, months: 9 }, ppf_planned_this_fy: 150000, ppf_contributed_this_fy: 50000,
+    nps_planned_this_fy: 50000, equity_split: { index_pct: 70, flexi_pct: 30 }, tax_regime: 'new' };
+  const r = W.allocate(profile, RATES, TAX, { today: '2026-12-07' });
+  const by = Object.fromEntries(r.buckets.map(b => [b.bucket, b.amount]));
+  assert.equal(by.EMERGENCY_SWEEP_FD, 200000); assert.equal(by.PPF, 100000); assert.equal(by.NPS_TIER1, 50000);
+  assert.equal(by.EQUITY_INDEX_SIP, 315000); assert.equal(by.EQUITY_FLEXI_SIP, 135000); assert.equal(r.remaining, 0);
+  const later = W.allocate(profile, RATES, TAX, { today: '2027-01-02' });
+  assert.ok(later.warnings.some(w => w.startsWith('PPF_RATE_EXPIRED')), 'PPF rate must expire after its quarter');
+});
+
+test('Sell alerts: stop-loss, rank exit, LTCG delay, trim', () => {
+  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 5, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
+  const h = { id: 'S', type: 'STOCK', quantity: 1, avg_cost: 100, buy_date: '2025-12-27' };
+  const row = r => ({ symbol: 'S', rank: r, decision: r > 40 ? 'AVOID' : 'HOLD', triage_inputs: { red_flags: [] } });
+  const codes = (rk, close, w, hi) => W.sellAlerts(h, row(rk), close, { today: '2026-12-07', weightPct: w, highest: { value: hi }, rules, tax: { longTermMonths: 12 } }).map(a => a.code);
+  assert.deepEqual(codes(45, 95, 3, 100), ['RANK_EXIT_DELAYED_FOR_LTCG']);
+  assert.deepEqual(codes(52, 95, 3, 100), ['RANK_EXIT']);
+  assert.ok(codes(45, 80, 3, 100).includes('STOP_LOSS_ENTRY'));
+  assert.ok(codes(45, 80, 3, 100).includes('RANK_EXIT'), 'no LTCG delay when a stop-loss fired');
+  assert.deepEqual(codes(5, 120, 11, 120), ['TRIM']);
+});

@@ -1,0 +1,1102 @@
+"""Builds website/data/glossary.json (the text behind every "i" button on website v4).
+
+Usage (from the repo root):  python website/tests/make_glossary.py
+Rules: every example starts with "Illustration" and is never a real figure; tax and cost rates
+are never typed here - use {tax:<key>} (filled from latest.json tax_constants) or {rule:<key>}
+(from latest.json sell_rules). engine/tests/test_website_v4.py checks coverage and these rules.
+"""
+import json
+G = {}
+def t(key, title, cat, learn, plain, definition, example, why, formula=None, india=None):
+    assert key not in G, key
+    assert example.startswith("Illustration"), key
+    G[key] = {"title": title, "category": cat, "plain": plain, "definition": definition, "formula": formula,
+              "example": example, "why": why, "india": india, "learn": learn}
+
+# ---------------- site / data ----------------
+t("sample_data", "SAMPLE DATA - not real", "data", "learn-data",
+  "Made-up numbers that show how the page will look. They are not market data.",
+  "Until the engine publishes latest.json schema 2.1 (Step 3), every section the real file does not have yet is filled from website/data/sample_latest_2_1.json. Those sections carry a SAMPLE badge.",
+  "Illustration: the Today page shows a BUY card for SMPL_GAMMA. SMPL_ means a fictional company, so nothing here should ever be acted on.",
+  "You must never mistake a layout example for a real signal.")
+t("real_data", "Real data", "data", "learn-data",
+  "Numbers from the engine's daily run (latest.json), not samples.",
+  "Sections marked REAL come from website/data/latest.json, written by the daily GitHub job from the NSE official MCP endpoint, AMFI and MFapi.",
+  "Illustration: the Nifty 50 regime light is REAL when latest.json has a regime block with a source and date.",
+  "Only REAL sections describe today's market.")
+t("data_mode", "Data mode", "data", "learn-data",
+  "Choose whether pages mix real and sample data, or show sample data only.",
+  "Auto shows each section from the real latest.json when it exists and from the SAMPLE file otherwise. Sample only shows the SAMPLE file everywhere, to preview what Step 3 will fill in.",
+  "Illustration: in Auto mode the Rankings page shows the real 6-stock list; in Sample only mode it shows 30 fictional companies.",
+  "Lets you see the finished design without confusing it with today's real data.")
+t("data_mode_auto", "Auto (real where available)", "data", "learn-data",
+  "Real data first; sample data only where the real file has nothing yet.",
+  "For every section the site checks the real latest.json first and falls back to the SAMPLE file, labelled.",
+  "Illustration: real regime + sample newspaper views on the same page, each with its own badge.",
+  "The honest default: real wherever it exists.")
+t("data_mode_sample", "Sample only", "data", "learn-data",
+  "Show only the made-up SAMPLE file on every page.",
+  "Ignores the real latest.json and shows sample_latest_2_1.json everywhere, labelled SAMPLE.",
+  "Illustration: useful to see what a full Rankings table with 30 rows looks like.",
+  "A preview of the finished site, never a signal.")
+t("data_freshness", "Data freshness", "data", "learn-today",
+  "How new the data is, and whether it is today's.",
+  "The site compares generated_at_ist with today's date in IST and reads freshness.is_stale from the engine. Each source and each newspaper shows its own date and status.",
+  "Illustration: generated today at 07:42 IST with closes as of the previous trading day = fresh.",
+  "Old data can make a sell late or a buy wrong, so stale data blocks new buys.")
+t("stale_data", "Stale data - no new buys", "data", "learn-today",
+  "The data is not today's, so the site blocks every new BUY.",
+  "Shown when latest.json was not generated today (IST), when the engine marks freshness.is_stale, or when the closes are older than the expected session. Holdings are kept; only new buys stop (D26).",
+  "Illustration: the 07:30 job failed, so the page still shows yesterday's file: the banner appears and BUY cards are greyed out.",
+  "A failed job must never look like a quiet day.")
+t("generated_at", "Generated at (IST)", "data", "learn-data",
+  "When the engine wrote this file, in Indian time.",
+  "generated_at_ist in latest.json, with the +05:30 offset.",
+  "Illustration: 2026-12-07T07:42:00+05:30 = 7:42 AM IST on 7 Dec 2026.",
+  "If this is not today, the data is stale.")
+t("data_asof", "Data as of", "data", "learn-data",
+  "The trading day the prices belong to.",
+  "data_asof is the NSE session whose closing prices were used. Before the 9:15 AM open it is normally the previous trading day.",
+  "Illustration: on Monday morning, closes are as of Friday.",
+  "Every number has a date; prices are never 'live' here (D2: end-of-day data only).",
+  india="NSE trades 09:15-15:30 IST on weekdays except NSE holidays.")
+t("source_status", "Source status", "data", "learn-data",
+  "Whether each data source worked in the last run.",
+  "pipeline_status.sources lists every source with ok, stale, failed or disabled and the error, if any.",
+  "Illustration: fundamentals_file = disabled (header only) means quality scores cannot be computed yet.",
+  "Shows exactly which input is missing instead of hiding it.")
+t("nse_mcp", "NSE official MCP endpoint", "data", "learn-data",
+  "NSE's own data service that the engine uses for prices, indices and corporate actions.",
+  "https://mcp.nseindia.in/bhavcopy/cm/mcp, end-of-day data. NSE's terms: for information and learning, not for trading advice.",
+  "Illustration: the daily job asks it for Friday's closes and the NIFTY 50 history.",
+  "It is the only price source that works from GitHub's servers (tested 7 Dec 2026).")
+t("amfi_nav", "AMFI NAV file", "data", "learn-data",
+  "The official daily list of mutual-fund NAVs.",
+  "AMFI publishes NAVAll.txt each evening; MFapi.in is the backup.",
+  "Illustration: the UTI Nifty 50 index fund NAV for Friday comes from AMFI.",
+  "Gives your fund holdings a dated, official price.")
+t("nav", "NAV (net asset value)", "data", "learn-portfolio",
+  "The price of one unit of a mutual fund for a given day.",
+  "Total value of the fund's assets minus liabilities, divided by units outstanding, published once a day.",
+  "Illustration: 400 units at a NAV of 150 = Rs 60,000.",
+  "Fund holdings are valued at the latest NAV with its date.",
+  formula="value = units x NAV")
+t("scheme_code", "AMFI scheme code", "data", "learn-portfolio",
+  "The number that identifies one mutual-fund plan.",
+  "AMFI's code for a scheme and plan (Direct/Regular, Growth/IDCW). Your holdings.csv uses it in the id column for MF rows.",
+  "Illustration: an MF row with id 120716 is matched to that scheme's NAV.",
+  "The wrong code would value the wrong fund.")
+t("synthetic_banner", "SYNTHETIC test data", "data", "learn-data",
+  "The file came from a test run, not from the market.",
+  "latest.json with synthetic: true was produced by run_daily.py --dry-run or a test.",
+  "Illustration: a red SYNTHETIC banner across every page.",
+  "Test output must never be read as market data.")
+
+# ---------------- Today ----------------
+t("today_page", "Today", "today", "learn-today",
+  "The morning page: market mood, what the model would do, and why.",
+  "Before the 9:15 AM open it shows the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
+  "Illustration: two SELLs, one TRIM, two BUYs, two WATCH cards; BS was not uploaded.",
+  "One screen with everything needed before the open, in under 5 minutes.")
+t("regime", "Market regime (NIFTY 50 vs 200-day EMA)", "today", "learn-ranks",
+  "A traffic light for the whole market: green when NIFTY 50 is above its 200-day average.",
+  "RISK_ON when the NIFTY 50 close is above its 200-day exponential moving average; RISK_OFF below it; UNKNOWN when data is missing. RISK_OFF or UNKNOWN = no new buys; existing holdings are not force-sold (AD11).",
+  "Illustration: NIFTY 50 at 10,000 with a 200-EMA of 9,500 is 5.3% above it: RISK_ON.",
+  "Momentum buying in a falling market is where the worst losses come from.",
+  formula="RISK_ON if close > EMA200 else RISK_OFF")
+t("regime_risk_on", "RISK_ON", "today", "learn-ranks",
+  "Market above its 200-day average: new buys allowed (if other checks pass).",
+  "NIFTY 50 close above its 200-day EMA on the data date.",
+  "Illustration: close 10,000, EMA 9,500.",
+  "The regime gate is open.")
+t("regime_risk_off", "RISK_OFF", "today", "learn-ranks",
+  "Market below its 200-day average: no new buys.",
+  "NIFTY 50 close at or below its 200-day EMA. Holdings stay; their own sell rules still apply.",
+  "Illustration: close 9,400, EMA 9,500.",
+  "Protects new money in a falling market.")
+t("ema_200", "200-day EMA", "today", "learn-ranks",
+  "A smooth average of the last ~200 trading days that reacts a bit faster to new prices.",
+  "Exponential moving average with span 200: each day EMA = close x 2/201 + previous EMA x 199/201.",
+  "Illustration: if the EMA is 9,500 and today closes at 10,000, the new EMA = 10,000 x 0.00995 + 9,500 x 0.99005 = 9,504.98.",
+  "Used for the market regime and for each stock's own trend gate.",
+  formula="EMA_t = close_t x 2/(n+1) + EMA_(t-1) x (1 - 2/(n+1)), n = 200")
+t("nifty_50", "NIFTY 50", "today", "learn-performance",
+  "India's main index of 50 large NSE companies.",
+  "Free-float market-cap weighted index of 50 large, liquid NSE stocks, run by NSE Indices.",
+  "Illustration: a NIFTY 50 index fund simply holds those 50 in index weights.",
+  "It is the market light and the benchmark the stock model must beat (D25).")
+t("market_outlook", "Market outlook", "today", "learn-experts",
+  "What today's newspapers say about the market overall, in our own words.",
+  "A stance (POSITIVE, NEUTRAL, CAUTIOUS, NEGATIVE) and a summary of 40 words or fewer, built by the reader from FE, ET, Mint and BS. Context only: it never creates a buy (D19).",
+  "Illustration: NEUTRAL - papers expect a range-bound week as foreign selling eases.",
+  "Gives the 'why' behind the mood without letting opinions move money directly.")
+t("stance", "Stance", "today", "learn-experts",
+  "The direction of the papers' view: positive, neutral, cautious or negative.",
+  "A label set by the reader from the papers' market views; shown with the papers it came from.",
+  "Illustration: CAUTIOUS when most papers warn about high valuations.",
+  "A quick read of the mood; it has zero weight in ranks.")
+t("action_card", "Action card", "today", "learn-today",
+  "One model action with its one-line reason and the evidence behind it.",
+  "Each card shows the symbol, SELL/BUY/TRIM/WATCH, the rule (e.g. D22b), the reason, and expandable evidence: rank, price, newspapers, official items, sector, rule. Signal at the close, execution at the next open.",
+  "Illustration: SELL SMPL_TAU - rank fell to 52, worse than 40 at the weekly check.",
+  "Every decision has a written reason you can check (AD17).")
+t("action_sell", "SELL (research label)", "today", "learn-sells",
+  "The model portfolio would sell this at the next open.",
+  "Raised by D22: (a) rank worse than 40 at the weekly check, (b) stop-loss, (c) confirmed red flag. It is a research label; you place any real order yourself.",
+  "Illustration: close 20% below the highest close since entry -> SELL at the next open.",
+  "Clear exits are where most investors fail; the rules decide in advance.")
+t("action_buy", "BUY (research label)", "today", "learn-ranks",
+  "The model portfolio would buy this at the next open.",
+  "A stock in the top 20 that passes every gate: data complete, above its own 200-EMA, no pledge, no red flag, regime RISK_ON, data fresh, not paused, sector under 25%, a free slot of 20 (D21).",
+  "Illustration: SMPL_GAMMA moved from rank 24 to 3 and every gate passes.",
+  "Buys need every check to pass; one failure blocks them.")
+t("action_trim", "TRIM (research label)", "today", "learn-sells",
+  "Cut a position that grew too big back to its normal size.",
+  "When one holding grows above 10% of the portfolio it is trimmed back to 5% (D22d).",
+  "Illustration: a stock that doubled is 11.4% of the portfolio: trim to 5%.",
+  "Stops one stock from dominating your results.")
+t("action_watch", "WATCH", "today", "learn-sells",
+  "Something needs attention, but there is no trade yet.",
+  "Used for a suspected red flag (blocks new buys), a rank exit delayed for long-term tax (D22f), or a data gap.",
+  "Illustration: one paper reports a rise in promoter pledge: WATCH until confirmed.",
+  "Flags risk early without acting on a single unconfirmed report.")
+t("research_label", "Research label", "today", "learn-privacy",
+  "A suggestion from a model, not an order. Nothing is ever traded for you.",
+  "Every row carries real_trading_authorized: false. The system has no broker connection and never places orders (AD8).",
+  "Illustration: SELL on the website changes nothing in your demat account.",
+  "You stay in control of every real order.")
+t("rule_id", "Rule id", "today", "learn-sells",
+  "Which written rule produced the action.",
+  "D20 red-flag levels, D21 buy rules, D22a rank exit, D22b stop-loss, D22c red-flag sell, D22d trim, D22f long-term tax delay (PROJECT_MASTER section 10).",
+  "Illustration: D22b on a card means the stop-loss rule fired.",
+  "You can look up exactly why the model acted.")
+t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn-sells",
+  "Decisions use yesterday's closing prices and would be carried out at the next market open.",
+  "Signals are computed on day T's close and executed (on paper) at T+1's open, so no future data leaks in (D24, FINSABER).",
+  "Illustration: a stop-loss seen in Friday's close is acted on at Monday's 9:15 open.",
+  "Prevents look-ahead bias and matches what you can really do.")
+t("evidence", "Evidence", "today", "learn-today",
+  "The facts behind a card: rank change, price, newspaper items, official filings, the rule.",
+  "A list of {kind, text, source, date}. Newspaper items are own-words summaries, never copied text.",
+  "Illustration: RANK 24 -> 3; PRICE above 200-EMA; NEWSPAPER Mint p.9 broker call.",
+  "You can check every reason yourself.")
+t("blocked_by", "Blocked by", "today", "learn-today",
+  "Why a BUY cannot be acted on today.",
+  "Listed when a gate fails: stale data, paused, regime not RISK_ON, suspected red flag, sector cap.",
+  "Illustration: BUY blocked by STALE_DATA.",
+  "A blocked BUY is shown, not hidden, so you see the reason.")
+t("nothing_to_do", "Nothing to do today", "today", "learn-today",
+  "No rule fired, so the model would make no trade.",
+  "Shown when the actions list is empty.",
+  "Illustration: a quiet day: every holding still ranks inside 40 and no stop is near.",
+  "Doing nothing is often right; costs and tax punish needless trading.")
+t("kill_switch", "Kill switch (paused)", "today", "learn-today",
+  "A manual stop: hold everything, buy nothing new.",
+  "When config sets paused: true, latest.json carries it and the site shows 'paused: hold, no new buys' (D26). Sell rules are still shown.",
+  "Illustration: Sir pauses the model during a data problem.",
+  "A safe brake if anything looks wrong.")
+t("no_new_buys", "No new buys", "today", "learn-today",
+  "Today the model buys nothing new; existing holdings are only checked against sell rules.",
+  "Triggered by RISK_OFF regime, stale data, the kill switch, or (for one stock) a red flag.",
+  "Illustration: NIFTY 50 below its 200-EMA -> no new buys, no forced sells.",
+  "New money waits for better conditions.")
+t("sector_view", "Sector view", "today", "learn-experts",
+  "What the papers say about one sector, mapped to NSE industries.",
+  "Positive, neutral or negative, with the papers and a short own-words summary. Shown as context and reasons; never a BUY on its own; expires after 60 trading days (D19).",
+  "Illustration: IT - POSITIVE: deal wins and a weaker rupee help exporters (ET, Mint).",
+  "Explains moves without letting themes override the model.")
+t("red_flag", "Red flag", "today", "learn-sells",
+  "A serious warning sign about a company.",
+  "Auditor resignation, qualified audit opinion, SEBI/ED action, default or downgrade below investment grade, insolvency filing, regulator-alleged fraud, promoter pledge rising or above 20%.",
+  "Illustration: the statutory auditor resigns mid-year.",
+  "Such events often come before large falls; they override good ranks.")
+t("red_flag_suspected", "SUSPECTED red flag", "today", "learn-sells",
+  "One newspaper reports a warning sign; not yet confirmed.",
+  "Level SUSPECTED: a single paper. It blocks new buys of that stock until confirmed or cleared (D20).",
+  "Illustration: BS alone reports a pledge increase.",
+  "Caution without overreacting to one report.")
+t("red_flag_confirmed", "CONFIRMED red flag", "today", "learn-sells",
+  "The warning is confirmed: the model sells at the next open.",
+  "Level CONFIRMED: an official item, or two papers, or one paper reporting a hard event (auditor resignation, default/downgrade below investment grade, SEBI/ED action, insolvency filing, regulator-alleged fraud) (D20, D22c).",
+  "Illustration: an exchange filing confirms the auditor resigned.",
+  "Hard events are not worth waiting out.")
+t("papers_read", "Newspapers read today", "today", "learn-experts",
+  "Which of the four papers (FE, ET, Mint, BS) the reader processed this morning.",
+  "Each paper shows READ, PARTIAL, MISSING or FAILED, pages read of total, upload time and items extracted. PDFs are deleted after the run (AD7).",
+  "Illustration: BS MISSING - not uploaded by 07:30.",
+  "Tells you whether today's views are complete.")
+t("paper_status", "Paper status", "today", "learn-experts",
+  "READ = all pages read; PARTIAL = some pages unreadable; MISSING = not uploaded; FAILED = the reader failed.",
+  "Status per paper from the Step 2B reader.",
+  "Illustration: Mint PARTIAL 18/20 - two scanned pages could not be read.",
+  "A missing paper is a status, never a silent gap.")
+t("paper_fe", "FE - Financial Express", "today", "learn-experts",
+  "One of the four papers Sir uploads each morning.",
+  "Financial Express e-paper PDF, read in full by the automatic reader; facts only are kept.",
+  "Illustration: FE p.7 reports a company event.",
+  "One of four independent sources for views and red flags.")
+t("paper_et", "ET - The Economic Times", "today", "learn-experts",
+  "One of the four papers Sir uploads each morning.",
+  "The Economic Times e-paper PDF, read in full; facts only are kept.",
+  "Illustration: ET p.14 carries a broker's stock call.",
+  "One of four independent sources.")
+t("paper_mint", "Mint", "today", "learn-experts",
+  "One of the four papers Sir uploads each morning.",
+  "Mint e-paper PDF, read in full; facts only are kept.",
+  "Illustration: Mint p.9 has an analyst's buy call.",
+  "One of four independent sources.")
+t("paper_bs", "BS - Business Standard", "today", "learn-experts",
+  "One of the four papers Sir uploads each morning.",
+  "Business Standard e-paper PDF, read in full; facts only are kept.",
+  "Illustration: BS p.11 reports a pledge change.",
+  "One of four independent sources.")
+t("pages_read", "Pages read", "today", "learn-experts",
+  "How many pages of the paper the reader got through.",
+  "pages_read / pages_total from the reader. Unreadable scanned pages lower the count.",
+  "Illustration: 18 of 20 pages.",
+  "Shows how complete the extraction is.")
+
+# ---------------- Rankings / model ----------------
+t("rankings_page", "Rankings", "rankings", "learn-ranks",
+  "Every stock in the universe, sorted by the model's rank.",
+  "One list for the whole universe: 50% quality + 50% volatility-adjusted momentum, banks/NBFCs scored on quality only against their peers (D16).",
+  "Illustration: rank 1 is the best combined score today.",
+  "Shows where any stock stands and why.")
+t("rank", "Rank", "rankings", "learn-ranks",
+  "The stock's place in the universe: 1 is best.",
+  "Position after sorting the combined score. Blank when a gate failed or data is missing.",
+  "Illustration: rank 3 of 452 ranked stocks.",
+  "Buy in the top 20; sell when worse than 40 at the weekly check.")
+t("prev_rank", "Previous rank", "rankings", "learn-ranks",
+  "The rank at the last weekly check.",
+  "Rank from the previous weekly (Saturday) list; the change shows momentum in the ranking itself.",
+  "Illustration: 24 -> 3 means the stock rose 21 places.",
+  "Big moves explain new BUY or SELL cards.")
+t("rank_buffer", "Rank buffer (buy top 20, sell below 40)", "rankings", "learn-ranks",
+  "Buy only the very best, but keep a holding until it falls well down the list.",
+  "Enter at rank 20 or better; exit only when worse than 40 at the weekly check. The gap stops needless back-and-forth trading (Novy-Marx & Velikov 2016; NSE Momentum 30 uses a buffer).",
+  "Illustration: a holding slipping from 18 to 32 is kept; at 41 it is a rank exit.",
+  "Cuts costs and tax from churning.")
+t("top_20", "Top 20 (buy zone)", "rankings", "learn-ranks",
+  "Ranks 1-20: the only stocks the model would buy.",
+  "BUY needs rank <= model.top_n (20) and every gate passing.",
+  "Illustration: rank 20 qualifies; rank 21 does not.",
+  "Fresh money goes only to the strongest names.")
+t("hold_rank", "Hold rank (40)", "rankings", "learn-sells",
+  "A holding is kept while its rank is 40 or better.",
+  "model.hold_rank / sell_rules.hold_rank. Worse than 40 at the weekly check = rank exit (D22a).",
+  "Illustration: rank 38 = keep; rank 52 = rank exit.",
+  "Half of the buffer rule.")
+t("score", "Score", "rankings", "learn-ranks",
+  "The combined number the ranks come from.",
+  "Weighted sum of the quality z-score and the momentum z-score (50/50), on the engine's scale. Only the order matters.",
+  "Illustration: two stocks with scores 96.7 and 95.6 rank 1 and 2.",
+  "Shows how close neighbours are.",
+  formula="score = 0.5 x quality_z + 0.5 x momentum_z (engine scale)")
+t("decision", "Decision", "rankings", "learn-ranks",
+  "The model's label for new money: BUY, HOLD, AVOID or INSUFFICIENT_DATA.",
+  "Top 20 BUY, 21-40 HOLD, worse than 40 AVOID; missing inputs = INSUFFICIENT_DATA.",
+  "Illustration: rank 25 = HOLD: keep it if you own it, do not add new money.",
+  "One word that summarises the rank and the gates.")
+t("decision_buy", "BUY (decision)", "rankings", "learn-ranks",
+  "Rank 1-20 and every gate passes.",
+  "decision BUY in latest.json; never with missing data or a non-RISK_ON regime (validator).",
+  "Illustration: rank 7, data complete, above 200-EMA.",
+  "Candidates for fresh money.")
+t("decision_hold", "HOLD (decision)", "rankings", "learn-ranks",
+  "Ranks 21-40: keep if owned, do not buy more.",
+  "decision HOLD.",
+  "Illustration: rank 34.",
+  "Inside the buffer zone.")
+t("decision_avoid", "AVOID (decision)", "rankings", "learn-ranks",
+  "Worse than rank 40, or a gate failed (e.g. pledge, red flag).",
+  "decision AVOID.",
+  "Illustration: rank 52, or no rank because the promoter has pledged shares.",
+  "Not for new money; if held, a rank exit applies.")
+t("decision_insufficient", "INSUFFICIENT_DATA", "rankings", "learn-ranks",
+  "The model does not have enough inputs to rank this stock.",
+  "Fewer than 80% of quality inputs, under 253 sessions of prices, unknown pledge, or a peer group smaller than 5. Never treated as a sell signal.",
+  "Illustration: fundamentals file not filled yet -> every stock shows INSUFFICIENT_DATA.",
+  "Missing data shows as missing, never guessed (principle 3).")
+t("quality_z", "Quality z-score", "rankings", "learn-ranks",
+  "How strong the business is compared with its peers, in standard deviations.",
+  "Average z-score of ROE, ROCE, OCF/PAT, debt/equity (lower better) and PE vs its own 5-year median (optional). Banks/NBFCs use ROA, ROE, NPA, CRAR and P/B against other lenders only (D16).",
+  "Illustration: +1.2 means about 1.2 standard deviations better than the average peer.",
+  "Half of the score; keeps weak businesses out even when prices rise.",
+  formula="z = (x - peer mean) / peer standard deviation")
+t("momentum_z", "Momentum z-score", "rankings", "learn-ranks",
+  "How strongly the price has been rising, adjusted for how jumpy it is.",
+  "NSE Momentum 30 style: 6-month and 12-month returns each divided by 12-month volatility, z-scored and averaged 50/50.",
+  "Illustration: two stocks both up 30% in a year; the calmer one gets the higher momentum score.",
+  "The other half of the score; momentum has paid in India over long periods but crashes hard at times.",
+  formula="momentum = 0.5 x z(r6m / vol) + 0.5 x z(r12m / vol)")
+t("mom_6m", "6-month momentum", "rankings", "learn-ranks",
+  "Price change over about 6 months, divided by volatility.",
+  "components.price.mom_6m from the engine (volatility-adjusted ratio).",
+  "Illustration: a 15% rise with 25% volatility = 0.6.",
+  "Recent trend strength.")
+t("mom_12m", "12-month momentum", "rankings", "learn-ranks",
+  "Price change over about 12 months, divided by volatility.",
+  "components.price.mom_12m (volatility-adjusted ratio).",
+  "Illustration: a 30% rise with 25% volatility = 1.2.",
+  "Longer trend strength.")
+t("vol_12m", "12-month volatility", "rankings", "learn-ranks",
+  "How much the price usually swings, as a yearly percentage.",
+  "Annualised standard deviation of daily returns over 12 months.",
+  "Illustration: 0.25 = about 25% a year.",
+  "Used to scale momentum: a smooth rise counts for more than a wild one.",
+  formula="vol = stdev(daily returns) x sqrt(252)")
+t("close_price", "Close (previous session)", "rankings", "learn-data",
+  "The stock's last closing price on NSE, with its date.",
+  "watchlist[].components.price.close with watchlist[].asof, split/bonus adjusted.",
+  "Illustration: close 955.00 as of 2026-12-04.",
+  "The price used for value, P&L and stop distances.")
+t("above_ema200", "Above own 200-EMA", "rankings", "learn-ranks",
+  "Whether the stock is above its own 200-day average (its own uptrend).",
+  "A BUY needs the stock's close above its own 200-day EMA.",
+  "Illustration: close 955 vs EMA 900 = above.",
+  "Avoids buying stocks in a downtrend.")
+t("below_200dma", "Below 200-day average", "rankings", "learn-triage",
+  "The stock is under its own long-term average: a sign the trend is broken.",
+  "triage_inputs.below_200dma = close below the 200-day average. Used in triage step 2.",
+  "Illustration: close 118 vs 200-day average 135.",
+  "A broken trend plus a weak rank is an exit signal for a losing holding.")
+t("return_12m", "12-month return", "rankings", "learn-triage",
+  "How much the price changed over the last 12 months.",
+  "triage_inputs.return_12m_pct, adjusted for splits and bonuses.",
+  "Illustration: -15% means the price is 15% lower than a year ago.",
+  "Negative 12-month return is part of the broken-trend test.")
+t("peer_group", "Peer group", "rankings", "learn-ranks",
+  "Who a company is compared with for quality.",
+  "non_financial (everyone else) or financial (banks, NBFCs). Quality z-scores are computed only inside the group (D16).",
+  "Illustration: a bank's NPA is compared only with other lenders' NPAs.",
+  "Debt/equity means nothing for a lender, so lenders need their own yardstick.")
+t("bank_model", "Bank / NBFC quality model", "rankings", "learn-ranks",
+  "Lenders are scored on ROA, ROE, bad loans and capital, not on debt.",
+  "ROA and ROE (higher better), gross and net NPA % (lower better), CRAR (higher better), P/B vs own 5-year median (optional) (D16).",
+  "Illustration: a bank with low NPAs and high CRAR gets a high quality z among banks.",
+  "Puts banks on a fair footing.")
+t("completeness_gate", "Completeness gate", "rankings", "learn-ranks",
+  "A stock needs at least 80% of its quality inputs to be ranked.",
+  "Below 80% coverage -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE.",
+  "Illustration: 3 of 6 inputs known = 50% -> not ranked.",
+  "No rank from half a picture.")
+t("quality_coverage", "Quality coverage", "rankings", "learn-ranks",
+  "Share of the quality inputs that are known for this stock.",
+  "components.quality_coverage from 0 to 1.",
+  "Illustration: 0.6 = 60% of inputs present (below the 80% gate).",
+  "Explains INSUFFICIENT_DATA.")
+t("missing_inputs", "Missing inputs", "rankings", "learn-data",
+  "Which data the model still needs for this stock.",
+  "watchlist[].missing lists the field names, e.g. roce_pct or crar_pct.",
+  "Illustration: missing roce_pct, ocf_to_pat.",
+  "Tells you exactly what to fill in the fundamentals import.")
+t("pledge_gate", "Promoter pledge gate", "rankings", "learn-ranks",
+  "Any promoter pledge blocks a buy.",
+  "Sir's rule: 0% promoter pledge (NSE's own index uses 20%). Any pledge -> AVOID; unknown pledge -> INSUFFICIENT_DATA.",
+  "Illustration: promoters have pledged 3% of their shares -> AVOID.",
+  "Pledged shares can be sold by lenders in a fall, making it worse.")
+t("flags", "Flags", "rankings", "learn-ranks",
+  "Short codes for notable conditions on a stock.",
+  "watchlist[].flags, e.g. ADVERSE_EVENT:auditor_resignation or SUSPECTED:pledge_increase.",
+  "Illustration: ADVERSE_EVENT blocks any BUY (validator).",
+  "Machine-readable warnings behind the decision.")
+t("universe", "Universe (Nifty 500 after liquidity filter)", "rankings", "learn-ranks",
+  "The list of stocks the model looks at.",
+  "Nifty 500 minus the bottom 10% by 6-month average traded value (D12). Step 2A builds it; until then the real file has the retired 6-stock list.",
+  "Illustration: about 450 stocks remain after the filter.",
+  "Broad enough for momentum, liquid enough to trade.")
+t("sector", "Sector", "rankings", "learn-ranks",
+  "The broad business area of a company (NSE classification).",
+  "NSE macro-sector / sector from the industry map (Step 2A).",
+  "Illustration: Financial Services, Information Technology.",
+  "Used for the 25% sector cap and to match newspaper sector views.")
+t("industry", "Industry", "rankings", "learn-ranks",
+  "A finer business group inside a sector.",
+  "NSE industry / basic industry from the Step 2A map.",
+  "Illustration: Private Sector Bank inside Financial Services.",
+  "Newspaper sector views are mapped to industries.")
+t("filter_decision", "Filter by decision", "rankings", "learn-ranks",
+  "Show only BUY, HOLD, AVOID or INSUFFICIENT_DATA rows.",
+  "A display filter; it does not change any data.",
+  "Illustration: pick AVOID to list every stock outside the buffer.",
+  "Find what matters quickly.")
+t("filter_sector", "Filter by sector", "rankings", "learn-ranks",
+  "Show only one sector's stocks.",
+  "A display filter on watchlist[].sector.",
+  "Illustration: pick Financial Services.",
+  "Compare peers side by side.")
+t("search_symbol", "Search", "rankings", "learn-ranks",
+  "Type part of a symbol or name to find a stock.",
+  "Filters the table in the browser; nothing is sent anywhere.",
+  "Illustration: type 'gam' to find SMPL_GAMMA.",
+  "Quick lookup.")
+
+# ---------------- Stock detail ----------------
+t("stock_detail", "Stock detail", "stock", "learn-ranks",
+  "Everything the model knows about one stock on one page.",
+  "Rank, decision, quality and momentum parts, missing inputs, triage inputs, price chart, actions, newspaper views and red flags for the symbol.",
+  "Illustration: open SMPL_GAMMA from the Rankings table.",
+  "Lets you check a decision end to end.")
+t("price_chart", "Price chart", "stock", "learn-data",
+  "Closing prices for about a year, oldest on the left.",
+  "Drawn from latest.json price_history (split/bonus adjusted) when present.",
+  "Illustration: a line rising from 700 to 955 over 12 months.",
+  "Shows the trend behind the momentum score.")
+t("triage_inputs", "Triage inputs", "stock", "learn-triage",
+  "The four public facts the underwater-holding check needs.",
+  "rank, below_200dma, return_12m_pct and red_flags, published per stock in latest.json (no holdings).",
+  "Illustration: rank 52, below 200-day average, 12-month -15%, no red flags.",
+  "Your private holding data meets these only in your browser.")
+
+# ---------------- Portfolio ----------------
+t("portfolio_page", "My Portfolio", "portfolio", "learn-portfolio",
+  "Your own holdings, read only inside this browser tab.",
+  "holdings.csv is read with FileReader; nothing is uploaded or saved. Prices come from latest.json.",
+  "Illustration: load the SAMPLE files to see how it works with fictional holdings.",
+  "Private data never leaves your device (AD3).")
+t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
+  "A small file on your device listing what you own.",
+  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ.",
+  "Illustration: STOCK,SMPL_ALPHA,Sample Alpha,120,1210,2025-05-12",
+  "The site reads it in this tab only; closing the tab forgets it.")
+t("profile_file", "user_profile.json", "planner", "learn-privacy",
+  "Your private planner inputs: cash, expenses, rates with sources, slab.",
+  "Three blocks: allocation, rates ({value, source, asof} each), tax (your slab, what remains of the LTCG exemption, PPF cap). Read in the browser only (D11).",
+  "Illustration: rates.FD = {value 7.0, source: your bank's page, asof 2026-12-01}.",
+  "Planner numbers are only as good as these inputs, so each rate needs a source and date.")
+t("load_sample_files", "Load SAMPLE files", "portfolio", "learn-privacy",
+  "Fill the page with made-up holdings to see how it works.",
+  "Loads website/data/sample_holdings_SYNTHETIC.csv and sample_profile_SYNTHETIC.json (fictional, public). Your own files are never fetched; they only enter by the file picker.",
+  "Illustration: 8 fictional holdings appear, each labelled SAMPLE.",
+  "A safe demo without your data.")
+t("forget_files", "Forget loaded files", "portfolio", "learn-privacy",
+  "Clear your holdings and profile from this tab now.",
+  "Empties the in-memory copy. Nothing was stored anyway (no localStorage, cookies or uploads).",
+  "Illustration: press it before handing the device to someone.",
+  "Extra peace of mind.")
+t("quantity", "Quantity", "portfolio", "learn-portfolio",
+  "How many shares or units you hold.",
+  "From your holdings.csv (private, in-browser only).",
+  "Illustration: 120 shares.",
+  "Value = quantity x price.")
+t("avg_cost", "Average cost (entry)", "portfolio", "learn-portfolio",
+  "What you paid per share on average.",
+  "avg_cost from holdings.csv; used as the entry price for the 18% stop-loss.",
+  "Illustration: bought 100 at 1,000 and 100 at 1,200 -> 1,100 average.",
+  "The base for P&L, tax and the entry stop.",
+  formula="avg cost = total paid / total shares")
+t("market_value", "Market value", "portfolio", "learn-portfolio",
+  "What the holding is worth at the last close.",
+  "quantity x close (stocks) or units x NAV (funds), with the price date.",
+  "Illustration: 120 x 1,840 = Rs 2,20,800.",
+  "The base for weights and the trim rule.",
+  formula="value = quantity x close")
+t("unrealised_pnl", "Unrealised P&L", "portfolio", "learn-portfolio",
+  "Profit or loss on paper if you sold at the last close, before costs and tax.",
+  "value - cost. It becomes realised only when you sell.",
+  "Illustration: value 2,20,800 - cost 1,45,200 = +Rs 75,600.",
+  "Shows winners and losers at a glance.",
+  formula="P&L = value - quantity x avg cost")
+t("pnl_pct", "P&L %", "portfolio", "learn-portfolio",
+  "Profit or loss as a percentage of what you paid.",
+  "(value / cost - 1) x 100.",
+  "Illustration: +52.1% on SMPL_ALPHA.",
+  "Used for the triage trigger (loss more than 15%).",
+  formula="P&L % = (value / cost - 1) x 100")
+t("weight", "Weight", "portfolio", "learn-sells",
+  "Share of your total portfolio value in this holding.",
+  "holding value / total value of all priced holdings x 100.",
+  "Illustration: 2,20,800 / 9,70,000 = 22.8%.",
+  "Above 10% triggers the trim rule; above 25% a concentration warning.",
+  formula="weight = value / portfolio value x 100")
+t("portfolio_total", "Portfolio value", "portfolio", "learn-portfolio",
+  "Total market value of every holding that has a price.",
+  "Sum of values; holdings without a price are listed as NEEDS_DATA and excluded.",
+  "Illustration: Rs 9,70,000 across 7 priced holdings.",
+  "The base for weights.")
+t("tax_term", "Tax status (STCG / LTCG)", "portfolio", "learn-tax",
+  "Whether a sale today would be short-term or long-term for tax.",
+  "Listed shares and equity funds are long-term only if sold AFTER buy date + {tax:long_term_if_held_more_than_months} calendar months; otherwise short-term. Exactly 12 months is still short-term.",
+  "Illustration: bought 2025-12-07: a sale on 2026-12-07 is short-term, on 2026-12-08 long-term.",
+  "Short-term gains are taxed at a higher rate than long-term ones.",
+  india="Income-tax Act 2025 (from 1 Apr 2026): STCG s.196 (old 111A), LTCG s.198 (old 112A).")
+t("stcg", "STCG (short-term capital gain)", "portfolio", "learn-tax",
+  "Profit on shares or equity funds held 12 months or less.",
+  "Taxed at {tax:stcg_rate} plus cess of {tax:health_education_cess} on the tax (rates from engine constants, with their dates).",
+  "Illustration: Rs 10,000 short-term gain -> tax = 10,000 x STCG rate x (1 + cess). The page shows the live figure from the constants.",
+  "Waiting past 12 months can lower the tax a lot.",
+  formula="tax = gain x STCG rate x (1 + cess)",
+  india="Section 196 of the Income-tax Act 2025 (old 111A). The rebate (old 87A / new 156) does not apply to this tax.")
+t("ltcg", "LTCG (long-term capital gain)", "portfolio", "learn-tax",
+  "Profit on shares or equity funds held more than 12 months.",
+  "Taxed at {tax:ltcg_rate} plus cess on gains above the yearly exemption of {tax:ltcg_annual_exemption_inr} (rupees).",
+  "Illustration: Rs 2,00,000 long-term gains in a year -> tax on 2,00,000 minus the exemption, at the LTCG rate, plus cess.",
+  "The yearly exemption is worth using every March (book and rebuy).",
+  formula="tax = max(0, gains - exemption) x LTCG rate x (1 + cess)",
+  india="Section 198 of the Income-tax Act 2025 (old 112A).")
+t("ltcg_exemption", "LTCG exemption", "portfolio", "learn-tax",
+  "The first slice of long-term gains each financial year that is tax-free.",
+  "Value from engine constants: {tax:ltcg_annual_exemption_inr} rupees per FY for listed equity and equity funds.",
+  "Illustration: if Rs 40,000 of the exemption is already used this FY, only the rest remains.",
+  "Your profile can say how much remains; the after-cost check uses it.")
+t("cess", "Health and education cess", "portfolio", "learn-tax",
+  "An extra charge on top of income tax.",
+  "{tax:health_education_cess} of the tax (and surcharge), from engine constants.",
+  "Illustration: tax of Rs 2,000 -> cess on top makes it 2,000 x (1 + cess).",
+  "Every tax figure here includes it.",
+  formula="total tax = tax x (1 + cess)")
+t("surcharge", "Surcharge", "portfolio", "learn-tax",
+  "An extra tax for high incomes; on these gains it is capped.",
+  "Capped at {tax:surcharge_cap_on_these_gains} for STCG/LTCG on listed equity; income-dependent and NOT modelled on this site.",
+  "Illustration: only relevant if total income is above Rs 50 lakh.",
+  "If it applies to you, real tax is higher than shown.")
+t("days_to_ltcg", "Days to long-term", "portfolio", "learn-tax",
+  "How many days until a sale would become long-term.",
+  "First long-term day = buy date + 12 calendar months + 1 day (same month arithmetic as the engine).",
+  "Illustration: bought 2025-12-27 -> long-term from 2026-12-28.",
+  "A short wait can save tax, but never for a stop-loss or red flag.")
+t("stop_loss_entry", "Stop-loss from entry (18%)", "portfolio", "learn-sells",
+  "Sell if the close falls 18% or more below what you paid.",
+  "Stop price = entry x (1 - {rule:stop_loss_from_entry_pct}%). The close at or below it -> SELL at the next open (D22b).",
+  "Illustration: entry 415 -> stop 340.30; close 328 is below it.",
+  "Limits how much one mistake can cost.",
+  formula="stop = entry x (1 - 18/100)")
+t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sells",
+  "Sell if the close falls 20% or more below the highest close since you bought.",
+  "Stop price = highest close since entry x (1 - {rule:stop_loss_from_high_pct}%) (D22b). Needs price history since your buy date; if history is shorter, the high shown is 'at least'.",
+  "Illustration: highest close 399.35 since entry -> stop 319.48; close 328 is 17.9% below the high.",
+  "Protects profits as well as capital; cut momentum-crash losses sharply in US data.",
+  formula="trail stop = highest close since entry x (1 - 20/100)")
+t("stop_room", "Room to stop", "portfolio", "learn-sells",
+  "How far the price can still fall before the stop is hit.",
+  "(close - stop) / close x 100. Negative or zero = stop hit.",
+  "Illustration: close 104, stop 82 -> 21.2% room.",
+  "Shows which holdings are close to an exit.",
+  formula="room % = (close - stop) / close x 100")
+t("highest_close", "Highest close since entry", "portfolio", "learn-sells",
+  "The best closing price since your buy date.",
+  "Found in latest.json price_history for every symbol at once (no per-stock request, so the server never learns what you hold).",
+  "Illustration: 2,080.80 is the highest close since 2025-05-12.",
+  "The base of the trailing stop.")
+t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
+  "A sell rule has fired on a stock you hold.",
+  "The browser applies D22 to your holdings: rank exit, stop-loss (entry or trailing), confirmed red flag, trim, with the tax-aware delay for ranks 41-50.",
+  "Illustration: SMPL_DELTA - close is 21% below your entry: stop-loss.",
+  "The same rules as the model portfolio, applied privately to your own holdings.")
+t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
+  "The stock fell out of the top 40 at the weekly check.",
+  "Rank worse than 40 on the Saturday list -> SELL at Monday's open. A null rank with AVOID (a gate failed) counts as worse.",
+  "Illustration: rank 52 at the weekly check.",
+  "Keeps the portfolio in the strongest names.")
+t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
+  "A rank exit can wait a few days to become long-term.",
+  "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark. Never for a stop-loss or red flag.",
+  "Illustration: rank 45, long-term in 21 days -> wait, then exit.",
+  "Saves tax when the signal is mild.")
+t("trim_rule", "Trim rule (D22d)", "portfolio", "learn-sells",
+  "A holding above 10% of the portfolio is cut back to 5%.",
+  "sell_rules.trim_above_weight_pct and trim_to_weight_pct.",
+  "Illustration: weight 22.8% -> trim to 5%.",
+  "Concentration risk control.")
+t("profit_alert", "Profit alert (D22e)", "portfolio", "learn-goal",
+  "A note that a holding is ahead of your goal after costs and tax; there is no forced sale.",
+  "Shown when the after-cost return beats the compound 0.033%/day goal for the days held. D22e: profit alerts never force a sale (D23: no fixed take-profit).",
+  "Illustration: held 300 days, goal (compound) about 10.4%, net after costs and tax 25%: profit alert.",
+  "Information only; momentum winners are usually best left to run.")
+t("concentration", "Concentration warning", "portfolio", "learn-sells",
+  "One stock is a very large part of your money.",
+  "Shown when a stock is above 25% of the portfolio (triage) and is the reason for the trim rule above 10%.",
+  "Illustration: one stock at 30% of everything.",
+  "A single bad event could hurt badly.")
+t("needs_data", "NEEDS_DATA", "portfolio", "learn-triage",
+  "The site cannot judge this holding: a price or model input is missing.",
+  "Price missing, symbol not in latest.json, rank/trend missing, or INSUFFICIENT_DATA. A data gap is never an exit.",
+  "Illustration: SMPL_GAPS is not in the engine universe.",
+  "Missing data is shown, not guessed. Add the symbol to the engine universe to get data.")
+t("triage", "Underwater triage (D14)", "portfolio", "learn-triage",
+  "A step-by-step check for holdings that are well below cost.",
+  "Trigger: loss above 15% or above Rs 3 lakh. Then: 1 red flag -> exit/harvest; 2 broken trend and rank outside 40 -> exit/harvest; 3 fresh-money test: rank 40 or better -> turnaround hold, else exit/harvest.",
+  "Illustration: down 22% with a confirmed red flag -> exit or tax-loss-harvest candidate (step 1).",
+  "Stops hoping on losers that the model would never buy today.")
+t("triage_trigger", "Triage trigger", "portfolio", "learn-triage",
+  "When a holding is checked: more than 15% below cost OR a loss above Rs 3 lakh.",
+  "Both thresholds are Sir's (D14).",
+  "Illustration: 8% down but Rs 3,20,000 lost -> triggered.",
+  "Big rupee losses matter even when the percentage is small.")
+t("exit_harvest", "EXIT_HARVEST", "portfolio", "learn-triage",
+  "Exit or tax-loss-harvest candidate: review with the reasons shown.",
+  "Result of triage steps 1-3. Shows the harvest value with its arithmetic and the set-off note. Not an order.",
+  "Illustration: step 2 - below 200-day average, 12-month return negative, rank 52.",
+  "The model would not buy it today, so holding it is a fresh bet against the model.")
+t("turnaround_hold", "TURNAROUND_HOLD", "portfolio", "learn-triage",
+  "Keep for now: the model would still buy it today.",
+  "Fresh-money test passed (rank 40 or better). Review at the next weekly check; do not average down while below the 200-day average.",
+  "Illustration: down 18% but rank 25.",
+  "Not every loss is a mistake.")
+t("review_manually", "REVIEW_MANUALLY", "portfolio", "learn-triage",
+  "Mutual funds are not ranked: compare the fund with its benchmark yourself.",
+  "Triage result for MF rows that hit the trigger.",
+  "Illustration: an index fund down 16% in a market fall.",
+  "Funds need a different check (benchmark, costs).")
+t("not_triggered", "NOT_TRIGGERED", "portfolio", "learn-triage",
+  "The loss is too small for triage.",
+  "Loss not above 15% and not above Rs 3 lakh.",
+  "Illustration: down 10%, Rs 1,000 lost.",
+  "No action needed from triage.")
+t("triage_step", "Triage step", "portfolio", "learn-triage",
+  "Which step of the triage table decided the result (1, 2 or 3).",
+  "1 = red flag; 2 = broken trend + rank outside 40; 3 = fresh-money test.",
+  "Illustration: step 3 for a stock at rank 60 with an intact trend.",
+  "Lets you trace the decision.")
+t("harvest_value", "Harvest value", "portfolio", "learn-tax",
+  "Tax you could save this year by booking the loss against gains.",
+  "loss x rate x (1 + cess): against STCG uses {tax:stcg_rate}; against LTCG above the exemption uses {tax:ltcg_rate}. Rs 0 if there are no gains to offset; a long-term loss can never offset STCG.",
+  "Illustration: Rs 1,00,000 short-term loss against STCG -> loss x STCG rate x (1 + cess); the page shows the rupee result from the constants.",
+  "Turns a loss into a real tax saving when gains exist.",
+  formula="harvest = loss x rate x (1 + cess)")
+t("set_off", "Set-off rules", "portfolio", "learn-tax",
+  "Which losses can reduce which gains.",
+  "Short-term loss -> against short-term then long-term gains. Long-term loss -> only against long-term gains.",
+  "Illustration: a long-term loss cannot reduce this year's STCG.",
+  "Decides whether a harvest saves tax this year.")
+t("carry_forward", "Carry forward", "portfolio", "learn-tax",
+  "Unused capital losses can be used in later years.",
+  "For {tax:loss_carry_forward_years} years, if the income-tax return is filed by the due date.",
+  "Illustration: a loss booked this year with no gains saves nothing now but can offset next year's gains.",
+  "File the ITR on time to keep losses.")
+t("wash_sale", "Rebuying after a loss sale", "portfolio", "learn-tax",
+  "India has no written wash-sale rule, but rebuying the same stock the same day is risky.",
+  "Prefer a similar but different holding (e.g. the core index fund) or wait. Confirm with a CA.",
+  "Illustration: sell a losing stock, put the money in the Nifty 50 index fund.",
+  "Keeps the harvest defensible.")
+t("goal_0033", "0.033% per day goal", "portfolio", "learn-goal",
+  "Sir's target pace: about 1% a month, measured after costs and tax. A monitor, never a promise.",
+  "0.033% per calendar day (requirement, PROJECT_MASTER section 11). Shown both simple and compound because Sir did not settle which.",
+  "Illustration: over 30 days, simple 0.99% and compound 0.99475%.",
+  "Tells you whether a holding is keeping pace after all costs.")
+t("goal_simple", "Goal - simple", "portfolio", "learn-goal",
+  "The goal added up day by day, without compounding.",
+  "days x 0.033%.",
+  "Illustration: 365 days x 0.033% = 12.045%.",
+  "The lower of the two readings.",
+  formula="simple % = n x 0.033")
+t("goal_compound", "Goal - compound", "portfolio", "learn-goal",
+  "The goal with each day's gain growing on the last.",
+  "(1 + 0.00033)^days - 1.",
+  "Illustration: 365 days -> about 12.80%.",
+  "The stricter reading.",
+  formula="compound % = ((1.00033)^n - 1) x 100")
+t("annual_hurdle", "Annual hurdle", "portfolio", "learn-goal",
+  "What the daily goal adds up to over a year.",
+  "Simple 12.045%; compound about 12.80% (365 days).",
+  "Illustration: a holding up 11% in a year after costs and tax misses both.",
+  "Compare with a Nifty 50 index fund's long-run 10-12% nominal.")
+t("after_cost_check", "After-cost check", "portfolio", "learn-goal",
+  "Would the holding still meet the goal if sold today, after sell costs and tax?",
+  "net = gain - sell-side costs (STT, exchange, SEBI fee, GST, DP charge, assumed slippage) - tax if sold today; compared with the simple and compound goal for the days held. Conservative: costs are not deducted from the taxable gain, and no LTCG exemption is assumed unless your profile says how much remains.",
+  "Illustration: 100 shares bought at 1,000 on 2026-06-01, close 1,100 on 2026-12-04: gain 10,000 - sell costs - STCG tax = net; goal (simple) for 186 days = 6.138%.",
+  "A small position may not cover costs at that size of move.",
+  formula="net % = (gain - sell costs - tax) / cost x 100")
+t("trade_costs", "Trading costs (NSE delivery)", "portfolio", "learn-tax",
+  "Charges paid on every buy or sell besides the share price.",
+  "Brokerage, STT, exchange transaction charge, SEBI fee, stamp duty (buy), GST, DP charge (sell) and assumed slippage, all from engine constants.",
+  "Illustration: a Rs 1,00,000 buy costs about Rs 119 in statutory charges (engine worked example, 2 Mar 2026).",
+  "Frequent trading must beat this hurdle.")
+t("stt", "STT (securities transaction tax)", "portfolio", "learn-tax",
+  "A tax on every share trade.",
+  "Delivery: {tax:stt_buy_rate} on buys and {tax:stt_sell_rate} on sells (engine constants).",
+  "Illustration: on a Rs 1,00,000 sale, STT = 1,00,000 x STT rate.",
+  "The biggest statutory cost on delivery trades.")
+t("exchange_charge", "Exchange transaction charge", "portfolio", "learn-tax",
+  "NSE's fee per trade.",
+  "{tax:exchange_txn_rate} of trade value (engine constants, NSE circular).",
+  "Illustration: tiny per trade, but GST is charged on it.",
+  "Part of every trade's cost.")
+t("sebi_fee", "SEBI turnover fee", "portfolio", "learn-tax",
+  "The regulator's small fee on trade value.",
+  "{tax:sebi_fee_rate} of value (engine constants).",
+  "Illustration: Rs 10 per crore traded.",
+  "Small, but included for exactness.")
+t("stamp_duty", "Stamp duty", "portfolio", "learn-tax",
+  "A state duty on buying shares.",
+  "{tax:stamp_duty_buy_rate} on the buy side only (engine constants).",
+  "Illustration: on a Rs 1,00,000 buy, stamp duty = 1,00,000 x rate.",
+  "Paid on buys only.")
+t("gst", "GST on charges", "portfolio", "learn-tax",
+  "Goods and services tax on brokerage and exchange/SEBI fees.",
+  "{tax:gst_rate} of (brokerage + exchange charge + SEBI fee).",
+  "Illustration: on Rs 3.17 of fees, GST is under one rupee.",
+  "Small, included for exactness.")
+t("dp_charge", "DP charge", "portfolio", "learn-tax",
+  "A flat fee per stock per day you sell from your demat.",
+  "{tax:dp_charge_per_scrip_sell_inr} per scrip per sell day (broker-specific; engine constants).",
+  "Illustration: selling one stock on one day pays it once.",
+  "Hurts small sales the most.")
+t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
+  "The difference between the price you expect and the price you get.",
+  "A design assumption per side by liquidity bucket (engine constants, status ASSUMPTION).",
+  "Illustration: you expect 1,000 but fill at 999.50.",
+  "Real costs are higher than statutory charges alone.")
+t("brokerage", "Brokerage", "portfolio", "learn-tax",
+  "Your broker's fee.",
+  "{tax:brokerage_rate} for delivery in the engine constants (broker-specific).",
+  "Illustration: zero-brokerage delivery at many discount brokers.",
+  "Override if your broker charges.")
+t("sector_cap", "Sector cap (25%)", "portfolio", "learn-sells",
+  "No more than a quarter of the model portfolio in one sector.",
+  "D21: buys that would push a sector above 25% are blocked.",
+  "Illustration: Financial Services at 25% -> a new bank BUY waits.",
+  "Avoids one-sector bets.")
+t("position_size_5", "Equal weight 5%", "portfolio", "learn-sells",
+  "Each of the 20 model positions starts at 5% of the portfolio at cost.",
+  "D21: 20 positions, equal weight.",
+  "Illustration: Rs 10 lakh model -> Rs 50,000 per position.",
+  "No single idea dominates.")
+
+# ---------------- Planner ----------------
+t("planner_page", "Planner", "planner", "learn-planner",
+  "Where idle cash should go, step by step, after tax.",
+  "A fixed waterfall from your private profile: emergency fund, known short-term need, PPF room, NPS, then equity (index + flexi, satellite only after a backtest PASS).",
+  "Illustration: Rs 10 lakh -> 2 lakh emergency, 2 lakh short-term, 1 lakh PPF, 50,000 NPS, rest equity.",
+  "Puts safety first and shows the arithmetic for every rupee.")
+t("waterfall", "Cash waterfall", "planner", "learn-planner",
+  "Fill buckets in a fixed order; each gets money only after the one before is full.",
+  "Spec section 7 layered plan: 1 emergency, 2 short-term need, 3 PPF, 4 NPS, 5 equity split.",
+  "Illustration: no emergency fund yet -> that bucket is filled first.",
+  "Safety before returns.")
+t("idle_cash", "Investable cash", "planner", "learn-planner",
+  "Money you can place now.",
+  "allocation.investable_cash in your profile.",
+  "Illustration: Rs 10,00,000 sitting in a savings account.",
+  "The amount the waterfall divides.")
+t("emergency_fund", "Emergency fund", "planner", "learn-planner",
+  "Money for surprises, kept safe and quick to reach.",
+  "monthly expenses x months (6 suggested) minus what you already have, in a sweep FD or liquid fund (whichever is better after tax).",
+  "Illustration: 50,000 x 6 - 1,00,000 = Rs 2,00,000 to add.",
+  "Stops you selling shares in a crash to pay bills.",
+  formula="gap = monthly expenses x months - existing")
+t("sweep_fd", "Sweep FD", "planner", "learn-planner",
+  "A fixed deposit linked to your savings account that breaks automatically when needed.",
+  "Interest taxed at your slab rate every year.",
+  "Illustration: an auto-sweep above Rs 50,000.",
+  "Liquid and safe for the emergency fund.")
+t("liquid_fund", "Liquid fund", "planner", "learn-planner",
+  "A debt mutual fund holding very short-term paper; money back in about a day.",
+  "Gains taxed at your slab rate whatever the holding period (bought on or after 1 Apr 2023; VERIFY).",
+  "Illustration: rate from the fund factsheet, with its date.",
+  "An alternative to a sweep FD.")
+t("arbitrage_fund", "Arbitrage fund", "planner", "learn-planner",
+  "A fund that earns the small gap between cash and futures prices; taxed like equity.",
+  "Return is expected, from the factsheet, never guaranteed. Taxed as equity: STCG {tax:stcg_rate} up to 12 months, LTCG {tax:ltcg_rate} above the exemption after (VERIFY per scheme).",
+  "Illustration: for a 9-month need at a 30% slab, arbitrage can beat an FD after tax.",
+  "Good for known needs in 3-12 months for high-slab investors.")
+t("post_tax_yield", "Post-tax yield", "planner", "learn-planner",
+  "What you actually keep after tax, as a yearly %.",
+  "FD/liquid: rate x (1 - slab x (1 + cess)). Arbitrage: gain minus equity tax, annualised. PPF: tax-free.",
+  "Illustration: a 7% FD at a 30% slab keeps 7 x (1 - 0.30 x (1 + cess)); the planner fills in the cess from the engine constants and shows the result.",
+  "Compares products fairly.",
+  formula="post-tax = rate x (1 - slab x (1 + cess))")
+t("slab_rate", "Slab rate", "planner", "learn-planner",
+  "Your highest income-tax rate, which applies to FD interest.",
+  "tax.slabRatePct in your profile (you set it).",
+  "Illustration: 30% for high incomes in the new regime.",
+  "Decides whether FD or arbitrage wins.")
+t("tax_regime", "Tax regime (new / old)", "planner", "learn-planner",
+  "Which income-tax system you file under.",
+  "New regime (s.202, old 115BAC) has lower slabs, fewer deductions; old regime allows 80C (new s.123) etc.",
+  "Illustration: PPF and own NPS deductions help only in the old regime.",
+  "Changes what PPF and NPS save.")
+t("ppf", "PPF", "planner", "learn-planner",
+  "Public Provident Fund: government savings scheme, 15 years, tax-free interest.",
+  "EEE status; annual cap (your profile: ppfAnnualCap); rate notified each quarter.",
+  "Illustration: Rs 50,000 already in this FY -> room = cap - 50,000.",
+  "Safe, tax-free debt for the long term.")
+t("ppf_rate_expiry", "PPF rate expiry", "planner", "learn-planner",
+  "The PPF rate is fixed for one quarter at a time.",
+  "A rate dated in an earlier quarter shows EXPIRED and is not used until you enter the newly notified rate with its date. Engine constant: {tax:ppf_rate} (with its effective date).",
+  "Illustration: a rate for Oct-Dec 2026 expires after 31 Dec 2026.",
+  "An old rate must never look current.")
+t("nps", "NPS Tier I", "planner", "learn-planner",
+  "National Pension System retirement account, locked until 60.",
+  "Your planned amount this FY. Deductions depend on the regime (VERIFY under the new Act).",
+  "Illustration: Rs 50,000 planned this year.",
+  "Long-term retirement money, separate from trading.")
+t("index_fund_core", "Core index fund", "planner", "learn-performance",
+  "A low-cost fund that simply holds the index; the base of the plan.",
+  "Core equity (at least 80% of equity) in Nifty 50 / broad index SIPs.",
+  "Illustration: 70% of the equity remainder to the index SIP.",
+  "Most active funds lag the index over 5-10 years (SPIVA India).")
+t("flexi_cap", "Flexi-cap fund", "planner", "learn-planner",
+  "An actively managed equity fund that can hold large, mid and small companies.",
+  "Your flexi_pct share of the equity remainder.",
+  "Illustration: 20% of the equity remainder.",
+  "Adds diversification beyond the index.")
+t("satellite", "Satellite (stock model)", "planner", "learn-planner",
+  "The small part of equity that may follow the stock model - only after it proves itself.",
+  "Blocked unless the backtest PASSED (satellite_backtest_pass: true) and capped at 20% of equity; blocked money goes to the index fund (D13).",
+  "Illustration: 10% satellite with no PASS -> moved to the index fund.",
+  "Real money follows evidence, not hope.")
+t("backtest_pass", "Backtest PASS", "planner", "learn-performance",
+  "The stock model beat the benchmarks after costs and tax in a fair historical test, confirmed by an independent audit.",
+  "Five pass criteria (spec section 4), auditor CONFIRMED, one clean live rehearsal (D13). Not done yet (Steps 4-6).",
+  "Illustration: CAGR at least Nifty 50 TRI + 2 points after tax.",
+  "Until then, no real money goes to the stock model.")
+t("short_term_need", "Known short-term need", "planner", "learn-planner",
+  "Money you will need within a set number of months.",
+  "allocation.short_term_need {amount, months}. Placed in FD or arbitrage, whichever is better after tax for that horizon.",
+  "Illustration: Rs 2,00,000 needed in 9 months.",
+  "Keeps planned spending out of the share market.")
+t("rate_source", "Rate source and date", "planner", "learn-planner",
+  "Where a rate came from and when.",
+  "Each rate in your profile is {value, source, asof}. A rate without both is treated as missing; the bucket is not funded.",
+  "Illustration: FD 7.0% - your bank's FD page - 2026-12-01.",
+  "No number without a source and a date (principle 5).")
+t("position_sizing", "Position sizing calculator", "planner", "learn-planner",
+  "How many shares fit your cash, cap and risk limits.",
+  "Shares = floor(min(free cash / entry, free cash x cap% / entry, free cash x risk% / (entry - exit))). Ported from v3.",
+  "Illustration: Rs 1,00,000 free, entry 500, exit 410, cap 5%, risk 1% -> min(200, 10, 11) = 10 shares.",
+  "Sizes a trade before you place it yourself.",
+  formula="q = floor(min(F/E, F x c/E, F x r/(E - X)))")
+t("xirr", "XIRR", "planner", "learn-planner",
+  "Your yearly return when money went in and out on different dates.",
+  "The rate that makes the present value of all dated cash flows zero (Excel XIRR). Ported from v3.",
+  "Illustration: -1,00,000 on 1 Jan, +1,10,000 on 31 Dec -> about 10%.",
+  "The right way to measure SIPs and irregular investing.",
+  formula="sum(CF_i / (1 + r)^(days_i/365)) = 0")
+t("indicator_analyser", "Indicator analyser", "planner", "learn-planner",
+  "Upload a price CSV to see averages, RSI, MACD and ATR, in the browser.",
+  "Needs Date, Open, High, Low, Close, Volume and 200+ rows. User-provided data is UNVERIFIED. Ported from v3.",
+  "Illustration: 250 rows -> 50/200-day averages, RSI(14), ATR(14).",
+  "A quick look at any series without sending it anywhere.")
+t("sma", "Simple moving average", "planner", "learn-planner",
+  "The plain average of the last n closes.",
+  "SMA_n = sum of the last n closes / n.",
+  "Illustration: closes 10, 11, 12 -> 3-day SMA 11.",
+  "Smooths noise to show the trend.",
+  formula="SMA = (c1 + ... + cn) / n")
+t("rsi", "RSI (14)", "planner", "learn-planner",
+  "A 0-100 gauge of recent up-moves versus down-moves.",
+  "Wilder's relative strength index over 14 sessions.",
+  "Illustration: RSI 75 = strong recent gains.",
+  "Context only; not part of the rank model.",
+  formula="RSI = 100 - 100 / (1 + avg gain / avg loss)")
+t("macd", "MACD (12-26)", "planner", "learn-planner",
+  "The gap between a fast and a slow moving average.",
+  "EMA(12) - EMA(26) of closes.",
+  "Illustration: positive MACD = short-term average above the long one.",
+  "Context only.",
+  formula="MACD = EMA12 - EMA26")
+t("atr", "ATR (14)", "planner", "learn-planner",
+  "Average daily price range, a measure of how much a stock moves.",
+  "Wilder's average true range over 14 sessions.",
+  "Illustration: ATR 12 on a 500 stock = about 2.4% a day.",
+  "Helps judge a sensible stop distance.")
+
+# ---------------- Experts & Market ----------------
+t("experts_page", "Experts & Market", "experts", "learn-experts",
+  "Today's newspaper views and how well each expert's past calls did.",
+  "Market outlook, which papers were read, stock calls, sector views and the expert scorecard (D18-D19).",
+  "Illustration: an analyst's BUY call in Mint, tracked from the next open.",
+  "Experts are evidence, not orders; they earn weight only by results.")
+t("stock_call", "Stock call", "experts", "learn-experts",
+  "An expert's buy or sell suggestion printed in a paper.",
+  "Action, entry, target, stop-loss, horizon, expert, firm, paper and page, with an own-words summary. Tracked in the scorecard from the next open; default expiry 30 trading days (D18).",
+  "Illustration: BUY SMPL_GAMMA near 950, target 1,100, stop 880, 3 months (sample).",
+  "Shown from day 1, but moves ranks only after it proves itself.")
+t("call_action", "Call (BUY / SELL / HOLD)", "experts", "learn-experts",
+  "What the expert suggested.",
+  "BUY, SELL, HOLD, ACCUMULATE or REDUCE, as printed.",
+  "Illustration: SELL on SMPL_TAU (sample).",
+  "Recorded exactly, then judged by results.")
+t("entry_price", "Entry price (call)", "experts", "learn-experts",
+  "The price the expert suggests buying or selling at.",
+  "As printed; the scorecard prices calls at the next open instead (D24).",
+  "Illustration: entry 950.",
+  "Next-open pricing keeps the scorecard honest.")
+t("target_price", "Target price", "experts", "learn-experts",
+  "Where the expert thinks the price will go.",
+  "As printed in the paper.",
+  "Illustration: target 1,100.",
+  "Context only: the model has no fixed take-profit (D23).")
+t("call_stop", "Stop-loss (call)", "experts", "learn-experts",
+  "The exit price the expert suggests if wrong.",
+  "As printed; not used by the model's own stop rules.",
+  "Illustration: stop 880.",
+  "Shows how much risk the expert is taking.")
+t("horizon", "Horizon", "experts", "learn-experts",
+  "How long the expert expects the call to take.",
+  "As printed; the scorecard uses a default expiry of 30 trading days if none is given.",
+  "Illustration: 3 months.",
+  "Calls are judged over a fixed window.")
+t("unresolved", "Unresolved company", "experts", "learn-experts",
+  "The reader could not match the company name to an NSE symbol.",
+  "resolved: false, symbol null; shown with the text as printed. Never guessed (AD14).",
+  "Illustration: 'Fictional Widgets' - no NSE match.",
+  "A wrong match would track the wrong stock.")
+t("own_words", "Own-words summary", "experts", "learn-experts",
+  "A short summary written by the reader, not copied from the paper.",
+  "40 words or fewer, never more than 12 consecutive words of the source (AD7). PDFs are deleted after each run.",
+  "Illustration: 'Analyst sees steady export growth; suggests buying near current levels.'",
+  "Respects copyright: facts only, for personal use.")
+t("scorecard", "Expert scorecard", "experts", "learn-experts",
+  "A running record of how each expert's calls actually did.",
+  "Per source: calls, resolved calls, hits, raw and shrunk hit rate, average excess return vs Nifty 500 after 0.22% costs, and whether the source earns rank weight (D18).",
+  "Illustration: 34 resolved, shrunk hit rate 57%, excess +0.9% -> eligible.",
+  "Rewards experts who are right, not loud.")
+t("resolved_calls", "Resolved calls", "experts", "learn-experts",
+  "Calls whose window has ended, so the result is known.",
+  "Counted when the target, stop or expiry is reached.",
+  "Illustration: 12 of 15 calls resolved.",
+  "At least 30 are needed before any weight.")
+t("hit_rate", "Hit rate (raw)", "experts", "learn-experts",
+  "Share of resolved calls that made money.",
+  "hits / resolved x 100.",
+  "Illustration: 9 hits of 12 = 75%.",
+  "Small samples flatter; see the shrunk rate.",
+  formula="raw = hits / resolved")
+t("shrunk_hit_rate", "Shrunk hit rate (Beta(10,10))", "experts", "learn-experts",
+  "Hit rate pulled toward 50% until there are enough calls to trust it.",
+  "(hits + 10) / (resolved + 20). Must be above 50% for weight (D18).",
+  "Illustration: 9 of 12 -> (9+10)/(12+20) = 59.4%.",
+  "Stops a lucky streak from earning weight.",
+  formula="shrunk = (hits + 10) / (resolved + 20)")
+t("excess_return", "Average excess return", "experts", "learn-experts",
+  "How much better the calls did than the Nifty 500 on average, after costs.",
+  "Mean of (call return - Nifty 500 return) after 0.22% round-trip costs, priced from the next open.",
+  "Illustration: +0.9% means calls beat the index by 0.9% on average.",
+  "Must be positive for weight.")
+t("eligible_weight", "Eligible for rank weight", "experts", "learn-experts",
+  "Whether this source may nudge ranks.",
+  "Yes only with 30+ resolved calls, positive excess return and shrunk hit rate above 50%. Even then it moves a rank by at most 5 places, only for stocks already ranked 1-60 (D18).",
+  "Illustration: an eligible source's BUY moves rank 12 to rank 7 at most.",
+  "Expert views help only when proven, and only a little.")
+t("call_expiry", "Call expiry", "experts", "learn-experts",
+  "How long a call stays live in the scorecard.",
+  "30 trading days by default for stock calls; 60 for themes (D18-D19).",
+  "Illustration: an untouched call is closed at the price on day 30.",
+  "Every call gets a fair, fixed test.")
+t("tracked_from", "Tracked from", "experts", "learn-experts",
+  "The moment the scorecard starts measuring the call.",
+  "The next open after publication (D24).",
+  "Illustration: printed Monday morning -> tracked from Monday's 9:15 open.",
+  "You could not have traded at yesterday's price.")
+t("macro_item", "Macro item", "experts", "learn-experts",
+  "Economy-wide news: rates, inflation, policy, flows.",
+  "kind MACRO from the reader; context only.",
+  "Illustration: policy meeting next week; no change expected.",
+  "Explains the market's mood.")
+
+# ---------------- Performance ----------------
+t("performance_page", "Performance", "performance", "learn-performance",
+  "How the model portfolio did versus a Nifty 50 index fund, after costs and tax.",
+  "Paper ledger results vs an index fund over the same period (D25). The page says so plainly when the index fund is better.",
+  "Illustration: model +1.2% vs index fund +2.6% after tax: the index fund is better.",
+  "If the model cannot beat a cheap index fund, the index fund wins.")
+t("paper_ledger", "Paper ledger", "performance", "learn-performance",
+  "A record of every model trade on paper, never real money.",
+  "Append-only: each action is logged at the next open with costs and tax (AD17).",
+  "Illustration: BUY SMPL_GAMMA at Monday's open, 5% weight.",
+  "An honest live track record before any real money.")
+t("model_portfolio", "Model portfolio", "performance", "learn-performance",
+  "The 20-stock portfolio the rules would hold.",
+  "Built from the paper ledger; equal weight 5%, sector cap 25%.",
+  "Illustration: 20 positions at 5% each at cost.",
+  "What the rules would have done.")
+t("index_fund_benchmark", "Nifty 50 index fund (benchmark)", "performance", "learn-performance",
+  "The simple alternative: buy the whole Nifty 50 cheaply and hold.",
+  "Compared after its own costs and tax (D25).",
+  "Illustration: the fund grows from 100 to 102.6.",
+  "The bar the model must clear.")
+t("nifty50_tri", "Nifty 50 TRI", "performance", "learn-performance",
+  "The Nifty 50 with dividends reinvested.",
+  "Total Returns Index from NSE Indices; the main backtest benchmark (D25).",
+  "Illustration: TRI beats the price index by roughly the dividend yield each year.",
+  "A fair benchmark includes dividends.")
+t("pre_tax_return", "Return before tax", "performance", "learn-performance",
+  "Growth after trading costs but before capital-gains tax.",
+  "From the paper ledger or the index fund series.",
+  "Illustration: +1.8% before tax.",
+  "Shows the effect of tax separately.")
+t("post_tax_return", "Return after costs and tax", "performance", "learn-performance",
+  "What you would really keep.",
+  "Return after every trading cost and the capital-gains tax the trades would trigger.",
+  "Illustration: +1.2% after tax.",
+  "The number that decides model vs index fund.")
+t("max_drawdown", "Maximum drawdown", "performance", "learn-performance",
+  "The biggest fall from a peak to a later low.",
+  "(trough / peak - 1) x 100 over the period.",
+  "Illustration: from 110 down to 101 = -8.2%.",
+  "Shows how painful the ride was.",
+  formula="drawdown = (trough / prior peak - 1) x 100")
+t("verdict", "Verdict", "performance", "learn-performance",
+  "Which did better after costs and tax: the model or the index fund.",
+  "MODEL_BETTER or INDEX_BETTER from the post-tax returns; 'too early' when the period is under 12 months.",
+  "Illustration: INDEX_BETTER - the site says the index fund was better.",
+  "Honest status: no hiding a losing model.")
+t("too_early", "Too early to judge", "performance", "learn-performance",
+  "The record is too short to mean much.",
+  "Shown when the period is under 12 months; momentum has losing years, so even 12-24 months is limited evidence.",
+  "Illustration: three months of results.",
+  "Avoids drawing conclusions from noise.")
+t("costs_paid", "Costs paid", "performance", "learn-performance",
+  "Trading charges as a % of the portfolio over the period.",
+  "Sum of all buy and sell costs / starting value.",
+  "Illustration: 0.41% for 26 trades.",
+  "Turnover has a real price.")
+t("tax_paid", "Tax paid", "performance", "learn-performance",
+  "Capital-gains tax the trades would trigger, as a % of the portfolio.",
+  "From the FY tax ledger (STCG/LTCG with set-off).",
+  "Illustration: 0.19%.",
+  "Frequent selling makes short-term gains.")
+t("trades_count", "Trades", "performance", "learn-performance",
+  "Number of buys and sells in the period.",
+  "Count from the paper ledger.",
+  "Illustration: 26 trades in 3 months.",
+  "More trades = more costs and tax.")
+t("growth_of_100", "Growth of 100", "performance", "learn-performance",
+  "Both portfolios start at 100 so you can compare them on one chart.",
+  "Each series is rebased to 100 on the start date.",
+  "Illustration: 100 -> 101.2 for the model, 100 -> 102.6 for the fund.",
+  "An easy picture of who is ahead.")
+
+# ---------------- Learn / privacy ----------------
+t("learn_page", "Learn", "learn", "learn-today",
+  "Short plain-English lessons on how this site works.",
+  "Modules on the Today page, ranks, sell rules, tax, triage, the daily goal, the planner, experts, performance, data and privacy.",
+  "Illustration: read 'Sell rules' before acting on a SELL card.",
+  "Understanding the rules makes them easier to follow.")
+t("glossary", "Glossary", "learn", "learn-today",
+  "Every term on the site, defined in one place.",
+  "website/data/glossary.json drives every 'i' button.",
+  "Illustration: press i next to any number.",
+  "No term without an explanation.")
+t("privacy", "Privacy", "learn", "learn-privacy",
+  "Your holdings and profile never leave this browser tab.",
+  "Files are read with FileReader; no upload, no storage, no cookies. The only network request is this site's own data files. A strict Content-Security-Policy blocks everything else.",
+  "Illustration: close the tab and the holdings are gone.",
+  "Private data never reaches a server (AD3).")
+t("csp", "Content-Security-Policy", "learn", "learn-privacy",
+  "A browser rule that blocks the page from loading or sending anything to other websites.",
+  "default-src 'none'; scripts, styles and data only from this site; no fonts, frames or forms.",
+  "Illustration: even if a bug tried to send data elsewhere, the browser would refuse.",
+  "Belt and braces for privacy.")
+t("help_i", "The 'i' button", "learn", "learn-today",
+  "Press it next to any number, header, badge or option to see what it means.",
+  "Opens a small panel with a plain-English definition, formula, an illustration and why it matters. Esc closes it.",
+  "Illustration: press i next to 'Rank'.",
+  "Help exactly where you need it.")
+t("command_palette", "Command palette (Ctrl/Cmd + K)", "learn", "learn-today",
+  "A quick way to jump to any page or term by typing.",
+  "Press Ctrl+K (Cmd+K on Mac), type, press Enter.",
+  "Illustration: Ctrl+K, 'tax', Enter.",
+  "Fast navigation without menus.")
+t("not_advice", "Not investment advice", "learn", "learn-privacy",
+  "Everything here is research to help you decide; it is not advice.",
+  "Research output only. NSE data is for information and learning. Confirm tax decisions with a CA.",
+  "Illustration: a SELL card is a label, not an instruction.",
+  "You make and place every decision yourself.")
+
+json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
+           "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
+print(len(G))
