@@ -116,7 +116,8 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     for it in doc.get("items") or []:
         try:
             t = dt.datetime.fromisoformat(it["published_ist"])
-            if t.tzinfo is None or not all(it.get(k) for k in ("title", "link", "source", "type")):
+            if t.tzinfo is None or not all(it.get(k) for k in ("title", "link", "source", "type")) \
+                    or not str(it["link"]).startswith("https://"):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             bad += 1
@@ -133,7 +134,7 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     age_h = (now - gen_t).total_seconds() / 3600
     errs = []
     if bad:
-        errs.append(f"{bad} item(s) skipped (missing title/link/source/type or timezone)")
+        errs.append(f"{bad} item(s) skipped (missing title/link/source/type, non-https link or no timezone)")
     if unmapped:
         errs.append("types not in the veto list (shown, no veto): " + ", ".join(sorted(unmapped)))
     state = "ok"
@@ -187,7 +188,9 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
     # 1) regime: NIFTY 50 vs its 200-EMA
     regime, data_asof = {"state": "UNKNOWN", "close": None, "ema200": None, "index": model["regime_index"]}, None
     try:
-        idx = client.index_history(model["regime_index"], months)
+        # The 200-EMA is seeded with a 200-day simple average, so it needs a long run-in to settle:
+        # 24 months (~490 sessions) instead of the 14 months used for stock momentum.
+        idx = client.index_history(model["regime_index"], int(model.get("index_history_months", months)))
         st, msg = check_session(idx[-1]["date"], expected)
         status["nse_mcp_index"] = {"status": st, "error": None if st == "ok" else msg, "asof": idx[-1]["date"]}
         if st != "failed":
@@ -205,6 +208,14 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
     ca_from = _months_back(expected, months + 1).isoformat()
     universe, excluded, closes_by, applied_by, asof_by = [], [], {}, {}, {}
     price_err, ca_err, stale = [], [], []
+    # Cross-check: the last bar of each history must equal NSE's own latest quote for that session.
+    quotes, quote_err = {}, {}
+    if watchlist:
+        try:
+            quotes, quote_err = client.bulk_quote([w["symbol"] for w in watchlist])
+        except SOURCE_ERRORS as e:
+            status["nse_mcp_quotes"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200]}
+    mismatch = []
     for w in watchlist:
         sym = w["symbol"]
         try:
@@ -221,13 +232,23 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
             continue
         if st == "stale":
             stale.append(f"{sym}: {msg}")
+        q = quotes.get(sym)
+        if q and q.get("date") == last and abs(float(q["close"]) - float(bars[-1]["close"])) > 0.005:
+            mismatch.append(f"{sym}: quote {q['close']} vs history {bars[-1]['close']} on {last}")
+            excluded.append(_excluded_row(sym, ["QUOTE_HISTORY_MISMATCH"], ["price_history_reconciled"], label, last))
+            continue
         try:
             acts = client.corporate_actions(sym, ca_from, expected.isoformat())
         except SOURCE_ERRORS as e:
             ca_err.append(f"{sym}: {type(e).__name__}: {e}"[:160])
             excluded.append(_excluded_row(sym, ["CORPORATE_ACTIONS_UNVERIFIED"], ["corporate_actions"], label, last))
             continue
-        adj, applied = adjust_for_corporate_actions(bars, acts)
+        try:
+            adj, applied = adjust_for_corporate_actions(bars, acts)
+        except SourceDataError as e:
+            ca_err.append(f"{sym}: {e}"[:160])
+            excluded.append(_excluded_row(sym, ["CORPORATE_ACTIONS_UNVERIFIED"], ["corporate_action_factor"], label, last))
+            continue
         closes_by[sym], applied_by[sym], asof_by[sym] = [b["close"] for b in adj], applied, last
         f = fundamentals.get(sym, {})
         universe.append({"symbol": sym, "is_financial": w["is_financial"],
@@ -242,6 +263,11 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
         "status": "disabled" if not watchlist else ("failed" if n_ok == 0 else
                                                     ("stale" if price_err or stale else "ok")),
         "error": "; ".join(price_err + stale)[:600] or None, "asof": max(asof_by.values()) if asof_by else None}
+    if "nse_mcp_quotes" not in status and watchlist:
+        unchecked = sorted(s for s in quote_err if s in {w["symbol"] for w in watchlist})
+        status["nse_mcp_quotes"] = {"status": "failed" if mismatch else ("stale" if unchecked else "ok"),
+                                    "error": "; ".join(mismatch + [f"{s}: no quote ({quote_err[s]})"[:80]
+                                                                   for s in unchecked])[:600] or None}
     status["nse_mcp_corporate_actions"] = {"status": "failed" if ca_err and len(ca_err) == len(watchlist) else
                                            ("stale" if ca_err else ("ok" if watchlist else "disabled")),
                                            "error": "; ".join(ca_err)[:600] or None}
@@ -277,7 +303,7 @@ def build(client, *, watchlist, mf_codes, fundamentals, fundamentals_problems, r
     watch = ranked + excluded
 
     # 4) NAVs
-    navs, nav_status = fetch_navs(mf_codes, get=nav_get) if mf_codes else ([], {})
+    navs, nav_status = fetch_navs(mf_codes, get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
     if synthetic:
         for n in navs:

@@ -3,7 +3,8 @@
   python engine/run_daily.py --dry-run          # offline, SYNTHETIC data, writes engine/reports/
   python engine/run_daily.py                    # real run (GitHub Actions), writes website/data/latest.json
 
-Exit codes: 0 written and PASS | 1 validator FAIL (nothing written) | 3 NSE unavailable (previous file kept).
+Exit codes: 0 written and PASS | 1 validator FAIL (nothing written) | 2 refused (dry run aimed at the
+website file) | 3 NSE unavailable (previous file kept).
 """
 from __future__ import annotations
 
@@ -55,6 +56,9 @@ def main(argv=None) -> int:
         asof = expected_session(now)
         samples = ENGINE / "samples"
         out = Path(a.out or ENGINE / "reports" / "latest_dry_run.json")
+        if out.resolve() == (REPO / "website" / "data" / "latest.json").resolve():
+            print("REFUSED: a dry run (SYNTHETIC data) never writes the public website/data/latest.json")
+            return 2
         watchlist = load_watchlist(samples / "SYNTHETIC_ONLY_watchlist.csv")
         fundamentals, fprob = load_fundamentals(samples / "SYNTHETIC_ONLY_fundamentals.csv")
         red = a.red_flags

@@ -113,11 +113,15 @@ def parse_mfapi(text: str, code: str) -> tuple[list[dict], dict]:
     return rows, meta
 
 
-def fetch_navs(codes: list[str], *, get=None) -> tuple[list[dict], dict]:
+NAV_MAX_AGE_DAYS = 5   # a weekend plus a holiday; older -> stale (e.g. a merged or wound-up scheme)
+
+
+def fetch_navs(codes: list[str], *, get=None, today: dt.date | None = None) -> tuple[list[dict], dict]:
     """Latest NAV for each public scheme code. -> (rows, pipeline_status entries).
 
     get(url) -> text; defaults to sources.net. AMFI first; any code AMFI lacks (or all, if AMFI
-    fails) is tried on MFapi. A code found nowhere is reported, never invented.
+    fails) is tried on MFapi. A code found nowhere is reported, never invented. With `today`,
+    every row carries stale=True/False and old NAVs are listed under status["nav_stale"].
     """
     get = get or (lambda url: net.request(url)[2])
     codes = [str(c).strip() for c in codes if str(c).strip()]
@@ -153,6 +157,15 @@ def fetch_navs(codes: list[str], *, get=None) -> tuple[list[dict], dict]:
             status["mfapi"] = {"status": "failed" if errs and len(errs) == len(missing) else ("stale" if errs else "ok"),
                                "error": "; ".join(errs) or None}
     rows = [found[c] for c in codes if c in found]
+    if today is not None:
+        old = []
+        for r in rows:
+            r["stale"] = (today - dt.date.fromisoformat(r["nav_date"])).days > NAV_MAX_AGE_DAYS
+            if r["stale"]:
+                old.append(f"{r['scheme_code']} ({r['nav_date']})")
+        if old:
+            status["nav_stale"] = {"status": "stale",
+                                   "error": f"NAV older than {NAV_MAX_AGE_DAYS} days: " + ", ".join(old)}
     not_found = [c for c in codes if c not in found]
     if not_found:
         status["nav_missing"] = {"status": "failed", "error": "no NAV from any source for " + ", ".join(not_found)}

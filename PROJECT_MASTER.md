@@ -20,7 +20,7 @@ the section of this file that now holds its content.
 
 | Area | State |
 |---|---|
-| Engine (Python, stdlib) | v0.4 modules + `scoring.py`, `costs_tax.py` + Phase 1 data layer (`sources/`, `build_latest.py`, `run_daily.py`). **127/127 offline tests pass** (`python -m pytest -q` from the repo root). |
+| Engine (Python, stdlib) | v0.4 modules + `scoring.py`, `costs_tax.py` + Phase 1 data layer (`sources/`, `build_latest.py`, `run_daily.py`). **141/141 offline tests pass** (`python -m pytest -q` from the repo root). |
 | Live daily job (7 Dec 2026) | `daily_run.yml` ran on GitHub and committed a real `website/data/latest.json` (session 4 Dec 2026, NIFTY 50 RISK_ON, NAV for 120716). All 6 stocks show INSUFFICIENT_DATA until sourced fundamentals are added to `engine/inputs/fundamentals.csv`. |
 | Website | MarketMind UI v3, a single `website/index.html` with **synthetic demo data only**. Vercel builds `website/` from `main` on every push; SSO protection is on. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
@@ -110,7 +110,8 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   sources/                 nse_mcp.py (NSE official MCP client: quotes, index/stock history, corporate actions,
                            session-date check, split/bonus adjustment), mf_nav.py (AMFI NAVAll + MFapi fallback),
                            net.py (retries, honest UA), synthetic_mcp.py (SYNTHETIC server for --dry-run/tests)
-  build_latest.py          builds latest.json schema 2.0 (regime, ranks, triage_inputs, NAVs, headlines, status)
+  build_latest.py          builds latest.json schema 2.0 (regime on 24 months of NIFTY so the 200-EMA settles; stocks
+                           cross-checked against NSE bulk quotes, mismatch -> QUOTE_HISTORY_MISMATCH)
   run_daily.py             --dry-run | real run; validator gates the write; exit 1 FAIL, exit 3 NSE down (old file kept)
   validate_latest_json.py  schema 2.0 + privacy validator (copy of the india-quant-engine skill script)
   news_dedupe.py           headline clustering (copy of the skill script)
@@ -120,7 +121,7 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   costs_tax.py             NEW: NSE delivery costs, holding period, FY tax ledger, harvest value
   config/costs_tax.json    NEW: every rate with effective date, source, status
   run_daily.ps1            Windows local runner (offline by default; -FetchNSE opt-in)
-  tests/                   127 tests; fixtures/recorded_2026_12_07 = real NSE MCP/AMFI/MFapi replies; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
+  tests/                   141 tests; fixtures/recorded_2026_12_07 = real NSE MCP/AMFI/MFapi replies; samples/ = SYNTHETIC_ONLY fixtures (never market evidence)
 website/                   index.html (MarketMind v3, synthetic demo data); data/latest.json written by daily_run.yml
 .github/workflows/         daily_run.yml (07:30 + 23:30 IST, log on branch daily-log), ci.yml (every push: pytest +
                            dry run, log on branch ci-log), probe_sources.yml (weekly source-health check)
@@ -178,7 +179,15 @@ python nse_daily.py [--fetch]
 * An attestation is the operator's statement that the file came from NSE. The SHA-256 only
   detects later changes; it does not prove where the file came from.
 
-**Corporate actions:**
+**Corporate actions (rule D15, Sir, 7 Dec 2026):**
+* **Daily `latest.json`: automatic.** `nse_mcp.adjust_for_corporate_actions` applies NSE's own
+  `adjustmentFactor` from `get_corporate_actions` for SPLIT/BONUS events inside the price window
+  (1:1 bonus = 0.5, 10->2 split = 0.2, 1-for-10 consolidation = 10). Every applied event is listed in
+  the row's `corporate_actions_applied`. A SPLIT/BONUS without a usable factor, or a failed lookup,
+  excludes the stock (CORPORATE_ACTIONS_UNVERIFIED). The bulk-quote cross-check
+  (QUOTE_HISTORY_MISMATCH) catches a raw series that disagrees with NSE's own close.
+* **Backtest history (Phase 4, before any real money): human-reviewed only.** The rest of this
+  block applies to every series `backtest.py` uses.
 * Prices stay unadjusted until a human-reviewed JSON covers the whole date range:
   `{symbol, isin, status: "HUMAN_REVIEWED_APPROVED", covered_from_date, reviewed_through_date, official_source_url, events: [{type: SPLIT|BONUS, ex_date, shares_after_per_share_before, official_source_url}]}`.
 * An empty `events` list means someone checked the period, not that software proved there
@@ -398,6 +407,9 @@ synthetic snapshot.
 * D14: triage triggers on a loss above 15% OR above Rs 3 lakh.
 * R16: old 50/25/25 formula superseded.
 * Model, data and schedule: AD10-AD13.
+* D15 (7 Dec 2026): split/bonus adjustment is automatic (NSE's adjustmentFactor) for the daily
+  `latest.json`, and human-reviewed for backtest history (section 5). Accepted risk: a wrong NSE
+  factor distorts one stock's score for a day; the bulk-quote cross-check catches most such cases.
 
 **Open (recommendation used unless Sir decides otherwise):**
 

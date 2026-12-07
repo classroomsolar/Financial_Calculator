@@ -8,5 +8,6 @@
   "universe": "engine/config/watchlist.csv (target: Nifty 200). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
   "regime_index": "Nifty 50",
   "history_months": 14,
+  "index_history_months": 24,
   "red_flags_max_age_hours": 96
 }
