@@ -3,7 +3,7 @@
  "rows": 500,
  "filled": {
   "sector": 500,
-  "industry": 126,
+  "industry": 143,
   "basic_industry": 44,
   "macro_sector": 500
  },
@@ -13,19 +13,15 @@
    "bank": 22,
    "nbfc": 26,
    "insurer": 10,
-   "other_financial": 0
+   "other_financial": 17
   },
-  "type_unresolved": 40
+  "type_unresolved": 23
  },
  "unknown_sectors": {},
  "conflicts": [],
  "gaps": {
   "sector": [],
   "industry": [
-   {
-    "symbol": "360ONE",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
    {
     "symbol": "ABB",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
@@ -79,10 +75,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
-    "symbol": "ABSLAMC",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "CPPLUS",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -121,14 +113,6 @@
    {
     "symbol": "AMBUJACEM",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
-    "symbol": "ANANDRATHI",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
-    "symbol": "ANGELONE",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "ANTHEM",
@@ -199,10 +183,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
-    "symbol": "BSE",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "BAJAJ-AUTO",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
@@ -257,10 +237,6 @@
    {
     "symbol": "BHARTIHEXA",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
-   },
-   {
-    "symbol": "GROWW",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "BIOCON",
@@ -323,10 +299,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
    {
-    "symbol": "CDSL",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "CMPDI",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
    },
@@ -377,10 +349,6 @@
    {
     "symbol": "COLPAL",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
-   },
-   {
-    "symbol": "CAMS",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "CONCORDBIO",
@@ -627,10 +595,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "HDFCAMC",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "HEGAM",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -695,10 +659,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
    {
-    "symbol": "ICICIAMC",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "IDBI",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
@@ -729,10 +689,6 @@
    {
     "symbol": "INDIAMART",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
-    "symbol": "IEX",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "INDHOTEL",
@@ -883,10 +839,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "KFINTECH",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "KIRLOSBROS",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -991,16 +943,8 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
    {
-    "symbol": "MOTILALOFS",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
     "symbol": "MPHASIS",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
-   },
-   {
-    "symbol": "MCX",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "NATCOPHARM",
@@ -1037,14 +981,6 @@
    {
     "symbol": "NEULANDLAB",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "NAM-INDIA",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
-    "symbol": "NUVAMA",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "NUVOCO",
@@ -1417,10 +1353,6 @@
    {
     "symbol": "UPL",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
-   },
-   {
-    "symbol": "UTIAMC",
-    "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
     "symbol": "ULTRACEMCO",
@@ -3347,33 +3279,8 @@
   ],
   "financial_type": [
    {
-    "symbol": "360ONE",
-    "company_name": "360 ONE WAM Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
     "symbol": "ABCAPITAL",
     "company_name": "Aditya Birla Capital Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "ABSLAMC",
-    "company_name": "Aditya Birla Sun Life AMC Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "ANANDRATHI",
-    "company_name": "Anand Rathi Wealth Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "ANGELONE",
-    "company_name": "Angel One Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "BSE",
-    "company_name": "BSE Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
@@ -3387,18 +3294,8 @@
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
-    "symbol": "GROWW",
-    "company_name": "Billionbrains Garage Ventures Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
     "symbol": "CRISIL",
     "company_name": "CRISIL Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CDSL",
-    "company_name": "Central Depository Services (India) Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
@@ -3417,28 +3314,13 @@
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
-    "symbol": "CAMS",
-    "company_name": "Computer Age Management Services Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
     "symbol": "CREDITACC",
     "company_name": "CreditAccess Grameen Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
-    "symbol": "HDFCAMC",
-    "company_name": "HDFC Asset Management Company Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
     "symbol": "HUDCO",
     "company_name": "Housing & Urban Development Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "ICICIAMC",
-    "company_name": "ICICI Prudential Asset Management Company Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
@@ -3449,11 +3331,6 @@
    {
     "symbol": "IFCI",
     "company_name": "IFCI Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "IEX",
-    "company_name": "Indian Energy Exchange Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
@@ -3487,31 +3364,6 @@
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    },
    {
-    "symbol": "KFINTECH",
-    "company_name": "Kfin Technologies Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "MOTILALOFS",
-    "company_name": "Motilal Oswal Financial Services Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "MCX",
-    "company_name": "Multi Commodity Exchange of India Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "NAM-INDIA",
-    "company_name": "Nippon Life India Asset Management Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "NUVAMA",
-    "company_name": "Nuvama Wealth Management Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
     "symbol": "PAYTM",
     "company_name": "One 97 Communications Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
@@ -3539,11 +3391,6 @@
    {
     "symbol": "TATAINVEST",
     "company_name": "Tata Investment Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "UTIAMC",
-    "company_name": "UTI Asset Management Company Ltd.",
     "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
    }
   ]
@@ -3573,14 +3420,16 @@
    "file": "ind_niftyInsurance_list.csv",
    "members": 11
   },
+  "nifty_capital_markets": {
+   "file": "ind_niftyCapitalMarkets_list.csv",
+   "members": 17
+  },
   "nifty_fin_services_ex_bank": {
    "file": "ind_niftyfinancialservicesexbank_list.csv",
    "members": 30
   }
  },
  "why_levels_missing": "NSE's MCP endpoint (bhavcopy and cm-market) returns no industry fields; the niftyindices CSV gives only the sector. Industry/basic industry are filled only where an official index list or the guideline's single-child rule fixes them.",
- "lists_missing": [
-  "nifty_capital_markets: ind_niftyCapitalMarkets_list.csv not available"
- ],
+ "lists_missing": [],
  "override_problems": []
 }
