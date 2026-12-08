@@ -21,6 +21,7 @@ from universe import constituents  # noqa: E402
 CFG = ql.load_config()
 SNAP = ENGINE / "config" / "quality_lists" / "2026-12-08"
 TODAY = dt.date(2026, 12, 8)
+NON_ZERO = 108                 # committed snapshot 2026-12-08, 450 eligible symbols
 HEAD = "Company Name,Industry,Symbol,Series,ISIN Code\n"
 
 
@@ -79,6 +80,18 @@ def test_score_rule_applicable_lists_and_fraction(tmp_path):
     assert sc["DDD"]["score"] == 0.5                                         # midcap: N500Q50 yes, M150Q50 no
     assert sc["EEE"]["applicable"] == ["nifty500_quality50", "smallcap250_quality50"] and sc["EEE"]["score"] == 0
     assert sc["AAA"]["effective_from"] == "2026-12-08" and sc["AAA"]["asof"] == "2026-12-08"
+
+
+def test_member_outside_current_parent_is_counted_non_member_is_not(tmp_path):
+    cfg = _small_config()
+    syn = {**SYN, "midcap150_quality50": ["BBB", "GGG"]}        # GGG: member, but not in Midcap 150 (SYNTHETIC)
+    d = _snapshot(tmp_path, cfg, syn)
+    sc = ql.score(["GGG", "HHH"], ql.load_snapshot(d, cfg, TODAY), cfg)
+    # member outside the current parent -> list applies and counts
+    assert sc["GGG"]["applicable"] == ["nifty500_quality50", "midcap150_quality50"]
+    assert sc["GGG"]["members"] == ["midcap150_quality50"] and sc["GGG"]["score"] == 0.5
+    # non-member outside every parent -> only the all-stock list applies
+    assert sc["HHH"]["applicable"] == ["nifty500_quality50"] and sc["HHH"]["score"] == 0.0
 
 
 def test_stale_snapshot_gives_no_score(tmp_path):
@@ -146,9 +159,14 @@ def test_committed_snapshot_coverage_of_the_eligible_universe():
                                                      encoding="utf-8")) if r["status"] == "KEEP"}
     sc = ql.score_universe(uni, today=TODAY, snap_dir=SNAP)
     cov = ql.coverage(sc, keep)
-    assert cov["symbols"] == 450 and cov["scored"] == 450 and cov["non_zero"] == 107
+    assert cov["symbols"] == 450 and cov["scored"] == 450 and cov["non_zero"] == NON_ZERO
     for e in sc.values():
-        assert 2 <= len(e["applicable"]) <= 3 and e["applicable"][0] == "nifty500_quality50"
+        assert 2 <= len(e["applicable"]) <= 4 and e["applicable"][0] == "nifty500_quality50"
+    # members of a quality list whose current parent list does not hold them keep their credit
+    for sym, lst in [("KPITTECH", "nifty200_quality30"), ("TATAELXSI", "nifty200_quality30"),
+                     ("BSE", "midcap150_quality50"), ("HONAUT", "midcap150_quality50"),
+                     ("POLYCAB", "midcap150_quality50"), ("POWERINDIA", "midcap150_quality50")]:
+        assert lst in sc[sym]["applicable"] and lst in sc[sym]["members"], (sym, lst)
 
 
 # ---------------------------------------------------------------- scorer, lists mode

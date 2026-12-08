@@ -9,6 +9,8 @@ For each stock we count in how many of the quality lists that apply to it the st
                    + Nifty Midcap150 Quality 50           if the stock is in the Nifty Midcap 150
                    + Nifty Smallcap250 Quality 50         if the stock is in the Nifty Smallcap 250
   quality_score    = member lists / applicable lists      (0 .. 1)
+  (a quality list also applies when the stock is a member of it but its parent list, reconstituted
+   at another time, no longer holds the stock: membership is never lost; lead decision 8 Dec 2026)
 
 Banks, NBFCs and insurers are scored the same way (NSE's quality methodology covers the financial
 sector with its own measures). The lists are reconstituted semi-annually, so a snapshot older
@@ -212,7 +214,10 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
             if spec["role"] != "quality":
                 continue
             rule = spec["applies"]
-            if rule == "all" or (rule.startswith("member_of:") and sym in snap["lists"][rule.split(":", 1)[1]]):
+            # applicable if the parent list holds the symbol OR the symbol is a member of this quality
+            # list: a member never loses credit because the parent was reconstituted at another time
+            if rule == "all" or (rule.startswith("member_of:") and sym in snap["lists"][rule.split(":", 1)[1]]) \
+                    or sym in snap["lists"][key]:
                 applicable.append(key)
         members = [k for k in applicable if sym in snap["lists"][k]]
         out[sym] = {"score": round(len(members) / len(applicable), 6), "status": "ok", "error": None,
