@@ -10,8 +10,14 @@ Definitions (fixed here so every run is the same):
     close x volume is used for that session and the row says how many sessions needed it.
   * window = store trading sessions (store.trading_calendar) after (asof - 6 calendar months) up to asof.
   * average = total traded value / sessions in the window on or after the stock's first stored
-    date. A session in that span with no bar counts as zero (a day with no trade). A stock listed
-    inside the window is averaged over its own sessions only and flagged SHORT_HISTORY.
+    date, LESS the sessions that are known source gaps for that stock. A known source gap is a date
+    the store's manifest lists for the symbol as `series_unresolved_dates` (SOURCE_SERIES_COLLISION:
+    NSE's MCP holds another series' row instead of the EQ row) or `series_repair_pending` (same,
+    not yet re-queried), or under a generic `source_gap_dates` list, and that has no bar in the store.
+    Such a date says nothing about trading, so it leaves the denominator (flag SOURCE_GAPS_EXCLUDED_n).
+    Any other session in that span with no bar counts as zero (a day with no trade, e.g. a
+    suspension). A stock listed inside the window is averaged over its own sessions only and
+    flagged SHORT_HISTORY.
   * drop count = ceil(10% of the stocks that have a figure); a stock with no bar in the window
     has no figure and is reported as LIQUIDITY_DATA_MISSING (never ranked, never kept by default).
 
@@ -42,8 +48,26 @@ CSV_COLUMNS = ["symbol", "liquidity_rank", "avg_daily_traded_value_rs", "session
                "fallback_sessions", "status", "flags", "window_from", "window_to"]
 
 
+GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
+
+
+def known_gaps(st: Path) -> dict[str, set[str]]:
+    """Per symbol, the dates the store's manifest lists as source gaps (see module docstring)."""
+    man = store.load_json(Path(st) / "manifest.json", {})
+    out = {}
+    for sym, e in (man.get("symbols") or {}).items():
+        dates = set()
+        for k in GAP_KEYS:
+            dates.update(e.get(k) or [])
+        if dates:
+            out[sym] = dates
+    return out
+
+
 def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = WINDOW_MONTHS,
-           drop_fraction: float = DROP_FRACTION) -> dict:
+           drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None) -> dict:
+    """`gaps` = known source gaps per symbol; default = read from the store's manifest.json."""
+    gaps = known_gaps(st) if gaps is None else gaps
     cal = store.trading_calendar(st, symbols)
     if not cal:
         raise ValueError("no price data in the store")
@@ -62,7 +86,10 @@ def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = 
             rows.append(row)
             continue
         first = bars[0]["date"]
-        span = [d for d in window if d >= first]
+        have = {b["date"] for b in in_win}
+        sym_gaps = gaps.get(sym) or set()
+        excluded = [d for d in window if d >= first and d in sym_gaps and d not in have]
+        span = [d for d in window if d >= first and d not in set(excluded)]
         total, fb = 0.0, 0
         for b in in_win:
             tv = b.get("traded_value")
@@ -77,8 +104,10 @@ def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = 
         row["sessions_in_window"] = len(span)
         row["fallback_sessions"] = fb
         row["avg_daily_traded_value_rs"] = round(total / len(span), 2) if span else None
-        if len(span) < len(window):
+        if window and first > window[0]:
             row["flags"].append("SHORT_HISTORY")
+        if excluded:
+            row["flags"].append(f"SOURCE_GAPS_EXCLUDED_{len(excluded)}")
         if fb:
             row["flags"].append("CLOSE_X_VOLUME_FALLBACK")
         rows.append(row)
@@ -116,7 +145,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out-json")
     ap.add_argument("--out-csv")
     a = ap.parse_args(argv)
-    res = screen(Path(a.store), read_universe_symbols(Path(a.universe)), a.asof)
+    try:
+        res = screen(Path(a.store), read_universe_symbols(Path(a.universe)), a.asof)
+    except (OSError, ValueError) as e:
+        print(f"liquidity screen FAILED: {e}")
+        return 2
     if a.out_json:
         Path(a.out_json).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     if a.out_csv:

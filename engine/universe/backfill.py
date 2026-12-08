@@ -12,6 +12,9 @@ CLI (store = a checkout of the `market-data` branch):
   python engine/universe/backfill.py verify --store DIR --universe CSV [--checks 20]
 Exit codes of `run`: 0 = every symbol and index is at the latest session (or failed with a recorded
 reason this run); 10 = symbols still pending (run again); 3 = NSE MCP unreachable.
+Exit codes of `verify`: 0 = clean; 4 = any spot-check mismatch (or spot check that could not be read)
+or any universe symbol whose store entry is not ok (failed / not fetched); 3 = NSE MCP unreachable.
+The lines behind a 4 are printed as `verify_failures`.
 """
 from __future__ import annotations
 
@@ -60,6 +63,12 @@ def now_ist() -> str:
     return dt.datetime.now(IST).isoformat(timespec="seconds")
 
 
+def today_ist(now: dt.datetime | None = None) -> dt.date:
+    """Today's date in India (Asia/Kolkata, +05:30). GitHub runners use UTC, whose date is a day
+    behind IST between 00:00 and 05:30 IST."""
+    return (now or dt.datetime.now(dt.timezone.utc)).astimezone(IST).date()
+
+
 class Fetcher:
     """Thin wrapper around NseMcpClient.call with a polite pause and a call counter."""
 
@@ -97,7 +106,7 @@ class Fetcher:
                     notes.append(f"stopped: {MAX_EMPTY_CHUNKS} chunks in a row without data before {cur}")
                     break
             nxt = data.get("next_end_date")
-            cur_d = dt.date.fromisoformat(cur) if cur != "today" else dt.date.today()
+            cur_d = dt.date.fromisoformat(cur) if cur != "today" else today_ist()
             nxt_d = dt.date.fromisoformat(nxt) if nxt else months_back(cur_d, chunk_months)
             if nxt_d >= cur_d:
                 nxt_d = months_back(cur_d, chunk_months)
@@ -416,6 +425,20 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
 
 
 # ---------------- verification / coverage report ----------------
+VERIFY_FAILED_EXIT = 4
+
+
+def verify_failures(rep: dict) -> list[str]:
+    """Reasons a verify report must fail the job: every universe symbol whose store entry is not ok
+    (failed, or not fetched), and every spot check that did not match (a check that could not be read
+    counts as a mismatch). An offline report has no spot checks and fails only on symbols."""
+    out = [f"SYMBOL_NOT_OK {m['symbol']} ({m.get('status')}{': ' + str(m['error'])[:120] if m.get('error') else ''})"
+           for m in rep.get("symbols_missing_or_failed") or []]
+    for c in (rep.get("spot_checks") or {}).get("rows") or []:
+        if not c.get("match"):
+            out.append(f"SPOT_CHECK_MISMATCH {c.get('symbol')} {c.get('date')}: stored {c.get('stored_close')} "
+                       f"vs NSE {c.get('nse_close')}" + (f" ({c['error']})" if c.get("error") else ""))
+    return out
 def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict]:
     """Pick n random (symbol, date) pairs from the RAW store and compare the close with a DIFFERENT
     NSE MCP tool (get_ltp_by_date). Deterministic for a given seed (the target session)."""
@@ -551,11 +574,16 @@ def main(argv=None) -> int:
             return run(Path(a.store), symbols, f, max_symbols=a.max_symbols, budget_s=budget)
         rep = verify(Path(a.store), symbols, f, a.checks)
         sc = rep.get("spot_checks", {})
+        failures = verify_failures(rep)
         print(json.dumps({"symbols_ok": rep["symbols_ok"], "missing": len(rep["symbols_missing_or_failed"]),
                           "ca_unverified": len(rep["corporate_actions_unverified"]),
                           "adjusted_jumps": rep["jump_check"]["count"], "gap_summary": rep["gap_summary"],
                           "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
-                          "tri": rep.get("tri_check", {}).get("tri_names_found")}, indent=1))
+                          "tri": rep.get("tri_check", {}).get("tri_names_found"),
+                          "verify_failures": failures}, indent=1))
+        if failures:
+            print(f"VERIFY FAILED: {len(failures)} problem(s); exit {VERIFY_FAILED_EXIT}")
+            return VERIFY_FAILED_EXIT
         return 0
     except (McpError, net.HttpError) as e:
         print(f"NSE MCP unavailable: {e}")
