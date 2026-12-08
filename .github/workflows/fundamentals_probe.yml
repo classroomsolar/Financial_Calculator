@@ -12,6 +12,8 @@ on:
       - "engine/fundamentals_readers.py"
       - "engine/config/fundamentals_sources.json"
       - ".github/workflows/fundamentals_probe.yml"
+      - "engine/quality_lists.py"
+      - "engine/config/quality_lists.json"
   workflow_dispatch: {}
 permissions:
   contents: write                # only used to push the log branch
@@ -39,6 +41,15 @@ jobs:
         run: |
           python engine/fundamentals_probe.py --history /tmp/prev_history.json --out-dir /tmp/fprobe
           { echo '### Fundamentals source probe (cumulative)'; echo '```'; cat /tmp/fprobe/probe_table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fetch NSE Indices quality lists (niftyindices.com, exact bytes + fetch_log.json)
+        run: |
+          # Files land in the log branch under quality_lists/ with their sha256; a reviewed dated snapshot
+          # is then committed with engine/quality_lists.py snapshot (exact bytes, manifest names this run id).
+          mkdir -p /tmp/fprobe/quality_lists
+          rc=0; python engine/quality_lists.py fetch --out /tmp/fprobe/quality_lists > /tmp/ql.txt 2>&1 || rc=$?
+          echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT exit=$rc" >> /tmp/ql.txt
+          cat /tmp/ql.txt; cp /tmp/ql.txt /tmp/fprobe/quality_lists/fetch_summary.txt
+          { echo '### NSE quality lists fetch'; echo '```'; cat /tmp/ql.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to fundamentals-probe-log branch
         run: |
           # One orphan commit each time (force push, like redflag-probe-log): the run history lives inside
