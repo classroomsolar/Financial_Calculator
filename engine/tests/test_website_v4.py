@@ -266,8 +266,11 @@ def test_sample_file_conforms_to_contract_and_passes_the_validator():
     _check(c, s, "$", errors, c)
     assert not errors, errors[:10]
     assert vlj.validate(s) == []
-    # the real 2.0 file keeps passing too (never edited by this step)
-    assert vlj.validate(_load("latest.json")) == []
+    # a real 2.0 file keeps passing too: a fixed FIXTURE copy of the 2.0 latest.json committed at a440352,
+    # never the live website/data/latest.json (the daily job rewrites that one; 8 Dec 2026 it became 2.1)
+    fx = json.loads((ROOT / "engine" / "tests" / "fixtures" / "latest_2_0" /
+                     "FIXTURE_latest_2_0_from_a440352.json").read_text(encoding="utf-8"))
+    assert fx["schema_version"] == "2.0" and vlj.validate(fx) == []
     for a in s["actions"]:
         assert a["real_trading_authorized"] is False and a["reason"] and a["evidence"]
     for v in s["newspaper_views"]:
