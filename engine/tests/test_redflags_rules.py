@@ -255,3 +255,102 @@ def test_recorded_rbi_feed_through_rules():
     assert r["groups"] == []
     assert len(r["unresolved"]) == 1 and "sebi_or_regulator_order" in r["unresolved"][0]["types"]   # co-op bank
     assert any("market operation" in i["reason"] for i in r["ignored"])
+
+
+# ---------- fixes after the Claude Code review (8 Dec 2026) ----------
+# BLOCKER 1: a general negation cue must not cancel an unrelated event in the same sentence.
+def test_denial_of_one_event_does_not_cancel_auditor_resignation():
+    s = "XYZ Ltd denies report of fraud, but its statutory auditor resigned citing irregularities"
+    found = rules.classify(s)
+    assert found["fraud_or_forensic"]["negated"]
+    assert not found["auditor_resignation"]["negated"]
+    g = only(run(facts=[paper("auditor_resignation", s)]))              # one paper, hard event -> CONFIRMED
+    assert g["type"] == "auditor_resignation" and g["hard_event"] and g["level"] == rules.CONFIRMED
+    r = run(official_items=[official("Synthalpha Steel Limited denies report of fraud, but its statutory auditor "
+                                     "resigned citing irregularities")])
+    g = only(r)
+    assert g["type"] == "auditor_resignation" and g["level"] == rules.CONFIRMED
+
+
+def test_downgrade_to_default_is_kept_when_the_rating_is_also_withdrawn():
+    s = "CRISIL downgrades XYZ Ltd to D and withdraws the rating"
+    found = rules.classify(s)
+    assert not found["debt_default_or_downgrade"]["negated"], found
+    g = only(run(facts=[paper("debt_default_or_downgrade", s)]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED            # D = default -> hard event
+    # a plain withdrawal (no default grade) still negates nearby
+    assert rules.classify("Insolvency petition against Synthalpha Steel withdrawn")["insolvency_or_nclt"]["negated"]
+
+
+def test_sat_stay_of_part_of_an_order_does_not_cancel_the_upheld_fraud_finding():
+    s = "SAT stays part of SEBI order but upholds fraud finding against XYZ"
+    found = rules.classify(s)
+    assert not found["fraud_or_forensic"]["negated"], found
+    g = only(run(facts=[paper("fraud_or_forensic", s)]))
+    assert g["type"] == "fraud_or_forensic" and g["hard_event"]       # SEBI-alleged fraud is hard
+
+
+@pytest.mark.parametrize("sentence", [
+    "XYZ Ltd denies report of fraud, but its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud while its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud; however, its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud although its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud whereas its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud yet its statutory auditor resigned",
+])
+def test_contrast_words_split_clauses(sentence):
+    found = rules.classify(sentence)
+    assert found["fraud_or_forensic"]["negated"] and not found["auditor_resignation"]["negated"]
+
+
+def test_cue_naming_another_event_does_not_negate_this_one():
+    found = rules.classify("Synthalpha Steel defaulted on bonds, says no fraud involved")
+    assert not found["debt_default_or_downgrade"]["negated"] and found["fraud_or_forensic"]["negated"]
+
+
+def test_general_cue_far_from_the_keyword_does_not_negate():
+    found = rules.classify("Statutory auditor of Synthalpha Steel resigned last week and the company has now "
+                           "withdrawn its proposed bond issue")
+    assert not found["auditor_resignation"]["negated"]
+
+
+def test_yet_to_is_not_a_clause_break():
+    assert rules.clauses("XYZ is yet to pay interest") == ["XYZ is yet to pay interest"]
+
+
+# SHOULD-FIX 2: an exchange asking for clarification on a report keeps the item, as SUSPECTED only.
+def test_clarification_on_a_reported_default_is_suspected_not_ignored():
+    s = "NSE seeks clarification from XYZ on report of default on NCDs"
+    found = rules.classify(s)
+    assert not found["debt_default_or_downgrade"]["negated"] and found["debt_default_or_downgrade"]["unverified"]
+    g = only(run(facts=[paper("debt_default_or_downgrade", s, hard=True)]))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+    assert any("unverified" in x for x in g["reasons"])
+    # an official item (exchange feed) with the same text is not CONFIRMED by itself either
+    g = only(run(official_items=[official("NSE seeks clarification from Synthalpha Steel Limited on report of "
+                                          "default on NCDs", source="nse_rss_announcements",
+                                          link="https://www.nseindia.com/synthetic/1")]))
+    assert g["level"] == rules.SUSPECTED
+    # two papers carrying the same unverified report still do not confirm it
+    g = only(run(facts=[paper("debt_default_or_downgrade", s, paper="FE"),
+                        paper("debt_default_or_downgrade", s, paper="ET", page=2)]))
+    assert g["level"] == rules.SUSPECTED
+
+
+# SHOULD-FIX 3: D20 (amended 8 Dec 2026) - small official actions are SUSPECTED; strong cue lifts them.
+def test_d20_amended_small_official_actions_are_suspected_unless_strong():
+    g = only(run(official_items=[official("Settlement Order in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED
+    g = only(run(official_items=[official("Show-cause notice to Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED
+    g = only(run(official_items=[official("Adjudication order and debarment in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.CONFIRMED
+
+
+# NIT 6: agency names need word boundaries.
+def test_rating_regex_needs_agency_word_boundaries():
+    assert not rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded; shares fell behind C. peers")
+    assert rules.is_hard("debt_default_or_downgrade", "Rating cut to CRISIL D for Synthalpha Steel")
+    assert rules.is_hard("debt_default_or_downgrade", "[ICRA]C rating for Synthalpha Steel bonds")
+    assert rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to IND BB+")
+    assert not rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to CRISIL BBB")

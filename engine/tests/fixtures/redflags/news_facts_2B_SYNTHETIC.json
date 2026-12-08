@@ -1,0 +1,69 @@
+{
+  "schema_version": "news-facts-1.0",
+  "kind": "newspaper_facts",
+  "date": "2026-12-08",
+  "generated_at_ist": "2026-12-08T07:20:00+05:30",
+  "mode": "dry_run",
+  "synthetic": true,
+  "status": "PARTIAL",
+  "papers": [
+    {"paper": "FE", "status": "READ", "pages_total": 20, "pages_read": 20, "pages_unconfirmed": [], "note": null},
+    {"paper": "ET", "status": "READ", "pages_total": 24, "pages_read": 24, "pages_unconfirmed": [], "note": null},
+    {"paper": "Mint", "status": "READ", "pages_total": 16, "pages_read": 16, "pages_unconfirmed": [], "note": null},
+    {"paper": "BS", "status": "MISSING", "pages_total": null, "pages_read": 0, "pages_unconfirmed": [], "note": "SYNTHETIC: no file uploaded"}
+  ],
+  "items": {
+    "market_views": [],
+    "views": [],
+    "stock_calls": [],
+    "company_news": [],
+    "red_flags": [
+      {
+        "id": "Mint-p3-red_flags-1",
+        "source": {"paper": "Mint", "date": "2026-12-08", "page": 3},
+        "fact": {"page": 3, "company_text": "Synthalpha Steel", "ticker_text": null, "type": "auditor_resignation",
+                 "other_text": null, "below_investment_grade_or_default": null, "alleged_by_regulator": null,
+                 "summary": "SYNTHETIC: statutory auditor of Synthalpha Steel resigned, citing information not provided."},
+        "derived": {"resolution": {"status": "EXACT_NAME", "nse_symbol": "SYN_ALPHA", "matched_name": "Synthalpha Steel Limited",
+                                   "in_master": true, "detail": null},
+                    "hard_event": true, "adverse_type_known": true},
+        "copy_check": {"status": "PASS", "words": 13, "detail": null}
+      },
+      {
+        "id": "FE-p6-red_flags-1",
+        "source": {"paper": "FE", "date": "2026-12-08", "page": 6},
+        "fact": {"page": 6, "company_text": "Synthgamma Power", "ticker_text": null, "type": "other",
+                 "other_text": "CEO change", "below_investment_grade_or_default": null, "alleged_by_regulator": null,
+                 "summary": "SYNTHETIC: Synthgamma Power names a new chief executive."},
+        "derived": {"resolution": {"status": "EXACT_NAME", "nse_symbol": "SYN_GAMMA", "matched_name": "Synthgamma Power Limited",
+                                   "in_master": true, "detail": null},
+                    "hard_event": false, "adverse_type_known": false},
+        "copy_check": {"status": "PASS", "words": 8, "detail": null}
+      },
+      {
+        "id": "ET-p9-red_flags-1",
+        "source": {"paper": "ET", "date": "2026-12-08", "page": 9},
+        "fact": {"page": 9, "company_text": "Synthunlisted Traders", "ticker_text": null, "type": "pledge_increase",
+                 "other_text": null, "below_investment_grade_or_default": null, "alleged_by_regulator": null,
+                 "summary": "SYNTHETIC: promoters of Synthunlisted Traders pledged more shares."},
+        "derived": {"resolution": {"status": "UNRESOLVED", "nse_symbol": null, "matched_name": null,
+                                   "in_master": null, "detail": "SYNTHETIC: no listed company matched"},
+                    "hard_event": false, "adverse_type_known": true},
+        "copy_check": {"status": "PASS", "words": 9, "detail": null}
+      },
+      {
+        "id": "MINT-p7-red_flags-1",
+        "source": {"paper": "MINT", "date": "2026-12-08", "page": 7},
+        "fact": {"page": 7, "company_text": "Synthgamma Power", "ticker_text": null, "type": "guidance_cut",
+                 "other_text": null, "below_investment_grade_or_default": null, "alleged_by_regulator": null,
+                 "summary": "SYNTHETIC: Synthgamma Power cut its FY27 volume guidance."},
+        "derived": {"resolution": {"status": "EXACT_NAME", "nse_symbol": "SYN_GAMMA", "matched_name": "Synthgamma Power Limited",
+                                   "in_master": true, "detail": null},
+                    "hard_event": false, "adverse_type_known": true},
+        "copy_check": {"status": "PASS", "words": 9, "detail": null}
+      }
+    ],
+    "macro_figures": []
+  },
+  "note": "SYNTHETIC test fixture in the Step 2B facts_file shape (news-facts-1.0); not market evidence. One item uses the legacy paper code MINT to test normalisation to Mint (contract C1/C4)."
+}

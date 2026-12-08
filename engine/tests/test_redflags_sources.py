@@ -243,3 +243,26 @@ def test_probe_samples_carry_no_personal_data():
     assert "[name removed]" not in ibbi                      # applicant / professional columns are not kept
     rss = probe.sample_text('<rss><!-- 77, Some Street --><x>mail a.b@example.com PAN ABCDE1234F</x></rss>', SRC["sebi_rss"])
     assert "Some Street" not in rss and "@" not in rss and "ABCDE1234F" not in rss
+
+
+# ---------- SHOULD-FIX 4 (review 8 Dec 2026): free-text resolution must not pin a related party's event ----------
+def test_free_text_with_relation_cue_or_other_company_stays_unresolved():
+    from redflags import company_map
+    uni = company_map.Universe.load(Path(__file__).resolve().parent / "fixtures" / "redflags" / "SYNTHETIC_universe.csv")
+    m = company_map.resolve(uni, text="Corporate Insolvency of NTPC Ltd. vendor XYZ Private Limited")
+    assert m["status"] == "unresolved" and m["how"].split(":")[0] in ("RELATED_PARTY_CUE", "OTHER_COMPANY_NAMED")
+    m = company_map.resolve(uni, text="SEBI order against Adani Enterprises Ltd. arm over disclosure lapses")
+    assert m["status"] == "unresolved" and m["how"].startswith("RELATED_PARTY_CUE")
+    m = company_map.resolve(uni, text="Corporate Insolvency Resolution Process of Synthunlisted Traders Pvt. Ltd., "
+                                      "supplier to NTPC Limited")
+    assert m["status"] == "unresolved"
+    m = company_map.resolve(uni, text="Order in the matter of Synthalpha Steel Limited and Synthomega Traders Limited")
+    assert m["status"] == "unresolved" and m["how"].startswith("OTHER_COMPANY_NAMED")
+    # a plain listed-company title still resolves
+    m = company_map.resolve(uni, text="Interim Order in the matter of NTPC Limited")
+    assert m == {"symbols": ["SYN_NTPC"], "status": "resolved", "how": "full name in text"}
+    m = company_map.resolve(uni, text="SEBI vs. Four Season Farms Ltd. and Others (SEBI Spl Case No. 428/ 2014)")
+    assert m["symbols"] == ["SYN_FOURS"]
+    # IBBI's structured subject path is unchanged
+    m = company_map.resolve(uni, text="vendor of NTPC Limited", subject="NTPC Limited")
+    assert m["symbols"] == ["SYN_NTPC"] and m["how"] == "exact subject name"
