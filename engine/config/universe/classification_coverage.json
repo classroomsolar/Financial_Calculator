@@ -10,12 +10,12 @@
  "financial": {
   "is_financial_yes": 98,
   "by_type": {
-   "bank": 22,
-   "nbfc": 26,
+   "bank": 26,
+   "nbfc": 38,
    "insurer": 10,
-   "other_financial": 17
+   "other_financial": 24
   },
-  "type_unresolved": 23
+  "type_unresolved": 0
  },
  "unknown_sectors": {},
  "conflicts": [],
@@ -3277,123 +3277,7 @@
     "reason": "no allowed per-stock source"
    }
   ],
-  "financial_type": [
-   {
-    "symbol": "ABCAPITAL",
-    "company_name": "Aditya Birla Capital Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "BAJAJFINSV",
-    "company_name": "Bajaj Finserv Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "BAJAJHLDNG",
-    "company_name": "Bajaj Holdings & Investment Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CRISIL",
-    "company_name": "CRISIL Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CHOICEIN",
-    "company_name": "Choice International Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CHOLAHLDNG",
-    "company_name": "Cholamandalam Financial Holdings Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CUB",
-    "company_name": "City Union Bank Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "CREDITACC",
-    "company_name": "CreditAccess Grameen Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "HUDCO",
-    "company_name": "Housing & Urban Development Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "IDBI",
-    "company_name": "IDBI Bank Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "IFCI",
-    "company_name": "IFCI Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "IRFC",
-    "company_name": "Indian Railway Finance Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "IREDA",
-    "company_name": "Indian Renewable Energy Development Agency Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "JMFINANCIL",
-    "company_name": "JM Financial Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "J&KBANK",
-    "company_name": "Jammu & Kashmir Bank Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "JIOFIN",
-    "company_name": "Jio Financial Services Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "KARURVYSYA",
-    "company_name": "Karur Vysya Bank Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "PAYTM",
-    "company_name": "One 97 Communications Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "POLICYBZR",
-    "company_name": "PB Fintech Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "PINELABS",
-    "company_name": "Pine Labs Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "PFC",
-    "company_name": "Power Finance Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "RECLTD",
-    "company_name": "REC Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   },
-   {
-    "symbol": "TATAINVEST",
-    "company_name": "Tata Investment Corporation Ltd.",
-    "reason": "Financial Services stock in none (or conflicting) of the official bank/NBFC/housing-finance/insurance lists; needs a reviewed override row"
-   }
-  ]
+  "financial_type": []
  },
  "lists_used": {
   "nifty_bank": {
