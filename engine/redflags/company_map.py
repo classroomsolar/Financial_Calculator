@@ -23,9 +23,10 @@ import re
 from pathlib import Path
 
 # Words that make the matched company a related party of the real subject (checked RELATION_WINDOW words
-# before and after the matched name). "unit" also catches "a unit of X" (a subsidiary), at the cost of
-# leaving "fire at X Ltd. unit" unresolved: unresolved stays visible, a wrong symbol would not.
-RELATION_CUE = re.compile(r"\b(?:arms?|subsidiar(?:y|ies)|units?|vendors?|suppliers?|customers?|lenders? to|"
+# before and after the matched name). "unit" and "plant" are deliberately NOT cues: "Fire at X Ltd. unit" or
+# "X Ltd's Jamnagar unit shut" is X's own plant event. A subsidiary written "X Ltd. unit Y Private Limited"
+# is still caught by OTHER_COMPANY_NAMED.
+RELATION_CUE = re.compile(r"\b(?:arms?|subsidiar(?:y|ies)|vendors?|suppliers?|customers?|lenders? to|"
                           r"group (?:company|companies|firm|entity)|associates?|joint ventures?|jvs?|step[- ]down)\b",
                           re.IGNORECASE)
 RELATION_WINDOW = 3

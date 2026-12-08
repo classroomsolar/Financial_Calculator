@@ -354,3 +354,13 @@ def test_rating_regex_needs_agency_word_boundaries():
     assert rules.is_hard("debt_default_or_downgrade", "[ICRA]C rating for Synthalpha Steel bonds")
     assert rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to IND BB+")
     assert not rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to CRISIL BBB")
+
+
+# Lead follow-up (8 Dec 2026): "unit" is not a relation cue; a plant event at a listed company's unit still counts.
+def test_fire_at_a_listed_companys_unit_resolves_and_flags():
+    g = only(run(official_items=[official("Fire at NTPC Ltd. unit in Synthpur halts production")]))
+    assert g["symbol"] == "SYN_NTPC" and g["type"] == "plant_shutdown_or_major_accident"
+    g = only(run(official_items=[official("NTPC Ltd's Synthpur unit shut after gas leak")]))
+    assert g["symbol"] == "SYN_NTPC" and g["type"] == "plant_shutdown_or_major_accident"
+    r = run(official_items=[official("NTPC Ltd. unit Synthunit Power Private Limited enters insolvency")])
+    assert r["groups"] == [] and r["unresolved"][0]["reason"].startswith("OTHER_COMPANY_NAMED")
