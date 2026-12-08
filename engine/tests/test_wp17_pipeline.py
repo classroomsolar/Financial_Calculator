@@ -172,10 +172,19 @@ def test_quote_on_other_date_is_reported_not_compared():
 def test_real_mode_out_elsewhere_leaves_website_file_untouched(tmp_path, monkeypatch, capsys):
     target = run_daily.REPO / "website" / "data" / "latest.json"
     before = (target.read_bytes(), target.stat().st_mtime_ns) if target.exists() else None
-    monkeypatch.setattr(run_daily, "NseMcpClient", lambda: NseMcpClient(post=SyntheticNse(ASOF)))
+    # Step 3: the real mode reads the data-branch checkouts; here a SYNTHETIC store stands in for them
+    from decision import synthetic
+    from redflags import sources as rf_sources
+    import costs_tax
+    syn = synthetic.build_all(tmp_path / "branches", NOW, bl.load_holidays(), start_value=1_000_000,
+                              costs=costs_tax.load_constants(), asof=ASOF)
+    real_read_all = rf_sources.read_all
+    monkeypatch.setattr(rf_sources, "read_all", lambda cfg, http=None: real_read_all(cfg, http=synthetic.official_http(NOW)))
     monkeypatch.setattr(bl, "fetch_navs", lambda codes, **k: ([], {}))      # no network in tests
     out = tmp_path / "live_latest.json"
-    assert run_daily.main(["--now", NOW.isoformat(), "--out", str(out)]) == 0
+    assert run_daily.main(["--now", NOW.isoformat(), "--out", str(out), "--store", str(syn["store"]),
+                           "--news-facts", str(syn["news"]), "--ledger", str(syn["ledger"]),
+                           "--universe", str(syn["universe"])]) == 0
     assert out.exists() and "PASS" in capsys.readouterr().out
     after = (target.read_bytes(), target.stat().st_mtime_ns) if target.exists() else None
     assert after == before
