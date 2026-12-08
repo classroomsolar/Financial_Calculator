@@ -1,0 +1,2189 @@
+{
+ "_source": "NSE Indices Ltd, 'Industry Classification Structure', July 2023 (12 macro-economic sectors, 22 sectors, 59 industries, 197 basic industries): https://nsearchives.nseindia.com/web/sites/default/files/inline-files/nse-indices_industry-classification-structure-2023-07.pdf - read 7 Dec 2026 through a web fetcher (the archive host is blocked from GitHub runners). Codes and names copied from that table; definitions left out.",
+ "_synonyms_note": "synonyms = common newspaper words mapped by hand to an official name above (curated 7 Dec 2026, not an NSE list). A word that has no clear NSE home (e.g. 'infrastructure', 'renewables', 'PSU') is deliberately NOT mapped and stays as printed. Every target is checked by a test to exist in nodes.",
+ "_verify": "VERIFY each January that NSE has not published a newer classification structure.",
+ "nodes": [
+  {
+   "code": "IN01",
+   "level": "macro_sector",
+   "name": "Commodities",
+   "parent": null
+  },
+  {
+   "code": "IN0101",
+   "level": "sector",
+   "name": "Chemicals",
+   "parent": "IN01"
+  },
+  {
+   "code": "IN010101",
+   "level": "industry",
+   "name": "Chemicals & Petrochemicals",
+   "parent": "IN0101"
+  },
+  {
+   "code": "IN010101001",
+   "level": "basic_industry",
+   "name": "Commodity Chemicals",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101002",
+   "level": "basic_industry",
+   "name": "Specialty Chemicals",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101003",
+   "level": "basic_industry",
+   "name": "Carbon Black",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101004",
+   "level": "basic_industry",
+   "name": "Dyes And Pigments",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101005",
+   "level": "basic_industry",
+   "name": "Explosives",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101006",
+   "level": "basic_industry",
+   "name": "Petrochemicals",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101007",
+   "level": "basic_industry",
+   "name": "Printing Inks",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101008",
+   "level": "basic_industry",
+   "name": "Trading - Chemicals",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010101009",
+   "level": "basic_industry",
+   "name": "Industrial Gases",
+   "parent": "IN010101"
+  },
+  {
+   "code": "IN010102",
+   "level": "industry",
+   "name": "Fertilizers & Agrochemicals",
+   "parent": "IN0101"
+  },
+  {
+   "code": "IN010102001",
+   "level": "basic_industry",
+   "name": "Fertilizers",
+   "parent": "IN010102"
+  },
+  {
+   "code": "IN010102002",
+   "level": "basic_industry",
+   "name": "Pesticides & Agrochemicals",
+   "parent": "IN010102"
+  },
+  {
+   "code": "IN0102",
+   "level": "sector",
+   "name": "Construction Materials",
+   "parent": "IN01"
+  },
+  {
+   "code": "IN010203",
+   "level": "industry",
+   "name": "Cement & Cement Products",
+   "parent": "IN0102"
+  },
+  {
+   "code": "IN010203001",
+   "level": "basic_industry",
+   "name": "Cement & Cement Products",
+   "parent": "IN010203"
+  },
+  {
+   "code": "IN010204",
+   "level": "industry",
+   "name": "Other Construction Materials",
+   "parent": "IN0102"
+  },
+  {
+   "code": "IN010204001",
+   "level": "basic_industry",
+   "name": "Other Construction Materials",
+   "parent": "IN010204"
+  },
+  {
+   "code": "IN0103",
+   "level": "sector",
+   "name": "Metals & Mining",
+   "parent": "IN01"
+  },
+  {
+   "code": "IN010301",
+   "level": "industry",
+   "name": "Ferrous Metals",
+   "parent": "IN0103"
+  },
+  {
+   "code": "IN010301001",
+   "level": "basic_industry",
+   "name": "Ferro & Silica Manganese",
+   "parent": "IN010301"
+  },
+  {
+   "code": "IN010301002",
+   "level": "basic_industry",
+   "name": "Pig Iron",
+   "parent": "IN010301"
+  },
+  {
+   "code": "IN010301003",
+   "level": "basic_industry",
+   "name": "Sponge Iron",
+   "parent": "IN010301"
+  },
+  {
+   "code": "IN010301004",
+   "level": "basic_industry",
+   "name": "Iron & Steel",
+   "parent": "IN010301"
+  },
+  {
+   "code": "IN010302",
+   "level": "industry",
+   "name": "Non - Ferrous Metals",
+   "parent": "IN0103"
+  },
+  {
+   "code": "IN010302001",
+   "level": "basic_industry",
+   "name": "Aluminium",
+   "parent": "IN010302"
+  },
+  {
+   "code": "IN010302002",
+   "level": "basic_industry",
+   "name": "Copper",
+   "parent": "IN010302"
+  },
+  {
+   "code": "IN010302003",
+   "level": "basic_industry",
+   "name": "Zinc",
+   "parent": "IN010302"
+  },
+  {
+   "code": "IN010302004",
+   "level": "basic_industry",
+   "name": "Precious Metals",
+   "parent": "IN010302"
+  },
+  {
+   "code": "IN010303",
+   "level": "industry",
+   "name": "Diversified Metals",
+   "parent": "IN0103"
+  },
+  {
+   "code": "IN010303001",
+   "level": "basic_industry",
+   "name": "Diversified Metals",
+   "parent": "IN010303"
+  },
+  {
+   "code": "IN010304",
+   "level": "industry",
+   "name": "Minerals & Mining",
+   "parent": "IN0103"
+  },
+  {
+   "code": "IN010304001",
+   "level": "basic_industry",
+   "name": "Industrial Minerals",
+   "parent": "IN010304"
+  },
+  {
+   "code": "IN010305",
+   "level": "industry",
+   "name": "Metals & Minerals Trading",
+   "parent": "IN0103"
+  },
+  {
+   "code": "IN010305001",
+   "level": "basic_industry",
+   "name": "Trading - Metals",
+   "parent": "IN010305"
+  },
+  {
+   "code": "IN010305002",
+   "level": "basic_industry",
+   "name": "Trading - Minerals",
+   "parent": "IN010305"
+  },
+  {
+   "code": "IN0104",
+   "level": "sector",
+   "name": "Forest Materials",
+   "parent": "IN01"
+  },
+  {
+   "code": "IN010401",
+   "level": "industry",
+   "name": "Paper, Forest & Jute Products",
+   "parent": "IN0104"
+  },
+  {
+   "code": "IN010401001",
+   "level": "basic_industry",
+   "name": "Paper & Paper Products",
+   "parent": "IN010401"
+  },
+  {
+   "code": "IN010401002",
+   "level": "basic_industry",
+   "name": "Forest Products",
+   "parent": "IN010401"
+  },
+  {
+   "code": "IN010401003",
+   "level": "basic_industry",
+   "name": "Jute & Jute Products",
+   "parent": "IN010401"
+  },
+  {
+   "code": "IN02",
+   "level": "macro_sector",
+   "name": "Consumer Discretionary",
+   "parent": null
+  },
+  {
+   "code": "IN0201",
+   "level": "sector",
+   "name": "Automobile and Auto Components",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020101",
+   "level": "industry",
+   "name": "Automobiles",
+   "parent": "IN0201"
+  },
+  {
+   "code": "IN020101001",
+   "level": "basic_industry",
+   "name": "Passenger Cars & Utility Vehicles",
+   "parent": "IN020101"
+  },
+  {
+   "code": "IN020101002",
+   "level": "basic_industry",
+   "name": "2/3 Wheelers",
+   "parent": "IN020101"
+  },
+  {
+   "code": "IN020101004",
+   "level": "basic_industry",
+   "name": "Auto Dealer",
+   "parent": "IN020101"
+  },
+  {
+   "code": "IN020102",
+   "level": "industry",
+   "name": "Auto Components",
+   "parent": "IN0201"
+  },
+  {
+   "code": "IN020102001",
+   "level": "basic_industry",
+   "name": "Auto Components & Equipments",
+   "parent": "IN020102"
+  },
+  {
+   "code": "IN020102006",
+   "level": "basic_industry",
+   "name": "Tyres & Rubber Products",
+   "parent": "IN020102"
+  },
+  {
+   "code": "IN020102007",
+   "level": "basic_industry",
+   "name": "Trading - Auto Components",
+   "parent": "IN020102"
+  },
+  {
+   "code": "IN0202",
+   "level": "sector",
+   "name": "Consumer Durables",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020201",
+   "level": "industry",
+   "name": "Consumer Durables",
+   "parent": "IN0202"
+  },
+  {
+   "code": "IN020201002",
+   "level": "basic_industry",
+   "name": "Cycles",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201003",
+   "level": "basic_industry",
+   "name": "Consumer Electronics",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201005",
+   "level": "basic_industry",
+   "name": "Gems, Jewellery And Watches",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201006",
+   "level": "basic_industry",
+   "name": "Glass - Consumer",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201007",
+   "level": "basic_industry",
+   "name": "Household Appliances",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201008",
+   "level": "basic_industry",
+   "name": "Houseware",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201009",
+   "level": "basic_industry",
+   "name": "Leather And Leather Products",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201010",
+   "level": "basic_industry",
+   "name": "Leisure Products",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201011",
+   "level": "basic_industry",
+   "name": "Plastic Products - Consumer",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201012",
+   "level": "basic_industry",
+   "name": "Plywood Boards/Laminates",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201013",
+   "level": "basic_industry",
+   "name": "Sanitary Ware",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201015",
+   "level": "basic_industry",
+   "name": "Paints",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201016",
+   "level": "basic_industry",
+   "name": "Diversified consumer products",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201017",
+   "level": "basic_industry",
+   "name": "Footwear",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201018",
+   "level": "basic_industry",
+   "name": "Furniture, Home Furnishing",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201019",
+   "level": "basic_industry",
+   "name": "Ceramics",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN020201020",
+   "level": "basic_industry",
+   "name": "Granites & Marbles",
+   "parent": "IN020201"
+  },
+  {
+   "code": "IN0203",
+   "level": "sector",
+   "name": "Textiles",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020301",
+   "level": "industry",
+   "name": "Textiles & Apparels",
+   "parent": "IN0203"
+  },
+  {
+   "code": "IN020301001",
+   "level": "basic_industry",
+   "name": "Garments & Apparels",
+   "parent": "IN020301"
+  },
+  {
+   "code": "IN020301002",
+   "level": "basic_industry",
+   "name": "Other Textile Products",
+   "parent": "IN020301"
+  },
+  {
+   "code": "IN020301003",
+   "level": "basic_industry",
+   "name": "Trading - Textile Products",
+   "parent": "IN020301"
+  },
+  {
+   "code": "IN0204",
+   "level": "sector",
+   "name": "Media, Entertainment & Publication",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020401",
+   "level": "industry",
+   "name": "Media",
+   "parent": "IN0204"
+  },
+  {
+   "code": "IN020401001",
+   "level": "basic_industry",
+   "name": "Advertising & Media Agencies",
+   "parent": "IN020401"
+  },
+  {
+   "code": "IN020401002",
+   "level": "basic_industry",
+   "name": "Electronic Media",
+   "parent": "IN020401"
+  },
+  {
+   "code": "IN020401003",
+   "level": "basic_industry",
+   "name": "Web based media and service",
+   "parent": "IN020401"
+  },
+  {
+   "code": "IN020401004",
+   "level": "basic_industry",
+   "name": "Print Media",
+   "parent": "IN020401"
+  },
+  {
+   "code": "IN020402",
+   "level": "industry",
+   "name": "Entertainment",
+   "parent": "IN0204"
+  },
+  {
+   "code": "IN020402001",
+   "level": "basic_industry",
+   "name": "Film Production, Distribution & Exhibition",
+   "parent": "IN020402"
+  },
+  {
+   "code": "IN020402002",
+   "level": "basic_industry",
+   "name": "Digital Entertainment",
+   "parent": "IN020402"
+  },
+  {
+   "code": "IN020402003",
+   "level": "basic_industry",
+   "name": "Media & Entertainment",
+   "parent": "IN020402"
+  },
+  {
+   "code": "IN020402004",
+   "level": "basic_industry",
+   "name": "TV Broadcasting & Software Production",
+   "parent": "IN020402"
+  },
+  {
+   "code": "IN020403",
+   "level": "industry",
+   "name": "Printing & Publication",
+   "parent": "IN0204"
+  },
+  {
+   "code": "IN020403001",
+   "level": "basic_industry",
+   "name": "Printing & Publication",
+   "parent": "IN020403"
+  },
+  {
+   "code": "IN0205",
+   "level": "sector",
+   "name": "Realty",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020501",
+   "level": "industry",
+   "name": "Realty",
+   "parent": "IN0205"
+  },
+  {
+   "code": "IN020501001",
+   "level": "basic_industry",
+   "name": "Residential, Commercial Projects",
+   "parent": "IN020501"
+  },
+  {
+   "code": "IN020501002",
+   "level": "basic_industry",
+   "name": "Real Estate related services",
+   "parent": "IN020501"
+  },
+  {
+   "code": "IN020501003",
+   "level": "basic_industry",
+   "name": "Real Estate Investment Trusts (REITs)",
+   "parent": "IN020501"
+  },
+  {
+   "code": "IN0206",
+   "level": "sector",
+   "name": "Consumer Services",
+   "parent": "IN02"
+  },
+  {
+   "code": "IN020601",
+   "level": "industry",
+   "name": "Leisure Services",
+   "parent": "IN0206"
+  },
+  {
+   "code": "IN020601001",
+   "level": "basic_industry",
+   "name": "Hotels & Resorts",
+   "parent": "IN020601"
+  },
+  {
+   "code": "IN020601002",
+   "level": "basic_industry",
+   "name": "Restaurants",
+   "parent": "IN020601"
+  },
+  {
+   "code": "IN020601003",
+   "level": "basic_industry",
+   "name": "Amusement Parks/ Other Recreation",
+   "parent": "IN020601"
+  },
+  {
+   "code": "IN020601004",
+   "level": "basic_industry",
+   "name": "Wellness",
+   "parent": "IN020601"
+  },
+  {
+   "code": "IN020601005",
+   "level": "basic_industry",
+   "name": "Tour, Travel Related Services",
+   "parent": "IN020601"
+  },
+  {
+   "code": "IN020602",
+   "level": "industry",
+   "name": "Other Consumer Services",
+   "parent": "IN0206"
+  },
+  {
+   "code": "IN020602001",
+   "level": "basic_industry",
+   "name": "Education",
+   "parent": "IN020602"
+  },
+  {
+   "code": "IN020602002",
+   "level": "basic_industry",
+   "name": "E-Learning",
+   "parent": "IN020602"
+  },
+  {
+   "code": "IN020602003",
+   "level": "basic_industry",
+   "name": "Food Storage Facilities",
+   "parent": "IN020602"
+  },
+  {
+   "code": "IN020602004",
+   "level": "basic_industry",
+   "name": "Other Consumer Services",
+   "parent": "IN020602"
+  },
+  {
+   "code": "IN020603",
+   "level": "industry",
+   "name": "Retailing",
+   "parent": "IN0206"
+  },
+  {
+   "code": "IN020603001",
+   "level": "basic_industry",
+   "name": "Speciality Retail",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN020603002",
+   "level": "basic_industry",
+   "name": "Pharmacy Retail",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN020603003",
+   "level": "basic_industry",
+   "name": "Diversified Retail",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN020603004",
+   "level": "basic_industry",
+   "name": "E-Retail/ E-Commerce",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN020603005",
+   "level": "basic_industry",
+   "name": "Internet & Catalogue Retail",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN020603006",
+   "level": "basic_industry",
+   "name": "Distributors",
+   "parent": "IN020603"
+  },
+  {
+   "code": "IN03",
+   "level": "macro_sector",
+   "name": "Energy",
+   "parent": null
+  },
+  {
+   "code": "IN0301",
+   "level": "sector",
+   "name": "Oil, Gas & Consumable Fuels",
+   "parent": "IN03"
+  },
+  {
+   "code": "IN030101",
+   "level": "industry",
+   "name": "Gas",
+   "parent": "IN0301"
+  },
+  {
+   "code": "IN030101001",
+   "level": "basic_industry",
+   "name": "Gas Transmission/Marketing",
+   "parent": "IN030101"
+  },
+  {
+   "code": "IN030101003",
+   "level": "basic_industry",
+   "name": "LPG/CNG/PNG/LNG Supplier",
+   "parent": "IN030101"
+  },
+  {
+   "code": "IN030101004",
+   "level": "basic_industry",
+   "name": "Trading - Gas",
+   "parent": "IN030101"
+  },
+  {
+   "code": "IN030102",
+   "level": "industry",
+   "name": "Oil",
+   "parent": "IN0301"
+  },
+  {
+   "code": "IN030102001",
+   "level": "basic_industry",
+   "name": "Oil Exploration & Production",
+   "parent": "IN030102"
+  },
+  {
+   "code": "IN030102002",
+   "level": "basic_industry",
+   "name": "Offshore Support Solution Drilling",
+   "parent": "IN030102"
+  },
+  {
+   "code": "IN030102003",
+   "level": "basic_industry",
+   "name": "Oil Storage & Transportation",
+   "parent": "IN030102"
+  },
+  {
+   "code": "IN030102004",
+   "level": "basic_industry",
+   "name": "Oil Equipment & Services",
+   "parent": "IN030102"
+  },
+  {
+   "code": "IN030103",
+   "level": "industry",
+   "name": "Petroleum Products",
+   "parent": "IN0301"
+  },
+  {
+   "code": "IN030103001",
+   "level": "basic_industry",
+   "name": "Refineries & Marketing",
+   "parent": "IN030103"
+  },
+  {
+   "code": "IN030103002",
+   "level": "basic_industry",
+   "name": "Lubricants",
+   "parent": "IN030103"
+  },
+  {
+   "code": "IN030104",
+   "level": "industry",
+   "name": "Consumable Fuels",
+   "parent": "IN0301"
+  },
+  {
+   "code": "IN030104001",
+   "level": "basic_industry",
+   "name": "Coal",
+   "parent": "IN030104"
+  },
+  {
+   "code": "IN030104002",
+   "level": "basic_industry",
+   "name": "Trading - Coal",
+   "parent": "IN030104"
+  },
+  {
+   "code": "IN04",
+   "level": "macro_sector",
+   "name": "Fast Moving Consumer Goods",
+   "parent": null
+  },
+  {
+   "code": "IN0401",
+   "level": "sector",
+   "name": "Fast Moving Consumer Goods",
+   "parent": "IN04"
+  },
+  {
+   "code": "IN040101",
+   "level": "industry",
+   "name": "Agricultural Food & other Products",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040101001",
+   "level": "basic_industry",
+   "name": "Edible Oil",
+   "parent": "IN040101"
+  },
+  {
+   "code": "IN040101002",
+   "level": "basic_industry",
+   "name": "Sugar",
+   "parent": "IN040101"
+  },
+  {
+   "code": "IN040101003",
+   "level": "basic_industry",
+   "name": "Tea & Coffee",
+   "parent": "IN040101"
+  },
+  {
+   "code": "IN040101004",
+   "level": "basic_industry",
+   "name": "Other Agricultural Products",
+   "parent": "IN040101"
+  },
+  {
+   "code": "IN040102",
+   "level": "industry",
+   "name": "Beverages",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040102001",
+   "level": "basic_industry",
+   "name": "Breweries & Distilleries",
+   "parent": "IN040102"
+  },
+  {
+   "code": "IN040102002",
+   "level": "basic_industry",
+   "name": "Other Beverages",
+   "parent": "IN040102"
+  },
+  {
+   "code": "IN040103",
+   "level": "industry",
+   "name": "Cigarettes & Tobacco Products",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040103001",
+   "level": "basic_industry",
+   "name": "Cigarettes & Tobacco Products",
+   "parent": "IN040103"
+  },
+  {
+   "code": "IN040104",
+   "level": "industry",
+   "name": "Food Products",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040104001",
+   "level": "basic_industry",
+   "name": "Animal Feed",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040104002",
+   "level": "basic_industry",
+   "name": "Dairy Products",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040104003",
+   "level": "basic_industry",
+   "name": "Other Food Products",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040104004",
+   "level": "basic_industry",
+   "name": "Packaged Foods",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040104005",
+   "level": "basic_industry",
+   "name": "Seafood",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040104006",
+   "level": "basic_industry",
+   "name": "Meat Products including Poultry",
+   "parent": "IN040104"
+  },
+  {
+   "code": "IN040105",
+   "level": "industry",
+   "name": "Personal Products",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040105001",
+   "level": "basic_industry",
+   "name": "Personal Care",
+   "parent": "IN040105"
+  },
+  {
+   "code": "IN040106",
+   "level": "industry",
+   "name": "Household Products",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040106001",
+   "level": "basic_industry",
+   "name": "Household Products",
+   "parent": "IN040106"
+  },
+  {
+   "code": "IN040106004",
+   "level": "basic_industry",
+   "name": "Stationary",
+   "parent": "IN040106"
+  },
+  {
+   "code": "IN040107",
+   "level": "industry",
+   "name": "Diversified FMCG",
+   "parent": "IN0401"
+  },
+  {
+   "code": "IN040107001",
+   "level": "basic_industry",
+   "name": "Diversified FMCG",
+   "parent": "IN040107"
+  },
+  {
+   "code": "IN05",
+   "level": "macro_sector",
+   "name": "Financial Services",
+   "parent": null
+  },
+  {
+   "code": "IN0501",
+   "level": "sector",
+   "name": "Financial Services",
+   "parent": "IN05"
+  },
+  {
+   "code": "IN050101",
+   "level": "industry",
+   "name": "Finance",
+   "parent": "IN0501"
+  },
+  {
+   "code": "IN050101001",
+   "level": "basic_industry",
+   "name": "Financial Institution",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101002",
+   "level": "basic_industry",
+   "name": "Housing Finance Company",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101003",
+   "level": "basic_industry",
+   "name": "Investment Company",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101004",
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101005",
+   "level": "basic_industry",
+   "name": "Other Financial Services",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101006",
+   "level": "basic_industry",
+   "name": "Holding Company",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101007",
+   "level": "basic_industry",
+   "name": "Microfinance Institutions",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050101008",
+   "level": "basic_industry",
+   "name": "Securitisation",
+   "parent": "IN050101"
+  },
+  {
+   "code": "IN050102",
+   "level": "industry",
+   "name": "Banks",
+   "parent": "IN0501"
+  },
+  {
+   "code": "IN050102001",
+   "level": "basic_industry",
+   "name": "Public Sector Bank",
+   "parent": "IN050102"
+  },
+  {
+   "code": "IN050102002",
+   "level": "basic_industry",
+   "name": "Private Sector Bank",
+   "parent": "IN050102"
+  },
+  {
+   "code": "IN050102003",
+   "level": "basic_industry",
+   "name": "Other Bank",
+   "parent": "IN050102"
+  },
+  {
+   "code": "IN050103",
+   "level": "industry",
+   "name": "Capital Markets",
+   "parent": "IN0501"
+  },
+  {
+   "code": "IN050103001",
+   "level": "basic_industry",
+   "name": "Asset Management Company",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103002",
+   "level": "basic_industry",
+   "name": "Depositories, Clearing Houses and Other Intermediaries",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103003",
+   "level": "basic_industry",
+   "name": "Financial Products Distributor",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103004",
+   "level": "basic_industry",
+   "name": "Ratings",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103005",
+   "level": "basic_industry",
+   "name": "Exchange and Data Platform",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103006",
+   "level": "basic_industry",
+   "name": "Stockbroking & Allied",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050103007",
+   "level": "basic_industry",
+   "name": "Other Capital Market related Services",
+   "parent": "IN050103"
+  },
+  {
+   "code": "IN050104",
+   "level": "industry",
+   "name": "Insurance",
+   "parent": "IN0501"
+  },
+  {
+   "code": "IN050104001",
+   "level": "basic_industry",
+   "name": "General Insurance",
+   "parent": "IN050104"
+  },
+  {
+   "code": "IN050104002",
+   "level": "basic_industry",
+   "name": "Life Insurance",
+   "parent": "IN050104"
+  },
+  {
+   "code": "IN050104003",
+   "level": "basic_industry",
+   "name": "Other Insurance Companies",
+   "parent": "IN050104"
+  },
+  {
+   "code": "IN050104004",
+   "level": "basic_industry",
+   "name": "Insurance Distributors",
+   "parent": "IN050104"
+  },
+  {
+   "code": "IN050105",
+   "level": "industry",
+   "name": "Financial Technology (Fintech)",
+   "parent": "IN0501"
+  },
+  {
+   "code": "IN050105001",
+   "level": "basic_industry",
+   "name": "Financial Technology (Fintech)",
+   "parent": "IN050105"
+  },
+  {
+   "code": "IN06",
+   "level": "macro_sector",
+   "name": "Healthcare",
+   "parent": null
+  },
+  {
+   "code": "IN0601",
+   "level": "sector",
+   "name": "Healthcare",
+   "parent": "IN06"
+  },
+  {
+   "code": "IN060101",
+   "level": "industry",
+   "name": "Pharmaceuticals & Biotechnology",
+   "parent": "IN0601"
+  },
+  {
+   "code": "IN060101001",
+   "level": "basic_industry",
+   "name": "Pharmaceuticals",
+   "parent": "IN060101"
+  },
+  {
+   "code": "IN060101002",
+   "level": "basic_industry",
+   "name": "Biotechnology",
+   "parent": "IN060101"
+  },
+  {
+   "code": "IN060102",
+   "level": "industry",
+   "name": "Healthcare Equipment & Supplies",
+   "parent": "IN0601"
+  },
+  {
+   "code": "IN060102001",
+   "level": "basic_industry",
+   "name": "Medical Equipment & Supplies",
+   "parent": "IN060102"
+  },
+  {
+   "code": "IN060103",
+   "level": "industry",
+   "name": "Healthcare Services",
+   "parent": "IN0601"
+  },
+  {
+   "code": "IN060103001",
+   "level": "basic_industry",
+   "name": "Hospital",
+   "parent": "IN060103"
+  },
+  {
+   "code": "IN060103002",
+   "level": "basic_industry",
+   "name": "Healthcare Service Provider",
+   "parent": "IN060103"
+  },
+  {
+   "code": "IN060103003",
+   "level": "basic_industry",
+   "name": "Healthcare Research, Analytics & Technology",
+   "parent": "IN060103"
+  },
+  {
+   "code": "IN07",
+   "level": "macro_sector",
+   "name": "Industrials",
+   "parent": null
+  },
+  {
+   "code": "IN0701",
+   "level": "sector",
+   "name": "Construction",
+   "parent": "IN07"
+  },
+  {
+   "code": "IN070101",
+   "level": "industry",
+   "name": "Construction",
+   "parent": "IN0701"
+  },
+  {
+   "code": "IN070101001",
+   "level": "basic_industry",
+   "name": "Civil Construction",
+   "parent": "IN070101"
+  },
+  {
+   "code": "IN0702",
+   "level": "sector",
+   "name": "Capital Goods",
+   "parent": "IN07"
+  },
+  {
+   "code": "IN070201",
+   "level": "industry",
+   "name": "Aerospace & Defense",
+   "parent": "IN0702"
+  },
+  {
+   "code": "IN070201001",
+   "level": "basic_industry",
+   "name": "Aerospace & Defense",
+   "parent": "IN070201"
+  },
+  {
+   "code": "IN070202",
+   "level": "industry",
+   "name": "Agricultural, Commercial & Construction Vehicles",
+   "parent": "IN0702"
+  },
+  {
+   "code": "IN070202001",
+   "level": "basic_industry",
+   "name": "Tractors",
+   "parent": "IN070202"
+  },
+  {
+   "code": "IN070202002",
+   "level": "basic_industry",
+   "name": "Commercial Vehicles",
+   "parent": "IN070202"
+  },
+  {
+   "code": "IN070202003",
+   "level": "basic_industry",
+   "name": "Construction Vehicles",
+   "parent": "IN070202"
+  },
+  {
+   "code": "IN070202004",
+   "level": "basic_industry",
+   "name": "Dealers– Commercial Vehicles, Tractors,",
+   "parent": "IN070202"
+  },
+  {
+   "code": "IN070203",
+   "level": "industry",
+   "name": "Electrical Equipment",
+   "parent": "IN0702"
+  },
+  {
+   "code": "IN070203001",
+   "level": "basic_industry",
+   "name": "Heavy Electrical Equipment",
+   "parent": "IN070203"
+  },
+  {
+   "code": "IN070203002",
+   "level": "basic_industry",
+   "name": "Other Electrical Equipment",
+   "parent": "IN070203"
+  },
+  {
+   "code": "IN070204",
+   "level": "industry",
+   "name": "Industrial Manufacturing",
+   "parent": "IN0702"
+  },
+  {
+   "code": "IN070204005",
+   "level": "basic_industry",
+   "name": "Railway Wagons",
+   "parent": "IN070204"
+  },
+  {
+   "code": "IN070204006",
+   "level": "basic_industry",
+   "name": "Ship Building & Allied Services",
+   "parent": "IN070204"
+  },
+  {
+   "code": "IN070204008",
+   "level": "basic_industry",
+   "name": "Industrial Products",
+   "parent": "IN070204"
+  },
+  {
+   "code": "IN070205",
+   "level": "industry",
+   "name": "Industrial Products",
+   "parent": "IN0702"
+  },
+  {
+   "code": "IN070205003",
+   "level": "basic_industry",
+   "name": "Cables - Electricals",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205004",
+   "level": "basic_industry",
+   "name": "Castings & Forgings",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205008",
+   "level": "basic_industry",
+   "name": "Packaging",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205009",
+   "level": "basic_industry",
+   "name": "Plastic Products - Industrial",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205011",
+   "level": "basic_industry",
+   "name": "Rubber",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205012",
+   "level": "basic_industry",
+   "name": "Other Industrial Products",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205013",
+   "level": "basic_industry",
+   "name": "Glass - Industrial",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205014",
+   "level": "basic_industry",
+   "name": "Aluminium, Copper & Zinc Products",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205015",
+   "level": "basic_industry",
+   "name": "Iron & Steel Products",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205016",
+   "level": "basic_industry",
+   "name": "Abrasives & Bearings",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205017",
+   "level": "basic_industry",
+   "name": "Compressors, Pumps & Diesel Engines",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN070205018",
+   "level": "basic_industry",
+   "name": "Electrodes & Refractories",
+   "parent": "IN070205"
+  },
+  {
+   "code": "IN08",
+   "level": "macro_sector",
+   "name": "Information Technology",
+   "parent": null
+  },
+  {
+   "code": "IN0801",
+   "level": "sector",
+   "name": "Information Technology",
+   "parent": "IN08"
+  },
+  {
+   "code": "IN080101",
+   "level": "industry",
+   "name": "IT - Software",
+   "parent": "IN0801"
+  },
+  {
+   "code": "IN080101001",
+   "level": "basic_industry",
+   "name": "Computers - Software & Consulting",
+   "parent": "IN080101"
+  },
+  {
+   "code": "IN080101002",
+   "level": "basic_industry",
+   "name": "Software Products",
+   "parent": "IN080101"
+  },
+  {
+   "code": "IN080102",
+   "level": "industry",
+   "name": "IT - Services",
+   "parent": "IN0801"
+  },
+  {
+   "code": "IN080102001",
+   "level": "basic_industry",
+   "name": "IT Enabled Services",
+   "parent": "IN080102"
+  },
+  {
+   "code": "IN080103",
+   "level": "industry",
+   "name": "IT - Hardware",
+   "parent": "IN0801"
+  },
+  {
+   "code": "IN080103001",
+   "level": "basic_industry",
+   "name": "Computers Hardware & Equipments",
+   "parent": "IN080103"
+  },
+  {
+   "code": "IN09",
+   "level": "macro_sector",
+   "name": "Services",
+   "parent": null
+  },
+  {
+   "code": "IN0901",
+   "level": "sector",
+   "name": "Services",
+   "parent": "IN09"
+  },
+  {
+   "code": "IN090101",
+   "level": "industry",
+   "name": "Engineering Services",
+   "parent": "IN0901"
+  },
+  {
+   "code": "IN090101001",
+   "level": "basic_industry",
+   "name": "Dredging",
+   "parent": "IN090101"
+  },
+  {
+   "code": "IN090102",
+   "level": "industry",
+   "name": "Transport Services",
+   "parent": "IN0901"
+  },
+  {
+   "code": "IN090102001",
+   "level": "basic_industry",
+   "name": "Airline",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090102002",
+   "level": "basic_industry",
+   "name": "Logistics Solution Provider",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090102003",
+   "level": "basic_industry",
+   "name": "Railways",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090102004",
+   "level": "basic_industry",
+   "name": "Road Transport",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090102005",
+   "level": "basic_industry",
+   "name": "Shipping",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090102006",
+   "level": "basic_industry",
+   "name": "Transport Related Services",
+   "parent": "IN090102"
+  },
+  {
+   "code": "IN090103",
+   "level": "industry",
+   "name": "Transport Infrastructure",
+   "parent": "IN0901"
+  },
+  {
+   "code": "IN090103001",
+   "level": "basic_industry",
+   "name": "Airport & Airport services",
+   "parent": "IN090103"
+  },
+  {
+   "code": "IN090103002",
+   "level": "basic_industry",
+   "name": "Port & Port services",
+   "parent": "IN090103"
+  },
+  {
+   "code": "IN090103004",
+   "level": "basic_industry",
+   "name": "Road Assets-Toll, Annuity, Hybrid-Annuity",
+   "parent": "IN090103"
+  },
+  {
+   "code": "IN090104",
+   "level": "industry",
+   "name": "Commercial Services & Supplies",
+   "parent": "IN0901"
+  },
+  {
+   "code": "IN090104001",
+   "level": "basic_industry",
+   "name": "Trading & Distributors",
+   "parent": "IN090104"
+  },
+  {
+   "code": "IN090104002",
+   "level": "basic_industry",
+   "name": "Consulting Services",
+   "parent": "IN090104"
+  },
+  {
+   "code": "IN090104003",
+   "level": "basic_industry",
+   "name": "Data Processing Services",
+   "parent": "IN090104"
+  },
+  {
+   "code": "IN090104004",
+   "level": "basic_industry",
+   "name": "Diversified Commercial Services",
+   "parent": "IN090104"
+  },
+  {
+   "code": "IN090104005",
+   "level": "basic_industry",
+   "name": "Business Process Outsourcing (BPO)/ Knowledge Process Outsourcing (KPO)",
+   "parent": "IN090104"
+  },
+  {
+   "code": "IN090105",
+   "level": "industry",
+   "name": "Public Services",
+   "parent": "IN0901"
+  },
+  {
+   "code": "IN090105001",
+   "level": "basic_industry",
+   "name": "Urban Local Bodies",
+   "parent": "IN090105"
+  },
+  {
+   "code": "IN090105002",
+   "level": "basic_industry",
+   "name": "Development Authority",
+   "parent": "IN090105"
+  },
+  {
+   "code": "IN10",
+   "level": "macro_sector",
+   "name": "Telecommunication",
+   "parent": null
+  },
+  {
+   "code": "IN1001",
+   "level": "sector",
+   "name": "Telecommunication",
+   "parent": "IN10"
+  },
+  {
+   "code": "IN100101",
+   "level": "industry",
+   "name": "Telecom - Services",
+   "parent": "IN1001"
+  },
+  {
+   "code": "IN100101001",
+   "level": "basic_industry",
+   "name": "Telecom - Cellular & Fixed line services",
+   "parent": "IN100101"
+  },
+  {
+   "code": "IN100101002",
+   "level": "basic_industry",
+   "name": "Telecom - Infrastructure",
+   "parent": "IN100101"
+  },
+  {
+   "code": "IN100101003",
+   "level": "basic_industry",
+   "name": "Other Telecom Services",
+   "parent": "IN100101"
+  },
+  {
+   "code": "IN100102",
+   "level": "industry",
+   "name": "Telecom - Equipment & Accessories",
+   "parent": "IN1001"
+  },
+  {
+   "code": "IN100102001",
+   "level": "basic_industry",
+   "name": "Telecom - Equipment & Accessories",
+   "parent": "IN100102"
+  },
+  {
+   "code": "IN11",
+   "level": "macro_sector",
+   "name": "Utilities",
+   "parent": null
+  },
+  {
+   "code": "IN1101",
+   "level": "sector",
+   "name": "Power",
+   "parent": "IN11"
+  },
+  {
+   "code": "IN110101",
+   "level": "industry",
+   "name": "Power",
+   "parent": "IN1101"
+  },
+  {
+   "code": "IN110101002",
+   "level": "basic_industry",
+   "name": "Power Trading",
+   "parent": "IN110101"
+  },
+  {
+   "code": "IN110101003",
+   "level": "basic_industry",
+   "name": "Power - Transmission",
+   "parent": "IN110101"
+  },
+  {
+   "code": "IN110101004",
+   "level": "basic_industry",
+   "name": "Power Generation",
+   "parent": "IN110101"
+  },
+  {
+   "code": "IN110101005",
+   "level": "basic_industry",
+   "name": "Integrated Power Utilities",
+   "parent": "IN110101"
+  },
+  {
+   "code": "IN110101006",
+   "level": "basic_industry",
+   "name": "Power Distribution",
+   "parent": "IN110101"
+  },
+  {
+   "code": "IN1102",
+   "level": "sector",
+   "name": "Utilities",
+   "parent": "IN11"
+  },
+  {
+   "code": "IN110201",
+   "level": "industry",
+   "name": "Other Utilities",
+   "parent": "IN1102"
+  },
+  {
+   "code": "IN110201001",
+   "level": "basic_industry",
+   "name": "Water Supply & Management",
+   "parent": "IN110201"
+  },
+  {
+   "code": "IN110201002",
+   "level": "basic_industry",
+   "name": "Waste Management",
+   "parent": "IN110201"
+  },
+  {
+   "code": "IN110201003",
+   "level": "basic_industry",
+   "name": "Emergency Services",
+   "parent": "IN110201"
+  },
+  {
+   "code": "IN110201004",
+   "level": "basic_industry",
+   "name": "Multi Utilities",
+   "parent": "IN110201"
+  },
+  {
+   "code": "IN110201005",
+   "level": "basic_industry",
+   "name": "Other Utilities",
+   "parent": "IN110201"
+  },
+  {
+   "code": "IN12",
+   "level": "macro_sector",
+   "name": "Diversified",
+   "parent": null
+  },
+  {
+   "code": "IN1201",
+   "level": "sector",
+   "name": "Diversified",
+   "parent": "IN12"
+  },
+  {
+   "code": "IN120101",
+   "level": "industry",
+   "name": "Diversified",
+   "parent": "IN1201"
+  },
+  {
+   "code": "IN120101001",
+   "level": "basic_industry",
+   "name": "Diversified",
+   "parent": "IN120101"
+  }
+ ],
+ "synonyms": {
+  "2-wheelers": {
+   "level": "basic_industry",
+   "name": "2/3 Wheelers"
+  },
+  "agrochemicals": {
+   "level": "basic_industry",
+   "name": "Pesticides & Agrochemicals"
+  },
+  "airlines": {
+   "level": "basic_industry",
+   "name": "Airline"
+  },
+  "alcobev": {
+   "level": "basic_industry",
+   "name": "Breweries & Distilleries"
+  },
+  "aluminum": {
+   "level": "basic_industry",
+   "name": "Aluminium"
+  },
+  "amcs": {
+   "level": "basic_industry",
+   "name": "Asset Management Company"
+  },
+  "apparel": {
+   "level": "industry",
+   "name": "Textiles & Apparels"
+  },
+  "asset managers": {
+   "level": "basic_industry",
+   "name": "Asset Management Company"
+  },
+  "auto": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
+  },
+  "auto ancillaries": {
+   "level": "industry",
+   "name": "Auto Components"
+  },
+  "auto parts": {
+   "level": "industry",
+   "name": "Auto Components"
+  },
+  "auto stocks": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
+  },
+  "automakers": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
+  },
+  "automobile": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
+  },
+  "autos": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
+  },
+  "aviation": {
+   "level": "basic_industry",
+   "name": "Airline"
+  },
+  "bank stocks": {
+   "level": "industry",
+   "name": "Banks"
+  },
+  "banking": {
+   "level": "industry",
+   "name": "Banks"
+  },
+  "banks": {
+   "level": "industry",
+   "name": "Banks"
+  },
+  "brokerages": {
+   "level": "basic_industry",
+   "name": "Stockbroking & Allied"
+  },
+  "broking": {
+   "level": "basic_industry",
+   "name": "Stockbroking & Allied"
+  },
+  "capital market stocks": {
+   "level": "industry",
+   "name": "Capital Markets"
+  },
+  "cement": {
+   "level": "industry",
+   "name": "Cement & Cement Products"
+  },
+  "cement makers": {
+   "level": "industry",
+   "name": "Cement & Cement Products"
+  },
+  "cgd": {
+   "level": "basic_industry",
+   "name": "LPG/CNG/PNG/LNG Supplier"
+  },
+  "cigarettes": {
+   "level": "industry",
+   "name": "Cigarettes & Tobacco Products"
+  },
+  "city gas distribution": {
+   "level": "basic_industry",
+   "name": "LPG/CNG/PNG/LNG Supplier"
+  },
+  "consumer staples": {
+   "level": "sector",
+   "name": "Fast Moving Consumer Goods"
+  },
+  "defence": {
+   "level": "industry",
+   "name": "Aerospace & Defense"
+  },
+  "defence stocks": {
+   "level": "industry",
+   "name": "Aerospace & Defense"
+  },
+  "defense": {
+   "level": "industry",
+   "name": "Aerospace & Defense"
+  },
+  "drugmakers": {
+   "level": "industry",
+   "name": "Pharmaceuticals & Biotechnology"
+  },
+  "durables": {
+   "level": "sector",
+   "name": "Consumer Durables"
+  },
+  "e-commerce": {
+   "level": "basic_industry",
+   "name": "E-Retail/ E-Commerce"
+  },
+  "entertainment": {
+   "level": "sector",
+   "name": "Media, Entertainment & Publication"
+  },
+  "epc": {
+   "level": "sector",
+   "name": "Construction"
+  },
+  "fertilisers": {
+   "level": "basic_industry",
+   "name": "Fertilizers"
+  },
+  "financials": {
+   "level": "sector",
+   "name": "Financial Services"
+  },
+  "fintech": {
+   "level": "industry",
+   "name": "Financial Technology (Fintech)"
+  },
+  "fmcg": {
+   "level": "sector",
+   "name": "Fast Moving Consumer Goods"
+  },
+  "general insurers": {
+   "level": "basic_industry",
+   "name": "General Insurance"
+  },
+  "hfcs": {
+   "level": "basic_industry",
+   "name": "Housing Finance Company"
+  },
+  "hospitality": {
+   "level": "basic_industry",
+   "name": "Hotels & Resorts"
+  },
+  "hospitals": {
+   "level": "basic_industry",
+   "name": "Hospital"
+  },
+  "hotels": {
+   "level": "basic_industry",
+   "name": "Hotels & Resorts"
+  },
+  "housing finance": {
+   "level": "basic_industry",
+   "name": "Housing Finance Company"
+  },
+  "housing finance companies": {
+   "level": "basic_industry",
+   "name": "Housing Finance Company"
+  },
+  "infotech": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "insurers": {
+   "level": "industry",
+   "name": "Insurance"
+  },
+  "it": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "it services": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "it stocks": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "jewellers": {
+   "level": "basic_industry",
+   "name": "Gems, Jewellery And Watches"
+  },
+  "jewellery": {
+   "level": "basic_industry",
+   "name": "Gems, Jewellery And Watches"
+  },
+  "lenders": {
+   "level": "industry",
+   "name": "Banks"
+  },
+  "life insurers": {
+   "level": "basic_industry",
+   "name": "Life Insurance"
+  },
+  "liquor": {
+   "level": "basic_industry",
+   "name": "Breweries & Distilleries"
+  },
+  "logistics": {
+   "level": "basic_industry",
+   "name": "Logistics Solution Provider"
+  },
+  "metal": {
+   "level": "sector",
+   "name": "Metals & Mining"
+  },
+  "metal stocks": {
+   "level": "sector",
+   "name": "Metals & Mining"
+  },
+  "metals": {
+   "level": "sector",
+   "name": "Metals & Mining"
+  },
+  "mfis": {
+   "level": "basic_industry",
+   "name": "Microfinance Institutions"
+  },
+  "microfinance": {
+   "level": "basic_industry",
+   "name": "Microfinance Institutions"
+  },
+  "mining": {
+   "level": "industry",
+   "name": "Minerals & Mining"
+  },
+  "mutual fund houses": {
+   "level": "basic_industry",
+   "name": "Asset Management Company"
+  },
+  "nbfc": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
+  "nbfcs": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
+  "non-banking financial companies": {
+   "level": "basic_industry",
+   "name": "Non Banking Financial Company (NBFC)"
+  },
+  "oil & gas": {
+   "level": "sector",
+   "name": "Oil, Gas & Consumable Fuels"
+  },
+  "oil and gas": {
+   "level": "sector",
+   "name": "Oil, Gas & Consumable Fuels"
+  },
+  "oil marketing companies": {
+   "level": "basic_industry",
+   "name": "Refineries & Marketing"
+  },
+  "omcs": {
+   "level": "basic_industry",
+   "name": "Refineries & Marketing"
+  },
+  "passenger vehicles": {
+   "level": "basic_industry",
+   "name": "Passenger Cars & Utility Vehicles"
+  },
+  "pharma": {
+   "level": "industry",
+   "name": "Pharmaceuticals & Biotechnology"
+  },
+  "pharma stocks": {
+   "level": "industry",
+   "name": "Pharmaceuticals & Biotechnology"
+  },
+  "ports": {
+   "level": "basic_industry",
+   "name": "Port & Port services"
+  },
+  "power stocks": {
+   "level": "sector",
+   "name": "Power"
+  },
+  "power transmission": {
+   "level": "basic_industry",
+   "name": "Power - Transmission"
+  },
+  "power utilities": {
+   "level": "sector",
+   "name": "Power"
+  },
+  "private banks": {
+   "level": "basic_industry",
+   "name": "Private Sector Bank"
+  },
+  "private lenders": {
+   "level": "basic_industry",
+   "name": "Private Sector Bank"
+  },
+  "private sector banks": {
+   "level": "basic_industry",
+   "name": "Private Sector Bank"
+  },
+  "property developers": {
+   "level": "sector",
+   "name": "Realty"
+  },
+  "psu banks": {
+   "level": "basic_industry",
+   "name": "Public Sector Bank"
+  },
+  "public sector banks": {
+   "level": "basic_industry",
+   "name": "Public Sector Bank"
+  },
+  "quick commerce": {
+   "level": "basic_industry",
+   "name": "E-Retail/ E-Commerce"
+  },
+  "real estate": {
+   "level": "sector",
+   "name": "Realty"
+  },
+  "realtors": {
+   "level": "sector",
+   "name": "Realty"
+  },
+  "refiners": {
+   "level": "basic_industry",
+   "name": "Refineries & Marketing"
+  },
+  "reits": {
+   "level": "basic_industry",
+   "name": "Real Estate Investment Trusts (REITs)"
+  },
+  "retail": {
+   "level": "industry",
+   "name": "Retailing"
+  },
+  "retailers": {
+   "level": "industry",
+   "name": "Retailing"
+  },
+  "speciality chemicals": {
+   "level": "basic_industry",
+   "name": "Specialty Chemicals"
+  },
+  "specialty chemicals": {
+   "level": "basic_industry",
+   "name": "Specialty Chemicals"
+  },
+  "state-owned banks": {
+   "level": "basic_industry",
+   "name": "Public Sector Bank"
+  },
+  "state-run banks": {
+   "level": "basic_industry",
+   "name": "Public Sector Bank"
+  },
+  "steel": {
+   "level": "basic_industry",
+   "name": "Iron & Steel"
+  },
+  "steelmakers": {
+   "level": "basic_industry",
+   "name": "Iron & Steel"
+  },
+  "tech": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "technology": {
+   "level": "sector",
+   "name": "Information Technology"
+  },
+  "telcos": {
+   "level": "sector",
+   "name": "Telecommunication"
+  },
+  "telecom": {
+   "level": "sector",
+   "name": "Telecommunication"
+  },
+  "telecom towers": {
+   "level": "basic_industry",
+   "name": "Telecom - Infrastructure"
+  },
+  "tobacco": {
+   "level": "industry",
+   "name": "Cigarettes & Tobacco Products"
+  },
+  "two wheelers": {
+   "level": "basic_industry",
+   "name": "2/3 Wheelers"
+  },
+  "two-wheelers": {
+   "level": "basic_industry",
+   "name": "2/3 Wheelers"
+  },
+  "tyre makers": {
+   "level": "basic_industry",
+   "name": "Tyres & Rubber Products"
+  },
+  "tyres": {
+   "level": "basic_industry",
+   "name": "Tyres & Rubber Products"
+  },
+  "utility vehicles": {
+   "level": "basic_industry",
+   "name": "Passenger Cars & Utility Vehicles"
+  },
+  "white goods": {
+   "level": "sector",
+   "name": "Consumer Durables"
+  }
+ }
+}

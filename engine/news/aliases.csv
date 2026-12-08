@@ -1,0 +1,38 @@
+alias,symbol,source,note
+"SBI",SBIN,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"State Bank",SBIN,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"L&T",LT,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Larsen",LT,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),bare first word; only used when the printed text is exactly this word
+"HUL",HINDUNILVR,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"RIL",RELIANCE,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"M&M",M&M,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"HPCL",HINDPETRO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"IOCL",IOC,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Indian Oil",IOC,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"BoB",BANKBARODA,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"LIC",LICI,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"UltraTech",ULTRACEMCO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"UltraTech Cement",ULTRACEMCO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Airtel",BHARTIARTL,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Kotak Bank",KOTAKBANK,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Sun Pharma",SUNPHARMA,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Eicher",EICHERMOT,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"HCL Tech",HCLTECH,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"HCLTech",HCLTECH,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Dr Reddy's",DRREDDY,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Zomato",ETERNAL,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),Zomato Ltd renamed Eternal Ltd (2025); papers may still write Zomato
+"Infy",INFY,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Maruti",MARUTI,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Maruti Suzuki",MARUTI,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Adani Ports",ADANIPORTS,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Power Grid",POWERGRID,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Apollo Hospitals",APOLLOHOSP,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"IndiGo",INDIGO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"InterGlobe",INDIGO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"DMart",DMART,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Info Edge",NAUKRI,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Paytm",PAYTM,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Nykaa",NYKAA,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"PB Fintech",POLICYBZR,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Policybazaar",POLICYBZR,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Hero Moto",HEROMOTOCO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers

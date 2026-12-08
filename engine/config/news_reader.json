@@ -1,0 +1,59 @@
+{
+  "_note": "Settings for the newspaper reader (engine/news/session_mode.py). Public, no secrets. The reader is the Claude scheduled task, mode claude_session, permanently (Sir's decision, 8 Dec 2026): it downloads the PDFs with its Google Drive connector under Sir's own login and reads them itself. No AI API key, no service account, no paid API.",
+  "mode": "claude_session",
+  "session": {
+    "drive_folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
+    "drive_folder_note": "Read only by the scheduled task through its Google Drive connector; no code in this repo talks to Drive.",
+    "work_dir_default": "/tmp/news_work_{date}",
+    "pages_per_chunk": 4,
+    "scanned_min_chars": 200,
+    "publish_branch": "news-facts",
+    "push_retries": 6,
+    "push_retry_sleep_s": 15
+  },
+  "papers": {
+    "FE": {
+      "name": "Financial Express",
+      "patterns": [
+        "financial[ _.-]*express",
+        "(?<![a-z0-9])fe(?![a-z])"
+      ]
+    },
+    "ET": {
+      "name": "Economic Times",
+      "patterns": [
+        "economic[ _.-]*times",
+        "(?<![a-z0-9])et(?![a-z])"
+      ]
+    },
+    "Mint": {
+      "name": "Mint",
+      "patterns": [
+        "live[ _.-]*mint",
+        "(?<![a-z0-9])mint(?![a-z])"
+      ]
+    },
+    "BS": {
+      "name": "Business Standard",
+      "patterns": [
+        "business[ _.-]*standard",
+        "(?<![a-z0-9])bs(?![a-z])"
+      ]
+    }
+  },
+  "papers_note": "Paper codes FE, ET, Mint, BS (contract C1). Regular expressions (case-insensitive) matched against the file name. A file matching two papers is AMBIGUOUS and skipped. A date in the name decides the day; a name without a date falls back to the Drive createdTime (upload time) in IST. Every file of a paper for the day is read (parts, supplements), in upload order; only exact duplicates (same size, page count and first-page text) are skipped.",
+  "copy_check": {
+    "max_summary_words": 40,
+    "max_summary_words_scanned": 25,
+    "max_run_words": 12
+  },
+  "resolver": {
+    "symbol_master": "engine/config/universe/nifty500.csv",
+    "aliases": "engine/news/aliases.csv",
+    "fuzzy_min_ratio": 0.92,
+    "fuzzy_min_margin": 0.06,
+    "ambiguous": "engine/news/ambiguous.csv"
+  },
+  "sector_map": "engine/news/sector_map.json",
+  "schema": "engine/news/schema.json"
+}
