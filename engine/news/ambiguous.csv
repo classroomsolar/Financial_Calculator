@@ -1,0 +1,5 @@
+text,candidates,source,note
+"BSE",exchange (BSE) | BSE Ltd. (NSE symbol BSE),"nifty500.csv (Step 2A, PR #6) lists BSE,BSE Ltd.; Claude Code review of PR #7, 8 Dec 2026","papers write BSE for the stock exchange (e.g. BSE Sensex) and for the listed company; 'BSE Ltd' still resolves by name"
+"Tata Motors",TMCV (Tata Motors Ltd.) | TMPV (Tata Motors Passenger Vehicles Ltd.),"nifty500.csv (Step 2A, PR #6) rows TMCV and TMPV; both symbols on the NSE bhavcopy connector (nse_lookup_symbol, 8 Dec 2026)","after the demerger papers may mean either company"
+"Tata Motors Ltd",TMCV (Tata Motors Ltd.) | TMPV (Tata Motors Passenger Vehicles Ltd.),"nifty500.csv (Step 2A, PR #6) rows TMCV and TMPV","the legal name now belongs to TMCV, but papers may still use it for the passenger-vehicle company"
+"Tata Motors Limited",TMCV (Tata Motors Ltd.) | TMPV (Tata Motors Passenger Vehicles Ltd.),"nifty500.csv (Step 2A, PR #6) rows TMCV and TMPV","as above"

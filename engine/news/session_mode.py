@@ -1,35 +1,42 @@
-"""claude_session mode (primary): a daily Claude scheduled task reads the newspapers itself.
+"""The newspaper reader (mode claude_session, the only reader; Sir's decision, 8 Dec 2026).
 
-No AI API key and no service account. The scheduled Claude session downloads today's PDFs from
-Sir's Drive folder with its Google Drive connector (Sir's own login) into a folder under /tmp,
-then uses these strict tools before and after its own reading:
+A daily Claude scheduled task reads the newspapers itself. No AI API key and no service account:
+the task downloads today's PDFs from Sir's Drive folder with its Google Drive connector (his own
+login) into a folder under /tmp, then uses these strict tools before and after its own reading:
 
-  python engine/news/session_mode.py prepare  --pdf-dir /tmp/news_pdfs --date 2026-12-08 [--work-dir DIR]
+  python engine/news/session_mode.py prepare  --pdf-dir /tmp/news_pdfs_D --date D [--work-dir DIR]
   python engine/news/session_mode.py print-rules
-  python engine/news/session_mode.py check    --facts-in /tmp/facts_in.json --work-dir DIR
-  python engine/news/session_mode.py finalize --facts-in /tmp/facts_in.json --work-dir DIR --date 2026-12-08 --out /tmp/news_out
-  python engine/news/session_mode.py publish  --out /tmp/news_out --date 2026-12-08
+  python engine/news/session_mode.py check    --facts-in /tmp/facts_in_D.json --work-dir DIR
+  python engine/news/session_mode.py finalize --facts-in /tmp/facts_in_D.json --work-dir DIR --date D --out /tmp/news_out_D
+  python engine/news/session_mode.py publish  --out /tmp/news_out_D --date D
+  python engine/news/session_mode.py dry-run  [--date D] [--out DIR]      # offline, SYNTHETIC papers
 
-prepare   identifies FE / ET / Mint / BS (same name patterns and IST fallback as the API mode),
-          extracts each page's text with pypdf into a work folder OUTSIDE the repo (default
-          /tmp/news_work_<date>), writes manifest.json (paper, page, characters, scanned flag) and
-          prints the reading plan. A scanned page (too little text) must be read from the page
-          image (the Read tool shows PDF pages as images). A missing paper is a status, not a crash.
+prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else upload time in IST)
+          and reads EVERY file of a paper for the day (parts, supplements) in upload order. Only
+          exact duplicates are skipped (same size AND same page count AND same first-page text
+          hash). Pages of several files are numbered on continuously; the manifest lists each part
+          with its page range. Page text goes to a work folder OUTSIDE the repo (default
+          /tmp/news_work_<date>) with manifest.json (paper, parts, page, characters, scanned flag),
+          and the reading plan is printed. A missing paper or a damaged file is a status, not a crash.
 print-rules  prints the extraction rules and the JSON schema the session must write.
 check     validates the session's facts file without deleting anything (use it until it passes).
 finalize  validates again (any invalid item = exit 1), runs the copy check against the extracted
           page text, resolves NSE symbols, lets code decide hard_event (D20), writes
-          facts_<date>.json and run_report_<date>.json in exactly the shapes run_reader.py writes,
-          and in a `finally` block deletes every PDF and the work folder (recorded in the report).
+          facts_<date>.json and run_report_<date>.json (engine/news/output.py) and, in a `finally`
+          block, deletes every PDF and the work folder (recorded in the report). A paper is READ
+          only when every file was read and every page reported; otherwise PARTIAL with a note
+          naming the file(s) not read (contract C2).
 publish   commits ONLY those two files (+ runs.log) to the orphan branch news-facts
           (<date>/facts_<date>.json, <date>/run_report_<date>.json) and pushes, retrying on HTTP 429.
-          It refuses if anything else (a PDF, page text) would be staged.
+          It refuses if anything else (a PDF, page text) would be staged, and refuses SYNTHETIC output.
+dry-run   the whole path (prepare -> SYNTHETIC session facts -> check -> finalize) on in-memory
+          SYNTHETIC PDFs in a temp folder; never publishes.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
-import hashlib
 import json
 import shutil
 import subprocess
@@ -43,11 +50,11 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import copycheck, drive, facts, reader, run_reader, validate  # noqa: E402
+from news import copycheck, facts, output, papers as paperlib, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap  # noqa: E402
 
-IST = run_reader.IST
-PAPERS = run_reader.PAPERS
+IST = paperlib.IST
+PAPERS = paperlib.PAPERS
 MODE = "claude_session"
 
 
@@ -69,8 +76,23 @@ def _iso_utc(ts: float) -> str:
     return dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _chunks(n: int, step: int) -> list[list[int]]:
-    return [[a, min(a + step - 1, n)] for a in range(1, n + 1, step)]
+def _chunks(first: int, last: int, step: int) -> list[list[int]]:
+    return [[a, min(a + step - 1, last)] for a in range(first, last + 1, step)]
+
+
+def _short(name: str, n: int = 50) -> str:
+    return name if len(name) <= n else name[:n - 3] + "..."
+
+
+def parts_note(entry: dict) -> str | None:
+    """Names the parts of a paper with their page ranges (and any file not read). None for one clean file."""
+    parts = entry.get("parts") or []
+    failed = [x for x in parts if x["status"] == "FAILED"]
+    if len(parts) <= 1 and not failed:
+        return None
+    bits = [f"'{_short(x['file_name'])}' " + (f"p.{x['first_page']}-{x['last_page']}" if x["status"] == "OPENED"
+                                               else "NOT READ (" + (x["note"] or "failed") + ")") for x in parts]
+    return f"{len(parts)} files in upload order: " + "; ".join(bits)
 
 
 # ---------------------------------------------------------------- prepare
@@ -88,7 +110,7 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
         shutil.rmtree(work)
     work.mkdir(parents=True)
 
-    # Upload times: the session may save the Drive listing as drive_files.json ([{name, createdTime}]).
+    # Upload times: the session saves the Drive listing as drive_files.json ([{name, createdTime}]).
     # Without it the local file time is used (a file downloaded today counts as today).
     listing = {}
     side = pdf_dir / "drive_files.json"
@@ -100,44 +122,69 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
     files = []
     for f in sorted(pdf_dir.iterdir()):
         if f.is_file() and f.suffix.lower() == ".pdf":
-            blob = f.read_bytes()
-            files.append({"id": f.name, "name": f.name, "path": str(f), "size": str(len(blob)),
-                          "md5Checksum": hashlib.md5(blob).hexdigest(),
+            files.append({"name": f.name, "path": str(f),
                           "createdTime": listing.get(f.name) or _iso_utc(f.stat().st_mtime),
                           "time_source": "drive" if listing.get(f.name) else "local file time"})
-    found = drive.identify(files, day, cfg["papers"])
+    found = paperlib.identify(files, day, cfg["papers"])
+    ignored = list(found["ignored"])
     step = int(scfg.get("pages_per_chunk", 4))
     min_chars = int(scfg.get("scanned_min_chars", 200))
-    papers = []
+    plan = []
     for p in PAPERS:
         rec = found["papers"][p]
-        entry = {"paper": p, "name": cfg["papers"][p]["name"], "status": rec["status"], "file_name": None,
-                 "pdf_path": None, "pages_total": None, "pages": [], "chunks": [], "note": rec["note"]}
-        if rec["status"] == "FOUND":
-            f = rec["files"][0]
-            entry.update(file_name=f["name"], pdf_path=f["path"])
-            if f["date_basis"] == "upload time":
-                entry["note"] = f"identified by upload time ({f['time_source']}); no date in the file name"
+        entry = {"paper": p, "name": cfg["papers"][p]["name"], "status": rec["status"], "parts": [],
+                 "pages_total": None, "pages_readable": 0, "pages": [], "chunks": [], "note": rec["note"]}
+        if rec["status"] != "FOUND":
+            if rec["status"] == "MISSING" and not entry["note"]:
+                entry["note"] = "no file for today in the folder"
+            plan.append(entry)
+            continue
+        seen: dict = {}
+        offset = 0
+        for f in rec["files"]:                              # upload order
+            part = {"file_name": f["name"], "pdf_path": f["path"], "status": "OPENED", "first_page": None,
+                    "last_page": None, "pages": 0, "date_basis": f["date_basis"], "time_source": f["time_source"],
+                    "note": None}
             try:
-                texts = reader.page_texts(Path(f["path"]).read_bytes())
-            except Exception as e:      # a damaged PDF is a status, not a crash
-                entry.update(status="FAILED", note=f"PDF could not be opened: {type(e).__name__}")
-                papers.append(entry)
+                blob = Path(f["path"]).read_bytes()
+                texts = paperlib.page_texts(blob)
+            except Exception as e:      # a damaged file is a status, not a crash
+                part.update(status="FAILED", note=f"PDF could not be opened: {type(e).__name__}")
+                entry["parts"].append(part)
                 continue
-            (work / p).mkdir()
+            key = paperlib.duplicate_key(blob, texts)
+            if key in seen:
+                ignored.append({"name": f["name"][:80], "reason": f"exact duplicate of {seen[key][:60]} "
+                                "(same size, page count and first-page text)"})
+                continue
+            seen[key] = f["name"]
+            (work / p).mkdir(exist_ok=True)
             for n, text in texts.items():
-                tf = work / p / f"page_{n:03d}.txt"
+                page = offset + n
+                tf = work / p / f"page_{page:03d}.txt"
                 tf.write_text(text, encoding="utf-8")
                 chars = len(text.strip())
-                entry["pages"].append({"page": n, "chars": chars, "scanned": chars < min_chars, "text_file": str(tf)})
-            entry["pages_total"] = len(texts)
-            entry["chunks"] = _chunks(len(texts), step)
-        elif rec["status"] == "MISSING" and not entry["note"]:
-            entry["note"] = "no file for today in the folder"
-        papers.append(entry)
-    manifest = {"schema_version": "news-session-manifest-1.0", "date": date, "mode": MODE,
+                entry["pages"].append({"page": page, "file_name": f["name"], "file_page": n, "chars": chars,
+                                       "scanned": chars < min_chars, "text_file": str(tf)})
+            part.update(first_page=offset + 1, last_page=offset + len(texts), pages=len(texts))
+            entry["chunks"].extend(_chunks(offset + 1, offset + len(texts), step))
+            offset += len(texts)
+            entry["parts"].append(part)
+        entry["pages_readable"] = offset
+        failed = [x for x in entry["parts"] if x["status"] == "FAILED"]
+        entry["pages_total"] = None if failed else offset     # unknown when a file could not be opened
+        if offset == 0:
+            entry["status"] = "FAILED"
+        notes = [parts_note(entry)]
+        if any(x["date_basis"] == "upload time" for x in entry["parts"]):
+            src = sorted({x["time_source"] for x in entry["parts"] if x["date_basis"] == "upload time"})
+            notes.append(f"identified by upload time ({', '.join(src)}); no date in the file name")
+        entry["note"] = "; ".join(n for n in notes if n) or None
+        plan.append(entry)
+    manifest = {"schema_version": "news-session-manifest-1.1", "date": date, "mode": MODE,
                 "created_at_ist": (now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec="seconds"),
-                "pdf_dir": str(pdf_dir), "work_dir": str(work), "papers": papers, "ignored_files": found["ignored"]}
+                "pdf_dir": str(pdf_dir), "work_dir": str(work), "pdf_files": len(files), "papers": plan,
+                "ignored_files": ignored}
     (work / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest
 
@@ -149,10 +196,16 @@ def plan_text(m: dict) -> str:
             lines.append(f"- {e['paper']}: {e['status']} - {e['note'] or ''}".rstrip(" -"))
             continue
         scanned = [x["page"] for x in e["pages"] if x["scanned"]]
-        lines.append(f"- {e['paper']} ({e['file_name']}): {e['pages_total']} pages; chunks "
+        lines.append(f"- {e['paper']}: {e['pages_readable']} pages in {len(e['parts'])} file(s); chunks "
                      + ", ".join(f"{a}-{b}" for a, b in e["chunks"])
                      + (f"; SCANNED pages {scanned}: read these from the page image" if scanned else ""))
-        lines.append(f"    PDF {e['pdf_path']} | page text {m['work_dir']}/{e['paper']}/page_NNN.txt")
+        for i, x in enumerate(e["parts"], start=1):
+            if x["status"] == "OPENED":
+                lines.append(f"    file {i} '{x['file_name']}' = paper pages {x['first_page']}-{x['last_page']} "
+                             f"(its own PDF pages 1-{x['pages']}): {x['pdf_path']}")
+            else:
+                lines.append(f"    file {i} '{x['file_name']}': NOT READ - {x['note']}")
+        lines.append(f"    page text {m['work_dir']}/{e['paper']}/page_NNN.txt (NNN = paper page)")
     for i in m["ignored_files"]:
         lines.append(f"- ignored: {i['name']} ({i['reason']})")
     lines.append("Next: python engine/news/session_mode.py print-rules, read every chunk, write the facts file, "
@@ -164,8 +217,9 @@ def plan_text(m: dict) -> str:
 RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
 1. Read EVERY page of every paper in the plan, chunk by chunk. Use the page text file AND the PDF page
    (Read the PDF with its page range). A page marked SCANNED has little or no text: read its page image.
-2. Report every page in page_notes: READ, NO_RELEVANT_CONTENT or UNREADABLE. Page numbers are the PDF's
-   own page numbers (1 = first page of that file).
+2. Report every page in page_notes: READ, NO_RELEVANT_CONTENT or UNREADABLE. Page numbers are the PAPER
+   page numbers of the plan. A paper uploaded as several files (parts, supplements) is numbered on in
+   upload order: if file 1 has 20 pages, page 1 of file 2 is paper page 21. The plan shows each file's range.
 3. Numbers exactly as printed, as text: "Rs 1,250", "1,240-1,260", "6.5%". Never compute, round, convert,
    infer or complete a number, a date, a name or a view.
 4. summary: your own words, 40 words or fewer, never more than 12 consecutive words copied from the paper
@@ -187,8 +241,9 @@ RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
 10. Never commit, upload or paste PDFs or page text anywhere. Only finalize's output is published.
 
 FILE TO WRITE (e.g. /tmp/facts_in.json): one JSON object
-  {{"date": "YYYY-MM-DD", "papers": {{"FE": <chunk>, "ET": <chunk>, "MINT": <chunk>, "BS": <chunk>}}}}
-Leave out a paper that was not in the plan. Each <chunk> covers ALL pages of that paper:
+  {{"date": "YYYY-MM-DD", "papers": {{"FE": <chunk>, "ET": <chunk>, "Mint": <chunk>, "BS": <chunk>}}}}
+Paper codes exactly FE, ET, Mint, BS. Leave out a paper that was not in the plan. Each <chunk> covers ALL
+  pages of that paper (all its files):
   {{"page_notes": [...], "market_views": [...], "views": [...], "stock_calls": [...],
     "company_news": [...], "red_flags": [...], "macro_figures": [...]}}
 Every item has exactly the fields in the schema below (all required; use null when not printed).
@@ -242,7 +297,7 @@ def check_facts_in(doc, manifest: dict) -> tuple[list[str], dict]:
         if not e or e["status"] != "FOUND":
             problems.append(f"{p}: not in today's plan (status {e['status'] if e else 'unknown'})")
             continue
-        kept, drops, confirmed = reader.check_chunk(chunk, 1, e["pages_total"])
+        kept, drops, confirmed = facts.check_chunk(chunk, 1, e["pages_readable"])
         problems.extend(f"{p} {d}" for d in drops)
         results[p] = (kept, drops, confirmed)
     return problems, results
@@ -269,12 +324,17 @@ def _delete(manifest: dict | None, work: Path | None, report: dict) -> None:
     report["temp_dir_removed"] = not (work is not None and work.exists())
 
 
+def _failed_note(e: dict) -> str:
+    names = ", ".join(f"'{_short(x['file_name'])}'" for x in e["parts"] if x["status"] == "FAILED")
+    return f"file(s) not read: {names}"
+
+
 def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datetime | None = None,
-             resolver=None, sectors=None, repo: Path = REPO) -> tuple[int, dict]:
+             resolver=None, sectors=None, repo: Path = REPO, mode: str = MODE) -> tuple[int, dict]:
     now = now or dt.datetime.now(IST)
-    report = run_reader.new_report(date, MODE, now, {})
-    items = run_reader._empty_items()
-    papers = {p: run_reader._paper_rec(p, "NOT_RUN") for p in PAPERS}
+    report = output.new_report(date, mode, now)
+    items = output.empty_items()
+    papers = {p: output.paper_rec(p, "NOT_RUN") for p in PAPERS}
     manifest, work, status, code = None, None, "FAILED", 1
     try:
         work = outside_repo(work_dir, "--work-dir", repo)
@@ -282,7 +342,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
         if manifest["date"] != date:
             raise SessionError(f"manifest is for {manifest['date']}, not {date}")
         report["ignored_files"] = manifest["ignored_files"]
-        report["pdfs_downloaded"] = sum(1 for e in manifest["papers"] if e["status"] in ("FOUND", "FAILED"))
+        report["pdfs_downloaded"] = manifest.get("pdf_files", 0)
         try:
             doc = json.loads(Path(facts_in).read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
@@ -293,9 +353,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             report["items_dropped"].extend(problems[:200])
             raise SessionError("validation failed")
         if resolver is None:
-            r = cfg["resolver"]
-            resolver = Resolver.from_files(repo / r["symbol_master"], repo / r["aliases"],
-                                           fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+            resolver = make_resolver(cfg, repo)
         sectors = sectors or SectorMap.from_file(repo / cfg["sector_map"])
         report["resolver"]["master_loaded"] = resolver.master_available
         if not resolver.master_available:
@@ -303,28 +361,35 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
         counters: dict = {}
         for e in manifest["papers"]:
             p = e["paper"]
-            if e["status"] != "FOUND":
-                papers[p] = run_reader._paper_rec(p, e["status"], note=e["note"])
+            if e["status"] == "FAILED" and e.get("parts"):
+                papers[p] = output.paper_rec(p, "FAILED", note=_failed_note(e))
                 continue
+            if e["status"] != "FOUND":
+                papers[p] = output.paper_rec(p, e["status"], note=e["note"])
+                continue
+            n = e["pages_readable"]
             if p not in results:
-                papers[p] = run_reader._paper_rec(p, "FAILED", e["pages_total"], 0, list(range(1, e["pages_total"] + 1)),
-                                                  "in today's plan but not read by the session")
+                papers[p] = output.paper_rec(p, "FAILED", e["pages_total"], 0, list(range(1, n + 1)),
+                                             "; ".join(filter(None, ["in today's plan but not read by the session",
+                                                                     e["note"]])))
                 continue
             kept, _, confirmed = results[p]
-            # copy check against the extracted text; scanned pages count as having no text
+            # copy check against the extracted text of all the paper's files; scanned pages count as no text
             texts = {x["page"]: ("" if x["scanned"] else Path(x["text_file"]).read_text(encoding="utf-8"))
                      for x in e["pages"]}
             built, cclog = facts.build_items(p, date, kept, copycheck.PaperText(texts, cfg["copy_check"]["max_run_words"]),
                                              resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
                                              counters=counters)
-            for k in reader.LISTS:
+            for k in facts.LISTS:
                 items[k].extend(built[k])
             report["copy_check"]["log"].extend(cclog)
-            unconfirmed = [n for n in range(1, e["pages_total"] + 1) if n not in confirmed]
+            unconfirmed = [x for x in range(1, n + 1) if x not in confirmed]
+            failed_parts = any(x["status"] == "FAILED" for x in e["parts"])
             report["pages_read"] += len(confirmed)
-            papers[p] = run_reader._paper_rec(p, "PARTIAL" if unconfirmed else "READ", e["pages_total"], len(confirmed),
-                                              unconfirmed, e["note"] if not unconfirmed else
-                                              f"{len(unconfirmed)} page(s) not reported in page_notes")
+            notes = [_failed_note(e) if failed_parts else None,
+                     f"{len(unconfirmed)} page(s) not reported in page_notes" if unconfirmed else None, e["note"]]
+            papers[p] = output.paper_rec(p, "PARTIAL" if (unconfirmed or failed_parts) else "READ", e["pages_total"],
+                                         len(confirmed), unconfirmed, "; ".join(x for x in notes if x) or None)
         res_counts: dict = {}
         for k in ("stock_calls", "company_news", "red_flags"):
             for it in items[k]:
@@ -346,7 +411,46 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
     if not report["pdfs_deleted"] or not report["temp_dir_removed"]:
         report["errors"].append("a PDF or the work folder could not be deleted")
         status, code = "FAILED", 1
-    return run_reader.write_outputs(report, papers, items, status, code, Path(out_dir))
+    return output.write_outputs(report, papers, items, status, code, Path(out_dir))
+
+
+def _csv_rows(path: Path) -> list[dict]:
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def make_resolver(cfg: dict, repo: Path = REPO, master_rows=None) -> Resolver:
+    r = cfg["resolver"]
+    amb = _csv_rows(repo / r["ambiguous"])
+    if master_rows is not None:
+        return Resolver(master_rows, _csv_rows(repo / r["aliases"]), ambiguous_rows=amb,
+                        fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+    return Resolver.from_files(repo / r["symbol_master"], repo / r["aliases"], repo / r["ambiguous"],
+                               fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+
+
+# ---------------------------------------------------------------- SYNTHETIC dry run
+def dry_run(date: str, out_dir, cfg: dict, *, now: dt.datetime | None = None, tmp_root=None) -> tuple[int, dict]:
+    """The whole claude_session path on SYNTHETIC in-memory PDFs (temp folder outside the repo), no publish."""
+    from news import synthetic
+    tmp = outside_repo(tempfile.mkdtemp(prefix="news_dry_", dir=tmp_root), "dry-run temp folder")
+    try:
+        pdf_dir = tmp / "pdfs"
+        synthetic.write_day(pdf_dir, dt.date.fromisoformat(date))
+        m = prepare(pdf_dir, date, cfg, tmp / "work", now=now)
+        fi = tmp / "facts_in.json"
+        fi.write_text(json.dumps(synthetic.session_facts(m)), encoding="utf-8")
+        return finalize(fi, tmp / "work", date, out_dir, cfg, now=now, mode="dry_run",
+                        resolver=make_resolver(cfg, master_rows=synthetic.SYNTHETIC_MASTER))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def summary_line(rep: dict) -> str:
+    return (" ".join(f"{p['paper']}={p['status']}" for p in rep["papers"]) +
+            f" | pages read {rep['pages_read']} | items {sum(rep['items_kept'].values())} | "
+            f"copy check {rep['copy_check']['counts']} | PDFs deleted {rep['pdfs_deleted']} | "
+            f"work folder removed {rep['temp_dir_removed']}")
 
 
 # ---------------------------------------------------------------- publish
@@ -363,9 +467,16 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
     if not rep_f.exists():
         print(f"publish: {rep_f} not found")
         return 1
-    status = json.loads(rep_f.read_text(encoding="utf-8")).get("status", "?")
+    rep = json.loads(rep_f.read_text(encoding="utf-8"))
+    status = rep.get("status", "?")
+    if rep.get("mode") != MODE or rep.get("synthetic") is not False:
+        print(f"publish: REFUSED - only real {MODE} output is published (this is mode {rep.get('mode')!r})")
+        return 1
     if facts_f.exists():
-        errs = validate.validate_def(json.loads(facts_f.read_text(encoding="utf-8")), "facts_file")
+        fdoc = json.loads(facts_f.read_text(encoding="utf-8"))
+        errs = validate.validate_def(fdoc, "facts_file")
+        if not errs and (fdoc["mode"] != MODE or fdoc["synthetic"]):
+            errs = [f"facts file mode {fdoc['mode']!r} is not {MODE}"]
         if errs:
             print("publish: facts file is not schema-valid: " + "; ".join(errs[:3]))
             return 1
@@ -425,7 +536,7 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
 
 # ---------------------------------------------------------------- CLI
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="claude_session mode tools for the newspaper reader")
+    ap = argparse.ArgumentParser(description="the newspaper reader's tools (mode claude_session)")
     ap.add_argument("--config", default=str(ENGINE / "config" / "news_reader.json"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     a1 = sub.add_parser("prepare")
@@ -443,13 +554,17 @@ def main(argv=None) -> int:
     a4.add_argument("--out", required=True)
     a4.add_argument("--date", required=True)
     a4.add_argument("--remote", default="origin")
+    a5 = sub.add_parser("dry-run", help="offline run on SYNTHETIC papers (no network, never publishes)")
+    a5.add_argument("--date", help="paper date YYYY-MM-DD (default: today in IST)")
+    a5.add_argument("--out", help="output folder (default engine/reports/news_dry_run)")
     a = ap.parse_args(argv)
     try:
-        cfg = run_reader.load_config(Path(a.config))
+        cfg = output.load_config(Path(a.config))
         if getattr(a, "date", None):
             dt.date.fromisoformat(a.date)
     except (ValueError, OSError) as e:
         print(f"session_mode: config/date error: {e}")
+        print("news_reader STATUS=FAILED exit=1")
         return 1
     try:
         if a.cmd == "prepare":
@@ -473,23 +588,25 @@ def main(argv=None) -> int:
                 print(f"check: FAIL ({len(problems)} problem(s)) - fix the facts file and run check again")
                 return 1
             for p, (_, _, confirmed) in results.items():
-                total = next(e["pages_total"] for e in m["papers"] if e["paper"] == p)
+                total = next(e["pages_readable"] for e in m["papers"] if e["paper"] == p)
                 missing = [n for n in range(1, total + 1) if n not in confirmed]
                 if missing:
                     print(f"check: note {p} pages not in page_notes: {missing}")
             print("check: PASS")
             return 0
-        if a.cmd == "finalize":
-            code, rep = finalize(a.facts_in, a.work_dir, a.date, a.out, cfg)
-            print(" ".join(f"{p['paper']}={p['status']}" for p in rep["papers"]) +
-                  f" | pages read {rep['pages_read']} | items {sum(rep['items_kept'].values())} | "
-                  f"copy check {rep['copy_check']['counts']} | PDFs deleted {rep['pdfs_deleted']} | "
-                  f"work folder removed {rep['temp_dir_removed']}")
+        if a.cmd in ("finalize", "dry-run"):
+            if a.cmd == "finalize":
+                out = a.out
+                code, rep = finalize(a.facts_in, a.work_dir, a.date, out, cfg)
+            else:
+                out = a.out or str(ENGINE / "reports" / "news_dry_run")
+                code, rep = dry_run(a.date or dt.datetime.now(IST).date().isoformat(), out, cfg)
+            print(summary_line(rep))
             for e in rep["errors"][:10]:
                 print("note:", e)
             for d in rep["items_dropped"][:20]:
                 print("problem:", d)
-            print(f"news_reader STATUS={rep['status']} exit={code} out={a.out}")
+            print(f"news_reader STATUS={rep['status']} exit={code} out={out}")
             return code
         if a.cmd == "publish":
             return publish(a.out, a.date, cfg, remote=a.remote)

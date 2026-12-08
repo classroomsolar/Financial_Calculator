@@ -63,6 +63,8 @@ def _prepare(node, path="#"):
             continue
         if k not in _KNOWN:
             raise SchemaError(f"{path}: unsupported keyword {k!r}")
+        if k == "additionalProperties" and v is not False:
+            raise SchemaError(f"{path}: additionalProperties must be false (other values are not enforced)")
         if k in ("properties", "$defs"):
             out[k] = {name: _prepare(sub, f"{path}/{k}/{name}") for name, sub in v.items()}
         elif k in ("items", "anyOf"):
@@ -160,7 +162,7 @@ def validate_def(value, def_name: str, schema: dict | None = None) -> list[str]:
 
 
 def inline(def_name: str, schema: dict | None = None) -> dict:
-    """A self-contained copy of one definition with every $ref replaced (for the AI tool's input_schema)."""
+    """A self-contained copy of one definition with every $ref replaced (printed by session_mode print-rules)."""
     root = schema or load_schema()
 
     def expand(node):

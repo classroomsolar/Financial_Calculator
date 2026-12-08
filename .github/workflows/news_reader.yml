@@ -1,71 +1,36 @@
-# Newspaper reader (Step 2B). PRIMARY mode is claude_session: a daily Claude scheduled task reads the
-# papers and publishes facts with engine/news/session_mode.py - this workflow is not needed for that.
-# This workflow (1) runs the offline reader tests and the SYNTHETIC dry run on every reader PR, and
-# (2) runs the OPTIONAL API fallback, only if both secrets exist (currently unused):
-#   ANTHROPIC_API_KEY            the AI API key
-#   GOOGLE_SERVICE_ACCOUNT_JSON  a Drive service-account key file, BASE64-encoded (raw JSON also accepted)
-# Not set -> SECRETS_MISSING, a notice, job green, nothing published (so it never overwrites the
-# facts the Claude session published for that day). NO schedule. PDFs are never committed.
+# Newspaper reader (Step 2B) - checks only.
+# The reader itself is the Claude scheduled task (mode claude_session, Sir's decision 8 Dec 2026): it
+# reads the papers and publishes facts with engine/news/session_mode.py. There is no paid API and no
+# service account, so this workflow uses NO secrets, has NO schedule and publishes NOTHING.
+# It runs the offline reader tests, the SYNTHETIC dry run and the PDF guard.
 name: news-reader
 on:
   workflow_dispatch:
-    inputs:
-      date:
-        description: "Paper date YYYY-MM-DD (empty = today in IST)"
-        required: false
-        default: ""
   pull_request:
     paths:
       - "engine/news/**"
       - "engine/config/news_reader.json"
       - "engine/tests/test_news_*.py"
-      - "engine/tests/fixtures/news/**"
       - ".github/workflows/news_reader.yml"
 permissions:
-  contents: write          # only used to push facts + run report to the news-facts branch
-concurrency:
-  group: news-reader
-  cancel-in-progress: false
+  contents: read
 jobs:
-  read:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Install pinned packages (google-auth is used only by this workflow)
-        run: pip install -q pytest pypdf==7.3.0 google-auth==2.63.3
+      - name: Install pinned packages
+        run: pip install -q pytest pypdf==7.3.0
       - name: Offline reader tests + SYNTHETIC dry run
         run: |
           D=$(TZ=Asia/Kolkata date +%F)
           python -m pytest -q engine/tests/test_news_*.py
-          python engine/news/run_reader.py --dry-run --date "$D" --out "$RUNNER_TEMP/news_dry"
+          python engine/news/session_mode.py dry-run --date "$D" --out "$RUNNER_TEMP/news_dry"
           python engine/news/validate.py "$RUNNER_TEMP/news_dry/facts_$D.json"
-      - name: Real run (today's papers)
-        id: real
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          INPUT_DATE: ${{ github.event.inputs.date }}
-        run: |
-          D="${INPUT_DATE:-$(TZ=Asia/Kolkata date +%F)}"
-          if ! [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error::date must be YYYY-MM-DD"; exit 1; fi
-          OUT="$RUNNER_TEMP/news_out"; LOG="$RUNNER_TEMP/reader.txt"
-          rc=0; python engine/news/run_reader.py --date "$D" --out "$OUT" > "$LOG" 2>&1 || rc=$?
-          cat "$LOG"
-          STATUS=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['status'])" "$OUT/run_report_$D.json" 2>/dev/null || echo UNKNOWN)
-          # publish only when the API fallback really ran (never a SECRETS_MISSING placeholder)
-          if [ "$STATUS" != "SECRETS_MISSING" ]; then echo "date=$D" >> "$GITHUB_OUTPUT"; fi
-          { echo "### Newspaper reader $D: $STATUS (exit $rc)"; echo '```'; cat "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          case "$STATUS" in
-            SECRETS_MISSING) echo "::notice title=Newspaper reader::API fallback not configured (primary mode is claude_session) - skipped" ;;
-            NO_PAPERS) echo "::warning title=Newspaper reader::no paper for $D found in the Drive folder" ;;
-            PARTIAL) echo "::warning title=Newspaper reader::not every paper was read in full - see the run report" ;;
-          esac
-          if [ -f "$OUT/facts_$D.json" ]; then python engine/news/validate.py "$OUT/facts_$D.json" || rc=1; fi
-          exit $rc
       - name: No PDF anywhere (temp folder, workspace, git index)
         if: always()
         run: |
@@ -73,28 +38,3 @@ jobs:
           if [ -n "$found" ]; then echo "::error title=PDF left behind::$found"; exit 1; fi
           if git ls-files | grep -i '\.pdf$'; then echo "::error::a PDF is tracked in git"; exit 1; fi
           echo "no PDF found"
-      - name: Publish facts + run report to the news-facts branch (never PDFs)
-        if: always() && steps.real.outputs.date != ''
-        env:
-          D: ${{ steps.real.outputs.date }}
-        run: |
-          OUT="$RUNNER_TEMP/news_out"; PUB="$RUNNER_TEMP/news_pub"
-          if ! ls "$OUT"/*.json >/dev/null 2>&1; then echo "nothing to publish"; exit 0; fi
-          git config --global user.name "news-reader-bot"
-          git config --global user.email "news-reader-bot@users.noreply.github.com"
-          if git fetch -q origin news-facts 2>/dev/null; then
-            git worktree add -q -B news-facts "$PUB" FETCH_HEAD
-          else
-            git worktree add -q --detach "$PUB"
-            (cd "$PUB" && git checkout -q --orphan news-facts && git rm -rqf . && git clean -fdqx)
-          fi
-          cd "$PUB"
-          mkdir -p "$D"
-          cp "$OUT"/facts_*.json "$OUT"/run_report_*.json "$D"/ 2>/dev/null || true
-          printf '%s %s run %s (%s)\n' "$D" "$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['status'])" "$D/run_report_$D.json")" "$GITHUB_RUN_ID" "$GITHUB_EVENT_NAME" >> runs.log
-          git add -A
-          if git diff --cached --name-only | grep -i '\.pdf$'; then echo "::error::refusing to commit a PDF"; exit 1; fi
-          git diff --cached --quiet && { echo "no change"; exit 0; }
-          git commit -qm "news facts $D (run $GITHUB_RUN_ID)"
-          for i in 1 2 3; do git push -q origin news-facts && exit 0; sleep 10; done
-          echo "::error::push to news-facts failed"; exit 1

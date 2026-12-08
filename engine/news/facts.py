@@ -1,6 +1,9 @@
-"""Turn checked AI items into the daily facts file (code decides, AD6).
+"""Check the session's extracted items, then turn them into the daily facts file (code decides, AD6).
 
-For each item: copy check (copycheck.py), then the derived fields:
+check_chunk(): every item the reading session wrote is validated against schema.json one by one;
+an invalid item is reported (finalize then fails the run) and pages outside the paper are refused.
+
+For each kept item: copy check (copycheck.py), then the derived fields:
   * stock calls, company news, red flags -> NSE symbol via resolver.py (unresolved stays unresolved);
   * sector views -> NSE industry via the sector map (unmapped text kept as printed);
   * printed prices and figures -> parsed numbers (text kept; value only when one number is printed,
@@ -15,9 +18,48 @@ from __future__ import annotations
 
 import re
 
-from news import copycheck
-from news.reader import LISTS
+from news import copycheck, validate
 from news.validate import RED_FLAG_TYPES
+
+LISTS = ["market_views", "views", "stock_calls", "company_news", "red_flags", "macro_figures"]
+ITEM_DEF = {"market_views": "ai_market_view", "views": "ai_view", "stock_calls": "ai_stock_call",
+            "company_news": "ai_company_news", "red_flags": "ai_red_flag", "macro_figures": "ai_macro_figure"}
+
+
+
+def check_chunk(answer: dict, first: int, last: int) -> tuple[dict, list[str], set[int]]:
+    """Validate one paper's extraction item by item. -> (kept items by list, problems, pages confirmed)."""
+    drops: list[str] = []
+    kept = {k: [] for k in LISTS}
+    top = {k: answer.get(k) for k in ["page_notes", *LISTS]}
+    extra = [k for k in answer if k not in top]
+    if extra:
+        drops.append(f"pages {first}-{last}: ignored unexpected top-level field(s) {', '.join(map(str, extra))[:80]}")
+    confirmed = set()
+    for i, note in enumerate(top["page_notes"] or []):
+        errs = validate.validate_def(note, "page_note")
+        if errs or not first <= note["page"] <= last:
+            drops.append(f"pages {first}-{last}: page_notes[{i}] dropped ({(errs or ['page outside chunk'])[0]})")
+            continue
+        confirmed.add(note["page"])
+    for k in LISTS:
+        items = top[k]
+        if items is None:
+            drops.append(f"pages {first}-{last}: {k} missing from the answer")
+            continue
+        if not isinstance(items, list):
+            drops.append(f"pages {first}-{last}: {k} is not a list")
+            continue
+        for i, it in enumerate(items):
+            errs = validate.validate_def(it, ITEM_DEF[k])
+            if not errs and not first <= it["page"] <= last:
+                errs = [f"page {it['page']} outside chunk"]
+            if errs:
+                drops.append(f"pages {first}-{last}: {k}[{i}] dropped ({errs[0]})")
+                continue
+            kept[k].append(it)
+    return kept, drops, confirmed
+
 
 KIND_TAG = {"market_views": "market", "views": "view", "stock_calls": "call", "company_news": "news",
             "red_flags": "flag", "macro_figures": "macro"}
@@ -83,7 +125,7 @@ def derive(kind: str, fact: dict, resolver, sectors) -> dict:
 
 def build_items(paper: str, date: str, items: dict, paper_text: copycheck.PaperText, *, resolver, sectors,
                 copy_cfg: dict, counters: dict) -> tuple[dict, list[dict]]:
-    """-> (fact items by list, copy-check log). `counters` keeps ids unique across a paper's files."""
+    """-> (fact items by list, copy-check log). `counters` keeps ids unique within the run."""
     out = {k: [] for k in LISTS}
     log = []
     for kind in LISTS:

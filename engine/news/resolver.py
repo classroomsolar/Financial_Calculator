@@ -1,6 +1,10 @@
 """Company text -> NSE symbol, and sector text -> NSE industry. Never invents a symbol.
 
 Company resolution, in this order (first hit wins):
+  0. AMBIGUOUS    - the company text is on the explicit ambiguity list (engine/news/ambiguous.csv,
+                    e.g. "BSE": exchange or BSE Ltd.; "Tata Motors": TMCV or TMPV after the
+                    demerger) -> UNRESOLVED with detail "AMBIGUOUS: ...", never a symbol. Matching
+                    keeps "Ltd" (so "BSE Ltd" still resolves by name) but ignores case/punctuation;
   1. EXACT_SYMBOL - the ticker printed in the paper, or an all-capitals company text, is a symbol
                     in the symbol master (Step 2A's engine/config/universe/nifty500.csv);
   2. EXACT_NAME   - the company text equals a master company name after normalising
@@ -42,12 +46,20 @@ def norm(text: str) -> str:
     return t
 
 
+def light_norm(text: str) -> str:
+    """Case and punctuation only (keeps Ltd/Limited), for the ambiguity list."""
+    t = (text or "").lower().replace("&", " and ").replace("’", "'").replace("'", "")
+    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return re.sub(r"^the\s+", "", t)
+
+
 def _numbers(t: str) -> list[str]:
     return re.findall(r"\d+", t)
 
 
 class Resolver:
     def __init__(self, master_rows: list[dict] | None, alias_rows: list[dict], *,
+                 ambiguous_rows: list[dict] | None = None,
                  fuzzy_min_ratio: float = 0.92, fuzzy_min_margin: float = 0.06):
         self.master_available = master_rows is not None
         self.symbols: dict[str, str] = {}          # SYMBOL -> company name
@@ -65,10 +77,15 @@ class Resolver:
             a, s = norm(r.get("alias", "")), (r.get("symbol") or "").strip().upper()
             if a and s and r.get("source"):
                 self.aliases[a] = s
+        self.ambiguous: dict[str, str] = {}
+        for r in ambiguous_rows or []:
+            t = light_norm(r.get("text", ""))
+            if t and r.get("candidates") and r.get("source"):
+                self.ambiguous[t] = r["candidates"].strip()
         self.ratio, self.margin = fuzzy_min_ratio, fuzzy_min_margin
 
     @classmethod
-    def from_files(cls, master_path, alias_path, **kw) -> "Resolver":
+    def from_files(cls, master_path, alias_path, ambiguous_path=None, **kw) -> "Resolver":
         master = None
         p = Path(master_path) if master_path else None
         if p is not None and p.exists():
@@ -76,7 +93,11 @@ class Resolver:
                 master = [{(k or "").strip().lower(): (v or "") for k, v in row.items()} for row in csv.DictReader(f)]
         with Path(alias_path).open(newline="", encoding="utf-8") as f:
             aliases = list(csv.DictReader(f))
-        return cls(master, aliases, **kw)
+        amb = None
+        if ambiguous_path is not None:
+            with Path(ambiguous_path).open(newline="", encoding="utf-8") as f:
+                amb = list(csv.DictReader(f))
+        return cls(master, aliases, ambiguous_rows=amb, **kw)
 
     def _rec(self, status, sym=None, detail=None):
         return {"status": status, "nse_symbol": sym,
@@ -86,6 +107,9 @@ class Resolver:
 
     def resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
         text = (company_text or "").strip()
+        amb = self.ambiguous.get(light_norm(text))
+        if amb:
+            return self._rec("UNRESOLVED", None, f"AMBIGUOUS: {text[:40]} could be {amb}"[:200])
         for cand, why in ((ticker_text, "printed ticker"), (text, "company text in capitals")):
             c = (cand or "").strip().upper().removeprefix("NSE:").strip()
             if cand and c in self.symbols and (why == "printed ticker" or text.isupper()):
