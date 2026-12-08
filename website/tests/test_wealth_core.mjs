@@ -111,7 +111,8 @@ test('Planner waterfall: emergency -> short-term -> PPF room -> NPS -> equity sp
 test('Sell alerts: stop-loss, rank exit, LTCG delay, trim', () => {
   const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 5, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
   const h = { id: 'S', type: 'STOCK', quantity: 1, avg_cost: 100, buy_date: '2025-12-27' };
-  const row = r => ({ symbol: 'S', rank: r, decision: r > 40 ? 'AVOID' : 'HOLD', triage_inputs: { red_flags: [] } });
+  const ca = { checked_from: '2021-12-01', checked_to: '2026-12-04', events: [] };
+  const row = r => ({ symbol: 'S', rank: r, decision: r > 40 ? 'AVOID' : 'HOLD', asof: '2026-12-04', corporate_actions: ca, triage_inputs: { red_flags: [] } });
   const codes = (rk, close, w, hi) => W.sellAlerts(h, row(rk), close, { today: '2026-12-07', weightPct: w, highest: { value: hi }, rules, tax: { longTermMonths: 12 } }).map(a => a.code);
   assert.deepEqual(codes(45, 95, 3, 100), ['RANK_EXIT_DELAYED_FOR_LTCG']);
   assert.deepEqual(codes(52, 95, 3, 100), ['RANK_EXIT']);
@@ -119,3 +120,27 @@ test('Sell alerts: stop-loss, rank exit, LTCG delay, trim', () => {
   assert.ok(codes(45, 80, 3, 100).includes('RANK_EXIT'), 'no LTCG delay when a stop-loss fired');
   assert.deepEqual(codes(5, 120, 11, 120), ['TRIM']);
 });
+
+// Review fixes (PR #8): red-flag levels (D20 / D22c / D22f) and stop-loss vs split/bonus (D22b).
+for (const v of V.sell_alerts) {
+  test(`${v.id}: ${v.note}`, () => {
+    const alerts = W.sellAlerts(v.holding, v.row, v.close, v.ctx);
+    const codes = alerts.map(a => a.code), by = Object.fromEntries(alerts.map(a => [a.code, a]));
+    const e = v.expect;
+    for (const c of e.codes_include || []) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
+    for (const c of e.codes_exclude || []) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
+    if (e.no_sell) assert.ok(!alerts.some(a => a.severity === 'SELL'), `a SELL fired: ${codes}`);
+    for (const [c, sev] of Object.entries(e.severity || {})) assert.equal(by[c].severity, sev, c);
+    for (const [c, rule] of Object.entries(e.rule || {})) assert.equal(by[c].rule, rule, c);
+    for (const [c, txt] of Object.entries(e.text_includes || {})) assert.ok(by[c].text.includes(txt), `${c}: ${by[c].text}`);
+  });
+}
+
+for (const v of V.cost_basis) {
+  test(`${v.id}: cost basis - ${v.note}`, () => {
+    const r = W.costBasis(v.holding, v.row);
+    assert.equal(r.status, v.expect.status);
+    if ('factor' in v.expect) assert.ok(close(r.factor, v.expect.factor, 1e-12), `factor ${r.factor}`);
+    if (v.expect.entry === null) assert.equal(r.entry, null); else assert.ok(close(r.entry, v.expect.entry, 1e-9), `entry ${r.entry}`);
+  });
+}

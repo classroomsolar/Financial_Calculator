@@ -1,5 +1,5 @@
 {
- "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC.",
+ "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation.",
  "triage": [
   {
    "id": "TV1",
@@ -607,6 +607,48 @@
     "trail_hit": true,
     "below_high_pct": 20
    }
+  },
+  {
+   "note": "boundary: true stop 82.00246 shows as 82.00; close 82.001 is below it -> hit (a rounded compare missed it)",
+   "entry": 100.003,
+   "close": 82.001,
+   "highest": null,
+   "rules": {
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20
+   },
+   "expect": {
+    "entry_stop": 82,
+    "entry_hit": true
+   }
+  },
+  {
+   "note": "boundary: true stop 81.99754 shows as 82.00; close 81.999 is above it -> not hit (a rounded compare fired)",
+   "entry": 99.997,
+   "close": 81.999,
+   "highest": null,
+   "rules": {
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20
+   },
+   "expect": {
+    "entry_stop": 82,
+    "entry_hit": false
+   }
+  },
+  {
+   "note": "boundary on the trailing stop: true stop 80.0024 shows as 80.00; close 80.001 -> hit",
+   "entry": null,
+   "close": 80.001,
+   "highest": 100.003,
+   "rules": {
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20
+   },
+   "expect": {
+    "trail_stop": 80,
+    "trail_hit": true
+   }
   }
  ],
  "after_cost": [
@@ -912,5 +954,1169 @@
    },
    "section_map_status": "SECONDARY - confirm against the official concordance before quoting in a tax filing"
   }
- }
+ },
+ "sell_alerts": [
+  {
+   "id": "RF1",
+   "note": "reviewer repro: latest.json 2.0 triage_inputs.red_flags has no level -> SUSPECTED / WATCH, never SELL",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "triage_inputs": {
+     "red_flags": [
+      "pledge_increase"
+     ]
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_SUSPECTED",
+     "COST_BASIS_CHECK"
+    ],
+    "codes_exclude": [
+     "RED_FLAG_CONFIRMED"
+    ],
+    "no_sell": true,
+    "severity": {
+     "RED_FLAG_SUSPECTED": "WATCH"
+    },
+    "rule": {
+     "RED_FLAG_SUSPECTED": "D20"
+    },
+    "text_includes": {
+     "RED_FLAG_SUSPECTED": "blocks new buys"
+    }
+   }
+  },
+  {
+   "id": "RF2",
+   "note": "2.1 red_flags[] row with level CONFIRMED -> SELL at the next open (D22c)",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNTH_S",
+      "type": "auditor_resignation",
+      "level": "CONFIRMED",
+      "evidence": [
+       {
+        "source_kind": "official",
+        "source": "SYNTHETIC exchange filing"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_CONFIRMED"
+    ],
+    "codes_exclude": [
+     "RED_FLAG_SUSPECTED"
+    ],
+    "severity": {
+     "RED_FLAG_CONFIRMED": "SELL"
+    },
+    "rule": {
+     "RED_FLAG_CONFIRMED": "D22c"
+    }
+   }
+  },
+  {
+   "id": "RF3",
+   "note": "2.1 red_flags[] row with level SUSPECTED -> WATCH (D20)",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNTH_S",
+      "type": "pledge_increase",
+      "level": "SUSPECTED",
+      "evidence": [
+       {
+        "source_kind": "newspaper",
+        "source": "Business Standard",
+        "paper": "BS",
+        "page": 11
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_SUSPECTED"
+    ],
+    "codes_exclude": [
+     "RED_FLAG_CONFIRMED"
+    ],
+    "no_sell": true,
+    "severity": {
+     "RED_FLAG_SUSPECTED": "WATCH"
+    }
+   }
+  },
+  {
+   "id": "RF4",
+   "note": "a CONFIRMED flag on another symbol does not touch this holding",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNTH_OTHER",
+      "type": "auditor_resignation",
+      "level": "CONFIRMED",
+      "evidence": [
+       {
+        "source_kind": "official",
+        "source": "SYNTHETIC exchange filing"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "codes_exclude": [
+     "RED_FLAG_CONFIRMED",
+     "RED_FLAG_SUSPECTED"
+    ],
+    "no_sell": true
+   }
+  },
+  {
+   "id": "RF5",
+   "note": "level-less 2.0 flag + 2.1 CONFIRMED row: CONFIRMED wins",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": [
+      "auditor_resignation"
+     ]
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 100,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNTH_S",
+      "type": "auditor_resignation",
+      "level": "CONFIRMED",
+      "evidence": [
+       {
+        "source_kind": "official",
+        "source": "SYNTHETIC exchange filing"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_CONFIRMED"
+    ],
+    "codes_exclude": [
+     "RED_FLAG_SUSPECTED"
+    ]
+   }
+  },
+  {
+   "id": "RF6",
+   "note": "D22f: a SUSPECTED flag is not a hard sell, so the LTCG delay of a rank-45 exit still applies",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 45,
+    "decision": "AVOID",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 45,
+     "red_flags": [
+      "pledge_increase"
+     ]
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 95,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_SUSPECTED",
+     "RANK_EXIT_DELAYED_FOR_LTCG"
+    ],
+    "codes_exclude": [
+     "RANK_EXIT"
+    ],
+    "no_sell": true
+   }
+  },
+  {
+   "id": "RF7",
+   "note": "D22f: a CONFIRMED flag is a hard sell, so no LTCG delay for the rank exit",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 45,
+    "decision": "AVOID",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 45,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 95,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [
+     {
+      "symbol": "SYNTH_S",
+      "type": "auditor_resignation",
+      "level": "CONFIRMED",
+      "evidence": [
+       {
+        "source_kind": "official",
+        "source": "SYNTHETIC exchange filing"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "codes_include": [
+     "RED_FLAG_CONFIRMED",
+     "RANK_EXIT"
+    ],
+    "codes_exclude": [
+     "RANK_EXIT_DELAYED_FOR_LTCG"
+    ]
+   }
+  },
+  {
+   "id": "CA1",
+   "note": "1:1 bonus after the buy, factor unknown, broker cost unadjusted: no false stop-loss; INFO check cost basis",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": null
+      }
+     ]
+    }
+   },
+   "close": 520,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 560
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "COST_BASIS_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "no_sell": true,
+    "severity": {
+     "COST_BASIS_CHECK": "INFO"
+    },
+    "text_includes": {
+     "COST_BASIS_CHECK": "split/bonus after purchase"
+    }
+   }
+  },
+  {
+   "id": "CA2",
+   "note": "1:1 bonus (factor 0.5) after the buy: entry 1000 x 0.5 = 500; close 520 is above the 410 stop",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 520,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 560
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL",
+     "COST_BASIS_CHECK"
+    ],
+    "no_sell": true
+   }
+  },
+  {
+   "id": "CA3",
+   "note": "same bonus, close 400 is 20% below the adjusted entry 500 -> STOP_LOSS_ENTRY, text names the adjustment",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 400,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 450
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [
+     "COST_BASIS_CHECK",
+     "STOP_LOSS_TRAIL"
+    ],
+    "severity": {
+     "STOP_LOSS_ENTRY": "SELL"
+    },
+    "text_includes": {
+     "STOP_LOSS_ENTRY": "adjusted for split/bonus"
+    }
+   }
+  },
+  {
+   "id": "CA4",
+   "note": "no corporate action in a window that covers the buy date: unchanged (close 80 on cost 100 -> stop)",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 85
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [
+     "COST_BASIS_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "CA5",
+   "note": "latest.json 2.0 row (corporate_actions_applied only, window unknown): the data cannot tell -> entry stop suppressed, INFO; the trailing stop uses adjusted closes only and still fires",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "corporate_actions_applied": [],
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 120
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "COST_BASIS_CHECK",
+     "STOP_LOSS_TRAIL"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "CA6",
+   "note": "ex-date on the buy date (bought already ex-bonus) needs no adjustment",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2025-12-27",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 85
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [
+     "COST_BASIS_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "CA7",
+   "note": "window starts after the buy date: cannot tell -> entry stop suppressed, INFO",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2026-03-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 85
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "COST_BASIS_CHECK"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  }
+ ],
+ "cost_basis": [
+  {
+   "id": "CB1",
+   "note": "no event, window covers the buy",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "expect": {
+    "status": "NONE",
+    "factor": 1,
+    "entry": 100
+   }
+  },
+  {
+   "id": "CB2",
+   "note": "1:1 bonus (0.5) then 1:5 split (0.2) after the buy: factors multiply",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2026-03-02",
+       "kind": "SPLIT",
+       "factor": 0.2
+      },
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "ADJUSTED",
+    "factor": 0.1,
+    "entry": 100
+   }
+  },
+  {
+   "id": "CB3",
+   "note": "factor unknown",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": [
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": null
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "UNKNOWN_FACTOR",
+    "entry": null
+   }
+  },
+  {
+   "id": "CB4",
+   "note": "2.0 row, window unknown",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "asof": "2026-12-04",
+    "corporate_actions_applied": []
+   },
+   "expect": {
+    "status": "CANNOT_TELL",
+    "entry": null
+   }
+  },
+  {
+   "id": "CB5",
+   "note": "buy date missing",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": null
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-04",
+     "events": []
+    }
+   },
+   "expect": {
+    "status": "CANNOT_TELL",
+    "entry": null
+   }
+  },
+  {
+   "id": "CB6",
+   "note": "window ends before the close date",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-11-30",
+     "events": []
+    }
+   },
+   "expect": {
+    "status": "CANNOT_TELL",
+    "entry": null
+   }
+  },
+  {
+   "id": "CB7",
+   "note": "a dividend is not a split/bonus and an event after the close date is ignored",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "rank": 5,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-01",
+     "checked_to": "2026-12-07",
+     "events": [
+      {
+       "ex_date": "2026-06-01",
+       "kind": "DIVIDEND",
+       "factor": null
+      },
+      {
+       "ex_date": "2026-12-05",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "NONE",
+    "factor": 1,
+    "entry": 100
+   }
+  }
+ ]
 }

@@ -11,6 +11,9 @@ What they prove (PROJECT_MASTER section 7, Step 2C "done when"):
 * tax constants in the SAMPLE file are an exact copy of engine/config/costs_tax.json
 * shared vectors: TV1-TV10 present; tax term, trade cost, harvest value, goal and the after-cost
   check agree with engine/costs_tax.py (AD4: Python is the source of truth)
+* review fixes (PR #8): red-flag levels (only CONFIRMED sells), split/bonus cost basis and the
+  unrounded stop test are re-checked by an independent Python calculation; contract C1-C3,
+  optional performance, the engine mapping and vercel.json's main-only deploy rule
 The browser half (390/1440 px overflow, console errors, network, JS vectors) is
 website/tests/playwright_check.py, run outside CI.
 """
@@ -23,6 +26,7 @@ import re
 from pathlib import Path
 
 import costs_tax
+import scoring
 import validate_latest_json as vlj
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -177,6 +181,15 @@ def _check(schema, value, path, errors, root):
         schema = root
         for part in schema["$ref"].lstrip("#/").split("/"):
             schema = schema[part]
+    if "anyOf" in schema:
+        branches = []
+        for sub in schema["anyOf"]:
+            errs: list[str] = []
+            _check(sub, value, path, errs, root)
+            branches.append(errs)
+        if all(branches):
+            errors.append(f"{path}: matches no anyOf branch ({'; '.join(b[0] for b in branches)})")
+        return
     t = schema.get("type")
     types = t if isinstance(t, list) else [t] if t else []
     pymap = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
@@ -227,6 +240,8 @@ def _property_names(schema, out):
         for key in ("items", "additionalProperties"):
             if isinstance(schema.get(key), dict):
                 _property_names(schema[key], out)
+        for sub in schema.get("anyOf") or []:
+            _property_names(sub, out)
     return out
 
 
@@ -236,7 +251,7 @@ def test_contract_is_json_schema_shaped_and_keeps_2_0():
     assert c["properties"]["schema_version"]["enum"] == ["2.1"]
     for k in vlj.REQUIRED_TOP:
         assert k in c["required"] and k in c["properties"], f"2.0 key {k} dropped from the 2.1 contract"
-    for k in ("actions", "newspapers", "newspaper_views", "scorecard", "performance", "tax_constants", "paused", "freshness", "sell_rules"):
+    for k in ("actions", "newspapers", "newspaper_views", "scorecard", "tax_constants", "paused", "freshness", "sell_rules"):
         assert k in c["required"], k
     assert set(c["properties"]["watchlist"]["items"]["properties"]["decision"]["enum"]) == vlj.DECISIONS
     assert set(c["properties"]["regime"]["properties"]["state"]["enum"]) == vlj.REGIMES
@@ -312,3 +327,131 @@ def test_after_cost_vector_matches_python_pieces():
         assert abs(gain - sell - tax - e["net_gain"]) < 0.01
         days = (__import__("datetime").date.fromisoformat(t["today"]) - __import__("datetime").date.fromisoformat(h["buy_date"])).days
         assert days == e["days"] and math.isclose(days * 0.033, e["goal_simple_pct"], abs_tol=1e-9)
+
+
+# ---------------- review fixes (PR #8, 8 Dec 2026) ----------------
+def _paper_enums(schema, out):
+    if isinstance(schema, dict):
+        for k, v in (schema.get("properties") or {}).items():
+            if k == "paper" or (k == "papers" and v.get("type") == "array" and "enum" in (v.get("items") or {})):
+                out.append(v.get("enum") or v["items"]["enum"])
+            _paper_enums(v, out)
+        for key in ("items", "additionalProperties"):
+            _paper_enums(schema.get(key), out)
+        for sub in schema.get("anyOf") or []:
+            _paper_enums(sub, out)
+    return out
+
+
+def test_contract_c1_c2_c3_alignment():
+    c = _load("contract_latest_2_1.json")
+    P = c["properties"]
+    enums = _paper_enums(c, [])
+    assert len(enums) >= 3 and all(e == ["FE", "ET", "Mint", "BS"] for e in enums), enums          # C1
+    st = P["newspapers"]["properties"]["papers"]["items"]["properties"]
+    assert st["status"]["enum"] == ["READ", "PARTIAL", "MISSING", "AMBIGUOUS", "FAILED", "NOT_RUN"]  # C2
+    assert "null" in st["pages_total"]["type"]
+    row = P["red_flags"]["items"]                                                                   # C3
+    assert row["required"] == ["symbol", "type", "level", "evidence"]
+    assert "sources" not in row["properties"]
+    assert set(row["properties"]["type"]["enum"]) == scoring.ADVERSE_EVENT_TYPES
+    assert row["properties"]["level"]["enum"] == ["SUSPECTED", "CONFIRMED"]
+    ev = row["properties"]["evidence"]["items"]
+    assert ev["required"] == ["source_kind", "source"]
+    assert set(ev["properties"]) == {"source_kind", "source", "title", "link", "published_ist", "paper", "page", "edition_date",
+                                     "source_ref", "minor", "person_level", "hard", "resolved_by", "keyword"}
+    assert {"hard_event", "reasons", "summary", "title", "link", "source", "published_ist", "source_ref", "effect"} <= set(row["properties"])
+    text = json.dumps(c)
+    assert '"MINT"' not in text and '"sources"' not in json.dumps(P["red_flags"])
+    # mapping to engine outputs, so Step 3 does not guess
+    for needle in ("facts_file", "red_flags.json", "newspaper_only", "news_adapter", "derived.resolution.nse_symbol",
+                   "get_corporate_actions", "Nifty 50 TRI file"):
+        assert needle in text, needle
+
+
+def test_performance_is_optional_and_not_available_until_the_tri_file():
+    c, s = _load("contract_latest_2_1.json"), _load("sample_latest_2_1.json")
+    assert "performance" not in c["required"]
+    perf = c["properties"]["performance"]
+    for value, ok in (({"status": "NOT_AVAILABLE", "reason": "needs the official Nifty 50 TRI file"}, True),
+                      ({"status": "NOT_AVAILABLE"}, False), ({"verdict": "MODEL_BETTER"}, False)):
+        errs: list[str] = []
+        _check(perf, value, "$.performance", errs, c)
+        assert (not errs) is ok, (value, errs)
+    assert s["performance"]["status"] == "NOT_AVAILABLE" and "TRI" in s["performance"]["reason"]
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "Not available yet: needs the official Nifty 50 TRI file" in app
+
+
+def test_every_paper_status_has_plain_words_on_the_site():
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    block = re.search(r"var PAPER_STATUS_WORDS = \{([^}]*)\}", app).group(1)
+    words = dict(re.findall(r"([A-Z_]+): '([^']+)'", block))
+    enum = _load("contract_latest_2_1.json")["properties"]["newspapers"]["properties"]["papers"]["items"]["properties"]["status"]["enum"]
+    assert list(words) == enum and all(w and w != k for k, w in words.items())
+
+
+def test_vercel_builds_only_main():
+    v = json.loads((SITE / "vercel.json").read_text(encoding="utf-8"))
+    assert v["git"]["deploymentEnabled"] == {"*": False, "main": True}
+
+
+# Independent Python re-statement of the browser rules (AD4 second implementation).
+def _py_cost_basis(h, row):
+    cost, buy = h.get("avg_cost"), h.get("buy_date")
+    ca, close_date = (row or {}).get("corporate_actions"), (row or {}).get("asof")
+    if not buy or not ca or not close_date or ca["checked_from"] > buy or ca["checked_to"] < close_date:
+        return "CANNOT_TELL", None, None
+    evs = [e for e in ca["events"] if e["kind"] in ("SPLIT", "BONUS") and buy < e["ex_date"] <= close_date]
+    if any(e["factor"] is None for e in evs):
+        return "UNKNOWN_FACTOR", None, None
+    f = math.prod(e["factor"] for e in evs)
+    return ("ADJUSTED" if evs and f != 1 else "NONE"), f, cost * f
+
+
+def test_cost_basis_vectors_match_python():
+    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 8)]
+    for v in V["cost_basis"]:
+        status, f, entry = _py_cost_basis(v["holding"], v["row"])
+        e = v["expect"]
+        assert status == e["status"], v["id"]
+        if "factor" in e:
+            assert math.isclose(f, e["factor"], abs_tol=1e-12), v["id"]
+        assert (entry is None) if e["entry"] is None else math.isclose(entry, e["entry"], abs_tol=1e-9), v["id"]
+
+
+def test_stop_boundary_vectors_use_the_unrounded_stop():
+    seen = 0
+    for v in V["stop_distance"]:
+        r = v["rules"]
+        for base, pct, key in ((v["entry"], r["stop_loss_from_entry_pct"], "entry"), (v["highest"], r["stop_loss_from_high_pct"], "trail")):
+            if base is None or f"{key}_hit" not in v["expect"]:
+                continue
+            stop = base * (1 - pct / 100)
+            assert (v["close"] <= stop + 1e-9) is v["expect"][f"{key}_hit"], v
+            if f"{key}_stop" in v["expect"]:
+                assert round(stop, 2) == v["expect"][f"{key}_stop"], v
+            if abs(v["close"] - round(stop, 2)) < 0.01 and (v["close"] <= round(stop, 2)) != (v["close"] <= stop):
+                seen += 1          # a boundary case where a rounded compare gives the wrong answer
+    assert seen >= 3
+
+
+def test_sell_alert_vectors_follow_d20_d22():
+    ids = [v["id"] for v in V["sell_alerts"]]
+    assert ids == [f"RF{i}" for i in range(1, 8)] + [f"CA{i}" for i in range(1, 8)]
+    rf1 = V["sell_alerts"][0]
+    assert rf1["row"] == {"triage_inputs": {"red_flags": ["pledge_increase"]}}     # the reviewer's repro, unchanged
+    for v in V["sell_alerts"]:
+        e = v["expect"]
+        conf = any(f["symbol"] == v["holding"]["id"] and f["level"] == "CONFIRMED" for f in v["ctx"]["redFlags"])
+        # Only a 2.1 CONFIRMED row may produce RED_FLAG_CONFIRMED; a level-less 2.0 flag never does.
+        if "RED_FLAG_CONFIRMED" in e.get("codes_include", []):
+            assert conf, v["id"]
+        if not conf and (v["row"].get("triage_inputs") or {}).get("red_flags"):
+            assert "RED_FLAG_CONFIRMED" in e["codes_exclude"] or "RED_FLAG_SUSPECTED" in e["codes_include"], v["id"]
+        # Stop-loss from entry only where the Python cost basis is usable, at the adjusted entry.
+        status, _, entry = _py_cost_basis(v["holding"], v["row"])
+        expect_entry_hit = entry is not None and v["close"] <= entry * (1 - v["ctx"]["rules"]["stop_loss_from_entry_pct"] / 100) + 1e-9
+        assert ("STOP_LOSS_ENTRY" in e.get("codes_include", [])) is expect_entry_hit, v["id"]
+        if status in ("CANNOT_TELL", "UNKNOWN_FACTOR"):
+            assert "COST_BASIS_CHECK" in e.get("codes_include", []), v["id"]
