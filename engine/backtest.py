@@ -1,0 +1,1245 @@
+"""Step 4 backtest of the live 50% quality / 50% momentum model (report contract 1.1). Standard library only.
+
+Plain words: we replay the past day by day. Every Friday close (the weekly check) we rank the Nifty 500 the
+way the daily job does, using ONLY data known on that day, and buy the top names at the next open; every
+day we check stop-losses and trims; at each financial-year end we pay capital-gains tax from the cash. The
+result is compared with what the money would have done in the official NSE benchmark indices.
+
+What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
+  * signals at the close of T, trades at the open of the next session (D24); look-ahead tests in the suite.
+  * universe = the Nifty 500 AS IT WAS on T (engine/index_history.py rebuilds it from NSE Indices press
+    releases), minus the bottom 10% by 6-month traded value computed from data up to T only.
+    Names that left the index have no prices in the store: counted and flagged SURVIVORSHIP_PARTIAL.
+  * quality half = the NSE quality lists AS THEY WERE on T (same rebuild; a list is used only after its
+    launch date). A "today's lists applied to the past" run is reported as LOOK_AHEAD_BIASED and is never
+    the verdict basis.
+  * scoring reuses engine/scoring.py (_zscores, percentile_ranks, WEIGHT_VARIANTS, regime_state) and the
+    sell rules mirror engine/decision/rules.py (tests prove both agree on the same inputs).
+  * costs from costs_tax.trade_cost, FY tax from costs_tax.fy_tax (STCG/LTCG rates by date, exemption,
+    set-off, carry-forward), paid from portfolio cash at each FY end (the last, partial FY at the end date).
+  * every grid run is reported; the verdict basis is fixed: post-tax default_50q_50m, PIT quality,
+    percentile ranks, weekly check, regime gate on, model.json sell rules.
+  * benchmarks only from niftyindices.com files placed by Sir in engine/config/benchmarks/ with a manifest;
+    without them the run fails closed: verdict FAIL with criteria 1-4 failed (BENCHMARKS_MISSING).
+
+CLI:
+  python engine/backtest.py --store .data/market-data --out engine/reports/ [--grid full|default]
+         [--benchmarks engine/config/benchmarks]
+"""
+from __future__ import annotations
+
+import argparse
+import bisect
+import csv
+import datetime as dt
+import gzip
+import hashlib
+import json
+import math
+import statistics
+import subprocess
+import sys
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parent
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+import costs_tax  # noqa: E402
+import index_history  # noqa: E402
+import scoring  # noqa: E402
+from market_engine import ema  # noqa: E402
+from universe import store  # noqa: E402
+from universe.backfill import months_back  # noqa: E402
+
+ROOT = ENGINE.parent
+CONFIG = ENGINE / "config" / "backtest.json"
+MODEL = ENGINE / "config" / "model.json"
+UNIVERSE_CSV = ENGINE / "config" / "universe" / "nifty500.csv"
+COSTS = ENGINE / "config" / "costs_tax.json"
+NIFTY_HIST_URL = "https://www.niftyindices.com/reports/historical-data"
+BENCH_KEYS = ("NIFTY 50 TRI", "NIFTY200 MOMENTUM 30 TRI", "NIFTY200 QUALITY 30 TRI")
+QUALITY_KEYS = ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50", "smallcap250_quality50")
+PARENT_OF = {"nifty500_quality50": None, "nifty200_quality30": "nifty200", "midcap150_quality50": "midcap150",
+             "smallcap250_quality50": "smallcap250"}
+GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
+
+
+def _sha_file(p: Path) -> str | None:
+    p = Path(p)
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+
+
+def canon_json(obj) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _r(x, n=6):
+    return None if x is None else round(float(x), n)
+
+
+# =====================================================================================  data
+class Data:
+    """Everything the backtest reads from a market-data checkout, loaded once."""
+
+    def __init__(self, store_dir: Path, universe_csv: Path = UNIVERSE_CSV, symbols: list[str] | None = None):
+        self.root = Path(store_dir)
+        mf = self.root / "manifest.json"
+        if not mf.exists():
+            raise FileNotFoundError(f"no market-data store at {self.root} (manifest.json missing)")
+        self.manifest_sha = _sha_file(mf)
+        self.manifest = json.loads(mf.read_text(encoding="utf-8"))
+        ent = self.manifest.get("symbols") or {}
+        self.symbols = sorted(symbols if symbols is not None else ent)
+        self.entry = {s: ent.get(s) or {} for s in self.symbols}
+        self.sector = {}
+        if Path(universe_csv).exists():
+            with open(universe_csv, encoding="utf-8", newline="") as fh:
+                for r in csv.DictReader(fh):
+                    self.sector[(r.get("symbol") or "").strip().upper()] = (r.get("sector") or "").strip() or None
+        self.adj_dates, self.adj_close, self.adj_open = {}, {}, {}
+        self.adj_by_date: dict[str, dict[str, tuple]] = {}
+        self.raw_dates, self.raw_tv_prefix, self.raw_first, self.raw_open = {}, {}, {}, {}
+        for s in self.symbols:
+            adj = [b for b in store.read_bars(store.adj_path(self.root, s)) if b.get("close")]
+            self.adj_dates[s] = [b["date"] for b in adj]
+            self.adj_close[s] = [float(b["close"]) for b in adj]
+            self.adj_open[s] = [b.get("open") for b in adj]
+            self.adj_by_date[s] = {b["date"]: (b.get("open"), float(b["close"])) for b in adj}
+            raw = store.read_bars(store.raw_path(self.root, s))
+            self.raw_dates[s] = [b["date"] for b in raw]
+            self.raw_first[s] = raw[0]["date"] if raw else None
+            self.raw_open[s] = {b["date"]: b.get("open") for b in raw}
+            pre, tot = [0.0], 0.0
+            for b in raw:
+                tv = b.get("traded_value")
+                if tv is None:
+                    tv = b["close"] * b["volume"] if b.get("close") is not None and b.get("volume") is not None else 0.0
+                tot += tv
+                pre.append(tot)
+            self.raw_tv_prefix[s] = pre
+        self.known_gaps = {s: {d for k in GAP_KEYS for d in (self.entry[s].get(k) or [])} for s in self.symbols}
+        self.calendar = store.trading_calendar(self.root, self.symbols)
+        self.cal_pos = {d: i for i, d in enumerate(self.calendar)}
+        idx = [b for b in store.read_bars(store.index_path(self.root, "Nifty 50")) if b.get("close")]
+        self.nifty50_store = [(b["date"], float(b["close"])) for b in idx]
+        # derived per-symbol series for O(1) features
+        self._ema, self._s1, self._s2 = {}, {}, {}
+        for s in self.symbols:
+            c = self.adj_close[s]
+            self._ema[s] = ema(c, 200) if len(c) >= 200 else [None] * len(c)
+            s1, s2 = [0.0], [0.0]
+            for a, b in zip(c, c[1:]):
+                r = math.log(b / a)
+                s1.append(s1[-1] + r)
+                s2.append(s2[-1] + r * r)
+            self._s1[s], self._s2[s] = s1, s2
+
+    # ---------- features (scoring.price_features, O(1) per call) ----------
+    def features(self, s: str, day: str) -> tuple[dict | None, str | None]:
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        need = 253
+        if k < need:
+            return None, "price_history_sessions"
+        c, e = self.adj_close[s], k - 1
+
+        def var(w):
+            a = self._s1[s][e] - self._s1[s][e - w]
+            q = self._s2[s][e] - self._s2[s][e - w]
+            m = a / w
+            return max(q / w - m * m, 0.0)
+
+        v6, v12 = var(126), var(252)
+        if v6 <= 0 or v12 <= 0:
+            return None, "price_history_zero_volatility"
+        vol6, vol12 = math.sqrt(v6) * math.sqrt(252), math.sqrt(v12) * math.sqrt(252)
+        m6 = (c[e] / c[e - 126] - 1.0) / vol6
+        m12 = (c[e] / c[e - 252] - 1.0) / vol12
+        em = self._ema[s][e]
+        return {"close": c[e], "ema200": em, "above_ema200": c[e] >= em, "mom_6m": m6, "mom_12m": m12,
+                "vol_12m": vol12}, None
+
+    def closes_upto(self, s: str, day: str) -> list[float]:
+        return self.adj_close[s][:bisect.bisect_right(self.adj_dates[s], day)]
+
+    def last_bar_date(self, s: str, day: str) -> str | None:
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        return self.adj_dates[s][k - 1] if k else None
+
+    def gaps_in_lookback(self, s: str, day: str, n: int = 253) -> int:
+        i = self.cal_pos.get(day)
+        if i is None:
+            i = bisect.bisect_right(self.calendar, day) - 1
+        window = self.calendar[max(0, i - n + 1): i + 1]
+        if not self.adj_dates[s]:
+            return len(window)
+        first, have = self.adj_dates[s][0], self.adj_by_date[s]
+        return sum(1 for d in window if d >= first and d not in have)
+
+    def demerger_in_window(self, s: str, day: str, n: int = 253) -> bool:
+        i = bisect.bisect_right(self.calendar, day) - 1
+        if i < 0:
+            return False
+        lo = self.calendar[max(0, i - n + 1)]
+        for f in self.entry[s].get("flags") or []:
+            if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1 and lo <= f.split()[1] <= day:
+                return True
+        return False
+
+    # ---------- liquidity screen (engine/universe/liquidity.screen on data up to `day`) ----------
+    def liquidity(self, members: list[str], day: str, months: int = 6, drop_fraction: float = 0.10) -> dict:
+        start = months_back(dt.date.fromisoformat(day), months).isoformat()
+        lo = bisect.bisect_right(self.calendar, start)
+        hi = bisect.bisect_right(self.calendar, day)
+        window = self.calendar[lo:hi]
+        figures, out = {}, {}
+        for s in members:
+            if s not in self.raw_dates:
+                out[s] = {"status": "LIQUIDITY_DATA_MISSING", "rank": None}
+                continue
+            dates = self.raw_dates[s]
+            a, b = bisect.bisect_right(dates, start), bisect.bisect_right(dates, day)
+            if b <= a:
+                out[s] = {"status": "LIQUIDITY_DATA_MISSING", "rank": None}
+                continue
+            first = self.raw_first[s]
+            have = set(dates[a:b])
+            gaps = self.known_gaps.get(s) or set()
+            span = [d for d in window if d >= first and not (d in gaps and d not in have)]
+            if not span:
+                out[s] = {"status": "LIQUIDITY_DATA_MISSING", "rank": None}
+                continue
+            pre = self.raw_tv_prefix[s]
+            figures[s] = round((pre[b] - pre[a]) / len(span), 2)
+        ranked = sorted(figures, key=lambda x: (-figures[x], x))
+        n_drop = math.ceil(drop_fraction * len(ranked)) if ranked else 0
+        for i, s in enumerate(ranked, start=1):
+            out[s] = {"status": "DROP_BOTTOM_10PCT" if i > len(ranked) - n_drop else "KEEP", "rank": i,
+                      "avg": figures[s]}
+        return out
+
+
+# =====================================================================================  quality + ranking
+def pit_quality_scores(symbols, sets: dict, available: set) -> dict[str, float | None]:
+    """quality_lists.score() rule on given list sets; a quality list not yet launched is not applicable.
+    sets: {key: set} for the 4 quality lists and 3 parents. No applicable list -> None (INSUFFICIENT_DATA)."""
+    out = {}
+    for s in symbols:
+        app = []
+        for k in QUALITY_KEYS:
+            if k not in available:
+                continue
+            parent = PARENT_OF[k]
+            if parent is None or s in (sets.get(parent) or ()) or s in sets[k]:
+                app.append(k)
+        mem = [k for k in app if s in sets[k]]
+        out[s] = round(len(mem) / len(app), 6) if app else None
+    return out
+
+
+def rank_eligible(feats: dict, qscore: dict, weights: dict, method: str, qtransform: str = "percentile") -> list:
+    """Same arithmetic as scoring.rank_universe (lists mode) on precomputed features -> ordered symbols.
+    qtransform 'nonmember_neutral' (member-ceiling study only): non-members (score 0) get quality 0.5,
+    members 0.5 + 0.5 x their percentile among members."""
+    elig = sorted(feats)
+    cap = scoring.DEFAULTS["winsor_z"]
+    z6 = scoring._zscores({s: feats[s]["mom_6m"] for s in elig}, cap)
+    z12 = scoring._zscores({s: feats[s]["mom_12m"] for s in elig}, cap)
+    mom = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in elig}
+    if method == "percentile":
+        if qtransform == "nonmember_neutral":
+            mem = {s: qscore[s] for s in elig if qscore[s] > 0}
+            pm = scoring.percentile_ranks(mem)
+            qp = {s: (0.5 + 0.5 * pm[s]) if s in pm else 0.5 for s in elig}
+        else:
+            qp = scoring.percentile_ranks({s: qscore[s] for s in elig})
+        pct = {"quality": qp, "momentum": scoring.percentile_ranks(mom),
+               "low_vol": scoring.percentile_ranks({s: -feats[s]["vol_12m"] for s in elig}),
+               "news": {s: 1.0 for s in elig}}
+        comp = {s: round(sum(weights[k] * pct[k][s] for k in ("quality", "momentum", "low_vol", "news")), 12)
+                for s in elig}
+        return sorted(elig, key=lambda s: (-comp[s], -pct["momentum"][s], s))
+    q = scoring._zscores({s: qscore[s] for s in elig}, cap)
+    lv = scoring._zscores({s: -feats[s]["vol_12m"] for s in elig}, cap)
+    comp = {s: weights["quality"] * q[s] + weights["momentum"] * mom[s] + weights["low_vol"] * lv[s] for s in elig}
+    return sorted(elig, key=lambda s: (-comp[s], s))
+
+
+# =====================================================================================  benchmarks
+def _read_csv_rows(p: Path) -> list[dict]:
+    with open(p, encoding="utf-8-sig", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _date_any(v: str) -> str:
+    for fmt in ("%Y-%m-%d", "%d-%b-%Y", "%d %b %Y", "%d-%m-%Y", "%d/%m/%Y", "%d-%B-%Y", "%d %B %Y"):
+        try:
+            return dt.datetime.strptime(v.strip(), fmt).date().isoformat()
+        except ValueError:
+            pass
+    raise ValueError(f"unrecognised date {v!r}")
+
+
+def load_benchmarks(folder: Path | None) -> dict:
+    """engine/config/benchmarks/manifest.json:
+      {"files": [{"file": "x.csv", "index": "NIFTY 50", "kind": "TRI"|"PRICE", "sha256": "...",
+                  "attested_source_url": "https://www.niftyindices.com/reports/historical-data",
+                  "reviewed_by": "Sir", "downloaded_on": "YYYY-MM-DD"}, ...]}
+    Several files per index (one per date range) are merged; overlapping dates must agree within 0.01%.
+    -> {"TRI": {index: {"points": {date: level}, "files": [...]}}, "PRICE": {...}, "problems": [...]}"""
+    out = {"TRI": {}, "PRICE": {}, "problems": [], "manifest_sha256": None, "folder": str(folder) if folder else None}
+    if not folder or not (Path(folder) / "manifest.json").exists():
+        out["problems"].append("no benchmark manifest")
+        return out
+    mp = Path(folder) / "manifest.json"
+    out["manifest_sha256"] = _sha_file(mp)
+    man = json.loads(mp.read_text(encoding="utf-8"))
+    for f in man.get("files") or []:
+        p = Path(folder) / f["file"]
+        try:
+            if not p.exists():
+                raise ValueError("file missing")
+            if _sha_file(p) != f.get("sha256"):
+                raise ValueError("sha256 differs from the manifest")
+            if f.get("attested_source_url") != NIFTY_HIST_URL or not f.get("reviewed_by"):
+                raise ValueError("attested_source_url must be the niftyindices historical-data page, reviewed_by set")
+            kind = f.get("kind")
+            if kind not in ("TRI", "PRICE"):
+                raise ValueError("kind must be TRI or PRICE")
+            rows = _read_csv_rows(p)
+            if not rows:
+                raise ValueError("empty file")
+            cols = {c.strip().casefold(): c for c in rows[0]}
+            dc = next((cols[c] for c in ("date", "trade date", "index date") if c in cols), None)
+            names = (("total returns index", "total return index", "tri") if kind == "TRI"
+                     else ("close", "closing index value"))
+            vc = next((cols[c] for c in names if c in cols), None)
+            nc = next((cols[c] for c in ("index name", "indexname") if c in cols), None)
+            if not dc or not vc:
+                raise ValueError(f"columns not found ({list(rows[0])})")
+            pts = {}
+            for r in rows:
+                if not any((v or "").strip() for v in r.values()):
+                    continue
+                if nc and (r.get(nc) or "").strip() and r[nc].strip().upper() != f["index"].upper() \
+                        and r[nc].strip().upper() != (f["index"] + " TRI").upper():
+                    raise ValueError(f"index name {r[nc]!r} is not {f['index']!r}")
+                v = float(str(r[vc]).replace(",", "").strip())
+                if not math.isfinite(v) or v <= 0:
+                    raise ValueError("non-positive level")
+                pts[_date_any(r[dc])] = v
+            book = out[kind].setdefault(f["index"].upper(), {"points": {}, "files": []})
+            for d, v in pts.items():
+                if d in book["points"] and abs(book["points"][d] / v - 1) > 1e-4:
+                    raise ValueError(f"overlapping date {d} disagrees with another file")
+                book["points"][d] = v
+            book["files"].append({"file": f["file"], "sha256": f["sha256"], "reviewed_by": f["reviewed_by"],
+                                  "downloaded_on": f.get("downloaded_on")})
+        except (ValueError, KeyError, OSError) as e:
+            out["problems"].append(f"{f.get('file')}: {e}")
+    return out
+
+
+# =====================================================================================  metrics
+def curve_metrics(curve: list, rf: float) -> dict:
+    """Contract definitions: CAGR by 365.25 days, max drawdown (negative), population stdev x sqrt(252)."""
+    pts = [(dt.date.fromisoformat(a), float(b)) for a, b in curve]
+    if len(pts) < 3 or any(v <= 0 for _, v in pts):
+        return {"cagr": None, "max_drawdown": None, "volatility": None, "sharpe": None}
+    days = (pts[-1][0] - pts[0][0]).days
+    cagr = (pts[-1][1] / pts[0][1]) ** (365.25 / days) - 1
+    peak, mdd = pts[0][1], 0.0
+    for _, v in pts:
+        peak = max(peak, v)
+        mdd = min(mdd, v / peak - 1)
+    rets = [b[1] / a[1] - 1 for a, b in zip(pts, pts[1:])]
+    vol = statistics.pstdev(rets) * math.sqrt(252)
+    sharpe = (statistics.fmean(rets) * 252 - rf) / vol if vol else None
+    return {"cagr": _r(cagr, 8), "max_drawdown": _r(mdd, 8), "volatility": _r(vol, 8),
+            "sharpe": _r(sharpe, 6)}
+
+
+def sub_curve(curve, start, end=None):
+    return [p for p in curve if p[0] >= start and (end is None or p[0] <= end)]
+
+
+def rolling_excess_share(curve, bench: dict, n=252):
+    vals = [(d, v) for d, v in curve if d in bench]
+    if len(vals) <= n:
+        return None, 0
+    wins = []
+    for i in range(n, len(vals)):
+        d0, v0 = vals[i - n]
+        d1, v1 = vals[i]
+        wins.append((v1 / v0 - 1) - (bench[d1] / bench[d0] - 1) > 0)
+    return round(sum(wins) / len(wins), 6), len(wins)
+
+
+# =====================================================================================  simulation
+class Settings(dict):
+    """positions, hold_rank, stop_entry, stop_high, rank_check, refill, regime, tax, slippage, sector_cap,
+    trim_above, s4 (price-gap gate), variant, method, qmode, qtransform"""
+
+
+def default_settings(model: dict) -> Settings:
+    sr = model["sell_rules"]
+    return Settings(positions=int(sr["positions"]), hold_rank=int(sr["hold_rank"]),
+                    stop_entry=sr["stop_loss_from_entry_pct"] / 100, stop_high=sr["stop_loss_from_high_pct"] / 100,
+                    rank_check="weekly", refill="weekly", regime="nifty50_ema200", slippage=1.0,
+                    sector_cap=sr["sector_cap_pct"] / 100, trim_above=sr["trim_above_weight_pct"] / 100,
+                    delay_days=int(sr["ltcg_delay_days"]), s4=True, variant="default_50q_50m",
+                    method=model.get("rank_method", "percentile"), qmode="pit", qtransform="percentile",
+                    min_universe=int(model.get("min_universe_for_buy", 100)))
+
+
+def _bucket(rank):
+    """rules.liquidity_bucket: top_100 for liquidity rank <= 100, else rank_101_200 (also for ranks 201-500)."""
+    return "top_100" if isinstance(rank, int) and rank <= 100 else "rank_101_200"
+
+
+def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None) -> list:
+    """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
+
+    view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
+    rows: Engine.rows() of the latest check date (rank, order, feats, insuff, avoid, liq, qasof, n_ranked)
+    Order per held stock (rules.decide): data not fresh -> nothing; stop-loss (D22b, entry or trailing);
+    at a rank check: rank exit (D22a) unless the tax-aware delay applies (D22f); trim above trim_above (D22d).
+    Buys (D21, S5): only on a rank-check day (or every day with refill 'on_day'), regime RISK_ON, at least
+    min_universe ranked, top-N with own close >= 200-EMA, no unadjusted demerger in the lookback, a free
+    slot of N, sector cap floor(sector_cap x N) counting held-after-sells and pending buys."""
+    n_pos = int(st["positions"])
+    weight = 1.0 / n_pos
+    hold = int(st["hold_rank"])
+    band = (hold + 1, hold + 10)
+    cap_n = int(math.floor(st["sector_cap"] / weight + 1e-9))
+    liq = (rows or {}).get("liq") or {}
+    rank = (rows or {}).get("rank") or {}
+    pend_sym = {o["symbol"] for o in pending}
+    out, selling = [], set()
+
+    def order(kind, sym, reason, **kw):
+        out.append({"kind": kind, "symbol": sym, "signal": day, "reason": reason, "waited": 0,
+                    "bucket": _bucket((liq.get(sym) or {}).get("rank")), "rank": rank.get(sym), **kw})
+
+    for s in sorted(view):
+        if s in pend_sym:
+            continue
+        p = view[s]
+        if not p["fresh"]:
+            continue
+        e_stop = p["entry_open"] * (1 - st["stop_entry"])
+        t_stop = p["high"] * (1 - st["stop_high"])
+        if p["close"] <= e_stop + 1e-9 or p["close"] <= t_stop + 1e-9:
+            order("sell", s, "stop_loss" if p["close"] <= e_stop + 1e-9 else "trailing_stop")
+            selling.add(s)
+            continue
+        if is_check:
+            rk = rank.get(s)
+            listed = rk is not None or s in rows["insuff"] or s in rows["avoid"]
+            if not listed or (s not in rows["insuff"] and (rk is None or rk > hold)):
+                lt_from = costs_tax.add_months(dt.date.fromisoformat(p["entry_date"]), 12) + dt.timedelta(days=1)
+                short = not costs_tax.is_long_term(p["entry_date"], nxt, costs)
+                days_lt = (lt_from - dt.date.fromisoformat(nxt)).days
+                if rk is not None and band[0] <= rk <= band[1] and short and 0 < days_lt <= st["delay_days"]:
+                    continue
+                order("sell", s, "rank_buffer")
+                selling.add(s)
+                continue
+        if total > 0 and p["value"] / total > st["trim_above"]:
+            order("trim", s, "trim", fraction=round(1 - weight / (p["value"] / total), 6))
+    if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"]:
+        held_after = [s for s in view if s not in selling]
+        pend_buys = [o for o in pending if o["kind"] == "buy"]
+        free = n_pos - len(held_after) - len(pend_buys)
+        sectors = {}
+        for s in held_after:
+            sectors[view[s]["sector"]] = sectors.get(view[s]["sector"], 0) + 1
+        for o in pend_buys:
+            sectors[o["sector"]] = sectors.get(o["sector"], 0) + 1
+        value = round(total * weight, 2)
+        for s in rows["order"][:n_pos]:
+            if free <= 0:
+                break
+            f = rows["feats"][s]
+            if s in view or s in pend_sym or not f["above_ema200"] or f["demerger"]:
+                continue
+            if not is_check and (today_ok is None or not today_ok(s)):
+                continue
+            sec = sector_of(s)
+            if sec is None or sectors.get(sec, 0) + 1 > cap_n:
+                continue
+            order("buy", s, None, value=value, sector=sec, qasof=rows["qasof"])
+            sectors[sec] = sectors.get(sec, 0) + 1
+            free -= 1
+    return out
+
+
+class Engine:
+    def __init__(self, data: Data, membership: index_history.Membership | None, model: dict, bcfg: dict,
+                 costs: dict, bench: dict, *, start_value: float, today_sets: dict | None = None,
+                 force_universe: list[str] | None = None, overrides: dict | None = None):
+        self.overrides = dict(overrides or {})      # tests only (e.g. min_universe for a 30-stock SYNTHETIC store)
+        self.d, self.m, self.model, self.bcfg, self.costs, self.bench = data, membership, model, bcfg, costs, bench
+        self.start_value = float(start_value)
+        self.today_sets = today_sets
+        self.force_universe = force_universe        # tests: fixed universe, no membership history
+        self.cal = data.calendar
+        self.weekly_days = [d for i, d in enumerate(self.cal)
+                            if i + 1 == len(self.cal) or
+                            dt.date.fromisoformat(self.cal[i + 1]).isocalendar()[:2] != dt.date.fromisoformat(d).isocalendar()[:2]]
+        months = set(bcfg.get("semi_annual_months", [3, 9]))
+        last_in_month = {}
+        for d in self.weekly_days:
+            if int(d[5:7]) in months:
+                last_in_month[d[:7]] = d
+        self.semi_days = sorted(last_in_month.values())
+        self._rank_cache, self._base_cache = {}, {}
+        self._regime_cache = {}
+        self.weights = {**scoring.WEIGHT_VARIANTS, **(bcfg.get("control_weights") or {})}
+        # regime series: official PRICE file first (if supplied), then the store from where the file ends
+        price = (bench.get("PRICE") or {}).get("NIFTY 50", {}).get("points") or {}
+        merged = dict(sorted(price.items()))
+        last = max(merged) if merged else ""
+        for dd, c in data.nifty50_store:
+            if dd > last:
+                merged[dd] = c
+        self.regime_dates = sorted(merged)
+        rc = [merged[x] for x in self.regime_dates]
+        self.regime_ema = ema(rc, 200) if len(rc) >= 200 else [None] * len(rc)
+        self.regime_close = rc
+        self.regime_source = ("niftyindices PRICE file + market-data store" if price else
+                              "market-data store only (NSE MCP index history from 2024-10-07)")
+
+    # ---------- regime ----------
+    def regime(self, day: str, mode: str) -> str:
+        if mode == "off":
+            return "RISK_ON"
+        k = bisect.bisect_right(self.regime_dates, day)
+        if k < 201:                       # scoring.regime_state needs span + 1 closes
+            return "UNKNOWN"
+        return "RISK_ON" if self.regime_close[k - 1] >= self.regime_ema[k - 1] else "RISK_OFF"
+
+    def cal_index(self, day):
+        return self.d.cal_pos.get(day, bisect.bisect_right(self.cal, day) - 1)
+
+    # ---------- universe + base rows for one check date ----------
+    def members(self, day: str) -> list[str]:
+        if self.force_universe is not None:
+            return list(self.force_universe)
+        return sorted(self.m.members("nifty500", day))
+
+    def base(self, day: str, s4: bool) -> dict:
+        key = (day, s4)
+        if key in self._base_cache:
+            return self._base_cache[key]
+        mem = self.members(day)
+        have = [s for s in mem if s in self.d.adj_dates]
+        liq = self.d.liquidity(mem, day)
+        feats, insuff, avoid = {}, {}, set()
+        for s in have:
+            lq = liq.get(s) or {}
+            if lq.get("status") == "DROP_BOTTOM_10PCT":
+                avoid.add(s)
+                continue
+            if lq.get("status") != "KEEP":
+                insuff[s] = "LIQUIDITY_DATA_MISSING"
+                continue
+            e = self.d.entry[s]
+            if e.get("status") not in (None, "ok") or "CORPORATE_ACTIONS_UNVERIFIED" in (e.get("flags") or []):
+                insuff[s] = "CORPORATE_ACTIONS_UNVERIFIED"
+                continue
+            last = self.d.last_bar_date(s, day)
+            if last is None:
+                insuff[s] = "CORPORATE_ACTIONS_UNVERIFIED"
+                continue
+            if last < day:
+                insuff[s] = "STALE_PRICES"
+                continue
+            if s4 and self.d.gaps_in_lookback(s, day) > int(self.model.get("max_price_gap_sessions_12m", 5)):
+                insuff[s] = "PRICE_GAPS_IN_LOOKBACK"
+                continue
+            f, why = self.d.features(s, day)
+            if f is None:
+                insuff[s] = why
+                continue
+            f["demerger"] = self.d.demerger_in_window(s, day)
+            feats[s] = f
+        out = {"day": day, "members": len(mem), "members_with_prices": len(have),
+               "missing_members": sorted(set(mem) - set(have)), "liq": liq, "feats": feats, "insuff": insuff,
+               "avoid": avoid}
+        self._base_cache[key] = out
+        return out
+
+    def quality(self, day: str, qmode: str, symbols) -> tuple[dict, str | None]:
+        if qmode == "today_lookahead":
+            sets = self.today_sets
+            return pit_quality_scores(symbols, sets, set(QUALITY_KEYS)), "2026-12-08"
+        if qmode == "none":
+            return {s: 0.0 for s in symbols}, None
+        sets, avail = {}, set()
+        for k in QUALITY_KEYS + ("nifty200", "midcap150", "smallcap250"):
+            v = self.m.members(k, day)
+            sets[k] = set(v) if v is not None else set()
+            if k in QUALITY_KEYS and v is not None:
+                avail.add(k)
+        return pit_quality_scores(symbols, sets, avail), self.m.last_change_on_or_before(day, QUALITY_KEYS)
+
+    def rows(self, day: str, st: Settings) -> dict:
+        key = (day, st["variant"], st["method"], st["qmode"], st["qtransform"], st["s4"])
+        if key in self._rank_cache:
+            return self._rank_cache[key]
+        b = self.base(day, st["s4"])
+        q, qasof = self.quality(day, st["qmode"], list(b["feats"]))
+        feats = {s: f for s, f in b["feats"].items() if q.get(s) is not None}
+        insuff = dict(b["insuff"])
+        for s in b["feats"]:
+            if q.get(s) is None:
+                insuff[s] = "QUALITY_LISTS_MISSING"
+        order = rank_eligible(feats, q, self.weights[st["variant"]], st["method"], st["qtransform"]) if feats else []
+        rank = {s: i for i, s in enumerate(order, start=1)}
+        out = {"rank": rank, "order": order, "feats": feats, "insuff": insuff, "avoid": b["avoid"], "q": q,
+               "qasof": qasof, "liq": b["liq"], "n_ranked": len(order)}
+        self._rank_cache[key] = out
+        return out
+
+    # ---------- the day loop ----------
+    def check_days(self, st) -> list[str]:
+        days = self.weekly_days if st["rank_check"] == "weekly" else self.semi_days
+        return [d for d in days if self.start <= d <= self.end]
+
+    def set_window(self, start: str, end: str):
+        self.start, self.end = start, end
+
+    def simulate(self, st: Settings, *, pay_tax: bool = True, record_trades: bool = True) -> dict:
+        d_, costs = self.d, self.costs
+        days = [x for x in self.cal if self.start <= x <= self.end]
+        checks = set(self.check_days(st))
+        cash = self.start_value
+        pos: dict[str, dict] = {}
+        pending: list[dict] = []
+        trades, curve, tax_by_fy, realised = [], [], {}, []
+        cf_st = cf_lt = 0.0
+        last_rows = None
+        member_share, tax_shortfalls = [], []
+        slip = float(st["slippage"])
+
+        def mark(s, day):
+            p = pos[s]
+            k = bisect.bisect_right(d_.adj_dates[s], day)
+            c = d_.adj_close[s][k - 1]
+            return p["invested"] * p["fraction"] * c / p["entry_open"], c, d_.adj_dates[s][k - 1] == day
+
+        def nav(day):
+            return cash + sum(mark(s, day)[0] for s in pos)
+
+        def pay_fy(fy, day):
+            nonlocal cash, cf_st, cf_lt
+            rows = [r for r in realised if costs_tax.financial_year(r["sell_date"]) == fy]
+            if not rows and not cf_st and not cf_lt:
+                return
+            res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+            cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
+            tax_by_fy[fy] = {"tax_inr": res["tax_inr"], "carry_forward_stcl": res["carry_forward_stcl"],
+                             "carry_forward_ltcl": res["carry_forward_ltcl"], "paid_on": day}
+            if pay_tax and res["tax_inr"] > 0:
+                if res["tax_inr"] > cash:
+                    tax_shortfalls.append({"fy": fy, "tax_inr": res["tax_inr"], "cash_inr": round(cash, 2)})
+                cash -= res["tax_inr"]
+
+        for i, day in enumerate(days):
+            # 1. fills at the open (sells first, then trims, then buys)
+            keep = []
+            for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
+                s = o["symbol"]
+                bar = d_.adj_by_date[s].get(day)
+                if bar is None or not bar[0]:
+                    o["waited"] += 1
+                    if o["waited"] < int(self.bcfg.get("max_fill_wait_sessions", 5)):
+                        keep.append(o)
+                    continue
+                aopen = float(bar[0])
+                raw_open = d_.raw_open[s].get(day) or aopen
+                if o["kind"] == "buy":
+                    if s in pos:
+                        continue
+                    want = min(o["value"], cash)
+                    if want <= 0:
+                        continue
+                    c = costs_tax.trade_cost("buy", want, day, liquidity_bucket=o["bucket"],
+                                             slippage_multiplier=slip, constants=costs)["total_inr"]
+                    invest = want - c if want + c > cash else want
+                    c = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
+                                             slippage_multiplier=slip, constants=costs)["total_inr"]
+                    cash -= invest + c
+                    pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
+                              "basis": invest + c, "high": None, "sector": o["sector"], "qty": invest / raw_open,
+                              "raw_open": raw_open}
+                    if record_trades:
+                        trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
+                                       "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
+                                       "value_inr": round(invest, 2), "cost_inr": round(c, 4),
+                                       "liquidity_bucket": o["bucket"], "fundamentals_asof": o.get("qasof"),
+                                       "exit_reason": None, "rank": o.get("rank")})
+                else:
+                    p = pos.get(s)
+                    if p is None:
+                        continue
+                    frac = 1.0 if o["kind"] == "sell" else o["fraction"]
+                    value = p["invested"] * p["fraction"] * frac * aopen / p["entry_open"]
+                    c = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
+                                             slippage_multiplier=slip, constants=costs)["total_inr"]
+                    basis = p["basis"] * p["fraction"] * frac
+                    gain = value - c - basis
+                    cash += value - c
+                    realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": gain})
+                    if record_trades:
+                        trades.append({"symbol": s, "side": "sell", "signal_date": o["signal"], "trade_date": day,
+                                       "price": round(raw_open, 4),
+                                       "quantity": round(p["qty"] * p["fraction"] * frac, 6),
+                                       "value_inr": round(value, 2), "cost_inr": round(c, 4),
+                                       "liquidity_bucket": o["bucket"], "fundamentals_asof": o.get("qasof"),
+                                       "buy_date": p["entry_date"], "realised_gain_inr": round(gain, 2),
+                                       "exit_reason": o["reason"], "rank": o.get("rank")})
+                    p["fraction"] = p["fraction"] * (1 - frac)
+                    if o["kind"] == "sell" or p["fraction"] <= 1e-9:
+                        del pos[s]
+            pending = keep
+            # 2. marks at the close
+            for s, p in pos.items():
+                bar = d_.adj_by_date[s].get(day)
+                if bar is not None and day >= p["entry_date"]:
+                    p["high"] = bar[1] if p["high"] is None else max(p["high"], bar[1])
+            total = nav(day)
+            # 3. FY end: tax from cash (post-tax run) / ledger only (pre-tax run)
+            nxt = days[i + 1] if i + 1 < len(days) else None
+            fy = costs_tax.financial_year(day)
+            if nxt is not None and costs_tax.financial_year(nxt) != fy:
+                pay_fy(fy, day)
+                total = nav(day)
+            if nxt is None:
+                pay_fy(fy, day)                  # last, partial FY: accrued at the end date
+                total = nav(day)
+            curve.append([day, round(total, 2)])
+            if nxt is None:
+                break
+            # 4. signals at the close of `day`
+            is_check = day in checks
+            if is_check:
+                last_rows = self.rows(day, st)
+                if pos:
+                    member_share.append((day, round(sum(1 for s in pos if (last_rows["q"].get(s) or 0) > 0) / len(pos), 4)))
+            rows = last_rows
+            view = {}
+            for sym in pos:
+                val, close, fresh = mark(sym, day)
+                view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh}
+            buy_day = is_check or (st["refill"] == "on_day" and rows is not None)
+            regime_ok = buy_day and rows is not None and self.regime(day, st["regime"]) == "RISK_ON"
+
+            def today_ok(sym, _day=day):
+                ff, _ = d_.features(sym, _day)
+                return ff is not None and ff["above_ema200"] and d_.adj_by_date[sym].get(_day) is not None
+
+            pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
+                              pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
+                              today_ok=today_ok)
+        return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
+                "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
+                "member_share_series": member_share,
+                "tax_shortfalls": tax_shortfalls, "open_positions": len(pos)}
+
+
+# =====================================================================================  run summaries
+def trade_stats(trades, curve, years):
+    sells = [t for t in trades if t["side"] == "sell"]
+    buys = [t for t in trades if t["side"] == "buy"]
+    wr = round(sum(1 for t in sells if t["realised_gain_inr"] > 0) / len(sells), 6) if sells else None
+    navs = [v for _, v in curve]
+    avg = statistics.fmean(navs) if navs else 0
+    turn = ((sum(t["value_inr"] for t in buys) + sum(t["value_inr"] for t in sells)) / 2 / avg / years) \
+        if avg and years > 0 else None
+    reasons = {}
+    for t in sells:
+        reasons[t["exit_reason"]] = reasons.get(t["exit_reason"], 0) + 1
+    return {"trade_win_rate": wr, "annual_turnover": _r(turn, 6), "buys": len(buys), "sells": len(sells),
+            "exit_reasons": dict(sorted(reasons.items())),
+            "costs_inr": round(sum(t["cost_inr"] for t in trades), 2)}
+
+
+def period_hit_rate(curve, bench, checks):
+    pts = dict(curve)
+    cs = [c for c in checks if c in pts and c in bench]
+    if len(cs) < 2:
+        return None
+    wins = [(pts[b] / pts[a] - 1) > (bench[b] / bench[a] - 1) for a, b in zip(cs, cs[1:])]
+    return round(sum(wins) / len(wins), 6)
+
+
+def git_commit() -> str:
+    try:
+        return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def _years(curve):
+    if len(curve) < 2:
+        return 0.0
+    return (dt.date.fromisoformat(curve[-1][0]) - dt.date.fromisoformat(curve[0][0])).days / 365.25
+
+
+def run_pair(eng: Engine, st: Settings, rf: float, bench_tri: dict, *, record_trades=True) -> dict:
+    post = eng.simulate(st, pay_tax=True, record_trades=record_trades)
+    pre = eng.simulate(st, pay_tax=False, record_trades=False)
+    years = _years(post["curve"])
+    out = {"pre": pre, "post": post,
+           "metrics": {"pre_tax": curve_metrics(pre["curve"], rf), "post_tax": curve_metrics(post["curve"], rf),
+                       **trade_stats(post["trades"], post["curve"], years),
+                       "tax_paid_inr": round(sum(v["tax_inr"] for v in post["tax_by_fy"].values()), 2),
+                       "member_share_of_holdings": post["member_share_avg"]}}
+    n50 = (bench_tri.get("NIFTY 50") or {}).get("points")
+    if n50:
+        share, n = rolling_excess_share(post["curve"], n50)
+        out["metrics"]["rolling_1y_excess_positive_share"] = share
+        out["metrics"]["rolling_1y_windows"] = n
+        out["metrics"]["period_hit_rate"] = period_hit_rate(post["curve"], n50, eng.check_days(st))
+    else:
+        out["metrics"]["rolling_1y_excess_positive_share"] = None
+        out["metrics"]["period_hit_rate"] = None
+    return out
+
+
+def short_metrics(res, oos_start=None):
+    m = res["metrics"]
+    out = {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"], "trade_win_rate": m["trade_win_rate"],
+           "annual_turnover": m["annual_turnover"], "tax_paid_inr": m["tax_paid_inr"], "buys": m["buys"],
+           "sells": m["sells"], "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
+           "member_share_of_holdings": m["member_share_of_holdings"],
+           "rolling_1y_excess_positive_share": m.get("rolling_1y_excess_positive_share")}
+    return out
+
+
+def split_metrics(res, oos_start, rf):
+    out = {}
+    for side, key in (("pre_tax", "pre"), ("post_tax", "post")):
+        c = res[key]["curve"]
+        out[side] = {"in_sample": curve_metrics([p for p in c if p[0] <= oos_start], rf),
+                     "out_of_sample": curve_metrics([p for p in c if p[0] >= oos_start], rf)}
+    return out
+
+
+# =====================================================================================  data review
+def overnight_moves(data: Data, threshold: float) -> list[dict]:
+    """Bars whose open or close is more than `threshold` away from the previous stored close. `sessions_skipped`
+    = store sessions between the two bars with no bar (a long source gap explains a jump; an adjacent jump
+    with no split/bonus/demerger is unexplained and needs a human look)."""
+    out = []
+    for s in data.symbols:
+        ds, cs, os_ = data.adj_dates[s], data.adj_close[s], data.adj_open[s]
+        dem = {f.split()[1] for f in data.entry[s].get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ")}
+        for k in range(1, len(ds)):
+            for kind, v in (("open", os_[k]), ("close", cs[k])):
+                if v and abs(v / cs[k - 1] - 1) > threshold:
+                    skipped = data.cal_pos.get(ds[k], 0) - data.cal_pos.get(ds[k - 1], 0) - 1
+                    why = ("DEMERGER_UNADJUSTED" if ds[k] in dem else
+                           "SOURCE_GAP" if skipped > 0 else "UNEXPLAINED_REVIEW")
+                    out.append({"symbol": s, "date": ds[k], "prev_bar_date": ds[k - 1], "prev_close": cs[k - 1],
+                                kind: v, "move": round(v / cs[k - 1] - 1, 4), "kind": kind,
+                                "sessions_skipped": skipped, "explanation": why})
+                    break
+    return out
+
+
+def gap_summary(data: Data, start: str, end: str) -> dict:
+    """Store sessions in [start, end] after a stock's first bar with no adjusted bar (top 25)."""
+    days = [d for d in data.calendar if start <= d <= end]
+    res = {}
+    for s in data.symbols:
+        if not data.adj_dates[s]:
+            continue
+        first, have = data.adj_dates[s][0], data.adj_by_date[s]
+        n = sum(1 for d in days if d >= first and d not in have)
+        if n:
+            res[s] = n
+    top = dict(sorted(res.items(), key=lambda kv: (-kv[1], kv[0]))[:25])
+    return {"symbols_with_gaps": len(res), "total_missing_bars": sum(res.values()), "top25": top}
+
+
+# =====================================================================================  main run
+def build_engine(store_dir, bench_dir, *, membership=None, symbols=None, force_universe=None,
+                 history_path=None):
+    model = json.loads(MODEL.read_text(encoding="utf-8"))
+    bcfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    costs = costs_tax.load_constants(COSTS)
+    data = Data(store_dir, symbols=symbols)
+    cur, asof = index_history.current_sets()
+    if membership is None and force_universe is None:
+        membership = index_history.Membership(index_history.load_history(history_path), cur, asof)
+    bench = load_benchmarks(Path(bench_dir) if bench_dir else None)
+    eng = Engine(data, membership, model, bcfg, costs, bench,
+                 start_value=float(model["paper_ledger"]["start_value_inr"]), today_sets=cur,
+                 force_universe=force_universe)
+    return eng
+
+
+def first_signal_day(eng: Engine) -> str:
+    """First weekly check with a ranked universe of at least min_universe stocks (momentum needs 253 sessions)."""
+    st = Settings({**default_settings(eng.model), **eng.overrides})
+    for d in eng.weekly_days:
+        if eng.base(d, True)["feats"] and len(eng.base(d, True)["feats"]) >= st["min_universe"]:
+            return d
+    raise ValueError("no check date with a full ranking")
+
+
+def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, list[str]]:
+    tri, flags, out = eng.bench.get("TRI") or {}, [], {}
+    names = {"NIFTY 50 TRI": "NIFTY 50", "NIFTY200 MOMENTUM 30 TRI": "NIFTY200 MOMENTUM 30",
+             "NIFTY200 QUALITY 30 TRI": "NIFTY200 QUALITY 30"}
+    days = [d for d in eng.cal if start <= d <= end]
+    for key, idx in names.items():
+        book = tri.get(idx)
+        pts = (book or {}).get("points") or {}
+        cover = [d for d in days if d in pts]
+        if not book or len(cover) < 0.95 * len(days) or days[0] not in pts or days[-1] not in pts:
+            out[key] = {"source": None, "manifest_sha256": None, "status": "MISSING",
+                        "note": "no reviewed niftyindices TRI file covering the window (engine/config/benchmarks)",
+                        "equity_curve": []}
+            flags.append(f"BENCHMARK_MISSING:{key}")
+            continue
+        base = pts[cover[0]]
+        curve = [[d, round(eng.start_value * pts[d] / base, 2)] for d in cover]
+        m = curve_metrics(curve, rf)
+        out[key] = {"source": f"{eng.bench['folder']} ({', '.join(f['file'] for f in book['files'])})",
+                    "manifest_sha256": eng.bench.get("manifest_sha256"), "status": "ok",
+                    "files": book["files"], "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+                    "coverage_sessions": len(cover), "window_sessions": len(days), "equity_curve": curve}
+    return out, flags
+
+
+def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
+    d0 = main["default_50q_50m"]["metrics"]
+    missing = any(bench[k].get("status") != "ok" for k in BENCH_KEYS)
+    failed, why = [], {}
+    post = {v: main[v]["metrics"]["post_tax"]["cagr"] for v in main}
+    if missing:
+        failed += [1, 2, 3, 4]
+        why = {str(c): "BENCHMARKS_MISSING" for c in (1, 2, 3, 4)}
+    else:
+        n50, mom, qual = (bench[k] for k in BENCH_KEYS)
+        c = d0["post_tax"]["cagr"]
+        if not c >= n50["cagr"] + 0.02:
+            failed.append(1)
+        if not c >= max(mom["cagr"], qual["cagr"]) - 0.01:
+            failed.append(2)
+        if not d0["post_tax"]["max_drawdown"] >= n50["max_drawdown"] - 0.10:
+            failed.append(3)
+        share = d0.get("rolling_1y_excess_positive_share")
+        if share is None or share < 0.5:
+            failed.append(4)
+    if any(post[v] is None or abs(post[v] - post["default_50q_50m"]) > 0.02 for v in post):
+        failed.append(5)
+    return {"result": "PASS" if not failed else "FAIL", "failed_criteria": sorted(failed),
+            "failed_because": why, "basis": "post_tax default_50q_50m",
+            "basis_settings": "PIT quality lists, percentile ranks, weekly check, regime gate on (NIFTY 50 200-EMA), "
+                              "model.json sell rules"}
+
+
+def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
+        history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None
+        ) -> tuple[dict, Path]:
+    """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs."""
+    eng = engine or build_engine(store_dir, bench_dir, history_path=history_path)
+    bcfg, model = eng.bcfg, eng.model
+    rf = float(bcfg["risk_free_rate"])
+    start = first_signal_day(eng)
+    end = end or eng.cal[-1]
+    eng.set_window(start, end)
+    oos_start = next(d for d in eng.cal if d >= costs_tax.add_months(dt.date.fromisoformat(end), -int(bcfg["oos_months"])).isoformat())
+    log(f"window {start} .. {end}  (OOS from {oos_start}); store first session {eng.cal[0]}")
+    tri = eng.bench.get("TRI") or {}
+    bench, bflags = bench_section(eng, start, end, rf)
+    flags = []
+    years = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days / 365.25
+    if years < 5:
+        flags.append(f"HISTORY_SHORTER_THAN_5Y:{years:.2f}y_signal_window")
+    base = Settings({**default_settings(model), **eng.overrides})
+
+    def S(**kw):
+        return Settings({**base, **kw})
+
+    # ---------- the three contract variants (verdict config) ----------
+    main_runs = {}
+    for v in bcfg["variants_main"]:
+        log(f"variant {v}")
+        main_runs[v] = run_pair(eng, S(variant=v), rf, tri)
+    variants = {}
+    for v, res in main_runs.items():
+        m = res["metrics"]
+        variants[v] = {"equity_curve_pre_tax": res["pre"]["curve"], "equity_curve_post_tax": res["post"]["curve"],
+                       "trades": res["post"]["trades"],
+                       "tax_by_fy": {k: {kk: vv for kk, vv in x.items() if kk != "paid_on"} | {"paid_on": x["paid_on"]}
+                                     for k, x in res["post"]["tax_by_fy"].items()},
+                       "metrics": {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"],
+                                   "trade_win_rate": m["trade_win_rate"], "period_hit_rate": m.get("period_hit_rate"),
+                                   "annual_turnover": m["annual_turnover"],
+                                   "rolling_1y_excess_positive_share": m.get("rolling_1y_excess_positive_share"),
+                                   "tax_paid_inr": m["tax_paid_inr"], "buys": m["buys"], "sells": m["sells"],
+                                   "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
+                                   "member_share_of_holdings": m["member_share_of_holdings"]},
+                       "in_sample_vs_oos": split_metrics(res, oos_start, rf),
+                       "tax_shortfalls": res["post"]["tax_shortfalls"]}
+
+    demergers = {s: [f for f in eng.d.entry[s].get("flags") or [] if f.startswith("DEMERGER")] for s in eng.d.symbols
+                 if any(f.startswith("DEMERGER") for f in eng.d.entry[s].get("flags") or [])}
+    dem_dates = {(sym, f.split()[1]) for sym, fl in demergers.items() for f in fl if len(f.split()) > 1}
+
+    def summarize(label, st, extra=None):
+        res = run_pair(eng, st, rf, tri, record_trades=True)
+        row = {"label": label, "settings": {k: st[k] for k in ("variant", "method", "qmode", "qtransform", "positions",
+                                                                 "hold_rank", "stop_entry", "stop_high", "rank_check",
+                                                                 "refill", "regime", "s4", "slippage")},
+               **short_metrics(res), "in_sample_vs_oos": split_metrics(res, oos_start, rf),
+               "sells_on_unadjusted_demerger_date": [
+                   {k: t[k] for k in ("symbol", "signal_date", "exit_reason", "realised_gain_inr")}
+                   for t in res["post"]["trades"] if t["side"] == "sell" and (t["symbol"], t["signal_date"]) in dem_dates]}
+        if extra:
+            row.update(extra)
+        row["_series"] = res["post"]["member_share_series"]
+        return row
+
+    sections = {}
+    for regime in bcfg["regime_modes"]:
+        tag = "verdict_config" if regime == "nifty50_ema200" else "DIAGNOSTIC_NOT_FOR_VERDICT_regime_off"
+        log(f"studies with regime={regime}")
+        sec = {}
+        # rank methods side by side
+        sec["rank_methods"] = [summarize(f"{v}/{meth}", S(variant=v, method=meth, regime=regime))
+                               for v in bcfg["variants_main"] for meth in ("percentile", "zscore")]
+        # PIT quality vs today's lists applied to the past (look-ahead) vs momentum-only
+        q = {}
+        for qm, label in (("pit", "PIT quality (verdict basis)"),
+                          ("today_lookahead", "LOOK_AHEAD_BIASED: today's lists applied to past dates")):
+            q[qm] = summarize(label, S(qmode=qm, regime=regime))
+        q["momentum_only"] = summarize("control: momentum only (no quality)",
+                                       S(variant="control_momentum_only", regime=regime))
+        bias = {}
+        for side in ("pre_tax", "post_tax"):
+            a, b = q["today_lookahead"][side], q["pit"][side]
+            bias[side] = {"cagr_difference": _r((a["cagr"] or 0) - (b["cagr"] or 0), 6) if a["cagr"] is not None and b["cagr"] is not None else None,
+                          "max_drawdown_difference": _r(a["max_drawdown"] - b["max_drawdown"], 6) if a["max_drawdown"] is not None and b["max_drawdown"] is not None else None}
+        q["look_ahead_bias_today_minus_pit"] = bias
+        sec["quality_pit"] = q
+        # non-member ceiling study
+        def nonmembers_top20(st):
+            vals = []
+            for day in eng.check_days(st):
+                rw = eng.rows(day, st)
+                vals.append(sum(1 for x in rw["order"][:20] if not rw["q"].get(x)))
+            return {"avg": _r(statistics.fmean(vals), 4) if vals else None, "max": max(vals) if vals else None,
+                    "check_dates": len(vals)}
+
+        sec["member_ceiling"] = {
+            "non_members_in_top20_ranks": {
+                "default_percentile": nonmembers_top20(S(regime=regime)),
+                "zscore": nonmembers_top20(S(method="zscore", regime=regime)),
+                "nonmember_neutral": nonmembers_top20(S(qtransform="nonmember_neutral", regime=regime)),
+                "control_momentum_only": nonmembers_top20(S(variant="control_momentum_only", regime=regime))},
+            "share_of_holdings_that_are_quality_list_members_by_check_date": {
+                "default_percentile": q["pit"]["_series"], "control_momentum_only": q["momentum_only"]["_series"]},
+            "default_percentile": q["pit"],
+            "control_momentum_only": q["momentum_only"],
+            "zscore": next(r for r in sec["rank_methods"] if r["label"] == "default_50q_50m/zscore"),
+            "nonmember_neutral": summarize("alternative: non-members quality 0.5, members 0.5 + 0.5 x pct among members",
+                                           S(qtransform="nonmember_neutral", regime=regime)),
+        }
+        # Step 3 design choices
+        sec["design_choices"] = {
+            "S4_price_gap_gate_on": q["pit"],
+            "S4_price_gap_gate_off": summarize("S4 off: no price-gap gate", S(s4=False, regime=regime)),
+            "S5_buys_only_at_weekly_check": q["pit"],
+            "S5_refill_on_the_day": summarize("S5 alternative: a freed slot is refilled at the same close "
+                                              "(last weekly ranks, today's 200-EMA test)", S(refill="on_day", regime=regime)),
+            "stress_slippage_x2": summarize("stress: slippage x 2 (auditor M11)",
+                                            S(slippage=float(bcfg["stress_slippage_multiplier"]), regime=regime)),
+        }
+        # robustness grid
+        g = bcfg["grid"]
+        combos = [(h, se, p, rc) for h in g["hold_rank"] for se in g["stop_from_entry"] for p in g["positions"]
+                  for rc in g["rank_check"]]
+        if grid == "default":
+            combos = [(base["hold_rank"], base["stop_entry"], base["positions"], "weekly")]
+        sec["robustness"] = [summarize(f"hold{h}/stop{int(round(se * 100))}/pos{p}/{rc}",
+                                       S(hold_rank=h, stop_entry=se, positions=p, rank_check=rc, regime=regime))
+                             for h, se, p, rc in combos]
+        sec["label"] = tag
+        sections[tag] = sec
+
+    def _strip(o):
+        if isinstance(o, dict):
+            return {k: _strip(v) for k, v in o.items() if k != "_series"}
+        if isinstance(o, list):
+            return [_strip(v) for v in o]
+        return o
+    sections = _strip(sections)
+
+    # ---------- agreement with the live engine (scoring.rank_universe) on sample dates ----------
+    agree = []
+    cds = eng.check_days(base)
+    for day in [cds[0], cds[len(cds) // 2], cds[-1]]:
+        rws = eng.rows(day, base)
+        stocks = [{"symbol": s, "quality": {"score": rws["q"][s]}, "closes": eng.d.closes_upto(s, day),
+                   "news": {"feed_available": True, "events": []}} for s in rws["feats"]]
+        cfg = {"quality_source": "nse_quality_lists", "rank_method": "percentile", "top_n": 20, "hold_rank": 40}
+        live = scoring.rank_universe(stocks, regime={"state": "RISK_ON"}, weights=scoring.WEIGHT_VARIANTS["default_50q_50m"], cfg=cfg)
+        live_order = [r["symbol"] for r in live if r["rank"] is not None]
+        agree.append({"date": day, "ranked": len(live_order), "identical_order": live_order == rws["order"],
+                      "first_difference": next((i for i, (a, b) in enumerate(zip(live_order, rws["order"])) if a != b), None)})
+    if not all(a["identical_order"] for a in agree):
+        flags.append("LIVE_ENGINE_RANK_DISAGREEMENT")
+
+    # ---------- survivorship / membership ----------
+    m = eng.m
+    member_days = missing_days = 0
+    for day in [x for x in eng.cal if start <= x <= end]:
+        mem = m.members("nifty500", day)
+        member_days += len(mem)
+        missing_days += sum(1 for s in mem if s not in eng.d.adj_dates)
+    ever = m.ever_members("nifty500", start, end)
+    not_today = {s: spans for s, spans in sorted(ever.items()) if s not in eng.d.adj_dates}
+    inferred = [e for e in m.history["events"] if e.get("kind") == "inferred"]
+    sizes = {k: [x for x in v if x[1] != index_history.EXPECTED_SIZE[k]] for k, v in m.sizes().items()}
+    survivorship = {
+        "universe_source": "niftyindices_press_release_reconstruction",
+        "member_days": member_days, "member_days_without_prices": missing_days,
+        "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
+        "members_in_window_not_in_todays_list": {s: {"spans": sp} for s, sp in not_today.items()},
+        "fetch_list_for_follow_up_job": sorted(not_today),
+        "note": "Members in the window that are not in today's Nifty 500 have no prices in the market-data store "
+                "(it holds today's list only). They are counted as members but cannot be ranked or bought.",
+    }
+    flags += ["SURVIVORSHIP_PARTIAL", "UNIVERSE_APPROXIMATION"]
+
+    # ---------- data review ----------
+    om = overnight_moves(eng.d, float(bcfg["overnight_move_review_threshold"]))
+    hit = []
+    for v in variants:
+        for t in variants[v]["trades"]:
+            if t["side"] == "sell" and (t["symbol"], t["signal_date"]) in dem_dates:
+                hit.append({"variant": v, **{k: t[k] for k in ("symbol", "signal_date", "exit_reason", "realised_gain_inr")}})
+    review = {"adjusted_status": eng.d.manifest.get("adjusted_status"),
+              "sells_signalled_on_an_unadjusted_demerger_date": hit,
+              "d15_rule": "PROJECT_MASTER section 5 / D15: backtest history must be human-reviewed; this store is "
+                          "'daily-use adjusted, not backtest-approved' (automatic NSE factors).",
+              "overnight_moves_over_threshold": om, "threshold": bcfg["overnight_move_review_threshold"],
+              "missing_bars_in_window": gap_summary(eng.d, start, end),
+              "demerger_unadjusted": demergers,
+              "corporate_actions_unverified": [s for s in eng.d.symbols
+                                               if "CORPORATE_ACTIONS_UNVERIFIED" in (eng.d.entry[s].get("flags") or [])]}
+    flags.append("ADJUSTED_SERIES_NOT_HUMAN_REVIEWED")
+    unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
+    if unexplained:
+        flags.append(f"UNEXPLAINED_OVERNIGHT_MOVES_OVER_{int(100 * bcfg['overnight_move_review_threshold'])}PCT:{len(unexplained)}")
+    if any(o["explanation"] == "SOURCE_GAP" for o in om):
+        flags.append("SOURCE_GAPS_IN_PRICE_HISTORY")
+    if demergers:
+        flags.append("DEMERGER_UNADJUSTED_IN_HISTORY")
+    if hit:
+        flags.append(f"SELLS_ON_UNADJUSTED_DEMERGER_DATE:{len(hit)}")
+
+    flags += ["RED_FLAGS_NOT_BACKTESTED", "NEWS_VARIANT_NO_HISTORY", "CASH_YIELD_ZERO", "RISK_FREE_RATE_ASSUMPTION",
+              "SLIPPAGE_IS_ASSUMPTION", "SLIPPAGE_BUCKET_201_500_USES_101_200",
+              "APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
+              "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
+    flags += bflags
+    if any(bench[k].get("status") != "ok" for k in BENCH_KEYS):
+        flags.append("BENCHMARKS_MISSING")
+    for v in variants:
+        if variants[v]["tax_shortfalls"]:
+            flags.append(f"TAX_EXCEEDED_CASH:{v}")
+    ver = verdict(variants, bench, flags)
+
+    inputs = {"store_manifest_sha256": eng.d.manifest_sha,
+              "quality_snapshot_manifest_sha256": _sha_file(index_history.QUALITY_SNAPSHOT / "manifest.json"),
+              "nifty500_list_sha256": _sha_file(index_history.NIFTY500_TODAY),
+              "membership_history_sha256": _sha_file(history_path or index_history.HISTORY),
+              "costs_file_sha256": _sha_file(COSTS), "backtest_config_sha256": _sha_file(CONFIG),
+              "model_config_sha256": _sha_file(MODEL), "universe_csv_sha256": _sha_file(UNIVERSE_CSV),
+              "benchmarks_manifest_sha256": eng.bench.get("manifest_sha256"), "grid": grid}
+    inputs_hash = hashlib.sha256(canon_json(inputs).encode()).hexdigest()
+    commit = git_commit()
+    run_id = f"{end}_{inputs_hash[:10]}_{commit[:8]}"
+    sr = model["sell_rules"]
+    report = {
+        "contract_version": "1.1", "run_id": run_id, "engine_commit": commit,
+        "synthetic": bool(eng.d.manifest.get("synthetic")),
+        "config": {"start": start, "end": end, "oos_start": oos_start, "rank_check": "weekly",
+                   "top_n": int(sr["buy_top_n"]), "hold_rank": int(sr["hold_rank"]),
+                   "max_weight": sr["position_weight_pct"] / 100,
+                   "stop_loss": {"from_entry": sr["stop_loss_from_entry_pct"] / 100,
+                                 "trailing_from_high": sr["stop_loss_from_high_pct"] / 100},
+                   "trim_above_weight": sr["trim_above_weight_pct"] / 100, "sector_cap": sr["sector_cap_pct"] / 100,
+                   "tax_delay_ranks": sr["ltcg_delay_rank_band"], "tax_delay_days": sr["ltcg_delay_days"],
+                   "liquidity_screen": "drop bottom 10% by 6-month average traded value (point-in-time, data up to T)",
+                   "universe_source": "niftyindices_press_release_reconstruction",
+                   "pit_lag_days": {"annual": None, "quarterly": None,
+                                    "note": "no fundamentals are used; quality = NSE quality-list membership in force on T"},
+                   "costs_file": "engine/config/costs_tax.json", "slippage_multiplier": 1.0,
+                   "risk_free_rate": rf, "initial_capital": eng.start_value, "rank_method": base["method"],
+                   "quality_mode": "pit", "regime": "nifty50_ema200", "regime_source": eng.regime_source,
+                   "cash_yield": bcfg["cash_yield"], "store_first_session": eng.cal[0],
+                   "signal_window_years": round(years, 4),
+                   "first_signal_note": "Momentum needs 253 sessions of prices; the store starts "
+                                        f"{eng.cal[0]}, so the first full ranking is {start}."},
+        "benchmarks": bench,
+        "variants": variants,
+        "flags": sorted(set(flags)),
+        "verdict": ver,
+        "studies": sections,
+        "live_engine_agreement": agree,
+        "survivorship": survivorship,
+        "membership_history": {"file": "engine/config/index_membership_history.json",
+                                "anomalies": m.anomalies, "inferred_events": inferred,
+                                "size_deviations": sizes, "launches": m.launch,
+                                "forward_replay_matches_today": all(m.forward_replay()[k] == m.today[k]
+                                                                    for k in index_history.INDEX_KEYS)},
+        "data_review": review,
+        "not_testable": {
+            "S20_D20_red_flag_lookback": "NOT_TESTABLE_IN_PRICE_BACKTEST: no dated historical red-flag feed exists "
+                                         "(SEBI/RBI/IBBI readers started Dec 2026); red-flag exits (D22c) cannot be replayed.",
+            "S8_scorecard_resolution": "NOT_TESTABLE_IN_PRICE_BACKTEST: no historical newspaper expert calls exist "
+                                       "(the reader starts 9 Dec 2026) and LLM reading of old papers would leak hindsight.",
+            "news_variant": "NEWS_VARIANT_NO_HISTORY: news score neutral for every stock on every date.",
+        },
+        "inputs": inputs, "inputs_sha256": inputs_hash,
+        "real_trading_authorized": False,
+    }
+    report["report_sha256"] = hashlib.sha256(canon_json(report).encode()).hexdigest()
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"backtest_{run_id}.json"
+    path.write_text(json.dumps(report, indent=1, sort_keys=True), encoding="utf-8")
+    return report, path
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--store", required=True)
+    ap.add_argument("--out", default=str(ENGINE / "reports"))
+    ap.add_argument("--grid", choices=("full", "default"), default="full")
+    ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
+    ap.add_argument("--end", help="last session to use (default: the store's last session)")
+    a = ap.parse_args(argv)
+    t0 = dt.datetime.now()
+    rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end)
+    d0 = rep["variants"]["default_50q_50m"]["metrics"]
+    print(f"report {path}")
+    print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")
+    print(f"default_50q_50m post-tax CAGR {d0['post_tax']['cagr']}  max DD {d0['post_tax']['max_drawdown']}")
+    print(f"VERDICT {rep['verdict']['result']} failed {rep['verdict']['failed_criteria']} "
+          f"{rep['verdict']['failed_because']}  flags {len(rep['flags'])}  ({(dt.datetime.now() - t0).seconds}s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
