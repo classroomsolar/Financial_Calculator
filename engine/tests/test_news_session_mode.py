@@ -297,3 +297,16 @@ def test_publish_refuses_invalid_facts(tmp_path, repo):
     (out / f"facts_{DATE}.json").write_text(json.dumps({"schema_version": "news-facts-1.0"}))
     assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 1
     assert remote_files(remote) == []
+
+
+def test_no_papers_by_seven_records_missing_and_exits_zero(tmp_path):
+    """The scheduled prompt's 'no paper found' path: empty folder, empty facts file -> NO_PAPERS, all MISSING."""
+    (tmp_path / "pdfs").mkdir()
+    session_mode.prepare(tmp_path / "pdfs", DATE, CFG, tmp_path / "work", now=NOW)
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {}}))
+    code, rep = fin(tmp_path, fi)
+    assert code == 0 and rep["status"] == "NO_PAPERS"
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    assert [p["status"] for p in doc["papers"]] == ["MISSING"] * 4
+    assert rep["pdfs_deleted"] is True and not (tmp_path / "work").exists()
