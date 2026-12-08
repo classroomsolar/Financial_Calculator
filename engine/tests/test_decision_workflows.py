@@ -15,6 +15,17 @@ def test_three_schedules_in_utc_with_ist_comments():
         assert sched in DAILY, mode
 
 
+
+def test_mode_comes_from_the_cron_slot_not_the_clock():
+    """GitHub may deliver a scheduled run hours late (run 47998882691: the "0 18 * * 1-5" evening slot of Mon
+    7 Dec arrived at 06:02 UTC Tue 8 Dec). The mode must follow the slot that fired (github.event.schedule),
+    never the wall-clock time, so a late 07:30 slot is still a morning run, and run_daily gets --mode
+    explicitly (its clock default, pipeline.default_mode, would call a morning run after 13:00 IST evening)."""
+    mode_step = DAILY.split("- name: Mode")[1].split("- name:")[0]
+    assert 'case "${{ github.event.schedule }}" in' in mode_step
+    assert "date" not in mode_step and "TZ=" not in mode_step
+    assert 'python engine/run_daily.py --mode "$MODE" $PERSIST' in DAILY
+
 def test_no_secrets_and_only_latest_json_and_data_branches_written():
     assert "secrets." not in DAILY and "secrets." not in CI
     assert "git add website/data/latest.json" in DAILY and "git add -A" in DAILY.split("Push paper ledger")[1]

@@ -110,3 +110,13 @@ def test_legacy_fundamentals_path_is_unchanged_and_rejects_percentile():
 def test_model_json_documents_rank_method():
     m = json.loads((ENGINE / "config" / "model.json").read_text())
     assert m["rank_method"] == "percentile" and "zscore" in m["rank_method_note"] and "backtest" in m["rank_method_note"]
+
+
+def test_quality_source_note_matches_rank_method():
+    """The quality_source_note said the quality score was "z-scored across the universe like momentum"; under
+    rank_method "percentile" it is converted to percentile ranks (zscore kept only for comparison)."""
+    m = json.loads((ENGINE / "config" / "model.json").read_text())
+    note = m["quality_source_note"]
+    assert m["rank_method"] == "percentile"
+    assert "z-scored across the universe like momentum" not in note
+    assert "percentile" in note and "rank_method" in note and "zscore" in note

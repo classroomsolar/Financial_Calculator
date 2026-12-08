@@ -139,6 +139,28 @@ def test_late_morning_run_never_back_dates_a_paper_trade(tmp_path):
     assert any(ev["event"] == "FILL" for ev in res["ledger_events"])         # fills of earlier orders still recorded
 
 
+
+def test_late_morning_run_still_reads_news_and_red_flags(tmp_path):
+    """A GitHub cron can arrive hours late (8 Dec 2026: the 23:30 IST slot ran at 11:32 IST next day). A morning
+    run that lands after the 09:15 open must still read today's news-facts and the official red flags and
+    publish the same research as an on-time run; only the paper ledger differs (no back-dated orders)."""
+    e = env(tmp_path)
+    on_time = run(e, persist=True)
+    late = run(e, now=dt.datetime(2026, 12, 7, 11, 32, tzinfo=IST), persist=True)
+    a, b = valid(on_time), valid(late)
+    st = b["pipeline_status"]["sources"]
+    assert [p["status"] for p in b["newspapers"]["papers"]] == [p["status"] for p in a["newspapers"]["papers"]]
+    assert "NOT_RUN" not in {p["status"] for p in b["newspapers"]["papers"]}
+    assert st["red_flags_official"]["status"] == "ok" and st["engine_mode"]["mode"] == "morning"
+    assert b["red_flags"] == a["red_flags"] and b["newspaper_views"] == a["newspaper_views"]
+    assert {(x["symbol"], x["level"]) for x in b["red_flags"]} >= {("SYNFLAG", "CONFIRMED"), ("SYNSUSP", "SUSPECTED")}
+    assert b["actions"] == a["actions"]
+    assert {x["execute_at"] for x in b["actions"]} == {"next open 2026-12-07"}     # signal Fri 4 Dec close
+    assert all(x["real_trading_authorized"] is False for x in b["actions"])
+    assert any(ev["event"] == "ORDER" for ev in on_time["ledger_events"])
+    assert not any(ev["event"] == "ORDER" for ev in late["ledger_events"])
+    assert any("never back-dated" in n for n in late["notes"])
+
 def test_evening_and_weekly_never_append_orders(tmp_path):
     e = env(tmp_path)
     eve = run(e, mode="evening", persist=True)
