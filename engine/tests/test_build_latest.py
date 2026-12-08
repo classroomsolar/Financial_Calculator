@@ -44,9 +44,10 @@ def test_dry_run_end_to_end_writes_valid_file(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "PASS" in text and "regime RISK_ON" in text
     doc = json.loads(out.read_text())
-    assert doc["schema_version"] == "2.0" and doc["synthetic"] is True
+    # Step 3: the dry run is the 2.1 decision engine on the SYNTHETIC store (engine/decision/synthetic.py)
+    assert doc["schema_version"] == "2.1" and doc["synthetic"] is True
     assert doc["data_asof"] == "2026-12-04" and doc["pipeline_status"]["market_open"] is True
-    assert v.validate(doc) == []
+    assert v.validate(doc, require_version="2.1") == []
 
 
 def test_gates_veto_bonus_universe_and_missing(tmp_path):
@@ -110,7 +111,9 @@ def test_nse_down_raises_and_main_keeps_previous_file(tmp_path, monkeypatch, cap
         _build(tmp_path, post=down)
     out = tmp_path / "latest.json"
     out.write_text("PREVIOUS")
-    monkeypatch.setattr(run_daily, "build", lambda *a, **k: (_ for _ in ()).throw(bl.NseUnavailable("down")))
+    # Step 3: no price store at all (market-data branch missing) -> exit 3, previous file kept
+    monkeypatch.setattr(run_daily.pipeline, "run",
+                        lambda **k: (_ for _ in ()).throw(run_daily.prices.StoreError("no market-data store")))
     assert run_daily.main(["--dry-run", "--now", NOW.isoformat(), "--out", str(out)]) == 3
     assert out.read_text() == "PREVIOUS"
     assert "previous" in capsys.readouterr().out
@@ -120,10 +123,15 @@ def test_validator_fail_writes_nothing(tmp_path, monkeypatch):
     good = _build(tmp_path)
     bad = json.loads(json.dumps(good))
     bad["watchlist"][0]["holdings"] = 10
-    monkeypatch.setattr(run_daily, "build", lambda *a, **k: bad)
+    ledger_events = [{"event": "CANCEL", "order_id": "x", "symbol": "X", "reason": "test"}]
+    monkeypatch.setattr(run_daily.pipeline, "run", lambda **k: {"doc": bad, "ledger_events": ledger_events,
+                                                                "side_files": {"ranks/x.json": {}}, "notes": [],
+                                                                "red_flags_doc": {}})
     out = tmp_path / "latest.json"
-    assert run_daily.main(["--dry-run", "--now", NOW.isoformat(), "--out", str(out)]) == 1
+    led_dir = tmp_path / "ledger"
+    assert run_daily.main(["--dry-run", "--now", NOW.isoformat(), "--out", str(out), "--ledger", str(led_dir)]) == 1
     assert not out.exists()
+    assert not led_dir.exists()                    # a FAIL never touches the paper ledger
 
 
 def test_real_config_files_load_and_are_public():
