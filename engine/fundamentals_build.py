@@ -36,6 +36,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 
 import fundamentals  # noqa: E402
+import quality_lists  # noqa: E402
 
 CONFIG = ENGINE / "config" / "fundamentals_sources.json"
 UNIVERSE = ENGINE / "config" / "universe" / "nifty500.csv"
@@ -213,9 +214,14 @@ def coverage(universe: list[dict], eligible: set[str] | None, rows: dict, config
         "eligible_non_financial": len(by_kind["non_financial"]),
         "eligible_financial": len(by_kind["financial"]),
         "eligible_financial_by_type": dict(sorted(ftypes.items())),
+        "quality_model_note": "Since 8 Dec 2026 (Sir) the model's quality half comes from the NSE Indices quality "
+                              "lists (engine/quality_lists.py, model.json quality_source=nse_quality_lists). These "
+                              "fundamentals files serve only the legacy mode (quality_source=fundamentals), kept "
+                              "for a future free source.",
+        "quality_lists": _quality_coverage(universe, eligible, asof),
         "symbols_with_enough_quality_inputs": scored_possible,
-        "gate_note": "scoring.rank_universe needs a known promoter_pledge_pct and >= 80% of quality inputs; "
-                     "a stock without them is INSUFFICIENT_DATA (never ranked on a guess).",
+        "gate_note": "Legacy mode only: scoring.rank_universe needs a known promoter_pledge_pct and >= 80% of "
+                     "quality inputs; a stock without them is INSUFFICIENT_DATA (never ranked on a guess).",
         "files": files,
         "field_groups": {gn: {"working_sources": gv.get("working_sources", []),
                               "candidates": gv.get("candidates", []), "why_missing": gv.get("why_missing")}
@@ -224,6 +230,15 @@ def coverage(universe: list[dict], eligible: set[str] | None, rows: dict, config
         "problems": log["problems"],
         "lender_type_evidence": config.get("lender_type_evidence", []),
     }
+
+
+def _quality_coverage(universe: list[dict], eligible: set[str] | None, asof: str) -> dict:
+    snap_dir = quality_lists.latest_snapshot_dir()
+    snap = quality_lists.load_snapshot(snap_dir, today=dt.date.fromisoformat(asof))
+    sc = quality_lists.score([u["symbol"] for u in universe], snap)
+    man = snap.get("manifest") or {}
+    return {"snapshot": man.get("snapshot_date"), "effective_from": man.get("effective_from"),
+            "status": snap["status"], "error": snap["error"], **quality_lists.coverage(sc, eligible)}
 
 
 def build(*, universe_path: Path = UNIVERSE, liquidity: Path | None = None, config_path: Path = CONFIG,
@@ -268,7 +283,11 @@ def table(cov: dict) -> list[str]:
         for field, c in f["fields"].items():
             lines.append(f"{fname:32} {field:20} {c['eligible']:>8} {c['filled']:>6}  "
                          f"{(c['why_missing'] or '-')[:90]}")
-    lines.append(f"symbols with enough quality inputs to be ranked: {cov['symbols_with_enough_quality_inputs']}")
+    q = cov.get("quality_lists") or {}
+    lines.append(f"NSE quality lists (the model's quality half): snapshot {q.get('snapshot')} status {q.get('status')}: "
+                 f"{q.get('scored')} of {q.get('symbols')} eligible scored, {q.get('non_zero')} non-zero")
+    lines.append(f"legacy fundamentals mode - symbols with enough quality inputs: "
+                 f"{cov['symbols_with_enough_quality_inputs']}")
     return lines
 
 
