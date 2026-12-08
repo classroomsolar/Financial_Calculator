@@ -8,10 +8,21 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
 * Momentum = NSE Nifty200 Momentum 30 idea: 6-month and 12-month price return,
   each divided by annualised volatility, turned into z-scores across the universe,
   then averaged 50/50.
-* Quality = z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE vs
-  own 5-year median when available (lower is better).
-* Banks/NBFCs (decision D16, PROPOSED - awaiting Sir; on only with cfg financials_model=True,
-  which engine/config/model.json sets): their quality block is ROA, ROE, gross NPA % (lower
+* Quality (Sir's decision 8 Dec 2026, amends AD11/D16/D3; cfg quality_source="nse_quality_lists",
+  which engine/config/model.json sets for the daily job): the stock's quality_score from engine/quality_lists.py = share of the NSE Indices
+  quality lists that apply to it in which it is a member (0..1). It is z-scored across the
+  eligible universe exactly like the momentum inputs. Lenders and insurers are scored the same
+  way. A missing or stale score (QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING) -> INSUFFICIENT_DATA.
+  Promoter pledge is no longer a required input: a reported pledge creation/increase arrives as
+  the red-flag type pledge_increase (news veto; D20 levels). A pledge NUMBER, if a caller ever
+  supplies one, still gives AVOID above max_pledge_pct.
+* Legacy quality block (cfg quality_source="fundamentals" = the LIBRARY default, so callers that
+  do not pass quality_source - today build_latest.py until Step 3B forwards model.json's value -
+  keep their old behaviour; superseded 8 Dec 2026, kept for a future free source): z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE
+  vs own 5-year median when available (lower is better), with the 80% completeness and known-
+  pledge gates below.
+* Banks/NBFCs in the legacy block (decision D16; only with quality_source="fundamentals" AND
+  cfg financials_model=True; inactive by default since 8 Dec 2026): their quality block is ROA, ROE, gross NPA % (lower
   better), net NPA % (lower better), CRAR and P/B vs own 5-year median (lower better,
   optional). Quality z-scores are computed WITHIN each peer group (non-financials vs
   financials), so a bank is never compared on D/E or ROCE. Momentum / low-vol z-scores and
@@ -24,8 +35,9 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
       HOLD  = rank top_n+1..hold_rank (40)    or a BUY blocked by a gate
       AVOID = below hold_rank, or a hard gate failed
 * Gates (a failed gate can never produce BUY):
-      completeness  - at least 80% of quality inputs and full price history
-      pledge        - promoter pledge above the limit (default 0%) -> AVOID
+      completeness  - a quality score (lists mode) or at least 80% of quality inputs and a known
+                      pledge (legacy mode), and full price history (253 sessions)
+      pledge        - a supplied promoter pledge above the limit (default 0%) -> AVOID
       own 200-EMA   - stock below its own 200-EMA -> no BUY
       news veto     - adverse event -> no BUY, flag for review
       regime        - NIFTY 50 below its 200-EMA -> "no new BUY" (existing holdings are
@@ -53,7 +65,8 @@ DEFAULTS = {
     "max_pledge_pct": 0.0,       # Sir's rule. NSE factor indices use 20%.
     "min_quality_coverage": 0.8,
     "winsor_z": 3.0,
-    "financials_model": False,   # D16 proposal; model.json turns it on for the daily job
+    "quality_source": "fundamentals",   # library default for old callers; model.json: "nse_quality_lists" (8 Dec 2026)
+    "financials_model": False,   # D16 lender block, legacy mode only (superseded 8 Dec 2026, kept for a future free source)
     "min_peer_group": 1,         # model.json uses 5; 1 = no peer-size gate (pre-D16 behaviour)
 }
 
@@ -186,8 +199,11 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
                   cfg: dict | None = None) -> list[dict]:
     """Score and rank a universe.
 
-    stocks: [{"symbol": str, "fundamentals": {...}, "closes": [...], "news": {...},
+    stocks: [{"symbol": str, "quality": {...}, "fundamentals": {...}, "closes": [...], "news": {...},
               "is_financial": bool}, ...]
+      quality (default mode): quality_lists.score() entry {"score": 0..1 | None, "status", "members",
+                         "applicable", "source", "asof"}; fundamentals then only matter for an
+                         optional promoter_pledge_pct
       fundamentals keys: roe_pct, roce_pct, ocf_to_pat, debt_to_equity,
                          promoter_pledge_pct, pe, pe_5y_median (pe/median optional)
       financials (cfg financials_model=True): roa_pct, roe_pct, gnpa_pct, nnpa_pct, crar_pct,
@@ -196,6 +212,8 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
     """
     cfg = {**DEFAULTS, **(cfg or {})}
     w = {**DEFAULTS["weights"], **(weights or cfg.get("weights") or {})}
+    if cfg["quality_source"] not in ("nse_quality_lists", "fundamentals"):
+        raise ValueError(f"unknown quality_source {cfg['quality_source']!r}")
     if abs(sum(w.values()) - 1.0) > 1e-9:
         raise ValueError("weights must sum to 1")
     symbols = [s["symbol"] for s in stocks]
@@ -209,25 +227,51 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
         row = {"symbol": sym, "rank": None, "score": None, "decision": None, "missing": [],
                "reasons": [], "flags": [], "components": {}, "real_trading_authorized": False}
         rows[sym] = row
-        if s.get("is_financial") and not cfg["financials_model"]:
-            row.update(decision="INSUFFICIENT_DATA", reasons=["SECTOR_MODEL_MISSING"])
-            continue
-        group = "financial" if s.get("is_financial") else "non_financial"
-        metrics = quality_inputs(f, group, row["missing"])
-        coverage = len(metrics) / len(PEER_GROUPS[group])
         pledge = _num(f.get("promoter_pledge_pct"))
-        feats, price_missing = price_features(s.get("closes"), cfg)
-        row["missing"] += price_missing
-        row["components"] = {"peer_group": group, "quality_inputs": metrics, "quality_coverage": round(coverage, 3),
-                             "price": {k: (round(v, 4) if isinstance(v, float) else v)
-                                       for k, v in feats.items()}}
-        if pledge is None:
-            row["missing"].append("promoter_pledge_pct")
-        if coverage < cfg["min_quality_coverage"] or price_missing or pledge is None:
-            row.update(decision="INSUFFICIENT_DATA")
-            row["reasons"].append("COMPLETENESS_GATE")
-            continue
-        if pledge > cfg["max_pledge_pct"]:
+        if cfg["quality_source"] == "nse_quality_lists":
+            q = s.get("quality") or {}
+            qs = _num(q.get("score"))
+            if qs is not None and not 0.0 <= qs <= 1.0:
+                qs = None
+            if qs is None:
+                row["missing"].append("quality_score")
+            feats, price_missing = price_features(s.get("closes"), cfg)
+            row["missing"] += price_missing
+            row["components"] = {"peer_group": "all", "quality_score": qs,
+                                 "quality_members": list(q.get("members") or []),
+                                 "quality_applicable": list(q.get("applicable") or []),
+                                 "quality_source": q.get("source"), "quality_asof": q.get("asof"),
+                                 "price": {k: (round(v, 4) if isinstance(v, float) else v)
+                                           for k, v in feats.items()}}
+            if qs is None or price_missing:
+                row.update(decision="INSUFFICIENT_DATA")
+                row["reasons"].append("COMPLETENESS_GATE")
+                if qs is None:
+                    st = q.get("status")
+                    row["reasons"].append(st if st in ("QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING")
+                                          else "QUALITY_LISTS_MISSING")
+                continue
+            metrics, group = {"quality_score": qs}, "all"
+        else:
+            if s.get("is_financial") and not cfg["financials_model"]:
+                row.update(decision="INSUFFICIENT_DATA", reasons=["SECTOR_MODEL_MISSING"])
+                continue
+            group = "financial" if s.get("is_financial") else "non_financial"
+            metrics = quality_inputs(f, group, row["missing"])
+            coverage = len(metrics) / len(PEER_GROUPS[group])
+            feats, price_missing = price_features(s.get("closes"), cfg)
+            row["missing"] += price_missing
+            row["components"] = {"peer_group": group, "quality_inputs": metrics,
+                                 "quality_coverage": round(coverage, 3),
+                                 "price": {k: (round(v, 4) if isinstance(v, float) else v)
+                                           for k, v in feats.items()}}
+            if pledge is None:
+                row["missing"].append("promoter_pledge_pct")
+            if coverage < cfg["min_quality_coverage"] or price_missing or pledge is None:
+                row.update(decision="INSUFFICIENT_DATA")
+                row["reasons"].append("COMPLETENESS_GATE")
+                continue
+        if pledge is not None and pledge > cfg["max_pledge_pct"]:
             row.update(decision="AVOID")
             row["reasons"].append("PLEDGE_GATE")
             continue
@@ -239,18 +283,22 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
         row["_adverse"] = bool(adverse)
         eligible.append(sym)
 
-    # peer-group size gate: too few peers -> quality z would be noise, so do not rank them
-    sizes = {g: sum(1 for sym in eligible if rows[sym]["_g"] == g) for g in PEER_GROUPS}
+    # peer-group size gate (legacy mode): too few peers -> quality z would be noise, so do not rank them
+    sizes = {g: sum(1 for sym in eligible if rows[sym]["_g"] == g) for g in [*PEER_GROUPS, "all"]}
     for sym in list(eligible):
         g = rows[sym]["_g"]
         rows[sym]["components"]["peer_group_size"] = sizes[g]
-        if sizes[g] < cfg["min_peer_group"]:
+        if g != "all" and sizes[g] < cfg["min_peer_group"]:
             rows[sym].update(decision="INSUFFICIENT_DATA")
             rows[sym]["reasons"].append("PEER_GROUP_TOO_SMALL")
             eligible.remove(sym)
 
     cap = cfg["winsor_z"]
-    quality = peer_group_quality({sym: (rows[sym]["_g"], rows[sym]["_m"]) for sym in eligible}, cap)
+    if cfg["quality_source"] == "nse_quality_lists":
+        # same treatment as each momentum input: one z-score across the whole eligible universe
+        quality = _zscores({s: rows[s]["_m"]["quality_score"] for s in eligible}, cap)
+    else:
+        quality = peer_group_quality({sym: (rows[sym]["_g"], rows[sym]["_m"]) for sym in eligible}, cap)
     z6 = _zscores({s: rows[s]["_f"]["mom_6m"] for s in eligible}, cap)
     z12 = _zscores({s: rows[s]["_f"]["mom_12m"] for s in eligible}, cap)
     momentum = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in eligible}
