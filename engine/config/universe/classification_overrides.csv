@@ -1,1 +1,24 @@
 symbol,industry,basic_industry,financial_type,source,reviewed_by,reviewed_on
+CUB,,,bank,https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657,step3a-agent (Sir to confirm),2026-12-08
+IDBI,,,bank,https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657,step3a-agent (Sir to confirm),2026-12-08
+J&KBANK,,,bank,https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657,step3a-agent (Sir to confirm),2026-12-08
+KARURVYSYA,,,bank,https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657,step3a-agent (Sir to confirm),2026-12-08
+ABCAPITAL,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+BAJAJHLDNG,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+CHOLAHLDNG,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+CREDITACC,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+HUDCO,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+IFCI,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+IRFC,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+IREDA,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+JIOFIN,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+PFC,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+RECLTD,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+TATAINVEST,,,nbfc,https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX,step3a-agent (Sir to confirm),2026-12-08
+BAJAJFINSV,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+CHOICEIN,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+CRISIL,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+JMFINANCIL,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+PAYTM,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+PINELABS,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08
+POLICYBZR,,,other_financial,Not in RBI List of NBFCs registered with the RBI (as on 2026-09-30) nor in RBI List of Scheduled Commercial Banks; checked 2026-12-08; evidence in engine/config/fundamentals_coverage.json lender_type_evidence,step3a-agent (Sir to confirm),2026-12-08

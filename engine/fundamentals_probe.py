@@ -51,18 +51,20 @@ def curl_fetch(url: str, protocol: str, timeout: int = 40) -> dict:
         path = fh.name
     t0 = time.monotonic()
     cmd = ["curl", "-sS", "-L", flag, "-A", UA, "--max-time", str(timeout), "--max-filesize", str(MAX_BYTES),
-           "-o", path, "-w", "%{http_code} %{http_version} %{size_download} %{content_type}", url]
+           "-o", path, "-w", "%{http_code} %{http_version} %{size_download} %{url_effective} %{content_type}", url]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 15)
         out, err, rc = p.stdout.strip(), p.stderr.strip(), p.returncode
     except (OSError, subprocess.TimeoutExpired) as e:
         out, err, rc = "", f"{type(e).__name__}: {e}", -1
     elapsed = round(time.monotonic() - t0, 2)
-    parts = out.split(" ", 3)
+    parts = out.split(" ", 4)
     data = Path(path).read_bytes() if os.path.exists(path) else b""
     os.unlink(path)
+    final = parts[3] if len(parts) > 3 else url
     return {"http": parts[0] if parts and parts[0] else "ERR", "protocol": parts[1] if len(parts) > 1 else "-",
-            "bytes": len(data), "content_type": (parts[3] if len(parts) > 3 else "")[:60],
+            "bytes": len(data), "content_type": (parts[4] if len(parts) > 4 else "")[:60],
+            "redirected_to": final if final and final != url else None,
             "elapsed_s": elapsed, "curl_exit": rc, "error": err[:200] or None, "data": data}
 
 
@@ -94,6 +96,9 @@ def try_parse(data: bytes, cand: dict, names: list[str]) -> dict:
             res.update(parse_ok=True, detail="PDF file received (reachability of the host)")
         elif fmt == "html_links":
             links = fr.html_links(text, cand["url"], cand.get("link_pattern"))
+            if cand.get("link_text_pattern"):
+                tp = re.compile(cand["link_text_pattern"])
+                links = [lk for lk in links if tp.search(lk["text"])]
             res.update(parse_ok=bool(links), detail=f"{len(links)} file link(s): " +
                        "; ".join(f"{lk['text'][:50]} <{lk['url']}>" for lk in links[:12]))
             res["links"] = links[:200]
@@ -243,6 +248,8 @@ def summarise(history: dict) -> str:
         for r in run.get("rows", []):
             info = ", ".join(r.get("fields") or []) or "-"
             extra = (r.get("parse_error") or r.get("error") or r.get("detail") or "")[:150]
+            if r.get("redirected_to"):
+                extra = f"(redirected to {r['redirected_to'][:60]}) " + extra
             lines.append(f"{r['source']:22} {r['field_group']:18} {r['requested']:7} {str(r['http']):4} "
                          f"{r['bytes']:>9} {'OK' if r['parse_ok'] else 'NO':5} {r['elapsed_s']:>6}  "
                          f"[{info}] {extra}")
