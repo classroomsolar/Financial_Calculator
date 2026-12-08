@@ -165,3 +165,21 @@ test('rank exit on a liquidity-dropped row (rank null, AVOID) says why it has no
   const ex = a.find(x => x.code === 'RANK_EXIT');
   assert.ok(ex && ex.severity === 'SELL' && ex.text.includes('dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT'), JSON.stringify(a));
 });
+
+test('liquidity-dropped row with a published close (Step 4A): P&L basis and stop-loss still work', () => {
+  // latest.json 2.1 now gives an unranked AVOID row components.price.close, asof and corporate_actions
+  const row = { rank: null, decision: 'AVOID', reasons: ['LIQUIDITY_BOTTOM_10PCT'], flags: ['LIQUIDITY_RANK_470'],
+    asof: '2026-12-08', components: { price: { close: 70 } }, triage_inputs: { red_flags: [] },
+    corporate_actions: { checked_from: '2021-12-08', checked_to: '2026-12-08', events: [] } };
+  const h = { type: 'STOCK', id: 'SMPL_ILQ', quantity: 10, avg_cost: 100, buy_date: '2026-03-02' };
+  const close = row.components.price.close;
+  const cb = W.costBasis(h, row);
+  assert.equal(cb.status, 'NONE');
+  const hist = { dates: ['2026-03-02', '2026-06-01', '2026-12-08'], closes: { SMPL_ILQ: [100, 120, 70] } };
+  const high = W.highestCloseSince(hist, 'SMPL_ILQ', h.buy_date);
+  assert.equal(high.value, 120);
+  const a = W.sellAlerts(h, row, close, { today: '2026-12-09', highest: high, rules: { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20 } });
+  const codes = a.map(x => x.code);
+  assert.ok(codes.includes('STOP_LOSS_ENTRY') && codes.includes('STOP_LOSS_TRAIL') && codes.includes('RANK_EXIT'), JSON.stringify(codes));
+  assert.ok(!codes.includes('COST_BASIS_CHECK'), 'corporate actions were checked over the holding');
+});

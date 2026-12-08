@@ -58,6 +58,10 @@ def _summary(doc) -> list[str]:
     lines.append("actions " + (", ".join(f"{k} x{v}" for k, v in sorted(acts.items())) or "none") +
                  f" | red flags {len(doc['red_flags'])} | newspapers " +
                  " ".join(f"{p['paper']}={p['status']}" for p in doc["newspapers"]["papers"]))
+    v = doc.get("actions_valid_from") or {}
+    lines.append(f"actions valid from the {v.get('session_date')} open ({v.get('reason')}; planned "
+                 f"{v.get('planned_session')}; finished {v.get('run_finished_ist')}); paper orders for "
+                 f"{v.get('paper_orders_session') or 'none'}")
     lines.append("sources " + ", ".join(f"{k}={v['status']}" for k, v in st.items()))
     return lines
 
@@ -122,8 +126,10 @@ def main(argv=None) -> int:
                   mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
                   synthetic=False, persist=a.persist)
     try:
+        # the real clock (not --now) decides whether the run finished after the 09:15 open (actions_valid_from, S9)
+        clock = None if a.now else (lambda: dt.datetime.now(IST))
         res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
-                           red_flags_file=a.red_flags, tri_file=TRI_FILE, **kw)
+                           red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, **kw)
     except prices.StoreError as e:
         print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
         print(f"RESULT not written; previous {out} kept (exit 3)")

@@ -37,9 +37,14 @@ def default_mode(now: dt.datetime) -> str:
     return "morning" if 4 <= now.hour < 13 else "evening"
 
 
-def _excluded(sym, meta, reasons, missing, source, asof=None, decision="INSUFFICIENT_DATA", flags=()):
+def _excluded(sym, meta, reasons, missing, source, asof=None, decision="INSUFFICIENT_DATA", flags=(), close=None):
+    """An unranked watchlist row. close = the stock's latest adjusted close dated `asof` (prices.symbol_prices
+    last_close), published as components.price.close so the website's My Portfolio still shows P&L and the
+    D22b stop-loss distances for a held stock the model cannot rank (e.g. LIQUIDITY_BOTTOM_10PCT). No close is
+    known -> components stays empty (the website shows NEEDS_DATA); a price is never invented."""
+    comp = {"price": {"close": round(close, 4)}} if isinstance(close, (int, float)) and close > 0 else {}
     return {"symbol": sym, **meta, "rank": None, "score": None, "decision": decision, "missing": list(missing),
-            "reasons": list(reasons), "flags": list(flags), "components": {}, "real_trading_authorized": False,
+            "reasons": list(reasons), "flags": list(flags), "components": comp, "real_trading_authorized": False,
             "source": source, "asof": asof}
 
 
@@ -69,6 +74,31 @@ def _relabel(rows: list[dict], tilts: dict, cfg: dict, regime_state: str) -> Non
         r["decision"] = d
 
 
+NSE_OPEN = dt.time(9, 15)
+
+
+def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: dict) -> dict:
+    """The NSE open the published actions are valid from (latest.json 2.1 actions_valid_from, Step 4A).
+
+    The actions are worked out for the open of planned_session (the session after the signal close, D24). A run
+    that finishes before that open (09:15 IST) is ON_TIME. A run that finishes at or after it (GitHub ran the
+    backup cron 11-12 h late on 8 Dec 2026) is a LATE_RUN: the planned open is in the past, so the actions are
+    valid from the next NSE open after the run finished (today's, if today is a session and it is before 09:15;
+    else the next session in engine/config/nse_holidays.json). Never a past open."""
+    finished = finished.astimezone(IST)
+    planned = dt.date.fromisoformat(planned_session)
+    if finished < dt.datetime.combine(planned, NSE_OPEN, IST):
+        session, reason = planned, "ON_TIME"
+    else:
+        d = finished.date()
+        session = d if (cal.is_session(d, holidays) and finished.time() < NSE_OPEN) else cal.next_session(d, holidays)
+        reason = "LATE_RUN"
+    return {"session_date": session.isoformat(),
+            "open_ist": dt.datetime.combine(session, NSE_OPEN, IST).isoformat(timespec="seconds"),
+            "reason": reason, "planned_session": planned.isoformat(),
+            "run_finished_ist": finished.isoformat(timespec="seconds")}
+
+
 def _prev_ranks(ledger_dir, asof: str) -> dict:
     if ledger_dir is None:
         return {}
@@ -85,12 +115,14 @@ def _prev_ranks(ledger_dir, asof: str) -> dict:
 def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_csv, store_dir, news_dir,
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
-        tri_file=None, quality_scores: dict | None = None) -> dict:
+        tri_file=None, quality_scores: dict | None = None, clock=None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
     quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
-    (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys."""
+    (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
+    clock: optional () -> aware datetime, read once before the paper-ledger deadline check; that time is both the
+    S9 "recorded after the 09:15 open" test and actions_valid_from.run_finished_ist (default: now)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -132,7 +164,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     quality_source = model.get("quality_source", "fundamentals")
     qsc = {}
     if quality_source == "nse_quality_lists":
-        qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(syms, today=now.date())
+        # newest valid snapshot of the market-data store (weekly refresh, quality_lists/) or engine/config
+        qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(
+            syms, today=now.date(), store_root=Path(store_dir) / quality_lists.STORE_SUBDIR)
         any_q = next(iter(qsc.values()), {}) if qsc else {}
         q_state = any_q.get("status") or "QUALITY_LISTS_MISSING"
         status["quality_lists"] = {"status": "ok" if q_state == "ok" else
@@ -140,7 +174,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "error": any_q.get("error") if q_state != "ok" else None,
                                    "asof": any_q.get("asof"), "source": any_q.get("source"),
                                    "scored": sum(1 for v in qsc.values() if v.get("score") is not None),
-                                   "non_zero": sum(1 for v in qsc.values() if v.get("score"))}
+                                   "non_zero": sum(1 for v in qsc.values() if v.get("score")),
+                                   # additive (Step 4A): which snapshot, where from, last verified (S3 age base)
+                                   "snapshot": any_q.get("asof"), "effective_from": any_q.get("effective_from"),
+                                   "location": any_q.get("location"), "verified_on": any_q.get("verified_on")}
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -173,7 +210,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["nse_mcp_index"] = {"status": "ok" if reg.get("asof") == asof else "failed",
                                "error": None if reg.get("asof") == asof else f"NIFTY 50 last bar {reg.get('asof')}",
                                "asof": reg.get("asof")}
-    scored, excluded, closes_by, price_flags = [], [], {}, {}
+    scored, excluded, closes_by, price_flags, history_syms = [], [], {}, {}, set()
     for u in universe:
         sym, m = u["symbol"], meta[u["symbol"]]
         lr = liq["by_symbol"].get(sym) or {}
@@ -181,19 +218,22 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         price_flags[sym] = p["flags"]
         if p["closes"]:
             closes_by[sym] = p["closes"]
+        lc = p.get("last_close")
+        if lc is not None:
+            history_syms.add(sym)          # price_history also for unranked rows with a usable close (D22b trail)
         src = f"{label} get_stock_history (market-data store, split/bonus adjusted)"
         if lr.get("status") == "DROP_BOTTOM_10PCT":
             excluded.append(_excluded(sym, m, ["LIQUIDITY_BOTTOM_10PCT"], [], src, p["last"], "AVOID",
-                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"]))
+                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"], close=lc))
             continue
         if lr.get("status") != "KEEP":
-            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"]))
+            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"], close=lc))
             continue
         if not p["ok"]:
-            excluded.append(_excluded(sym, m, p["reasons"], p["missing"], src, p["last"], flags=p["flags"]))
+            excluded.append(_excluded(sym, m, p["reasons"], p["missing"], src, p["last"], flags=p["flags"], close=lc))
             continue
         if u["is_financial"] and u["financial_type"] == "":
-            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"]))
+            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"], close=lc))
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
@@ -288,6 +328,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist = [], [], [], []
+    finished = (clock() if clock else now).astimezone(IST)
+    valid = actions_valid_from(finished, execute_at, holidays)
+    late_orders = 0
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs)
@@ -312,14 +355,34 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         if mode == "morning" and persist:
             deadline = dt.datetime.combine(dt.date.fromisoformat(execute_at), dt.time(9, 15), IST)
             new_orders = [o for o in orders if not ledger.has_order(o["order_id"])]
-            if now >= deadline and new_orders:
+            if finished >= deadline and new_orders:
                 notes.append(f"{len(new_orders)} order(s) for {asof} NOT recorded: run after the {execute_at} open "
                              "(a paper trade is never back-dated)")
+                late_orders = len(new_orders)
                 new_orders = []
             to_persist = fills + new_orders
     else:
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         sv = []
+
+    # ---------- 7b. late run: never imply a past open (Step 4A) ----------
+    n_orders = sum(1 for e in to_persist if e["event"] == "ORDER")
+    if n_orders:
+        valid["paper_orders_session"] = execute_at
+        valid["paper_orders_note"] = (f"{n_orders} paper order(s) recorded for the {execute_at} open "
+                                      "(model portfolio, branch paper-ledger).")
+    else:
+        valid["paper_orders_session"] = None
+        valid["paper_orders_note"] = (
+            f"{late_orders} paper order(s) for the {execute_at} open NOT recorded: the run finished after that open "
+            "(S9: a paper trade is never back-dated); the model portfolio does not trade them." if late_orders else
+            "No paper orders recorded by this run" + ("." if mode == "morning" and persist else
+                                                      f" (only a persisted morning run records orders; this is {mode})."))
+    if valid["reason"] == "LATE_RUN":
+        for a in actions:
+            a["execute_at"] = f"open {valid['session_date']} (late run; planned open {execute_at} had passed)"
+        notes.append(f"LATE_RUN: finished {valid['run_finished_ist']}, after the {execute_at} 09:15 open; "
+                     f"actions valid from the {valid['session_date']} open")
 
     # ---------- 8. side files ----------
     side = {}
@@ -367,6 +430,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                       "stale_reasons": stale_reasons, "no_new_buys": bool(nnb), "no_new_buys_reasons": nnb},
         "regime": reg,
         "actions": actions,
+        "actions_valid_from": valid,
         "red_flags": latest21.sanitize(rf_rows, latest21.TEXT_LIMITS),
         "newspapers": latest21.sanitize(papers, latest21.TEXT_LIMITS),
         "newspaper_views": latest21.sanitize(views_today, latest21.TEXT_LIMITS),
@@ -377,7 +441,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "sell_rules": latest21.sell_rules(model),
         "tax_constants": latest21.tax_constants_for(asof, costs),
         "watchlist": watch,
-        "price_history": prices.price_history(ps, sorted(closes_by), calendar, asof,
+        "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
         "mf_navs": navs,
         "news": bl._news_section(red_news),

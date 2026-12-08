@@ -124,9 +124,15 @@ def corporate_actions_block(entry: dict) -> dict | None:
 
 
 def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
-    """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "gaps"} for one symbol."""
+    """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "last_close", "gaps"} for one symbol.
+
+    last_close: the stock's latest split/bonus-adjusted NSE close on or before the data date (its date = "last"),
+    set whenever the adjusted series is usable (corporate actions verified), even when a later gate excludes
+    the stock (STALE_PRICES, PRICE_GAPS_IN_LOOKBACK, liquidity). None for PRICE_SOURCE_FAILED and
+    CORPORATE_ACTIONS_UNVERIFIED: no trustworthy close, so none is published (never invented)."""
     e = ps.entry(sym)
-    out = {"ok": False, "closes": [], "reasons": [], "missing": [], "flags": [], "last": None, "gaps": None}
+    out = {"ok": False, "closes": [], "reasons": [], "missing": [], "flags": [], "last": None, "last_close": None,
+           "gaps": None}
     if not e or e.get("status") != "ok":
         out.update(reasons=["PRICE_SOURCE_FAILED"], missing=["price_history"])
         return out
@@ -137,6 +143,7 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         out["last"] = adj[-1]["date"] if adj else None
         return out
     out["last"] = adj[-1]["date"]
+    out["last_close"] = adj[-1]["close"]
     if out["last"] < asof:
         out.update(reasons=["STALE_PRICES"], missing=["price_history_current"])
         return out

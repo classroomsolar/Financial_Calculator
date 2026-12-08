@@ -168,6 +168,7 @@ def validate_2_1(doc) -> list[str]:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY while paused or no_new_buys")
         if w.get("decision") == "BUY" and w.get("symbol") in flagged:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
+    errors += _check_valid_from(doc)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -177,6 +178,43 @@ def validate_2_1(doc) -> list[str]:
     for where, s in texts:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
+    return errors
+
+
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _check_valid_from(doc) -> list[str]:
+    """actions_valid_from (additive 2.1, Step 4A): the actions never point at an open that had already passed."""
+    v = doc.get("actions_valid_from")
+    if v is None:
+        return []
+    import datetime as dt
+    errors = []
+    try:
+        session = dt.date.fromisoformat(v["session_date"])
+        planned = dt.date.fromisoformat(v["planned_session"])
+        finished = dt.datetime.fromisoformat(v["run_finished_ist"])
+        open_at = dt.datetime.fromisoformat(v["open_ist"])
+    except (KeyError, TypeError, ValueError) as e:
+        return [f"FAIL actions_valid_from unreadable ({type(e).__name__}: {e})"]
+    if open_at.date() != session:
+        errors.append("FAIL actions_valid_from.open_ist is not on session_date")
+    if session.weekday() >= 5:
+        errors.append(f"FAIL actions_valid_from.session_date {session} is a weekend")
+    if finished >= open_at:
+        errors.append(f"FAIL actions_valid_from: run finished {finished} at or after the open {open_at} it names")
+    if v.get("reason") == "ON_TIME" and session != planned:
+        errors.append("FAIL actions_valid_from ON_TIME but session_date != planned_session")
+    if v.get("reason") == "LATE_RUN" and session <= planned:
+        errors.append("FAIL actions_valid_from LATE_RUN but session_date is not after planned_session")
+    if v.get("paper_orders_session") not in (None, v["planned_session"]):
+        errors.append("FAIL actions_valid_from.paper_orders_session must be planned_session or null")
+    for i, a in enumerate(doc.get("actions") or []):
+        m = _DATE.search(str(a.get("execute_at") or ""))
+        if m and m.group(0) < v["session_date"]:
+            errors.append(f"FAIL actions[{i}] {a.get('symbol')} execute_at {a.get('execute_at')!r} names an open before "
+                          f"actions_valid_from.session_date {v['session_date']}")
     return errors
 
 

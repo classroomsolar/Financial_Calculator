@@ -696,3 +696,18 @@ def test_sample_badge_only_where_the_real_section_is_missing():
     reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
     sections = re.findall(r"'([a-z_]+)'", re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1))
     assert set(sections) <= reads | {"scorecard_rules"}, set(sections) - reads
+
+
+def test_today_shows_actions_valid_from_and_late_run_banner():
+    """Step 4A: a run that finished after the 09:15 open it was meant for says which open the actions are for."""
+    assert "S.real.actions_valid_from" in APP and "Late run: these actions are for the open of " in APP
+    assert "if (vf && vf.reason === 'LATE_RUN') b.push(" in APP                   # banner only for a late run
+    assert "el('actionsValid').innerHTML" in APP and 'id="actionsValid"' in (SITE / "index.html").read_text()
+    assert "tm('actions_valid_from')" in APP and "actions_valid_from" in GLOSSARY
+    g = GLOSSARY["actions_valid_from"]
+    assert "LATE_RUN" in g["definition"] and "never" in g["definition"] and g["example"].startswith("Illustration")
+    # read from the real file only (never shown from SAMPLE data), and listed as a Today read in the contract
+    assert "var v = S.mode !== 'sample' && S.real ? S.real.actions_valid_from : null;" in APP
+    assert "actions_valid_from" in CONTRACT["x-website-reads"]["Today"]
+    assert CONTRACT["properties"]["actions_valid_from"]["properties"]["reason"]["enum"] == ["ON_TIME", "LATE_RUN"]
+    assert "actions_valid_from" not in CONTRACT["required"]                       # additive: 2.1 stays 2.1
