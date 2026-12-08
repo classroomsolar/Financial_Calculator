@@ -1,0 +1,68 @@
+# Red-flag source probe (Step 2D): can GitHub's servers read the official red-flag sources?
+# Sources and URLs: engine/config/redflag_sources.json (each copied from the publisher's own page).
+# Honest User-Agent, no browser impersonation, no proxies, no BSE, no live www.nseindia.com/api.
+# Each run is APPENDED to probe_history.json and probe_table.txt on the 'redflag-probe-log' branch,
+# so the table shows every run so far; small PAN-free reply samples go to samples/.
+name: redflag-probe
+on:
+  pull_request:
+    paths:
+      - "engine/redflags/**"
+      - "engine/config/redflag_sources.json"
+      - ".github/workflows/redflag_probe.yml"
+  workflow_dispatch: {}
+  schedule:
+    - cron: "40 1 * * 1"         # Mondays 07:10 IST: weekly early warning if a source changes
+permissions:
+  contents: write                # only used to push the log branch
+concurrency:
+  group: redflag-probe           # one run at a time, so the cumulative log never races
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Previous probe history
+        run: |
+          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
+            git fetch -q origin redflag-probe-log
+            git show FETCH_HEAD:probe_history.json > /tmp/prev_history.json 2>/dev/null || echo '{"runs": []}' > /tmp/prev_history.json
+          else
+            echo '{"runs": []}' > /tmp/prev_history.json
+          fi
+      - name: Probe official red-flag sources
+        run: |
+          python engine/redflags/probe.py --history /tmp/prev_history.json --out-dir /tmp/probe_out
+          { echo '### Red-flag source probe (cumulative)'; echo '```'; cat /tmp/probe_out/probe_table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Engine reader check (the real readers, Python urllib, enabled sources only)
+        run: |
+          # The probe above uses curl; this runs the engine's own reader code the daily job would use.
+          # Output goes to /tmp only (never engine/inputs/); only the summary lines are logged.
+          rc=0; python engine/redflags/run.py --out /tmp/rf_candidate.json > /tmp/reader.txt 2>&1 || rc=$?
+          { echo "reader check run $GITHUB_RUN_ID $(date -u +%FT%TZ) exit=$rc"; cat /tmp/reader.txt
+            python -c "import json; d=json.load(open('/tmp/rf_candidate.json')); print('counts', json.dumps(d['counts'])); [print('source', k, json.dumps(v)) for k, v in d['sources'].items()]" 2>&1
+            echo; } > /tmp/reader_block.txt
+          cat /tmp/reader_block.txt
+          if git ls-remote --exit-code origin redflag-probe-log >/dev/null 2>&1; then
+            git show FETCH_HEAD:reader_checks.txt > /tmp/probe_out/reader_checks.txt 2>/dev/null || true
+          fi
+          cat /tmp/reader_block.txt >> /tmp/probe_out/reader_checks.txt
+          { echo '### Engine reader check'; echo '```'; cat /tmp/reader_block.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to redflag-probe-log branch
+        run: |
+          # One orphan commit each time (force push, like ci-log): the history of runs lives inside
+          # probe_history.json, so no old sample ever stays in the branch history.
+          git config user.name "redflag-probe-bot"
+          git config user.email "redflag-probe-bot@users.noreply.github.com"
+          git checkout -q --orphan redflag-probe-log-new
+          git rm -rq --cached .
+          git clean -fdqx
+          cp -r /tmp/probe_out/. .
+          git add -A
+          git commit -qm "redflag probe log after run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
+          for i in 1 2 3; do git push -qf origin HEAD:redflag-probe-log && break; sleep 10; done

@@ -1,0 +1,366 @@
+"""Step 2D rules (D20): every event type, negation, levels, hard events, unresolved, stale, duplicates.
+SYNTHETIC inputs unless a test says it uses a recorded reply (fixtures/redflags, 7 Dec 2026)."""
+import datetime as dt
+import json
+from pathlib import Path
+
+import pytest
+
+from redflags import company_map, rules, sources
+from scoring import ADVERSE_EVENT_TYPES
+
+ENGINE = Path(__file__).resolve().parents[1]
+FIX = ENGINE / "tests" / "fixtures" / "redflags"
+CFG = json.loads((ENGINE / "config" / "redflag_sources.json").read_text(encoding="utf-8"))
+SRC = {s["id"]: s for s in CFG["sources"]}
+IST = sources.IST
+NOW = dt.datetime(2026, 12, 8, 7, 30, tzinfo=IST)
+UNI = company_map.Universe.load(FIX / "SYNTHETIC_universe.csv")
+
+
+def resolve(**kw):
+    return company_map.resolve(UNI, **kw)
+
+
+def official(title, *, raw="", link="https://www.sebi.gov.in/enforcement/orders/dec-2026/synthetic_1.html",
+             published="2026-12-07T10:00:00+05:30", source="sebi_rss", subject=None, category="enforcement/orders"):
+    return {"source": source, "source_name": "SEBI RSS (SYNTHETIC)", "source_kind": "official", "title": title,
+            "link": link, "published_ist": published, "date_only": False, "raw_text": raw, "category": category,
+            "subject": subject}
+
+
+def paper(typ, summary, *, paper="FE", page=5, edition="2026-12-08", symbol="SYN_ALPHA", company=None, hard=False):
+    return {"type": typ, "company": company or "Synthalpha Steel Limited", "symbol": symbol, "hard_event": hard,
+            "paper": paper, "page": page, "edition_date": edition, "summary": summary}
+
+
+def run(official_items=(), facts=()):
+    return rules.evaluate(list(official_items), list(facts), resolve, now=NOW, lookback_days=30, future_hours=2)
+
+
+def only(result):
+    assert len(result["groups"]) == 1, result
+    return result["groups"][0]
+
+
+# one SYNTHETIC sentence per adverse event type: (type, sentence, is a hard event on its own text)
+EVENT_CASES = [
+    ("fraud_or_forensic", "Lenders order forensic audit at Synthalpha Steel after fund diversion found", False),
+    ("sebi_or_regulator_order", "Synthalpha Steel gets show-cause notice from the stock exchange", False),
+    ("auditor_resignation", "Statutory auditor of Synthalpha Steel resigns citing lack of information", True),
+    ("qualified_audit_opinion", "Auditor gives qualified opinion on Synthalpha Steel accounts", False),
+    ("debt_default_or_downgrade", "Agency downgrades Synthalpha Steel to CRISIL A from AA", False),
+    ("pledge_increase", "Promoters of Synthalpha Steel create fresh pledge on 8% stake", False),
+    ("promoter_exit_or_large_sale", "Promoter sells 6% stake in Synthalpha Steel via block deal", False),
+    ("insolvency_or_nclt", "Operational creditor files insolvency plea against Synthalpha Steel at NCLT", True),
+    ("plant_shutdown_or_major_accident", "Fire at Synthalpha Steel plant halts production", False),
+    ("guidance_cut", "Synthalpha Steel cuts FY27 volume guidance", False),
+]
+
+
+def test_every_adverse_type_has_a_case_and_a_label():
+    assert {c[0] for c in EVENT_CASES} == set(ADVERSE_EVENT_TYPES)
+    assert set(rules.LABELS) == set(ADVERSE_EVENT_TYPES)
+
+
+@pytest.mark.parametrize("typ,sentence,hard", EVENT_CASES)
+def test_keyword_rule_finds_each_event_type(typ, sentence, hard):
+    found = rules.classify(sentence)
+    assert typ in found and not found[typ]["negated"]
+
+
+@pytest.mark.parametrize("typ,sentence,hard", EVENT_CASES)
+def test_one_paper_level_per_event_type(typ, sentence, hard):
+    g = only(run(facts=[paper(typ, sentence)]))
+    assert g["type"] == typ and g["hard_event"] is hard
+    assert g["level"] == (rules.CONFIRMED if hard else rules.SUSPECTED)
+
+
+@pytest.mark.parametrize("sentence,typ", [
+    ("Synthalpha Steel says there is no default on any loan", "debt_default_or_downgrade"),
+    ("Synthalpha Steel denies fraud allegations in media report", "fraud_or_forensic"),
+    ("Company clarifies statutory auditor has not resigned", "auditor_resignation"),
+    ("Synthalpha Steel rejects reports of promoter stake sale", "promoter_exit_or_large_sale"),
+    ("Insolvency petition against Synthalpha Steel withdrawn", "insolvency_or_nclt"),
+    ("SEBI interim order against Synthalpha Steel stayed by SAT", "sebi_or_regulator_order"),
+    ("CRISIL ratings reaffirmed for Synthalpha Steel; no downgrade", "debt_default_or_downgrade"),
+    ("ICRA upgrade for Synthalpha Steel after an earlier downgrade", "debt_default_or_downgrade"),
+    ("Synthalpha Steel resumes operations at plant after shutdown", "plant_shutdown_or_major_accident"),
+    ("Synthalpha Steel maintains guidance despite cut in prices", "guidance_cut"),
+    ("NCLT approves merger scheme of Synthalpha Steel", "insolvency_or_nclt"),
+    ("Promoters release of pledge on 5% of Synthalpha Steel shares", "pledge_increase"),
+])
+def test_negations_cancel_the_event(sentence, typ):
+    found = rules.classify(sentence)
+    assert typ in found and found[typ]["negated"], found
+    r = run(facts=[paper(typ, sentence)])
+    assert r["groups"] == [] and "negated" in r["ignored"][0]["reason"]
+
+
+def test_negation_is_scoped_to_its_clause():
+    found = rules.classify("Synthalpha Steel denies fraud report; statutory auditor resigns")
+    assert found["fraud_or_forensic"]["negated"] and not found["auditor_resignation"]["negated"]
+
+
+def test_two_different_papers_confirm():
+    s = "Promoter sells 6% stake in Synthalpha Steel via block deal"
+    g = only(run(facts=[paper("promoter_exit_or_large_sale", s, paper="FE"),
+                        paper("promoter_exit_or_large_sale", s, paper="ET", page=3)]))
+    assert g["level"] == rules.CONFIRMED and "ET, FE" in g["reasons"][0]
+
+
+def test_same_paper_twice_is_still_one_paper():
+    s = "Promoter sells 6% stake in Synthalpha Steel via block deal"
+    g = only(run(facts=[paper("promoter_exit_or_large_sale", s, page=1), paper("promoter_exit_or_large_sale", s, page=9)]))
+    assert g["level"] == rules.SUSPECTED and len(g["evidence"]) == 2
+
+
+def test_two_papers_with_different_event_types_do_not_confirm_each_other():
+    r = run(facts=[paper("guidance_cut", "Synthalpha Steel cuts guidance", paper="FE"),
+                   paper("pledge_increase", "Promoters pledge more Synthalpha Steel shares", paper="BS")])
+    assert [g["level"] for g in r["groups"]] == [rules.SUSPECTED, rules.SUSPECTED]
+
+
+def test_official_item_confirms():
+    g = only(run(official_items=[official("Interim Order in the matter of Synthalpha Steel Limited")]))
+    assert g["symbol"] == "SYN_ALPHA" and g["type"] == "sebi_or_regulator_order"
+    assert g["level"] == rules.CONFIRMED and g["hard_event"] is False   # title alone does not say SEBI
+    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")]))
+    assert g["hard_event"] is True
+
+
+def test_hard_downgrade_below_investment_grade_single_paper_confirms():
+    g = only(run(facts=[paper("debt_default_or_downgrade", "Rating agency downgrades Synthalpha Steel to CRISIL BB+")]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED
+    g = only(run(facts=[paper("debt_default_or_downgrade", "Synthalpha Steel delays interest payment, defaults on NCDs")]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED
+
+
+def test_regulator_alleged_fraud_is_hard_but_lender_audit_is_not():
+    g = only(run(facts=[paper("fraud_or_forensic", "SFIO alleges fraud at Synthalpha Steel")]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED
+    g = only(run(facts=[paper("fraud_or_forensic", "Lenders order forensic audit at Synthalpha Steel")]))
+    assert not g["hard_event"] and g["level"] == rules.SUSPECTED
+
+
+def test_reader_hard_flag_used_only_without_text():
+    f = paper("sebi_or_regulator_order", "", hard=True)
+    g = only(run(facts=[f]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED
+    g = only(run(facts=[paper("guidance_cut", "", hard=True)]))     # guidance cut can never be hard
+    assert not g["hard_event"] and g["level"] == rules.SUSPECTED
+    g = only(run(facts=[paper("debt_default_or_downgrade", "Rating cut to CRISIL A", hard=True)]))
+    assert not g["hard_event"]                                       # the text says investment grade: code decides
+
+
+def test_minor_and_person_level_official_items_are_capped_at_suspected():
+    g = only(run(official_items=[official("Settlement Order in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED and "minor" in g["reasons"][0]
+    g = only(run(official_items=[official("RBI imposes monetary penalty on Synthbeta Bank Limited",
+                                          link="https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=1",
+                                          source="rbi_press_releases", category="pressreleasedisplay")]))
+    assert g["symbol"] == "SYN_BETA" and g["level"] == rules.SUSPECTED
+    g = only(run(official_items=[official("Order in respect of Mr. X in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED and "person" in g["reasons"][0]
+    g = only(run(official_items=[official("Ad-interim order debarring Synthalpha Steel Limited; penalty also levied")]))
+    assert g["level"] == rules.CONFIRMED                             # a strong cue overrides the minor cue
+
+
+def test_manipulation_in_the_scrip_of_a_company_is_not_its_red_flag():
+    r = run(official_items=[official("Interim order against Mr. X in the matter of manipulation in the scrip of "
+                                     "Synthalpha Steel Limited")])
+    assert r["groups"] == [] and "other people" in r["ignored"][0]["reason"]
+
+
+def test_unresolved_company_stays_unresolved():
+    r = run(official_items=[official("Interim Order in the matter of Unknown Widgets Limited")],
+            facts=[paper("guidance_cut", "Unknown Widgets cuts guidance", symbol="UNKNOWN", company="Unknown Widgets")])
+    assert r["groups"] == [] and len(r["unresolved"]) == 2 and r["counts"]["unresolved"] == 2
+
+
+def test_no_universe_means_nothing_resolves():
+    r = rules.evaluate([official("Interim Order in the matter of Synthalpha Steel Limited")], [],
+                       lambda **kw: company_map.resolve(None, **kw), now=NOW)
+    assert r["groups"] == [] and r["unresolved"][0]["reason"] == "universe file not available"
+
+
+def test_stale_and_future_items_are_set_aside():
+    r = run(official_items=[official("Interim Order in the matter of Synthalpha Steel Limited",
+                                     published="2026-10-01T10:00:00+05:30"),
+                            official("Interim Order in the matter of Synthgamma Power Limited",
+                                     link="https://www.sebi.gov.in/x2.html", published="2026-12-09T10:00:00+05:30")],
+            facts=[paper("guidance_cut", "Synthalpha Steel cuts guidance", edition="2026-10-20")])
+    assert r["groups"] == []
+    reasons = sorted(i["reason"].split(":")[0] for i in r["ignored"])
+    assert reasons == ["future-dated", "stale", "stale"]
+
+
+def test_duplicates_across_and_within_sources():
+    item = official("SEBI interim order in the matter of Synthalpha Steel Limited")
+    r = run(official_items=[item, dict(item)],                       # same item read twice
+            facts=[paper("sebi_or_regulator_order", "SEBI bars Synthalpha Steel promoters from market", paper="BS"),
+                   paper("sebi_or_regulator_order", "SEBI bars Synthalpha Steel promoters from market", paper="BS")])
+    g = only(r)
+    assert r["counts"]["duplicates_merged"] == 2
+    assert sorted(e["source_kind"] for e in g["evidence"]) == ["newspaper", "official"]
+    assert g["level"] == rules.CONFIRMED
+
+
+def test_invalid_newspaper_fact_is_ignored_with_reason():
+    bad = {"type": "guidance_cut", "company": "Synthalpha Steel", "paper": "Times", "page": 0, "edition_date": "8 Dec"}
+    r = run(facts=[bad])
+    assert r["groups"] == [] and "invalid newspaper fact" in r["ignored"][0]["reason"]
+    assert rules.validate_newspaper_fact(rules.NEWSPAPER_FACT_EXAMPLE) == []
+
+
+def test_type_other_is_typed_from_the_summary_or_ignored():
+    g = only(run(facts=[paper("other", "Statutory auditor of Synthalpha Steel resigns")]))
+    assert g["type"] == "auditor_resignation"
+    r = run(facts=[paper("other", "Synthalpha Steel opens a new office")])
+    assert r["groups"] == [] and "not an adverse event" in r["ignored"][0]["reason"]
+
+
+# ---------- recorded official replies through the rules ----------
+def _parsed(name, sid):
+    return sources.parse((FIX / name).read_text(encoding="utf-8"), SRC[sid])[0]
+
+
+def test_recorded_sebi_feed_through_rules():
+    items = _parsed("sebi_rss_2026-12-07.xml", "sebi_rss")
+    r = run(official_items=items)
+    by = {g["symbol"]: g for g in r["groups"]}
+    # Brightcom: order against a person in the company's matter -> SUSPECTED
+    assert by["SYN_BRIGHT"]["level"] == rules.SUSPECTED and by["SYN_BRIGHT"]["type"] == "sebi_or_regulator_order"
+    # V-Marc: settlement order -> minor -> SUSPECTED
+    assert by["SYN_VMARC"]["level"] == rules.SUSPECTED
+    # Four Season Farms: conviction in a SEBI prosecution -> CONFIRMED, hard (SEBI action)
+    assert by["SYN_FOURS"]["level"] == rules.CONFIRMED and by["SYN_FOURS"]["hard_event"]
+    # exemption orders are not red flags (negated); circular, RTI appeal and recovery item are skipped
+    assert "SYN_CENTUM" not in by and "SYN_KIRLFER" not in by and "SYN_INDLTD" not in by
+    reasons = " | ".join(i["reason"] for i in r["ignored"]).lower()
+    assert "exemption order" in reasons and "circular" in reasons and "rti appeal" in reasons and "recovery" in reasons
+
+
+def test_recorded_ibbi_table_through_rules():
+    r = run(official_items=_parsed("ibbi_public_announcements_2026-12-07.html", "ibbi_public_announcements"))
+    g = only(r)
+    assert g["symbol"] == "SYN_INTAMU" and g["type"] == "insolvency_or_nclt"
+    assert g["level"] == rules.CONFIRMED and g["hard_event"]
+    assert any("voluntary liquidation" in i["reason"].lower() for i in r["ignored"])   # Green Squares: solvent wind-up
+    assert r["unresolved"][0]["reason"] == "subject not in universe"           # private company, not listed
+
+
+def test_recorded_rbi_feed_through_rules():
+    r = run(official_items=_parsed("rbi_press_releases_2026-12-07.xml", "rbi_press_releases"))
+    assert r["groups"] == []
+    assert len(r["unresolved"]) == 1 and "sebi_or_regulator_order" in r["unresolved"][0]["types"]   # co-op bank
+    assert any("market operation" in i["reason"] for i in r["ignored"])
+
+
+# ---------- fixes after the Claude Code review (8 Dec 2026) ----------
+# BLOCKER 1: a general negation cue must not cancel an unrelated event in the same sentence.
+def test_denial_of_one_event_does_not_cancel_auditor_resignation():
+    s = "XYZ Ltd denies report of fraud, but its statutory auditor resigned citing irregularities"
+    found = rules.classify(s)
+    assert found["fraud_or_forensic"]["negated"]
+    assert not found["auditor_resignation"]["negated"]
+    g = only(run(facts=[paper("auditor_resignation", s)]))              # one paper, hard event -> CONFIRMED
+    assert g["type"] == "auditor_resignation" and g["hard_event"] and g["level"] == rules.CONFIRMED
+    r = run(official_items=[official("Synthalpha Steel Limited denies report of fraud, but its statutory auditor "
+                                     "resigned citing irregularities")])
+    g = only(r)
+    assert g["type"] == "auditor_resignation" and g["level"] == rules.CONFIRMED
+
+
+def test_downgrade_to_default_is_kept_when_the_rating_is_also_withdrawn():
+    s = "CRISIL downgrades XYZ Ltd to D and withdraws the rating"
+    found = rules.classify(s)
+    assert not found["debt_default_or_downgrade"]["negated"], found
+    g = only(run(facts=[paper("debt_default_or_downgrade", s)]))
+    assert g["hard_event"] and g["level"] == rules.CONFIRMED            # D = default -> hard event
+    # a plain withdrawal (no default grade) still negates nearby
+    assert rules.classify("Insolvency petition against Synthalpha Steel withdrawn")["insolvency_or_nclt"]["negated"]
+
+
+def test_sat_stay_of_part_of_an_order_does_not_cancel_the_upheld_fraud_finding():
+    s = "SAT stays part of SEBI order but upholds fraud finding against XYZ"
+    found = rules.classify(s)
+    assert not found["fraud_or_forensic"]["negated"], found
+    g = only(run(facts=[paper("fraud_or_forensic", s)]))
+    assert g["type"] == "fraud_or_forensic" and g["hard_event"]       # SEBI-alleged fraud is hard
+
+
+@pytest.mark.parametrize("sentence", [
+    "XYZ Ltd denies report of fraud, but its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud while its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud; however, its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud although its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud whereas its statutory auditor resigned",
+    "XYZ Ltd denies report of fraud yet its statutory auditor resigned",
+])
+def test_contrast_words_split_clauses(sentence):
+    found = rules.classify(sentence)
+    assert found["fraud_or_forensic"]["negated"] and not found["auditor_resignation"]["negated"]
+
+
+def test_cue_naming_another_event_does_not_negate_this_one():
+    found = rules.classify("Synthalpha Steel defaulted on bonds, says no fraud involved")
+    assert not found["debt_default_or_downgrade"]["negated"] and found["fraud_or_forensic"]["negated"]
+
+
+def test_general_cue_far_from_the_keyword_does_not_negate():
+    found = rules.classify("Statutory auditor of Synthalpha Steel resigned last week and the company has now "
+                           "withdrawn its proposed bond issue")
+    assert not found["auditor_resignation"]["negated"]
+
+
+def test_yet_to_is_not_a_clause_break():
+    assert rules.clauses("XYZ is yet to pay interest") == ["XYZ is yet to pay interest"]
+
+
+# SHOULD-FIX 2: an exchange asking for clarification on a report keeps the item, as SUSPECTED only.
+def test_clarification_on_a_reported_default_is_suspected_not_ignored():
+    s = "NSE seeks clarification from XYZ on report of default on NCDs"
+    found = rules.classify(s)
+    assert not found["debt_default_or_downgrade"]["negated"] and found["debt_default_or_downgrade"]["unverified"]
+    g = only(run(facts=[paper("debt_default_or_downgrade", s, hard=True)]))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+    assert any("unverified" in x for x in g["reasons"])
+    # an official item (exchange feed) with the same text is not CONFIRMED by itself either
+    g = only(run(official_items=[official("NSE seeks clarification from Synthalpha Steel Limited on report of "
+                                          "default on NCDs", source="nse_rss_announcements",
+                                          link="https://www.nseindia.com/synthetic/1")]))
+    assert g["level"] == rules.SUSPECTED
+    # two papers carrying the same unverified report still do not confirm it
+    g = only(run(facts=[paper("debt_default_or_downgrade", s, paper="FE"),
+                        paper("debt_default_or_downgrade", s, paper="ET", page=2)]))
+    assert g["level"] == rules.SUSPECTED
+
+
+# SHOULD-FIX 3: D20 (amended 8 Dec 2026) - small official actions are SUSPECTED; strong cue lifts them.
+def test_d20_amended_small_official_actions_are_suspected_unless_strong():
+    g = only(run(official_items=[official("Settlement Order in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED
+    g = only(run(official_items=[official("Show-cause notice to Synthalpha Steel Limited")]))
+    assert g["level"] == rules.SUSPECTED
+    g = only(run(official_items=[official("Adjudication order and debarment in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.CONFIRMED
+
+
+# NIT 6: agency names need word boundaries.
+def test_rating_regex_needs_agency_word_boundaries():
+    assert not rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded; shares fell behind C. peers")
+    assert rules.is_hard("debt_default_or_downgrade", "Rating cut to CRISIL D for Synthalpha Steel")
+    assert rules.is_hard("debt_default_or_downgrade", "[ICRA]C rating for Synthalpha Steel bonds")
+    assert rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to IND BB+")
+    assert not rules.is_hard("debt_default_or_downgrade", "Synthalpha Steel downgraded to CRISIL BBB")
+
+
+# Lead follow-up (8 Dec 2026): "unit" is not a relation cue; a plant event at a listed company's unit still counts.
+def test_fire_at_a_listed_companys_unit_resolves_and_flags():
+    g = only(run(official_items=[official("Fire at NTPC Ltd. unit in Synthpur halts production")]))
+    assert g["symbol"] == "SYN_NTPC" and g["type"] == "plant_shutdown_or_major_accident"
+    g = only(run(official_items=[official("NTPC Ltd's Synthpur unit shut after gas leak")]))
+    assert g["symbol"] == "SYN_NTPC" and g["type"] == "plant_shutdown_or_major_accident"
+    r = run(official_items=[official("NTPC Ltd. unit Synthunit Power Private Limited enters insolvency")])
+    assert r["groups"] == [] and r["unresolved"][0]["reason"].startswith("OTHER_COMPANY_NAMED")
