@@ -9,17 +9,29 @@ Rules for every free-text field the reader keeps (summaries first of all):
     only up to 25 words and marked UNVERIFIABLE_SCANNED.
 
 Words are compared lower-case with punctuation ignored, so "Rs 1,250-crore order" and
-"rs 1 250 crore order" count as the same words.
+"rs 1 250 crore order" count as the same words. Before tokenising, pypdf's end-of-line
+hyphenation is joined ("compa-\nny" -> "company"; soft hyphens removed) and whitespace is
+normalised. Because a line-end hyphen can also be a real one ("long-\nterm"), the paper is
+indexed both joined and as printed, so a copied run is caught either way.
 """
 from __future__ import annotations
 
 import re
 
 WORD_RE = re.compile(r"[a-z0-9]+")
+_EOL_HYPHEN = re.compile(r"(\w)[-\u2010\u00ad][ \t]*\r?\n\s*(\w)")
 
 
-def words(text: str) -> list[str]:
-    return WORD_RE.findall((text or "").lower().replace("’", "'").replace("'", ""))
+def normalise(text: str) -> str:
+    """Join end-of-line hyphenation, drop soft hyphens, collapse whitespace."""
+    t = _EOL_HYPHEN.sub(r"\1\2", text or "")
+    t = t.replace("\u00ad", "")
+    return " ".join(t.split())
+
+
+def words(text: str, *, join_hyphens: bool = True) -> list[str]:
+    t = normalise(text) if join_hyphens else " ".join((text or "").split())
+    return WORD_RE.findall(t.lower().replace("’", "'").replace("'", ""))
 
 
 class PaperText:
@@ -30,9 +42,9 @@ class PaperText:
         self.page_has_text = {p: len(words(t)) >= 5 for p, t in page_texts.items()}
         self.shingles: set[tuple] = set()
         for t in page_texts.values():
-            w = words(t)
-            for i in range(len(w) - self.n + 1):
-                self.shingles.add(tuple(w[i:i + self.n]))
+            for w in {tuple(words(t)), tuple(words(t, join_hyphens=False))}:
+                for i in range(len(w) - self.n + 1):
+                    self.shingles.add(w[i:i + self.n])
 
     def has_text(self, page: int) -> bool:
         return self.page_has_text.get(page, False)

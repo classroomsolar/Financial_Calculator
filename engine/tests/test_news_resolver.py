@@ -153,3 +153,54 @@ def test_sector_exact_synonym_unmapped(sm):
 def test_same_name_on_two_levels_takes_the_more_specific(sm):
     m = sm.map("Cement & Cement Products")
     assert m["level"] == "basic_industry" and m["path"][-2:] == ["Cement & Cement Products", "Cement & Cement Products"]
+
+
+# ---------------------------------------------------------------- explicit ambiguity list (NIT 7)
+AMB_MASTER = MASTER + [  # rows as in Step 2A's nifty500.csv (PR #6)
+    {"symbol": "BSE", "company_name": "BSE Ltd."},
+    {"symbol": "TMCV", "company_name": "Tata Motors Ltd."},
+    {"symbol": "TMPV", "company_name": "Tata Motors Passenger Vehicles Ltd."},
+]
+
+
+def ambiguous_rows():
+    with (NEWS / "ambiguous.csv").open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+@pytest.fixture(scope="module")
+def ra():
+    return Resolver(AMB_MASTER, aliases(), ambiguous_rows=ambiguous_rows())
+
+
+@pytest.mark.parametrize("text,ticker", [("BSE", None), ("bse", None), ("BSE", "BSE"), ("Tata Motors", None),
+                                         ("TATA MOTORS", None), ("Tata Motors Ltd", None), ("Tata Motors Ltd.", None),
+                                         ("Tata Motors Limited", "TMCV")])
+def test_ambiguous_names_never_get_a_symbol(ra, text, ticker):
+    res = ra.resolve(text, ticker)
+    assert res["status"] == "UNRESOLVED" and res["nse_symbol"] is None
+    assert res["detail"].startswith("AMBIGUOUS: ")
+
+
+def test_without_the_list_the_reviewer_examples_did_resolve():
+    plain = Resolver(AMB_MASTER, aliases())
+    assert plain.resolve("BSE")["nse_symbol"] == "BSE"
+    assert plain.resolve("Tata Motors")["nse_symbol"] == "TMCV"
+
+
+def test_unambiguous_full_names_still_resolve(ra):
+    assert ra.resolve("BSE Ltd")["nse_symbol"] == "BSE"
+    assert ra.resolve("Tata Motors Passenger Vehicles")["nse_symbol"] == "TMPV"
+    assert ra.resolve("Tata Steel")["nse_symbol"] == "TATASTEEL"
+
+
+def test_ambiguous_file_is_sourced_and_loaded_from_config(tmp_path):
+    rows = ambiguous_rows()
+    assert {r["text"] for r in rows} >= {"BSE", "Tata Motors"}
+    assert all(r["candidates"].strip() and r["source"].strip() for r in rows)
+    cfg = json.loads((NEWS.parent / "config" / "news_reader.json").read_text())
+    assert cfg["resolver"]["ambiguous"] == "engine/news/ambiguous.csv"
+    m = tmp_path / "m.csv"
+    m.write_text("symbol,company_name\nBSE,BSE Ltd.\n")
+    r = Resolver.from_files(m, NEWS / "aliases.csv", NEWS / "ambiguous.csv")
+    assert r.resolve("BSE")["detail"].startswith("AMBIGUOUS")

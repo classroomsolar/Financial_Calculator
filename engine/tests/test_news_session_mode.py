@@ -11,15 +11,15 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from news import run_reader, session_mode, validate  # noqa: E402
+from news import output, papers as paperlib, session_mode, validate  # noqa: E402
 from news.resolver import Resolver  # noqa: E402
 from news.synthetic import SYNTHETIC_MASTER, make_pdf  # noqa: E402
 
 ENGINE = Path(__file__).resolve().parents[1]
 REPO = ENGINE.parent
-CFG = run_reader.load_config(ENGINE / "config" / "news_reader.json")
+CFG = output.load_config(ENGINE / "config" / "news_reader.json")
 DATE = "2026-12-07"
-NOW = dt.datetime(2026, 12, 7, 7, 20, tzinfo=run_reader.IST)
+NOW = dt.datetime(2026, 12, 7, 7, 20, tzinfo=paperlib.IST)
 TEXT = ("SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER. Alpha Steel said on Monday that its board had approved a plan "
         "to double the capacity of the rolling mill in the eastern region by 2028 at a cost the company did not "
         "disclose. Brokers at Example Securities recommend buying Alpha Steel with a target of Rs 1,250 and a stop "
@@ -66,9 +66,10 @@ def test_prepare_manifest_scanned_flag_and_missing_papers(tmp_path):
     pdfs, m = prepared(tmp_path)
     fe = next(e for e in m["papers"] if e["paper"] == "FE")
     assert fe["status"] == "FOUND" and fe["pages_total"] == 2 and fe["chunks"] == [[1, 2]]
+    assert [(x["file_name"], x["first_page"], x["last_page"]) for x in fe["parts"]] == [("FE_07122026.pdf", 1, 2)]
     assert [(x["page"], x["scanned"]) for x in fe["pages"]] == [(1, False), (2, True)]
     assert fe["pages"][0]["chars"] > 200 and Path(fe["pages"][0]["text_file"]).read_text().startswith("SYNTHETIC")
-    assert {e["paper"]: e["status"] for e in m["papers"]} == {"FE": "FOUND", "ET": "MISSING", "MINT": "MISSING",
+    assert {e["paper"]: e["status"] for e in m["papers"]} == {"FE": "FOUND", "ET": "MISSING", "Mint": "MISSING",
                                                               "BS": "MISSING"}
     assert (tmp_path / "work" / "manifest.json").exists()
     plan = session_mode.plan_text(m)
@@ -87,7 +88,7 @@ def test_prepare_uses_drive_listing_upload_time(tmp_path):
     (pdfs / "mint.pdf").write_bytes(make_pdf([TEXT]))
     (pdfs / "drive_files.json").write_text(json.dumps([{"name": "mint.pdf", "createdTime": "2026-12-05T01:00:00Z"}]))
     m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
-    assert next(e for e in m["papers"] if e["paper"] == "MINT")["status"] == "MISSING"      # uploaded 5 Dec
+    assert next(e for e in m["papers"] if e["paper"] == "Mint")["status"] == "MISSING"      # uploaded 5 Dec
     assert any("not today" in i["reason"] for i in m["ignored_files"])
 
 
@@ -128,19 +129,18 @@ def test_check_passes_and_does_not_delete(tmp_path, capsys):
     assert list(pdfs.glob("*.pdf")) and (tmp_path / "work").exists()
 
 
-def test_finalize_happy_path_same_shapes_as_run_reader(tmp_path):
+def test_finalize_happy_path(tmp_path):
     pdfs, _ = prepared(tmp_path)
     code, rep = fin(tmp_path, facts_in(tmp_path))
     assert code == 0 and rep["status"] == "PARTIAL" and rep["mode"] == "claude_session"
-    assert {p["paper"]: p["status"] for p in rep["papers"]} == {"FE": "READ", "ET": "MISSING", "MINT": "MISSING",
+    assert {p["paper"]: p["status"] for p in rep["papers"]} == {"FE": "READ", "ET": "MISSING", "Mint": "MISSING",
                                                                 "BS": "MISSING"}
     doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
     assert validate.validate_def(doc, "facts_file") == []
     call = doc["items"]["stock_calls"][0]
     assert call["derived"]["resolution"]["nse_symbol"] == "SYNALPHA"
     assert call["derived"]["target"]["value"] == 1250.0 and call["source"] == {"paper": "FE", "date": DATE, "page": 1}
-    api_keys = set(run_reader.new_report(DATE, "real", NOW, {}))
-    assert set(rep) == api_keys
+    assert set(rep) == set(output.new_report(DATE, "claude_session", NOW))
     assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
     assert not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
 
@@ -310,3 +310,112 @@ def test_no_papers_by_seven_records_missing_and_exits_zero(tmp_path):
     doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
     assert [p["status"] for p in doc["papers"]] == ["MISSING"] * 4
     assert rep["pdfs_deleted"] is True and not (tmp_path / "work").exists()
+
+
+# ---------------------------------------------------------------- several files per paper (parts, supplements)
+P1 = TEXT + " (Mint main edition)"
+P2 = ("SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER. Supplement: Omega Cement plans a new grinding unit in the west, "
+      "the company told the exchange on Monday; the unit is to start next year according to the filing made today. ")
+
+
+def multi_day(tmp_path, files):
+    """files: [(name, pages or raw bytes, createdTime)] written in that upload order."""
+    pdfs = tmp_path / "pdfs"
+    pdfs.mkdir()
+    listing = []
+    for name, content, created in files:
+        (pdfs / name).write_bytes(content if isinstance(content, bytes) else make_pdf(content))
+        listing.append({"name": name, "createdTime": created})
+    (pdfs / "drive_files.json").write_text(json.dumps(listing))
+    return pdfs
+
+
+def mint_chunk(pages):
+    return {"page_notes": [{"page": n, "status": "READ"} for n in range(1, pages + 1)], "market_views": [],
+            "views": [], "stock_calls": [item_call(1)], "company_news": [
+                {"page": pages, "company_text": "Omega Cement", "ticker_text": None, "category": "CAPEX_EXPANSION",
+                 "sentiment": "POSITIVE", "summary": "Cement maker plans another grinding unit."}],
+            "red_flags": [], "macro_figures": []}
+
+
+def test_two_parts_are_both_read_with_continuous_page_numbers(tmp_path):
+    pdfs = multi_day(tmp_path, [("Mint 07122026.pdf", [P1, P1 + " page two"], "2026-12-07T00:40:00Z"),
+                                ("Mint supplement 07122026.pdf", [P2], "2026-12-07T00:50:00Z")])
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert e["status"] == "FOUND" and e["pages_total"] == 3 and e["pages_readable"] == 3
+    assert [(x["file_name"], x["status"], x["first_page"], x["last_page"]) for x in e["parts"]] == [
+        ("Mint 07122026.pdf", "OPENED", 1, 2), ("Mint supplement 07122026.pdf", "OPENED", 3, 3)]
+    assert e["pages"][2] == {**e["pages"][2], "page": 3, "file_name": "Mint supplement 07122026.pdf", "file_page": 1}
+    assert e["chunks"] == [[1, 2], [3, 3]] and "Supplement" in Path(e["pages"][2]["text_file"]).read_text()
+    plan = session_mode.plan_text(m)
+    assert "file 2 'Mint supplement 07122026.pdf' = paper pages 3-3 (its own PDF pages 1-1)" in plan
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {"Mint": mint_chunk(3)}}))
+    code, rep = fin(tmp_path, fi)
+    mint = next(p for p in rep["papers"] if p["paper"] == "Mint")
+    assert code == 0 and mint["status"] == "READ" and mint["pages_read"] == 3 and mint["pages_total"] == 3
+    assert "Mint 07122026.pdf' p.1-2" in mint["note"] and "Mint supplement 07122026.pdf' p.3-3" in mint["note"]
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    news = doc["items"]["company_news"][0]
+    assert news["id"] == "Mint-p3-news-1" and news["source"] == {"paper": "Mint", "date": DATE, "page": 3}
+    assert rep["pdfs_downloaded"] == 2 and not list(pdfs.glob("*.pdf"))
+
+
+def test_exact_duplicate_upload_is_skipped_once(tmp_path):
+    same = [P1, "p2"]
+    pdfs = multi_day(tmp_path, [("Mint 07122026.pdf", same, "2026-12-07T00:40:00Z"),
+                                ("Mint 07122026 (1).pdf", same, "2026-12-07T00:45:00Z")])
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert len(e["parts"]) == 1 and e["pages_readable"] == 2 and e["note"] is None
+    assert [i["reason"] for i in m["ignored_files"] if i["name"] == "Mint 07122026 (1).pdf"] == [
+        "exact duplicate of Mint 07122026.pdf (same size, page count and first-page text)"]
+
+
+def test_same_first_page_but_different_page_count_is_not_a_duplicate(tmp_path):
+    pdfs = multi_day(tmp_path, [("Mint 07122026.pdf", [P1, "p2"], "2026-12-07T00:40:00Z"),
+                                ("Mint 07122026 v2.pdf", [P1, "p2", "p3"], "2026-12-07T00:45:00Z")])
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert len(e["parts"]) == 2 and e["pages_readable"] == 5
+
+
+def test_one_unreadable_part_makes_the_paper_partial_and_names_the_file(tmp_path):
+    pdfs = multi_day(tmp_path, [("Mint 07122026.pdf", [P1, "p2"], "2026-12-07T00:40:00Z"),
+                                ("Mint supplement 07122026.pdf", b"%PDF-1.4 SYNTHETIC broken file", "2026-12-07T00:50:00Z")])
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert e["status"] == "FOUND" and e["pages_readable"] == 2 and e["pages_total"] is None
+    assert [x["status"] for x in e["parts"]] == ["OPENED", "FAILED"]
+    assert "NOT READ" in session_mode.plan_text(m)
+    fi = tmp_path / "facts_in.json"
+    chunk = mint_chunk(2)
+    chunk["company_news"] = []
+    fi.write_text(json.dumps({"date": DATE, "papers": {"Mint": chunk}}))
+    code, rep = fin(tmp_path, fi)
+    mint = next(p for p in rep["papers"] if p["paper"] == "Mint")
+    assert code == 0 and mint["status"] == "PARTIAL" and mint["pages_total"] is None and mint["pages_read"] == 2
+    assert "file(s) not read: 'Mint supplement 07122026.pdf'" in mint["note"]
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    assert validate.validate_def(doc, "facts_file") == []
+    assert not list(pdfs.glob("*.pdf"))
+
+
+def test_every_file_of_a_paper_unreadable_is_failed(tmp_path):
+    pdfs = multi_day(tmp_path, [("Mint 07122026.pdf", b"%PDF-1.4 broken", "2026-12-07T00:40:00Z")])
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    assert next(x for x in m["papers"] if x["paper"] == "Mint")["status"] == "FAILED"
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {}}))
+    code, rep = fin(tmp_path, fi)
+    mint = next(p for p in rep["papers"] if p["paper"] == "Mint")
+    assert code == 1 and mint["status"] == "FAILED" and "Mint 07122026.pdf" in mint["note"]
+
+
+def test_publish_refuses_synthetic_dry_run_output(tmp_path, repo):
+    remote, clone = repo
+    code, _ = session_mode.dry_run(DATE, tmp_path / "dry", CFG, now=NOW, tmp_root=str(tmp_path))
+    assert code == 0
+    assert session_mode.publish(tmp_path / "dry", DATE, CFG, repo=clone, sleep=lambda s: None) == 1
+    assert remote_files(remote) == []

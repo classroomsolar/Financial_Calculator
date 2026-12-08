@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "engine/news/schema.json",
  "title": "Newspaper facts (Step 2B reader)",
- "description": "Three shapes. ai_chunk: what the AI reader must return for one chunk of pages (sent to it as the tool input schema). session_input: what the Claude session writes in claude_session mode (one ai_chunk per paper); facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the AI's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift.",
+ "description": "Three shapes. ai_chunk: what the reading session (the Claude scheduled task, mode claude_session) extracts for one paper, all its files and pages, with paper page numbers. session_input: the file the session writes (one ai_chunk per paper read; paper codes FE, ET, Mint, BS). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the session's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift.",
  "x-version": "news-facts-1.0",
  "x-roots": [
   "#/$defs/ai_chunk",
@@ -749,7 +749,7 @@
      "enum": [
       "FE",
       "ET",
-      "MINT",
+      "Mint",
       "BS"
      ]
     },
@@ -811,7 +811,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -843,7 +843,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -888,7 +888,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -959,7 +959,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -997,7 +997,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -1043,7 +1043,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|MINT|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -1085,7 +1085,7 @@
      "enum": [
       "FE",
       "ET",
-      "MINT",
+      "Mint",
       "BS"
      ]
     },
@@ -1163,9 +1163,8 @@
     "mode": {
      "type": "string",
      "enum": [
-      "dry_run",
-      "real",
-      "claude_session"
+      "claude_session",
+      "dry_run"
      ]
     },
     "synthetic": {
@@ -1176,8 +1175,7 @@
      "enum": [
       "OK",
       "PARTIAL",
-      "NO_PAPERS",
-      "SECRETS_MISSING"
+      "NO_PAPERS"
      ]
     },
     "papers": {
@@ -1252,7 +1250,7 @@
     "date",
     "papers"
    ],
-   "description": "What the Claude session writes after reading (claude_session mode): for each paper it read, ONE ai_chunk object covering all its pages (page_notes for every page, absolute page numbers). Papers not read are left out.",
+   "description": "What the Claude session writes after reading (claude_session mode): for each paper it read, ONE ai_chunk object covering all its pages and files (page_notes for every page, absolute page numbers). Papers not read are left out.",
    "properties": {
     "date": {
      "type": "string",
@@ -1269,7 +1267,7 @@
       "ET": {
        "$ref": "#/$defs/ai_chunk"
       },
-      "MINT": {
+      "Mint": {
        "$ref": "#/$defs/ai_chunk"
       },
       "BS": {

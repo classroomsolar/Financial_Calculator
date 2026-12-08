@@ -1,26 +1,15 @@
 {
-  "_note": "Settings for the newspaper reader (engine/news/run_reader.py). Public, no secrets. Primary mode is claude_session: a daily Claude scheduled task reads the papers itself (engine/news/session_mode.py), no API key and no service account. The 'api' mode (engine/news/run_reader.py + workflow) is an optional fallback, used only if the GitHub secrets ANTHROPIC_API_KEY and GOOGLE_SERVICE_ACCOUNT_JSON exist; currently unused.",
+  "_note": "Settings for the newspaper reader (engine/news/session_mode.py). Public, no secrets. The reader is the Claude scheduled task, mode claude_session, permanently (Sir's decision, 8 Dec 2026): it downloads the PDFs with its Google Drive connector under Sir's own login and reads them itself. No AI API key, no service account, no paid API.",
   "mode": "claude_session",
-  "mode_note": "claude_session (default) | api. api runs only when its secrets exist; otherwise it skips cleanly with status SECRETS_MISSING.",
   "session": {
+    "drive_folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
+    "drive_folder_note": "Read only by the scheduled task through its Google Drive connector; no code in this repo talks to Drive.",
     "work_dir_default": "/tmp/news_work_{date}",
     "pages_per_chunk": 4,
     "scanned_min_chars": 200,
     "publish_branch": "news-facts",
     "push_retries": 6,
     "push_retry_sleep_s": 15
-  },
-  "drive": {
-    "folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
-    "scope": "https://www.googleapis.com/auth/drive.readonly",
-    "token_url": "https://oauth2.googleapis.com/token",
-    "files_url": "https://www.googleapis.com/drive/v3/files",
-    "page_size": 100,
-    "max_list_pages": 10,
-    "max_pdf_bytes": 157286400,
-    "timeout_s": 120,
-    "retries": 3,
-    "backoff_s": 2.0
   },
   "papers": {
     "FE": {
@@ -31,13 +20,13 @@
       ]
     },
     "ET": {
-      "name": "The Economic Times",
+      "name": "Economic Times",
       "patterns": [
         "economic[ _.-]*times",
         "(?<![a-z0-9])et(?![a-z])"
       ]
     },
-    "MINT": {
+    "Mint": {
       "name": "Mint",
       "patterns": [
         "live[ _.-]*mint",
@@ -52,22 +41,7 @@
       ]
     }
   },
-  "papers_note": "Regular expressions (case-insensitive) matched against the Drive file name. A file matching two papers is AMBIGUOUS and skipped. A date in the name decides the day; a name without a date falls back to the Drive createdTime (upload time) in IST.",
-  "ai": {
-    "url": "https://api.anthropic.com/v1/messages",
-    "anthropic_version": "2026-10-21",
-    "model": "claude-sonnet-5-5",
-    "max_tokens": 16000,
-    "pages_per_chunk": 4,
-    "min_pages_per_chunk": 1,
-    "timeout_s": 600,
-    "retries": 4,
-    "backoff_s": 5.0,
-    "max_retry_after_s": 120,
-    "max_requests_per_run": 120,
-    "max_pages_per_run": 400,
-    "max_pages_per_paper": 120
-  },
+  "papers_note": "Paper codes FE, ET, Mint, BS (contract C1). Regular expressions (case-insensitive) matched against the file name. A file matching two papers is AMBIGUOUS and skipped. A date in the name decides the day; a name without a date falls back to the Drive createdTime (upload time) in IST. Every file of a paper for the day is read (parts, supplements), in upload order; only exact duplicates (same size, page count and first-page text) are skipped.",
   "copy_check": {
     "max_summary_words": 40,
     "max_summary_words_scanned": 25,
@@ -77,7 +51,8 @@
     "symbol_master": "engine/config/universe/nifty500.csv",
     "aliases": "engine/news/aliases.csv",
     "fuzzy_min_ratio": 0.92,
-    "fuzzy_min_margin": 0.06
+    "fuzzy_min_margin": 0.06,
+    "ambiguous": "engine/news/ambiguous.csv"
   },
   "sector_map": "engine/news/sector_map.json",
   "schema": "engine/news/schema.json"

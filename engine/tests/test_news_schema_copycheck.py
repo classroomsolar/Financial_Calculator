@@ -143,3 +143,44 @@ def test_copied_run_in_a_short_field_is_removed_too():
 def test_no_summary():
     f = call(summary=None)
     assert copycheck.check_item(f, 3, paper(), CFG)["status"] == "NO_SUMMARY"
+
+
+@pytest.mark.parametrize("value", [True, {"type": "string"}, {}])
+def test_additional_properties_other_than_false_is_refused(tmp_path, value):
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"$defs": {"a": {"type": "object", "properties": {}, "additionalProperties": value}}}))
+    with pytest.raises(validate.SchemaError, match="additionalProperties must be false"):
+        validate.load_schema(p)
+
+
+def test_additional_properties_false_is_accepted(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps({"$defs": {"a": {"type": "object", "properties": {}, "additionalProperties": False}}}))
+    assert validate.load_schema(p)["$defs"]["a"]["additionalProperties"] is False
+
+
+# ---------------------------------------------------------------- copy check: pypdf line-end hyphenation (NIT 6)
+HYPH = ("Alpha Steel said on Monday that its board had approved a plan to double the capa-\n"
+        "city of the rolling mill in Odisha by 2028 at a cost the compa-\nny did not disclose")
+
+
+def test_end_of_line_hyphenation_is_joined_before_tokenising():
+    assert copycheck.normalise("the compa-\nny   appro\u00adved\n x") == "the company approved x"
+    assert copycheck.words("compa-\n  ny") == ["company"]
+    p = copycheck.PaperText({3: HYPH}, 12)
+    f = call(summary="Board had approved a plan to double the capacity of the rolling mill in Odisha, we note.")
+    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
+
+
+def test_whitespace_and_line_breaks_do_not_hide_a_copied_run():
+    p = copycheck.PaperText({3: PAGE.replace(" ", "\n   ", 5)}, 12)
+    f = call(summary=" ".join(PAGE.split()[0:13]))
+    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
+
+
+def test_real_line_end_hyphen_is_still_caught_as_printed():
+    page = ("Analysts said the long-\nterm outlook for the cement makers in the southern region stays firm "
+            "despite cost pressure this year")
+    p = copycheck.PaperText({3: page}, 12)
+    f = call(summary="Analysts said the long-term outlook for the cement makers in the southern region stays firm.")
+    assert copycheck.check_item(f, 3, p, CFG)["status"] == "REMOVED_COPY_RUN"
