@@ -10,15 +10,16 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
   then averaged 50/50.
 * Quality (Sir's decision 8 Dec 2026, amends AD11/D16/D3; cfg quality_source="nse_quality_lists",
   which engine/config/model.json sets for the daily job): the stock's quality_score from engine/quality_lists.py = share of the NSE Indices
-  quality lists that apply to it in which it is a member (0..1). It is z-scored across the
-  eligible universe exactly like the momentum inputs. Lenders and insurers are scored the same
+  quality lists that apply to it in which it is a member (0..1). With cfg rank_method "percentile"
+  (model.json, current) it becomes a percentile rank across the eligible universe like momentum;
+  "zscore" z-scores it (kept for comparison). Lenders and insurers are scored the same
   way. A missing or stale score (QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING) -> INSUFFICIENT_DATA.
   Promoter pledge is no longer a required input: a reported pledge creation/increase arrives as
   the red-flag type pledge_increase (news veto; D20 levels). A pledge NUMBER, if a caller ever
   supplies one, still gives AVOID above max_pledge_pct.
 * Legacy quality block (cfg quality_source="fundamentals" = the LIBRARY default, so callers that
-  do not pass quality_source - today build_latest.py until Step 3B forwards model.json's value -
-  keep their old behaviour; superseded 8 Dec 2026, kept for a future free source): z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE
+  do not pass quality_source - today only the legacy 2.0 builder build_latest.py; the daily engine
+  engine/decision/pipeline.py forwards model.json's value - keep their old behaviour; superseded 8 Dec 2026, kept for a future free source): z-scores of ROE, ROCE, OCF/PAT and Debt/Equity (lower is better), plus PE
   vs own 5-year median when available (lower is better), with the 80% completeness and known-
   pledge gates below.
 * Banks/NBFCs in the legacy block (decision D16; only with quality_source="fundamentals" AND
