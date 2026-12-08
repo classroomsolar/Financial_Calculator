@@ -176,9 +176,17 @@ def test_overrides_need_source_and_review(tmp_path):
 
 
 def test_committed_overrides_file_has_the_exact_header():
+    # Step 3A filled the file with reviewed lender-type rows, so it is checked against the real
+    # committed universe (was: header-only, checked against an empty universe). Every row must be
+    # accepted: exact header, known symbol, valid source, reviewer and date.
     s = classify.load_structure()
-    ov, problems = classify.load_overrides(CFG / "classification_overrides.csv", s, set())
-    assert ov == {} and problems == []
+    p = CFG / "classification_overrides.csv"
+    assert p.read_text(encoding="utf-8").splitlines()[0] == ",".join(classify.OVERRIDE_COLUMNS)
+    universe = {r["symbol"] for r in classify.read_universe(CFG / "nifty500.csv")}
+    ov, problems = classify.load_overrides(p, s, universe)
+    assert problems == []
+    data_lines = [ln for ln in p.read_text(encoding="utf-8").splitlines()[1:] if ln.strip()]
+    assert len(ov) == len(data_lines)
 
 
 def test_committed_universe_file_matches_contract_if_present():

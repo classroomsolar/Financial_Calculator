@@ -1,0 +1,449 @@
+{
+ "schema": "fundamentals-coverage-1.0",
+ "asof": "2026-12-08",
+ "generated_by": "engine/fundamentals_build.py",
+ "universe_file": "engine/config/universe/nifty500.csv",
+ "liquidity_file": "liquidity_2026-12-04.csv",
+ "eligible_symbols": 450,
+ "eligible_non_financial": 363,
+ "eligible_financial": 87,
+ "eligible_financial_by_type": {
+  "bank": 24,
+  "insurer": 9,
+  "nbfc": 32,
+  "other_financial": 22
+ },
+ "quality_model_note": "Since 8 Dec 2026 (Sir) the model's quality half comes from the NSE Indices quality lists (engine/quality_lists.py, model.json quality_source=nse_quality_lists). These fundamentals files serve only the legacy mode (quality_source=fundamentals), kept for a future free source.",
+ "quality_lists": {
+  "snapshot": "2026-12-08",
+  "effective_from": "2026-12-08",
+  "status": "ok",
+  "error": null,
+  "symbols": 450,
+  "scored": 450,
+  "non_zero": 108,
+  "distribution": {
+   "0.000": 342,
+   "0.333": 20,
+   "0.500": 48,
+   "0.667": 7,
+   "0.750": 2,
+   "1.000": 31
+  }
+ },
+ "symbols_with_enough_quality_inputs": 0,
+ "gate_note": "Legacy mode only: scoring.rank_universe needs a known promoter_pledge_pct and >= 80% of quality inputs; a stock without them is INSUFFICIENT_DATA (never ranked on a guess).",
+ "files": {
+  "fundamentals.csv": {
+   "eligible_symbols": 363,
+   "rows_written": 0,
+   "fields": {
+    "roe_pct": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "roce_pct": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "ocf_to_pat": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "debt_to_equity": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "promoter_pledge_pct": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "promoter_pledge",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
+    },
+    "pe": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "pe_5y_median": {
+     "eligible": 363,
+     "filled": 0,
+     "missing": 363,
+     "source_group": "company_financials",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    }
+   }
+  },
+  "fundamentals_financials.csv": {
+   "eligible_symbols": 87,
+   "rows_written": 0,
+   "fields": {
+    "roa_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "roe_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "gnpa_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "nnpa_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "crar_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "promoter_pledge_pct": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "promoter_pledge",
+     "filled_by": {},
+     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
+    },
+    "pb": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "pb_5y_median": {
+     "eligible": 87,
+     "filled": 0,
+     "missing": 87,
+     "source_group": "bank_ratios",
+     "filled_by": {},
+     "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    }
+   }
+  }
+ },
+ "field_groups": {
+  "company_financials": {
+   "working_sources": [],
+   "candidates": [
+    "nse_archives_host",
+    "mca_portal",
+    "nse_mcp_bhavcopy",
+    "nse_mcp_cmmkt"
+   ],
+   "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 to GitHub (and its document view is a paid service - VERIFY); the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+  },
+  "promoter_pledge": {
+   "working_sources": [],
+   "candidates": [
+    "nse_archives_host",
+    "nse_mcp_bhavcopy",
+    "nse_mcp_cmmkt"
+   ],
+   "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
+  },
+  "bank_ratios": {
+   "working_sources": [],
+   "candidates": [
+    "rbi_strbi_page",
+    "rbi_dbie_portal",
+    "nse_archives_host"
+   ],
+   "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+  },
+  "lender_type": {
+   "working_sources": [
+    "rbi_scb_list_page"
+   ],
+   "candidates": [
+    "rbi_scb_list_page",
+    "rbi_scb_list_pdf",
+    "rbi_nbfc_list_page",
+    "rbi_nbfc_list_xlsx"
+   ],
+   "why_missing": "Resolved for all 23 by reviewed override rows (classification_overrides.csv). From GitHub the RBI SCB list page works (4 banks); the RBI NBFC registry XLSX returns a human-check page to GitHub, so the 12 NBFC rows come from one reviewed read of that official file through Claude's fetch tool (2026-12-08) and must be refreshed by hand."
+  }
+ },
+ "probe": {
+  "log_branch": "fundamentals-probe-log",
+  "runs_when_committed": [
+   {
+    "github_run_id": "47990780359",
+    "utc": "2026-12-08T05:01:09+00:00"
+   },
+   {
+    "github_run_id": "47991564929",
+    "utc": "2026-12-08T05:07:00+00:00"
+   }
+  ],
+  "note": "Later runs are appended on the log branch (probe_table.txt). Results identical in both runs: RBI SCB list page parses (4 banks matched in run 1; run 2 searched 0 names because they were already resolved); RBI NBFC XLSX and SCB PDF give a human-check page; STRBI page has no table links; DBIE answers but has no download URL; nsearchives times out / resets; MCA 403; NSE MCP has only index-level valuation and no stock fundamentals keys."
+ },
+ "problems": [],
+ "lender_type_evidence": [
+  {
+   "symbol": "CUB",
+   "financial_type": "bank",
+   "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "list_row": "City Union Bank Limited",
+   "rbi_category": "Domestic Private Sector Banks",
+   "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+  },
+  {
+   "symbol": "IDBI",
+   "financial_type": "bank",
+   "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "list_row": "IDBI Bank Limited",
+   "rbi_category": "Domestic Private Sector Banks",
+   "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+  },
+  {
+   "symbol": "J&KBANK",
+   "financial_type": "bank",
+   "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "list_row": "Jammu & Kashmir Bank Limited",
+   "rbi_category": "Domestic Private Sector Banks",
+   "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+  },
+  {
+   "symbol": "KARURVYSYA",
+   "financial_type": "bank",
+   "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "list_row": "Karur Vysya Bank Limited",
+   "rbi_category": "Domestic Private Sector Banks",
+   "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+  },
+  {
+   "symbol": "ABCAPITAL",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Aditya Birla Capital Limited (Formerly: Aditya Birla Finance Limited)",
+   "rbi_classification": "ICC*",
+   "layer": "Upper",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "BAJAJHLDNG",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Bajaj Holdings and Investment Limited",
+   "rbi_classification": "ICC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "CHOLAHLDNG",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Cholamandalam Financial Holdings Limited",
+   "rbi_classification": "CIC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "CREDITACC",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Creditaccess Grameen Limited",
+   "rbi_classification": "MFI",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "HUDCO",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Housing and Urban Development Corporation Limited",
+   "rbi_classification": "IFC",
+   "layer": "Upper",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "IFCI",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "IFCI Limited",
+   "rbi_classification": "ICC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "IRFC",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Indian Railway Finance Corporation Limited",
+   "rbi_classification": "IFC",
+   "layer": "Upper",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "IREDA",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Indian Renewable Energy Development Agency Limited",
+   "rbi_classification": "IFC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "JIOFIN",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Jio Financial Services Limited (Formerly: Reliance Strategic Investments Limited)",
+   "rbi_classification": "CIC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "PFC",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Power Finance Corporation Limited",
+   "rbi_classification": "IFC",
+   "layer": "Upper",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "RECLTD",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "REC Limited",
+   "rbi_classification": "IFC",
+   "layer": "Upper",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "TATAINVEST",
+   "financial_type": "nbfc",
+   "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+   "list_asof": "2026-09-30",
+   "list_row": "Tata Investment Corporation Limited",
+   "rbi_classification": "ICC",
+   "layer": "Middle",
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "holding company of Bajaj Finance and insurers; the listed company itself is not in the NBFC registry",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "CHOICEIN",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "only its subsidiary Choice Finserv Private Limited is an RBI NBFC",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "CRISIL",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "credit rating agency",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "JMFINANCIL",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "only subsidiaries (JM Financial Credit Solutions, JM Financial Products, JM Financial Home Loans, JM Financial ARC) are in the registry",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "PAYTM",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "One 97 Communications: payments / fintech",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "PINELABS",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "payments / fintech",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  },
+  {
+   "symbol": "POLICYBZR",
+   "financial_type": "other_financial",
+   "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+   "note": "PB Fintech: insurance and loan distribution platform",
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
+  }
+ ]
+}
