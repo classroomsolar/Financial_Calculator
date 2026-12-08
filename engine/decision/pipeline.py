@@ -201,7 +201,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                        "fundamentals": {k: f.get(k) for k in bl.ALL_FUND_FIELDS}, "closes": p["closes"],
                        "news": {"feed_available": feed_ok, "events": red_events.get(sym, [])}})
     cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
-           "quality_source": quality_source,
+           "quality_source": quality_source, "rank_method": model.get("rank_method", "zscore"),
            "financials_model": bool(model.get("financials_model", False)),
            "min_peer_group": int(model.get("min_peer_group", 1))}
     ranked = rank_universe(scored, regime=reg, weights=model["weights"], cfg=cfg) if scored else []
@@ -357,7 +357,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",
-                                         "ema_span", "quality_source", "financials_model", "min_peer_group") if k in model}
+                                         "ema_span", "quality_source", "rank_method", "financials_model", "min_peer_group") if k in model}
                  | {"ranked_count": n_ranked},
         "generated_at_ist": now.isoformat(timespec="seconds"),
         "data_asof": asof,

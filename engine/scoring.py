@@ -30,6 +30,12 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
   cfg min_peer_group eligible members cannot give a meaningful quality z: its stocks get
   INSUFFICIENT_DATA / PEER_GROUP_TOO_SMALL and are not ranked. Library defaults
   (financials_model=False, min_peer_group=1) keep the pre-D16 behaviour for old callers.
+* Rank method (cfg rank_method; model.json "percentile", lead decision 8 Dec 2026, AD11 "rank-based"):
+  in quality-lists mode both halves become percentile ranks across the eligible universe (0..1, ties
+  share the average rank): quality_pct from quality_score, momentum_pct from the momentum composite
+  above; composite = weights x percentiles; final order by composite, then momentum_pct, then symbol.
+  "zscore" (library default) keeps the z-score composite; the Step 4 backtest compares the two.
+  The legacy fundamentals path is z-score only.
 * Labels are RANK based, not fixed score cut-offs:
       BUY   = rank 1..top_n (default 20)      and every gate passed
       HOLD  = rank top_n+1..hold_rank (40)    or a BUY blocked by a gate
@@ -66,6 +72,7 @@ DEFAULTS = {
     "min_quality_coverage": 0.8,
     "winsor_z": 3.0,
     "quality_source": "fundamentals",   # library default for old callers; model.json: "nse_quality_lists" (8 Dec 2026)
+    "rank_method": "zscore",     # library default; model.json: "percentile" (lead decision 8 Dec 2026, lists mode only)
     "financials_model": False,   # D16 lender block, legacy mode only (superseded 8 Dec 2026, kept for a future free source)
     "min_peer_group": 1,         # model.json uses 5; 1 = no peer-size gate (pre-D16 behaviour)
 }
@@ -151,6 +158,27 @@ def _zscores(values: dict[str, float], cap: float) -> dict[str, float]:
     return {k: max(-cap, min(cap, (v - mu) / sd)) for k, v in values.items()}
 
 
+def percentile_ranks(values: dict[str, float]) -> dict[str, float]:
+    """Percentile rank 0..1 across the given stocks: (average rank - 1) / (n - 1), ranks from 1 = lowest.
+    Ties share the average of their ranks, so equal values always get equal percentiles. n = 1 -> 1.0."""
+    n = len(values)
+    if n == 0:
+        return {}
+    if n == 1:
+        return {k: 1.0 for k in values}
+    ordered = sorted(values.items(), key=lambda kv: kv[1])
+    out, i = {}, 0
+    while i < n:
+        j = i
+        while j + 1 < n and ordered[j + 1][1] == ordered[i][1]:
+            j += 1
+        avg = (i + 1 + j + 1) / 2.0
+        for k in range(i, j + 1):
+            out[ordered[k][0]] = (avg - 1.0) / (n - 1)
+        i = j + 1
+    return out
+
+
 def quality_inputs(f: dict, group: str = "non_financial", missing: list | None = None) -> dict[str, float]:
     """Quality metrics available for one stock in its peer group. Appends absent ones to `missing`.
     Only the group's own metrics are read: a bank's debt_to_equity is never looked at."""
@@ -214,6 +242,11 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
     w = {**DEFAULTS["weights"], **(weights or cfg.get("weights") or {})}
     if cfg["quality_source"] not in ("nse_quality_lists", "fundamentals"):
         raise ValueError(f"unknown quality_source {cfg['quality_source']!r}")
+    if cfg["rank_method"] not in ("zscore", "percentile"):
+        raise ValueError(f"unknown rank_method {cfg['rank_method']!r}")
+    if cfg["rank_method"] == "percentile" and cfg["quality_source"] != "nse_quality_lists":
+        raise ValueError("rank_method 'percentile' is defined only for quality_source 'nse_quality_lists' "
+                         "(the legacy fundamentals path stays z-score)")
     if abs(sum(w.values()) - 1.0) > 1e-9:
         raise ValueError("weights must sum to 1")
     symbols = [s["symbol"] for s in stocks]
@@ -305,9 +338,21 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
     lowvol = _zscores({s: -rows[s]["_f"]["vol_12m"] for s in eligible}, cap)
     news = {s: (-cap if rows[s]["_adverse"] else 0.0) for s in eligible}
 
-    composite = {s: w["quality"] * quality[s] + w["momentum"] * momentum[s]
-                 + w["low_vol"] * lowvol[s] + w["news"] * news[s] for s in eligible}
-    ordered = sorted(eligible, key=lambda s: (-composite[s], s))
+    pct = None
+    if cfg["rank_method"] == "percentile":
+        # AD11 "rank-based" (lead decision 8 Dec 2026): a near-binary quality score z-scores to about
+        # +2.85 / -0.52 and swamps momentum; percentile ranks put both halves on the same 0..1 scale.
+        pct = {"quality": percentile_ranks({s: rows[s]["_m"]["quality_score"] for s in eligible}),
+               "momentum": percentile_ranks(momentum),
+               "low_vol": percentile_ranks({s: -rows[s]["_f"]["vol_12m"] for s in eligible}),
+               "news": {s: (0.0 if rows[s]["_adverse"] else 1.0) for s in eligible}}
+        composite = {s: round(sum(w[k] * pct[k][s] for k in ("quality", "momentum", "low_vol", "news")), 12)
+                     for s in eligible}
+        ordered = sorted(eligible, key=lambda s: (-composite[s], -pct["momentum"][s], s))
+    else:
+        composite = {s: w["quality"] * quality[s] + w["momentum"] * momentum[s]
+                     + w["low_vol"] * lowvol[s] + w["news"] * news[s] for s in eligible}
+        ordered = sorted(eligible, key=lambda s: (-composite[s], s))
     n = len(ordered)
     state = (regime or {}).get("state", "UNKNOWN")
     for i, sym in enumerate(ordered, start=1):
@@ -318,6 +363,10 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
                                   "momentum_z": round(momentum[sym], 4),
                                   "low_vol_z": round(lowvol[sym], 4),
                                   "composite": round(composite[sym], 4)})
+        if pct is not None:
+            row["components"].update({"rank_method": "percentile",
+                                      "quality_pct": round(pct["quality"][sym], 4),
+                                      "momentum_pct": round(pct["momentum"][sym], 4)})
         if i <= cfg["top_n"]:
             decision = "BUY"
         elif i <= cfg["hold_rank"]:
