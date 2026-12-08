@@ -1,5 +1,15 @@
 {
-  "_note": "Settings for the newspaper reader (engine/news/run_reader.py). Public, no secrets. Secrets come only from GitHub Secrets: ANTHROPIC_API_KEY and GOOGLE_SERVICE_ACCOUNT_JSON (base64 of the key file, raw JSON also accepted).",
+  "_note": "Settings for the newspaper reader (engine/news/run_reader.py). Public, no secrets. Primary mode is claude_session: a daily Claude scheduled task reads the papers itself (engine/news/session_mode.py), no API key and no service account. The 'api' mode (engine/news/run_reader.py + workflow) is an optional fallback, used only if the GitHub secrets ANTHROPIC_API_KEY and GOOGLE_SERVICE_ACCOUNT_JSON exist; currently unused.",
+  "mode": "claude_session",
+  "mode_note": "claude_session (default) | api. api runs only when its secrets exist; otherwise it skips cleanly with status SECRETS_MISSING.",
+  "session": {
+    "work_dir_default": "/tmp/news_work_{date}",
+    "pages_per_chunk": 4,
+    "scanned_min_chars": 200,
+    "publish_branch": "news-facts",
+    "push_retries": 6,
+    "push_retry_sleep_s": 15
+  },
   "drive": {
     "folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
     "scope": "https://www.googleapis.com/auth/drive.readonly",
@@ -13,10 +23,34 @@
     "backoff_s": 2.0
   },
   "papers": {
-    "FE": {"name": "Financial Express", "patterns": ["financial[ _.-]*express", "(?<![a-z0-9])fe(?![a-z])"]},
-    "ET": {"name": "The Economic Times", "patterns": ["economic[ _.-]*times", "(?<![a-z0-9])et(?![a-z])"]},
-    "MINT": {"name": "Mint", "patterns": ["live[ _.-]*mint", "(?<![a-z0-9])mint(?![a-z])"]},
-    "BS": {"name": "Business Standard", "patterns": ["business[ _.-]*standard", "(?<![a-z0-9])bs(?![a-z])"]}
+    "FE": {
+      "name": "Financial Express",
+      "patterns": [
+        "financial[ _.-]*express",
+        "(?<![a-z0-9])fe(?![a-z])"
+      ]
+    },
+    "ET": {
+      "name": "The Economic Times",
+      "patterns": [
+        "economic[ _.-]*times",
+        "(?<![a-z0-9])et(?![a-z])"
+      ]
+    },
+    "MINT": {
+      "name": "Mint",
+      "patterns": [
+        "live[ _.-]*mint",
+        "(?<![a-z0-9])mint(?![a-z])"
+      ]
+    },
+    "BS": {
+      "name": "Business Standard",
+      "patterns": [
+        "business[ _.-]*standard",
+        "(?<![a-z0-9])bs(?![a-z])"
+      ]
+    }
   },
   "papers_note": "Regular expressions (case-insensitive) matched against the Drive file name. A file matching two papers is AMBIGUOUS and skipped. A date in the name decides the day; a name without a date falls back to the Drive createdTime (upload time) in IST.",
   "ai": {

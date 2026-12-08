@@ -1,4 +1,8 @@
-"""Newspaper reader run: Drive PDFs -> AI reader -> checked facts file + run report (Step 2B).
+"""Newspaper reader, API mode (optional fallback): Drive PDFs -> AI API -> checked facts + run report.
+
+The PRIMARY mode is claude_session (engine/news/session_mode.py): a daily Claude scheduled task reads
+the papers itself, with no API key and no service account. This API mode runs only when both GitHub
+secrets exist; without them it stops cleanly with status SECRETS_MISSING (exit 0).
 
   python engine/news/run_reader.py --dry-run                 # offline, SYNTHETIC papers, no secrets
   python engine/news/run_reader.py --date 2026-12-08 --out DIR   # real run (GitHub Actions)
@@ -64,6 +68,46 @@ class RealDrive:
         return drive.download(file, self.token, dest_dir, self.cfg)
 
 
+def write_outputs(report: dict, papers: dict, items: dict, status: str, code: int, out_dir: Path) -> tuple[int, dict]:
+    """Fill the report totals, validate and write facts_<date>.json (only when code == 0) and
+    run_report_<date>.json. Shared by run_reader (API mode) and session_mode (claude_session)."""
+    date, mode = report["date"], report["mode"]
+    report["status"] = status
+    report["papers"] = [papers[p] for p in PAPERS]
+    report["items_kept"] = {k: len(v) for k, v in items.items()}
+    cc = {}
+    for k in items:
+        for it in items[k]:
+            cc[it["copy_check"]["status"]] = cc.get(it["copy_check"]["status"], 0) + 1
+    report["copy_check"]["counts"] = cc
+    out_dir = Path(out_dir)
+    if code == 0:
+        doc = {"schema_version": "news-facts-1.0", "kind": "newspaper_facts", "date": date,
+               "generated_at_ist": report["generated_at_ist"], "mode": mode, "synthetic": mode == "dry_run",
+               "status": status, "papers": report["papers"], "items": items, "note": NOTE}
+        errs = validate.validate_def(doc, "facts_file")
+        if errs:
+            report["errors"].append("facts file failed the schema: " + "; ".join(errs[:5]))
+            report["status"], code = "FAILED", 1
+        else:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / f"facts_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
+                                                        encoding="utf-8")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"run_report_{date}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
+                                                     encoding="utf-8")
+    return code, report
+
+
+def new_report(date: str, mode: str, now: dt.datetime, env: dict) -> dict:
+    return {"schema_version": "news-run-report-1.0", "date": date,
+            "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode,
+            "synthetic": mode == "dry_run", "status": None, "secrets_present": {s: bool(env.get(s)) for s in SECRETS},
+            "papers": [], "ignored_files": [], "requests": 0, "pages_read": 0,
+            "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
+            "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": []}
+
+
 def _empty_items() -> dict:
     return {k: [] for k in reader.LISTS}
 
@@ -94,45 +138,18 @@ def _delete_pdfs(tmp: Path | None, report: dict) -> None:
 def run(day: dt.date, out_dir: Path, cfg: dict, *, mode: str, env: dict, now: dt.datetime,
         drive_api=None, ai_call=None, resolver=None, sectors=None, tmp_root: str | None = None) -> tuple[int, dict]:
     date = day.isoformat()
-    report = {"schema_version": "news-run-report-1.0", "date": date,
-              "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode,
-              "synthetic": mode == "dry_run", "status": None, "secrets_present": {s: bool(env.get(s)) for s in SECRETS},
-              "papers": [], "ignored_files": [], "requests": 0, "pages_read": 0,
-              "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
-              "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": []}
+    report = new_report(date, mode, now, env)
     items = _empty_items()
     papers = {p: _paper_rec(p, "NOT_RUN") for p in PAPERS}
 
     def finish(status: str, code: int) -> tuple[int, dict]:
-        report["status"] = status
-        report["papers"] = [papers[p] for p in PAPERS]
-        report["items_kept"] = {k: len(v) for k, v in items.items()}
-        cc = {}
-        for k in items:
-            for it in items[k]:
-                cc[it["copy_check"]["status"]] = cc.get(it["copy_check"]["status"], 0) + 1
-        report["copy_check"]["counts"] = cc
-        if code == 0:
-            doc = {"schema_version": "news-facts-1.0", "kind": "newspaper_facts", "date": date,
-                   "generated_at_ist": report["generated_at_ist"], "mode": mode, "synthetic": mode == "dry_run",
-                   "status": status, "papers": report["papers"], "items": items, "note": NOTE}
-            errs = validate.validate_def(doc, "facts_file")
-            if errs:
-                report["errors"].append("facts file failed the schema: " + "; ".join(errs[:5]))
-                report["status"], code = "FAILED", 1
-            else:
-                out_dir.mkdir(parents=True, exist_ok=True)
-                (out_dir / f"facts_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
-                                                            encoding="utf-8")
-        out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / f"run_report_{date}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n",
-                                                         encoding="utf-8")
-        return code, report
+        return write_outputs(report, papers, items, status, code, out_dir)
 
     if mode == "real":
         missing = [s for s in SECRETS if not env.get(s)]
         if missing:
-            report["errors"].append("secrets not set: " + ", ".join(missing) + " (GitHub -> Settings -> Secrets)")
+            report["errors"].append("API fallback not configured, secrets not set: " + ", ".join(missing)
+                                  + f" (primary mode is {cfg.get('mode', 'claude_session')}; nothing to do here)")
             for p in PAPERS:
                 papers[p]["note"] = "not run: secrets not set"
             _delete_pdfs(None, report)          # nothing was downloaded: recorded as deleted

@@ -1,11 +1,11 @@
-# Newspaper reader (Step 2B): today's FE / ET / Mint / BS PDFs from Sir's Drive folder -> AI reader
-# -> schema-checked facts. NO schedule yet: Step 3 adds the reader to the 07:30 IST run.
-# Runs on demand (Actions -> news-reader -> Run workflow) and on pull requests that touch the reader.
-# Secrets reach the reader only as environment variables and are never printed:
+# Newspaper reader (Step 2B). PRIMARY mode is claude_session: a daily Claude scheduled task reads the
+# papers and publishes facts with engine/news/session_mode.py - this workflow is not needed for that.
+# This workflow (1) runs the offline reader tests and the SYNTHETIC dry run on every reader PR, and
+# (2) runs the OPTIONAL API fallback, only if both secrets exist (currently unused):
 #   ANTHROPIC_API_KEY            the AI API key
-#   GOOGLE_SERVICE_ACCOUNT_JSON  the Drive service-account key file, BASE64-encoded (raw JSON also accepted)
-# Not set yet -> the run reports SECRETS_MISSING as a warning and the job stays green.
-# The facts file and run report (never PDFs) go to the 'news-facts' branch, one folder per day.
+#   GOOGLE_SERVICE_ACCOUNT_JSON  a Drive service-account key file, BASE64-encoded (raw JSON also accepted)
+# Not set -> SECRETS_MISSING, a notice, job green, nothing published (so it never overwrites the
+# facts the Claude session published for that day). NO schedule. PDFs are never committed.
 name: news-reader
 on:
   workflow_dispatch:
@@ -52,14 +52,15 @@ jobs:
         run: |
           D="${INPUT_DATE:-$(TZ=Asia/Kolkata date +%F)}"
           if ! [[ "$D" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then echo "::error::date must be YYYY-MM-DD"; exit 1; fi
-          echo "date=$D" >> "$GITHUB_OUTPUT"
           OUT="$RUNNER_TEMP/news_out"; LOG="$RUNNER_TEMP/reader.txt"
           rc=0; python engine/news/run_reader.py --date "$D" --out "$OUT" > "$LOG" 2>&1 || rc=$?
           cat "$LOG"
           STATUS=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['status'])" "$OUT/run_report_$D.json" 2>/dev/null || echo UNKNOWN)
+          # publish only when the API fallback really ran (never a SECRETS_MISSING placeholder)
+          if [ "$STATUS" != "SECRETS_MISSING" ]; then echo "date=$D" >> "$GITHUB_OUTPUT"; fi
           { echo "### Newspaper reader $D: $STATUS (exit $rc)"; echo '```'; cat "$LOG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           case "$STATUS" in
-            SECRETS_MISSING) echo "::warning title=Newspaper reader::secrets not set yet (ANTHROPIC_API_KEY / GOOGLE_SERVICE_ACCOUNT_JSON) - reader skipped, no newspaper facts today" ;;
+            SECRETS_MISSING) echo "::notice title=Newspaper reader::API fallback not configured (primary mode is claude_session) - skipped" ;;
             NO_PAPERS) echo "::warning title=Newspaper reader::no paper for $D found in the Drive folder" ;;
             PARTIAL) echo "::warning title=Newspaper reader::not every paper was read in full - see the run report" ;;
           esac
