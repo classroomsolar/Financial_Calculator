@@ -154,8 +154,13 @@ def test_late_morning_run_still_reads_news_and_red_flags(tmp_path):
     assert st["red_flags_official"]["status"] == "ok" and st["engine_mode"]["mode"] == "morning"
     assert b["red_flags"] == a["red_flags"] and b["newspaper_views"] == a["newspaper_views"]
     assert {(x["symbol"], x["level"]) for x in b["red_flags"]} >= {("SYNFLAG", "CONFIRMED"), ("SYNSUSP", "SUSPECTED")}
-    assert b["actions"] == a["actions"]
-    assert {x["execute_at"] for x in b["actions"]} == {"next open 2026-12-07"}     # signal Fri 4 Dec close
+    # same research; only the open they are valid from differs (Step 4A: never imply a past open)
+    strip = lambda acts: [{k: v for k, v in x.items() if k != "execute_at"} for x in acts]  # noqa: E731
+    assert strip(b["actions"]) == strip(a["actions"])
+    assert {x["execute_at"] for x in a["actions"]} == {"next open 2026-12-07"}     # signal Fri 4 Dec close
+    assert {x["execute_at"] for x in b["actions"]} == {"open 2026-12-08 (late run; planned open 2026-12-07 had passed)"}
+    assert a["actions_valid_from"]["reason"] == "ON_TIME" and b["actions_valid_from"]["reason"] == "LATE_RUN"
+    assert b["actions_valid_from"]["session_date"] == "2026-12-08"
     assert all(x["real_trading_authorized"] is False for x in b["actions"])
     assert any(ev["event"] == "ORDER" for ev in on_time["ledger_events"])
     assert not any(ev["event"] == "ORDER" for ev in late["ledger_events"])

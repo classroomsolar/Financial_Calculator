@@ -59,6 +59,7 @@
    "regime",
    "market_outlook",
    "actions",
+   "actions_valid_from",
    "sector_views",
    "red_flags",
    "newspapers",
@@ -484,6 +485,54 @@
     ]
    },
    "description": "Model-portfolio (paper ledger) actions with reasons. Empty list = 'nothing to do today'. No BUY when paused, stale, regime not RISK_ON, or a red flag (SUSPECTED or CONFIRMED) exists."
+  },
+  "actions_valid_from": {
+   "type": "object",
+   "description": "Additive in 2.1 (Step 4A, 8 Dec 2026). Which NSE open the actions are valid from. The engine works the actions out for the open of planned_session (the session after the signal close, D24). ON_TIME: the run finished before that 09:15 IST open, session_date = planned_session. LATE_RUN: the run finished at or after that open (a late GitHub cron), so the actions are valid from the NEXT NSE open after the run (engine/decision/calendar.py + engine/config/nse_holidays.json), never a past open; each action's execute_at then names that open. The website shows a banner 'Late run: these actions are for the open of <session_date>'. paper_orders_session = the open the paper ledger's orders of this run were placed for (always planned_session), null when the run recorded none (evening/weekly runs, or a late morning run whose orders were dropped: S9, a paper trade is never back-dated). engine/decision/pipeline.py actions_valid_from.",
+   "properties": {
+    "session_date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "open_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T09:15:00\\+05:30$"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "ON_TIME",
+      "LATE_RUN"
+     ]
+    },
+    "planned_session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "run_finished_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$"
+    },
+    "paper_orders_session": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "paper_orders_note": {
+     "type": "string",
+     "maxLength": 300
+    }
+   },
+   "required": [
+    "session_date",
+    "open_ist",
+    "reason",
+    "planned_session",
+    "run_finished_ist",
+    "paper_orders_session"
+   ]
   },
   "sector_views": {
    "type": "array",
@@ -2188,7 +2237,8 @@
          "null"
         ]
        }
-      }
+      },
+      "description": "Model inputs. Ranked rows carry the full set. Unranked rows (rank null: AVOID with LIQUIDITY_BOTTOM_10PCT, or INSUFFICIENT_DATA) carry only price.close when the stock has a usable split/bonus-adjusted NSE close (Step 4A): its date is the row's asof, so My Portfolio still shows P&L and the D22b stop-loss distances for a held stock the model cannot rank. No usable close (PRICE_SOURCE_FAILED, CORPORATE_ACTIONS_UNVERIFIED) -> components is empty; a price is never invented."
      },
      "real_trading_authorized": {
       "const": false
@@ -2407,7 +2457,8 @@
      ]
     },
     "sources": {
-     "type": "object"
+     "type": "object",
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on)."
     }
    },
    "required": [

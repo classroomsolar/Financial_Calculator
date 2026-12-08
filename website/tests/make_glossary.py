@@ -175,6 +175,11 @@ t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn
   "Signals are computed on day T's close and executed (on paper) at T+1's open, so no future data leaks in (D24, FINSABER).",
   "Illustration: a stop-loss seen in Friday's close is acted on at Monday's 9:15 open.",
   "Prevents look-ahead bias and matches what you can really do.")
+t("actions_valid_from", "Actions valid from (late run)", "today", "learn-today",
+  "The market open these actions are meant for. If the morning job ran late, it is the next open, not today's.",
+  "latest.json actions_valid_from (engine/decision/pipeline.py). The engine works the actions out for the open after the signal close (planned_session, D24). ON_TIME: the run finished before that 9:15 IST open. LATE_RUN: GitHub started the job late (on 8 Dec 2026 its backup schedule ran 11-12 hours late) and the run finished after that open, so the actions are valid from the NEXT NSE open (weekends and NSE holidays from engine/config/nse_holidays.json are skipped), never from an open that has passed. The paper ledger does not record orders for a passed open (S9: never back-dated); paper_orders_session says which open the model portfolio's paper orders were placed for, or none.",
+  "Illustration: the 07:30 job runs at 10:00 on a Tuesday. Its actions were meant for Tuesday's 9:15 open, which has passed, so the page says 'Late run: these actions are for the open of Wednesday'.",
+  "Acting on a list meant for an open that already passed would mean trading on old prices; the next open is the first one you can still really use.")
 t("evidence", "Evidence", "today", "learn-today",
   "The facts behind a card: rank change, price, newspaper items, official filings, the rule.",
   "A list of {kind, text, source, date}. Newspaper items are own-words summaries, never copied text.",
