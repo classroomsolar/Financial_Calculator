@@ -435,3 +435,141 @@ def test_factor_inside_a_data_gap_is_kept_unchecked():
     raw = [{"date": "2025-08-22", "close": 3294.6}, {"date": "2025-08-25", "close": 3284.7}]
     keep, bad, _ = store.check_factors(raw, [{"exDate": "2025-08-25", "actionType": "BONUS", "factor": 0.2}])
     assert keep == [] and bad[0]["price_check"] == "contradicted"
+
+
+# ---------------- review fixes (8 Dec 2026) ----------------
+def test_liquidity_excludes_known_source_gaps_but_counts_no_trade_days(tmp_path):
+    """A SOURCE_SERIES_COLLISION date (NSE's MCP lost the EQ row) is a data gap: it leaves the average's
+    denominator. A session simply missing from the store (no trade, e.g. a suspension) still counts as zero."""
+    gap_days = [d for d in weekdays(dt.date(2026, 9, 1), dt.date(2026, 9, 4))]
+    lost = {("Y", d) for d in gap_days}
+
+    class Collide(SyntheticMcp):
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            if tool == "get_stock_history":
+                for r in out["data"]:
+                    if (r["symbol"], dt.date.fromisoformat(r["date"])) in lost:
+                        r["series"] = "N3"
+            return out
+    syms = ["S0", "S1", "S2", "Y", "Z"]
+    mcp = Collide(holes={("Z", d) for d in gap_days})          # Z: no row at all = a no-trade session
+    backfill.run(tmp_path, syms, F(mcp), log=lambda *_: None)
+    assert manifest(tmp_path)["symbols"]["Y"]["series_unresolved_dates"] == [d.isoformat() for d in gap_days]
+    res = liquidity.screen(tmp_path, syms)
+    by = {r["symbol"]: r for r in res["rows"]}
+    n = res["window_sessions"]
+    assert by["S0"]["sessions_in_window"] == n
+
+    def avg(sym):
+        bars = [b for b in store.read_bars(store.raw_path(tmp_path, sym)) if res["window_from"] <= b["date"] <= "2026-12-04"]
+        return sum(b["traded_value"] for b in bars), len(bars)
+    tot_y, used_y = avg("Y")
+    tot_z, used_z = avg("Z")
+    assert used_y == used_z == n - len(gap_days)
+    assert by["Y"]["sessions_in_window"] == n - len(gap_days)                   # gaps left out
+    assert by["Y"]["avg_daily_traded_value_rs"] == round(tot_y / (n - len(gap_days)), 2)
+    assert f"SOURCE_GAPS_EXCLUDED_{len(gap_days)}" in by["Y"]["flags"]
+    assert by["Z"]["sessions_in_window"] == n                                   # no-trade days count as zero
+    assert by["Z"]["avg_daily_traded_value_rs"] == round(tot_z / n, 2)
+    assert not any(f.startswith("SOURCE_GAPS_EXCLUDED") for f in by["Z"]["flags"])
+
+
+def test_liquidity_gap_list_also_read_from_pending_repairs_and_ignores_dates_with_a_bar(tmp_path):
+    backfill.run(tmp_path, ["S0", "S1", "S2"], F(SyntheticMcp()), log=lambda *_: None)
+    m = manifest(tmp_path)
+    bars = store.read_bars(store.raw_path(tmp_path, "S1"))
+    drop = [b["date"] for b in bars if "2026-10-05" <= b["date"] <= "2026-10-06"]
+    keep = [b for b in bars if b["date"] not in drop]
+    store.write_gz(store.raw_path(tmp_path, "S1"), store.to_csv_bytes(keep, store.RAW_COLUMNS))
+    m["symbols"]["S1"]["series_repair_pending"] = drop
+    m["symbols"]["S1"]["series_unresolved_dates"] = ["2026-11-02"]   # listed, but a bar exists: counts normally
+    store.save_json(tmp_path / "manifest.json", m)
+    res = liquidity.screen(tmp_path, ["S0", "S1", "S2"])
+    by = {r["symbol"]: r for r in res["rows"]}
+    assert by["S1"]["sessions_in_window"] == res["window_sessions"] - 2
+    assert "SOURCE_GAPS_EXCLUDED_2" in by["S1"]["flags"]
+
+
+def test_liquidity_cli_exits_nonzero_on_empty_store(tmp_path, capsys):
+    u = tmp_path / "u.csv"
+    u.write_text("symbol,company_name\nX,x\n", encoding="utf-8")
+    assert liquidity.main(["--store", str(tmp_path / "empty"), "--universe", str(u)]) != 0
+
+
+def test_today_is_the_ist_date_not_the_runner_utc_date():
+    utc_evening = dt.datetime(2026, 12, 7, 20, 0, tzinfo=dt.timezone.utc)   # 01:30 IST on 8 Dec
+    assert backfill.today_ist(utc_evening) == dt.date(2026, 12, 8)
+    assert backfill.today_ist(dt.datetime(2026, 12, 7, 18, 29, tzinfo=dt.timezone.utc)) == dt.date(2026, 12, 7)
+
+
+def test_chunks_from_today_step_back_from_the_ist_date(monkeypatch):
+    monkeypatch.setattr(backfill, "today_ist", lambda now=None: dt.date(2026, 12, 8))
+
+    class NoNext:
+        def __init__(self):
+            self.log = []
+
+        def call(self, tool, a):
+            self.log.append(dict(a))
+            return {"data": [{"date": "2026-12-04"}]}          # no next_end_date: caller steps back itself
+    mcp = NoNext()
+    backfill.Fetcher(mcp, pause=0).chunks("get_stock_history", "symbol", "X", 3, "today", "2026-01-01")
+    assert mcp.log[0]["endDate"] == "today"
+    assert mcp.log[1]["endDate"] == backfill.months_back(dt.date(2026, 12, 8), 3).isoformat()
+
+
+def _verify_cli(tmp_path, monkeypatch, mcp, syms):
+    backfill.run(tmp_path / "st", syms, F(mcp), log=lambda *_: None)
+    u = tmp_path / "u.csv"
+    u.write_text("symbol,company_name\n" + "".join(f"{s},{s.lower()}\n" for s in syms), encoding="utf-8")
+    monkeypatch.setattr(backfill, "NseMcpClient", lambda: mcp)
+    monkeypatch.setattr(backfill, "CALL_PAUSE_S", 0)
+    return backfill.main(["verify", "--store", str(tmp_path / "st"), "--universe", str(u), "--checks", "5"])
+
+
+def test_verify_cli_exit_0_when_clean(tmp_path, monkeypatch, capsys):
+    assert _verify_cli(tmp_path, monkeypatch, SyntheticMcp(), ["X", "S1"]) == 0
+    assert '"verify_failures": []' in capsys.readouterr().out
+
+
+def test_verify_cli_fails_on_spot_check_mismatch(tmp_path, monkeypatch, capsys):
+    class Wrong(SyntheticMcp):
+        def call(self, tool, a):
+            out = super().call(tool, a)
+            return out + 1.0 if tool == "get_ltp_by_date" and a["symbol"] == "S1" else out
+    assert _verify_cli(tmp_path, monkeypatch, Wrong(), ["X", "S1"]) == backfill.VERIFY_FAILED_EXIT
+    assert "SPOT_CHECK_MISMATCH S1" in capsys.readouterr().out
+
+
+def test_verify_cli_fails_on_failed_symbol(tmp_path, monkeypatch, capsys):
+    assert _verify_cli(tmp_path, monkeypatch, SyntheticMcp(), ["X", "NOSUCH"]) == backfill.VERIFY_FAILED_EXIT
+    assert "SYMBOL_NOT_OK NOSUCH" in capsys.readouterr().out
+
+
+def test_verify_failures_lists_spot_check_errors_too():
+    rep = {"symbols_missing_or_failed": [],
+           "spot_checks": {"rows": [{"symbol": "A", "date": "2026-01-02", "match": True},
+                                    {"symbol": "B", "date": "2026-01-02", "match": False, "error": "HTTP 503"}]}}
+    out = backfill.verify_failures(rep)
+    assert len(out) == 1 and out[0].startswith("SPOT_CHECK_MISMATCH B 2026-01-02")
+    assert backfill.verify_failures({"symbols_missing_or_failed": []}) == []      # offline verify: nothing to fail
+
+
+def test_market_data_workflow_guards():
+    """Review of PR #6: PR runs verify-only, rollback copy kept, failures not hidden, log before failing."""
+    wf = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    publish = next(ln for ln in wf.splitlines() if ln.strip().startswith("PUBLISH:"))
+    assert "github.event_name == 'schedule'" in publish and "github.event_name == 'workflow_dispatch'" in publish
+    assert "github.ref == 'refs/heads/main'" in publish and "pull_request" not in publish
+    for ln in wf.splitlines():
+        if any(k in ln for k in ("backfill.py verify", "liquidity.py --store", "classify.py build", "backfill.py run")):
+            assert "|| true" not in ln, ln
+    assert 'if [ "$PUBLISH" != true ]; then' in wf and "push to $2 refused" in wf          # push.sh refuses
+    assert "remote set-url --push origin" in wf                                          # read-only copies
+    assert "Guard - pull_request runs are verify-only" in wf and "Guard - verify-only run changed no branch" in wf
+    assert "HEAD:refs/heads/market-data-prev" in wf and "*VERIFIED-OK*" in wf
+    assert "git push --force origin FETCH_HEAD:refs/heads/market-data" in wf             # restore command documented
+    i_log, i_fail = wf.index("- name: Publish log"), wf.index("- name: Fail the job")
+    assert i_log < i_fail and "if: always()" in wf[i_log:i_log + 200] and "if: always()" in wf[i_fail:i_fail + 200]
+    assert "NSE Indices Ltd" in wf

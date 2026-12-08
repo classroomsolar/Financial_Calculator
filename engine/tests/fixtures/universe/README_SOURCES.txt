@@ -1,4 +1,4 @@
-Fixtures for engine/tests/test_universe_*.py and test_screener_import.py
+Fixtures for engine/tests/test_universe_*.py
 
 REAL_HEAD_ind_nifty500list_2026-12-07.csv
   First 6 data rows (plus header) of the official niftyindices file
