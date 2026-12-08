@@ -1,0 +1,40 @@
+# Newspaper reader (Step 2B) - checks only.
+# The reader itself is the Claude scheduled task (mode claude_session, Sir's decision 8 Dec 2026): it
+# reads the papers and publishes facts with engine/news/session_mode.py. There is no paid API and no
+# service account, so this workflow uses NO secrets, has NO schedule and publishes NOTHING.
+# It runs the offline reader tests, the SYNTHETIC dry run and the PDF guard.
+name: news-reader
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "engine/news/**"
+      - "engine/config/news_reader.json"
+      - "engine/tests/test_news_*.py"
+      - ".github/workflows/news_reader.yml"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install pinned packages
+        run: pip install -q pytest pypdf==7.3.0
+      - name: Offline reader tests + SYNTHETIC dry run
+        run: |
+          D=$(TZ=Asia/Kolkata date +%F)
+          python -m pytest -q engine/tests/test_news_*.py
+          python engine/news/session_mode.py dry-run --date "$D" --out "$RUNNER_TEMP/news_dry"
+          python engine/news/validate.py "$RUNNER_TEMP/news_dry/facts_$D.json"
+      - name: No PDF anywhere (temp folder, workspace, git index)
+        if: always()
+        run: |
+          found=$(find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" -iname '*.pdf' -not -path '*/.git/*' 2>/dev/null | head -5)
+          if [ -n "$found" ]; then echo "::error title=PDF left behind::$found"; exit 1; fi
+          if git ls-files | grep -i '\.pdf$'; then echo "::error::a PDF is tracked in git"; exit 1; fi
+          echo "no PDF found"
