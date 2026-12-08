@@ -1,0 +1,69 @@
+{
+  "schema": "quality-lists-1.0",
+  "note": "Quality half of the model (Sir's decision 8 Dec 2026, amends AD11/D16/D3): NSE Indices' own free quality screens. Every URL below was read from the 'Index Constituent' download link on the index's own niftyindices.com page (page_url, found_on). A URL counts only after a GitHub run returned it (proven_by). Fetched only on GitHub (honest User-Agent, plain GET); exact bytes are stored in a dated snapshot with a manifest (sha256). Never typed by hand.",
+  "max_age_months": 7,
+  "max_age_note": "Quality indices are reconstituted semi-annually (the Nifty500 Quality 50 and Nifty Smallcap250 Quality 50 pages say June and December). A snapshot older than 7 months has missed a reconstitution -> QUALITY_LISTS_STALE.",
+  "snapshot_root": "engine/config/quality_lists",
+  "lists": {
+    "nifty500_quality50": {
+      "index": "Nifty500 Quality 50",
+      "role": "quality",
+      "applies": "all",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500Quality50_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty500-quality-50",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url (Index Constituent link); page: 'reconstituted semi-annually (June, December)'",
+      "expected_rows": 50
+    },
+    "nifty200_quality30": {
+      "index": "NIFTY200 Quality 30",
+      "role": "quality",
+      "applies": "member_of:nifty200",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200Quality30_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-quality-30",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url; page: 'Index is rebalanced semi-annually' (months not named)",
+      "expected_rows": 30
+    },
+    "midcap150_quality50": {
+      "index": "Nifty Midcap150 Quality 50",
+      "role": "quality",
+      "applies": "member_of:midcap150",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150quality50list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty-midcap150-quality-50",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url; page: 'Index is rebalanced semi-annually'",
+      "expected_rows": 50
+    },
+    "smallcap250_quality50": {
+      "index": "Nifty Smallcap250 Quality 50",
+      "role": "quality",
+      "applies": "member_of:smallcap250",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftySmallcap250_Quality50_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/strategy-indices/nifty-smallcap250-quality-50",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url; page: 'reconstituted semi-annually, in June and December'",
+      "expected_rows": 50
+    },
+    "nifty200": {
+      "index": "Nifty 200",
+      "role": "parent",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty200list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-200",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url",
+      "expected_rows": 200
+    },
+    "midcap150": {
+      "index": "Nifty Midcap 150",
+      "role": "parent",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-midcap-150",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url",
+      "expected_rows": 150
+    },
+    "smallcap250": {
+      "index": "Nifty Smallcap 250",
+      "role": "parent",
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap250list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/niftysmallcap250",
+      "found_on": "2026-12-08 via Claude's WebFetch of page_url",
+      "expected_rows": 250
+    }
+  }
+}
