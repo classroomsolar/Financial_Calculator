@@ -14,20 +14,25 @@ Hard rules:
 - Never fabricate Indian financial numbers, endpoints or rates. Costs and tax come only from
   `engine/config/costs_tax.json` (dated, sourced).
 - CI and the daily job use only: the NSE official MCP endpoint (prices, indices, corporate
-  actions), AMFI NAVAll, MFapi.in, Sir's Google Drive newspaper folder (read-only service
-  account), the AI reader API (key in GitHub Secrets) and official red-flag sources proven
-  reachable by a probe. NSE archive files, NSE filings RSS and Business Standard RSS are
-  BLOCKED from GitHub. No BSE. No yfinance, bfinance, financeindia, nsepython, live
+  actions), AMFI NAVAll, MFapi.in, niftyindices.com (NSE Indices Ltd) constituent lists,
+  facts from the Claude scheduled newspaper reader (`claude_session`) on branch `news-facts`,
+  and official red-flag sources proven reachable by a probe (SEBI RSS, RBI press releases
+  RSS, IBBI public announcements). NSE archive files, NSE filings RSS and Business Standard
+  RSS are BLOCKED from GitHub. No BSE. No yfinance, bfinance, financeindia, nsepython, live
   `www.nseindia.com/api/` calls, browser impersonation or proxies.
+- No paid API or paid data tool (Sir, 8 Dec 2026). No AI API key, no service account, and
+  never a key file in the repo; secrets only in GitHub Secrets if ever needed.
 - Newspaper PDFs are never committed or published; only extracted facts and own-words
   summaries (40 words or fewer) are stored.
-- The plan and all decisions are PROJECT_MASTER.md sections 7 and 10 (rewritten 7 Dec 2026).
+- The plan and all decisions are PROJECT_MASTER.md sections 7 and 10 (rewritten 7 Dec 2026,
+  amended 8 Dec 2026).
   Take design decisions from them; do not hand decided questions back to Sir.
 - Build process: one sub-agent per branch, parallel only on separate files; Claude Code only
   reviews pull requests; nothing merges without Sir's explicit yes.
 - CI installs `pytest pypdf`.
 - `website/data/latest.json` stays public-safe. Holdings and profile are read in the browser
-  only. Never commit personal data. Every push to `main` deploys `website/` on Vercel.
+  only. Never commit personal data. Every push to `main` deploys `website/` on Vercel
+  (Root Directory = `website`).
 - No order execution, ever. Research labels only.
 - Keep documentation in the two master files; do not add new top-level .md files.
 
