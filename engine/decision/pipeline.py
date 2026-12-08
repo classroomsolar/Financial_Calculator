@@ -269,7 +269,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs)
-        state = led.replay(ledger.events + fills, start_value)
+        # orders already recorded for THIS signal session (a re-run of the same morning) are decided again
+        # and de-duplicated by order id, so a duplicate day publishes the same actions and appends nothing
+        state = led.replay([e for e in ledger.events + fills
+                            if not (e["event"] == "ORDER" and e.get("signal_date") == asof)], start_value)
         rows_by = {r["symbol"]: r for r in watch}
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         calls = {}
