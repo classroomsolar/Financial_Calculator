@@ -21,6 +21,7 @@ branch. Nothing here writes engine/inputs/.
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import json
 import os
@@ -41,6 +42,8 @@ import fundamentals_readers as fr  # noqa: E402
 UA = "Financial_Calculator-research/1.0 (private personal research; GitHub Actions fundamentals probe)"
 CONFIG = ENGINE / "config" / "fundamentals_sources.json"
 COVERAGE = ENGINE / "config" / "universe" / "classification_coverage.json"
+OVERRIDES = ENGINE / "config" / "universe" / "classification_overrides.csv"
+UNIVERSE = ENGINE / "config" / "universe" / "nifty500.csv"
 MAX_BYTES = 30_000_000
 
 
@@ -68,12 +71,25 @@ def curl_fetch(url: str, protocol: str, timeout: int = 40) -> dict:
             "elapsed_s": elapsed, "curl_exit": rc, "error": err[:200] or None, "data": data}
 
 
-def lender_names(path: Path = COVERAGE) -> list[str]:
+def lender_names(coverage: Path = COVERAGE, overrides: Path = OVERRIDES, universe: Path = UNIVERSE) -> list[str]:
+    """Company names to look for in the regulator lists: the financial stocks whose lender type is
+    still unresolved (classification_coverage.json gaps) plus those resolved by a reviewed override
+    row, so every probe run re-checks the override evidence from GitHub."""
+    names: list[str] = []
     try:
-        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        doc = json.loads(Path(coverage).read_text(encoding="utf-8"))
+        names += [g["company_name"] for g in doc.get("gaps", {}).get("financial_type", []) if g.get("company_name")]
     except (OSError, json.JSONDecodeError):
-        return []
-    return [g["company_name"] for g in doc.get("gaps", {}).get("financial_type", []) if g.get("company_name")]
+        pass
+    try:
+        with open(overrides, encoding="utf-8", newline="") as fh:
+            syms = {r["symbol"].strip().upper() for r in csv.DictReader(fh)
+                    if (r.get("financial_type") or "").strip() not in ("", "none")}
+        with open(universe, encoding="utf-8", newline="") as fh:
+            names += [r["company_name"] for r in csv.DictReader(fh) if r["symbol"].strip().upper() in syms]
+    except (OSError, KeyError):
+        pass
+    return sorted(set(names))
 
 
 def try_parse(data: bytes, cand: dict, names: list[str]) -> dict:
@@ -242,7 +258,7 @@ def summarise(history: dict) -> str:
     lines = [f"Fundamentals / lender-type source probe - {len(runs)} run(s) on GitHub Actions. Newest first.", ""]
     for run in reversed(runs):
         lines.append(f"== run {run.get('github_run_id')} | {run.get('utc')} | {run.get('event')} | "
-                     f"{str(run.get('sha'))[:7]} | lender names searched: {run.get('names_searched')}")
+                     f"{str(run.get('sha'))[:7]} | lender names searched: {run.get('names_searched')} (unresolved + reviewed overrides)")
         lines.append(f"{'source':22} {'group':18} {'req':7} {'HTTP':4} {'bytes':>9} {'parse':5} {'secs':>6}  "
                      f"fields given / detail / error")
         for r in run.get("rows", []):
