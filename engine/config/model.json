@@ -1,11 +1,16 @@
 {
   "name": "50Q/50M rank (accepted 6 Dec 2026)",
-  "weights": {"quality": 0.5, "momentum": 0.5, "low_vol": 0.0, "news": 0.0},
+  "weights": {
+    "quality": 0.5,
+    "momentum": 0.5,
+    "low_vol": 0.0,
+    "news": 0.0
+  },
   "top_n": 20,
   "hold_rank": 40,
   "ema_span": 200,
   "min_universe_for_buy": 100,
-  "universe": "engine/config/watchlist.csv (target: Nifty 200). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
+  "universe": "engine/config/universe/nifty500.csv (Nifty 500, niftyindices) minus the bottom 10% by 6-month average traded value (D12, engine/universe/liquidity.py). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
   "regime_index": "Nifty 50",
   "history_months": 14,
   "index_history_months": 24,
@@ -14,7 +19,55 @@
   "data_ready_hour_note": "Hour (IST) after which today's end-of-day NSE data is expected. 18 is an ASSUMPTION: NSE's MCP page only says 'updated after market hours'. VERIFY (PROJECT_MASTER section 10).",
   "quality_source": "nse_quality_lists",
   "quality_source_note": "Sir 8 Dec 2026 (amends AD11/D16/D3): quality = share of the applicable NSE Indices quality lists the stock belongs to (engine/quality_lists.py), z-scored across the universe like momentum; lenders and insurers scored the same way; no 80%-fundamentals or known-pledge gate. 'fundamentals' = legacy block (scoring.py library default) kept for a future free source. build_latest.py must forward this key and pass each stock's quality entry (Step 3B integration).",
+  "rank_method": "percentile",
+  "rank_method_note": "Lead decision 8 Dec 2026 (AD11: the model is rank-based). With quality_source nse_quality_lists the quality score is nearly 0/1, so z-scoring it gives members about +2.85 and non-members about -0.52 and momentum barely counts. 'percentile': both halves become percentile ranks (0..1, ties share the average rank) across the eligible universe; composite = 0.5 x quality_pct + 0.5 x momentum_pct; ties broken by momentum_pct, then symbol. 'zscore' = the previous z-score composite. The Step 4 backtest reports both.",
   "financials_model": true,
   "financials_model_note": "D16 lender block (ROA, ROE, GNPA, NNPA, CRAR, P/B within a lender peer group). Used ONLY when quality_source = 'fundamentals'; superseded 8 Dec 2026 and inactive under nse_quality_lists; kept for a future free source. false = old SECTOR_MODEL_MISSING behaviour in that legacy mode.",
-  "min_peer_group": 5
+  "min_peer_group": 5,
+  "paused": false,
+  "paused_reason": null,
+  "paused_note": "Kill switch (D26). true -> latest.json paused=true, no BUY action, no new ledger order; sells and trims are shown as WATCH with blocked_by PAUSED (hold). Set by Sir/Claude in a reviewed commit.",
+  "lookback_sessions": 253,
+  "max_price_gap_sessions_12m": 5,
+  "max_price_gap_note": "Price-gap gate (Step 3B). In the last lookback_sessions store sessions (about 12 months, NSE trading days seen in the market-data store), a stock with MORE than this many sessions without a bar (NSE MCP source gaps such as SOURCE_SERIES_COLLISION, or suspensions) is INSUFFICIENT_DATA with reason PRICE_GAPS_IN_LOOKBACK. 5 of 252 = about 2%: momentum (6M/12M return over volatility) and the 200-EMA are counted in bars, so more missing bars stretch the window by more than a week of calendar time. Design choice, tested in Step 4 (backtest) and Step 6.",
+  "price_history_sessions": 260,
+  "price_history_note": "latest.json price_history: adjusted closes for the last 260 store sessions (about 12 months) so the browser can find the highest close since Sir's buy date (D22b); older buy dates show 'at least'.",
+  "sell_rules": {
+    "buy_top_n": 20,
+    "hold_rank": 40,
+    "positions": 20,
+    "position_weight_pct": 5,
+    "sector_cap_pct": 25,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+      41,
+      50
+    ],
+    "ltcg_delay_days": 30,
+    "source": "PROJECT_MASTER.md D21-D22 (7 Dec 2026)"
+  },
+  "scorecard": {
+    "min_resolved_calls": 30,
+    "cost_pct": 0.22,
+    "prior": "Beta(10,10)",
+    "prior_alpha": 10,
+    "prior_beta": 10,
+    "max_rank_move": 5,
+    "eligible_rank_band": [
+      1,
+      60
+    ],
+    "expiry_trading_days": 30,
+    "theme_expiry_trading_days": 60,
+    "benchmark_index": "Nifty 500",
+    "source": "PROJECT_MASTER.md D18-D19, D24 (7 Dec 2026)",
+    "note": "A call is priced from the open of the first NSE session on or after the edition date (D24) and resolved at the first close at or beyond its stated target or stop-loss, else at the close of the 30th session. Excess return = direction x (stock return - Nifty 500 return) - 0.22%; a hit is an excess above 0. BUY/ACCUMULATE/ADD = +1, SELL/REDUCE/BOOK_PROFIT/AVOID = -1, HOLD/OTHER are shown but not scored. Nifty 500 is the NSE MCP PRICE index (no TRI): dividends are ignored (VERIFY in Step 6)."
+  },
+  "paper_ledger": {
+    "start_value_inr": 1000000,
+    "note": "Model portfolio (paper ledger) notional starting value. A model parameter, not a market number; results are reported in percent. Costs from costs_tax.trade_cost (slippage bucket top_100 assumption)."
+  }
 }

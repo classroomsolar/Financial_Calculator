@@ -1,14 +1,21 @@
 """Schema + privacy validator for website/data/latest.json. Standard library only.
 
-Usage: python validate_latest_json.py path/to/latest.json
+Usage: python validate_latest_json.py [--require 2.1] path/to/latest.json
 Exit 0 and print 'PASS ...' when safe; exit 1 and print every 'FAIL ...' otherwise.
 The workflow must stop (and not commit) on exit 1.
+
+Schema 2.0 rules (privacy, BUY invariants) apply to every file. A 2.1 file (Step 3) is also checked
+against the website contract website/data/contract_latest_2_1.json (engine/jsonschema_lite.py) and the
+decision invariants: no BUY when paused / stale / no_new_buys / regime not RISK_ON / any red flag; a
+D22c SELL needs a CONFIRMED flag; no SELL/TRIM while paused; FE, ET, Mint, BS once each; own-words
+summaries of 40 words or fewer. The daily job runs it with --require 2.1.
 """
 from __future__ import annotations
 
 import json
 import re
 import sys
+from pathlib import Path
 
 REQUIRED_TOP = ("schema_version", "model", "generated_at_ist", "data_asof", "regime", "watchlist",
                 "mf_navs", "news", "pipeline_status", "disclaimer")
@@ -54,7 +61,7 @@ def _walk(node, path, errors):
         errors.append(f"FAIL real_trading_authorized=true at {path}")
 
 
-def validate(doc) -> list[str]:
+def validate(doc, require_version: str | None = None) -> list[str]:
     errors: list[str] = []
     if not isinstance(doc, dict):
         return ["FAIL top level must be an object"]
@@ -108,23 +115,90 @@ def validate(doc) -> list[str]:
     for name, st in (doc.get("pipeline_status") or {}).get("sources", {}).items():
         if st.get("status") not in SOURCE_STATES:
             errors.append(f"FAIL pipeline_status.sources.{name}.status invalid")
+    if require_version and doc.get("schema_version") != require_version:
+        errors.append(f"FAIL schema_version {doc.get('schema_version')!r}, this run requires {require_version!r}")
+    if doc.get("schema_version") == "2.1":
+        errors += validate_2_1(doc)
+    return errors
+
+
+# ---------------- schema 2.1 (Step 3; website/data/contract_latest_2_1.json) ----------------
+REQUIRED_2_1 = ("paused", "freshness", "actions", "newspapers", "newspaper_views", "scorecard", "tax_constants",
+                "sell_rules")
+PAPERS = ("FE", "ET", "Mint", "BS")
+CONTRACT = Path(__file__).resolve().parents[1] / "website" / "data" / "contract_latest_2_1.json"
+MAX_OWN_WORDS = 40
+
+
+def validate_2_1(doc) -> list[str]:
+    """2.1 additions: the website contract (JSON schema) + the decision invariants (D18-D26)."""
+    errors = [f"FAIL missing 2.1 key '{k}'" for k in REQUIRED_2_1 if k not in doc]
+    try:
+        import jsonschema_lite
+        contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        errors += [f"FAIL contract {e}" for e in jsonschema_lite.check(doc, contract)]
+    except (OSError, ValueError, ImportError) as e:
+        errors.append(f"FAIL website contract not readable ({type(e).__name__}: {e})")
+    fr = doc.get("freshness") or {}
+    paused, nnb = doc.get("paused") is True, fr.get("no_new_buys") is True
+    state = (doc.get("regime") or {}).get("state")
+    flagged = {r.get("symbol") for r in doc.get("red_flags") or []}
+    confirmed = {r.get("symbol") for r in doc.get("red_flags") or [] if r.get("level") == "CONFIRMED"}
+    if fr.get("is_stale") and not nnb:
+        errors.append("FAIL freshness.is_stale without no_new_buys (D26: stale data - no new buys)")
+    if paused and "PAUSED" not in (fr.get("no_new_buys_reasons") or []):
+        errors.append("FAIL paused without no_new_buys reason PAUSED (D26)")
+    for i, a in enumerate(doc.get("actions") or []):
+        p = f"actions[{i}] {a.get('symbol')}"
+        if not a.get("rule") or not a.get("reason") or not a.get("evidence"):
+            errors.append(f"FAIL {p} needs rule, reason and evidence")
+        if a.get("action") == "BUY":
+            if paused or nnb:
+                errors.append(f"FAIL {p} BUY while paused or no_new_buys ({fr.get('no_new_buys_reasons')})")
+            if state != "RISK_ON":
+                errors.append(f"FAIL {p} BUY while regime is {state}")
+            if a.get("symbol") in flagged:
+                errors.append(f"FAIL {p} BUY despite a red flag (D20: SUSPECTED and CONFIRMED block buys)")
+        if paused and a.get("action") in ("SELL", "TRIM"):
+            errors.append(f"FAIL {p} {a.get('action')} while paused (kill switch: hold)")
+        if a.get("rule") == "D22c" and a.get("action") == "SELL" and a.get("symbol") not in confirmed:
+            errors.append(f"FAIL {p} D22c SELL without a CONFIRMED red flag")
+    for i, w in enumerate(doc.get("watchlist") or []):
+        if w.get("decision") == "BUY" and (paused or nnb):
+            errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY while paused or no_new_buys")
+        if w.get("decision") == "BUY" and w.get("symbol") in flagged:
+            errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
+    codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
+    if sorted(codes) != sorted(PAPERS):
+        errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
+    texts = [(f"newspaper_views[{i}]", v.get("summary")) for i, v in enumerate(doc.get("newspaper_views") or [])]
+    texts += [(f"sector_views[{i}]", v.get("summary")) for i, v in enumerate(doc.get("sector_views") or [])]
+    texts += [("market_outlook", (doc.get("market_outlook") or {}).get("summary"))]
+    for where, s in texts:
+        if s and len(str(s).split()) > MAX_OWN_WORDS:
+            errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
     return errors
 
 
 def main(argv=None) -> int:
-    argv = argv if argv is not None else sys.argv[1:]
+    argv = list(argv if argv is not None else sys.argv[1:])
+    require = None
+    if len(argv) == 3 and argv[0] == "--require":
+        require, argv = argv[1], argv[2:]
     if len(argv) != 1:
-        print("usage: validate_latest_json.py latest.json")
+        print("usage: validate_latest_json.py [--require 2.1] latest.json")
         return 2
     with open(argv[0], encoding="utf-8") as fh:
         doc = json.load(fh)
-    errors = validate(doc)
+    errors = validate(doc, require_version=require)
     if errors:
         print("\n".join(errors))
         print(f"RESULT FAIL {len(errors)} problem(s) in {argv[0]}")
         return 1
+    extra = (f", schema 2.1: {len(doc['actions'])} actions, {len(doc['red_flags'])} red flags, contract OK"
+             if doc.get("schema_version") == "2.1" else "")
     print(f"PASS {argv[0]}: {len(doc['watchlist'])} watchlist, {len(doc['mf_navs'])} MF NAVs, "
-          f"{len(doc['news'])} news clusters, regime {doc['regime']['state']}")
+          f"{len(doc['news'])} news clusters, regime {doc['regime']['state']}{extra}")
     return 0
 
 
