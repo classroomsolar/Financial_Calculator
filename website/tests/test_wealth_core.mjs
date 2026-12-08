@@ -24,6 +24,7 @@ for (const v of V.triage) {
     if ('step' in e) assert.equal(r.step, e.step);
     if ('harvest_value' in e) assert.ok(close(r.harvest_value, e.harvest_value), `harvest ${r.harvest_value}`);
     for (const x of e.reasons_include || []) assert.ok(r.reasons.includes(x), `missing reason ${x}`);
+    if ('flag_note' in e) assert.equal(r.flag_note === undefined ? null : r.flag_note, e.flag_note, 'flag_note');
     if (e.reasons_include_text) assert.match(r.reasons.join(' '), new RegExp(e.reasons_include_text));
     if (e.harvest_math_includes) assert.match(r.harvest_math, new RegExp(e.harvest_math_includes));
     assert.equal(r.real_trading_authorized, false);

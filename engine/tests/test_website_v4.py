@@ -289,11 +289,11 @@ V = _load("test_vectors.json")
 
 def test_triage_vectors_tv1_to_tv10_present():
     ids = [t["id"] for t in V["triage"]]
-    assert ids == [f"TV{i}" for i in range(1, 11)]
+    assert ids == ["TV1", "TV2", "TV2b", "TV2c"] + [f"TV{i}" for i in range(3, 11)]
     for t in V["triage"]:
         assert set(t["args"]) == {"holding", "price", "row", "today", "portfolio_value", "opts"}
         assert "decision" in t["expect"]
-    tv7 = V["triage"][6]["expect"]["harvest_value"]
+    tv7 = next(t for t in V["triage"] if t["id"] == "TV7")["expect"]["harvest_value"]
     assert tv7 == costs_tax.harvest_value(100000, "STCG", on=__import__("datetime").date(2026, 12, 6))
 
 
@@ -455,3 +455,26 @@ def test_sell_alert_vectors_follow_d20_d22():
         assert ("STOP_LOSS_ENTRY" in e.get("codes_include", [])) is expect_entry_hit, v["id"]
         if status in ("CANNOT_TELL", "UNKNOWN_FACTOR"):
             assert "COST_BASIS_CHECK" in e.get("codes_include", []), v["id"]
+
+
+def test_triage_step1_follows_amended_d20():
+    """Independent restatement (lead decision 8 Dec 2026): only a CONFIRMED 2.1 red_flags[] row for the
+    symbol ends triage at step 1 with EXIT; a SUSPECTED row or a 2.0 unlevelled flag continues with a note."""
+    note = "SUSPECTED red flag: check before deciding; no new buys (D20)"
+    by = {t["id"]: t for t in V["triage"]}
+    for t in V["triage"]:
+        a, e = t["args"], t["expect"]
+        rows = [f for f in a["opts"].get("redFlags", []) if f["symbol"] == a["holding"]["id"]]
+        confirmed = any(f["level"] == "CONFIRMED" for f in rows)
+        unconfirmed = any(f["level"] != "CONFIRMED" for f in rows) or bool(a["row"]["triage_inputs"]["red_flags"])
+        assert (e.get("step") == 1) is confirmed, t["id"]
+        if "flag_note" in e:
+            assert e["flag_note"] == (note if unconfirmed and not confirmed else None), t["id"]
+    # TV2b / TV2c: identical inputs to TV2 apart from the flag, and the same result as each other
+    for k in ("TV2b", "TV2c"):
+        assert by[k]["args"]["holding"] == by["TV2"]["args"]["holding"] and by[k]["args"]["price"] == by["TV2"]["args"]["price"]
+        assert by[k]["expect"]["decision"] != "EXIT_HARVEST" and by[k]["expect"]["flag_note"] == note
+    assert by["TV2b"]["expect"] == by["TV2c"]["expect"]
+    assert "redFlags" not in by["TV2b"]["args"]["opts"] and by["TV2b"]["args"]["row"]["triage_inputs"]["red_flags"]
+    assert by["TV2c"]["args"]["opts"]["redFlags"][0]["level"] == "SUSPECTED"
+    assert note in (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")

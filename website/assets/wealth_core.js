@@ -278,8 +278,13 @@
 
   /* ---------- underwater triage (shared rule table, vectors TV1-TV10) ---------- */
   var TRIAGE_LOSS_PCT = 15, TRIAGE_LOSS_INR = 300000, FRESH_MONEY_RANK = 40;
+  var SUSPECTED_FLAG_NOTE = 'SUSPECTED red flag: check before deciding; no new buys (D20)';
   // opts: { holdRank, gainsAvailable: 'STCG' | 'LTCG_ABOVE_EXEMPTION' | null,
-  //         tax: { stcgRatePct, ltcgRatePct, cessPct, longTermMonths, source, asof } }
+  //         tax: { stcgRatePct, ltcgRatePct, cessPct, longTermMonths, source, asof },
+  //         redFlags: latest.json 2.1 red_flags[] rows }
+  // Step 1 (amended D20, lead decision 8 Dec 2026): only a CONFIRMED red_flags[] row for the symbol
+  // ends triage with EXIT. A SUSPECTED row or a 2.0 triage_inputs.red_flags entry (no level) never
+  // forces a sale: triage continues with steps 2-3 and the result carries flag_note.
   function triage(holding, price, row, today, portfolioValue, opts) {
     opts = opts || {};
     var px = rateOf(price);
@@ -308,8 +313,15 @@
     if (holding.type === 'MF') { res.decision = 'REVIEW_MANUALLY'; res.reasons.push('MF_NOT_RANKED_COMPARE_TO_BENCHMARK'); return res; }
     var ti = row && row.triage_inputs;
     if (!ti) { res.decision = 'NEEDS_DATA'; res.reasons.push('NOT_IN_LATEST_JSON_WATCHLIST'); return res; }
-    var flags = ti.red_flags || [];
-    if (flags.length) { res.decision = 'EXIT_HARVEST'; res.step = 1; res.reasons.push('RED_FLAG:' + flags.join(',')); }
+    var rows21 = (opts.redFlags || []).filter(function (f) { return f && f.symbol === holding.id; });
+    var confirmed = rows21.filter(function (f) { return f.level === 'CONFIRMED'; }).map(function (f) { return f.type; });
+    var suspected = rows21.filter(function (f) { return f.level !== 'CONFIRMED'; }).map(function (f) { return f.type; })
+      .concat(ti.red_flags || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!confirmed.length && suspected.length) {
+      res.flag_note = SUSPECTED_FLAG_NOTE;
+      res.reasons.push('RED_FLAG_SUSPECTED:' + suspected.join(','));
+    }
+    if (confirmed.length) { res.decision = 'EXIT_HARVEST'; res.step = 1; res.reasons.push('RED_FLAG_CONFIRMED:' + confirmed.join(',')); }
     else if (row.decision === 'INSUFFICIENT_DATA') {
       res.decision = 'NEEDS_DATA'; res.reasons.push('MODEL_INPUTS_MISSING:' + (row.missing || row.reasons || []).join(','));
       return res;
@@ -535,7 +547,7 @@
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, isDate: isDate, rateOf: rateOf,
-    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
+    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

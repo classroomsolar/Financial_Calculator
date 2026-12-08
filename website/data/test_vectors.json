@@ -1,5 +1,5 @@
 {
- "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation.",
+ "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note.",
  "triage": [
   {
    "id": "TV1",
@@ -46,7 +46,70 @@
   },
   {
    "id": "TV2",
-   "note": "loss 16%, red flag",
+   "note": "loss 16%, CONFIRMED red flag (2.1 red_flags[] row) -> EXIT at step 1",
+   "args": {
+    "holding": {
+     "id": "SYNTH_A",
+     "type": "STOCK",
+     "quantity": 10,
+     "avg_cost": 1000,
+     "buy_date": "2025-01-15"
+    },
+    "price": {
+     "value": 840.0,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "row": {
+     "symbol": "SYNTH_A",
+     "decision": "HOLD",
+     "triage_inputs": {
+      "rank": 10,
+      "below_200dma": false,
+      "return_12m_pct": 5,
+      "red_flags": [
+       "auditor_resignation"
+      ]
+     }
+    },
+    "today": "2026-12-06",
+    "portfolio_value": null,
+    "opts": {
+     "tax": {
+      "stcgRatePct": 20,
+      "ltcgRatePct": 12.5,
+      "cessPct": 4,
+      "longTermMonths": 12,
+      "source": "TEST_INPUT",
+      "asof": "2026-12-06"
+     },
+     "redFlags": [
+      {
+       "symbol": "SYNTH_A",
+       "type": "auditor_resignation",
+       "level": "CONFIRMED",
+       "evidence": [
+        {
+         "source_kind": "official",
+         "source": "SYNTHETIC exchange filing"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "decision": "EXIT_HARVEST",
+    "step": 1,
+    "reasons_include": [
+     "RED_FLAG_CONFIRMED:auditor_resignation"
+    ],
+    "flag_note": null
+   }
+  },
+  {
+   "id": "TV2b",
+   "note": "same inputs, 2.0 unlevelled flag only (triage_inputs.red_flags, no 2.1 row) -> no EXIT at step 1; triage continues; note shown (amended D20)",
    "args": {
     "holding": {
      "id": "SYNTH_A",
@@ -86,8 +149,75 @@
     }
    },
    "expect": {
-    "decision": "EXIT_HARVEST",
-    "step": 1
+    "decision": "TURNAROUND_HOLD",
+    "step": 3,
+    "reasons_include": [
+     "RED_FLAG_SUSPECTED:auditor_resignation"
+    ],
+    "flag_note": "SUSPECTED red flag: check before deciding; no new buys (D20)"
+   }
+  },
+  {
+   "id": "TV2c",
+   "note": "same inputs, SUSPECTED 2.1 row -> same as TV2b",
+   "args": {
+    "holding": {
+     "id": "SYNTH_A",
+     "type": "STOCK",
+     "quantity": 10,
+     "avg_cost": 1000,
+     "buy_date": "2025-01-15"
+    },
+    "price": {
+     "value": 840.0,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "row": {
+     "symbol": "SYNTH_A",
+     "decision": "HOLD",
+     "triage_inputs": {
+      "rank": 10,
+      "below_200dma": false,
+      "return_12m_pct": 5,
+      "red_flags": []
+     }
+    },
+    "today": "2026-12-06",
+    "portfolio_value": null,
+    "opts": {
+     "tax": {
+      "stcgRatePct": 20,
+      "ltcgRatePct": 12.5,
+      "cessPct": 4,
+      "longTermMonths": 12,
+      "source": "TEST_INPUT",
+      "asof": "2026-12-06"
+     },
+     "redFlags": [
+      {
+       "symbol": "SYNTH_A",
+       "type": "auditor_resignation",
+       "level": "SUSPECTED",
+       "evidence": [
+        {
+         "source_kind": "newspaper",
+         "source": "Business Standard",
+         "paper": "BS",
+         "page": 11
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "expect": {
+    "decision": "TURNAROUND_HOLD",
+    "step": 3,
+    "reasons_include": [
+     "RED_FLAG_SUSPECTED:auditor_resignation"
+    ],
+    "flag_note": "SUSPECTED red flag: check before deciding; no new buys (D20)"
    }
   },
   {
