@@ -19,6 +19,7 @@ from pathlib import Path
 
 import build_latest as bl
 import fundamentals as fund_mod
+import quality_lists
 from decision import calendar as cal
 from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
 from scoring import rank_universe
@@ -84,8 +85,12 @@ def _prev_ranks(ledger_dir, asof: str) -> dict:
 def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_csv, store_dir, news_dir,
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
-        tri_file=None) -> dict:
-    """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}"""
+        tri_file=None, quality_scores: dict | None = None) -> dict:
+    """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
+
+    quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
+    quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
+    (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -124,6 +129,18 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                   **{k: liq["summary"][k] for k in ("ranked", "dropped", "missing", "eligible_count")}}
     liq_rank = {s: r.get("liquidity_rank") for s, r in liq["by_symbol"].items()}
     fund_rows, fprob, fres = bl.load_fundamentals_files(fundamentals_files, today=now.date())
+    quality_source = model.get("quality_source", "fundamentals")
+    qsc = {}
+    if quality_source == "nse_quality_lists":
+        qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(syms, today=now.date())
+        any_q = next(iter(qsc.values()), {}) if qsc else {}
+        q_state = any_q.get("status") or "QUALITY_LISTS_MISSING"
+        status["quality_lists"] = {"status": "ok" if q_state == "ok" else
+                                   ("stale" if q_state == "QUALITY_LISTS_STALE" else "failed"),
+                                   "error": any_q.get("error") if q_state != "ok" else None,
+                                   "asof": any_q.get("asof"), "source": any_q.get("source"),
+                                   "scored": sum(1 for v in qsc.values() if v.get("score") is not None),
+                                   "non_zero": sum(1 for v in qsc.values() if v.get("score"))}
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -180,9 +197,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
+                       "quality": qsc.get(sym) or {"score": None, "status": "QUALITY_LISTS_MISSING"},
                        "fundamentals": {k: f.get(k) for k in bl.ALL_FUND_FIELDS}, "closes": p["closes"],
                        "news": {"feed_available": feed_ok, "events": red_events.get(sym, [])}})
     cfg = {"top_n": int(model["top_n"]), "hold_rank": int(model["hold_rank"]), "ema_span": int(model.get("ema_span", 200)),
+           "quality_source": quality_source,
            "financials_model": bool(model.get("financials_model", False)),
            "min_peer_group": int(model.get("min_peer_group", 1))}
     ranked = rank_universe(scored, regime=reg, weights=model["weights"], cfg=cfg) if scored else []
@@ -208,6 +227,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("REGIME_" + reg["state"])
     if not feed_ok:
         nnb.append("RED_FLAG_CHECK_INCOMPLETE")
+    if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
+        nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
     try:
         ledger = led.Ledger(ledger_dir) if ledger_dir is not None else None
         status["paper_ledger"] = {"status": "ok" if ledger else "disabled",
@@ -246,7 +267,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         price.setdefault("close", round(closes_by[sym][-1], 4) if closes_by.get(sym) else None)
         e = ps.entry(sym)
         r.update(source=f"{label} get_stock_history (market-data store, split/bonus adjusted)", asof=asof,
-                 fundamentals_source=(f or {}).get("source"), fundamentals_asof=(f or {}).get("asof"),
+                 fundamentals_source=(f or {}).get("source") or r["components"].get("quality_source"),
+                 fundamentals_asof=(f or {}).get("asof") or r["components"].get("quality_asof"),
                  corporate_actions_applied=list((e.get("corporate_actions") or {}).get("applied") or []))
     for r in ranked + excluded:
         sym = r["symbol"]
@@ -335,7 +357,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",
-                                         "ema_span", "financials_model", "min_peer_group") if k in model}
+                                         "ema_span", "quality_source", "financials_model", "min_peer_group") if k in model}
                  | {"ranked_count": n_ranked},
         "generated_at_ist": now.isoformat(timespec="seconds"),
         "data_asof": asof,

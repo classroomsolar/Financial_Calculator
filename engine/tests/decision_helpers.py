@@ -28,8 +28,11 @@ def env(tmp: Path, now=NOW, asof=ASOF, **kw):
                                costs=COSTS, asof=asof, **kw)
 
 
-def run(e, now=NOW, mode="morning", model=None, persist=False, fail=(), news=True, ledger=True, **kw):
+def run(e, now=NOW, mode="morning", model=None, persist=False, fail=(), news=True, ledger=True,
+        quality="ok", **kw):
     from decision import pipeline
+    kw.setdefault("quality_scores", synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
+                                                             now.date(), quality))
     return pipeline.run(now=now, mode=mode, model={**MODEL, **(model or {})}, holidays=HOLIDAYS,
                         universe_csv=e["universe"], store_dir=e["store"], news_dir=e["news"] if news else None,
                         ledger_dir=e["ledger"] if ledger else None, fundamentals_files=e["fundamentals"],

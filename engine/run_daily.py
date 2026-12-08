@@ -107,7 +107,9 @@ def main(argv=None) -> int:
         kw = dict(universe_csv=a.universe or syn["universe"], store_dir=a.store or syn["store"],
                   news_dir=a.news_facts or syn["news"], ledger_dir=a.ledger or syn["ledger"],
                   fundamentals_files=syn["fundamentals"], mf_codes=["100001"], nav_get=synthetic_nav_get(asof),
-                  redflag_http=synthetic.official_http(now), synthetic=True, persist=True)
+                  redflag_http=synthetic.official_http(now), synthetic=True, persist=True,
+                  quality_scores=synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
+                                                          now.date()))
         print("DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.")
     else:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
