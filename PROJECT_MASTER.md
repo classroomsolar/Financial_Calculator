@@ -1,8 +1,8 @@
 # Financial_Calculator - Project Master
 
 Owner: Sir (Jay). Last consolidated: 7 Dec 2026 (IST), plan rewritten the same evening;
-decisions amended 8 Dec 2026 after the Step 2 reviews (D3, D8, D17, D20, D30, AD7, AD10,
-AD13-AD15; each marked "amended 8 Dec 2026, Sir's yes"). Project importance: 10/10.
+decisions amended 8 Dec 2026 after the Step 2 reviews (D3, D8, D14, D17, D20, D30, AD7,
+AD10, AD13-AD15; each marked "amended 8 Dec 2026, Sir's yes"). Project importance: 10/10.
 
 This is one of the two master documents for the repo:
 
@@ -291,10 +291,17 @@ python cli.py pdf-overdue
 
 Shared contracts that must change together:
 * `latest.json` schema: engine, website, advisor (schema 2.x; new sections arrive in Step 3).
-* Triage rule table and vectors TV1-TV10: engine, website.
+* Triage rule table and vectors TV1-TV10: engine, website. Amended 8 Dec 2026 (D14 with
+  D20): TV2 = CONFIRMED red flag -> EXIT; new TV2b and TV2c = SUSPECTED or unlevelled flag ->
+  triage continues with the note "SUSPECTED red flag: check before deciding; no new buys"
+  (draft PR #8).
 * Backtest report contract (1.1 from Step 4): engine, auditor.
 * `engine/config/costs_tax.json`: engine, plus dated copies in the auditor and tax skills.
 * Newspaper facts schema (`engine/news/schema.json`, Step 2B): reader, engine, website.
+* latest.json 2.1 `watchlist[].corporate_actions` = `{checked_from, checked_to,
+  events[{ex_date, kind, factor}]}` (draft PR #8; decided 8 Dec 2026): the browser adjusts
+  the entry stop-loss for a split or bonus after Sir's buy date, and otherwise shows "check
+  cost basis" instead of a stop-loss signal. Step 3 must publish this field.
 * Step 2 contract C1-C4 (decided 8 Dec 2026; binding for PRs #5-#8 and Step 3):
   **C1** paper codes are exactly `FE`, `ET`, `Mint`, `BS` everywhere (`MINT` is retired; only
   the 2D adapter accepts it on input and turns it into `Mint`). **C2** paper status is one of
@@ -477,7 +484,10 @@ synthetic snapshot.
 * D5: personal data removed.
 * D9: AI Studio dropped.
 * D14: triage triggers on a loss above 15% OR above Rs 3 lakh (kept for Sir's holdings,
-  alongside the sell rules D22).
+  alongside the sell rules D22). Amended 8 Dec 2026 (Sir's yes), aligned with amended D20: in
+  underwater triage only a CONFIRMED red flag gives EXIT. A SUSPECTED or unlevelled flag does
+  not end triage; it adds the note "SUSPECTED red flag: check before deciding; no new buys".
+  Was: any red flag gave EXIT (spec section 6, step 1).
 * R16: old 50/25/25 formula superseded.
 * Model, data and schedule: AD10-AD17.
 * D15 (7 Dec 2026): split/bonus adjustment is automatic (NSE's adjustmentFactor) for the daily
@@ -515,8 +525,8 @@ the documents and research rounds 1-3):**
 | D30 (amended 8 Dec 2026, Sir's yes) | The Claude 07:45 digest stays interim and is switched off at Step 7. The 07:00 newspaper reader task (D17) is separate and permanent. |
 
 **Sir's decisions of 8 Dec 2026 (after the Claude Code reviews of draft PRs #5-#8):**
-D3, D8, D17, D20 and D30 above and AD7, AD10, AD13, AD14 and AD15 (section 3.2) are amended
-as marked. Also decided that day:
+D3, D8, D14, D17, D20 and D30 above and AD7, AD10, AD13, AD14 and AD15 (section 3.2) are
+amended as marked. Also decided that day:
 * No paid API, no paid data tool and no more spending; no AI API key; no service account.
 * Vercel Root Directory = `website` (Sir confirmed 8 Dec 2026).
 * The service-account key file committed to `main` on 7 Dec 2026 was deleted (commit
@@ -702,7 +712,8 @@ available; no order is ever placed by the system.
 * **8 Dec 2026:** Claude Code reviewed draft PRs #5-#8 (Step 2). Sir decided: no paid API or
   paid data tool, Screener dropped, the newspaper reader is a permanent Claude scheduled task,
   Drive read under his own login, small official actions are SUSPECTED, Vercel Root Directory
-  = `website`. D3, D8, D17, D20, D30, AD7, AD10, AD13-AD15 amended; contract C1-C4 recorded.
+  = `website`, triage EXIT only on a CONFIRMED red flag. D3, D8, D14, D17, D20, D30, AD7,
+  AD10, AD13-AD15 amended; contract C1-C4 and `watchlist[].corporate_actions` recorded.
   The service-account key file committed on 7 Dec was deleted from `main` (commit `899585c`).
   The four PRs stay drafts until Sir says yes.
 
