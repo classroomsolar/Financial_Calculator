@@ -4,7 +4,9 @@ Status: research round 1 completed 6 Dec 2026 and accepted the same day. Rounds 
 (7 Dec 2026: no-subscription pipeline; system design and borrowed ideas) are in sections
 11 and 12; the decisions taken from them are D2-D30 in PROJECT_MASTER.md section 10.
 Where a later round changed a round-1 decision, the round-1 text below is marked
-"Amended 7 Dec".
+"Amended 7 Dec". Sir's decisions of 8 Dec 2026 (no paid API or paid data tool; Screener
+dropped; newspaper reader = Claude scheduled task; Drive under his own login) are marked
+"Amended 8 Dec 2026"; the older text is kept as history.
 Each claim is tagged [Verified] (primary source), [Secondary] or [Assumption]. Open items
 Sir chose to leave are listed at the end and do not block work.
 
@@ -58,6 +60,13 @@ for real-time trading, investment advice or commercial products. This personal r
 stays within that. Re-run the probe (Actions -> probe-sources -> Run workflow) whenever a
 source starts failing.
 
+Amended 8 Dec 2026 (probe runs from the draft Step 2 pull requests, 7 Dec 2026; nothing merged
+yet): SEBI RSS, RBI press releases RSS and IBBI public announcements answered in 4 of 4 runs
+and are the enabled official red-flag sources (D20); NSE RSS failed in 4 of 4 runs and stays
+disabled; niftyindices.com constituent CSVs answered (HTTP 200) and are a cron source (AD13).
+News is no longer read by the 07:45 digest in the target design: the 07:00 Claude scheduled
+newspaper reader writes facts to branch `news-facts`, which the 07:30 cron reads.
+
 
 | Data need | Primary (cron-safe) | Fallback | Works from GitHub Actions? |
 |---|---|---|---|
@@ -66,7 +75,7 @@ source starts failing.
 | Company filings / red flags | NSE RSS on the archive host: `content/RSS/Online_announcements.xml`, `Financial_Results.xml`, `Corporate_action.xml`, `Board_Meetings.xml`, `Shareholding_Pattern.xml`, `Sast_ReasonForEncumbrance.xml` (pledge), `InsiderTrading.xml` | Manual check on nseindia.com | Same host as bhavcopy; not yet tested from a runner [Verified list: nseindia.in/static/rss-feed] |
 | Corporate actions | Detect jumps in bhavcopy + `Corporate_action.xml`; confirm by human review (existing `corporate_actions.py`) | jugaad-data on a laptop | Detection yes |
 | Index constituents | niftyindices.com constituent CSV, archived at each semi-annual review into the repo | Rebuild "top 200 by value traded" from bhavcopy | Store snapshots in repo |
-| Fundamentals (ROE, ROCE, OCF, D/E, PE history) | Annual reports / results (manual), Screener export with Sir's own login, for personal use | none free from the cloud | No (manual, offline) |
+| Fundamentals (ROE, ROCE, OCF, D/E, PE history) | Annual reports / results (manual), Screener export with Sir's own login, for personal use. **Amended 8 Dec 2026: Screener dropped (its export is paid); free official sources chosen and probed in Step 3 (VERIFY)** | none free from the cloud | No (manual, offline); Step 3 probe decides |
 | Promoter pledge | Shareholding pattern / encumbrance filings | - | Manual or RSS headline only |
 | MF NAV | AMFI `NAVAll.txt` | MFapi.in `/latest` | Yes |
 | MF NAV history | MFapi.in `/mf/{code}` | AMFI NAV history | Yes |
@@ -82,7 +91,8 @@ Library verdicts [Secondary unless noted]:
   public cron.
 * `jugaad-data`: maintained. Open issue #131: on holidays it can return the previous day's file
   silently.
-* Screener.in: no API; export needs login. Personal manual use only.
+* Screener.in: no API; export needs login. Personal manual use only. Amended 8 Dec 2026: not
+  used (its export is paid; D3).
 * NSE official MCP server [Verified: nseindia.in/nse-mcp]: `https://mcp.nseindia.in/bhavcopy/cm/mcp`
   (5 years of EOD) and `https://mcp.nseindia.in/cmmkt/mcp` (intraday, 1-3 minutes delayed).
   It needs no key. NSE says it is "for information and learning", not for real-time trading
@@ -255,16 +265,17 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | `engine/scoring.py`: 50Q/50M rank model, gates, news veto, regime no-new-buys, D16 bank/NBFC peer groups | DONE, tested |
 | `engine/run_daily.py` + `daily_run.yml` (07:30 + 23:30 IST) writing `latest.json` | DONE 7 Dec 2026 |
 | CI on every push + live check on pull requests | DONE 7 Dec 2026 |
-| Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; data from Sir's quarterly Screener export (D3), import in Step 2A |
+| Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; data from free official sources chosen and probed in Step 3 (D3 amended 8 Dec 2026; was: Sir's quarterly Screener export, import in Step 2A) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
-| Nifty 500 universe, industry map, 5-year price store, liquidity screen | TARGET Step 2A |
-| Automatic newspaper reader (Drive + AI API, whole paper) | TARGET Step 2B |
-| Website v4 with "i" help and Learn | TARGET Step 2C |
-| Official red-flag readers + SUSPECTED/CONFIRMED rules | TARGET Step 2D |
+| Nifty 500 universe, industry map, 5-year price store, liquidity screen | TARGET Step 2A (draft PR #6) |
+| Automatic newspaper reader (Claude scheduled task, mode `claude_session`, Drive connector, whole paper; amended 8 Dec 2026, was: Drive + AI API) | TARGET Step 2B (draft PR #7) |
+| Website v4 with "i" help and Learn | TARGET Step 2C (draft PR #8) |
+| Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | TARGET Step 2D (draft PR #5) |
 | Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1 | TARGET Step 3 |
 | `engine/backtest.py` per section 4 as amended | TARGET Step 4 |
 | Independent backtest audit | Skill DONE; runs in Step 5 |
 | 7:45 AM digest (Claude scheduled task) | Interim; switched off at Step 7 |
+| 07:00 newspaper reader (Claude scheduled task) | Permanent (D17/D30 amended 8 Dec 2026); runs once Step 2B is merged |
 | March tax year-end checklist | DONE as a skill |
 
 ## 9. Open items (do not block the build)
@@ -272,8 +283,11 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 * Data-ready time of NSE end-of-day data (18:00 IST assumed; VERIFY with a timed connector check).
 * Point-in-time Nifty 500 membership history (Step 2A; if not sourceable, the backtest states its
   survivorship limit).
-* Which official red-flag sources answer from GitHub (Step 2D probe).
-* Whether Sir's Screener export carries every bank/NBFC field (Step 2A reports gaps).
+* Which official red-flag sources answer from GitHub (Step 2D probe). Answered 8 Dec 2026:
+  SEBI RSS, RBI press releases RSS, IBBI public announcements yes; NSE RSS no.
+* Which free official sources give fundamentals and the bank/NBFC fields (Step 3 probe;
+  VERIFY). Amended 8 Dec 2026: replaces "whether Sir's Screener export carries every
+  bank/NBFC field".
 * Reader accuracy on Sir's real papers (measured in Step 2B and Step 6).
 * PPF rate for Jan-Mar 2027 (check on 1 Jan 2027); NSE 2027 holiday list when published.
 * Primary text of the new Income-tax Act sections; NPS, debt-fund and arbitrage-fund rules.
@@ -331,6 +345,11 @@ computing with no paid AI. Findings [Secondary unless noted]:
   written in prose and needs constant tuning.
 * Conclusion taken (D17, AD14): an AI reader called through an API from GitHub Actions. It is
   not a chat subscription; the cron calls it directly. Sir decides his own subscription.
+  **Amended 8 Dec 2026 (Sir's yes):** no AI API and no paid API. The reader is a Claude
+  scheduled task on Sir's existing plan (weekdays 07:00 IST, mode `claude_session`,
+  permanent); `engine/news/session_mode.py` enforces the schema, copy check, resolver and PDF
+  deletion and publishes only facts to branch `news-facts`, which the 07:30 cron reads. So
+  the cron never calls an AI; it only reads the facts file (PROJECT_MASTER.md D17, AD14).
 * PDF handling: scanned pages need OCR; multi-column pages need column-aware reading. Sending
   the PDF pages to an AI that accepts PDF input avoids most of this.
 * NSE's MCP endpoint has no announcements, shareholding or pledge tools; NSE filings RSS and
@@ -350,6 +369,8 @@ computing with no paid AI. Findings [Secondary unless noted]:
 * Universe: Nifty 500 covers about 92% of NSE free-float market cap; with a liquidity screen it
   gives momentum more breadth than Nifty 200 at the same data effort (D12).
 * Drive access: a service account with read-only scope, folder shared as Viewer (AD15).
+  **Amended 8 Dec 2026 (Sir's yes):** no service account; the scheduled reader task reads the
+  folder through the Claude Google Drive connector under Sir's own login (AD15).
 * Copyright: Copyright Act s.52(1)(a)(i) allows fair dealing for private or personal use;
   storing only extracted facts and own-words summaries fits best; republishing text does not.
   Subscription terms were not reviewed.
@@ -369,6 +390,9 @@ computing with no paid AI. Findings [Secondary unless noted]:
   per-expert scorecard (TipRanks).
 * Fundamentals: no free clean API; Screener has no API and its terms allow personal viewing,
   so a manual quarterly export by Sir is the lawful simple route (D3).
+  **Amended 8 Dec 2026 (Sir's yes):** Screener is dropped (its export is paid). Fundamentals
+  and quality data come from free official sources, chosen and probed in Step 3 (VERIFY);
+  missing fields stay INSUFFICIENT_DATA, never guessed (D3).
 * Website: Today, My Portfolio, Rankings, Stock detail, Experts & Market, Performance vs index
   fund, Learn; one glossary file drives the "i" popovers; a test fails the build if any item
   lacks help text.
