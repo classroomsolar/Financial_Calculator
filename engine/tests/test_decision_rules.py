@@ -1,0 +1,344 @@
+"""Step 3 stage 3: decision rules D20-D24 (+D26 kill switch), paper ledger, expert scorecard (D18).
+Hand-built SYNTHETIC bars; every expected number is worked out in the test."""
+import datetime as dt
+import json
+
+import pytest
+
+from decision_helpers import COSTS, HOLIDAYS, MODEL
+from decision import calendar as cal
+from decision import ledger as led
+from decision import rules, scorecard
+
+ASOF = "2026-12-04"
+EX = "2026-12-07"
+SR = MODEL["sell_rules"]
+
+
+def sessions(n, end=ASOF):
+    out, d = [], dt.date.fromisoformat(end)
+    while len(out) < n:
+        if cal.is_session(d, HOLIDAYS):
+            out.append(d.isoformat())
+        d -= dt.timedelta(days=1)
+    return out[::-1]
+
+
+S = sessions(400)
+
+
+class FakeStore:
+    def __init__(self, series):            # {sym: [(date, open, close), ...]}
+        self.s = {k: [{"date": d, "open": o, "close": c, "adj_factor": 1.0} for d, o, c in v] for k, v in series.items()}
+
+    def adj(self, sym):
+        return self.s.get(sym, [])
+
+    def raw(self, sym):
+        return self.s.get(sym, [])
+
+
+def flat(n_back, path):
+    """Bars from S[-n_back] to the end: open = close = path(i)."""
+    out = []
+    for i, d in enumerate(S[-n_back:]):
+        c = path(i, n_back)
+        out.append((d, c, c))
+    return out
+
+
+def pos(entry_back, invested=50_000.0, fraction=1.0):
+    return {"entry_date": S[-entry_back], "invested_inr": invested, "fraction": fraction, "order_id": "x",
+            "raw_open": None, "sector": None}
+
+
+def row(sym, rank, decision=None, sector="Power", above=True, prev=None):
+    d = decision or ("BUY" if rank and rank <= 20 else "HOLD" if rank and rank <= 40 else "AVOID")
+    return {"symbol": sym, "name": f"{sym} Ltd", "rank": rank, "prev_rank": prev, "decision": d, "sector": sector,
+            "industry": None, "reasons": [], "flags": [],
+            "components": {"price": {"close": 100.0, "ema200": 90.0, "above_ema200": above}, "quality_z": 0.1,
+                           "momentum_z": 0.2}}
+
+
+def ctx(**kw):
+    base = {"asof": ASOF, "execute_at": EX, "weekly": True, "paused": False, "no_new_buys": False, "rows": {},
+            "flags": {}, "state": {"cash": 500_000.0, "positions": {}, "pending": []}, "ps": FakeStore({}),
+            "sell_rules": SR, "start_value": 1_000_000.0, "costs": COSTS, "label": "SYNTHETIC_TEST_ONLY",
+            "sector_views": [], "calls": {}}
+    base.update(kw)
+    return base
+
+
+def decide_one(sym, series, position, r=None, **kw):
+    acts, orders = rules.decide(ctx(ps=FakeStore({sym: series}), rows={sym: r} if r else {},
+                                    state={"cash": 500_000.0, "positions": {sym: position}, "pending": []}, **kw))
+    return {a["symbol"]: a for a in acts}.get(sym), orders
+
+
+# ---------------- stop-loss D22b (boundary = the browser's unrounded rule) ----------------
+@pytest.mark.parametrize("last,hit", [(82.0, True), (82.01, False)])
+def test_entry_stop_18pct_boundary(last, hit):
+    series = flat(50, lambda i, n: 100.0 if i < n - 1 else last)
+    a, orders = decide_one("AAA", series, pos(50), row("AAA", 10), weekly=False)
+    assert (a is not None and a["action"] == "SELL" and a["rule"] == "D22b") == hit
+    if hit:
+        assert orders[0]["side"] == "SELL" and orders[0]["execute_date"] == EX and orders[0]["signal_date"] == ASOF
+        assert "18.0% below the entry 100.00" in a["reason"]
+
+
+@pytest.mark.parametrize("last,hit", [(160.0, True), (160.01, False)])
+def test_trailing_stop_20pct_from_highest_close_since_entry(last, hit):
+    series = flat(60, lambda i, n: 100.0 if i == 0 else (200.0 if i < n - 1 else last))
+    a, _ = decide_one("AAA", series, pos(60), row("AAA", 5), weekly=False)
+    assert (a is not None and a["rule"] == "D22b") == hit
+
+
+def test_confirmed_red_flag_sells_whatever_the_rank_and_suspected_only_watches():
+    series = flat(30, lambda i, n: 100.0)
+    conf = [{"symbol": "AAA", "type": "auditor_resignation", "level": "CONFIRMED",
+             "evidence": [{"source_kind": "newspaper", "source": "Economic Times", "source_ref": "ET 2026-12-04 p.2",
+                           "published_ist": "2026-12-04T00:00:00+05:30"}]}]
+    a, orders = decide_one("AAA", series, pos(30), row("AAA", 1), flags={"AAA": conf})
+    assert (a["action"], a["rule"]) == ("SELL", "D22c") and orders[0]["side"] == "SELL"
+    assert a["evidence"][0]["kind"] == "NEWSPAPER"
+    susp = [dict(conf[0], level="SUSPECTED")]
+    a, orders = decide_one("AAA", series, pos(30), row("AAA", 1), flags={"AAA": susp})
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D20", ["SUSPECTED_RED_FLAG"]) and orders == []
+
+
+# ---------------- weekly rank exit D22a + tax-aware delay D22f ----------------
+def test_rank_exit_only_at_the_weekly_check():
+    series = flat(100, lambda i, n: 100.0)
+    a, _ = decide_one("AAA", series, pos(100), row("AAA", 55), weekly=False)
+    assert a is None
+    a, orders = decide_one("AAA", series, pos(100), row("AAA", 55))
+    assert (a["action"], a["rule"]) == ("SELL", "D22a") and "rank 55 is worse than 40" in a["reason"]
+    a, _ = decide_one("AAA", series, pos(100), row("AAA", 40))
+    assert a is None                                                          # 40 is inside the buffer
+
+
+def test_ltcg_delay_for_rank_41_to_50_within_30_days_of_12_months():
+    # entry 2025-12-15 -> long-term from 2026-12-16 (held MORE than 12 months); execute 2026-12-07 -> 9 days
+    entry = "2025-12-15"
+    back = len(S) - S.index(entry)
+    series = flat(back, lambda i, n: 100.0)
+    a, orders = decide_one("AAA", series, pos(back), row("AAA", 45))
+    assert (a["action"], a["rule"]) == ("WATCH", "D22f") and orders == []
+    assert "2026-12-16 (9 days)" in a["reason"]
+    a, _ = decide_one("AAA", series, pos(back), row("AAA", 51))
+    assert a["rule"] == "D22a"                                                # outside 41-50: no delay
+    later = sessions(1, "2025-11-03")[0]                                      # 44 days to long-term: no delay
+    back2 = len(S) - S.index(later)
+    a, _ = decide_one("AAA", flat(back2, lambda i, n: 100.0), pos(back2), row("AAA", 45))
+    assert a["rule"] == "D22a"
+
+
+def test_ltcg_delay_never_for_a_stop_loss():
+    entry = "2025-12-15"
+    back = len(S) - S.index(entry)
+    series = flat(back, lambda i, n: 100.0 if i < n - 1 else 70.0)
+    a, _ = decide_one("AAA", series, pos(back), row("AAA", 45))
+    assert (a["action"], a["rule"]) == ("SELL", "D22b")
+
+
+def test_left_universe_exits_but_insufficient_data_does_not():
+    series = flat(50, lambda i, n: 100.0)
+    a, _ = decide_one("AAA", series, pos(50), None)
+    assert a["rule"] == "D22a" and "no longer in the ranked universe" in a["reason"]
+    a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="AVOID", reasons=["LIQUIDITY_BOTTOM_10PCT"]))
+    assert a["rule"] == "D22a" and "LIQUIDITY_BOTTOM_10PCT" in a["reason"]
+    a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="INSUFFICIENT_DATA"))
+    assert a is None
+
+
+# ---------------- trim D22d ----------------
+def test_trim_above_10pct_back_to_5pct():
+    series = flat(50, lambda i, n: 100.0 if i < n - 1 else 300.0)            # 50,000 -> 150,000
+    state = {"cash": 850_000.0, "positions": {"AAA": pos(50)}, "pending": []}  # value 1,000,000 -> 15%
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 3)}, state=state,
+                                    weekly=False))
+    a = acts[0]
+    assert (a["action"], a["rule"]) == ("TRIM", "D22d") and "15.0%" in a["reason"]
+    assert orders[0]["side"] == "TRIM" and orders[0]["fraction"] == pytest.approx(1 - 5 / 15, abs=1e-6)
+
+
+# ---------------- buys D21: weekly, slots, sector cap, gates ----------------
+def _universe(n=30, sector=lambda i: "Power" if i <= 6 else f"S{i}"):
+    rows = {f"B{i:02d}": row(f"B{i:02d}", i, sector=sector(i)) for i in range(1, n + 1)}
+    return rows
+
+
+def test_buys_fill_free_slots_in_rank_order_with_the_sector_cap():
+    rows = _universe()
+    acts, orders = rules.decide(ctx(rows=rows, state={"cash": 1_000_000.0, "positions": {}, "pending": []}))
+    buys = [a["symbol"] for a in acts if a["action"] == "BUY"]
+    capped = [a for a in acts if a["action"] == "WATCH" and a["blocked_by"] == ["SECTOR_CAP"]]
+    assert buys[:5] == ["B01", "B02", "B03", "B04", "B05"] and "B06" not in buys       # 6th Power stock > 25%
+    assert [a["symbol"] for a in capped] == ["B06"]
+    assert len(buys) == 19                                                    # top-20 BUY decisions minus B06
+    assert all(o["value_inr"] == 50_000.0 and o["side"] == "BUY" for o in orders)       # 5% of 10 lakh
+    assert all(a["execute_at"] == f"next open {EX}" and a["signal_at"] == f"close {ASOF}" for a in acts)
+
+
+def test_no_buys_when_not_weekly_or_no_new_buys_or_paused():
+    rows = _universe()
+    for kw in ({"weekly": False}, {"no_new_buys": True}, {"paused": True}):
+        acts, orders = rules.decide(ctx(rows=rows, **kw))
+        assert not any(a["action"] == "BUY" for a in acts) and orders == []
+
+
+def test_slots_count_held_positions_and_pending_buys():
+    rows = _universe()
+    held = {f"H{i}": pos(30) for i in range(18)}
+    rows.update({k: row(k, 25, sector=f"X{k}") for k in held})               # held, rank 25: kept
+    ps = FakeStore({k: flat(30, lambda i, n: 100.0) for k in held})
+    pending = [{"symbol": "P1", "side": "BUY", "order_id": "p"}]
+    acts, _ = rules.decide(ctx(rows=rows, ps=ps, state={"cash": 100_000.0, "positions": held, "pending": pending}))
+    assert [a["symbol"] for a in acts if a["action"] == "BUY"] == ["B01"]       # 20 - 18 held - 1 pending
+
+
+def test_red_flagged_top_20_stock_is_watch_not_buy():
+    rows = _universe()
+    fl = {"B02": [{"symbol": "B02", "type": "guidance_cut", "level": "SUSPECTED", "evidence": [
+        {"source_kind": "newspaper", "source": "Financial Express", "source_ref": "FE 2026-12-04 p.3"}]}]}
+    rows["B02"]["decision"] = "HOLD"                    # the scorer's news veto already removed the BUY label
+    acts, _ = rules.decide(ctx(rows=rows, flags=fl))
+    a = {x["symbol"]: x for x in acts}["B02"]
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D20", ["SUSPECTED_RED_FLAG"])
+
+
+def test_kill_switch_turns_sells_into_watch_and_records_nothing():
+    series = flat(50, lambda i, n: 100.0 if i < n - 1 else 70.0)
+    a, orders = decide_one("AAA", series, pos(50), row("AAA", 10), paused=True)
+    assert (a["action"], a["rule"], a["blocked_by"]) == ("WATCH", "D22b", ["PAUSED"]) and orders == []
+    assert a["reason"].startswith("Paused (kill switch): would be SELL")
+
+
+def test_every_action_has_reason_evidence_and_no_trading_flag():
+    rows = _universe()
+    acts, _ = rules.decide(ctx(rows=rows))
+    for a in acts:
+        assert a["rule"] and a["reason"] and len(a["reason"]) <= 240 and a["evidence"]
+        assert a["real_trading_authorized"] is False
+        assert all(set(e) == {"kind", "text", "source", "asof"} for e in a["evidence"])
+
+
+# ---------------- paper ledger ----------------
+def test_ledger_is_append_only_and_tamper_evident(tmp_path):
+    lg = led.Ledger(tmp_path)
+    lg.append([{"event": "ORDER", "order_id": "a"}, {"event": "CANCEL", "order_id": "a", "reason": "t"}])
+    lg2 = led.Ledger(tmp_path)
+    assert [e["seq"] for e in lg2.events] == [1, 2] and lg2.events[1]["prev"] == lg2.events[0]["sha"]
+    lines = (tmp_path / led.FILE).read_text().splitlines()
+    (tmp_path / led.FILE).write_text(lines[0].replace('"a"', '"b"') + "\n" + lines[1] + "\n")
+    with pytest.raises(led.LedgerError):
+        led.Ledger(tmp_path)
+    (tmp_path / led.FILE).write_text(lines[1] + "\n")                              # first line deleted
+    with pytest.raises(led.LedgerError):
+        led.Ledger(tmp_path)
+    (tmp_path / led.FILE).write_text("\n".join(lines) + "\n")
+    lg3 = led.Ledger(tmp_path)
+    (tmp_path / led.FILE).write_text("\n".join(lines) + "\n" + lines[1] + "\n")    # changed under the writer
+    with pytest.raises(led.LedgerError):
+        lg3.append([{"event": "CANCEL", "order_id": "z", "reason": "t"}])
+
+
+def test_fills_at_the_next_open_sells_before_buys_and_no_look_ahead():
+    ps = FakeStore({"OLD": [(S[-3], 100.0, 100.0), (S[-2], 100.0, 100.0), (S[-1], 120.0, 125.0)],
+                    "NEW": [(S[-2], 50.0, 50.0), (S[-1], 55.0, 56.0)]})
+    evs = [{"event": "FILL", "order_id": "o0", "symbol": "OLD", "side": "BUY", "date": S[-3], "raw_open": 100.0,
+            "adj_open": 100.0, "value_inr": 50_000.0, "cost_inr": 0.0, "fraction": 1.0},
+           {"event": "ORDER", "order_id": "o1", "side": "SELL", "symbol": "OLD", "signal_date": S[-2],
+            "execute_date": S[-1], "fraction": 1.0},
+           {"event": "ORDER", "order_id": "o2", "side": "BUY", "symbol": "NEW", "signal_date": S[-2],
+            "execute_date": S[-1], "value_inr": 50_000.0, "fraction": 1.0},
+           {"event": "ORDER", "order_id": "o3", "side": "BUY", "symbol": "NEW", "signal_date": S[-1],
+            "execute_date": EX, "value_inr": 50_000.0, "fraction": 1.0}]
+    fills = rules.process_fills(evs, ps, ASOF, HOLIDAYS, start_value=100_000.0, liq_rank={}, costs=COSTS)
+    assert [f["order_id"] for f in fills] == ["o1", "o2"]                     # o3 executes after asof: not filled
+    sell, buy = fills
+    assert sell["value_inr"] == 60_000.0 and sell["adj_open"] == 120.0      # 50,000 x 120/100 at the open
+    assert buy["date"] == S[-1] and buy["value_inr"] == 50_000.0 and buy["cost_inr"] > 0
+    st = led.replay(evs + fills, 100_000.0)
+    assert set(st["positions"]) == {"NEW"} and [o["order_id"] for o in st["pending"]] == ["o3"]
+    assert st["cash"] == pytest.approx(100_000 - 50_000 + 60_000 - sell["cost_inr"] - 50_000 - buy["cost_inr"])
+
+
+def test_unfillable_order_is_cancelled_after_5_sessions():
+    evs = [{"event": "ORDER", "order_id": "o1", "side": "BUY", "symbol": "GONE", "signal_date": S[-8],
+            "execute_date": S[-7], "value_inr": 1000.0, "fraction": 1.0}]
+    f = rules.process_fills(evs, FakeStore({}), ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS)
+    assert f[0]["event"] == "CANCEL" and "within 5 sessions" in f[0]["reason"]
+    evs[0]["execute_date"] = S[-2]
+    assert rules.process_fills(evs, FakeStore({}), ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS) == []
+
+
+def test_trim_fill_keeps_the_rest_of_the_position():
+    ps = FakeStore({"AAA": [(S[-3], 100.0, 100.0), (S[-1], 200.0, 200.0)]})
+    evs = [{"event": "FILL", "order_id": "b", "symbol": "AAA", "side": "BUY", "date": S[-3], "raw_open": 100.0,
+            "adj_open": 100.0, "value_inr": 50_000.0, "cost_inr": 0.0, "fraction": 1.0},
+           {"event": "ORDER", "order_id": "t", "side": "TRIM", "symbol": "AAA", "signal_date": S[-2],
+            "execute_date": S[-1], "fraction": 0.5}]
+    f = rules.process_fills(evs, ps, ASOF, HOLIDAYS, start_value=1e5, liq_rank={}, costs=COSTS)
+    assert f[0]["value_inr"] == 50_000.0                                     # half of 100,000 at the 200 open
+    st = led.replay(evs + f, 1e5)
+    assert st["positions"]["AAA"]["fraction"] == 0.5
+
+
+# ---------------- scorecard D18 ----------------
+IDX = [{"date": d, "open": 1000.0, "close": 1000.0} for d in S[-60:]]
+
+
+def call(direction=1, day=None, target=None, stop=None, sid="x--y", sym="AAA"):
+    return {"id": "FE-p1-call-1", "edition_date": day or S[-40], "paper": "FE", "symbol": sym, "direction": direction,
+            "action": "BUY" if direction > 0 else "SELL", "source_id": sid, "expert": "X", "firm": "Y",
+            "target": target, "stop_loss": stop}
+
+
+def bars(path):
+    return [{"date": d, "open": path(i), "close": path(i), "adj_factor": 1.0} for i, d in enumerate(S[-60:])]
+
+
+def test_call_priced_from_next_open_and_resolved_at_expiry():
+    b = bars(lambda i: 100.0 + i)                                            # +1 a session
+    r = scorecard.price_call(call(), b, IDX, S, ASOF, 30)
+    i0 = S[-60:].index(S[-40])
+    assert r["state"] == "RESOLVED" and r["entry_date"] == S[-40] and r["exit_date"] == S[-60:][i0 + 29]
+    assert r["raw_excess_pct"] == pytest.approx(100 * ((100 + i0 + 29) / (100 + i0) - 1))
+
+
+def test_target_and_stop_resolve_early_and_sell_calls_invert():
+    b = bars(lambda i: 100.0 + i)
+    i0 = S[-60:].index(S[-40])
+    r = scorecard.price_call(call(target=100 + i0 + 5), b, IDX, S, ASOF, 30)
+    assert r["exit_date"] == S[-60:][i0 + 5]
+    r = scorecard.price_call(call(direction=-1, stop=100 + i0 + 3), b, IDX, S, ASOF, 30)
+    assert r["exit_date"] == S[-60:][i0 + 3] and r["raw_excess_pct"] < 0     # sell call against a rising stock
+    assert scorecard.price_call(call(day=S[-5]), b, IDX, S, ASOF, 30)["state"] == "OPEN"
+    assert scorecard.price_call(call(), [], IDX, S, ASOF, 30)["state"] == "UNPRICED"
+
+
+def test_shrunk_hit_rate_gate_and_repeat_calls_counted_once():
+    cfg = MODEL["scorecard"]
+    up = bars(lambda i: 100.0 + i)
+    calls = []
+    for k in range(30):                                                       # 30 different stocks, all up
+        calls.append(call(sym=f"S{k}", day=S[-60]))
+    calls.append(call(sym="S0", day=S[-59]))                                  # repeat while S0 is still open
+    sc = scorecard.build(calls, bars_adj=lambda s: up, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    r = sc["rows"][0]
+    assert r["calls_total"] == 30 and r["calls_resolved"] == 30 and r["hits"] == 30
+    assert r["hit_rate_shrunk_pct"] == pytest.approx(100 * 40 / 50) and r["eligible_for_weight"] is True
+    sc29 = scorecard.build(calls[:29], bars_adj=lambda s: up, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    assert sc29["rows"][0]["eligible_for_weight"] is False and "fewer than 30" in sc29["rows"][0]["reason"]
+    flat_ = bars(lambda i: 100.0)                                             # 0 return - 0.22% cost -> all misses
+    scf = scorecard.build(calls, bars_adj=lambda s: flat_, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    assert scf["rows"][0]["avg_excess_return_pct"] == pytest.approx(-0.22) and not scf["rows"][0]["eligible_for_weight"]
+
+
+def test_rank_tilt_only_for_eligible_sources_inside_the_band():
+    sc = {"rows": [{"source_id": "good", "eligible_for_weight": True}, {"source_id": "new", "eligible_for_weight": False}],
+          "active": [{"source_id": "good", "symbol": "A", "direction": 1}, {"source_id": "good", "symbol": "B", "direction": -1},
+                     {"source_id": "good", "symbol": "C", "direction": 1}, {"source_id": "new", "symbol": "D", "direction": 1}]}
+    t = scorecard.rank_tilts(sc, {"A": 30, "B": 10, "C": 61, "D": 5}, MODEL["scorecard"])
+    assert t == {"A": 5, "B": -5}                                             # C outside 1-60, D not eligible

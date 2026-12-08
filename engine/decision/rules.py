@@ -1,0 +1,327 @@
+"""Decision rules for the MODEL portfolio (PROJECT_MASTER section 10: D18-D24, D26).
+
+Signals use the close of the signal session T (data_asof); every action executes at the next open (D24).
+  SELL D22c  CONFIRMED red flag on a held stock                       (daily)
+  SELL D22b  close <= entry x (1 - 18%) or <= highest close since entry x (1 - 20%)   (daily)
+  SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
+  WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
+             (never for D22b or D22c)
+  TRIM D22d  a holding above 10% of the model portfolio -> back to 5%            (daily)
+  BUY  D21   at the weekly check: watchlist decision BUY (top 20, every gate passed, no red flag of either
+             level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy
+  WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
+  WATCH D21  a top-20 BUY candidate blocked by the sector cap
+  No fixed take-profit (D23). D22e (profit alert) has no threshold in the decisions: nothing is emitted.
+Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
+Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with blocked_by PAUSED (hold).
+Every action has rule, a one-line reason and evidence[] (contract website/data/contract_latest_2_1.json).
+"""
+from __future__ import annotations
+
+import datetime as dt
+
+import costs_tax
+from decision import calendar as cal
+from decision import ledger as led
+
+SIDE_ORDER = {"SELL": 0, "TRIM": 1, "BUY": 2}
+
+
+def _ev(kind, text, source, asof):
+    return {"kind": kind, "text": str(text)[:300], "source": source, "asof": asof}
+
+
+def _pct(x):
+    return f"{x:.1f}%"
+
+
+def bars_by_date(ps, sym, asof):
+    return {b["date"]: b for b in ps.adj(sym) if b["date"] <= asof}
+
+
+def position_marks(pos: dict, by: dict, asof: str) -> dict | None:
+    """Adjusted entry open, close on asof, highest close since entry, current value (rupees)."""
+    e = by.get(pos["entry_date"])
+    if not e or not e.get("open"):
+        return None
+    closes = [(d, b["close"]) for d, b in sorted(by.items()) if d >= pos["entry_date"] and b.get("close")]
+    if not closes:
+        return None
+    last_d, last_c = closes[-1]
+    high = max(c for _, c in closes)
+    value = pos["invested_inr"] * pos["fraction"] * last_c / e["open"]
+    return {"entry": e["open"], "close": last_c, "close_date": last_d, "high": high, "value": value,
+            "fresh": last_d == asof}
+
+
+def nav(state: dict, ps, asof: str) -> tuple[float | None, dict]:
+    marks, total = {}, state["cash"]
+    for sym, pos in state["positions"].items():
+        m = position_marks(pos, bars_by_date(ps, sym, asof), asof)
+        marks[sym] = m
+        if m is None:
+            total = None                          # one position cannot be valued -> model value unknown
+        elif total is not None:
+            total += m["value"]
+    return total, marks
+
+
+def liquidity_bucket(rank):
+    return "top_100" if isinstance(rank, int) and rank <= 100 else "rank_101_200"
+
+
+def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
+                  costs: dict, max_wait_sessions: int = 5) -> list[dict]:
+    """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
+    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys."""
+    new = []
+    state = led.replay(events, start_value)
+    for o in sorted(state["pending"], key=lambda o: (o["execute_date"], SIDE_ORDER[o["side"]], o["symbol"])):
+        if o["execute_date"] > asof:
+            continue
+        adj = [b for b in ps.adj(o["symbol"]) if b["date"] >= o["execute_date"]]
+        b = adj[0] if adj and adj[0]["date"] <= asof and adj[0].get("open") else None
+        if b is None:
+            waited, d = 0, dt.date.fromisoformat(o["execute_date"])
+            while d.isoformat() <= asof:
+                if cal.is_session(d, holidays):
+                    waited += 1
+                d += dt.timedelta(days=1)
+            if waited >= max_wait_sessions:
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": f"no open price within {max_wait_sessions} sessions of {o['execute_date']}"})
+            continue
+        raw = next((r for r in ps.raw(o["symbol"]) if r["date"] == b["date"]), {})
+        st = led.replay(events + new, start_value)
+        fill = {"event": "FILL", "order_id": o["order_id"], "symbol": o["symbol"], "side": o["side"],
+                "date": b["date"], "raw_open": raw.get("open"), "adj_open": round(b["open"], 6),
+                "sector": o.get("sector")}
+        bucket = liquidity_bucket(liq_rank.get(o["symbol"]))
+        if o["side"] == "BUY":
+            if o["symbol"] in st["positions"]:
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": "already held"})
+                continue
+            want = min(float(o["value_inr"]), st["cash"])
+            if want <= 0:
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"], "reason": "no cash"})
+                continue
+            c = costs_tax.trade_cost("buy", want, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
+            invest = want - c if want + c > st["cash"] else want
+            c = costs_tax.trade_cost("buy", invest, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
+            new.append({**fill, "value_inr": round(invest, 2), "cost_inr": round(c, 2), "fraction": 1.0})
+        else:
+            pos = st["positions"].get(o["symbol"])
+            by = {x["date"]: x for x in ps.adj(o["symbol"])}
+            e = (by.get(pos["entry_date"]) or {}).get("open") if pos else None
+            if not pos or not e:
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": "position not held or entry price missing"})
+                continue
+            frac = float(o.get("fraction") or 1.0)
+            value = pos["invested_inr"] * pos["fraction"] * frac * b["open"] / e
+            c = costs_tax.trade_cost("sell", value, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
+            new.append({**fill, "value_inr": round(value, 2), "cost_inr": round(c, 2), "fraction": frac})
+    return new
+
+
+def _term(entry_date: str, execute_at: str, costs: dict) -> dict:
+    months, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]
+                                  ["long_term_if_held_more_than_months"], execute_at)
+    lt_from = costs_tax.add_months(dt.date.fromisoformat(entry_date), int(months)) + dt.timedelta(days=1)
+    short = not costs_tax.is_long_term(entry_date, execute_at, costs)
+    return {"short_term": short, "long_term_from": lt_from.isoformat(),
+            "days_to_long_term": (lt_from - dt.date.fromisoformat(execute_at)).days}
+
+
+def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
+    """-> (actions for latest.json, ORDER events for the ledger). See module docstring.
+
+    ctx keys: asof, execute_at, weekly, paused, no_new_buys, rows (symbol -> watchlist row), flags (symbol ->
+    red-flag rows), state (ledger.replay), ps, sell_rules, start_value, costs, label, sector_views, calls
+    (symbol -> today's STOCK_CALL newspaper_views)."""
+    asof, ex, sr, label = ctx["asof"], ctx["execute_at"], ctx["sell_rules"], ctx["label"]
+    rows, flags, state, ps = ctx["rows"], ctx["flags"], ctx["state"], ctx["ps"]
+    src = f"{label} engine"
+    base = {"signal_at": f"close {asof}", "execute_at": f"next open {ex}", "real_trading_authorized": False}
+    actions, orders = [], []
+    total, marks = nav(state, ps, asof)
+    pending = {(o["symbol"], o["side"]) for o in state["pending"]}
+
+    def meta(sym):
+        r = rows.get(sym) or {}
+        return {"symbol": sym, "name": r.get("name"), "rank": r.get("rank"), "prev_rank": r.get("prev_rank"),
+                "sector": r.get("sector"), "industry": r.get("industry")}
+
+    def sector_ev(sym):
+        r = rows.get(sym) or {}
+        out = []
+        for v in ctx.get("sector_views") or []:
+            if v["sector"] == r.get("sector") and (v.get("industry") in (None, r.get("industry"))):
+                out.append(_ev("SECTOR", f"{', '.join(v['papers'])}: {v['view']} view on {v['sector']}"
+                               f"{' / ' + v['industry'] if v.get('industry') else ''} (context only, D19).",
+                               v.get("source_ref") or "newspapers", v.get("edition_date")))
+        return out[:2]
+
+    def call_ev(sym):
+        return [_ev("NEWSPAPER", f"{c['paper']} p.{c.get('page')}: {c.get('call_text') or c.get('call')} call"
+                                 f"{' by ' + c['expert'] if c.get('expert') else ''} (shown for context; no rank "
+                                 "weight until the scorecard qualifies, D18).", f"{c['paper']} newspaper", None)
+                for c in (ctx.get("calls") or {}).get(sym, [])][:2]
+
+    def flag_ev(fl):
+        out = []
+        for f in fl:
+            for e in f.get("evidence", [])[:3]:
+                kind = "OFFICIAL" if e.get("source_kind") == "official" else "NEWSPAPER"
+                txt = e.get("title") or e.get("source_ref") or e.get("source")
+                pub = (e.get("published_ist") or "")[:10] or None
+                out.append(_ev(kind, f"{f['type']} ({f['level']}): {txt}", e.get("source") or "red flag", pub))
+        return out
+
+    def emit(sym, action, rule, reason, evidence, blocked=(), order=None):
+        a = {**meta(sym), "action": action, "rule": rule, "reason": reason[:240], "evidence": evidence,
+             **base, "blocked_by": list(blocked)}
+        if ctx["paused"] and action in ("SELL", "TRIM"):
+            a.update(action="WATCH", blocked_by=["PAUSED"],
+                     reason=f"Paused (kill switch): would be {action} - {reason}"[:240])
+            order = None
+        actions.append(a)
+        if order:
+            orders.append({"event": "ORDER", "order_id": led.order_id(asof, order["side"], sym), "symbol": sym,
+                           "rule": rule, "reason": reason[:240], "signal_date": asof, "execute_date": ex,
+                           "sector": (rows.get(sym) or {}).get("sector"), **order})
+
+    selling = set()
+    hold_rank = int(sr["hold_rank"])
+    for sym, pos in sorted(state["positions"].items()):
+        if (sym, "SELL") in pending:
+            continue
+        m, r, fl = marks.get(sym), rows.get(sym), flags.get(sym, [])
+        conf = [f for f in fl if f["level"] == "CONFIRMED"]
+        susp = [f for f in fl if f["level"] != "CONFIRMED"]
+        if conf:
+            emit(sym, "SELL", "D22c", "Confirmed red flag (" + ", ".join(sorted({f["type"] for f in conf})) +
+                 "): sell at the next open, whatever the rank.",
+                 flag_ev(conf) + [_ev("RULE", "A CONFIRMED red flag is a sell at the next open (D20, D22c).", src, asof)],
+                 order={"side": "SELL", "fraction": 1.0})
+            selling.add(sym)
+            continue
+        if m is None or not m["fresh"]:
+            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today.",
+                 [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + ".", src, asof)])
+            continue
+        e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
+        t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
+        if m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9:
+            which = ("entry" if m["close"] <= e_stop + 1e-9 else "high")
+            if which == "entry":
+                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['entry']))} below the entry "
+                          f"{m['entry']:.2f} (stop {sr['stop_loss_from_entry_pct']}%).")
+            else:
+                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['high']))} below the highest "
+                          f"close since entry {m['high']:.2f} (trailing stop {sr['stop_loss_from_high_pct']}%).")
+            emit(sym, "SELL", "D22b", reason,
+                 [_ev("PRICE", f"Entry open {m['entry']:.2f} on {pos['entry_date']}, highest close {m['high']:.2f}, "
+                               f"close {m['close']:.2f} (split/bonus adjusted).", src, asof),
+                  _ev("RULE", "Stop-loss: 18% below entry or 20% below the highest close since entry; sell at the "
+                              "next open. The LTCG delay never applies.", src, asof)],
+                 order={"side": "SELL", "fraction": 1.0})
+            selling.add(sym)
+            continue
+        if ctx["weekly"]:
+            rank = (r or {}).get("rank")
+            if r is None or (r.get("decision") != "INSUFFICIENT_DATA" and (rank is None or rank > hold_rank)):
+                why = ("it is no longer in the ranked universe" if r is None else
+                       f"rank {rank} is worse than {hold_rank}" if rank is not None else
+                       "it has no rank (" + ", ".join(r.get("reasons") or ["gate failed"]) + ")")
+                term = _term(pos["entry_date"], ex, ctx["costs"])
+                band = sr["ltcg_delay_rank_band"]
+                if rank is not None and band[0] <= rank <= band[1] and term["short_term"] and \
+                        0 < term["days_to_long_term"] <= sr["ltcg_delay_days"]:
+                    emit(sym, "WATCH", "D22f", f"Rank {rank} (worse than {hold_rank}) but the holding turns long-term "
+                         f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG.",
+                         [_ev("RANK", f"Rank {rank} at the weekly check.", src, asof),
+                          _ev("RULE", "Tax-aware delay only for rank exits ranked 41-50 within 30 days of 12 months; "
+                                      "never for stop-loss or red flags.", src, asof)])
+                    continue
+                emit(sym, "SELL", "D22a", f"Weekly check: {why}; sell at the next open.",
+                     [_ev("RANK", f"Rank {rank if rank is not None else 'none'} (previous "
+                                  f"{(r or {}).get('prev_rank') or 'not recorded'}), hold buffer {hold_rank}.", src, asof),
+                      _ev("RULE", "Rank exit at the weekly check: rank worse than 40 (D22a).", src, asof)]
+                     + sector_ev(sym), order={"side": "SELL", "fraction": 1.0})
+                selling.add(sym)
+                continue
+        if total is not None and total > 0:
+            w = 100 * m["value"] / total
+            if w > sr["trim_above_weight_pct"]:
+                frac = 1 - sr["trim_to_weight_pct"] / w
+                emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
+                     f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
+                     [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close).", src, asof),
+                      _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
+                     order={"side": "TRIM", "fraction": round(frac, 6)})
+                continue
+        if susp:
+            emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
+                 "): held, no forced sale; no new buys until it is confirmed or cleared.",
+                 flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "
+                                              "papers or a hard event (D20).", src, asof)],
+                 blocked=["SUSPECTED_RED_FLAG"])
+
+    held_after = {s for s in state["positions"] if s not in selling}
+    pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
+    # top-20 stocks with a red flag: WATCH (not held)
+    for sym, r in sorted(rows.items(), key=lambda kv: kv[1].get("rank") or 10 ** 6):
+        if r.get("rank") is None or r["rank"] > int(sr["buy_top_n"]) or sym in state["positions"]:
+            continue
+        fl = flags.get(sym, [])
+        if fl:
+            lvl = "CONFIRMED" if any(f["level"] == "CONFIRMED" for f in fl) else "SUSPECTED"
+            emit(sym, "WATCH", "D20", f"{lvl.title()} red flag (" + ", ".join(sorted({f['type'] for f in fl})) +
+                 f"): rank {r['rank']} but no new buy until it is cleared.",
+                 flag_ev(fl) + [_ev("RULE", "Any red flag (SUSPECTED or CONFIRMED) blocks new buys (D20).", src, asof)],
+                 blocked=[f"{lvl}_RED_FLAG"])
+    if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
+        cap_n = int(sr["sector_cap_pct"] // sr["position_weight_pct"])
+        sectors = {}
+        for s in list(held_after) + [o["symbol"] for o in pend_buys]:
+            sec = (rows.get(s) or {}).get("sector") or state["positions"].get(s, {}).get("sector")
+            sectors[sec] = sectors.get(sec, 0) + 1
+        free = int(sr["positions"]) - len(held_after) - len(pend_buys)
+        value = round(total * sr["position_weight_pct"] / 100, 2)
+        for sym, r in sorted(rows.items(), key=lambda kv: kv[1].get("rank") or 10 ** 6):
+            if free <= 0:
+                break
+            if r.get("decision") != "BUY" or sym in state["positions"] or (sym, "BUY") in pending:
+                continue
+            sec = r.get("sector")
+            if sec is None or sectors.get(sec, 0) + 1 > cap_n:
+                emit(sym, "WATCH", "D21", f"Rank {r['rank']} but {sec or 'its sector'} already has "
+                     f"{sectors.get(sec, 0)} of the model's 20 positions ({sr['sector_cap_pct']}% cap).",
+                     [_ev("SECTOR", f"Sector cap {sr['sector_cap_pct']}% = {cap_n} positions of "
+                                    f"{sr['position_weight_pct']}%.", src, asof)], blocked=["SECTOR_CAP"])
+                continue
+            p = (r.get("components") or {}).get("price") or {}
+            emit(sym, "BUY", "D21", f"Rank {r['rank']} (top {sr['buy_top_n']}) at the weekly check; every gate "
+                 f"passes; {sec} at {sectors.get(sec, 0) + 1} of {cap_n} positions after the buy.",
+                 [_ev("RANK", f"Rank {r['rank']} (previous {r.get('prev_rank') or 'not recorded'}); quality "
+                              + (f"score {(r.get('components') or {}).get('quality_score')} "
+                                 f"({len((r.get('components') or {}).get('quality_members') or [])} of "
+                                 f"{len((r.get('components') or {}).get('quality_applicable') or [])} NSE quality lists), "
+                                 if (r.get('components') or {}).get('quality_score') is not None else "")
+                              + (f"quality percentile {(r.get('components') or {}).get('quality_pct')}, momentum "
+                                 f"percentile {(r.get('components') or {}).get('momentum_pct')}."
+                                 if (r.get('components') or {}).get('rank_method') == "percentile" else
+                                 f"quality z {(r.get('components') or {}).get('quality_z')}, momentum z "
+                                 f"{(r.get('components') or {}).get('momentum_z')}."), src, asof),
+                  _ev("PRICE", f"Close {p.get('close')} above its own 200-day EMA {round(p.get('ema200') or 0, 2)}.",
+                      src, asof),
+                  _ev("RULE", f"Regime RISK_ON, data fresh, no red flag, {free} free slot(s) of "
+                              f"{sr['positions']}; {sr['position_weight_pct']}% of the model portfolio.", src, asof)]
+                 + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0})
+            sectors[sec] = sectors.get(sec, 0) + 1
+            free -= 1
+    order_rank = {"SELL": 0, "TRIM": 1, "BUY": 2, "WATCH": 3}
+    actions.sort(key=lambda a: (order_rank[a["action"]], a["rank"] if a["rank"] is not None else 10 ** 6, a["symbol"]))
+    return actions, orders

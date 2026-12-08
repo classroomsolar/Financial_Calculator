@@ -1,0 +1,175 @@
+"""Step 3 stage 2: newspaper facts (branch news-facts) + official red flags into the 07:30 run.
+SYNTHETIC facts and feeds only; never market evidence."""
+import copy
+import datetime as dt
+import json
+
+import pytest
+
+from decision_helpers import ENGINE, NOW, RF_CFG, env
+import build_latest as bl
+from decision import newsfeed, redfeed, synthetic
+from news import validate as news_validate
+
+
+@pytest.fixture(scope="module")
+def syn(tmp_path_factory):
+    return env(tmp_path_factory.mktemp("news"))
+
+
+def test_synthetic_facts_files_pass_the_2b_schema():
+    for doc in (synthetic.facts_doc("2026-12-07"), synthetic.facts_doc("2026-12-01", older=True)):
+        assert news_validate.validate_def(doc, "facts_file") == []
+
+
+def test_newspapers_section_counts_items_and_names_papers(syn):
+    doc, rep, err = newsfeed.load_day(syn["news"], "2026-12-07")
+    assert err is None
+    s = newsfeed.newspapers_section("2026-12-07", doc, rep, err)
+    assert [p["paper"] for p in s["papers"]] == ["FE", "ET", "Mint", "BS"]
+    by = {p["paper"]: p for p in s["papers"]}
+    assert by["Mint"]["status"] == "PARTIAL" and by["FE"]["name"] == "Financial Express"
+    assert by["ET"]["items_extracted"] == 4 and by["FE"]["items_extracted"] == 4      # red flag, call, view, market
+
+
+def test_missing_facts_file_is_not_run_never_a_crash(tmp_path, syn):
+    doc, rep, err = newsfeed.load_day(syn["news"], "2026-12-08")
+    assert doc is None and "no facts file for 2026-12-08" in err
+    s = newsfeed.newspapers_section("2026-12-08", doc, rep, err)
+    assert {p["status"] for p in s["papers"]} == {"NOT_RUN"} and not newsfeed.any_paper_read(s)
+    assert newsfeed.status_entry("2026-12-08", doc, rep, err)["status"] == "failed"
+    doc, rep, err = newsfeed.load_day(None, "2026-12-08")                   # branch not checked out at all
+    assert doc is None and "not available" in err
+
+
+def test_report_without_facts_shows_the_readers_statuses(tmp_path):
+    day = "2026-12-07"
+    d = tmp_path / day
+    d.mkdir()
+    papers = [{"paper": p, "status": st, "pages_total": None, "pages_read": 0, "pages_unconfirmed": [], "note": None}
+              for p, st in (("FE", "MISSING"), ("ET", "FAILED"), ("Mint", "MISSING"), ("BS", "READ"))]
+    (d / f"run_report_{day}.json").write_text(json.dumps({"papers": papers}))
+    doc, rep, err = newsfeed.load_day(tmp_path, day)
+    s = newsfeed.newspapers_section(day, doc, rep, err)
+    assert [p["status"] for p in s["papers"]] == ["MISSING", "FAILED", "MISSING", "FAILED"]   # READ without facts
+
+
+def test_wrong_kind_or_date_is_rejected(tmp_path):
+    day = "2026-12-07"
+    synthetic.write_facts(tmp_path, day, {**synthetic.facts_doc(day), "date": "2026-12-06"})
+    doc, rep, err = newsfeed.load_day(tmp_path, day)
+    assert doc is None and "not a news-facts-1.0 facts file" in err
+
+
+def test_views_map_to_the_contract(syn):
+    doc, _, _ = newsfeed.load_day(syn["news"], "2026-12-07")
+    v = {x["id"]: x for x in newsfeed.views_for_day(doc, "2026-12-07")}
+    c = v["ET-p5-call-1"]
+    assert (c["kind"], c["symbol"], c["resolved"], c["call"], c["target"], c["stop_loss"]) == \
+        ("STOCK_CALL", "SYN012", True, "SELL", 90.0, 140.0)
+    assert c["tracked_from"] == "next open 2026-12-07" and c["source_id"] == "b-example--example-securities"
+    u = v["Mint-p7-call-1"]
+    assert u["symbol"] is None and u["resolved"] is False and u["tracked_from"] is None   # never guessed
+    assert v["FE-p3-view-1"]["kind"] == "SECTOR_VIEW" and v["BS-p2-macro-1"]["kind"] == "MACRO"
+    assert v["BS-p4-news-1"]["symbol"] == "SYN033"
+    assert not any(x["kind"] == "RED_FLAG" for x in v.values())               # red flags go to red_flags (C4)
+    assert all(len(x["summary"].split()) <= 40 for x in v.values())
+
+
+def test_call_enum_mapping_keeps_the_original():
+    doc = copy.deepcopy(synthetic.facts_doc("2026-12-07"))
+    doc["items"]["stock_calls"][0]["fact"]["action"] = "ADD"
+    doc["items"]["stock_calls"][1]["fact"]["action"] = "AVOID"
+    v = newsfeed.views_for_day(doc, "2026-12-07")
+    assert (v[0]["call"], v[0]["call_text"]) == ("ACCUMULATE", "ADD")
+    assert (v[1]["call"], v[1]["call_text"]) == (None, "AVOID")
+    calls = newsfeed.calls_from([("2026-12-07", doc)])
+    assert [c["direction"] for c in calls] == [1, -1, 1]
+
+
+@pytest.mark.parametrize("stances,expect", [(["BULLISH"], "POSITIVE"), (["BEARISH", "NEUTRAL"], "NEGATIVE"),
+                                            (["BULLISH", "BEARISH"], "CAUTIOUS"), (["MIXED"], "CAUTIOUS"),
+                                            (["NEUTRAL", "NOT_STATED"], "NEUTRAL")])
+def test_market_outlook_rule(stances, expect):
+    doc = copy.deepcopy(synthetic.facts_doc("2026-12-07"))
+    tmpl = doc["items"]["market_views"][0]
+    doc["items"]["market_views"] = [dict(tmpl, fact=dict(tmpl["fact"], stance=s)) for s in stances]
+    mo = newsfeed.market_outlook(doc)
+    assert mo["stance"] == expect and len(mo["summary"].split()) <= 40 and mo["papers"] == ["FE"]
+    assert newsfeed.market_outlook({"items": {"market_views": []}}) is None
+
+
+def test_sector_views_expire_after_60_sessions():
+    doc = synthetic.facts_doc("2026-12-07")
+    sv = newsfeed.sector_views([("2026-12-07", doc)], 60, lambda d: 0)
+    assert {(x["sector"], x["industry"], x["view"]) for x in sv} == \
+        {("Financial Services", "Banks", "NEGATIVE"), ("Information Technology", None, "POSITIVE")}
+    assert newsfeed.sector_views([("2026-12-07", doc)], 60, lambda d: 60) == []
+
+
+def _rf(syn, docs, fail=(), now=NOW):
+    return redfeed.build(RF_CFG, now=now, universe_csv=syn["universe"], facts_docs=docs,
+                         http=synthetic.official_http(now, fail=fail))
+
+
+def test_newspaper_only_flags_reach_the_loader_and_block_buys(syn, tmp_path):
+    docs = [d for _, d in newsfeed.load_window(syn["news"], "2026-12-07", 31)]
+    assert len(docs) == 2                                                    # today + 6 days ago (lookback 30)
+    doc, summary = _rf(syn, docs)
+    assert doc["newspaper_link_mode"] == "nse_quote" and doc["newspaper_only"] == []
+    rows = {(r["symbol"], r["type"]): r for r in redfeed.rows_for_latest(doc)}
+    flag = rows[("SYNFLAG", "auditor_resignation")]
+    assert flag["level"] == "CONFIRMED" and flag["evidence"][0]["paper"] == "ET"       # hard event, one paper
+    assert flag["link"] == "https://www.nseindia.com/get-quotes/equity?symbol=SYNFLAG"
+    assert rows[("SYNSUSP", "pledge_increase")]["level"] == "SUSPECTED"                 # 6-day-old BS item still counts
+    assert rows[("SYN099", "sebi_or_regulator_order")]["level"] == "CONFIRMED"         # official interim order
+    assert rows[("SYN105", "sebi_or_regulator_order")]["level"] == "SUSPECTED"         # RBI monetary penalty (minor)
+    assert rows[("SYN100", "guidance_cut")]["level"] == "SUSPECTED"
+    p = tmp_path / "rf.json"
+    p.write_text(json.dumps(doc))
+    events, news, st = bl.load_red_flags(p, NOW, 96)
+    assert st["status"] == "ok" and {"SYNFLAG", "SYNSUSP", "SYN099", "SYN105", "SYN100"} <= set(events)
+    assert summary["official_ok"] == ["sebi_rss", "rbi_press_releases", "ibbi_public_announcements"]
+
+
+def test_two_papers_on_different_days_confirm(syn):
+    d1, d2 = synthetic.facts_doc("2026-12-03", older=True), synthetic.facts_doc("2026-12-07", older=True)
+    d2["items"]["red_flags"][0]["source"]["paper"] = "FE"
+    d2["items"]["red_flags"][0]["id"] = "FE-p6-flag-1"
+    doc, _ = _rf(syn, [d1, d2])
+    r = {(x["symbol"], x["type"]): x for x in redfeed.rows_for_latest(doc)}[("SYNSUSP", "pledge_increase")]
+    assert r["level"] == "CONFIRMED" and "BS, FE" in r["reasons"][0]
+
+
+def test_official_source_down_is_a_status_not_a_crash(syn):
+    doc, summary = _rf(syn, [], fail=("sebi_rss", "rbi_press_releases", "ibbi_public_announcements"))
+    assert summary["official_ok"] == [] and doc["items"] == []
+    st = redfeed.pipeline_entries(doc, summary)
+    assert st["red_flags_official"]["status"] == "failed" and st["red_flags_sebi_rss"]["status"] == "failed"
+    assert "SYNTHETIC outage" in st["red_flags_sebi_rss"]["error"]
+
+
+def test_old_flag_leaves_the_lookback(syn):
+    old = (NOW.date() - dt.timedelta(days=40)).isoformat()
+    doc, _ = _rf(syn, [synthetic.facts_doc(old, older=True)])
+    assert not any(r["symbol"] == "SYNSUSP" for r in redfeed.rows_for_latest(doc))
+
+
+def test_rows_for_latest_follow_contract_c3(syn):
+    doc, _ = _rf(syn, [synthetic.facts_doc("2026-12-07")])
+    for r in redfeed.rows_for_latest(doc):
+        assert r["evidence"] and all(e["source_kind"] in ("official", "newspaper") and e["source"]
+                                     for e in r["evidence"])
+        assert "sources" not in r and r["level"] in ("SUSPECTED", "CONFIRMED") and r["effect"]
+    contract = json.loads((ENGINE.parent / "website" / "data" / "contract_latest_2_1.json").read_text())
+    assert set(contract["properties"]["red_flags"]["items"]["properties"]["type"]["enum"]) >= \
+        {r["type"] for r in redfeed.rows_for_latest(doc)}
+
+
+def test_reader_status_entry_levels():
+    doc = synthetic.facts_doc("2026-12-07")
+    assert newsfeed.status_entry("2026-12-07", doc, None, None)["status"] == "stale"          # Mint PARTIAL
+    allread = dict(doc, papers=[dict(p, status="READ") for p in doc["papers"]])
+    assert newsfeed.status_entry("2026-12-07", allread, None, None)["status"] == "ok"
+    none = dict(doc, papers=[dict(p, status="NOT_RUN") for p in doc["papers"]])
+    assert newsfeed.status_entry("2026-12-07", none, None, None)["status"] == "failed"
