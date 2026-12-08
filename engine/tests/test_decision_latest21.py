@@ -14,6 +14,9 @@ from decision import latest21, pipeline
 
 SITE = ENGINE.parent / "website"
 CONTRACT = json.loads((SITE / "data" / "contract_latest_2_1.json").read_text())
+# FIXTURE: the schema-2.0 latest.json committed at a440352 (7 Dec 2026), copied byte for byte. The live
+# website/data/latest.json is rewritten by the daily job, so no test may assume its schema or content.
+LATEST_2_0_FIXTURE = ENGINE / "tests" / "fixtures" / "latest_2_0" / "FIXTURE_latest_2_0_from_a440352.json"
 
 
 @pytest.fixture(scope="module")
@@ -135,9 +138,23 @@ def test_validator_cli_require_flag(tmp_path, morning):
     p = tmp_path / "l.json"
     p.write_text(json.dumps(res["doc"]))
     assert v.main(["--require", "2.1", str(p)]) == 0
-    old = json.loads((SITE / "data" / "latest.json").read_text())                 # the committed 2.0 file
+    old = json.loads(LATEST_2_0_FIXTURE.read_text())              # a fixed 2.0 FIXTURE, never the live file
+    assert old["schema_version"] == "2.0"
     p.write_text(json.dumps(old))
     assert v.main([str(p)]) == 0 and v.main(["--require", "2.1", str(p)]) == 1
+
+
+def test_validator_tests_never_read_the_live_latest_json():
+    """The daily job rewrites website/data/latest.json on main (8 Dec 2026: a real 2.1 file replaced the 2.0
+    one and broke a test that assumed 2.0). Tests that need a particular schema use a fixture."""
+    import pathlib
+    here = pathlib.Path(__file__).resolve().parent
+    live = "latest" + ".json"                                     # split so this test does not match itself
+    banned = (f'(SITE / "data" / "{live}").read_text', f'_load("{live}")', f'data/{live}").read_text')
+    for f in sorted(here.glob("test_*.py")):
+        src = f.read_text(encoding="utf-8")
+        for b in banned:
+            assert b not in src, (f.name, b)
 
 
 def test_relabel_after_tilt_keeps_the_gates():
