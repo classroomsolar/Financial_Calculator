@@ -1,0 +1,374 @@
+{
+  "schema_version": "2.0",
+  "model": {
+    "name": "50Q/50M rank (accepted 6 Dec 2026)",
+    "weights": {
+      "quality": 0.5,
+      "momentum": 0.5,
+      "low_vol": 0.0,
+      "news": 0.0
+    },
+    "top_n": 20,
+    "hold_rank": 40,
+    "min_universe_for_buy": 100,
+    "universe": "engine/config/watchlist.csv (target: Nifty 200). Below 100 ranked names BUY is downgraded to HOLD (UNIVERSE_TOO_SMALL).",
+    "ema_span": 200,
+    "financials_model": true,
+    "min_peer_group": 5,
+    "ranked_count": 0
+  },
+  "generated_at_ist": "2026-12-07T13:01:15+05:30",
+  "data_asof": "2026-12-04",
+  "regime": {
+    "state": "RISK_ON",
+    "close": 25698.9,
+    "ema200": 24177.8695,
+    "index": "Nifty 50",
+    "source": "NSE official MCP get_index_history",
+    "asof": "2026-12-04",
+    "sessions": 491
+  },
+  "watchlist": [
+    {
+      "symbol": "HDFCBANK",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roa_pct",
+        "roe_pct",
+        "gnpa_pct",
+        "nnpa_pct",
+        "crar_pct",
+        "pb_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 862.1,
+          "ema200": 804.282,
+          "above_ema200": true,
+          "mom_6m": 0.6083,
+          "mom_12m": -0.5359,
+          "vol_12m": 0.2407
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": false,
+        "return_12m_pct": -12.9,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    },
+    {
+      "symbol": "INFY",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roe_pct",
+        "roce_pct",
+        "ocf_to_pat",
+        "debt_to_equity",
+        "pe_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "non_financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 1171.3,
+          "ema200": 1217.5343,
+          "above_ema200": false,
+          "mom_6m": -0.1252,
+          "mom_12m": -0.7293,
+          "vol_12m": 0.3219
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": true,
+        "return_12m_pct": -23.47,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    },
+    {
+      "symbol": "ITC",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roe_pct",
+        "roce_pct",
+        "ocf_to_pat",
+        "debt_to_equity",
+        "pe_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "non_financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 302.15,
+          "ema200": 300.9142,
+          "above_ema200": true,
+          "mom_6m": 0.4051,
+          "mom_12m": -1.0379,
+          "vol_12m": 0.2371
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": false,
+        "return_12m_pct": -24.61,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    },
+    {
+      "symbol": "RELIANCE",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roe_pct",
+        "roce_pct",
+        "ocf_to_pat",
+        "debt_to_equity",
+        "pe_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "non_financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 1341.6,
+          "ema200": 1335.0636,
+          "above_ema200": true,
+          "mom_6m": 0.0869,
+          "mom_12m": -0.5252,
+          "vol_12m": 0.2409
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": false,
+        "return_12m_pct": -12.65,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    },
+    {
+      "symbol": "SBIN",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roa_pct",
+        "roe_pct",
+        "gnpa_pct",
+        "nnpa_pct",
+        "crar_pct",
+        "pb_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 1126.9,
+          "ema200": 1028.9565,
+          "above_ema200": true,
+          "mom_6m": 0.7706,
+          "mom_12m": 0.5841,
+          "vol_12m": 0.2494
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": false,
+        "return_12m_pct": 14.57,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    },
+    {
+      "symbol": "TCS",
+      "rank": null,
+      "score": null,
+      "decision": "INSUFFICIENT_DATA",
+      "missing": [
+        "roe_pct",
+        "roce_pct",
+        "ocf_to_pat",
+        "debt_to_equity",
+        "pe_to_5y_median",
+        "promoter_pledge_pct"
+      ],
+      "reasons": [
+        "COMPLETENESS_GATE"
+      ],
+      "flags": [],
+      "components": {
+        "peer_group": "non_financial",
+        "quality_inputs": {},
+        "quality_coverage": 0.0,
+        "price": {
+          "close": 2546.0,
+          "ema200": 2502.3005,
+          "above_ema200": true,
+          "mom_6m": 0.426,
+          "mom_12m": -0.5955,
+          "vol_12m": 0.3086
+        }
+      },
+      "real_trading_authorized": false,
+      "triage_inputs": {
+        "rank": null,
+        "below_200dma": false,
+        "return_12m_pct": -18.38,
+        "red_flags": []
+      },
+      "source": "NSE official MCP get_stock_history (split/bonus adjusted)",
+      "asof": "2026-12-04",
+      "fundamentals_source": null,
+      "fundamentals_asof": null,
+      "corporate_actions_applied": []
+    }
+  ],
+  "mf_navs": [
+    {
+      "scheme_code": "120716",
+      "scheme_name": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
+      "nav": 181.0474,
+      "nav_date": "2026-12-04",
+      "source": "amfi_navall",
+      "stale": false
+    }
+  ],
+  "news": [],
+  "pipeline_status": {
+    "expected_session": "2026-12-04",
+    "market_open": true,
+    "sources": {
+      "nse_mcp_index": {
+        "status": "ok",
+        "error": null,
+        "asof": "2026-12-04"
+      },
+      "red_flags_digest": {
+        "status": "disabled",
+        "error": "red-flags file has never been written by the digest"
+      },
+      "nse_mcp_prices": {
+        "status": "ok",
+        "error": null,
+        "asof": "2026-12-04"
+      },
+      "nse_mcp_quotes": {
+        "status": "ok",
+        "error": null
+      },
+      "nse_mcp_corporate_actions": {
+        "status": "ok",
+        "error": null
+      },
+      "fundamentals_file": {
+        "status": "disabled",
+        "error": "no sourced rows yet in fundamentals.csv (header only)",
+        "rows": 0,
+        "symbols_missing": [
+          "RELIANCE",
+          "TCS",
+          "INFY",
+          "ITC"
+        ]
+      },
+      "fundamentals_financials_file": {
+        "status": "disabled",
+        "error": "no sourced rows yet in fundamentals_financials.csv (header only)",
+        "rows": 0,
+        "symbols_missing": [
+          "HDFCBANK",
+          "SBIN"
+        ]
+      },
+      "nse_holiday_calendar": {
+        "status": "ok",
+        "error": null,
+        "source": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf"
+      },
+      "amfi_nav": {
+        "status": "ok",
+        "error": null
+      },
+      "mfapi": {
+        "status": "disabled",
+        "error": null
+      },
+      "rss_business_standard": {
+        "status": "disabled",
+        "error": "blocked from GitHub Actions (tested 7 Dec 2026); read by the 07:45 digest instead"
+      },
+      "nse_filings_rss": {
+        "status": "disabled",
+        "error": "blocked from GitHub Actions (tested 7 Dec 2026); read by the 07:45 digest instead"
+      }
+    }
+  },
+  "disclaimer": "Research output only. Not investment advice. No orders are placed. NSE data is used for information and learning; AMFI and MFapi.in for NAVs."
+}
