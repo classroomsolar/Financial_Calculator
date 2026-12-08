@@ -7,6 +7,9 @@ Inputs come from two places and are turned into one kind of "evidence":
       {"type": one of scoring.ADVERSE_EVENT_TYPES or "other", "company": str, "symbol": str | None,
        "hard_event": bool, "paper": "FE" | "ET" | "Mint" | "BS", "page": int,
        "edition_date": "YYYY-MM-DD", "summary": own-words text (optional, <= 40 words)}
+    Step 2B's daily facts_file (nested source/fact/derived, kind "newspaper_facts") is turned into this
+    flat shape by redflags/news_adapter.py (shared Step 2 contract C4). Paper codes are FE, ET, Mint, BS
+    (contract C1); only the adapter accepts the legacy "MINT".
 
 Levels (D20):
   SUSPECTED  one newspaper, or an official item that is only a minor or indirect regulatory step
@@ -17,11 +20,19 @@ Hard events (D20): auditor resignation, default / downgrade below investment gra
 insolvency filing, regulator-alleged fraud.
 
 Decisions taken in Step 2D (see the pull request):
-  * Negation is checked inside the same clause as the keyword ("Company denies fraud report;
-    auditor resigns" -> fraud negated, auditor resignation kept).
+  * Negation is scoped. Text is split into clauses at . ; ! ? and at contrast words (but, while, however,
+    although, whereas, yet). Inside a clause a general cue ("denies", "withdrawn", "set aside" ...) cancels
+    an event only when it sits within NEGATION_WINDOW_WORDS words of that event's keyword, or when the cue
+    itself names that event ("no default", "has not resigned"). A cue that names another event never
+    cancels this one. Type-specific cues (NEGATION_BY_TYPE) apply to their own type in the whole clause.
+    "Withdraws the rating" does not cancel a downgrade to default / below investment grade.
+    ("Company denies report of fraud, but its auditor resigned" -> fraud negated, auditor resignation kept.)
   * A negated item never raises a flag and never cancels another item: it is listed in 'ignored'.
-  * Minor official steps (settlement orders, RBI monetary penalties, compounding) and orders against a
-    person "in the matter of" a company are capped at SUSPECTED: they block buys but never force a sale.
+  * An unverified report (an exchange or the company "clarifies" / is asked for clarification) is kept,
+    but only as SUSPECTED: it blocks buys, never forces a sale, and does not count towards CONFIRMED.
+  * D20 (amended 8 Dec 2026, Sir's yes): small official actions (settlement orders, monetary penalties,
+    adjudication/penalty orders, show-cause notices, compounding) and orders against a person "in the
+    matter of" a company are SUSPECTED unless a strong cue is present: they block buys only.
   * "Manipulation in the scrip of X" by other people is not a red flag about X.
   * Two papers confirm only the SAME event type for the same symbol.
   * AI proposes, code decides (AD6): the newspaper reader's hard_event flag is used only where the
@@ -100,7 +111,9 @@ KEYWORDS = {
         r"guidance\b[^.;]{0,20}\b(?:cut|lowered|reduced|slashed|revised down)", r"profit warning"],
 }
 
-# Cues that cancel a keyword found in the same clause.
+# General cues: they cancel an event only within NEGATION_WINDOW_WORDS words of its keyword, or when the cue
+# itself names the event (see classify). "clarif*" is NOT a negation: see UNVERIFIED.
+NEGATION_WINDOW_WORDS = 6
 NEGATION_GENERAL = [
     r"\bno (?:such )?(?:default|downgrade|fraud|resignation|pledge|irregularit\w*|wrongdoing|shutdown)",
     r"\b(?:has|have|had|did|does|is|was) not (?:resigned|defaulted|been involved|committed)",
@@ -108,7 +121,7 @@ NEGATION_GENERAL = [
     r"\brefut\w*", r"\breject\w*\b[^.;]{0,15}\b(?:reports?|allegations?|claims?|rumou?rs?)", r"\bbaseless\b",
     r"\bwithdr[ae]wn?\b", r"\bwithdraws?\b", r"\bstay(?:ed|s)? by (?:the )?sat\b", r"\bsat stays\b", r"\bstayed\b",
     r"\bset aside\b", r"\bquash\w*", r"\brevok\w*", r"\brevocation\b", r"\bexemption order\b", r"\brelease order\b",
-    r"completion of recovery", r"\bfalse (?:report|news|claim)", r"\bclarif(?:y|ies|ied|ication)\b",
+    r"completion of recovery", r"\bfalse (?:report|news|claim)",
     r"\bdismiss\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
 ]
 NEGATION_BY_TYPE = {
@@ -126,7 +139,24 @@ NEGATION_BY_TYPE = {
                      r"guidance\b[^.;]{0,15}\b(?:raised|maintained|unchanged|retained)"],
     "sebi_or_regulator_order": [r"\bexemption\b"],
 }
-# Minor steps cap an official item at SUSPECTED, unless a strong cue is also present.
+# A general cue whose own text names one of these events applies to that event only.
+CUE_NAMES = {
+    "fraud_or_forensic": r"fraud|irregularit|wrongdoing|siphon|diversion|forensic",
+    "sebi_or_regulator_order": r"wrongdoing",
+    "debt_default_or_downgrade": r"default|downgrad",
+    "auditor_resignation": r"resign",
+    "pledge_increase": r"pledg",
+    "plant_shutdown_or_major_accident": r"shut ?down",
+    "insolvency_or_nclt": r"insolven|bankrupt",
+}
+WITHDRAW_CUE = r"withdr[ae]w"
+# Unverified report: kept, but SUSPECTED only (blocks buys, never CONFIRMED by itself).
+UNVERIFIED = [r"\bclarif(?:y|ies|ied|ying|ication|ications)\b", r"\b(?:seeks?|sought|seeking) (?:an? )?explanation"]
+# Clause breaks inside a sentence (contrast words); the word starts the next clause. "yet to" is not a break.
+CONTRAST_SPLIT = re.compile(r",?\s+(?=(?:but|while|however|although|whereas|yet(?!\s+to\b))\b)", re.IGNORECASE)
+
+# D20 (amended 8 Dec 2026): small official actions = SUSPECTED (block buys only), unless a strong cue
+# is also present. Minor steps cap an official item at SUSPECTED.
 MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary penalty", r"\bcompounding\b",
          r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice"]
 STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory) order",
@@ -136,9 +166,13 @@ STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
 SCRIP_OF = r"\bin the scrips? of\b"
 
+_GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 HARD_TEXT = {
     "debt_default_or_downgrade": [r"\bdefault", r"below investment grade", r"non[- ]investment grade", r"sub[- ]investment grade",
-                                  r"\bjunk\b", r"(?:crisil|icra\]?|\[icra\]|care|ind|acuite|brickwork)\s*(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"],
+                                  r"\bjunk\b",
+                                  r"(?:\[icra\]|\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?)\s*" + _GRADE,
+                                  r"downgrad\w*\b[^;!?]{0,60}?\bto\s+['\"\u2018\u201c]?"
+                                  r"(?:\b(?:crisil|icra|care|ind|acuite|brickwork)\b\]?\s*)?" + _GRADE],
     "sebi_or_regulator_order": [r"\bsebi\b", r"enforcement directorate"],
     "fraud_or_forensic": [r"\bsebi\b", r"\brbi\b", r"\bsfio\b", r"serious fraud investigation", r"enforcement directorate",
                           r"\bregulator", r"ministry of corporate affairs", r"\bmca\b", r"\bcbi\b"],
@@ -158,10 +192,14 @@ _ABBREV = re.compile(r"\b(ltd|pvt|vs|co|no|mr|ms|mrs|dr|rs|inc|spl|sr|st|nos|gov
 
 
 def clauses(text: str) -> list[str]:
-    """Split text into clauses at . ; ! ? (not after common abbreviations like 'Ltd.' or 'vs.')."""
+    """Split text into clauses at . ; ! ? (not after common abbreviations like 'Ltd.' or 'vs.') and before the
+    contrast words but / while / however / although / whereas / yet (not 'yet to')."""
     protected = _ABBREV.sub(lambda m: m.group(1) + "․", text or "")
     parts = re.split(r"(?<=[.;!?])\s+|;\s*|\n+", protected)
-    return [p.replace("․", ".").strip() for p in parts if p and p.strip()]
+    out = []
+    for p in parts:
+        out += CONTRAST_SPLIT.split(p)
+    return [p.replace("․", ".").strip(" ,") for p in out if p and p.strip(" ,")]
 
 
 def _any(patterns, text, flags=_I):
@@ -172,18 +210,63 @@ def _any(patterns, text, flags=_I):
     return None
 
 
+def _spans(patterns, text, flags=_I):
+    return [m.span() for p in patterns for m in re.finditer(p, text, flags)]
+
+
+def _words_between(text: str, a: tuple, b: tuple) -> int:
+    """Number of words strictly between two character spans (0 when they touch or overlap)."""
+    if a[0] < b[1] and b[0] < a[1]:
+        return 0
+    lo, hi = (a[1], b[0]) if a[1] <= b[0] else (b[1], a[0])
+    return len(re.findall(r"\w+", text[lo:hi]))
+
+
+def _names(cue_text: str) -> set:
+    """Event types that a cue's own words name ("no default" -> debt_default_or_downgrade)."""
+    named = {t for t, pats in KEYWORDS.items() if _any(pats, cue_text)}
+    named |= {t for t, pat in CUE_NAMES.items() if re.search(pat, cue_text, _I)}
+    return named
+
+
+def _negation_in_clause(typ: str, cl: str, kw_spans: list) -> str | None:
+    """The cue that cancels every keyword of `typ` in this clause, or None. General cues are tried first,
+    then the type-specific cues (NEGATION_BY_TYPE), which apply to the whole clause."""
+    hard_grade = typ == "debt_default_or_downgrade" and _any(HARD_TEXT[typ], cl)
+    for p in NEGATION_GENERAL:
+        for m in re.finditer(p, cl, _I):
+            text = m.group(0)
+            if hard_grade and re.search(WITHDRAW_CUE, text, _I):
+                continue                               # "downgrades to D and withdraws the rating"
+            named = _names(text)
+            if named:
+                if typ in named:
+                    return text                        # the cue names this very event
+                continue                               # it names another event only
+            if all(_words_between(cl, m.span(), k) <= NEGATION_WINDOW_WORDS for k in kw_spans):
+                return text
+    return _any(NEGATION_BY_TYPE.get(typ, []), cl)
+
+
 def classify(text: str) -> dict:
-    """-> {event type: {"negated": bool, "keyword": str, "cue": str | None}} for every type found."""
+    """-> {event type: {"negated": bool, "unverified": bool, "keyword": str, "cue": str | None}} for every
+    type found. A type is negated only if it is negated in every clause where it appears; it is unverified
+    only if every clause where it appears un-negated is an unverified report."""
     found = {}
     for cl in clauses(text):
+        unverified_clause = bool(_any(UNVERIFIED, cl))
         for typ, pats in KEYWORDS.items():
-            kw = _any(pats, cl)
-            if not kw:
+            kw_spans = _spans(pats, cl)
+            if not kw_spans:
                 continue
-            cue = _any(NEGATION_GENERAL, cl) or _any(NEGATION_BY_TYPE.get(typ, []), cl)
+            kw = cl[kw_spans[0][0]:kw_spans[0][1]]
+            cue = _negation_in_clause(typ, cl, kw_spans)
+            cur = {"negated": bool(cue), "unverified": unverified_clause and not cue, "keyword": kw, "cue": cue}
             prev = found.get(typ)
             if prev is None or (prev["negated"] and not cue):
-                found[typ] = {"negated": bool(cue), "keyword": kw, "cue": cue}
+                found[typ] = cur
+            elif not cue and prev["unverified"] and not unverified_clause:
+                found[typ] = cur                       # a plain (verified) mention wins over a clarification
     # one keyword can match two types (e.g. "liquidation ... pledge"); keep them all
     return found
 
@@ -232,7 +315,8 @@ def official_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
     for sym in m["symbols"]:
         for typ, f in adverse.items():
             ev.append({**base, "symbol": sym, "type": typ, "keyword": f["keyword"], "minor": minor,
-                       "person_level": person, "hard": is_hard(typ, text), "resolved_by": m["how"]})
+                       "person_level": person, "unverified": f["unverified"],
+                       "hard": is_hard(typ, text) and not f["unverified"], "resolved_by": m["how"]})
     return ev, [], []
 
 
@@ -267,10 +351,10 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         return [], [], [{"source": "newspaper", "source_ref": ref, "reason": "invalid newspaper fact: " + "; ".join(errs)}]
     summary = (fact.get("summary") or "").strip()
     typ = fact["type"].strip()
-    base = {"source": "newspaper", "source_kind": "newspaper", "paper": fact["paper"], "page": fact["page"],
+    base = {"source": PAPERS[fact["paper"]], "source_kind": "newspaper", "paper": fact["paper"], "page": fact["page"],
             "edition_date": fact["edition_date"], "source_ref": ref,
             "published_ist": dt.datetime.fromisoformat(fact["edition_date"]).replace(tzinfo=IST).isoformat(),
-            "company": fact.get("company"), "summary": summary or None}
+            "company": fact.get("company"), "summary": summary or None, "id": fact.get("id")}
     found = classify(summary) if summary else {}
     if typ not in ADVERSE_EVENT_TYPES:
         adverse = [t for t, f in found.items() if not f["negated"]]
@@ -279,12 +363,16 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         typ = adverse[0]
     elif typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the summary: '{found[typ]['cue']}'"}]
-    m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
+    if fact.get("unresolved_reason"):      # the 2B resolver found no NSE symbol (contract C4): stays unresolved
+        m = {"status": "unresolved", "how": str(fact["unresolved_reason"])}
+    else:
+        m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
-    hard = is_hard(typ, summary or None, bool(fact.get("hard_event")))
-    return [{**base, "symbol": s, "type": typ, "minor": False, "person_level": False, "hard": hard,
-             "resolved_by": m["how"]} for s in m["symbols"]], [], []
+    unverified = found[typ]["unverified"] if typ in found else bool(summary and _any(UNVERIFIED, summary))
+    hard = is_hard(typ, summary or None, bool(fact.get("hard_event"))) and not unverified
+    return [{**base, "symbol": s, "type": typ, "minor": False, "person_level": False, "unverified": unverified,
+             "hard": hard, "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
 # ---------- levels ----------
@@ -313,9 +401,10 @@ def within_window(evidence: list[dict], now: dt.datetime, lookback_days: float, 
 def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     """Evidence for one (symbol, type) -> (level, hard_event, reasons)."""
     official = [e for e in evs if e["source_kind"] == "official"]
-    strong = [e for e in official if not e["minor"] and not e["person_level"]]
-    papers = sorted({e["paper"] for e in evs if e["source_kind"] == "newspaper"})
-    paper_hard = [e for e in evs if e["source_kind"] == "newspaper" and e["hard"]]
+    strong = [e for e in official if not e["minor"] and not e["person_level"] and not e.get("unverified")]
+    news = [e for e in evs if e["source_kind"] == "newspaper"]
+    papers = sorted({e["paper"] for e in news if not e.get("unverified")})
+    paper_hard = [e for e in news if e["hard"] and not e.get("unverified")]
     hard = any(e["hard"] for e in evs)
     reasons = []
     if strong:
@@ -326,8 +415,11 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
         reasons.append("hard event reported by " + ", ".join(sorted({e["paper"] for e in paper_hard})))
     if reasons:
         return CONFIRMED, hard, reasons
-    if official:
-        why = "minor regulatory step" if any(e["minor"] for e in official) else "order against a person in the company's matter"
+    if any(e.get("unverified") for e in evs):
+        reasons.append("unverified report (clarification sought or given): blocks buys, no forced sale")
+    if [e for e in official if not e.get("unverified")]:
+        why = ("minor regulatory step, D20 (amended 8 Dec 2026)" if any(e["minor"] for e in official)
+               else "order against a person in the company's matter, D20 (amended 8 Dec 2026)")
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
     if papers:
         reasons.append("one paper only (" + papers[0] + "): blocks buys until confirmed")
@@ -335,9 +427,10 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
 
 
 def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *, now: dt.datetime,
-             lookback_days: float = 30, future_hours: float = 2) -> dict:
-    """All inputs -> {"groups": [...], "unresolved": [...], "ignored": [...], "counts": {...}}."""
-    evidence, unresolved, ignored = [], [], []
+             lookback_days: float = 30, future_hours: float = 2, pre_ignored=()) -> dict:
+    """All inputs -> {"groups": [...], "unresolved": [...], "ignored": [...], "counts": {...}}.
+    pre_ignored: items already set aside upstream (e.g. by news_adapter, reason OTHER_TYPE)."""
+    evidence, unresolved, ignored = [], [], list(pre_ignored)
     not_adverse = 0
     for it in official_items:
         ev, un, ig = official_evidence(it, resolve)

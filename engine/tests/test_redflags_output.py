@@ -90,7 +90,7 @@ def test_newspaper_only_flags_stay_out_of_items_while_link_mode_is_off(tmp_path)
     doc = _doc("off")
     assert {r["symbol"] for r in doc["newspaper_only"]} == {"SYN_ALPHA", "SYN_GAMMA"}
     alpha = next(r for r in doc["newspaper_only"] if r["symbol"] == "SYN_ALPHA")
-    assert alpha["level"] == rules.CONFIRMED and alpha["hard_event"] and alpha["link"] is None
+    assert alpha["level"] == rules.CONFIRMED and alpha["hard_event"] and "link" not in alpha
     assert alpha["source_ref"] == ["FE 2026-12-08 p.5"]
     gamma = next(r for r in doc["newspaper_only"] if r["symbol"] == "SYN_GAMMA")
     assert gamma["level"] == rules.SUSPECTED

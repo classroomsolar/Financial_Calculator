@@ -9,13 +9,28 @@ unmapped item only stays visible in the 'unresolved' list. So:
     Industries Limited" never matches a universe name "Industries Limited" inside it;
   * "ABC Power Private Limited" never matches "ABC Power Limited" (the words differ);
   * an explicit NSE symbol (from the newspaper reader) is accepted only if it is in the universe;
-  * no fuzzy matching and no aliases here (the newspaper reader has its own resolver, Step 2B).
+  * no fuzzy matching and no aliases here (the newspaper reader has its own resolver, Step 2B);
+  * free text only (not IBBI's structured subject): when a relation word sits next to the matched name
+    ("NTPC Ltd. vendor ...", "... arm", "subsidiary of ...") the item stays unresolved (RELATED_PARTY_CUE),
+    and when the text names another company ("XYZ Private Limited", "ABC Ltd.") that is not the matched
+    listed company it stays unresolved too (OTHER_COMPANY_NAMED). The event may belong to that other
+    company, and a wrong mapping could put a sell label on the listed one.
 """
 from __future__ import annotations
 
 import csv
 import re
 from pathlib import Path
+
+# Words that make the matched company a related party of the real subject (checked RELATION_WINDOW words
+# before and after the matched name). "unit" also catches "a unit of X" (a subsidiary), at the cost of
+# leaving "fire at X Ltd. unit" unresolved: unresolved stays visible, a wrong symbol would not.
+RELATION_CUE = re.compile(r"\b(?:arms?|subsidiar(?:y|ies)|units?|vendors?|suppliers?|customers?|lenders? to|"
+                          r"group (?:company|companies|firm|entity)|associates?|joint ventures?|jvs?|step[- ]down)\b",
+                          re.IGNORECASE)
+RELATION_WINDOW = 3
+# A company name as written: capitalised words ending in Private Limited / Pvt Ltd / Pvt. Ltd. / Limited / Ltd
+COMPANY_NAME = re.compile(r"(?:[A-Z0-9&][\w&'.\-/]*\s+){1,8}?(?i:private\s+limited|pvt\.?\s*ltd|limited|ltd)\b\.?")
 
 LINK_WORDS = {"of", "on", "against", "by", "in", "for", "and", "the", "m/s", "m/s.", "vs", "vs.", "v.", "v",
               "re", "to", "from", "with", "at", "between"}
@@ -79,6 +94,10 @@ class Universe:
 
     def find_in_text(self, text: str) -> list[str]:
         """Every universe company whose full name appears in the text at the start of a name."""
+        return sorted({m["symbol"] for m in self.find_matches(text)})
+
+    def find_matches(self, text: str) -> list[dict]:
+        """Like find_in_text, with each match's character span: [{"symbol", "name", "start", "end"}]."""
         found, taken = [], []
         if not text:
             return found
@@ -106,8 +125,10 @@ class Universe:
                 taken.append(span)
                 syms = self.by_name[name]
                 if len(syms) == 1:
-                    found.append(next(iter(syms)))
-        return sorted(set(found))
+                    last = seq[span[1] - 1][0]
+                    found.append({"symbol": next(iter(syms)), "name": name,
+                                  "start": tokens[tok_i].start(), "end": tokens[last].end()})
+        return found
 
     @staticmethod
     def _starts_name(tokens, i) -> bool:
@@ -140,7 +161,27 @@ def resolve(universe: "Universe | None", *, symbol=None, company=None, text=None
                 return {"symbols": [s], "status": "resolved", "how": f"exact {how}"}
     if subject:   # a structured subject (IBBI corporate debtor) is never searched loosely
         return {"symbols": [], "status": "unresolved", "how": "subject not in universe"}
-    syms = universe.find_in_text(text or company or "")
-    if syms:
-        return {"symbols": syms, "status": "resolved", "how": "full name in text"}
+    free = text or company or ""
+    matches = universe.find_matches(free)
+    if matches:
+        why = related_party(free, matches)
+        if why:
+            return {"symbols": [], "status": "unresolved", "how": why}
+        return {"symbols": sorted({m["symbol"] for m in matches}), "status": "resolved", "how": "full name in text"}
     return {"symbols": [], "status": "unresolved", "how": "no universe name in text"}
+
+
+def related_party(text: str, matches: list[dict]) -> str | None:
+    """Free text only. -> "RELATED_PARTY_CUE: ..." / "OTHER_COMPANY_NAMED: ..." when the event may belong to
+    another company than the matched listed one(s); None when the match can stand."""
+    for m in matches:
+        before = re.findall(r"[\w'-]+", text[:m["start"]])[-RELATION_WINDOW:]
+        after = re.findall(r"[\w'-]+", text[m["end"]:])[:RELATION_WINDOW]
+        for side in (" ".join(before), " ".join(after)):
+            cue = RELATION_CUE.search(side)
+            if cue:
+                return f"RELATED_PARTY_CUE: '{cue.group(0)}' next to {m['name'].title()}"
+    for c in COMPANY_NAME.finditer(text):
+        if not any(c.start() < m["end"] and m["start"] < c.end() for m in matches):
+            return f"OTHER_COMPANY_NAMED: '{c.group(0).strip()[:60]}' is not the matched listed company"
+    return None

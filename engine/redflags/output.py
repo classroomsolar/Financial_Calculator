@@ -5,7 +5,9 @@
                     title, link (https), source, published_ist (tz-aware), summary (own words, <= 40 words)
                     plus fields load_red_flags ignores: level (SUSPECTED | CONFIRMED), hard_event,
                     reasons[], evidence[], source_ref
-  newspaper_only[]  flags whose only evidence is newspapers. They have no https link, so they are kept
+  Rows follow the shared Step 2 contract C3: the evidence field is `evidence` (never `sources`); every
+  evidence item has source_kind ("official" | "newspaper") and source (publisher or paper name).
+  newspaper_only[]  flags whose only evidence is newspapers. They have no https link (no `link` key), so they are kept
                     OUT of items[] while newspaper_link_mode is "off" (load_red_flags would drop them).
                     newspaper_link() is the Step 3 switch ("nse_quote").
   unresolved[], ignored[], sources{}, counts{}  for the audit trail (ignored by load_red_flags)
@@ -55,7 +57,10 @@ def _summary(group: dict) -> str:
 def _evidence_out(e: dict) -> dict:
     keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
             "minor", "person_level", "hard", "resolved_by", "keyword")
-    return {k: e[k] for k in keep if k in e and e[k] is not None}
+    out = {k: e[k] for k in keep if k in e and e[k] is not None}
+    if e["source_kind"] == "official" and e.get("source_name"):
+        out["source"] = e["source_name"]          # C3: publisher name (the row's source uses the same name)
+    return out
 
 
 def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: dict, universe_info: dict,
@@ -84,8 +89,7 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
             row["link"] = link
             items.append(row)
         else:
-            row["link"] = None
-            paper_only.append(row)
+            paper_only.append(row)                 # C3: link is optional and, when present, https only
     doc = {
         "schema": SCHEMA,
         "generated_at_ist": now.replace(microsecond=0).isoformat(),
@@ -107,7 +111,7 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
 
 def _trim(e: dict) -> dict:
     keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
-            "symbol", "type", "types", "reason")
+            "id", "symbol", "type", "types", "reason")
     return {k: e[k] for k in keep if k in e and e[k] is not None}
 
 
