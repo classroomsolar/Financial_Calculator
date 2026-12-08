@@ -1,0 +1,2237 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "contract_latest_2_1.json",
+ "title": "website/data/latest.json schema 2.1 - the sections website v4 reads",
+ "description": "Data contract between the engine (Step 3 builds the writer) and website v4 (Step 2C, the reader). Schema 2.1 is a SUPERSET of 2.0: every 2.0 key keeps its name and meaning (engine/validate_latest_json.py). Public-safe only: no holdings, quantities, cost, P&L, folio, PAN, account or contact data at any depth (see x-privacy). The website shows any section that is missing from the real file from website/data/sample_latest_2_1.json, labelled SAMPLE DATA - not real. Mapping to engine outputs (contract C1-C4, 8 Dec 2026), so Step 3 does not guess: Step 2B facts_file (engine/news, schema_version news-facts-1.0, kind newspaper_facts) -> newspapers + newspaper_views (+ market_outlook, sector_views); Step 2D red_flags.json (engine/redflags/output.py: items[] + newspaper_only[]) -> red_flags; engine/sources/nse_mcp.py adjust_for_corporate_actions -> watchlist[].corporate_actions; the official Nifty 50 TRI file (not served by the NSE MCP endpoint) -> performance. Each section's description gives the field paths.",
+ "x-privacy": {
+  "forbidden_keys_any_depth": [
+   "holdings",
+   "holding",
+   "quantity",
+   "qty",
+   "units",
+   "avg_cost",
+   "average_cost",
+   "buy_price",
+   "cost_basis",
+   "invested",
+   "invested_value",
+   "current_value",
+   "pnl",
+   "p_and_l",
+   "unrealised",
+   "unrealized",
+   "realised",
+   "realized",
+   "folio",
+   "folio_number",
+   "pan",
+   "account",
+   "account_number",
+   "demat",
+   "dp_id",
+   "client_id",
+   "email",
+   "phone",
+   "mobile",
+   "dob",
+   "user_profile",
+   "monthly_expense",
+   "salary",
+   "income",
+   "access_token",
+   "broker_token",
+   "password",
+   "article_body",
+   "body",
+   "content",
+   "full_text"
+  ],
+  "rule": "Same list as engine/validate_latest_json.py FORBIDDEN_KEYS. Model-portfolio (paper ledger) results are public research; Sir's own holdings never appear."
+ },
+ "x-website-reads": {
+  "Today": [
+   "generated_at_ist",
+   "data_asof",
+   "freshness",
+   "paused",
+   "paused_reason",
+   "regime",
+   "market_outlook",
+   "actions",
+   "sector_views",
+   "red_flags",
+   "newspapers",
+   "pipeline_status"
+  ],
+  "My Portfolio": [
+   "watchlist[].components.price.close",
+   "watchlist[].asof",
+   "watchlist[].rank",
+   "watchlist[].decision",
+   "watchlist[].triage_inputs",
+   "mf_navs",
+   "price_history",
+   "sell_rules",
+   "tax_constants",
+   "red_flags",
+   "model.hold_rank",
+   "watchlist[].corporate_actions"
+  ],
+  "Planner": [
+   "tax_constants"
+  ],
+  "Rankings": [
+   "watchlist",
+   "model"
+  ],
+  "Stock detail": [
+   "watchlist",
+   "price_history",
+   "actions",
+   "newspaper_views",
+   "red_flags"
+  ],
+  "Experts & Market": [
+   "market_outlook",
+   "newspapers",
+   "newspaper_views",
+   "sector_views",
+   "scorecard",
+   "scorecard_rules"
+  ],
+  "Performance": [
+   "performance"
+  ]
+ },
+ "type": "object",
+ "required": [
+  "schema_version",
+  "model",
+  "generated_at_ist",
+  "data_asof",
+  "regime",
+  "watchlist",
+  "mf_navs",
+  "news",
+  "pipeline_status",
+  "disclaimer",
+  "paused",
+  "freshness",
+  "actions",
+  "newspapers",
+  "newspaper_views",
+  "scorecard",
+  "tax_constants",
+  "sell_rules"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "string",
+   "enum": [
+    "2.1"
+   ]
+  },
+  "sample": {
+   "type": "boolean",
+   "description": "true only in website/data/sample_latest_2_1.json; the engine omits it or writes false"
+  },
+  "sample_label": {
+   "type": "string"
+  },
+  "synthetic": {
+   "type": "boolean",
+   "description": "true for --dry-run / SYNTHETIC output (website shows a red SYNTHETIC banner)"
+  },
+  "generated_at_ist": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?\\+05:30$"
+  },
+  "data_asof": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "model": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "weights": {
+     "type": "object"
+    },
+    "top_n": {
+     "type": "integer"
+    },
+    "hold_rank": {
+     "type": "integer"
+    },
+    "min_universe_for_buy": {
+     "type": "integer"
+    },
+    "universe": {
+     "type": "string"
+    },
+    "ema_span": {
+     "type": "integer"
+    },
+    "financials_model": {
+     "type": "boolean"
+    },
+    "min_peer_group": {
+     "type": "integer"
+    },
+    "ranked_count": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "top_n",
+    "hold_rank"
+   ]
+  },
+  "paused": {
+   "type": "boolean",
+   "description": "Kill switch (D26): true -> site shows 'paused: hold, no new buys'; engine emits no BUY."
+  },
+  "paused_reason": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "freshness": {
+   "type": "object",
+   "properties": {
+    "expected_session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "data_asof": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "is_stale": {
+     "type": "boolean"
+    },
+    "stale_reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "no_new_buys": {
+     "type": "boolean"
+    },
+    "no_new_buys_reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "expected_session",
+    "data_asof",
+    "is_stale",
+    "stale_reasons",
+    "no_new_buys"
+   ],
+   "description": "Stale data -> 'stale data - no new buys' banner (D26). The site also marks data stale when generated_at_ist is not today (IST)."
+  },
+  "regime": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "RISK_ON",
+      "RISK_OFF",
+      "UNKNOWN"
+     ]
+    },
+    "close": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "ema200": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "index": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    },
+    "asof": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sessions": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "state"
+   ]
+  },
+  "market_outlook": {
+   "type": "object",
+   "properties": {
+    "stance": {
+     "type": "string",
+     "enum": [
+      "POSITIVE",
+      "NEUTRAL",
+      "CAUTIOUS",
+      "NEGATIVE"
+     ]
+    },
+    "summary": {
+     "type": "string",
+     "maxLength": 320,
+     "description": "Own words, 40 words or fewer, never more than 12 consecutive words of the source (AD7)."
+    },
+    "drivers": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "papers": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "FE",
+       "ET",
+       "Mint",
+       "BS"
+      ]
+     }
+    }
+   },
+   "required": [
+    "stance",
+    "summary"
+   ]
+  },
+  "actions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "SELL",
+       "BUY",
+       "TRIM",
+       "WATCH"
+      ]
+     },
+     "rule": {
+      "type": "string",
+      "description": "Decision id, e.g. D21 (buy), D22a rank exit, D22b stop-loss, D22c red flag, D22d trim, D22f LTCG delay, D20 suspected red flag"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 240,
+      "description": "One line shown on the card"
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "kind": {
+         "type": "string",
+         "enum": [
+          "RANK",
+          "PRICE",
+          "NEWSPAPER",
+          "OFFICIAL",
+          "SECTOR",
+          "RULE",
+          "SCORECARD",
+          "DATA"
+         ]
+        },
+        "text": {
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        },
+        "asof": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+       },
+       "required": [
+        "kind",
+        "text",
+        "source"
+       ]
+      }
+     },
+     "rank": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "prev_rank": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "sector": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "industry": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "signal_at": {
+      "type": "string",
+      "description": "close of the signal session (D24)"
+     },
+     "execute_at": {
+      "type": "string",
+      "description": "next open (D24)"
+     },
+     "blocked_by": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "real_trading_authorized": {
+      "const": false
+     }
+    },
+    "required": [
+     "symbol",
+     "action",
+     "rule",
+     "reason",
+     "evidence",
+     "signal_at",
+     "execute_at",
+     "real_trading_authorized"
+    ]
+   },
+   "description": "Model-portfolio (paper ledger) actions with reasons. Empty list = 'nothing to do today'. No BUY when paused, stale, regime not RISK_ON, or a red flag (SUSPECTED or CONFIRMED) exists."
+  },
+  "sector_views": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "sector": {
+      "type": "string"
+     },
+     "industry": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "POSITIVE",
+       "NEUTRAL",
+       "NEGATIVE"
+      ]
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 320,
+      "description": "Own words, 40 words or fewer, never more than 12 consecutive words of the source (AD7)."
+     },
+     "papers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "FE",
+        "ET",
+        "Mint",
+        "BS"
+       ]
+      }
+     },
+     "expires_after_sessions": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sector",
+     "view",
+     "summary",
+     "papers"
+    ]
+   },
+   "description": "D19: context and reasons only; never a BUY on their own."
+  },
+  "red_flags": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "auditor_resignation",
+       "debt_default_or_downgrade",
+       "fraud_or_forensic",
+       "guidance_cut",
+       "insolvency_or_nclt",
+       "plant_shutdown_or_major_accident",
+       "pledge_increase",
+       "promoter_exit_or_large_sale",
+       "qualified_audit_opinion",
+       "sebi_or_regulator_order"
+      ],
+      "description": "engine/scoring.py ADVERSE_EVENT_TYPES."
+     },
+     "level": {
+      "type": "string",
+      "enum": [
+       "SUSPECTED",
+       "CONFIRMED"
+      ],
+      "description": "D20 as amended 8 Dec 2026: CONFIRMED -> sell at the next open (D22c); SUSPECTED -> blocks new buys only. The website gives SELL only for CONFIRMED; a 2.0 triage_inputs.red_flags entry (no level) is SUSPECTED (WATCH)."
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "source_kind": {
+         "type": "string",
+         "enum": [
+          "official",
+          "newspaper"
+         ]
+        },
+        "source": {
+         "type": "string",
+         "description": "Publisher or paper name."
+        },
+        "title": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "link": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^https://"
+        },
+        "published_ist": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?\\+05:30$"
+        },
+        "paper": {
+         "type": "string",
+         "enum": [
+          "FE",
+          "ET",
+          "Mint",
+          "BS"
+         ],
+         "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
+        },
+        "page": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "edition_date": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "source_ref": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "e.g. 'FE 2026-12-08 p.5'"
+        },
+        "minor": {
+         "type": "boolean"
+        },
+        "person_level": {
+         "type": "boolean"
+        },
+        "hard": {
+         "type": "boolean"
+        },
+        "resolved_by": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "keyword": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "source_kind",
+        "source"
+       ]
+      },
+      "minItems": 1,
+      "description": "Contract C3: the evidence field is 'evidence', never 'sources'."
+     },
+     "hard_event": {
+      "type": "boolean"
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Own words, 40 words or fewer (AD7)."
+     },
+     "title": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^https://"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "published_ist": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?\\+05:30$"
+     },
+     "source_ref": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "effect": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "symbol",
+     "type",
+     "level",
+     "evidence"
+    ]
+   },
+   "description": "D20 / contract C3. Mapping: Step 2D red_flags.json items[] and newspaper_only[] rows are copied field for field (symbol, type, level, hard_event, reasons, summary, evidence[], source_ref, title, link, source, published_ist); newspaper flags reach 2D through the C4 adapter (engine/redflags/news_adapter.py) from the 2B facts_file items.red_flags[]. The website reads symbol + level for held-stock alerts and shows the evidence."
+  },
+  "newspapers": {
+   "type": "object",
+   "properties": {
+    "date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "papers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "paper": {
+        "type": "string",
+        "enum": [
+         "FE",
+         "ET",
+         "Mint",
+         "BS"
+        ],
+        "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
+       },
+       "name": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "READ",
+         "PARTIAL",
+         "MISSING",
+         "AMBIGUOUS",
+         "FAILED",
+         "NOT_RUN"
+        ],
+        "description": "Contract C2 (Step 2B's enum). READ = every page of every file read; PARTIAL = some pages or files not read (note names them); MISSING = no file for today; AMBIGUOUS = a file name matched two papers, not read; FAILED = reader error; NOT_RUN = reader did not run. The website shows each in plain words."
+       },
+       "pages_read": {
+        "type": "integer"
+       },
+       "pages_total": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "description": "Null when unknown (C2)."
+       },
+       "uploaded_at_ist": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "items_extracted": {
+        "type": "integer"
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "pages_unconfirmed": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "description": "Optional, from 2B paper_status."
+       }
+      },
+      "required": [
+       "paper",
+       "status",
+       "pages_read",
+       "pages_total"
+      ]
+     },
+     "minItems": 4,
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "date",
+    "papers"
+   ],
+   "description": "Which of the four papers were read today (D8). A missing paper is a status, never a crash. Mapping: 2B facts_file.date -> date; facts_file.papers[] (paper, status, pages_total, pages_read, pages_unconfirmed, note) -> papers[] field for field (name = C1 display name; items_extracted = count of that paper's items)."
+  },
+  "newspaper_views": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "paper": {
+      "type": "string",
+      "enum": [
+       "FE",
+       "ET",
+       "Mint",
+       "BS"
+      ],
+      "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
+     },
+     "page": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "STOCK_CALL",
+       "MARKET_VIEW",
+       "SECTOR_VIEW",
+       "COMPANY_NEWS",
+       "MACRO",
+       "RED_FLAG"
+      ]
+     },
+     "symbol": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "resolved": {
+      "type": "boolean"
+     },
+     "company_text": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "call": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "BUY",
+       "SELL",
+       "HOLD",
+       "ACCUMULATE",
+       "REDUCE",
+       null
+      ]
+     },
+     "entry": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "target": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "stop_loss": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "horizon": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expert": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "firm": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 320,
+      "description": "Own words, 40 words or fewer, never more than 12 consecutive words of the source (AD7)."
+     },
+     "tracked_from": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "paper",
+     "kind",
+     "resolved",
+     "summary"
+    ]
+   },
+   "description": "Facts only, from the Step 2B reader schema (engine/news/schema.json). An unresolved company keeps symbol null and resolved false. Mapping from the 2B facts_file items: stock_calls[] -> kind STOCK_CALL (symbol = derived.resolution.nse_symbol, resolved = symbol is not null, company_text = fact.company_text, call = fact.action, expert = fact.expert_name, firm = fact.firm, entry/target/stop_loss = derived parsed numbers, horizon = fact.horizon_text); market_views[] -> MARKET_VIEW; views[] -> SECTOR_VIEW (also summarised into sector_views); company_news[] -> COMPANY_NEWS; macro_figures[] -> MACRO; red_flags[] go through the 2D adapter (C4) into red_flags, not here. For every kind: id = item id, paper = source.paper, page = source.page, summary = fact.summary."
+  },
+  "scorecard": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "source_id": {
+      "type": "string"
+     },
+     "expert": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "firm": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "calls_total": {
+      "type": "integer"
+     },
+     "calls_resolved": {
+      "type": "integer"
+     },
+     "hits": {
+      "type": "integer"
+     },
+     "hit_rate_raw_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "hit_rate_shrunk_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "avg_excess_return_pct": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "eligible_for_weight": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "window": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "source_id",
+     "calls_resolved",
+     "hit_rate_shrunk_pct",
+     "avg_excess_return_pct",
+     "eligible_for_weight",
+     "reason"
+    ]
+   },
+   "description": "D18: priced from the next open; weight only with 30+ resolved calls, positive excess vs Nifty 500 after 0.22% costs, shrunk hit rate (Beta(10,10)) above 50%."
+  },
+  "scorecard_rules": {
+   "type": "object"
+  },
+  "performance": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "NOT_AVAILABLE"
+       ]
+      },
+      "reason": {
+       "type": "string"
+      },
+      "asof": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+     },
+     "required": [
+      "status",
+      "reason"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "asof": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "start_date": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "period_months": {
+       "type": "number"
+      },
+      "model_portfolio": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "return_pct_pre_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "return_pct_post_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "max_drawdown_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "costs_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "tax_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "trades": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "return_pct_post_tax"
+       ]
+      },
+      "index_fund": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "return_pct_pre_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "return_pct_post_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "max_drawdown_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "costs_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "tax_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "return_pct_post_tax"
+       ]
+      },
+      "verdict": {
+       "type": "string",
+       "enum": [
+        "MODEL_BETTER",
+        "INDEX_BETTER",
+        "NOT_AVAILABLE"
+       ]
+      },
+      "too_early": {
+       "type": "boolean"
+      },
+      "note": {
+       "type": "string"
+      },
+      "series": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "model": {
+          "type": "number"
+         },
+         "index_fund": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "date",
+         "model",
+         "index_fund"
+        ]
+       }
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "AVAILABLE"
+       ]
+      }
+     },
+     "required": [
+      "asof",
+      "model_portfolio",
+      "index_fund",
+      "verdict"
+     ],
+     "description": "D25: paper ledger vs a Nifty 50 index fund after costs and tax. The site says so plainly when the index fund is better."
+    }
+   ],
+   "description": "Optional (D25). Paper ledger vs a Nifty 50 index fund after costs and tax. The NSE MCP endpoint has no TRI, so until the engine reads the official Nifty 50 TRI file (niftyindices, manual download) it writes {status: NOT_AVAILABLE, reason} or leaves the key out, and the Performance page says 'not available yet'. With numbers it follows the second shape."
+  },
+  "sell_rules": {
+   "type": "object",
+   "properties": {
+    "hold_rank": {
+     "type": "integer"
+    },
+    "buy_top_n": {
+     "type": "integer"
+    },
+    "stop_loss_from_entry_pct": {
+     "type": "number"
+    },
+    "stop_loss_from_high_pct": {
+     "type": "number"
+    },
+    "trim_above_weight_pct": {
+     "type": "number"
+    },
+    "trim_to_weight_pct": {
+     "type": "number"
+    },
+    "ltcg_delay_rank_band": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "ltcg_delay_days": {
+     "type": "integer"
+    },
+    "positions": {
+     "type": "integer"
+    },
+    "position_weight_pct": {
+     "type": "number"
+    },
+    "sector_cap_pct": {
+     "type": "number"
+    },
+    "source": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "hold_rank",
+    "stop_loss_from_entry_pct",
+    "stop_loss_from_high_pct",
+    "trim_above_weight_pct",
+    "trim_to_weight_pct",
+    "ltcg_delay_rank_band",
+    "ltcg_delay_days"
+   ],
+   "description": "D21-D22 parameters, published so the browser applies the same rules to Sir's holdings."
+  },
+  "tax_constants": {
+   "type": "object",
+   "properties": {
+    "source_file": {
+     "type": "string",
+     "enum": [
+      "engine/config/costs_tax.json"
+     ]
+    },
+    "reviewed_on": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "resolved_for": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "values": {
+     "type": "object",
+     "properties": {
+      "brokerage_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "stt_buy_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "stt_sell_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "exchange_txn_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "sebi_fee_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "stamp_duty_buy_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "gst_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "dp_charge_per_scrip_sell_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "slippage_rate_assumption": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "long_term_if_held_more_than_months": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "stcg_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "ltcg_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "ltcg_annual_exemption_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "health_education_cess": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "surcharge_cap_on_these_gains": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "rebate_87a_applies_to_special_rate_gains": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "loss_carry_forward_years": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "ppf_rate": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      },
+      "fd_tds_threshold_inr": {
+       "type": "object",
+       "properties": {
+        "value": {
+         "description": "number, boolean or an object of numbers (e.g. slippage buckets), exactly as in costs_tax.json"
+        },
+        "effective_from": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+         "type": "string",
+         "enum": [
+          "VERIFIED",
+          "SECONDARY",
+          "ASSUMPTION",
+          "VERIFY",
+          "UNVERIFIED"
+         ]
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "value",
+        "effective_from",
+        "status",
+        "source"
+       ]
+      }
+     },
+     "required": [
+      "stcg_rate",
+      "ltcg_rate",
+      "ltcg_annual_exemption_inr",
+      "health_education_cess",
+      "long_term_if_held_more_than_months",
+      "stt_sell_rate",
+      "exchange_txn_rate",
+      "sebi_fee_rate",
+      "gst_rate",
+      "dp_charge_per_scrip_sell_inr",
+      "brokerage_rate",
+      "stt_buy_rate",
+      "stamp_duty_buy_rate",
+      "slippage_rate_assumption"
+     ]
+    },
+    "section_map": {
+     "type": "object"
+    },
+    "section_map_status": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "source_file",
+    "reviewed_on",
+    "resolved_for",
+    "values"
+   ],
+   "description": "Each value resolved for resolved_for (normally data_asof) from engine/config/costs_tax.json with its effective date, status and source. Rates are fractions (0.2 = 20%). The website never types a tax or cost rate itself."
+  },
+  "watchlist": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string"
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sector": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "industry": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rank": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "prev_rank": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "score": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "BUY",
+       "HOLD",
+       "AVOID",
+       "INSUFFICIENT_DATA"
+      ]
+     },
+     "missing": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "flags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "components": {
+      "type": "object",
+      "properties": {
+       "peer_group": {
+        "type": "string"
+       },
+       "quality_z": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "momentum_z": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "quality_coverage": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "price": {
+        "type": "object",
+        "properties": {
+         "close": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "ema200": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "above_ema200": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         },
+         "mom_6m": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "mom_12m": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "vol_12m": {
+          "type": [
+           "number",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "close"
+        ]
+       }
+      }
+     },
+     "real_trading_authorized": {
+      "const": false
+     },
+     "triage_inputs": {
+      "type": "object",
+      "properties": {
+       "rank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "below_200dma": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "return_12m_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "red_flags": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "rank",
+       "below_200dma",
+       "return_12m_pct",
+       "red_flags"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "asof": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "fundamentals_source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "fundamentals_asof": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "corporate_actions_applied": {
+      "type": "array",
+      "description": "2.0 field: events applied to the price window (exDate, actionType, factor, purpose). It does not say which dates were checked, so the browser cannot use it to clear a cost basis."
+     },
+     "corporate_actions": {
+      "type": "object",
+      "properties": {
+       "checked_from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "checked_to": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "events": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "ex_date": {
+           "type": "string",
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "SPLIT",
+            "BONUS"
+           ]
+          },
+          "factor": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "NSE adjustmentFactor: 1:1 bonus 0.5, 10->2 split 0.2; null = unknown."
+          }
+         },
+         "required": [
+          "ex_date",
+          "kind",
+          "factor"
+         ]
+        }
+       }
+      },
+      "required": [
+       "checked_from",
+       "checked_to",
+       "events"
+      ],
+      "description": "Optional (2.1). Every SPLIT/BONUS with checked_from < ex_date <= checked_to, including ones outside the price window. The browser multiplies Sir's broker average cost by the factors after his buy date before the 18% entry stop (D22b); if the window does not cover his buy date or a factor is null it skips that stop and shows 'check cost basis'. Mapping: nse_mcp get_corporate_actions(symbol, from, to) -> events (exDate -> ex_date, actionType -> kind, adjustmentFactor -> factor); checked_from/checked_to = the from/to dates of that call."
+     }
+    },
+    "required": [
+     "symbol",
+     "rank",
+     "decision",
+     "missing",
+     "real_trading_authorized",
+     "triage_inputs"
+    ]
+   },
+   "description": "2.0 rows unchanged; 2.1 adds name, sector, industry, prev_rank (and quality_z/momentum_z in components). In 2.1 this is the whole ranked universe (Nifty 500 after the liquidity filter)."
+  },
+  "price_history": {
+   "type": "object",
+   "properties": {
+    "dates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    },
+    "closes": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": [
+        "number",
+        "null"
+       ]
+      }
+     }
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "dates",
+    "closes"
+   ],
+   "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'."
+  },
+  "mf_navs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "scheme_code": {
+      "type": "string"
+     },
+     "scheme_name": {
+      "type": "string"
+     },
+     "nav": {
+      "type": "number"
+     },
+     "nav_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "source": {
+      "type": "string"
+     },
+     "stale": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "scheme_code",
+     "scheme_name",
+     "nav",
+     "nav_date",
+     "source"
+    ]
+   }
+  },
+  "news": {
+   "type": "array"
+  },
+  "pipeline_status": {
+   "type": "object",
+   "properties": {
+    "expected_session": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "market_open": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "sources": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "sources"
+   ]
+  },
+  "disclaimer": {
+   "type": "string"
+  }
+ }
+}
