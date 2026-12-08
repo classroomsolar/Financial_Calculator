@@ -1,9 +1,11 @@
 /* app.js - MarketMind v4 pages (Today, My Portfolio, Planner, Rankings, Stock detail,
  * Experts & Market, Performance, Learn). Vanilla JS, no libraries, no outside requests.
  *
- * Data: website/data/latest.json (real, schema 2.0 today) + website/data/sample_latest_2_1.json
- * (SAMPLE, schema 2.1). Each section is shown from the real file when it has it, otherwise from
- * the SAMPLE file with a SAMPLE badge (Auto mode), or from SAMPLE only (Sample-only mode).
+ * Data: website/data/latest.json (real; the engine writes schema 2.1 since Step 3) +
+ * website/data/sample_latest_2_1.json (SAMPLE). Each section is shown from the real file when it has
+ * it, otherwise from the SAMPLE file with a SAMPLE badge (Auto mode), or from SAMPLE only (Sample-only
+ * mode). latest.json can be about 1.5 MB (price_history): it is fetched asynchronously and parsed after
+ * the first paint; price_history is read only on My Portfolio and Stock detail.
  * Private files (holdings.csv, user_profile.json) enter only via <input type=file> + FileReader
  * and live in the closure below; no storage, no upload. Maths lives in wealth_core.js.
  */
@@ -11,7 +13,7 @@
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
   var S = { real: null, realErr: null, sample: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
-    filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null };
+    filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {} };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
   // Literal term keys for values that come from data (kept literal so tests can check the glossary).
@@ -22,6 +24,21 @@
   var FLAG_TERM = { SUSPECTED: 'red_flag_suspected', CONFIRMED: 'red_flag_confirmed' };
   var REGIME_TERM = { RISK_ON: 'regime_risk_on', RISK_OFF: 'regime_risk_off', UNKNOWN: 'regime' };
   var PAPER_TERM = { FE: 'paper_fe', ET: 'paper_et', Mint: 'paper_mint', BS: 'paper_bs' };
+  var RULE_TERM = { DATA: 'rule_data' };
+  // Engine 2.1 reason codes (contract watchlist.reasons x-known-codes) and engine no-new-buy reasons.
+  var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
+    QUALITY_LISTS_MISSING: 'code_quality_lists_missing', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
+    BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
+    REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
+    STALE_DATA_NO_NEW_BUYS: 'code_stale_data_no_new_buys', PAUSED_NO_NEW_BUYS: 'code_paused_no_new_buys', RED_FLAG_CHECK_INCOMPLETE: 'code_red_flag_check_incomplete',
+    LEDGER_INVALID: 'code_ledger_invalid', LIQUIDITY_BOTTOM_10PCT: 'code_liquidity_bottom_10pct', LIQUIDITY_DATA_MISSING: 'code_liquidity_data_missing',
+    PRICE_SOURCE_FAILED: 'code_price_source_failed', CORPORATE_ACTIONS_UNVERIFIED: 'code_corporate_actions_unverified', STALE_PRICES: 'code_stale_prices',
+    PRICE_GAPS_IN_LOOKBACK: 'code_price_gaps_in_lookback', LENDER_TYPE_UNRESOLVED: 'code_lender_type_unresolved',
+    NEWS_UNAVAILABLE: 'code_news_unavailable', FUNDAMENTALS_STALE: 'code_fundamentals_stale', SOURCE_SERIES_COLLISION: 'code_source_series_collision',
+    PAUSED: 'kill_switch', STALE_DATA: 'stale_data', REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime' };
+  // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
+  var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
+    'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review' };
   // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
   var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
 
@@ -52,6 +69,39 @@
     }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
   }
   function td(v, term, cls) { return '<td' + (term ? tm(term) : '') + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; }
+  function f2(x) { return isNum(x) ? nf(x, 2) : '-'; }
+
+  /* ---------- engine codes (reasons, flags) ---------- */
+  function codeTerm(c) {
+    c = String(c);
+    if (CODE_TERM[c]) return CODE_TERM[c];
+    var keys = Object.keys(CODE_PREFIX_TERM);
+    for (var i = 0; i < keys.length; i++) if (c.indexOf(keys[i]) === 0) return CODE_PREFIX_TERM[keys[i]];
+    return null;
+  }
+  // One chip per code, each with its own "i" (an unknown code is shown as plain text, never hidden).
+  function codeChips(list) {
+    if (!list || !list.length) return 'none';
+    return list.map(function (c) { var k = codeTerm(c); return '<span class="pill code"' + (k ? tm(k) : '') + '>' + esc(c) + '</span>'; }).join(' ');
+  }
+  // A legend that explains each distinct code once (used under long tables instead of an "i" per cell).
+  function codeLegend(rows) {
+    var seen = {}, out = [];
+    rows.forEach(function (w) { (w.reasons || []).concat(w.flags || []).forEach(function (c) { var k = codeTerm(c) || c; if (!seen[k]) { seen[k] = 1; out.push(c); } }); });
+    return out.length ? '<p class="hint codelegend">Codes in this list: ' + codeChips(out) + '</p>' : '';
+  }
+  /* ---------- quality-lists fields (Step 3A/3B) ---------- */
+  function qualityLists(c) {
+    if (!c || !Array.isArray(c.quality_applicable) || !c.quality_applicable.length) return null;
+    var n = (c.quality_members || []).length, d = c.quality_applicable.length;
+    return { n: n, d: d, text: n + ' of ' + d + ' lists' };
+  }
+  function qualityCell(c) {
+    var q = qualityLists(c);
+    if (!q) return '-';
+    return (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + '<br><small>' + esc(q.text) + '</small>';
+  }
+  function hasPct(rows) { return rows.some(function (r) { var c = r.w.components || {}; return isNum(c.quality_pct) || isNum(c.momentum_pct); }); }
 
   /* ---------- data sections (real first, then SAMPLE) ---------- */
   function sec(name) {
@@ -74,6 +124,8 @@
   }
   function findHistory(sym) {
     if (S.mode !== 'sample' && S.real && S.real.price_history && S.real.price_history.closes && S.real.price_history.closes[sym]) return { h: S.real.price_history, o: 'REAL' };
+    // A real symbol never borrows a SAMPLE chart; SAMPLE history only for SAMPLE (SMPL_) rows.
+    if (S.mode !== 'sample' && S.real && S.real.price_history && !/^SMPL_/.test(sym)) return { h: null, o: 'NONE' };
     if (S.sample && S.sample.price_history && S.sample.price_history.closes[sym]) return { h: S.sample.price_history, o: 'SAMPLE' };
     return { h: null, o: 'NONE' };
   }
@@ -104,10 +156,12 @@
     return out;
   }
   function noNewBuys() {
-    var r = [], f = freshness(), p = sec('paused'), g = sec('regime').v;
+    var r = [], f = freshness(), p = sec('paused'), g = sec('regime').v, fr = sec('freshness');
     if (f.stale) r.push('STALE_DATA');
     if (p.v === true) r.push('PAUSED');
     if (!g || g.state !== 'RISK_ON') r.push('REGIME_' + (g ? g.state : 'UNKNOWN'));
+    // The engine's own list (2.1 freshness.no_new_buys_reasons), e.g. RED_FLAG_CHECK_INCOMPLETE, LEDGER_INVALID.
+    if (fr.o === 'REAL' && fr.v && fr.v.no_new_buys) (fr.v.no_new_buys_reasons || []).forEach(function (x) { if (r.indexOf(x) < 0) r.push(x); });
     return r;
   }
   function taxCtx() {
@@ -116,6 +170,8 @@
   }
 
   /* ---------- banners ---------- */
+  // Sections of schema 2.1 the pages read; if the real file has all of them, no SAMPLE section is shown.
+  var SECTIONS_21 = ['freshness', 'market_outlook', 'actions', 'sector_views', 'red_flags', 'newspapers', 'newspaper_views', 'scorecard', 'scorecard_rules', 'sell_rules', 'tax_constants', 'price_history'];
   function renderBanners() {
     var f = freshness(), b = [], p = sec('paused'), g = sec('regime');
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
@@ -123,12 +179,19 @@
     if (f.stale) b.push('<div class="banner amber" role="alert"><b' + tm('stale_data') + '>Stale data - no new buys</b> ' + esc(f.reasons.join('; ')) + '. Hold what you have; act only on sell rules.</div>');
     if (p.v === true) b.push('<div class="banner amber" role="alert"><b' + tm('kill_switch') + '>Paused: hold, no new buys</b> ' + esc(sec('paused_reason').v || '') + ' ' + badge(p.o) + '</div>');
     if (g.v && g.v.state !== 'RISK_ON') b.push('<div class="banner amber"><b' + tm('regime') + '>NIFTY 50 regime ' + esc(g.v.state) + ': no new buys</b> Existing holdings are not force-sold. ' + badge(g.o) + '</div>');
+    var fr = sec('freshness'), shown = { PAUSED: 1, STALE_DATA: 1, REGIME_RISK_OFF: 1, REGIME_UNKNOWN: 1 };
+    var extra = fr.o === 'REAL' && fr.v && fr.v.no_new_buys ? (fr.v.no_new_buys_reasons || []).filter(function (x) { return !shown[x]; }) : [];
+    if (extra.length) b.push('<div class="banner amber" role="alert"><b' + tm('no_new_buys_reasons') + '>No new buys today</b> ' + codeChips(extra) + ' Hold what you have; sell rules still apply. ' + badge(fr.o) + '</div>');
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
-    var anySample = S.mode === 'sample' || !S.real || ['actions', 'newspapers', 'newspaper_views', 'scorecard', 'tax_constants', 'sell_rules'].some(function (k) { return S.real[k] === undefined; });
-    strip.textContent = anySample
-      ? 'Sections marked SAMPLE use fictional companies (SMPL_...) until the engine publishes latest.json 2.1. Research labels only; no orders are ever placed.'
-      : 'Every section on this page comes from the real latest.json. Research labels only; no orders are ever placed.';
+    var missing = S.real ? SECTIONS_21.filter(function (k) { return S.real[k] === undefined; }) : SECTIONS_21;
+    var anySample = S.mode === 'sample' || missing.length > 0;
+    strip.textContent = S.mode === 'sample' ? 'Sample only mode: every section uses fictional companies (SMPL_...). Research labels only; no orders are ever placed.'
+      : anySample ? 'Sections marked SAMPLE use fictional companies (SMPL_...) because the real latest.json ' + (S.real ? '(schema ' + S.real.schema_version + ') does not have them: ' + missing.join(', ') : 'did not load') + '. Research labels only; no orders are ever placed.'
+      : 'Every section comes from the real latest.json (schema ' + S.real.schema_version + '). Research labels only; no orders are ever placed.';
+    // The strip's SAMPLE badge stays only while some section is SAMPLE (Step 3C).
+    var sb = document.querySelector('#sampleStrip .badge.sample');
+    if (sb) sb.hidden = !anySample;
   }
 
   function sideStatus() {
@@ -201,7 +264,7 @@
     if (a.action === 'BUY') blocked.forEach(function (x) { if (bl.indexOf(x) < 0) bl.push(x); });
     var mv = isNum(a.rank) && isNum(a.prev_rank) ? (a.prev_rank - a.rank) : null;
     return '<article class="actcard act-' + esc(a.action.toLowerCase()) + (bl.length && a.action === 'BUY' ? ' blocked' : '') + '">' +
-      '<div class="acthead"><span class="pill act"' + tm(ACTION_TERM[a.action]) + '>' + esc(a.action) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(a.symbol) + '">' + esc(a.symbol) + '</a> <span class="rule"' + tm('rule_id') + '>' + esc(a.rule) + '</span></div>' +
+      '<div class="acthead"><span class="pill act"' + tm(ACTION_TERM[a.action]) + '>' + esc(a.action) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(a.symbol) + '">' + esc(a.symbol) + '</a> <span class="rule"' + tm(RULE_TERM[a.rule] || 'rule_id') + '>' + esc(a.rule) + '</span></div>' +
       '<div class="actname">' + esc(a.name || '') + (a.sector ? ' · <span' + tm('sector') + '>' + esc(a.sector) + '</span>' : '') + '</div>' +
       '<p class="reason">' + esc(a.reason) + '</p>' +
       '<div class="actmeta"><span' + tm('rank') + '>Rank ' + esc(a.rank === null ? '-' : a.rank) + '</span> <span' + tm('prev_rank') + '>was ' + esc(a.prev_rank === null || a.prev_rank === undefined ? '-' : a.prev_rank) + (mv ? ' (' + (mv > 0 ? '+' : '') + mv + ')' : '') + '</span></div>' +
@@ -215,7 +278,7 @@
     if (!v) return empty('No sector views in the data yet.');
     if (!v.length) return empty('No sector views today.');
     return table([['Sector', 'sector'], ['View', 'sector_view'], ['Summary', 'own_words'], ['Papers', 'papers_read']], v.map(function (s) {
-      return '<tr>' + td(esc(s.sector) + (s.industry ? '<br><small>' + esc(s.industry) + '</small>' : ''), 'sector') + td('<span class="pill view-' + esc(String(s.view).toLowerCase()) + '">' + esc(s.view) + '</span>', 'sector_view') + td(esc(s.summary), 'own_words', 'wrap') + td(esc((s.papers || []).join(', ')), 'papers_read') + '</tr>';
+      return '<tr>' + td(esc(s.sector) + (s.industry ? '<br><small>' + esc(s.industry) + '</small>' : ''), 'sector') + td('<span class="pill view-' + esc(String(s.view).toLowerCase()) + '">' + esc(s.view) + '</span>', 'sector_view') + td(esc(s.summary), 'own_words', 'wrap') + td(esc((s.papers || []).join(', ')) + (s.source_ref || s.edition_date ? '<br><small>' + esc(s.source_ref || s.edition_date) + '</small>' : ''), 'papers_read') + '</tr>';
     }));
   }
   function flagsHtml(v) {
@@ -223,8 +286,14 @@
     if (!v.length) return '<p class="good">No red flags today.</p>';
     return '<ul class="flaglist">' + v.map(function (f) {
       return '<li><span class="pill flag-' + esc(f.level.toLowerCase()) + '"' + tm(FLAG_TERM[f.level] || 'red_flag') + '>' + esc(f.level) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(f.symbol) + '">' + esc(f.symbol) + '</a> - ' + esc(f.summary || f.type) +
-        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + (f.effect ? '<br><small><b>' + esc(f.effect) + '</b></small>' : '') + '</li>';
+        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + flagEffectHtml(f) + '</li>';
     }).join('') + '</ul>';
+  }
+  // D20/D22c: a CONFIRMED flag reads "SELL at the next open" only for a holder (the model portfolio or Sir).
+  function flagEffectHtml(f) {
+    var e = W.redFlagEffect(f, { actions: sec('actions').v || [], holdings: S.holdings });
+    if (!e) return '';
+    return '<br><small><b' + (e === W.AVOID_NEW_BUYS_EFFECT ? tm('avoid_new_buys_effect') : '') + '>' + esc(e) + '</b></small>';
   }
   // One red-flag evidence item (contract C3): source_kind + source, plus paper/page/ref/link when given.
   function evidenceHtml(e) {
@@ -445,10 +514,13 @@
     var sel = el('rankSector'), cur = sel.value;
     sel.innerHTML = '<option value="">All sectors</option>' + Object.keys(sectors).sort().map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
     var counts = {}; wr.rows.forEach(function (r) { counts[r.w.decision] = (counts[r.w.decision] || 0) + 1; });
-    el('rankKpis').innerHTML = kpi('Stocks listed', 'universe', String(wr.rows.length), 'ranked by the engine: ' + esc(m.ranked_count === undefined ? 'n/a' : m.ranked_count) + ' ' + badge(wr.o)) +
+    var liqDropped = wr.rows.filter(function (r) { return (r.w.reasons || []).indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0; }).length;
+    var pctMode = hasPct(wr.rows);
+    el('rankKpis').innerHTML = kpi('Stocks listed', 'universe', String(wr.rows.length), 'ranked by the engine: ' + esc(m.ranked_count === undefined ? 'n/a' : m.ranked_count) + (liqDropped ? ' · ' + liqDropped + ' dropped by the liquidity screen' : '') + ' ' + badge(wr.o)) +
       kpi('BUY zone', 'top_20', String(counts.BUY || 0), 'rank 1-' + esc(m.top_n || 20)) +
       kpi('HOLD zone', 'hold_rank', String(counts.HOLD || 0), 'rank up to ' + esc(m.hold_rank || 40)) +
-      kpi('No rank yet', 'decision_insufficient', String(counts.INSUFFICIENT_DATA || 0), 'missing inputs, never guessed');
+      kpi('No rank yet', 'decision_insufficient', String(counts.INSUFFICIENT_DATA || 0), 'missing inputs, never guessed') +
+      kpi('Rank method', 'rank_method', esc(m.rank_method || 'zscore'), m.quality_source === 'nse_quality_lists' ? '<span' + tm('quality_lists') + '>quality = NSE quality lists</span>' : 'quality = fundamentals (legacy)');
     var q = el('rankSearch').value.trim().toLowerCase(), fs = el('rankSector').value, fd = el('rankDecision').value;
     var rows = wr.rows.filter(function (r) {
       return (!q || (r.w.symbol + ' ' + (r.w.name || '')).toLowerCase().indexOf(q) >= 0) && (!fs || r.w.sector === fs) && (!fd || r.w.decision === fd);
@@ -456,7 +528,8 @@
     var k = S.rankSort.key, dir = S.rankSort.dir;
     function val(r) {
       var c = r.w.components || {}, p = c.price || {};
-      return { rank: r.w.rank, prev_rank: r.w.prev_rank, symbol: r.w.symbol, sector: r.w.sector || '', decision: r.w.decision, score: r.w.score, quality: c.quality_z, momentum: c.momentum_z, close: p.close, vol: p.vol_12m }[k];
+      return { rank: r.w.rank, prev_rank: r.w.prev_rank, symbol: r.w.symbol, sector: r.w.sector || '', decision: r.w.decision, score: r.w.score, quality: c.quality_z, momentum: c.momentum_z,
+        qscore: c.quality_score, qpct: c.quality_pct, mpct: c.momentum_pct, close: p.close, vol: p.vol_12m }[k];
     }
     rows.sort(function (a, b) {
       var x = val(a), y = val(b);
@@ -468,26 +541,33 @@
       return '<th scope="col"' + tm(term) + ' aria-sort="' + s + '"' + (cls ? ' class="' + cls + '"' : '') + '><button type="button" class="sortbtn" data-sort="' + key + '">' + label + '</button></th>';
     }
     el('rankTable').innerHTML = rows.length ? '<div class="tablewrap"><table class="wide"><thead><tr>' + th('Rank', 'rank', 'rank', 'num') + th('Prev', 'prev_rank', 'prev_rank', 'num') + th('Stock', 'symbol', 'search_symbol') +
-      th('Sector', 'sector', 'sector') + th('Decision', 'decision', 'decision') + th('Score', 'score', 'score', 'num') + th('Quality z', 'quality', 'quality_z', 'num') + th('Momentum z', 'momentum', 'momentum_z', 'num') +
-      th('Close', 'close', 'close_price', 'num') + th('Vol 12m', 'vol', 'vol_12m', 'num') + '<th scope="col"' + tm('missing_inputs') + '>Missing / reasons</th></tr></thead><tbody>' +
+      th('Sector', 'sector', 'sector') + th('Decision', 'decision', 'decision') + th('Score', 'score', 'score', 'num') +
+      (pctMode ? th('Quality lists', 'qscore', 'quality_score', 'num') + th('Quality pct', 'qpct', 'quality_pct', 'num') + th('Momentum pct', 'mpct', 'momentum_pct', 'num')
+        : th('Quality z', 'quality', 'quality_z', 'num') + th('Momentum z', 'momentum', 'momentum_z', 'num')) +
+      th('Close', 'close', 'close_price', 'num') + th('Vol 12m', 'vol', 'vol_12m', 'num') + '<th scope="col"' + tm('missing_inputs') + '>Missing / reasons / flags</th></tr></thead><tbody>' +
       rows.map(function (r) {
         var w = r.w, c = w.components || {}, p = c.price || {};
         return '<tr>' + td(esc(w.rank === null ? '-' : w.rank), 'rank', 'num') + td(esc(w.prev_rank === null || w.prev_rank === undefined ? '-' : w.prev_rank), 'prev_rank', 'num') +
           td('<a class="sym" href="#/stock/' + encodeURIComponent(w.symbol) + '">' + esc(w.symbol) + '</a><br><small>' + esc(w.name || '') + '</small>', 'search_symbol') +
           td(esc(w.sector || 'n/a') + (w.industry ? '<br><small>' + esc(w.industry) + '</small>' : ''), 'sector') +
           td('<span class="pill dec-' + esc(String(w.decision).toLowerCase()) + '"' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(w.decision) + '</span>', 'decision') +
-          td(isNum(w.score) ? nf(w.score) : '-', 'score', 'num') + td(isNum(c.quality_z) ? nf(c.quality_z, 3) : '-', 'quality_z', 'num') + td(isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-', 'momentum_z', 'num') +
+          td(isNum(w.score) ? nf(w.score) : '-', 'score', 'num') +
+          (pctMode ? td(qualityCell(c), 'quality_score', 'num') + td(f2(c.quality_pct), 'quality_pct', 'num') + td(f2(c.momentum_pct), 'momentum_pct', 'num')
+            : td(isNum(c.quality_z) ? nf(c.quality_z, 3) : '-', 'quality_z', 'num') + td(isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-', 'momentum_z', 'num')) +
           td(isNum(p.close) ? nf(p.close) : '-', 'close_price', 'num') + td(isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : '-', 'vol_12m', 'num') +
-          td(esc((w.missing || []).concat(w.reasons || []).join(', ')), 'missing_inputs', 'wrap') + '</tr>';
-      }).join('') + '</tbody></table></div>' : empty('No stocks match.');
+          td(esc((w.missing || []).concat(w.reasons || [], w.flags || []).join(', ')), 'missing_inputs', 'wrap') + '</tr>';
+      }).join('') + '</tbody></table></div>' + codeLegend(rows.map(function (r) { return r.w; })) : empty('No stocks match.');
   }
 
   /* ---------- STOCK DETAIL ---------- */
   function allSymbols() {
     var seen = {}, out = [];
     function add(list, o) { (list || []).forEach(function (w) { if (!seen[w.symbol]) { seen[w.symbol] = 1; out.push([w.symbol, o]); } }); }
-    if (S.mode !== 'sample' && S.real) add(S.real.watchlist, 'REAL');
-    if (S.sample) add(S.sample.watchlist, 'SAMPLE');
+    var realList = S.mode !== 'sample' && S.real && Array.isArray(S.real.watchlist) ? S.real.watchlist : null;
+    if (realList) add(realList, 'REAL');
+    // SAMPLE symbols only when the real file has no watchlist (or Sample only mode), plus a SAMPLE stock
+    // opened from a link (e.g. a SAMPLE holding), labelled.
+    if (S.sample) add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE');
     return out;
   }
   function renderStock() {
@@ -504,17 +584,19 @@
     var flags = (sec('red_flags').v || []).filter(function (f) { return f.symbol === w.symbol; });
     el('stockBody').innerHTML =
       '<div class="kpis">' + kpi('Rank', 'rank', esc(w.rank === null ? '-' : w.rank), 'previous ' + esc(w.prev_rank === undefined || w.prev_rank === null ? 'n/a' : w.prev_rank)) +
-      kpi('Decision', 'decision', '<span' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(w.decision) + '</span>', esc((w.reasons || []).join(', ') || '-')) +
-      kpi('Score', 'score', isNum(w.score) ? nf(w.score) : '-', 'quality z ' + (isNum(c.quality_z) ? nf(c.quality_z, 3) : '-') + ' · momentum z ' + (isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-')) +
+      kpi('Decision', 'decision', '<span' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(w.decision) + '</span>', (w.reasons || []).length ? codeChips(w.reasons) : '-') +
+      kpi('Score', 'score', isNum(w.score) ? nf(w.score) : '-', isNum(c.quality_pct) || isNum(c.momentum_pct)
+        ? '<span' + tm('quality_pct') + '>quality pct ' + f2(c.quality_pct) + '</span> · <span' + tm('momentum_pct') + '>momentum pct ' + f2(c.momentum_pct) + '</span>'
+        : 'quality z ' + (isNum(c.quality_z) ? nf(c.quality_z, 3) : '-') + ' · momentum z ' + (isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-')) +
       kpi('Close', 'close_price', isNum(p.close) ? nf(p.close) : 'n/a', 'as of ' + esc(w.asof || 'n/a') + ' · ' + esc(w.source || '')) + '</div>' +
       '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('price_chart') + '>Price, about one year</span></h2>' + badge(hist.o) + '</div>' + chartHtml(hist.h, w.symbol, p.ema200) + '</div>' +
-      '<div class="card"><div class="section-title"><h2><span' + tm('momentum_z') + '>Model parts</span></h2></div>' + table([['Item', 'score'], ['Value', 'score', 'num']], [
-        ['Peer group', 'peer_group', esc(c.peer_group || 'n/a')], ['Quality coverage', 'quality_coverage', isNum(c.quality_coverage) ? pc(c.quality_coverage * 100, 0) : 'n/a'],
+      '<div class="card"><div class="section-title"><h2><span' + tm('momentum_z') + '>Model parts</span></h2></div>' + table([['Item', 'score'], ['Value', 'score', 'num']], qualityParts(w, c).concat([
+        ['Peer group', 'peer_group', esc(c.peer_group || 'n/a')]], isNum(c.quality_coverage) ? [['Quality coverage', 'quality_coverage', pc(c.quality_coverage * 100, 0)]] : [], [
         ['6-month momentum', 'mom_6m', isNum(p.mom_6m) ? nf(p.mom_6m, 4) : 'n/a'], ['12-month momentum', 'mom_12m', isNum(p.mom_12m) ? nf(p.mom_12m, 4) : 'n/a'],
         ['12-month volatility', 'vol_12m', isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : 'n/a'], ['200-day EMA', 'ema_200', isNum(p.ema200) ? nf(p.ema200) : 'n/a'],
         ['Above own 200-EMA', 'above_ema200', p.above_ema200 === undefined || p.above_ema200 === null ? 'n/a' : p.above_ema200 ? 'yes' : 'no'],
-        ['Missing inputs', 'missing_inputs', esc((w.missing || []).join(', ') || 'none')], ['Flags', 'flags', esc((w.flags || []).join(', ') || 'none')]
-      ].map(function (x) { return '<tr>' + td('<span' + tm(x[1]) + '>' + x[0] + '</span>', x[1]) + td(x[2], x[1], 'num wrap') + '</tr>'; })) + '</div></div>' +
+        ['Missing inputs', 'missing_inputs', esc((w.missing || []).join(', ') || 'none')], ['Reasons', 'decision', codeChips(w.reasons)], ['Flags', 'flags', codeChips(w.flags)]
+      ]).map(function (x) { return '<tr>' + td('<span' + tm(x[1]) + '>' + x[0] + '</span>', x[1]) + td(x[2], x[1], 'num wrap') + '</tr>'; })) + '</div></div>' +
       '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('triage_inputs') + '>Triage inputs</span></h2></div>' + table([['Input', 'triage_inputs'], ['Value', 'triage_inputs', 'num']], [
         '<tr>' + td('<span' + tm('rank') + '>Rank</span>', 'rank') + td(esc(ti.rank === null || ti.rank === undefined ? 'none' : ti.rank), 'rank', 'num') + '</tr>',
         '<tr>' + td('<span' + tm('below_200dma') + '>Below 200-day average</span>', 'below_200dma') + td(ti.below_200dma === null || ti.below_200dma === undefined ? 'n/a' : ti.below_200dma ? 'yes' : 'no', 'below_200dma', 'num') + '</tr>',
@@ -522,8 +604,22 @@
         '<tr>' + td('<span' + tm('red_flag') + '>Red flags</span>', 'red_flag') + td(esc((ti.red_flags || []).join(', ') || 'none'), 'red_flag', 'num') + '</tr>']) + '</div>' +
       '<div class="card"><div class="section-title"><h2><span' + tm('action_card') + '>Actions, views and red flags</span></h2></div>' +
         (acts.length ? '<div class="cards">' + acts.map(function (a) { return actionCard(a, noNewBuys(), sec('actions').o); }).join('') + '</div>' : '<p class="hint">No action on this stock today.</p>') +
-        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + esc(v.call || v.kind) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
+        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
         (flags.length ? flagsHtml(flags) : '') + '</div></div>';
+  }
+  // Quality-lists rows for the Stock detail "Model parts" table (empty for a legacy or unscored row).
+  function qualityParts(w, c) {
+    var q = qualityLists(c), out = [];
+    if (q) {
+      out.push(['Quality score', 'quality_score', (isNum(c.quality_score) ? nf(c.quality_score, 2) : 'n/a') + ' (' + esc(q.text) + ')']);
+      out.push(['Quality lists', 'quality_lists', esc((c.quality_members || []).join(', ') || 'none') + '<br><small>could be in: ' + esc(c.quality_applicable.join(', ')) + (c.quality_asof ? '; lists as of ' + esc(c.quality_asof) : '') + '</small>']);
+    }
+    if (isNum(c.quality_pct) || isNum(c.momentum_pct)) {
+      out.push(['Quality percentile', 'quality_pct', f2(c.quality_pct)]);
+      out.push(['Momentum percentile', 'momentum_pct', f2(c.momentum_pct)]);
+    }
+    if (c.rank_method) out.push(['Rank method', 'rank_method', esc(c.rank_method)]);
+    return out;
   }
   function chartHtml(h, sym, ema) {
     if (!h || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
@@ -542,6 +638,14 @@
   }
 
   /* ---------- EXPERTS & MARKET ---------- */
+  // newspaper_views[].call is the contract enum; call_text keeps the paper's own word when it differs
+  // (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE, AVOID / OTHER -> no call). Show both, never hide either.
+  function callHtml(v) {
+    if (v.call && v.call_text && v.call_text !== v.call) return esc(v.call) + '<br><small' + tm('call_as_written') + '>paper: ' + esc(v.call_text) + '</small>';
+    if (v.call) return esc(v.call);
+    if (v.call_text) return '<span' + tm('call_as_written') + '>' + esc(v.call_text) + ' (as written)</span>';
+    return '-';
+  }
   function renderExperts() {
     var mo = sec('market_outlook'), np = sec('newspapers'), nv = sec('newspaper_views'), sv = sec('sector_views'), sc = sec('scorecard'), sr = sec('scorecard_rules');
     setBadge('exOutlookBadge', mo.o); el('exOutlook').innerHTML = mo.v ? outlookHtml(mo.v) : empty('No market outlook in the data yet.');
@@ -553,7 +657,7 @@
         calls.map(function (v) {
           return '<tr>' + td('<span' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + '</span> p.' + esc(v.page), 'papers_read') +
             td(v.resolved && v.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(v.symbol) + '">' + esc(v.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(v.company_text) + '</small>', 'stock_call') +
-            td(esc(v.call || '-'), 'call_action') + td(isNum(v.entry) ? nf(v.entry) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) : '-', 'call_stop', 'num') +
+            td(callHtml(v), 'call_action') + td(isNum(v.entry) ? nf(v.entry) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) : '-', 'call_stop', 'num') +
             td(esc(v.horizon || '-'), 'horizon') + td(esc(v.expert || '-') + (v.firm ? '<br><small>' + esc(v.firm) + '</small>' : ''), 'scorecard') + td(esc(v.summary), 'own_words', 'wrap') + td(esc(v.tracked_from || 'not tracked'), 'tracked_from') + '</tr>';
         }), 'wide');
     setBadge('exSectorBadge', sv.o); el('exSectors').innerHTML = sectorHtml(sv.v);
@@ -689,6 +793,8 @@
       setHoldings(x[0], 'SAMPLE'); setProfile(x[1], 'SAMPLE'); S.filesOrigin = 'SAMPLE'; renderPage(S.page);
     }).catch(function (e) { status('Could not load the SAMPLE files: ' + e.message, true); });
   }
+  function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function afterPaint() { return new Promise(function (res) { (window.requestAnimationFrame || setTimeout)(function () { setTimeout(res, 0); }); }); }
   function getText(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
   function getJson(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return r.json(); }); }
 
@@ -760,10 +866,17 @@
   function start() {
     bind();
     window.MMTools.init();
-    var help = HELP.init();
-    var real = getJson('data/latest.json').then(function (j) { S.real = j; }).catch(function (e) { S.realErr = e.message; });
+    el('banners').innerHTML = '<div class="banner violet" role="status" id="loadingBanner">Loading today\'s data (latest.json)...</div>';
+    var help = HELP.init(), t0 = now();
+    // latest.json may be ~1.5 MB (price_history, contract x-size): fetch it as text without blocking, let
+    // the page shell paint, then parse in a later task so the first paint never waits for the parse.
+    var real = getText('data/latest.json').then(function (t) {
+      S.load.fetch_ms = Math.round(now() - t0); S.load.bytes = t.length;
+      return afterPaint().then(function () { var t1 = now(); S.real = JSON.parse(t); S.load.parse_ms = Math.round(now() - t1); });
+    }).catch(function (e) { S.realErr = e.message; });
     var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
     Promise.all([help, real, sample]).then(function () {
+      S.load.ready_ms = Math.round(now() - t0);
       var T = sec('tax_constants'), R = sec('sell_rules');
       HELP.setContext(T.v || null, R.v || null, T.o);
       route();
@@ -772,6 +885,6 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page }; }, computePortfolio: computePortfolio };
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

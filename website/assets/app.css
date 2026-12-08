@@ -242,3 +242,7 @@ svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 }
 @media (max-width:420px){.sample-strip{font-size:11px;padding:6px 10px}.metric strong{font-size:18px}.papergrid{grid-template-columns:repeat(2,minmax(0,1fr))}#dataMode{max-width:120px}.topright{gap:6px}#paletteOpen{padding:8px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Step 3C: engine reason/flag codes as chips, each with its own "i" */
+.pill.code{white-space:normal;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:10.5px;margin:1px 0}
+.codelegend{line-height:2.1;margin-top:10px}
+.badge[hidden]{display:none}

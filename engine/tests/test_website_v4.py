@@ -478,3 +478,218 @@ def test_triage_step1_follows_amended_d20():
     assert "redFlags" not in by["TV2b"]["args"]["opts"] and by["TV2b"]["args"]["row"]["triage_inputs"]["red_flags"]
     assert by["TV2c"]["args"]["opts"]["redFlags"][0]["level"] == "SUSPECTED"
     assert note in (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+
+
+# ---------------- Step 3C: website reads engine 2.1 codes, quality fields, call types (PR #11 follow-up) ----------------
+APP = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+CORE = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+CONTRACT = _load("contract_latest_2_1.json")
+WL = CONTRACT["properties"]["watchlist"]["items"]["properties"]
+KNOWN_CODES = WL["reasons"]["x-known-codes"]
+FLAG_PATTERNS = [re.compile(p) for p in WL["flags"]["x-known-patterns"]]
+# One example per flag pattern (each must match exactly one pattern).
+FLAG_EXAMPLES = ["NEWS_UNAVAILABLE", "FUNDAMENTALS_STALE", "ADVERSE_EVENT:pledge_increase", "PRICE_GAPS_12_OF_253",
+                 "DEMERGER_UNADJUSTED_REVIEW 2026-10-08", "SOURCE_SERIES_COLLISION", "LIQUIDITY_RANK_455",
+                 "SCORECARD_TILT_+5", "SCORECARD_TILT_-3"]
+# PR #11 "Website follow-up needed" item 5, verbatim.
+PR11_REASONS = ["LIQUIDITY_BOTTOM_10PCT", "LENDER_TYPE_UNRESOLVED", "PRICE_GAPS_IN_LOOKBACK", "DEMERGER_UNADJUSTED_REVIEW",
+                "STALE_DATA_NO_NEW_BUYS", "PAUSED_NO_NEW_BUYS", "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID",
+                "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING"]
+PR11_FLAGS = ["PRICE_GAPS_12_OF_253", "SOURCE_SERIES_COLLISION", "LIQUIDITY_RANK_141", "SCORECARD_TILT_+5"]
+
+
+def _js_map(name):
+    block = re.search(r"var " + name + r" = \{([^}]*)\}", APP).group(1)
+    return dict(re.findall(r"'?([A-Z0-9_:]+)'?:\s*'([a-z0-9_]+)'", block))
+
+
+def _code_term(code):
+    """Python restatement of app.js codeTerm(): exact code first, then the prefix map."""
+    exact, prefix = _js_map("CODE_TERM"), _js_map("CODE_PREFIX_TERM")
+    if code in exact:
+        return exact[code]
+    return next((t for p, t in prefix.items() if code.startswith(p)), None)
+
+
+def _contract_errors(doc):
+    errors: list[str] = []
+    _check(CONTRACT, doc, "$", errors, CONTRACT)
+    return errors
+
+
+def _dry_run(tmp_path, now=None):
+    import run_daily
+    out = tmp_path / "latest_dry_run.json"
+    args = ["--dry-run", "--out", str(out)] + (["--now", now] if now else [])
+    assert run_daily.main(args) == 0
+    return json.loads(out.read_text(encoding="utf-8")), out.stat().st_size
+
+
+def test_contract_accepts_what_the_engine_2_1_publishes():
+    s = _load("sample_latest_2_1.json")
+    good = json.loads(json.dumps(s))
+    good["model"].update(quality_source="nse_quality_lists", rank_method="percentile")
+    good["newspaper_views"] += [
+        {"id": "x1", "paper": "ET", "page": 3, "kind": "STOCK_CALL", "symbol": "SMPL_PHI", "resolved": True, "company_text": "Sample Phi",
+         "call": None, "call_text": "AVOID", "summary": "Stay away (sample)."},
+        {"id": "x2", "paper": "FE", "page": 4, "kind": "STOCK_CALL", "symbol": "SMPL_KAPPA", "resolved": True, "company_text": "Sample Kappa",
+         "call": "REDUCE", "call_text": "BOOK_PROFIT", "summary": "Book some profit (sample)."}]
+    good["sector_views"].append({"sector": "Power", "industry": None, "view": "NEUTRAL", "summary": "Mixed (sample).", "papers": ["BS"],
+                                 "expires_after_sessions": 60, "edition_date": "2026-12-07", "source_ref": "BS 2026-12-07 p.2"})
+    good["actions"].append({**good["actions"][0], "symbol": "SMPL_IOTA", "action": "WATCH", "rule": "DATA",
+                            "evidence": [{"kind": "DATA", "text": "Last stored close 2026-12-03.", "source": "engine", "asof": "2026-12-04"}]})
+    good["watchlist"].append({"symbol": "SMPL_ILQ", "name": None, "sector": None, "industry": None, "rank": None, "score": None,
+                              "decision": "AVOID", "missing": [], "reasons": ["LIQUIDITY_BOTTOM_10PCT"], "flags": ["LIQUIDITY_RANK_480"],
+                              "components": {}, "real_trading_authorized": False, "prev_rank": None, "source": "engine", "asof": "2026-12-04",
+                              "triage_inputs": {"rank": None, "below_200dma": None, "return_12m_pct": 3.1, "red_flags": []}})
+    assert _contract_errors(good) == []
+    import jsonschema_lite
+    assert jsonschema_lite.check(good, CONTRACT) == []
+    for path, bad_value in ((("actions", -1, "rule"), "D99"), (("newspaper_views", -2, "call_text"), "MAYBE"),
+                            (("model", "rank_method"), "average"), (("sector_views", -1, "edition_date"), "7 Dec")):
+        doc = json.loads(json.dumps(good))
+        target = doc
+        for k in path[:-1]:
+            target = target[k]
+        target[path[-1]] = bad_value
+        assert _contract_errors(doc), path
+    comp = WL["components"]["properties"]
+    for k in ("quality_score", "quality_members", "quality_applicable", "quality_source", "rank_method", "quality_pct", "momentum_pct"):
+        assert k in comp, k
+    assert {"quality_source", "rank_method"} <= set(CONTRACT["properties"]["model"]["properties"])
+    assert CONTRACT["properties"]["actions"]["items"]["properties"]["rule"]["enum"] == ["D21", "D22a", "D22b", "D22c", "D22d", "D22f", "D20", "DATA"]
+    assert "edition_date" in CONTRACT["properties"]["sector_views"]["items"]["properties"]
+    assert "LIQUIDITY_BOTTOM_10PCT" in CONTRACT["properties"]["watchlist"]["description"]
+
+
+def test_price_history_size_note_and_non_blocking_load():
+    ph = CONTRACT["properties"]["price_history"]
+    assert "No hard limit" in ph["x-size"] and "1.5 MB" in ph["x-size"]
+    assert "maxItems" not in json.dumps(ph)
+    # latest.json is fetched as text and parsed after the first paint; never parsed by getJson on the critical path
+    assert "getJson('data/latest.json')" not in APP
+    assert "getText('data/latest.json')" in APP and "afterPaint().then" in APP and "JSON.parse(t)" in APP
+    assert "requestAnimationFrame" in APP
+
+
+def test_dry_run_output_validates_against_the_contract_and_every_code_is_explained(tmp_path):
+    """`python engine/run_daily.py --dry-run` (fixed morning time) -> the website contract, and the site can explain it."""
+    doc, size = _dry_run(tmp_path, now="2026-12-07T07:30:00+05:30")
+    assert doc["schema_version"] == "2.1" and doc["synthetic"] is True
+    assert _contract_errors(doc) == []
+    assert vlj.validate(doc, require_version="2.1") == []
+    codes = {c for w in doc["watchlist"] for c in w["reasons"]} | set(doc["freshness"].get("no_new_buys_reasons") or [])
+    flags = {f for w in doc["watchlist"] for f in w["flags"]}
+    assert {c for w in doc["watchlist"] for c in w["reasons"]} <= set(KNOWN_CODES)
+    for f in flags:
+        assert sum(bool(p.search(f)) for p in FLAG_PATTERNS) == 1, f
+    for c in codes | flags:
+        k = _code_term(c)
+        assert k and k in GLOSSARY, f"{c}: no glossary entry"
+    # liquidity-dropped rows: listed, rank null, AVOID (PR #11 follow-up 4)
+    liq = [w for w in doc["watchlist"] if "LIQUIDITY_BOTTOM_10PCT" in w["reasons"]]
+    assert liq and all(w["rank"] is None and w["decision"] == "AVOID" for w in liq)
+    # quality fields on every ranked row (follow-up 8)
+    ranked = [w for w in doc["watchlist"] if w["rank"] is not None]
+    assert ranked and all({"quality_score", "quality_members", "quality_applicable", "quality_pct", "momentum_pct"} <= set(w["components"]) for w in ranked)
+    assert doc["model"]["quality_source"] == "nse_quality_lists" and doc["model"]["rank_method"] == "percentile"
+    # every section the site would otherwise take from SAMPLE is in the engine's file -> no SAMPLE section
+    sections = re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1)
+    for k in re.findall(r"'([a-z_]+)'", sections):
+        assert k in doc, f"{k} missing from the engine's 2.1 output"
+    assert size < 3_000_000
+
+
+def test_cli_dry_run_output_validates_too(tmp_path):
+    """Same check on the CLI default (current time), as Sir's acceptance command runs it."""
+    doc, _ = _dry_run(tmp_path)
+    assert _contract_errors(doc) == []
+
+
+def test_known_codes_are_real_engine_codes_and_cover_pr11():
+    src = "\n".join(p.read_text(encoding="utf-8") for p in [ROOT / "engine" / "scoring.py", *sorted((ROOT / "engine" / "decision").glob("*.py"))])
+    for c in KNOWN_CODES:
+        assert f'"{c}"' in src, f"{c} is not written by the engine (do not invent codes)"
+    assert set(PR11_REASONS) <= set(KNOWN_CODES)
+    for f in FLAG_EXAMPLES + PR11_FLAGS:
+        assert sum(bool(p.search(f)) for p in FLAG_PATTERNS) == 1, f
+    for prefix in ("PRICE_GAPS_", "LIQUIDITY_RANK_", "SCORECARD_TILT_", "DEMERGER_UNADJUSTED_REVIEW", "SOURCE_SERIES_COLLISION", "ADVERSE_EVENT:"):
+        assert prefix in src, prefix
+
+
+def test_every_reason_and_flag_code_has_a_plain_english_glossary_entry():
+    for c in KNOWN_CODES + FLAG_EXAMPLES + PR11_FLAGS:
+        k = _code_term(c)
+        assert k, f"{c}: app.js has no glossary key for it"
+        t = GLOSSARY[k]
+        assert t["plain"] and t["definition"] and t["example"].startswith("Illustration") and t["why"], k
+    # the no-new-buy reasons the engine writes in freshness
+    for c in ("PAUSED", "STALE_DATA", "REGIME_RISK_OFF", "REGIME_UNKNOWN", "RED_FLAG_CHECK_INCOMPLETE", "QUALITY_LISTS_STALE",
+              "QUALITY_LISTS_MISSING", "LEDGER_INVALID"):
+        assert _code_term(c) in GLOSSARY, c
+
+
+def test_glossary_has_the_step3c_terms():
+    phrase = "membership of nse indices' quality indices, built by nse from roe, debt-equity and earnings stability"
+    for k in ("quality_score", "quality_lists"):
+        assert phrase in GLOSSARY[k]["definition"].lower(), k
+    for k in ("percentile_rank", "quality_pct", "momentum_pct", "rank_method", "paper_ledger", "call_as_written", "rule_data",
+              "avoid_new_buys_effect", "no_new_buys_reasons"):
+        assert k in GLOSSARY, k
+    assert "percentile" in GLOSSARY["rank_method"]["definition"] and "zscore" in GLOSSARY["rank_method"]["definition"]
+    assert "hash-chained" in GLOSSARY["paper_ledger"]["definition"]
+    assert "Until the engine publishes" not in GLOSSARY["sample_data"]["definition"]
+
+
+def test_pages_show_quality_fields_call_text_and_codes():
+    # Rankings + Stock detail: quality score as "x of y lists", quality and momentum percentiles
+    assert "' of ' + d + ' lists'" in APP
+    for term in ("quality_score", "quality_pct", "momentum_pct", "quality_lists", "rank_method"):
+        assert f"'{term}'" in APP, term
+    # Experts & Market + Stock detail: call_text when call is null (and next to a mapped call)
+    assert "if (v.call_text) return '<span' + tm('call_as_written') + '>' + esc(v.call_text) + ' (as written)</span>'" in APP
+    assert "td(callHtml(v), 'call_action')" in APP
+    assert "(v.kind === 'STOCK_CALL' ? callHtml(v)" in APP
+    # reasons and flags as chips with an "i"; DATA rule has its own term
+    assert "codeChips(w.reasons)" in APP and "codeChips(w.flags)" in APP and "RULE_TERM = { DATA: 'rule_data' }" in APP
+
+
+def test_confirmed_flag_on_a_stock_nobody_holds_is_not_a_bare_sell():
+    wording = "Avoid new buys; if you hold it: sell at the next open (D22c)"
+    assert f"'{wording}'" in CORE and "redFlagEffect: redFlagEffect" in CORE
+    assert "W.redFlagEffect(f, { actions: sec('actions').v || [], holdings: S.holdings })" in APP
+    assert "(f.effect ? '<br><small><b>' + esc(f.effect)" not in APP, "the bare engine effect must not be printed"
+    # Python restatement of the rule (AD4) on the SAMPLE file: SMPL_PHI is CONFIRMED, no SELL/TRIM action, not a SAMPLE holding
+    s = _load("sample_latest_2_1.json")
+    held = {line.split(",")[1] for line in (DATA / "sample_holdings_SYNTHETIC.csv").read_text().splitlines()[1:]}
+    model_held = {a["symbol"] for a in s["actions"] if a["action"] in ("SELL", "TRIM")}
+    lonely = [f for f in s["red_flags"] if f["level"] == "CONFIRMED" and f["symbol"] not in held | model_held]
+    assert lonely and lonely[0]["effect"].startswith("SELL"), "SAMPLE needs a CONFIRMED flag nobody holds"
+    assert any(f["level"] == "CONFIRMED" and f["symbol"] in model_held for f in s["red_flags"])
+
+
+def test_sample_file_uses_only_engine_codes_and_shapes():
+    s = _load("sample_latest_2_1.json")
+    for w in s["watchlist"]:
+        assert set(w["reasons"]) <= set(KNOWN_CODES), (w["symbol"], w["reasons"])
+        for f in w["flags"]:
+            assert any(p.search(f) for p in FLAG_PATTERNS), (w["symbol"], f)
+    assert any(a["rule"] == "DATA" for a in s["actions"])
+    assert any(v.get("call") is None and v.get("call_text") for v in s["newspaper_views"])
+    assert any(v.get("call") and v.get("call_text") and v["call"] != v["call_text"] for v in s["newspaper_views"])
+    assert all("edition_date" in v and "source_ref" in v for v in s["sector_views"])
+    assert any(w["rank"] is None and w["reasons"] == ["LIQUIDITY_BOTTOM_10PCT"] for w in s["watchlist"])
+    assert s["model"]["rank_method"] == "percentile" and s["model"]["quality_source"] == "nse_quality_lists"
+
+
+def test_sample_badge_only_where_the_real_section_is_missing():
+    # sec() takes a section from the real file whenever it has it; the strip badge hides when nothing is SAMPLE.
+    assert "var useReal = S.mode !== 'sample' && S.real && S.real[name] !== undefined;" in APP
+    assert "if (sb) sb.hidden = !anySample;" in APP and ".badge[hidden]{display:none}" in (SITE / "assets" / "app.css").read_text()
+    # a real symbol never borrows a SAMPLE chart, and the Stock picker lists SAMPLE symbols only without a real watchlist
+    assert "if (S.mode !== 'sample' && S.real && S.real.price_history && !/^SMPL_/.test(sym)) return { h: null, o: 'NONE' };" in APP
+    assert "add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE')" in APP
+    # every section the strip checks is one the contract lets the website read
+    reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
+    sections = re.findall(r"'([a-z_]+)'", re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1))
+    assert set(sections) <= reads | {"scorecard_rules"}, set(sections) - reads
