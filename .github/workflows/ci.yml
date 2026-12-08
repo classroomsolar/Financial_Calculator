@@ -39,9 +39,10 @@ jobs:
           cp /tmp/ci_log.txt ci_log.txt; git add ci_log.txt; git commit -qm "ci log $GITHUB_SHA"
           git push -qf origin ci-log
   live-check:
-    # Pull requests only: a REAL run (NSE official MCP, AMFI, MFapi) written to /tmp, then the
+    # Pull requests only: a REAL run (market-data + news-facts branches read-only, AMFI, MFapi, SEBI/RBI/IBBI)
+    # written to /tmp, then the
     # validator. Nothing is committed and website/data/latest.json is never written.
-    # run_daily.py exit 3 (NSE unavailable) = warning, PR not blocked; validator FAIL (exit 1) = failure.
+    # run_daily.py exit 3 (no price store) = warning, PR not blocked; validator FAIL (exit 1) = failure.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -54,19 +55,32 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Read-only copies of the data branches (market-data, news-facts)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for b in market-data news-facts; do
+            git clone -q --depth 1 --branch "$b" "$URL" "/tmp/branches/$b" 2>/dev/null \
+              && git -C "/tmp/branches/$b" remote set-url --push origin "PUSH-DISABLED-live-check" \
+              || echo "::warning::branch $b not readable"
+          done
       - name: Real run to /tmp/live_latest.json (not committed)
         run: |
-          rc=0; python engine/run_daily.py --out /tmp/live_latest.json > live.txt 2>&1 || rc=$?
+          # evening mode without persisting: the paper ledger is never touched by a live check
+          rc=0; python engine/run_daily.py --mode evening --store /tmp/branches/market-data \
+            --news-facts /tmp/branches/news-facts --ledger /tmp/branches/no-ledger \
+            --out /tmp/live_latest.json > live.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> live.txt
           cat live.txt
           { echo '### Live check (real sources, not committed)'; echo '```'; cat live.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -eq 3 ]; then
-            echo "::warning title=NSE unavailable::run_daily.py exit 3 - live check skipped, PR not blocked"
+            echo "::warning title=No price store::run_daily.py exit 3 (market-data branch not readable) - live check skipped, PR not blocked"
             exit 0
           fi
           if [ "$rc" -ne 0 ]; then
             echo "::error title=Live run failed::run_daily.py exit $rc"
             exit 1
           fi
-          python engine/validate_latest_json.py /tmp/live_latest.json
+          python engine/validate_latest_json.py --require 2.1 /tmp/live_latest.json
           test -z "$(git status --porcelain -- website/data/latest.json)" || { echo "::error::website/data/latest.json was modified"; exit 1; }
