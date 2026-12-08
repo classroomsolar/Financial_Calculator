@@ -10,7 +10,9 @@
       "found_on": "2026-12-07 (Claude's fetcher read the page: 'Domestic Private Sector Banks' lists City Union Bank, Jammu & Kashmir Bank, Karur Vysya Bank, IDBI Bank)",
       "format": "html_names",
       "field_group": "lender_type",
-      "gives_if_parsed": ["financial_type=bank"],
+      "gives_if_parsed": [
+        "financial_type=bank"
+      ],
       "status": "UNPROBED"
     },
     {
@@ -41,10 +43,12 @@
       "publisher": "Reserve Bank of India",
       "what": "List of NBFCs and ARCs registered with the RBI (XLSX)",
       "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
-      "found_on": "2026-12-07 (link on https://rbi.org.in/Scripts/BS_NBFCList.aspx; Claude's fetcher got a human-check page instead of the file)",
+      "found_on": "2026-12-07 (link on https://rbi.org.in/Scripts/BS_NBFCList.aspx). From GitHub (probe run 47990780359) and Claude's WebFetch the reply is RBI's human-check page; Claude's Firecrawl fetch on 2026-12-08 received the XLSX (HTTP 200, 'as on September 30, 2026', 8529 NBFC rows) and it was used ONCE for the reviewed rows in classification_overrides.csv",
       "format": "xlsx_names",
       "field_group": "lender_type",
-      "gives_if_parsed": ["financial_type=nbfc (and the RBI classification column)"],
+      "gives_if_parsed": [
+        "financial_type=nbfc (and the RBI classification column)"
+      ],
       "status": "UNPROBED"
     },
     {
@@ -56,8 +60,11 @@
       "format": "html_links",
       "link_pattern": "(?i)\\.(xlsx?|pdf)$",
       "field_group": "bank_ratios",
-      "gives_if_parsed": [],
-      "status": "UNPROBED"
+      "gives_if_parsed": [
+        "bank ratio table links (ROA, ROE, CRAR, NPA) - only if a link text names them"
+      ],
+      "status": "UNPROBED",
+      "link_text_pattern": "(?i)ratio|npa|non-performing|capital adequacy|statistical table"
     },
     {
       "id": "rbi_dbie_portal",
@@ -79,7 +86,10 @@
       "format": "pdf_magic",
       "field_group": "company_financials",
       "gives_if_parsed": [],
-      "probe": ["http1.1", "http2"],
+      "probe": [
+        "http1.1",
+        "http2"
+      ],
       "status": "UNPROBED"
     },
     {
@@ -99,17 +109,310 @@
       "id": "nse_mcp_bhavcopy",
       "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
       "sample_calls": [
-        {"tool": "get_bulk_quote", "arguments": {"symbols": ["RELIANCE", "HDFCBANK"]}}
+        {
+          "tool": "get_bulk_quote",
+          "arguments": {
+            "symbols": [
+              "RELIANCE",
+              "HDFCBANK"
+            ]
+          }
+        }
       ]
     },
     {
       "id": "nse_mcp_cmmkt",
       "url": "https://mcp.nseindia.in/cmmkt/mcp",
       "sample_calls": [
-        {"tool": "cm_get_stock_quote", "arguments": {"symbol": "RELIANCE"}}
+        {
+          "tool": "cm_get_stock_quote",
+          "arguments": {
+            "symbol": "RELIANCE"
+          }
+        }
       ]
     }
   ],
-  "field_hint_regex": "(?i)(^|_)(pe|pb|eps|roe|roce|roa|npa|gnpa|nnpa|crar|pledge|pledged|encumb|bookvalue|book_value|debt|profit|pat|ocf|cashflow|ratio|valuation|fundamental|financial|result|shareholding|promoter)($|_)|PE$|Pe$|pdSymbolPe|sectorPe",
-  "lender_names_to_find": "engine/config/universe/classification_coverage.json gaps.financial_type (company_name)"
+  "field_hint_regex": "(?i)(^|_)(pe|pb|eps|roe|roce|roa|npa|gnpa|nnpa|crar|pledge|pledged|encumb|bookvalue|book_value|debt|profit|pat|ocf|cashflow|ratio|valuation|fundamental|financial|result|shareholding|promoter)($|_)|pdSymbolPe|sectorPe|symbolPe",
+  "lender_names_to_find": "engine/config/universe/classification_coverage.json gaps.financial_type (company_name)",
+  "field_groups": {
+    "company_financials": {
+      "fields": [
+        "roe_pct",
+        "roce_pct",
+        "ocf_to_pat",
+        "debt_to_equity",
+        "pe",
+        "pe_5y_median"
+      ],
+      "files": [
+        "non_financial"
+      ],
+      "working_sources": [],
+      "candidates": [
+        "nse_archives_host",
+        "mca_portal",
+        "nse_mcp_bhavcopy",
+        "nse_mcp_cmmkt"
+      ],
+      "why_missing": "NO free official source reachable from GitHub: NSE's XBRL results live on nsearchives.nseindia.com (BLOCKED from GitHub: timeout / HTTP/2 reset in every probe run); MCA answers HTTP 403 and sells financial statements per document; the NSE MCP endpoints have no company-financials tool and their quotes carry no PE/EPS field; BSE not used (D28); Screener dropped (D3)."
+    },
+    "promoter_pledge": {
+      "fields": [
+        "promoter_pledge_pct"
+      ],
+      "files": [
+        "non_financial",
+        "financial"
+      ],
+      "working_sources": [],
+      "candidates": [
+        "nse_archives_host",
+        "nse_mcp_bhavcopy",
+        "nse_mcp_cmmkt"
+      ],
+      "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA."
+    },
+    "bank_ratios": {
+      "fields": [
+        "roa_pct",
+        "roe_pct",
+        "gnpa_pct",
+        "nnpa_pct",
+        "crar_pct",
+        "pb",
+        "pb_5y_median"
+      ],
+      "files": [
+        "financial"
+      ],
+      "working_sources": [],
+      "candidates": [
+        "rbi_strbi_page",
+        "rbi_dbie_portal",
+        "nse_archives_host"
+      ],
+      "why_missing": "NO free official source with a usable download from GitHub: RBI's Statistical Tables relating to Banks in India (bank-wise ROA, ROE, CRAR, NPA) moved to the DBIE portal, which GitHub reaches (HTTP 200) but which serves data only through its script-driven app with no documented download URL; the old STRBI page redirects to RBI's home page with no table links; banks' own results are on nsearchives (BLOCKED). NBFC ratios have no regulator table at all. P/B needs book value per share from results (same block)."
+    },
+    "lender_type": {
+      "fields": [
+        "financial_type"
+      ],
+      "files": [],
+      "working_sources": [
+        "rbi_scb_list_page"
+      ],
+      "candidates": [
+        "rbi_scb_list_page",
+        "rbi_scb_list_pdf",
+        "rbi_nbfc_list_page",
+        "rbi_nbfc_list_xlsx"
+      ],
+      "why_missing": "Resolved for all 23 by reviewed override rows (classification_overrides.csv). From GitHub the RBI SCB list page works (4 banks); the RBI NBFC registry XLSX returns a human-check page to GitHub, so the 12 NBFC rows come from one reviewed read of that official file through Claude's fetch tool (2026-12-08) and must be refreshed by hand."
+    }
+  },
+  "lender_type_evidence": [
+    {
+      "symbol": "CUB",
+      "financial_type": "bank",
+      "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "list_row": "City Union Bank Limited",
+      "rbi_category": "Domestic Private Sector Banks",
+      "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+    },
+    {
+      "symbol": "IDBI",
+      "financial_type": "bank",
+      "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "list_row": "IDBI Bank Limited",
+      "rbi_category": "Domestic Private Sector Banks",
+      "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+    },
+    {
+      "symbol": "J&KBANK",
+      "financial_type": "bank",
+      "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "list_row": "Jammu & Kashmir Bank Limited",
+      "rbi_category": "Domestic Private Sector Banks",
+      "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+    },
+    {
+      "symbol": "KARURVYSYA",
+      "financial_type": "bank",
+      "list": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "list_row": "Karur Vysya Bank Limited",
+      "rbi_category": "Domestic Private Sector Banks",
+      "how_read": "GitHub probe run 47990780359 (2026-12-08) matched the name on the page; category from Claude's WebFetch of the same page (2026-12-07)"
+    },
+    {
+      "symbol": "ABCAPITAL",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Aditya Birla Capital Limited (Formerly: Aditya Birla Finance Limited)",
+      "rbi_classification": "ICC*",
+      "layer": "Upper",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "BAJAJHLDNG",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Bajaj Holdings and Investment Limited",
+      "rbi_classification": "ICC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "CHOLAHLDNG",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Cholamandalam Financial Holdings Limited",
+      "rbi_classification": "CIC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "CREDITACC",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Creditaccess Grameen Limited",
+      "rbi_classification": "MFI",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "HUDCO",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Housing and Urban Development Corporation Limited",
+      "rbi_classification": "IFC",
+      "layer": "Upper",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "IFCI",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "IFCI Limited",
+      "rbi_classification": "ICC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "IRFC",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Indian Railway Finance Corporation Limited",
+      "rbi_classification": "IFC",
+      "layer": "Upper",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "IREDA",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Indian Renewable Energy Development Agency Limited",
+      "rbi_classification": "IFC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "JIOFIN",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Jio Financial Services Limited (Formerly: Reliance Strategic Investments Limited)",
+      "rbi_classification": "CIC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "PFC",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Power Finance Corporation Limited",
+      "rbi_classification": "IFC",
+      "layer": "Upper",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "RECLTD",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "REC Limited",
+      "rbi_classification": "IFC",
+      "layer": "Upper",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "TATAINVEST",
+      "financial_type": "nbfc",
+      "list": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "list_asof": "2026-09-30",
+      "list_row": "Tata Investment Corporation Limited",
+      "rbi_classification": "ICC",
+      "layer": "Middle",
+      "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+    },
+    {
+      "symbol": "BAJAJFINSV",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "holding company of Bajaj Finance and insurers; the listed company itself is not in the NBFC registry",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "CHOICEIN",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "only its subsidiary Choice Finserv Private Limited is an RBI NBFC",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "CRISIL",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "credit rating agency",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "JMFINANCIL",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "only subsidiaries (JM Financial Credit Solutions, JM Financial Products, JM Financial Home Loans, JM Financial ARC) are in the registry",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "PAYTM",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "One 97 Communications: payments / fintech",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "PINELABS",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "payments / fintech",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    },
+    {
+      "symbol": "POLICYBZR",
+      "financial_type": "other_financial",
+      "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "note": "PB Fintech: insurance and loan distribution platform",
+      "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+    }
+  ],
+  "lender_type_note": "CIC (core investment company) and ICC investment holding companies (CHOLAHLDNG, JIOFIN, BAJAJHLDNG, TATAINVEST) are RBI-registered NBFCs, so financial_type = nbfc as the official registry says; they hold group companies rather than lend. Whether the D16 lender block suits them is a design question for the lead (PR body, 'Doc updates needed'). No insurer was among the 23 unresolved stocks, so the IRDAI list was not needed."
 }
