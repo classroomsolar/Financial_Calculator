@@ -117,11 +117,15 @@ def newspapers_section(day: str, doc: dict | None, rep: dict | None, err: str | 
 
 
 def status_entry(day: str, doc, rep, err) -> dict:
+    """ok = every paper READ; stale = some READ/PARTIAL; failed = no facts file or no paper read."""
     if doc is not None:
-        st = "ok" if doc.get("status") == "OK" or all(
-            (p or {}).get("status") == "READ" for p in doc.get("papers") or []) else "stale"
-        return {"status": st, "error": None if st == "ok" else f"reader status {doc.get('status')} (see newspapers)",
-                "asof": day}
+        sts = [(p or {}).get("status") for p in doc.get("papers") or []]
+        if sts and all(s == "READ" for s in sts):
+            return {"status": "ok", "error": None, "asof": day}
+        if any(s in ("READ", "PARTIAL") for s in sts):
+            return {"status": "stale", "error": f"reader status {doc.get('status')} (see newspapers)", "asof": day}
+        return {"status": "failed", "error": f"facts file for {day} has no paper read (reader status "
+                                             f"{doc.get('status')})", "asof": day}
     return {"status": "failed", "error": err, "asof": None}
 
 
