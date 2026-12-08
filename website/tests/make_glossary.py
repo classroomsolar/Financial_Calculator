@@ -622,7 +622,7 @@ t("needs_data", "NEEDS_DATA", "portfolio", "learn-triage",
   "Missing data is shown, not guessed. Add the symbol to the engine universe to get data.")
 t("triage", "Underwater triage (D14)", "portfolio", "learn-triage",
   "A step-by-step check for holdings that are well below cost.",
-  "Trigger: loss above 15% or above Rs 3 lakh. Then: 1 red flag -> exit/harvest; 2 broken trend and rank outside 40 -> exit/harvest; 3 fresh-money test: rank 40 or better -> turnaround hold, else exit/harvest.",
+  "Trigger: loss above 15% or above Rs 3 lakh. Then: 1 CONFIRMED red flag -> exit/harvest (a SUSPECTED or unlevelled flag does not stop triage: it adds 'check before deciding; no new buys'); 2 broken trend and rank outside 40 -> exit/harvest; 3 fresh-money test: rank 40 or better -> turnaround hold, else exit/harvest.",
   "Illustration: down 22% with a confirmed red flag -> exit or tax-loss-harvest candidate (step 1).",
   "Stops hoping on losers that the model would never buy today.")
 t("triage_trigger", "Triage trigger", "portfolio", "learn-triage",
@@ -652,7 +652,7 @@ t("not_triggered", "NOT_TRIGGERED", "portfolio", "learn-triage",
   "No action needed from triage.")
 t("triage_step", "Triage step", "portfolio", "learn-triage",
   "Which step of the triage table decided the result (1, 2 or 3).",
-  "1 = red flag; 2 = broken trend + rank outside 40; 3 = fresh-money test.",
+  "1 = CONFIRMED red flag; 2 = broken trend + rank outside 40; 3 = fresh-money test.",
   "Illustration: step 3 for a stock at rank 60 with an intact trend.",
   "Lets you trace the decision.")
 t("harvest_value", "Harvest value", "portfolio", "learn-tax",

@@ -45,6 +45,7 @@ VECTOR_JS = """async () => {
     for (const x of e.reasons_include || []) if (!r.reasons.includes(x)) bad.push(v.id + ' reason ' + x);
     if (e.reasons_include_text && !r.reasons.join(' ').includes(e.reasons_include_text)) bad.push(v.id + ' reason text');
     if (e.harvest_math_includes && !(r.harvest_math || '').includes(e.harvest_math_includes)) bad.push(v.id + ' harvest math');
+    if ('flag_note' in e && (r.flag_note === undefined ? null : r.flag_note) !== e.flag_note) bad.push(v.id + ' flag_note');
   }
   for (const v of V.tax_term) if ((W.taxTerm(v.buy, v.sell, 12).term === 'LONG_TERM') !== v.long_term) bad.push('tax_term ' + v.buy + '>' + v.sell);
   for (const v of V.trade_cost) { const r = W.tradeCost(v.side, v.value, V.constants[v.on], {includeSlippage: v.include_slippage, bucket: v.bucket}); if (!r.ok || !close(r.total_inr, v.expected_total_inr)) bad.push('trade_cost ' + v.value); }

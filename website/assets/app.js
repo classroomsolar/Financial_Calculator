@@ -287,7 +287,7 @@
         it.stop = W.stopDistance(entryOk ? it.cb.entry : null, it.close, it.cb.status === 'UNKNOWN_FACTOR' ? null : it.high.value, rules.v || {});
         it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf });
       } else it.alerts = [];
-      it.tri = W.triage(h, it.price, it.row, today, total, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax });
+      it.tri = W.triage(h, it.price, it.row, today, total, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf });
       it.goal = W.afterCostCheck(h, it.close, today, T.tc, { ltcgExemptionRemaining: exempt });
       if (it.goal.ok && it.goal.net_gain > 0 && it.goal.meets_compound) it.alerts.push({ code: 'PROFIT_ALERT', rule: 'D22e', severity: 'INFO', text: 'Ahead of the compound 0.033%/day goal after costs and tax (' + it.goal.net_pct + '% vs ' + it.goal.goal_compound_pct + '%). Information only; no forced sale.' });
     });
@@ -360,7 +360,7 @@
           td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision) + '</span>', 'triage') +
           td(esc(t.step || '-'), 'triage_step', 'num') +
           td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? 'tax constants not available' : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
-          td(esc((t.reasons || []).join(', ')) + (t.tax_note ? '<br><small>' + esc(t.tax_note) + '</small>' : ''), 'triage', 'wrap') + '</tr>';
+          td((t.flag_note ? '<b' + tm('red_flag_suspected') + '>' + esc(t.flag_note) + '</b><br>' : '') + esc((t.reasons || []).join(', ')) + (t.tax_note ? '<br><small>' + esc(t.tax_note) + '</small>' : ''), 'triage', 'wrap') + '</tr>';
       }), 'wide');
     el('goalKpis').innerHTML = goalHurdleKpis();
     el('goalTable').innerHTML = table([['Holding', 'after_cost_check'], ['Days held', 'goal_0033', 'num'], ['Goal simple', 'goal_simple', 'num'], ['Goal compound', 'goal_compound', 'num'], ['Gross %', 'pnl_pct', 'num'],
