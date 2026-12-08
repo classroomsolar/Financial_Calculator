@@ -1,0 +1,115 @@
+{
+  "schema": "fundamentals-sources-1.0",
+  "note": "Step 3A (D3 amended 8 Dec 2026): candidate FREE OFFICIAL sources for the quality block (engine/inputs/fundamentals*.csv) and for lender types (engine/config/universe/classification_overrides.csv). Every URL was copied from the publisher's own page on the date in 'found_on'. 'status' is set ONLY from the GitHub probe (.github/workflows/fundamentals_probe.yml, log branch fundamentals-probe-log): a candidate is WORKS only after the probe parsed it from GitHub in 2+ runs. Not probed on purpose: BSE (D28), Screener/Tickertape/Moneycontrol/yfinance/nsepython (CLAUDE.md, D3), live www.nseindia.com/api/ (CLAUDE.md). Honest User-Agent; no impersonation, no proxy, no login.",
+  "candidates": [
+    {
+      "id": "rbi_scb_list_page",
+      "publisher": "Reserve Bank of India",
+      "what": "List of Scheduled Commercial Banks (SCBs), HTML page with the bank names by category",
+      "url": "https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
+      "found_on": "2026-12-07 (Claude's fetcher read the page: 'Domestic Private Sector Banks' lists City Union Bank, Jammu & Kashmir Bank, Karur Vysya Bank, IDBI Bank)",
+      "format": "html_names",
+      "field_group": "lender_type",
+      "gives_if_parsed": ["financial_type=bank"],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "rbi_scb_list_pdf",
+      "publisher": "Reserve Bank of India",
+      "what": "PDF of the same SCB list (linked from the page above)",
+      "url": "https://rbidocs.rbi.org.in/rdocs/Content/PDFs/LSCBSC925ABF8A7E04824BA04596DF5C44006.PDF",
+      "found_on": "2026-12-07 (link on https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657)",
+      "format": "pdf_magic",
+      "field_group": "lender_type",
+      "gives_if_parsed": [],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "rbi_nbfc_list_page",
+      "publisher": "Reserve Bank of India",
+      "what": "NBFC list page (links to the registered-NBFC spreadsheet)",
+      "url": "https://rbi.org.in/Scripts/BS_NBFCList.aspx",
+      "found_on": "2026-12-07 (Claude's fetcher read the page; it links the XLSX below)",
+      "format": "html_links",
+      "link_pattern": "(?i)\\.xlsx?$",
+      "field_group": "lender_type",
+      "gives_if_parsed": [],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "rbi_nbfc_list_xlsx",
+      "publisher": "Reserve Bank of India",
+      "what": "List of NBFCs and ARCs registered with the RBI (XLSX)",
+      "url": "https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX",
+      "found_on": "2026-12-07 (link on https://rbi.org.in/Scripts/BS_NBFCList.aspx; Claude's fetcher got a human-check page instead of the file)",
+      "format": "xlsx_names",
+      "field_group": "lender_type",
+      "gives_if_parsed": ["financial_type=nbfc (and the RBI classification column)"],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "rbi_strbi_page",
+      "publisher": "Reserve Bank of India",
+      "what": "Statistical Tables relating to Banks in India (bank-wise ratios: ROA, ROE, CRAR, NPA). RBI press release 29 Dec 2025 says the 2024-25 tables are on DBIE (data.rbi.org.in)",
+      "url": "https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Statistical+Tables+Relating+to+Banks+in+India",
+      "found_on": "2026-12-07 (link in RBI press release https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=61903)",
+      "format": "html_links",
+      "link_pattern": "(?i)\\.(xlsx?|pdf)$",
+      "field_group": "bank_ratios",
+      "gives_if_parsed": [],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "rbi_dbie_portal",
+      "publisher": "Reserve Bank of India",
+      "what": "DBIE portal home (where STRBI bank-wise tables now live). Reachability only: its data is served by a script-driven app with no documented public download URL",
+      "url": "https://data.rbi.org.in/",
+      "found_on": "2026-12-07 (RBI press release prid=61903)",
+      "format": "reachability",
+      "field_group": "bank_ratios",
+      "gives_if_parsed": [],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "nse_archives_host",
+      "publisher": "National Stock Exchange of India",
+      "what": "nsearchives host that serves NSE's XBRL financial results and shareholding-pattern files; tested with a known NSE circular PDF (holiday list) from the same host",
+      "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+      "found_on": "PROJECT_MASTER.md section 10 (NSE holiday circular, 7 Dec 2026)",
+      "format": "pdf_magic",
+      "field_group": "company_financials",
+      "gives_if_parsed": [],
+      "probe": ["http1.1", "http2"],
+      "status": "UNPROBED"
+    },
+    {
+      "id": "mca_portal",
+      "publisher": "Ministry of Corporate Affairs",
+      "what": "MCA portal home. Reachability only: company financial statements (AOC-4 XBRL) are sold per document ('View Public Documents' fee) and company master data needs a captcha, so no free automatic endpoint exists",
+      "url": "https://www.mca.gov.in/",
+      "found_on": "2026-12-07",
+      "format": "reachability",
+      "field_group": "company_financials",
+      "gives_if_parsed": [],
+      "status": "UNPROBED"
+    }
+  ],
+  "mcp_endpoints": [
+    {
+      "id": "nse_mcp_bhavcopy",
+      "url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+      "sample_calls": [
+        {"tool": "get_bulk_quote", "arguments": {"symbols": ["RELIANCE", "HDFCBANK"]}}
+      ]
+    },
+    {
+      "id": "nse_mcp_cmmkt",
+      "url": "https://mcp.nseindia.in/cmmkt/mcp",
+      "sample_calls": [
+        {"tool": "cm_get_stock_quote", "arguments": {"symbol": "RELIANCE"}}
+      ]
+    }
+  ],
+  "field_hint_regex": "(?i)(^|_)(pe|pb|eps|roe|roce|roa|npa|gnpa|nnpa|crar|pledge|pledged|encumb|bookvalue|book_value|debt|profit|pat|ocf|cashflow|ratio|valuation|fundamental|financial|result|shareholding|promoter)($|_)|PE$|Pe$|pdSymbolPe|sectorPe",
+  "lender_names_to_find": "engine/config/universe/classification_coverage.json gaps.financial_type (company_name)"
+}

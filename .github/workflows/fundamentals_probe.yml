@@ -1,0 +1,54 @@
+# Fundamentals / lender-type source probe (Step 3A): can GitHub's servers read a FREE OFFICIAL source
+# for company financials, bank ratios, promoter pledge or lender types?
+# Candidates: engine/config/fundamentals_sources.json (each URL copied from the publisher's own page).
+# Read-only: honest User-Agent, no impersonation, no proxy, no login, no BSE, no live www.nseindia.com/api.
+# Each run is APPENDED to probe_history.json / probe_table.txt on the 'fundamentals-probe-log' branch.
+# Nothing is written to engine/inputs/ or main.
+name: fundamentals-probe
+on:
+  pull_request:
+    paths:
+      - "engine/fundamentals_probe.py"
+      - "engine/fundamentals_readers.py"
+      - "engine/config/fundamentals_sources.json"
+      - ".github/workflows/fundamentals_probe.yml"
+  workflow_dispatch: {}
+permissions:
+  contents: write                # only used to push the log branch
+concurrency:
+  group: fundamentals-probe      # one run at a time, so the cumulative log never races
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Previous probe history
+        run: |
+          if git ls-remote --exit-code origin fundamentals-probe-log >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin fundamentals-probe-log
+            git show FETCH_HEAD:probe_history.json > /tmp/prev_history.json 2>/dev/null || echo '{"runs": []}' > /tmp/prev_history.json
+          else
+            echo '{"runs": []}' > /tmp/prev_history.json
+          fi
+      - name: Probe candidate sources
+        run: |
+          python engine/fundamentals_probe.py --history /tmp/prev_history.json --out-dir /tmp/fprobe
+          { echo '### Fundamentals source probe (cumulative)'; echo '```'; cat /tmp/fprobe/probe_table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to fundamentals-probe-log branch
+        run: |
+          # One orphan commit each time (force push, like redflag-probe-log): the run history lives inside
+          # probe_history.json, so no old sample stays in the branch history.
+          git config user.name "fundamentals-probe-bot"
+          git config user.email "fundamentals-probe-bot@users.noreply.github.com"
+          git checkout -q --orphan fundamentals-probe-log-new
+          git rm -rq --cached .
+          git clean -fdqx
+          cp -r /tmp/fprobe/. .
+          git add -A
+          git commit -qm "fundamentals probe log after run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
+          for i in 1 2 3; do git push -qf origin HEAD:fundamentals-probe-log && break; sleep 10; done
