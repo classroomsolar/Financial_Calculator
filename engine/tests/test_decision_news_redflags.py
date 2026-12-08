@@ -164,3 +164,12 @@ def test_rows_for_latest_follow_contract_c3(syn):
     contract = json.loads((ENGINE.parent / "website" / "data" / "contract_latest_2_1.json").read_text())
     assert set(contract["properties"]["red_flags"]["items"]["properties"]["type"]["enum"]) >= \
         {r["type"] for r in redfeed.rows_for_latest(doc)}
+
+
+def test_reader_status_entry_levels():
+    doc = synthetic.facts_doc("2026-12-07")
+    assert newsfeed.status_entry("2026-12-07", doc, None, None)["status"] == "stale"          # Mint PARTIAL
+    allread = dict(doc, papers=[dict(p, status="READ") for p in doc["papers"]])
+    assert newsfeed.status_entry("2026-12-07", allread, None, None)["status"] == "ok"
+    none = dict(doc, papers=[dict(p, status="NOT_RUN") for p in doc["papers"]])
+    assert newsfeed.status_entry("2026-12-07", none, None, None)["status"] == "failed"
