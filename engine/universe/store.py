@@ -1,0 +1,297 @@
+"""The 5-year NSE price store (lives on the orphan branch `market-data`, never on main).
+
+Layout of a store directory:
+  raw/<SYM>.csv.gz      unadjusted daily bars exactly as NSE's MCP returned them
+  adj/<SYM>.csv.gz      split/bonus back-adjusted with NSE's adjustmentFactor (decision D15).
+                        "daily-use adjusted, not backtest-approved": backtest history needs the
+                        human-reviewed corporate-action file (PROJECT_MASTER section 5).
+                        Absent when the corporate-action lookup failed or a SPLIT/BONUS had no
+                        usable factor (CORPORATE_ACTIONS_UNVERIFIED).
+  index/<slug>.csv.gz   index levels (NIFTY 50, NIFTY 500, NIFTY200 MOMENTUM 30, NIFTY200 QUALITY 30)
+  manifest.json         per symbol / index: dates, rows, sha256, source, corporate actions applied
+  coverage_report.json  gaps, jump check, 20-point spot check against a second NSE MCP tool
+  liquidity_screen.json 6-month average traded value screen (liquidity.py)
+
+Files are gzip with mtime 0 so unchanged content gives identical bytes (small git diffs).
+Plain functions only; no network here (backfill.py does the fetching).
+"""
+from __future__ import annotations
+
+import csv
+import gzip
+import hashlib
+import io
+import json
+import os
+import urllib.parse
+from pathlib import Path
+
+RAW_COLUMNS = ["date", "series", "open", "high", "low", "close", "prev_close", "volume", "traded_value"]
+ADJ_COLUMNS = RAW_COLUMNS + ["adj_factor"]
+INDEX_COLUMNS = ["date", "open", "high", "low", "close", "volume", "turnover_cr"]
+ADJUSTED_STATUS = "daily-use adjusted, not backtest-approved"
+SOURCE = "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp"
+JUMP_LIMIT = 0.40
+# Normal-market series kept in the daily store. NSE also reports other series for the same stock
+# (BL = block-deal window, T0 = T+0 settlement, etc.) whose prices are NOT the day's close; NSE's MCP
+# was seen returning such a row INSTEAD of the EQ row for a date (AUBANK 2024-08-26, BL at 630.0
+# while the EQ close was 633.45). Those rows are dropped and the date is re-queried (backfill.py).
+NORMAL_SERIES = ("EQ", "BE", "BZ", "RR", "IV")          # day-on-day move that must be explained (brief: list any jump > 40%)
+
+# MCP field -> store column (stock history). Recorded reply: tests/fixtures/recorded_2026_12_07.
+MCP_STOCK_FIELDS = {"date": "date", "series": "series", "open": "open", "high": "high", "low": "low",
+                    "close": "close", "prevClose": "prev_close", "volume": "volume",
+                    "totalTradedValue": "traded_value"}
+MCP_INDEX_FIELDS = {"date": "date", "open": "open", "high": "high", "low": "low", "close": "close",
+                    "volume": "volume", "turnoverCr": "turnover_cr"}
+
+
+def slug(name: str) -> str:
+    """File-safe, reversible name: 'M&M' -> 'M%26M', 'Nifty 50' -> 'Nifty%2050'."""
+    return urllib.parse.quote(name, safe="")
+
+
+def unslug(s: str) -> str:
+    return urllib.parse.unquote(s)
+
+
+def _num(v):
+    if v is None or v == "":
+        return None
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return v
+    try:
+        return float(v)
+    except ValueError:
+        return None
+
+
+def _fmt(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, float):
+        if v.is_integer() and abs(v) < 1e15:
+            return str(int(v))
+        return f"{v:.6f}".rstrip("0").rstrip(".")
+    return str(v)
+
+
+def bars_from_mcp(rows: list[dict], fields: dict = MCP_STOCK_FIELDS) -> list[dict]:
+    """MCP rows -> store bars (one per date; a normal-market series row wins over another series,
+    EQ over any other). Sorted."""
+    by_date: dict[str, dict] = {}
+    for r in rows:
+        d = r.get("date")
+        if not d:
+            continue
+        b = {col: (r.get(src) if col in ("date", "series") else _num(r.get(src))) for src, col in fields.items()}
+        old = by_date.get(d)
+        rank = lambda x: 2 if x.get("series") in (None, "EQ") else 1 if x.get("series") in NORMAL_SERIES else 0  # noqa: E731
+        if old is None or rank(b) > rank(old):
+            by_date[d] = b
+    return [by_date[d] for d in sorted(by_date)]
+
+
+def normal_series(bars: list[dict]) -> tuple[list[dict], list[dict]]:
+    """-> (bars of normal-market series, dropped bars of other series)."""
+    keep = [b for b in bars if (b.get("series") or "EQ") in NORMAL_SERIES]
+    drop = [b for b in bars if (b.get("series") or "EQ") not in NORMAL_SERIES]
+    return keep, drop
+
+
+def to_csv_bytes(bars: list[dict], columns: list[str]) -> bytes:
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(columns)
+    for b in bars:
+        w.writerow([_fmt(b.get(c)) for c in columns])
+    return buf.getvalue().encode("utf-8")
+
+
+def write_gz(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with open(tmp, "wb") as fh:
+        with gzip.GzipFile(fileobj=fh, mode="wb", mtime=0, filename="") as gz:
+            gz.write(data)
+    os.replace(tmp, path)
+
+
+def read_bars(path: Path) -> list[dict]:
+    """Read a store gzip CSV -> list of dicts with numbers as float (None when empty)."""
+    if not Path(path).exists():
+        return []
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as fh:
+        rd = csv.DictReader(fh)
+        out = []
+        for r in rd:
+            out.append({k: (v if k in ("date", "series") else _num(v)) for k, v in r.items()})
+        return out
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def raw_path(store: Path, sym: str) -> Path:
+    return Path(store) / "raw" / f"{slug(sym)}.csv.gz"
+
+
+def adj_path(store: Path, sym: str) -> Path:
+    return Path(store) / "adj" / f"{slug(sym)}.csv.gz"
+
+
+def index_path(store: Path, name: str) -> Path:
+    return Path(store) / "index" / f"{slug(name)}.csv.gz"
+
+
+def load_json(path: Path, default):
+    p = Path(path)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def save_json(path: Path, obj) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def merge_bars(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str]]:
+    """Append sessions after the last stored date. Overlapping dates must agree on the close
+    (a disagreement is returned as a revision; the caller then refetches the whole symbol)."""
+    if not old:
+        return list(new), []
+    have = {b["date"]: b for b in old}
+    last = old[-1]["date"]
+    revisions = [f"{b['date']}: stored close {have[b['date']]['close']} vs new {b['close']}"
+                 for b in new if b["date"] in have and _num(have[b["date"]]["close"]) != _num(b["close"])]
+    out = list(old) + [b for b in new if b["date"] > last]
+    return out, revisions
+
+
+def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
+    """Back-adjust store bars using events already validated by nse_mcp.adjust_for_corporate_actions
+    (same rule: prices x factor and volume / factor for every bar before the ex-date). Traded value is
+    money and is not changed. adj_factor = cumulative price factor applied to that bar."""
+    out = []
+    for b in raw:
+        f = 1.0
+        for ev in applied_events:
+            if b["date"] < ev["exDate"]:
+                f *= float(ev["factor"])
+        nb = dict(b)
+        for k in ("open", "high", "low", "close", "prev_close"):
+            if isinstance(nb.get(k), (int, float)):
+                nb[k] = nb[k] * f
+        if isinstance(nb.get("volume"), (int, float)) and f != 1.0:
+            nb["volume"] = nb["volume"] / f
+        nb["adj_factor"] = f
+        out.append(nb)
+    return out
+
+
+def check_factors(raw: list[dict], applied: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
+    """Price check of NSE's split/bonus factors (D15 safety net).
+
+    For each ex-date (factors of the same date multiplied), compare the raw close move across the
+    ex-date, r = first close on/after ex-date / last close before it, with the factor f. The factor is
+    CONFIRMED when adjusting makes the move smaller (|ln(r/f)| < |ln(r)|): a real 1:1 bonus halves the
+    price, so r ~ 0.5 ~ f. It is CONTRADICTED when the price did not move that way - e.g. NSE's MCP
+    lists TVSMOTOR 2025-08-25 'Bonus NCRPS 4:1' (preference shares) as BONUS factor 0.2 while the
+    equity close went 3294.6 -> 3284.7. Without a bar on both sides within a week (e.g. PFC's 2023-09-21
+    bonus falls inside a source data gap) it is UNCHECKED: NSE's factor is kept (D15) and noted.
+    -> (confirmed or unchecked events, contradicted events, unchecked events)."""
+    import math
+    by_date: dict[str, list[dict]] = {}
+    for ev in applied:
+        by_date.setdefault(ev["exDate"], []).append(ev)
+    keep, bad, unchecked = [], [], []
+    for ex, evs in sorted(by_date.items()):
+        f = 1.0
+        for ev in evs:
+            f *= float(ev["factor"])
+        prev = next((b for b in reversed(raw) if b["date"] < ex), None)
+        cur = next((b for b in raw if b["date"] >= ex), None)
+        import datetime as _dt
+        if not prev or not cur or not prev.get("close") or not cur.get("close") or \
+                (_dt.date.fromisoformat(cur["date"]) - _dt.date.fromisoformat(prev["date"])).days > 7:
+            # no bar on one side, or the two bars are more than a week apart (a data gap): a price
+            # move across a gap says nothing about the factor, so NSE's factor is kept unchecked
+            note = {"price_check": "unchecked (no adjacent bars around the ex-date)"}
+            unchecked += [dict(ev, **note) for ev in evs]
+            keep += [dict(ev, **note) for ev in evs]
+            continue
+        r = cur["close"] / prev["close"]
+        info = {"raw_move": round(r, 4), "from": prev["date"], "to": cur["date"], "combined_factor": round(f, 6)}
+        if abs(math.log(r / f)) < abs(math.log(r)):
+            keep += [dict(ev, price_check="confirmed", **info) for ev in evs]
+        else:
+            bad += [dict(ev, price_check="contradicted", **info) for ev in evs]
+    return keep, bad, unchecked
+
+
+def jumps(bars: list[dict], limit: float = JUMP_LIMIT) -> list[dict]:
+    """Day-on-day close moves larger than `limit` (fraction). Uses consecutive stored bars."""
+    out = []
+    for prev, cur in zip(bars, bars[1:]):
+        p, c = _num(prev.get("close")), _num(cur.get("close"))
+        if p and c and p > 0:
+            ch = c / p - 1.0
+            if abs(ch) > limit:
+                out.append({"date": cur["date"], "prev_date": prev["date"], "prev_close": p, "close": c,
+                            "change_pct": round(ch * 100, 2)})
+    return out
+
+
+def trading_calendar(st: Path, symbols: list[str], min_share: float = 0.5) -> list[str]:
+    """NSE trading days seen in the store itself: a date is a session when at least `min_share` of the
+    symbols whose stored range covers that date have a bar on it. (NSE's MCP index history starts only
+    on 2024-10-07, so the NIFTY 50 file cannot serve as a 5-year calendar.) A market holiday has no
+    bars at all, so it never qualifies; one suspended stock cannot create or remove a session."""
+    counts: dict[str, int] = {}
+    spans = []
+    for sym in symbols:
+        bars = read_bars(raw_path(st, sym))
+        if not bars:
+            continue
+        spans.append((bars[0]["date"], bars[-1]["date"]))
+        for b in bars:
+            counts[b["date"]] = counts.get(b["date"], 0) + 1
+    cal = []
+    for d in sorted(counts):
+        alive = sum(1 for a, z in spans if a <= d <= z)
+        if alive and counts[d] >= min_share * alive:
+            cal.append(d)
+    return cal
+
+
+def gaps(dates: list[str], calendar: list[str]) -> dict:
+    """Sessions of the reference calendar (NIFTY 50 trading days) missing for a symbol between its
+    first and last stored date, as date ranges; plus how it sits against the calendar ends."""
+    if not dates:
+        return {"missing_sessions": None, "ranges": [], "note": "no data"}
+    have = set(dates)
+    first, last = dates[0], dates[-1]
+    inside = [d for d in calendar if first <= d <= last]
+    missing = [d for d in inside if d not in have]
+    ranges, start, prev = [], None, None
+    pos = {d: i for i, d in enumerate(calendar)}
+    for d in missing:
+        if start is None:
+            start = prev = d
+        elif pos[d] == pos[prev] + 1:
+            prev = d
+        else:
+            ranges.append([start, prev])
+            start = prev = d
+    if start is not None:
+        ranges.append([start, prev])
+    extra = sorted(have - set(calendar)) if calendar else []
+    return {"missing_sessions": len(missing), "ranges": ranges,
+            "starts_after_calendar_start": bool(calendar) and first > calendar[0],
+            "ends_before_calendar_end": bool(calendar) and last < calendar[-1],
+            "dates_not_in_calendar": extra[:50]}

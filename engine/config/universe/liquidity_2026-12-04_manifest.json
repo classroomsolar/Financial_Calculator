@@ -1,0 +1,17 @@
+{
+ "file": "liquidity_2026-12-04.csv",
+ "sha256": "2b8fef26cd9cef796ba5a41e2eebf13ac84b1eefa398bf8fc1ee2217054ca9b9",
+ "computed_by": "engine/universe/liquidity.py (same result as liquidity_screen.json written by the market-data workflow run 47798045599 on branch market-data, commit 01ea2600c600daa1e418b3701e7d341ab4fca8b3: identical eligible list)",
+ "source_data": "raw price store on branch market-data (NSE official MCP get_stock_history, field totalTradedValue)",
+ "asof": "2026-12-04",
+ "window_from": "2026-06-05",
+ "window_sessions": 125,
+ "window_months": 6,
+ "drop_fraction": 0.1,
+ "ranked": 500,
+ "dropped": 50,
+ "missing": 0,
+ "eligible_count": 450,
+ "method": "6-month average daily traded value (NSE totalTradedValue, rupees); bottom 10% dropped; see engine/universe/liquidity.py docstring",
+ "note": "Dated snapshot for review and for Step 3 tests. The daily job recomputes the screen from the store (liquidity.screen) - never edit this file; add a new dated one."
+}

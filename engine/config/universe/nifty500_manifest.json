@@ -1,0 +1,136 @@
+{
+ "file": "lists_2026-12-07/ind_nifty500list.csv",
+ "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
+ "page_url": "https://niftyindices.com/indices/equity/broad-based-indices/nifty-500",
+ "retrieved_at_ist": "2026-12-07T14:10:29+05:30",
+ "retrieved_how": "GitHub Actions workflow market-data: plain HTTPS GET, User-Agent 'Financial_Calculator-research/1.0 (private personal research)', HTTP 200; exact bytes copied from branch market-data-log",
+ "sha256": "27031da08986536fd0b7f9a7ec6ae6271a4f4716d5aa85e5bd939b8479769a66",
+ "bytes": 32711,
+ "rows": 500,
+ "columns": [
+  "Company Name",
+  "Industry",
+  "Symbol",
+  "Series",
+  "ISIN Code"
+ ],
+ "validation": {
+  "ok": true,
+  "problems": [],
+  "notes": [],
+  "series": {
+   "BE": 2,
+   "EQ": 495,
+   "RR": 3
+  },
+  "industries": {
+   "Automobile and Auto Components": 40,
+   "Capital Goods": 69,
+   "Chemicals": 26,
+   "Construction": 13,
+   "Construction Materials": 11,
+   "Consumer Durables": 16,
+   "Consumer Services": 23,
+   "Diversified": 1,
+   "Fast Moving Consumer Goods": 28,
+   "Financial Services": 98,
+   "Healthcare": 44,
+   "Information Technology": 25,
+   "Media Entertainment & Publication": 4,
+   "Metals & Mining": 20,
+   "Oil Gas & Consumable Fuels": 19,
+   "Power": 19,
+   "Realty": 14,
+   "Services": 14,
+   "Telecommunication": 11,
+   "Textiles": 5
+  }
+ },
+ "classified_file": "nifty500.csv",
+ "classified_columns": [
+  "symbol",
+  "company_name",
+  "isin",
+  "series",
+  "nifty_industry",
+  "macro_sector",
+  "sector",
+  "industry",
+  "basic_industry",
+  "is_financial",
+  "financial_type",
+  "classification_source",
+  "asof"
+ ],
+ "classification_lists": {
+  "nifty_bank": {
+   "file": "ind_niftybanklist.csv",
+   "members": 14,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftybanklist.csv",
+   "sha256": "eac5d4d5a1d9cfdbfceca604b274bcc999a1f1f36405263569cc2466ef55c64f"
+  },
+  "nifty_private_bank": {
+   "file": "ind_nifty_privatebanklist.csv",
+   "members": 10,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_nifty_privatebanklist.csv",
+   "sha256": "082756a2101687020380fd7718a7c59afa9a76b5f753c7b6ff7320da1a083eb6"
+  },
+  "nifty_psu_bank": {
+   "file": "ind_niftypsubanklist.csv",
+   "members": 12,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypsubanklist.csv",
+   "sha256": "2358aa7e864324e4798d3176fecddf2dd5f6829420a1c9c98e082fb59c4944c8"
+  },
+  "nifty_nbfc": {
+   "file": "ind_niftyNBFC_list.csv",
+   "members": 21,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyNBFC_list.csv",
+   "sha256": "1f3a6a3912a1363807fea57634416720a61329da710f2d4a5a626b57e37a4a59"
+  },
+  "nifty_housing_finance": {
+   "file": "ind_niftyHousingFinance_list.csv",
+   "members": 10,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHousingFinance_list.csv",
+   "sha256": "a91469a320d6a9152c6446e30398bd8fecd8679153b7a29c8fa516ac8672b2a9"
+  },
+  "nifty_insurance": {
+   "file": "ind_niftyInsurance_list.csv",
+   "members": 11,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyInsurance_list.csv",
+   "sha256": "9f305a13548db8fbd1469ed337a6b724048edd1f81b218fe19b0f9e1bf30c936"
+  },
+  "nifty_capital_markets": {
+   "file": "ind_niftyCapitalMarkets_list.csv",
+   "members": 17,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyCapitalMarkets_list.csv",
+   "sha256": "0c3ff0f1c0404be7074afcf11db17489aad7683f3cdf7895d295cb53f7ff6d62"
+  },
+  "nifty_fin_services_ex_bank": {
+   "file": "ind_niftyfinancialservicesexbank_list.csv",
+   "members": 30,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
+   "sha256": "e73f93c32c412f38d28375d41bb95029e530c69b6b5d692820efc9bbd7b177a6"
+  }
+ },
+ "classification_summary": {
+  "filled": {
+   "sector": 500,
+   "industry": 143,
+   "basic_industry": 44,
+   "macro_sector": 500
+  },
+  "financial": {
+   "is_financial_yes": 98,
+   "by_type": {
+    "bank": 22,
+    "nbfc": 26,
+    "insurer": 10,
+    "other_financial": 17
+   },
+   "type_unresolved": 23
+  },
+  "conflicts": 0
+ },
+ "survivorship_limit": "The universe is TODAY's Nifty 500 list (niftyindices ind_nifty500list.csv, dated snapshot). Past Nifty 500 membership is NOT point-in-time: no official historical constituent file was found on niftyindices.com or in the NSE MCP tools (checked 7 Dec 2026; niftyindices publishes only the current list and semi-annual change press releases). Stocks that left the index or were delisted in the last 5 years are missing, so any backtest on this store is survivorship-biased. Step 4 must use the approximation in RESEARCH_UPGRADE_SPEC section 4 (rebuild past membership by traded value) and label it, and dated snapshots of the list are archived from now on.",
+ "review": "Next NSE Indices semi-annual reconstitution: refresh this snapshot (new dated folder), never edit it in place."
+}
