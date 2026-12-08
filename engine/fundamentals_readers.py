@@ -52,7 +52,7 @@ def find_names(text_or_rows, names: list[str]) -> dict[str, list]:
                     out.setdefault(n, []).append(line.strip()[:200])
         return out
     for row in text_or_rows:
-        cells = {norm_name(c) for c in row if c}
+        cells = {norm_name(str(c)) for c in row if c not in (None, "")}
         for n, k in want.items():
             if k in cells:
                 out.setdefault(n, []).append(row)
