@@ -310,8 +310,11 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                                  f"({len((r.get('components') or {}).get('quality_members') or [])} of "
                                  f"{len((r.get('components') or {}).get('quality_applicable') or [])} NSE quality lists), "
                                  if (r.get('components') or {}).get('quality_score') is not None else "")
-                              + f"quality z {(r.get('components') or {}).get('quality_z')}, momentum z "
-                              f"{(r.get('components') or {}).get('momentum_z')}.", src, asof),
+                              + (f"quality percentile {(r.get('components') or {}).get('quality_pct')}, momentum "
+                                 f"percentile {(r.get('components') or {}).get('momentum_pct')}."
+                                 if (r.get('components') or {}).get('rank_method') == "percentile" else
+                                 f"quality z {(r.get('components') or {}).get('quality_z')}, momentum z "
+                                 f"{(r.get('components') or {}).get('momentum_z')}."), src, asof),
                   _ev("PRICE", f"Close {p.get('close')} above its own 200-day EMA {round(p.get('ema200') or 0, 2)}.",
                       src, asof),
                   _ev("RULE", f"Regime RISK_ON, data fresh, no red flag, {free} free slot(s) of "
