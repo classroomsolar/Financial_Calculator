@@ -6,7 +6,10 @@ Status: research round 1 completed 6 Dec 2026 and accepted the same day. Rounds 
 Where a later round changed a round-1 decision, the round-1 text below is marked
 "Amended 7 Dec". Sir's decisions of 8 Dec 2026 (no paid API or paid data tool; Screener
 dropped; newspaper reader = Claude scheduled task; Drive under his own login) are marked
-"Amended 8 Dec 2026"; the older text is kept as history.
+"Amended 8 Dec 2026"; the older text is kept as history. Step 3 (8 Dec 2026, evening):
+Sir's decisions after the fundamentals probe (quality = NSE Indices quality lists; pledge
+not a required input) are marked "amended 8 Dec 2026, Sir's yes"; build choices taken from
+them are marked "design choice 8 Dec 2026, backtest tests it".
 Each claim is tagged [Verified] (primary source), [Secondary] or [Assumption]. Open items
 Sir chose to leave are listed at the end and do not block work.
 
@@ -32,6 +35,8 @@ Sir chose to leave are listed at the end and do not block work.
   10-20% of equity). It gets real money only after it beats the Nifty 50 TRI after costs and
   taxes in an honest backtest.
 * Model: 50% Quality / 50% volatility-adjusted Momentum. News becomes a veto with 0% weight.
+  (Amended 8 Dec 2026, Sir's yes: the quality half is the NSE Indices quality-list score, and
+  both halves are percentile ranks; section 3.)
   BUY/HOLD/AVOID come from rank, not fixed score cut-offs. The regime filter means
   "no new buys", never "sell everything".
 * Tax: the Income-tax Act, 2025 replaced the 1961 Act from 1 April 2026. Section numbers changed
@@ -67,6 +72,39 @@ disabled; niftyindices.com constituent CSVs answered (HTTP 200) and are a cron s
 News is no longer read by the 07:45 digest in the target design: the 07:00 Claude scheduled
 newspaper reader writes facts to branch `news-facts`, which the 07:30 cron reads.
 
+**Fundamentals probe (Step 3A, 4 GitHub runs on 8 Dec 2026: 47990780359, 47991564929,
+47992174694 and its re-run; honest User-Agent, no impersonation, proxy or login, no BSE, no
+live `www.nseindia.com/api`).** Result: **no free official source of company ratios (ROE,
+ROCE, D/E, OCF/PAT, PE, 5-year PE), bank ratios (ROA, ROE, gross/net NPA %, CRAR, P/B) or
+promoter pledge is reachable from GitHub.** [Verified: probe log on branch
+`fundamentals-probe-log`]
+
+| Source (official) | HTTP | Gives |
+|---|---|---|
+| RBI List of Scheduled Commercial Banks (HTML page) | 200, parsed 4/4 | lender type = bank only |
+| RBI SCB list PDF and NBFC registry XLSX (rbidocs) | 200, parsed 0/4 | nothing: human-check page |
+| RBI NBFC list page | 200 | only the link to the XLSX |
+| RBI STRBI page, RBI DBIE portal | 200 | no ratio table or download URL |
+| nsearchives.nseindia.com (XBRL results, shareholding/pledge) | timeout / reset | nothing |
+| MCA portal | 403 | nothing |
+| NSE MCP (bhavcopy, cmmkt) | 200 | prices; index-level PE/PB only, no per-stock PE, EPS or pledge |
+
+So both fundamentals files stay header-only (legacy path) and every field would be
+INSUFFICIENT_DATA with its reason; nothing was guessed. Lender types: the 23 unresolved
+financial stocks were resolved from RBI lists (4 bank via the GitHub-readable SCB page; 12
+nbfc and 7 other_financial from one read of the RBI NBFC XLSX through the Firecrawl connector,
+VERIFY by Sir; the connector is not used again).
+
+**NSE Indices quality lists (amended 8 Dec 2026, Sir's yes; [Verified]: GitHub run
+47993552449, attempts 1 and 2, all 7 lists HTTP 200 with identical sha256):** Nifty500
+Quality 50 (50 rows), NIFTY200 Quality 30 (30), Nifty Midcap150 Quality 50 (50), Nifty
+Smallcap250 Quality 50 (50) and the parent lists Nifty 200 (200), Nifty Midcap 150 (150) and
+Nifty Smallcap 250 (250), from `https://www.niftyindices.com/IndexConstituent/...` (URLs taken
+from each index's own page; `engine/config/quality_lists.json`). Stored as exact bytes in
+`engine/config/quality_lists/2026-12-08/` with `manifest.json` (sha256, rows,
+`retrieved_at_ist`, `github_run_id`, `effective_from` 2026-12-08). The quality indices are
+reconstituted semi-annually (June and December per the index pages).
+
 
 | Data need | Primary (cron-safe) | Fallback | Works from GitHub Actions? |
 |---|---|---|---|
@@ -75,8 +113,9 @@ newspaper reader writes facts to branch `news-facts`, which the 07:30 cron reads
 | Company filings / red flags | NSE RSS on the archive host: `content/RSS/Online_announcements.xml`, `Financial_Results.xml`, `Corporate_action.xml`, `Board_Meetings.xml`, `Shareholding_Pattern.xml`, `Sast_ReasonForEncumbrance.xml` (pledge), `InsiderTrading.xml` | Manual check on nseindia.com | Same host as bhavcopy; not yet tested from a runner [Verified list: nseindia.in/static/rss-feed] |
 | Corporate actions | Detect jumps in bhavcopy + `Corporate_action.xml`; confirm by human review (existing `corporate_actions.py`) | jugaad-data on a laptop | Detection yes |
 | Index constituents | niftyindices.com constituent CSV, archived at each semi-annual review into the repo | Rebuild "top 200 by value traded" from bhavcopy | Store snapshots in repo |
-| Fundamentals (ROE, ROCE, OCF, D/E, PE history) | Annual reports / results (manual), Screener export with Sir's own login, for personal use. **Amended 8 Dec 2026: Screener dropped (its export is paid); free official sources chosen and probed in Step 3 (VERIFY)** | none free from the cloud | No (manual, offline); Step 3 probe decides |
-| Promoter pledge | Shareholding pattern / encumbrance filings | - | Manual or RSS headline only |
+| Fundamentals (ROE, ROCE, OCF, D/E, PE history) | Annual reports / results (manual), Screener export with Sir's own login, for personal use. **Amended 8 Dec 2026: Screener dropped (its export is paid). Step 3A probe: no free official source reachable from GitHub (section 2.0); quality = NSE Indices quality lists instead (amended 8 Dec 2026, Sir's yes)** | none free from the cloud | No |
+| Quality (model input since 8 Dec 2026) | niftyindices.com quality-list and parent-list constituent CSVs, dated snapshot with manifest | - | **Yes** (section 2.0) |
+| Promoter pledge | Shareholding pattern / encumbrance filings. **Amended 8 Dec 2026, Sir's yes: not a required input; a reported pledge rise is the `pledge_increase` red flag** | - | No (nsearchives blocked); red flags from SEBI/RBI/IBBI and the papers |
 | MF NAV | AMFI `NAVAll.txt` | MFapi.in `/latest` | Yes |
 | MF NAV history | MFapi.in `/mf/{code}` | AMFI NAV history | Yes |
 | News headlines | Business Standard RSS `business-standard.com/rss/markets-106.rss` (confirmed working 6 Dec 2026, items dated in IST) | Sir pastes FE / ET / Mint / e-paper text | BS: not yet tested from a runner |
@@ -121,7 +160,8 @@ How NSE builds the indices [Verified: NSE methodology and 2026 momentum whitepap
   and an existing stock leaves only if it falls below rank 45. Promoter pledge above 20% makes
   a stock ineligible.
 * Nifty200 Quality 30 uses z-scores of ROE, Debt/Equity and 5-year EPS growth variability.
-  It also rebalances semi-annually.
+  It also rebalances semi-annually. (8 Dec 2026: it stays a benchmark, D25, and is now also a
+  model input through the quality-list score.)
 
 | Evidence | Number | Tag |
 |---|---|---|
@@ -154,12 +194,41 @@ Decisions (accepted):
 Implemented 6 Dec 2026: `engine/scoring.py` (`rank_universe`, `regime_state`, `WEIGHT_VARIANTS`)
 with tests in `engine/tests/test_scoring_costs_tax.py`.
 
+**Amended 8 Dec 2026, Sir's yes - quality half = NSE Indices quality lists** (supersedes the
+quality-block row above, the D16 lender block and the pledge hard gate):
+* `quality_score` = quality lists the stock belongs to / applicable quality lists (0 to 1).
+  Applicable: Nifty500 Quality 50 for every stock; NIFTY200 Quality 30 if the stock is in the
+  Nifty 200; Midcap150 Quality 50 if in the Midcap 150; Smallcap250 Quality 50 if in the
+  Smallcap 250. Lenders and insurers are scored the same way (`engine/quality_lists.py`;
+  `model.json` `quality_source` = `nse_quality_lists`).
+* No 80%-completeness gate and no known-pledge gate. A supplied pledge above `max_pledge_pct`
+  (0%, Sir's rule) still gives AVOID; otherwise pledge acts only through the `pledge_increase` red flag (D20).
+  Every other gate is unchanged: 253 sessions of prices, own 200-EMA, regime, news veto,
+  liquidity screen, UNIVERSE_TOO_SMALL.
+* The legacy fundamentals block (and the D16 lender peer groups) stays in code for a future
+  free source (`quality_source` = `fundamentals`, `financials_model`).
+
+**Rank method (design choice 8 Dec 2026, backtest tests it):** `rank_method` = `percentile`.
+Both halves become percentile ranks (0..1, ties share the average rank) across the eligible
+universe; composite = 0.5 x quality_pct + 0.5 x momentum_pct; ties broken by momentum_pct, then
+symbol (`scoring.percentile_ranks`). Why: z-scoring the near-0/1 quality score gave members
+about +2.85 and non-members about -0.52, so momentum barely counted. `zscore` is kept as a
+backtest variant. Observation on the 8 Dec real-data research run (not a real run, not
+advice): 378 non-members share one quality percentile (0.38), so a non-member's best composite
+is about 0.69 and all top-20 ranks were list members (section 4).
+Tests: `engine/tests/test_quality_lists.py` (19), `engine/tests/test_scoring_percentile.py` (8).
+
 Index fund versus doing it yourself: NSE's factor indices already run this strategy with
 buffers and liquidity rules. If the DIY model does not beat the Momentum 30 and Quality 30 TRI
 after Sir's own costs and taxes, buy the index fund instead.
 
 ## 4. Backtest design (`engine/backtest.py`, target deliverable)
 
+* **Quality look-ahead rule (amended 8 Dec 2026):** today's quality-list membership must never
+  be used for past dates. Use point-in-time membership from NSE Indices' semi-annual
+  reconstitution press releases, or apply each snapshot only from its `effective_from` (the
+  first is 2026-12-08). Report `rank_method` `percentile` and `zscore` side by side, and examine
+  that all top-20 ranks are list members (non-member ceiling composite about 0.69).
 * Universe (Amended 7 Dec: Nifty 500 + liquidity screen): use the constituents valid on each
   rebalance date, not today's list. Archive
   niftyindices CSVs from now on. Until then, rebuild the past as "top 200 by traded value"
@@ -256,7 +325,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   6. March tax housekeeping: harvest up to Rs 1.25 lakh of LTCG and any losses where gains
      exist, and file the ITR on time.
 
-## 8. Recommended changes - status (7 Dec 2026, evening; build steps in PROJECT_MASTER.md section 7)
+## 8. Recommended changes - status (7 Dec 2026, evening; updated 8 Dec 2026, evening; build steps in PROJECT_MASTER.md section 7)
 
 | Change | Status |
 |---|---|
@@ -265,17 +334,18 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | `engine/scoring.py`: 50Q/50M rank model, gates, news veto, regime no-new-buys, D16 bank/NBFC peer groups | DONE, tested |
 | `engine/run_daily.py` + `daily_run.yml` (07:30 + 23:30 IST) writing `latest.json` | DONE 7 Dec 2026 |
 | CI on every push + live check on pull requests | DONE 7 Dec 2026 |
-| Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; data from free official sources chosen and probed in Step 3 (D3 amended 8 Dec 2026; was: Sir's quarterly Screener export, import in Step 2A) |
+| Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; Step 3A probe: no free official source reachable from GitHub, files stay header-only (legacy path) |
+| Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10; amended 8 Dec 2026, Sir's yes) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
-| Nifty 500 universe, industry map, 5-year price store, liquidity screen | TARGET Step 2A (draft PR #6) |
-| Automatic newspaper reader (Claude scheduled task, mode `claude_session`, Drive connector, whole paper; amended 8 Dec 2026, was: Drive + AI API) | TARGET Step 2B (draft PR #7) |
-| Website v4 with "i" help and Learn | TARGET Step 2C (draft PR #8) |
-| Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | TARGET Step 2D (draft PR #5) |
-| Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1 | TARGET Step 3 |
+| Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); lender types all resolved in Step 3A |
+| Automatic newspaper reader (Claude scheduled task, mode `claude_session`, Drive connector, whole paper; amended 8 Dec 2026, was: Drive + AI API) | DONE in code Step 2B (PR #7, merged 8 Dec 2026); first real run 9 Dec 2026 |
+| Website v4 with "i" help and Learn | DONE Step 2C (PR #8, merged 8 Dec 2026) |
+| Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | DONE Step 2D (PR #5, merged 8 Dec 2026) |
+| Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1, percentile ranks | DONE in code Step 3B (PR #11, merged 8 Dec 2026; 646 tests); not proven live until the first real run, 9 Dec 2026 |
 | `engine/backtest.py` per section 4 as amended | TARGET Step 4 |
 | Independent backtest audit | Skill DONE; runs in Step 5 |
 | 7:45 AM digest (Claude scheduled task) | Interim; switched off at Step 7 |
-| 07:00 newspaper reader (Claude scheduled task) | Permanent (D17/D30 amended 8 Dec 2026); runs once Step 2B is merged |
+| 07:00 newspaper reader (Claude scheduled task) | Permanent (D17/D30 amended 8 Dec 2026); Step 2B merged; first real run 9 Dec 2026 |
 | March tax year-end checklist | DONE as a skill |
 
 ## 9. Open items (do not block the build)
@@ -287,7 +357,15 @@ These are design rules. No India disposition-effect or stop-loss study was retri
   SEBI RSS, RBI press releases RSS, IBBI public announcements yes; NSE RSS no.
 * Which free official sources give fundamentals and the bank/NBFC fields (Step 3 probe;
   VERIFY). Amended 8 Dec 2026: replaces "whether Sir's Screener export carries every
-  bank/NBFC field".
+  bank/NBFC field". Answered 8 Dec 2026: none is reachable from GitHub; quality = NSE Indices
+  quality lists (section 3).
+* Point-in-time quality-list membership for the backtest (NSE Indices reconstitution press
+  releases), or the backtest applies each snapshot only from its `effective_from` (Step 4).
+* Percentile vs zscore ranks, and the all-members top 20 (non-member ceiling about 0.69): Step 4.
+* Which job refreshes the quality-list snapshot after each reconstitution (next: December
+  2026); stale after 7 months = no new buys.
+* The 12 nbfc and 7 other_financial lender types from the one Firecrawl read of the RBI NBFC
+  XLSX: Sir confirms in a browser (VERIFY).
 * Reader accuracy on Sir's real papers (measured in Step 2B and Step 6).
 * PPF rate for Jan-Mar 2027 (check on 1 Jan 2027); NSE 2027 holiday list when published.
 * Primary text of the new Income-tax Act sections; NPS, debt-fund and arbitrage-fund rules.
@@ -320,6 +398,13 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 * PPF Oct-Dec 2026: https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html
 * SPIVA: https://www.spglobal.com/spdji/en/research-insights/spiva/spiva-library/
 * Nifty 50 whitepapers: https://www.niftyindices.com/docs/default-source/indices/nifty-50/nifty-50-whitepaper_2025.pdf ; https://www.niftyindices.com/docs/default-source/indices/nifty-50/nifty-50-whitepaper_2023.pdf
+
+* Step 3 sources (8 Dec 2026): NSE Indices quality-list pages, e.g.
+  https://www.niftyindices.com/indices/equity/strategy-indices/nifty500-quality-50 and
+  https://www.niftyindices.com/indices/equity/strategy-indices/nifty200-quality-30 (all 7 list
+  URLs in `engine/config/quality_lists.json`); RBI List of Scheduled Commercial Banks
+  https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657 ; RBI "List of NBFCs registered
+  with the RBI" XLSX (as on 30 Sep 2026; evidence in `engine/config/fundamentals_sources.json`).
 
 * Research round 2 and 3 sources (7 Dec 2026): GitHub Actions runner sizes and minutes
   https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions ;
@@ -392,7 +477,9 @@ computing with no paid AI. Findings [Secondary unless noted]:
   so a manual quarterly export by Sir is the lawful simple route (D3).
   **Amended 8 Dec 2026 (Sir's yes):** Screener is dropped (its export is paid). Fundamentals
   and quality data come from free official sources, chosen and probed in Step 3 (VERIFY);
-  missing fields stay INSUFFICIENT_DATA, never guessed (D3).
+  missing fields stay INSUFFICIENT_DATA, never guessed (D3). **Amended again 8 Dec 2026
+  (Sir's yes):** the Step 3A probe found none reachable from GitHub; the quality half uses the
+  NSE Indices quality lists (section 3), the NSE screen this round already borrowed from.
 * Website: Today, My Portfolio, Rankings, Stock detail, Experts & Market, Performance vs index
   fund, Learn; one glossary file drives the "i" popovers; a test fails the build if any item
   lacks help text.
