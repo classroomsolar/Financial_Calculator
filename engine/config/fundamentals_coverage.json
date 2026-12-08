@@ -13,8 +13,25 @@
   "nbfc": 32,
   "other_financial": 22
  },
+ "quality_model_note": "Since 8 Dec 2026 (Sir) the model's quality half comes from the NSE Indices quality lists (engine/quality_lists.py, model.json quality_source=nse_quality_lists). These fundamentals files serve only the legacy mode (quality_source=fundamentals), kept for a future free source.",
+ "quality_lists": {
+  "snapshot": "2026-12-08",
+  "effective_from": "2026-12-08",
+  "status": "ok",
+  "error": null,
+  "symbols": 450,
+  "scored": 450,
+  "non_zero": 107,
+  "distribution": {
+   "0.000": 343,
+   "0.333": 19,
+   "0.500": 52,
+   "0.667": 5,
+   "1.000": 31
+  }
+ },
  "symbols_with_enough_quality_inputs": 0,
- "gate_note": "scoring.rank_universe needs a known promoter_pledge_pct and >= 80% of quality inputs; a stock without them is INSUFFICIENT_DATA (never ranked on a guess).",
+ "gate_note": "Legacy mode only: scoring.rank_universe needs a known promoter_pledge_pct and >= 80% of quality inputs; a stock without them is INSUFFICIENT_DATA (never ranked on a guess).",
  "files": {
   "fundamentals.csv": {
    "eligible_symbols": 363,
@@ -58,7 +75,7 @@
      "missing": 363,
      "source_group": "promoter_pledge",
      "filled_by": {},
-     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA."
+     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
     },
     "pe": {
      "eligible": 363,
@@ -128,7 +145,7 @@
      "missing": 87,
      "source_group": "promoter_pledge",
      "filled_by": {},
-     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA."
+     "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
     },
     "pb": {
      "eligible": 87,
@@ -167,7 +184,7 @@
     "nse_mcp_bhavcopy",
     "nse_mcp_cmmkt"
    ],
-   "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA."
+   "why_missing": "NO free official source reachable from GitHub: pledge / encumbrance disclosures are on NSE's live site (www.nseindia.com/api, not allowed) and nsearchives (BLOCKED from GitHub); the NSE MCP endpoints have no pledge or shareholding tool; BSE not used (D28). The scoring gate makes an unknown pledge INSUFFICIENT_DATA. Since 8 Dec 2026 (Sir) pledge is no longer a required input: a reported pledge creation/increase is the red-flag type pledge_increase (D20 levels)."
   },
   "bank_ratios": {
    "working_sources": [],
@@ -247,7 +264,8 @@
    "list_row": "Aditya Birla Capital Limited (Formerly: Aditya Birla Finance Limited)",
    "rbi_classification": "ICC*",
    "layer": "Upper",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "BAJAJHLDNG",
@@ -257,7 +275,8 @@
    "list_row": "Bajaj Holdings and Investment Limited",
    "rbi_classification": "ICC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "CHOLAHLDNG",
@@ -267,7 +286,8 @@
    "list_row": "Cholamandalam Financial Holdings Limited",
    "rbi_classification": "CIC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "CREDITACC",
@@ -277,7 +297,8 @@
    "list_row": "Creditaccess Grameen Limited",
    "rbi_classification": "MFI",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "HUDCO",
@@ -287,7 +308,8 @@
    "list_row": "Housing and Urban Development Corporation Limited",
    "rbi_classification": "IFC",
    "layer": "Upper",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "IFCI",
@@ -297,7 +319,8 @@
    "list_row": "IFCI Limited",
    "rbi_classification": "ICC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "IRFC",
@@ -307,7 +330,8 @@
    "list_row": "Indian Railway Finance Corporation Limited",
    "rbi_classification": "IFC",
    "layer": "Upper",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "IREDA",
@@ -317,7 +341,8 @@
    "list_row": "Indian Renewable Energy Development Agency Limited",
    "rbi_classification": "IFC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "JIOFIN",
@@ -327,7 +352,8 @@
    "list_row": "Jio Financial Services Limited (Formerly: Reliance Strategic Investments Limited)",
    "rbi_classification": "CIC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "PFC",
@@ -337,7 +363,8 @@
    "list_row": "Power Finance Corporation Limited",
    "rbi_classification": "IFC",
    "layer": "Upper",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "RECLTD",
@@ -347,7 +374,8 @@
    "list_row": "REC Limited",
    "rbi_classification": "IFC",
    "layer": "Upper",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "TATAINVEST",
@@ -357,56 +385,64 @@
    "list_row": "Tata Investment Corporation Limited",
    "rbi_classification": "ICC",
    "layer": "Middle",
-   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)"
+   "how_read": "one reviewed read of the official XLSX through Claude's Firecrawl fetch, 2026-12-08 (GitHub gets RBI's human-check page)",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "BAJAJFINSV",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "holding company of Bajaj Finance and insurers; the listed company itself is not in the NBFC registry",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "CHOICEIN",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "only its subsidiary Choice Finserv Private Limited is an RBI NBFC",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "CRISIL",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "credit rating agency",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "JMFINANCIL",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "only subsidiaries (JM Financial Credit Solutions, JM Financial Products, JM Financial Home Loans, JM Financial ARC) are in the registry",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "PAYTM",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "One 97 Communications: payments / fintech",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "PINELABS",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "payments / fintech",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   },
   {
    "symbol": "POLICYBZR",
    "financial_type": "other_financial",
    "list": "absent from https://rbidocs.rbi.org.in/rdocs/content/DOCs/List_of_NBFCs_and_ARCs_registered_with_the_RBI.XLSX (as on 2026-09-30) and https://www.rbi.org.in/Scripts/bs_viewcontent.aspx?Id=3657",
    "note": "PB Fintech: insurance and loan distribution platform",
-   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08"
+   "how_read": "name search of the same XLSX (8529 NBFC rows) and SCB list, 2026-12-08",
+   "verify": "VERIFY: rests on one read of the RBI XLSX through the Firecrawl connector (8 Dec 2026). Lead decision 8 Dec 2026: the Firecrawl connector is not used again (it may consume credits); Sir confirms these rows in a browser."
   }
  ]
 }
