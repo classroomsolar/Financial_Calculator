@@ -1,4 +1,4 @@
-"""Builds the SAMPLE files the website shows until the engine publishes latest.json 2.1 (Step 3).
+"""Builds the SAMPLE files the website shows for any section the real latest.json does not have.
 
 Usage (from the repo root):  python website/tests/make_sample_data.py
 
@@ -7,6 +7,9 @@ Writes:
   website/data/sample_holdings_SYNTHETIC.csv SYNTHETIC holdings for the "load sample files" button
   website/data/sample_profile_SYNTHETIC.json SYNTHETIC planner profile (rates are EXAMPLE ONLY)
 
+Since Step 3 the engine writes latest.json 2.1 itself; the SAMPLE file stays as the fallback for
+missing sections, the "Sample only" preview and the browser tests. It uses the engine's own codes
+(reasons, flags, rules, quality-list fields, call_text) so the site is tested on what the engine writes.
 Everything here is invented for layout and test purposes except `tax_constants`, which is
 copied (resolved for one date) from engine/config/costs_tax.json by `tax_constants_for()`.
 engine/tests/test_website_v4.py re-runs that function to make sure the copy never drifts.
@@ -97,7 +100,7 @@ STOCKS = [
     ("SMPL_OMICRON", "Sample Omicron Ltd (fictional)", "Realty", "Residential, Commercial Projects", 41, "AVOID", 512.0, 1.4, True),
     ("SMPL_PI", "Sample Pi Ltd (fictional)", "Textiles", "Garments & Apparels", 44, "AVOID", 96.5, -2.0, True),
     ("SMPL_RHO", "Sample Rho Ltd (fictional)", "Information Technology", "Software Products", 45, "AVOID", 830.0, -3.5, True),
-    ("SMPL_SIGMA", "Sample Sigma Ltd (fictional)", "Financial Services", "Non Banking Financial Company (NBFC)", None, "AVOID", 156.0, -21.0, True),
+    ("SMPL_SIGMA", "Sample Sigma Ltd (fictional)", "Financial Services", "Non Banking Financial Company (NBFC)", 47, "AVOID", 156.0, -21.0, True),
     ("SMPL_TAU", "Sample Tau Ltd (fictional)", "Metals & Mining", "Iron & Steel", 52, "AVOID", 118.0, -15.0, True),
     ("SMPL_UPSILON", "Sample Upsilon Ltd (fictional)", "Media Entertainment & Publication", "Media & Entertainment", 60, "AVOID", 74.0, -9.0, True),
     ("SMPL_PHI", "Sample Phi Ltd (fictional)", "Consumer Services", "Speciality Retail", 75, "AVOID", 1320.0, -12.5, True),
@@ -106,6 +109,17 @@ STOCKS = [
     ("SMPL_OMEGA", "Sample Omega Ltd (fictional)", "Diversified", "Diversified", None, "INSUFFICIENT_DATA", 640.0, -4.0, True),
 ]
 FIN_INDUSTRIES = {"Private Sector Bank", "Public Sector Bank", "Non Banking Financial Company (NBFC)"}
+QUALITY_SOURCE = "SAMPLE (fictional) membership of NSE Indices quality lists"
+QUALITY_ASOF = "2026-11-28"
+# Fictional quality-list memberships: (members, applicable). The engine's score = members / applicable.
+QUALITY = {"SMPL_ALPHA": (["nifty500_quality50", "nifty200_quality30"], ["nifty500_quality50", "nifty200_quality30"]),
+           "SMPL_BETA": (["nifty500_quality50"], ["nifty500_quality50", "midcap150_quality50"]),
+           "SMPL_GAMMA": (["nifty500_quality50", "midcap150_quality50"], ["nifty500_quality50", "midcap150_quality50"]),
+           "SMPL_ZETA": (["nifty500_quality50"], ["nifty500_quality50", "nifty200_quality30"]),
+           "SMPL_BAY": (["nifty500_quality50", "nifty200_quality30"], ["nifty500_quality50", "nifty200_quality30"]),
+           "SMPL_DUNE": (["smallcap250_quality50"], ["nifty500_quality50", "smallcap250_quality50"]),
+           "SMPL_KAPPA": (["nifty500_quality50"], ["nifty500_quality50", "nifty200_quality30"])}
+DEFAULT_APPLICABLE = ["nifty500_quality50", "midcap150_quality50"]
 
 
 def price_series(rng: random.Random, last: float, ret_12m: float, n: int) -> list[float]:
@@ -133,42 +147,56 @@ def build() -> dict:
         ema = series[0]
         for p in series[1:]:
             ema = p * (2 / 201) + ema * (1 - 2 / 201)
-        is_fin = industry in FIN_INDUSTRIES
+        # Engine codes only (engine/scoring.py, engine/decision/pipeline.py, engine/decision/prices.py):
+        # a plain BUY / HOLD / AVOID-by-rank row has no reason code.
         missing, reasons, flags = [], [], []
-        if decision == "INSUFFICIENT_DATA":
-            missing = ["gnpa_pct", "nnpa_pct", "crar_pct"] if is_fin else ["roce_pct", "ocf_to_pat"]
-            reasons = ["COMPLETENESS_GATE"]
-        if sym == "SMPL_CHI":
-            reasons, flags = ["PLEDGE_GATE"], ["PROMOTER_PLEDGE_ABOVE_ZERO"]
+        if sym == "SMPL_PSI":
+            missing, reasons = ["financial_type"], ["LENDER_TYPE_UNRESOLVED"]
+        if sym == "SMPL_OMEGA":
+            missing, reasons, flags = ["price_history_gaps"], ["PRICE_GAPS_IN_LOOKBACK"], ["PRICE_GAPS_12_OF_253"]
+        if sym == "SMPL_CHI":      # dropped by the liquidity screen (D12): still listed, rank null, AVOID
+            reasons, flags = ["LIQUIDITY_BOTTOM_10PCT"], ["LIQUIDITY_RANK_455"]
         if sym == "SMPL_SIGMA":
-            reasons, flags = ["RED_FLAG_VETO"], ["ADVERSE_EVENT:auditor_resignation"]
-        if sym == "SMPL_THETA":
-            reasons, flags = ["SUSPECTED_RED_FLAG_NO_NEW_BUYS"], ["SUSPECTED:pledge_increase"]
-        if rank is not None and rank > 40 and not reasons:
-            reasons = ["RANK_BELOW_HOLD_BUFFER"]
-        if rank is not None and rank <= 20 and decision == "BUY":
-            reasons = ["TOP_20"]
-        q = None if decision == "INSUFFICIENT_DATA" else round(rng.uniform(-1.2, 1.8) if rank and rank <= 20 else rng.uniform(-1.5, 0.9), 3)
-        m = None if decision == "INSUFFICIENT_DATA" else round(rng.uniform(0.6, 2.2) if rank and rank <= 20 else rng.uniform(-1.8, 0.7), 3)
+            flags = ["ADVERSE_EVENT:auditor_resignation"]
+        if sym == "SMPL_PHI":
+            flags = ["ADVERSE_EVENT:sebi_or_regulator_order"]
+        if sym == "SMPL_THETA":    # top-20 rank, but an adverse event vetoes the BUY (HOLD)
+            reasons, flags = ["NEWS_VETO_REVIEW_REQUIRED"], ["ADVERSE_EVENT:pledge_increase"]
+        if sym == "SMPL_DUNE":     # an unadjusted demerger in the lookback: no BUY until reviewed
+            decision, reasons, flags = "HOLD", ["DEMERGER_UNADJUSTED_REVIEW"], ["DEMERGER_UNADJUSTED_REVIEW 2026-10-08"]
+        if sym == "SMPL_BAY":      # a qualified expert source moved it up (D18)
+            flags = ["SCORECARD_TILT_+5"]
+        if sym == "SMPL_NU":
+            reasons = ["BELOW_OWN_EMA200"] if rank is not None and rank <= 20 else []
+        ranked = rank is not None
+        q = None if not ranked else round(rng.uniform(-1.2, 1.8) if rank <= 20 else rng.uniform(-1.5, 0.9), 3)
+        m = None if not ranked else round(rng.uniform(0.6, 2.2) if rank <= 20 else rng.uniform(-1.8, 0.7), 3)
         score = None if rank is None else round(100 - rank * 1.1, 2)
         prev = None if rank is None else max(1, rank + rng.choice([-6, -3, -1, 0, 1, 2, 4, 8]))
         if sym == "SMPL_GAMMA":
             prev = 24
         if sym == "SMPL_TAU":
             prev = 38
+        members, applicable = QUALITY.get(sym, ([], DEFAULT_APPLICABLE))
+        price = {"close": close, "ema200": round(ema, 2), "above_ema200": close > ema,
+                 "mom_6m": None if m is None else round(m * 0.9, 4),
+                 "mom_12m": None if m is None else round(m * 1.1, 4),
+                 "vol_12m": round(rng.uniform(0.18, 0.42), 4)}
+        if sym == "SMPL_CHI":      # the engine publishes liquidity-dropped rows with empty components
+            components = {}
+        elif decision == "INSUFFICIENT_DATA":   # excluded before scoring (engine/decision/pipeline.py _excluded)
+            components = {}
+        else:
+            components = {"peer_group": "all", "quality_score": round(len(members) / len(applicable), 4),
+                          "quality_members": members, "quality_applicable": applicable,
+                          "quality_source": QUALITY_SOURCE, "quality_asof": QUALITY_ASOF, "price": price}
+            if ranked:
+                components.update(quality_z=q, momentum_z=m, rank_method="percentile")
         watch.append({
             "symbol": sym, "name": name, "sector": sector, "industry": industry,
             "rank": rank, "prev_rank": prev, "score": score, "decision": decision,
             "missing": missing, "reasons": reasons, "flags": flags,
-            "components": {
-                "peer_group": "financial" if is_fin else "non_financial",
-                "quality_z": q, "momentum_z": m,
-                "quality_coverage": 0.6 if decision == "INSUFFICIENT_DATA" else 1.0,
-                "price": {"close": close, "ema200": round(ema, 2), "above_ema200": close > ema,
-                          "mom_6m": None if m is None else round(m * 0.9, 4),
-                          "mom_12m": None if m is None else round(m * 1.1, 4),
-                          "vol_12m": round(rng.uniform(0.18, 0.42), 4)},
-            },
+            "components": components,
             "real_trading_authorized": False,
             "triage_inputs": {"rank": rank, "below_200dma": below, "return_12m_pct": r12,
                               "red_flags": ["auditor_resignation"] if sym == "SMPL_SIGMA" else []},
@@ -180,6 +208,26 @@ def build() -> dict:
             "corporate_actions": {"checked_from": CA_CHECKED_FROM, "checked_to": ASOF,
                                   "events": [{"ex_date": "2026-05-15", "kind": "SPLIT", "factor": 0.2}] if sym == "SMPL_KAPPA" else []},
         })
+
+    # Percentile ranks across the ranked rows (engine/scoring.py percentile_ranks: 0..1, ties share the
+    # average rank). The SAMPLE ranks are hand-picked for layout, so these numbers only show the format.
+    def pct(values):
+        order = sorted(range(len(values)), key=lambda i: values[i])
+        out, i = [0.0] * len(values), 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+                j += 1
+            r = (i + j) / 2 / max(1, len(values) - 1)
+            for k in range(i, j + 1):
+                out[order[k]] = round(r, 4)
+            i = j + 1
+        return out
+    ranked_rows = [w for w in watch if w["rank"] is not None]
+    qp = pct([w["components"]["quality_score"] for w in ranked_rows])
+    mp = pct([w["components"]["momentum_z"] for w in ranked_rows])
+    for w, a, b in zip(ranked_rows, qp, mp):
+        w["components"].update(quality_pct=a, momentum_pct=b, composite=round(0.5 * a + 0.5 * b, 4))
 
     def ev(kind, text, source="SAMPLE engine", asof=ASOF):
         return {"kind": kind, "text": text, "source": source, "asof": asof}
@@ -219,6 +267,8 @@ def build() -> dict:
             [ev("NEWSPAPER", "BS p.11: promoter pledge reportedly up (sample; one paper only).", "SAMPLE BS"),
              ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item or two papers.")],
             blocked=["SUSPECTED_RED_FLAG"]),
+        act("SMPL_IOTA", "WATCH", "DATA", "No close for SMPL_IOTA on " + ASOF + ": stop-loss and trim not checked today.",
+            [ev("DATA", "Last stored close 2026-12-03 (sample).")]),
         act("SMPL_RHO", "WATCH", "D22f", "Rank 45 (worse than 40) but the holding turns long-term within 30 days: the rank exit waits for LTCG.",
             [ev("RANK", "Rank 45 (sample)."),
              ev("RULE", "Tax-aware delay applies only to rank exits ranked 41-50, never to stop-loss or red flags.")]),
@@ -244,6 +294,14 @@ def build() -> dict:
          "call": "BUY", "entry": None, "target": None, "stop_loss": None, "horizon": None,
          "expert": "Sample Analyst C (fictional)", "firm": None, "source_id": "s3",
          "summary": "Company name could not be matched to an NSE symbol; shown as unresolved, never guessed (sample).", "tracked_from": None},
+        {"id": "v6", "paper": "ET", "page": 15, "kind": "STOCK_CALL", "symbol": "SMPL_PHI", "resolved": True, "company_text": "Sample Phi",
+         "call": None, "call_text": "AVOID", "entry": None, "target": None, "stop_loss": None, "horizon": None,
+         "expert": "Sample Analyst B (fictional)", "firm": "Sample Broking (fictional)", "source_id": "s2",
+         "summary": "Analyst suggests staying away until the regulator's order is clear (sample, own words).", "tracked_from": "next open " + NEXT_OPEN},
+        {"id": "v7", "paper": "FE", "page": 6, "kind": "STOCK_CALL", "symbol": "SMPL_KAPPA", "resolved": True, "company_text": "Sample Kappa",
+         "call": "ACCUMULATE", "call_text": "ADD", "entry": 2600.0, "target": 2950.0, "stop_loss": 2450.0, "horizon": "6 months",
+         "expert": "Sample Analyst D (fictional)", "firm": "Sample Capital (fictional)", "source_id": "s4",
+         "summary": "Analyst would add on dips; rural demand seen recovering (sample, own words).", "tracked_from": "next open " + NEXT_OPEN},
         {"id": "v4", "paper": "ET", "page": 1, "kind": "MARKET_VIEW", "symbol": None, "resolved": True, "company_text": None,
          "call": None, "entry": None, "target": None, "stop_loss": None, "horizon": None, "expert": None, "firm": None, "source_id": None,
          "summary": "Foreign selling eased this week; domestic funds kept buying. Most strategists expect a range-bound market (sample, own words).", "tracked_from": None},
@@ -275,7 +333,8 @@ def build() -> dict:
         "sample": True, "sample_label": SAMPLE_LABEL, "synthetic": True,
         "model": {"name": "50Q/50M rank (accepted 6 Dec 2026)", "weights": {"quality": 0.5, "momentum": 0.5, "low_vol": 0.0, "news": 0.0},
                   "top_n": 20, "hold_rank": 40, "min_universe_for_buy": 100, "universe": "SAMPLE: a 30-row extract of a fictional Nifty 500 universe",
-                  "ema_span": 200, "financials_model": True, "min_peer_group": 5, "ranked_count": 452},
+                  "ema_span": 200, "quality_source": "nse_quality_lists", "rank_method": "percentile",
+                  "financials_model": True, "min_peer_group": 5, "ranked_count": 452},
         "generated_at_ist": GENERATED, "data_asof": ASOF,
         "paused": False, "paused_reason": None,
         "freshness": {"expected_session": ASOF, "data_asof": ASOF, "is_stale": False, "stale_reasons": [],
@@ -284,9 +343,12 @@ def build() -> dict:
         "market_outlook": {"stance": "NEUTRAL", "summary": "Papers mostly expect a range-bound week: foreign selling eased, domestic flows steady, policy meeting ahead (sample, own words).",
                            "drivers": ["foreign flows", "policy meeting", "quarterly results season over"], "papers": ["ET", "FE", "Mint"]},
         "sector_views": [
-            {"sector": "Information Technology", "view": "POSITIVE", "summary": "Deal wins and a weaker rupee seen helping exporters (sample).", "papers": ["ET", "Mint"], "expires_after_sessions": 60},
-            {"sector": "Metals & Mining", "view": "NEGATIVE", "summary": "Global steel prices soft; margins under pressure (sample).", "papers": ["FE"], "expires_after_sessions": 60},
-            {"sector": "Financial Services", "view": "NEUTRAL", "summary": "Credit growth steady; unsecured lending still watched (sample).", "papers": ["ET", "FE", "Mint"], "expires_after_sessions": 60},
+            {"sector": "Information Technology", "view": "POSITIVE", "summary": "Deal wins and a weaker rupee seen helping exporters (sample).", "papers": ["ET", "Mint"], "expires_after_sessions": 60,
+             "edition_date": NEXT_OPEN, "source_ref": "ET " + NEXT_OPEN + " p.9"},
+            {"sector": "Metals & Mining", "view": "NEGATIVE", "summary": "Global steel prices soft; margins under pressure (sample).", "papers": ["FE"], "expires_after_sessions": 60,
+             "edition_date": NEXT_OPEN, "source_ref": "FE " + NEXT_OPEN + " p.4"},
+            {"sector": "Financial Services", "view": "NEUTRAL", "summary": "Credit growth steady; unsecured lending still watched (sample).", "papers": ["ET", "FE", "Mint"], "expires_after_sessions": 60,
+             "edition_date": "2026-12-04", "source_ref": "Mint 2026-12-04 p.2"},
         ],
         "red_flags": [   # contract C3 shape (Step 2D red_flags.json rows)
             {"symbol": "SMPL_SIGMA", "type": "auditor_resignation", "level": "CONFIRMED", "hard_event": True,
@@ -300,6 +362,15 @@ def build() -> dict:
                   "source_ref": "ET " + NEXT_OPEN + " p.3"}],
              "source_ref": ["FE " + NEXT_OPEN + " p.7", "ET " + NEXT_OPEN + " p.3"],
              "source": "Exchange filing (sample)", "published_ist": ASOF + "T18:05:00+05:30",
+             "effect": "SELL at the next open (D20, D22c)"},
+            # CONFIRMED on a stock the model portfolio does not hold (no SELL action) and the SAMPLE holdings
+            # do not contain: the site shows "Avoid new buys; if you hold it: sell at the next open (D22c)".
+            {"symbol": "SMPL_PHI", "type": "sebi_or_regulator_order", "level": "CONFIRMED", "hard_event": True,
+             "reasons": ["official item: regulator interim order (sample)"], "summary": "Regulator interim order against the company (sample).",
+             "evidence": [{"source_kind": "official", "source": "Regulator press release (sample)",
+                           "title": "Interim order in the matter of Sample Phi Ltd (sample)",
+                           "published_ist": ASOF + "T19:30:00+05:30", "hard": True}],
+             "source": "Regulator press release (sample)", "published_ist": ASOF + "T19:30:00+05:30",
              "effect": "SELL at the next open (D20, D22c)"},
             {"symbol": "SMPL_THETA", "type": "pledge_increase", "level": "SUSPECTED", "hard_event": False,
              "reasons": ["one paper only"], "summary": "One paper reports a rise in promoter pledge (sample).",

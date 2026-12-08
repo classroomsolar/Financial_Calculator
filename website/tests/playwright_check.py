@@ -3,6 +3,12 @@
 Usage (from the repo root):
     pip install playwright && python -m playwright install chromium   (or pass --chrome PATH)
     python website/tests/playwright_check.py [--chrome /usr/bin/google-chrome] [--shots /tmp/shots]
+        [--latest engine/reports/latest_dry_run.json] [--pad-history 500]
+
+--latest serves that file as data/latest.json (e.g. the engine's dry-run 2.1 output) instead of the
+committed one; --pad-history N adds SYNTHETIC copies to its price_history until it holds N symbols
+(about 1.5 MB at 500), to prove the page loads a full-size file without blocking. With a 2.1 file that
+has every section, Auto mode must show no SAMPLE badge outside My Portfolio (SAMPLE holdings).
 
 For each viewport (390x844 and 1440x900), each data mode (Auto, Sample only) and each of the
 8 pages it checks:
@@ -33,6 +39,18 @@ SITE = Path(__file__).resolve().parents[1]
 PAGES = ["today", "portfolio", "planner", "rankings", "stock", "experts", "performance", "learn"]
 VIEWPORTS = [(390, 844), (1440, 900)]
 TODAY = "2026-12-07"   # fixed date so the run is repeatable (the page reads ?today=)
+SECTIONS_21 = ["freshness", "market_outlook", "actions", "sector_views", "red_flags", "newspapers", "newspaper_views",
+               "scorecard", "scorecard_rules", "sell_rules", "tax_constants", "price_history"]
+AVOID_EFFECT = "Avoid new buys; if you hold it: sell at the next open (D22c)"
+# Text each page must show (Step 3C: engine codes, quality fields, call types, red-flag effect).
+# Sample-only mode uses the SAMPLE file; Auto mode with a full 2.1 file uses the engine's output.
+EXPECT_TEXT = {
+    "sample": {"today": [AVOID_EFFECT, "you hold it"], "rankings": [" of 2 lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
+               "stock": ["Quality percentile", "Momentum percentile", "2 of 2 lists"], "experts": ["AVOID (as written)", "paper: ADD"]},
+    "auto21": {"today": [AVOID_EFFECT], "rankings": [" lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
+               "stock": ["Quality percentile", "Momentum percentile", " lists"]},
+}
+NO_SAMPLE_PAGES = ["today", "planner", "rankings", "stock", "experts", "performance"]
 
 VECTOR_JS = """async () => {
   const W = window.WealthCore, V = await (await fetch('data/test_vectors.json')).json();
@@ -91,10 +109,32 @@ COVERAGE_JS = """(glossary) => {
 }"""
 
 
-def serve() -> tuple[http.server.ThreadingHTTPServer, str]:
+def padded(doc: dict, n: int) -> dict:
+    """SYNTHETIC copies of existing price series until price_history has n symbols (size test only)."""
+    ph = doc.get("price_history") or {}
+    closes = ph.get("closes") or {}
+    base = list(closes.values())
+    i = 0
+    while base and len(closes) < n:
+        closes[f"SYNPAD{i:04d}"] = base[i % len(base)]
+        i += 1
+    return doc
+
+
+def serve(latest: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def do_GET(self):
+            if latest is not None and self.path.split("?")[0] == "/data/latest.json":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(latest)))
+                self.end_headers()
+                self.wfile.write(latest)
+                return
+            super().do_GET()
 
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")
@@ -108,9 +148,19 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default=None, help="path to a Chrome/Chromium binary (default: Playwright's chromium)")
     ap.add_argument("--shots", default=None, help="folder for screenshots (local only)")
+    ap.add_argument("--latest", default=None, help="serve this file as data/latest.json (e.g. the engine's dry-run 2.1 output)")
+    ap.add_argument("--pad-history", type=int, default=0, help="pad price_history to N symbols (SYNTHETIC copies) to test a full-size file")
     args = ap.parse_args()
     glossary = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
-    srv, base = serve()
+    latest_doc = json.loads(Path(args.latest or SITE / "data" / "latest.json").read_text(encoding="utf-8"))
+    if args.pad_history:
+        latest_doc = padded(latest_doc, args.pad_history)
+    latest_bytes = json.dumps(latest_doc).encode("utf-8") if (args.latest or args.pad_history) else None
+    full_21 = latest_doc.get("schema_version") == "2.1" and all(k in latest_doc for k in SECTIONS_21)
+    print(f"latest.json served: {args.latest or 'website/data/latest.json'} schema {latest_doc.get('schema_version')}, "
+          f"{len(latest_bytes) if latest_bytes else (SITE / 'data' / 'latest.json').stat().st_size} bytes, "
+          f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}")
+    srv, base = serve(latest_bytes)
     shots = Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -126,6 +176,8 @@ def main() -> int:
             page.on("request", lambda r: requests.append(r.url))
             page.goto(f"{base}/index.html?today={TODAY}#/today")
             page.wait_for_selector("body[data-ready='1']", timeout=15000)
+            load = page.evaluate("window.MM.state().load")
+            print(f"  load {w}x{h}: {load}")
             page.evaluate("location.hash = '#/portfolio'")
             page.click("#loadSample")
             page.wait_for_function("() => window.MM.state().holdings > 0", timeout=10000)
@@ -138,6 +190,17 @@ def main() -> int:
                     sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
                     cov = page.evaluate(COVERAGE_JS, glossary)
                     ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
+                    text = page.evaluate(f"document.querySelector('#page-{name}').innerText + ' ' + document.querySelector('#banners').innerText")
+                    want = EXPECT_TEXT["sample"].get(name, []) if mode == "sample" else EXPECT_TEXT["auto21"].get(name, []) if full_21 else []
+                    lacking = [x for x in want if x not in text]
+                    if lacking:
+                        ok = False
+                        problems.append(f"{w}x{h} {mode} {name}: text not shown {lacking}")
+                    if mode == "auto" and full_21 and name in NO_SAMPLE_PAGES:
+                        n_sample = page.evaluate(f"Array.from(document.querySelectorAll('#page-{name} .badge.sample, #banners .badge.sample, #sampleStrip .badge.sample')).filter(e => e.getClientRects().length).length")
+                        if n_sample:
+                            ok = False
+                            problems.append(f"{w}x{h} auto {name}: {n_sample} SAMPLE badge(s) although the real 2.1 file has every section")
                     results.append({"viewport": f"{w}x{h}", "mode": mode, "page": name, "scrollWidth": sw, "clientWidth": cw,
                                     "terms": cov["total"], "missing_glossary": cov["missingEntry"], "uncovered": cov["uncoveredCount"], "ok": ok})
                     if not ok:

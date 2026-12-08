@@ -479,13 +479,36 @@
         var hardSell = alerts.some(function (a) { return a.code === 'STOP_LOSS_ENTRY' || a.code === 'STOP_LOSS_TRAIL' || a.code === 'RED_FLAG_CONFIRMED'; });
         if (!hardSell && rank !== null && band.length === 2 && rank >= band[0] && rank <= band[1] && tt.term === 'SHORT_TERM' && days !== null && tt.days_to_long_term <= days) {
           alerts.push({ code: 'RANK_EXIT_DELAYED_FOR_LTCG', rule: 'D22f', severity: 'WATCH', text: 'Rank ' + rank + ' (worse than ' + hold + ') but long-term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days): the rank exit waits for LTCG.' });
-        } else alerts.push({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (rank === null ? 'none (gate failed)' : rank) + ' is worse than ' + hold + ' at the weekly check.' });
+        } else alerts.push({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (rank === null ? 'none (' + unrankedWhy(row) + ')' : rank) + ' is worse than ' + hold + ' at the weekly check.' });
       }
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
     if (w !== null && trimAbove !== null && w > trimAbove) alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
     return alerts;
+  }
+
+  // Why an AVOID row has no rank (latest.json 2.1): the liquidity screen (D12) or another gate.
+  function unrankedWhy(row) {
+    var rs = (row && row.reasons) || [];
+    if (rs.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0) return 'dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT';
+    return rs.length ? 'gate failed: ' + rs.join(', ') : 'gate failed';
+  }
+
+  /* ---------- red-flag effect for the reader (D20, D22c; PR #11 website follow-up 7) ----------
+   * The engine's effect text ("SELL at the next open") is written for a holder. For a CONFIRMED flag on
+   * a stock that neither the model portfolio (a SELL/TRIM action for it today) nor Sir's loaded
+   * holdings contain, a bare SELL would be misleading: show what it means for new money and for a holder. */
+  var AVOID_NEW_BUYS_EFFECT = 'Avoid new buys; if you hold it: sell at the next open (D22c)';
+  function redFlagEffect(flag, ctx) {
+    ctx = ctx || {};
+    if (!flag) return null;
+    if (flag.level !== 'CONFIRMED') return flag.effect || 'No new buys until confirmed or cleared (D20)';
+    var sym = flag.symbol;
+    var modelHeld = (ctx.actions || []).some(function (a) { return a && a.symbol === sym && (a.action === 'SELL' || a.action === 'TRIM'); });
+    var userHeld = (ctx.holdings || []).some(function (h) { return h && h.type === 'STOCK' && h.id === sym; });
+    if (modelHeld || userHeld) return (flag.effect || 'SELL at the next open (D20, D22c)') + (userHeld ? ' - you hold it' : ' - the model portfolio holds it');
+    return AVOID_NEW_BUYS_EFFECT;
   }
 
   /* ---------- 0.033%/day goal monitor (D7, PROJECT_MASTER section 11) ---------- */
@@ -545,7 +568,7 @@
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
-    highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
+    highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, isDate: isDate, rateOf: rateOf,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
