@@ -1,0 +1,206 @@
+"""Universe (Nifty 500, Step 2A) + the market-data price store -> what the ranker needs.
+
+Inputs
+  engine/config/universe/nifty500.csv   symbol, company_name, sector, industry, is_financial, financial_type
+  a checkout of branch `market-data`     engine/universe/store.py layout: raw/, adj/, index/, manifest.json
+
+Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
+  * momentum, 200-EMA and price_history use the ADJUSTED series (adj/<SYM>.csv.gz);
+    the liquidity screen uses the RAW series (liquidity.screen reads raw/).
+  * bottom 10% by 6-month average traded value -> AVOID, reason LIQUIDITY_BOTTOM_10PCT (not ranked);
+    no liquidity figure -> INSUFFICIENT_DATA, LIQUIDITY_DATA_MISSING.
+  * manifest flag CORPORATE_ACTIONS_UNVERIFIED (or no adj file) -> INSUFFICIENT_DATA, not ranked.
+  * DEMERGER_UNADJUSTED inside the lookback -> flag DEMERGER_UNADJUSTED_REVIEW and no BUY (review).
+  * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
+    lookback_sessions -> INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK.
+  * a stock whose last bar is before the data date -> INSUFFICIENT_DATA, STALE_PRICES.
+  * financial_type empty for a Financial Services stock (lender type unresolved by 2A) ->
+    INSUFFICIENT_DATA, LENDER_TYPE_UNRESOLVED (section 7: until an official regulator list fixes it).
+Nothing here fetches anything or invents a number.
+"""
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from scoring import regime_state
+from universe import liquidity, store
+
+REGIME_INDEX_FILE = "Nifty 50"
+BENCHMARK_INDEX_FILE = "Nifty 500"
+
+
+class StoreError(Exception):
+    """The price store is missing or unreadable: no prices at all (caller keeps the old file)."""
+
+
+def load_universe(path) -> list[dict]:
+    p = Path(path)
+    if not p.exists():
+        raise StoreError(f"universe file {p} not found")
+    out, seen = [], set()
+    with open(p, encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            sym = (r.get("symbol") or "").strip().upper()
+            if not sym:
+                continue
+            if sym in seen:
+                raise ValueError(f"duplicate symbol {sym} in {p}")
+            seen.add(sym)
+            fin = (r.get("is_financial") or "").strip().lower() in ("yes", "true", "1")
+            out.append({"symbol": sym, "name": (r.get("company_name") or "").strip() or None,
+                        "sector": (r.get("sector") or "").strip() or None,
+                        "industry": (r.get("industry") or "").strip() or None,
+                        "macro_sector": (r.get("macro_sector") or "").strip() or None,
+                        "is_financial": fin,
+                        "financial_type": (r.get("financial_type") or "").strip() if fin else "none"})
+    return out
+
+
+class PriceStore:
+    """Read-only view of a market-data checkout, cached per symbol."""
+
+    def __init__(self, root):
+        self.root = Path(root)
+        mf = self.root / "manifest.json"
+        if not mf.exists():
+            raise StoreError(f"no market-data store at {self.root} (manifest.json missing)")
+        try:
+            self.manifest = store.load_json(mf, {})
+        except ValueError as e:
+            raise StoreError(f"unreadable manifest.json: {e}") from e
+        self._raw, self._adj, self._idx = {}, {}, {}
+        self._cal = None
+
+    def entry(self, sym) -> dict:
+        return (self.manifest.get("symbols") or {}).get(sym) or {}
+
+    def raw(self, sym) -> list[dict]:
+        if sym not in self._raw:
+            self._raw[sym] = store.read_bars(store.raw_path(self.root, sym))
+        return self._raw[sym]
+
+    def adj(self, sym) -> list[dict]:
+        if sym not in self._adj:
+            self._adj[sym] = store.read_bars(store.adj_path(self.root, sym))
+        return self._adj[sym]
+
+    def index(self, name) -> list[dict]:
+        if name not in self._idx:
+            self._idx[name] = store.read_bars(store.index_path(self.root, name))
+        return self._idx[name]
+
+    def calendar(self, symbols) -> list[str]:
+        """NSE sessions seen in the store (store.trading_calendar), cached for the run."""
+        if self._cal is None:
+            self._cal = store.trading_calendar(self.root, list(symbols))
+        return self._cal
+
+    def target_session(self) -> str | None:
+        return self.manifest.get("target_session")
+
+
+def _demergers(entry: dict) -> list[str]:
+    return [f.split()[1] for f in entry.get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1]
+
+
+def corporate_actions_block(entry: dict) -> dict | None:
+    """latest.json 2.1 watchlist[].corporate_actions from the store manifest (the get_corporate_actions call
+    the market-data job made). Omitted unless that lookup was ok: a contradicted or missing factor must not
+    let the browser adjust Sir's cost basis (it then shows 'check cost basis')."""
+    ca = entry.get("corporate_actions") or {}
+    if ca.get("status") != "ok" or not ca.get("checked_from") or not ca.get("checked_to"):
+        return None
+    events = []
+    for a in ca.get("split_bonus_events") or []:
+        ex, kind = a.get("exDate"), a.get("actionType")
+        if kind not in ("SPLIT", "BONUS") or not ex or not (ca["checked_from"] < ex <= ca["checked_to"]):
+            continue
+        f = a.get("adjustmentFactor")
+        f = float(f) if isinstance(f, (int, float)) and not isinstance(f, bool) and f > 0 else None
+        events.append({"ex_date": ex, "kind": kind, "factor": f})
+    return {"checked_from": ca["checked_from"], "checked_to": ca["checked_to"],
+            "events": sorted(events, key=lambda e: e["ex_date"])}
+
+
+def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
+    """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "gaps"} for one symbol."""
+    e = ps.entry(sym)
+    out = {"ok": False, "closes": [], "reasons": [], "missing": [], "flags": [], "last": None, "gaps": None}
+    if not e or e.get("status") != "ok":
+        out.update(reasons=["PRICE_SOURCE_FAILED"], missing=["price_history"])
+        return out
+    flags = e.get("flags") or []
+    adj = [b for b in ps.adj(sym) if b["date"] <= asof and b.get("close")]
+    if "CORPORATE_ACTIONS_UNVERIFIED" in flags or not adj:
+        out.update(reasons=["CORPORATE_ACTIONS_UNVERIFIED"], missing=["corporate_actions"])
+        out["last"] = adj[-1]["date"] if adj else None
+        return out
+    out["last"] = adj[-1]["date"]
+    if out["last"] < asof:
+        out.update(reasons=["STALE_PRICES"], missing=["price_history_current"])
+        return out
+    n = int(cfg.get("lookback_sessions", 253))
+    upto = [d for d in calendar if d <= asof]
+    window = upto[-n:]
+    have = {b["date"] for b in adj}
+    first = adj[0]["date"]
+    gaps = [d for d in window if d >= first and d not in have]
+    out["gaps"] = len(gaps)
+    limit = int(cfg.get("max_price_gap_sessions_12m", 5))
+    if len(gaps) > limit:
+        out.update(reasons=["PRICE_GAPS_IN_LOOKBACK"], missing=["price_history_gaps"])
+        out["flags"].append(f"PRICE_GAPS_{len(gaps)}_OF_{len(window)}")
+        return out
+    if gaps:
+        out["flags"].append(f"PRICE_GAPS_{len(gaps)}_OF_{len(window)}")
+    if window:
+        for ex in _demergers(e):
+            if window[0] <= ex <= asof:
+                out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+    if any(f.startswith("SOURCE_SERIES_COLLISION") for f in flags):
+        out["flags"].append("SOURCE_SERIES_COLLISION")
+    out.update(ok=True, closes=[b["close"] for b in adj])
+    return out
+
+
+def regime(ps: PriceStore, asof: str, ema_span: int, label: str) -> dict:
+    bars = [b for b in ps.index(REGIME_INDEX_FILE) if b["date"] <= asof and b.get("close")]
+    if not bars:
+        return {"state": "UNKNOWN", "close": None, "ema200": None, "index": "Nifty 50", "asof": None,
+                "sessions": 0, "source": f"{label} index/{REGIME_INDEX_FILE} (missing)"}
+    r = regime_state([b["close"] for b in bars], ema_span)
+    r.update(index="Nifty 50", source=f"{label} get_index_history (market-data store)",
+             asof=bars[-1]["date"], sessions=len(bars))
+    return r
+
+
+def liquidity_screen(ps: PriceStore, symbols: list[str], asof: str) -> dict:
+    """engine/universe/liquidity.screen on the store's RAW series -> {symbol: status}, summary."""
+    res = liquidity.screen(ps.root, symbols, asof)
+    return {"by_symbol": {r["symbol"]: r for r in res["rows"]},
+            "summary": {k: res[k] for k in ("asof", "window_from", "window_sessions", "ranked", "dropped",
+                                            "missing", "eligible_count", "method")}}
+
+
+def price_history(ps: PriceStore, symbols: list[str], calendar: list[str], asof: str, n: int) -> dict:
+    dates = [d for d in calendar if d <= asof][-n:]
+    closes = {}
+    for sym in symbols:
+        by = {b["date"]: b["close"] for b in ps.adj(sym)}
+        if not by:
+            continue
+        row = [round(by[d], 2) if by.get(d) is not None else None for d in dates]
+        if any(v is not None for v in row):
+            closes[sym] = row
+    return {"dates": dates, "closes": closes,
+            "note": f"Split/bonus-adjusted closes (NSE factors, D15) for the last {len(dates)} sessions; "
+                    "null = no bar that day."}
+
+
+def bar_on_or_after(bars: list[dict], day: str, last_allowed: str):
+    """First bar dated on/after `day`, provided it is not after `last_allowed` (no look-ahead)."""
+    for b in bars:
+        if b["date"] >= day:
+            return b if b["date"] <= last_allowed else None
+    return None
