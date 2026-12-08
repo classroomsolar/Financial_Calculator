@@ -1,0 +1,78 @@
+"""Step 2B facts_file -> the flat newspaper red-flag facts that rules.newspaper_evidence reads (contract C4).
+
+Input: the Step 2B reader's daily `facts_file` (schema_version "news-facts-1.0", kind "newspaper_facts").
+For each item in items.red_flags[]:
+    type         = fact.type            ("other" -> not a flag: goes to ignored, reason OTHER_TYPE)
+    company      = fact.company_text
+    symbol       = derived.resolution.nse_symbol   (null -> unresolved; 2D does not re-resolve it)
+    hard_event   = derived.hard_event   (rules still decide from the summary text when there is one, AD6)
+    paper        = source.paper         (normalised per contract C1: legacy "MINT" -> "Mint")
+    page         = source.page
+    edition_date = source.date
+    summary      = fact.summary
+    id           = id
+Only this adapter accepts the legacy "MINT" code; everywhere else the codes are FE, ET, Mint, BS
+(rules.PAPERS). 2B code is not imported: the field paths above are the contract.
+"""
+from __future__ import annotations
+
+SCHEMA_VERSION = "news-facts-1.0"
+KIND = "newspaper_facts"
+LEGACY_PAPERS = {"MINT": "Mint"}
+
+
+def is_facts_file(doc) -> bool:
+    return isinstance(doc, dict) and doc.get("kind") == KIND
+
+
+def normalise_paper(code):
+    """Contract C1: FE, ET, Mint, BS. Legacy "MINT" -> "Mint"; anything else is returned unchanged (and the
+    rules then reject it as an invalid newspaper fact)."""
+    if not isinstance(code, str):
+        return code
+    return LEGACY_PAPERS.get(code.strip(), code.strip())
+
+
+def _ref(paper, date, page) -> str:
+    return f"{paper} {date} p.{page}"
+
+
+def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
+    """2B facts_file -> (flat facts for rules.evaluate, ignored items with a reason).
+    Raises ValueError when the document is not a news-facts-1.0 facts_file."""
+    if not is_facts_file(doc):
+        raise ValueError(f"not a Step 2B facts_file (kind must be {KIND!r})")
+    if doc.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(f"unsupported facts_file schema_version {doc.get('schema_version')!r} "
+                         f"(this adapter reads {SCHEMA_VERSION!r})")
+    items = (doc.get("items") or {}).get("red_flags")
+    if not isinstance(items, list):
+        raise ValueError("facts_file has no items.red_flags list")
+    facts, ignored = [], []
+    for it in items:
+        src = it.get("source") if isinstance(it, dict) else None
+        fact = it.get("fact") if isinstance(it, dict) else None
+        der = it.get("derived") if isinstance(it, dict) else None
+        ident = it.get("id") if isinstance(it, dict) else None
+        if not (isinstance(src, dict) and isinstance(fact, dict) and isinstance(der, dict)):
+            ignored.append({"source": "newspaper", "source_kind": "newspaper", "id": ident,
+                            "reason": "MALFORMED: 2B red-flag item needs source, fact and derived objects"})
+            continue
+        paper = normalise_paper(src.get("paper"))
+        ref = _ref(paper, src.get("date"), src.get("page"))
+        typ = fact.get("type")
+        if typ == "other":
+            ignored.append({"source": "newspaper", "source_kind": "newspaper", "id": ident, "paper": paper,
+                            "page": src.get("page"), "edition_date": src.get("date"), "source_ref": ref,
+                            "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"})
+            continue
+        res = der.get("resolution") if isinstance(der.get("resolution"), dict) else {}
+        flat = {"id": ident, "type": typ, "company": fact.get("company_text"), "symbol": res.get("nse_symbol"),
+                "hard_event": der.get("hard_event") is True, "paper": paper, "page": src.get("page"),
+                "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status")}
+        if not flat["symbol"]:
+            detail = res.get("detail")
+            flat["unresolved_reason"] = ("2B resolver: " + str(res.get("status") or "UNRESOLVED")
+                                         + (f" ({detail})" if detail else ""))
+        facts.append(flat)
+    return facts, ignored
