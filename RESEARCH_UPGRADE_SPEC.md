@@ -227,7 +227,7 @@ different holding or wait.
 
 | Step | Test | Action |
 |---|---|---|
-| 1 | Red flag: auditor resignation, qualified opinion, SEBI/ED action, pledge rising or above 20%, default/downgrade | EXIT (harvest the loss) |
+| 1 | Red flag: auditor resignation, qualified opinion, SEBI/ED action, pledge rising or above 20%, default/downgrade | EXIT (harvest the loss). **Amended 8 Dec 2026 (D14 with D20):** EXIT only for a CONFIRMED red flag; a SUSPECTED or unlevelled flag does not end triage and adds the note "SUSPECTED red flag: check before deciding; no new buys" (vectors TV2, TV2b, TV2c) |
 | 2 | Below its 200-day average AND 12-month return negative AND rank outside the top 40 | EXIT / harvest |
 | 3 | Fresh-money test: would the model buy it today (top 40 and gates pass)? | No -> EXIT. Yes -> TURNAROUND HOLD until the next weekly rank check (Amended 7 Dec) |
 | 4 | Held 12 months or less and exiting anyway | Prefer selling before the 12-month mark: STCL offsets both STCG and LTCG |
