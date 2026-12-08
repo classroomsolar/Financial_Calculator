@@ -1,0 +1,777 @@
+/* app.js - MarketMind v4 pages (Today, My Portfolio, Planner, Rankings, Stock detail,
+ * Experts & Market, Performance, Learn). Vanilla JS, no libraries, no outside requests.
+ *
+ * Data: website/data/latest.json (real, schema 2.0 today) + website/data/sample_latest_2_1.json
+ * (SAMPLE, schema 2.1). Each section is shown from the real file when it has it, otherwise from
+ * the SAMPLE file with a SAMPLE badge (Auto mode), or from SAMPLE only (Sample-only mode).
+ * Private files (holdings.csv, user_profile.json) enter only via <input type=file> + FileReader
+ * and live in the closure below; no storage, no upload. Maths lives in wealth_core.js.
+ */
+(function () {
+  'use strict';
+  var W = window.WealthCore, HELP = window.MMHelp;
+  var S = { real: null, realErr: null, sample: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
+    filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null };
+  var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
+    ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
+  // Literal term keys for values that come from data (kept literal so tests can check the glossary).
+  var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
+  var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
+  var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
+  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check' };
+  var FLAG_TERM = { SUSPECTED: 'red_flag_suspected', CONFIRMED: 'red_flag_confirmed' };
+  var REGIME_TERM = { RISK_ON: 'regime_risk_on', RISK_OFF: 'regime_risk_off', UNKNOWN: 'regime' };
+  var PAPER_TERM = { FE: 'paper_fe', ET: 'paper_et', Mint: 'paper_mint', BS: 'paper_bs' };
+  // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
+  var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
+
+  /* ---------- small helpers ---------- */
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tm(k) { return ' data-term="' + k + '"'; }
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+  function inr(x, d) { if (!isNum(x)) return 'n/a'; d = d === undefined ? 0 : d; return (x < 0 ? '-' : '') + 'Rs ' + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function nf(x, d) { if (!isNum(x)) return 'n/a'; d = d === undefined ? 2 : d; return x.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function pc(x, d) { return isNum(x) ? nf(x, d === undefined ? 2 : d) + '%' : 'n/a'; }
+  function sgn(x) { return isNum(x) ? (x > 0 ? 'pos' : x < 0 ? 'neg' : '') : ''; }
+  function todayIst() {
+    var q = /[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search);   // test hook for fixed dates
+    if (q) return q[1];
+    return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  }
+  function badge(o) {
+    if (o === 'REAL') return '<span class="badge real"' + tm('real_data') + '>REAL</span>';
+    if (o === 'SAMPLE') return '<span class="badge sample"' + tm('sample_data') + '>SAMPLE</span>';
+    return '<span class="badge none">not available</span>';
+  }
+  function setBadge(id, o) { var e = el(id); if (e) e.innerHTML = badge(o); }
+  function empty(msg) { return '<p class="empty">' + esc(msg) + '</p>'; }
+  function table(head, rows, cls) {
+    return '<div class="tablewrap"><table class="' + (cls || '') + '"><thead><tr>' + head.map(function (h) {
+      return '<th scope="col"' + (h[1] ? tm(h[1]) : '') + (h[2] ? ' class="' + h[2] + '"' : '') + '>' + h[0] + '</th>';
+    }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  }
+  function td(v, term, cls) { return '<td' + (term ? tm(term) : '') + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td>'; }
+
+  /* ---------- data sections (real first, then SAMPLE) ---------- */
+  function sec(name) {
+    var useReal = S.mode !== 'sample' && S.real && S.real[name] !== undefined;
+    if (useReal) return { v: S.real[name], o: 'REAL' };
+    if (S.sample && S.sample[name] !== undefined) return { v: S.sample[name], o: 'SAMPLE' };
+    return { v: undefined, o: 'NONE' };
+  }
+  function watchRows() {
+    var r = sec('watchlist');
+    return { rows: (r.v || []).map(function (w) { return { w: w, o: r.o }; }), o: r.o };
+  }
+  function findRow(sym) {
+    if (S.mode !== 'sample' && S.real) {
+      var a = (S.real.watchlist || []).filter(function (w) { return w.symbol === sym; })[0];
+      if (a) return { w: a, o: 'REAL' };
+    }
+    var b = S.sample && (S.sample.watchlist || []).filter(function (w) { return w.symbol === sym; })[0];
+    return b ? { w: b, o: 'SAMPLE' } : null;
+  }
+  function findHistory(sym) {
+    if (S.mode !== 'sample' && S.real && S.real.price_history && S.real.price_history.closes && S.real.price_history.closes[sym]) return { h: S.real.price_history, o: 'REAL' };
+    if (S.sample && S.sample.price_history && S.sample.price_history.closes[sym]) return { h: S.sample.price_history, o: 'SAMPLE' };
+    return { h: null, o: 'NONE' };
+  }
+  function findNav(code) {
+    var lists = [];
+    if (S.mode !== 'sample' && S.real) lists.push([S.real.mf_navs || [], 'REAL']);
+    if (S.sample) lists.push([S.sample.mf_navs || [], 'SAMPLE']);
+    for (var i = 0; i < lists.length; i++) {
+      var n = lists[i][0].filter(function (x) { return String(x.scheme_code) === String(code); })[0];
+      if (n) return { n: n, o: lists[i][1] };
+    }
+    return null;
+  }
+  function holdRank() { var m = sec('model').v; return m && isNum(m.hold_rank) ? m.hold_rank : null; }
+
+  function freshness() {
+    var out = { stale: false, reasons: [], synthetic: false, sampleOnly: S.mode === 'sample' };
+    if (out.sampleOnly) return out;
+    if (!S.real) { out.stale = true; out.reasons.push('latest.json not available (' + (S.realErr || 'not loaded') + ')'); return out; }
+    var gen = String(S.real.generated_at_ist || '').slice(0, 10), today = todayIst();
+    if (gen !== today) out.reasons.push('generated ' + (gen || 'unknown') + ', not today (' + today + ' IST)');
+    var f = S.real.freshness;
+    if (f && f.is_stale) out.reasons = out.reasons.concat(f.stale_reasons || ['engine marked the data stale']);
+    var ps = S.real.pipeline_status;
+    if (ps && ps.expected_session && S.real.data_asof && S.real.data_asof < ps.expected_session) out.reasons.push('closes ' + S.real.data_asof + ' are older than the expected session ' + ps.expected_session);
+    out.synthetic = S.real.synthetic === true;
+    out.stale = out.reasons.length > 0;
+    return out;
+  }
+  function noNewBuys() {
+    var r = [], f = freshness(), p = sec('paused'), g = sec('regime').v;
+    if (f.stale) r.push('STALE_DATA');
+    if (p.v === true) r.push('PAUSED');
+    if (!g || g.state !== 'RISK_ON') r.push('REGIME_' + (g ? g.state : 'UNKNOWN'));
+    return r;
+  }
+  function taxCtx() {
+    var t = sec('tax_constants');
+    return { tc: t.v || null, o: t.o, tax: W.taxFromConstants(t.v) };
+  }
+
+  /* ---------- banners ---------- */
+  function renderBanners() {
+    var f = freshness(), b = [], p = sec('paused'), g = sec('regime');
+    if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
+    if (f.sampleOnly) b.push('<div class="banner violet"><b' + tm('data_mode_sample') + '>Sample only mode</b> Every section shows fictional SAMPLE data. Switch Data to Auto to see real sections.</div>');
+    if (f.stale) b.push('<div class="banner amber" role="alert"><b' + tm('stale_data') + '>Stale data - no new buys</b> ' + esc(f.reasons.join('; ')) + '. Hold what you have; act only on sell rules.</div>');
+    if (p.v === true) b.push('<div class="banner amber" role="alert"><b' + tm('kill_switch') + '>Paused: hold, no new buys</b> ' + esc(sec('paused_reason').v || '') + ' ' + badge(p.o) + '</div>');
+    if (g.v && g.v.state !== 'RISK_ON') b.push('<div class="banner amber"><b' + tm('regime') + '>NIFTY 50 regime ' + esc(g.v.state) + ': no new buys</b> Existing holdings are not force-sold. ' + badge(g.o) + '</div>');
+    el('banners').innerHTML = b.join('');
+    var strip = el('sampleStripText');
+    var anySample = S.mode === 'sample' || !S.real || ['actions', 'newspapers', 'newspaper_views', 'scorecard', 'tax_constants', 'sell_rules'].some(function (k) { return S.real[k] === undefined; });
+    strip.textContent = anySample
+      ? 'Sections marked SAMPLE use fictional companies (SMPL_...) until the engine publishes latest.json 2.1. Research labels only; no orders are ever placed.'
+      : 'Every section on this page comes from the real latest.json. Research labels only; no orders are ever placed.';
+  }
+
+  function sideStatus() {
+    var g = sec('regime'), f = freshness();
+    el('sideStatus').innerHTML = '<span class="side-label">ENGINE DATA</span>' +
+      (S.real ? 'Real file: schema ' + esc(S.real.schema_version) + '<br>Closes as of <b>' + esc(S.real.data_asof) + '</b>' : 'Real file not loaded') +
+      '<br>Regime <b>' + esc(g.v ? g.v.state : 'n/a') + '</b>' + (f.stale ? '<br><b class="warntxt">Stale - no new buys</b>' : '') +
+      '<br><span class="side-label">YOUR FILES</span>' + (S.holdings.length ? S.holdings.length + ' holdings' + (S.filesOrigin === 'SAMPLE' ? ' (SAMPLE)' : '') : 'none loaded') +
+      (S.profile ? ' · profile loaded' : '');
+  }
+
+  /* ---------- TODAY ---------- */
+  function kpi(label, term, value, fine, cls) {
+    return '<div class="card metric"><div class="lab"' + tm(term) + '>' + esc(label) + '</div><strong class="' + (cls || '') + '">' + value + '</strong><div class="fine">' + fine + '</div></div>';
+  }
+  function renderToday() {
+    var today = todayIst();
+    var d = new Date(today + 'T00:00:00Z');
+    el('todayDate').textContent = d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + ' · IST · before the 9:15 AM NSE open';
+    var g = sec('regime'), np = sec('newspapers'), acts = sec('actions'), f = freshness();
+    var gv = g.v || {}, gap = isNum(gv.close) && isNum(gv.ema200) ? (gv.close / gv.ema200 - 1) * 100 : null;
+    var read = np.v ? np.v.papers.filter(function (p) { return p.status === 'READ' || p.status === 'PARTIAL'; }).length : null;
+    var counts = {}; (acts.v || []).forEach(function (a) { counts[a.action] = (counts[a.action] || 0) + 1; });
+    el('todayKpis').innerHTML =
+      kpi('Market regime', 'regime', '<span class="light ' + (gv.state === 'RISK_ON' ? 'green' : 'red') + '" aria-hidden="true"></span><span' + tm(REGIME_TERM[gv.state] || 'regime') + '>' + esc(gv.state || 'UNKNOWN') + '</span>',
+        'NIFTY 50 ' + nf(gv.close) + ' vs 200-EMA ' + nf(gv.ema200) + (gap !== null ? ' (' + (gap >= 0 ? '+' : '') + nf(gap) + '%)' : '') + ' ' + badge(g.o)) +
+      kpi('Closes as of', 'data_asof', esc(sec('data_asof').v || 'n/a'), 'Generated ' + esc(String(sec('generated_at_ist').v || 'n/a').replace('T', ' ').slice(0, 16)) + ' IST ' + badge(sec('generated_at_ist').o), f.stale ? 'neg' : '') +
+      kpi('Papers read', 'papers_read', read === null ? 'n/a' : read + ' of 4', 'FE · ET · Mint · BS ' + badge(np.o)) +
+      kpi('Actions', 'action_card', String((acts.v || []).length), ['SELL', 'TRIM', 'BUY', 'WATCH'].map(function (k) { return (counts[k] || 0) + ' ' + k; }).join(' · ') + ' ' + badge(acts.o));
+
+    // outlook
+    var mo = sec('market_outlook');
+    setBadge('outlookBadge', mo.o);
+    el('outlook').innerHTML = mo.v ? outlookHtml(mo.v) : empty('No market outlook in the data yet.');
+
+    // actions
+    setBadge('actionsBadge', acts.o);
+    var blocked = noNewBuys();
+    if (!acts.v) el('actions').innerHTML = empty('No action list in the data yet.');
+    else if (!acts.v.length) el('actions').innerHTML = '<p class="good"' + tm('nothing_to_do') + '>Nothing to do today: no rule fired.</p>';
+    else {
+      el('actions').innerHTML = ['SELL', 'TRIM', 'BUY', 'WATCH'].map(function (k) {
+        var list = acts.v.filter(function (a) { return a.action === k; });
+        if (!list.length) return '';
+        return '<h3 class="grouphead"><span' + tm(ACTION_TERM[k]) + '>' + k + '</span> <small>' + list.length + '</small></h3><div class="cards">' + list.map(function (a) { return actionCard(a, blocked, acts.o); }).join('') + '</div>';
+      }).join('');
+    }
+
+    // holdings alerts
+    var pf = computePortfolio();
+    if (!S.holdings.length) el('todayHoldingAlerts').innerHTML = '<p class="hint">Load your holdings.csv on <a href="#/portfolio">My Portfolio</a> to see stop-loss, rank-exit, red-flag and trim alerts here. It stays in this tab.</p>';
+    else el('todayHoldingAlerts').innerHTML = alertsHtml(pf, true);
+
+    // sector views, red flags, papers, freshness
+    var sv = sec('sector_views'); setBadge('sectorBadge', sv.o);
+    el('sectorViews').innerHTML = sectorHtml(sv.v);
+    var rf = sec('red_flags'); setBadge('flagsBadge', rf.o);
+    el('redFlags').innerHTML = flagsHtml(rf.v);
+    setBadge('papersBadge', np.o);
+    el('papers').innerHTML = papersHtml(np.v);
+    setBadge('freshBadge', S.real && S.mode !== 'sample' ? 'REAL' : 'SAMPLE');
+    el('freshness').innerHTML = freshnessHtml();
+  }
+  function outlookHtml(v) {
+    return '<p><span class="pill stance-' + esc(String(v.stance).toLowerCase()) + '"' + tm('stance') + '>' + esc(v.stance) + '</span></p><p class="lead"' + tm('own_words') + '>' + esc(v.summary) + '</p>' +
+      (v.drivers ? '<p class="hint">Drivers: ' + esc(v.drivers.join(', ')) + '</p>' : '') + (v.papers ? '<p class="hint">From: ' + v.papers.map(function (p) { return '<span' + tm(PAPER_TERM[p] || 'papers_read') + '>' + esc(p) + '</span>'; }).join(' · ') + '</p>' : '');
+  }
+  function actionCard(a, blocked, o) {
+    var bl = (a.blocked_by || []).slice();
+    if (a.action === 'BUY') blocked.forEach(function (x) { if (bl.indexOf(x) < 0) bl.push(x); });
+    var mv = isNum(a.rank) && isNum(a.prev_rank) ? (a.prev_rank - a.rank) : null;
+    return '<article class="actcard act-' + esc(a.action.toLowerCase()) + (bl.length && a.action === 'BUY' ? ' blocked' : '') + '">' +
+      '<div class="acthead"><span class="pill act"' + tm(ACTION_TERM[a.action]) + '>' + esc(a.action) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(a.symbol) + '">' + esc(a.symbol) + '</a> <span class="rule"' + tm('rule_id') + '>' + esc(a.rule) + '</span></div>' +
+      '<div class="actname">' + esc(a.name || '') + (a.sector ? ' · <span' + tm('sector') + '>' + esc(a.sector) + '</span>' : '') + '</div>' +
+      '<p class="reason">' + esc(a.reason) + '</p>' +
+      '<div class="actmeta"><span' + tm('rank') + '>Rank ' + esc(a.rank === null ? '-' : a.rank) + '</span> <span' + tm('prev_rank') + '>was ' + esc(a.prev_rank === null || a.prev_rank === undefined ? '-' : a.prev_rank) + (mv ? ' (' + (mv > 0 ? '+' : '') + mv + ')' : '') + '</span></div>' +
+      '<div class="actmeta"><span' + tm('signal_close_exec_open') + '>' + esc(a.signal_at) + ' -> ' + esc(a.execute_at) + '</span></div>' +
+      (bl.length ? '<p class="blockedby"><span' + tm('blocked_by') + '>Blocked today:</span> ' + esc(bl.join(', ')) + '</p>' : '') +
+      '<details><summary><span' + tm('evidence') + '>Evidence (' + (a.evidence || []).length + ')</span></summary><ul class="evidence">' +
+      (a.evidence || []).map(function (e) { return '<li><b>' + esc(e.kind) + '</b> ' + esc(e.text) + ' <small>' + esc(e.source) + (e.asof ? ', ' + esc(e.asof) : '') + '</small></li>'; }).join('') + '</ul></details>' +
+      '<div class="actfoot"><span class="tiny"' + tm('research_label') + '>Research label - no order is placed</span> ' + badge(o) + '</div></article>';
+  }
+  function sectorHtml(v) {
+    if (!v) return empty('No sector views in the data yet.');
+    if (!v.length) return empty('No sector views today.');
+    return table([['Sector', 'sector'], ['View', 'sector_view'], ['Summary', 'own_words'], ['Papers', 'papers_read']], v.map(function (s) {
+      return '<tr>' + td(esc(s.sector) + (s.industry ? '<br><small>' + esc(s.industry) + '</small>' : ''), 'sector') + td('<span class="pill view-' + esc(String(s.view).toLowerCase()) + '">' + esc(s.view) + '</span>', 'sector_view') + td(esc(s.summary), 'own_words', 'wrap') + td(esc((s.papers || []).join(', ')), 'papers_read') + '</tr>';
+    }));
+  }
+  function flagsHtml(v) {
+    if (!v) return empty('No red-flag list in the data yet (Step 2D).');
+    if (!v.length) return '<p class="good">No red flags today.</p>';
+    return '<ul class="flaglist">' + v.map(function (f) {
+      return '<li><span class="pill flag-' + esc(f.level.toLowerCase()) + '"' + tm(FLAG_TERM[f.level] || 'red_flag') + '>' + esc(f.level) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(f.symbol) + '">' + esc(f.symbol) + '</a> - ' + esc(f.summary || f.type) +
+        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + (f.effect ? '<br><small><b>' + esc(f.effect) + '</b></small>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  // One red-flag evidence item (contract C3): source_kind + source, plus paper/page/ref/link when given.
+  function evidenceHtml(e) {
+    var where = e.source_ref || (e.paper ? e.paper + (isNum(e.page) ? ' p.' + e.page : '') + (e.edition_date ? ' ' + e.edition_date : '') : '');
+    var txt = esc(e.source_kind) + ': ' + esc(e.source) + (where ? ' (' + esc(where) + ')' : '') + (e.title ? ' - ' + esc(e.title) : '') + (e.published_ist ? ', ' + esc(String(e.published_ist).slice(0, 10)) : '');
+    return /^https:\/\//.test(e.link || '') ? '<a href="' + esc(e.link) + '" rel="noopener noreferrer" target="_blank">' + txt + '</a>' : txt;
+  }
+  function papersHtml(v) {
+    if (!v) return empty('No newspaper status in the data yet (Step 2B reader).');
+    return '<p class="hint">Edition ' + esc(v.date) + '</p><div class="papergrid">' + v.papers.map(function (p) {
+      var words = PAPER_STATUS_WORDS[p.status] || ('Unknown status ' + p.status);
+      return '<div class="paper st-' + esc(String(p.status).toLowerCase()) + '"><b' + tm(PAPER_TERM[p.paper] || 'papers_read') + '>' + esc(p.paper) + '</b><span class="pill"' + tm('paper_status') + '>' + esc(words) + '</span>' +
+        '<small' + tm('pages_read') + '>' + esc(isNum(p.pages_read) ? p.pages_read : '?') + ' / ' + esc(isNum(p.pages_total) ? p.pages_total : '?') + ' pages</small>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
+  function freshnessHtml() {
+    var f = freshness(), rows = [];
+    if (S.real && S.mode !== 'sample') {
+      var srcs = (S.real.pipeline_status && S.real.pipeline_status.sources) || {};
+      rows = Object.keys(srcs).map(function (k) {
+        var s = srcs[k];
+        return '<tr>' + td(esc(k), 'source_status') + td('<span class="pill st-' + esc(s.status) + '">' + esc(s.status) + '</span>', 'source_status') + td(esc(s.asof || ''), 'data_asof') + td(esc(s.error || ''), 'source_status', 'wrap') + '</tr>';
+      });
+    }
+    return '<p>' + (f.sampleOnly ? 'Sample only mode.' : f.stale ? '<b class="warntxt"' + tm('stale_data') + '>Stale: ' + esc(f.reasons.join('; ')) + '</b>' : '<b class="goodtxt">Fresh: generated today (IST).</b>') + '</p>' +
+      (rows.length ? table([['Source', 'source_status'], ['Status', 'source_status'], ['As of', 'data_asof'], ['Note', 'source_status']], rows) : '');
+  }
+
+  /* ---------- PORTFOLIO ---------- */
+  function computePortfolio() {
+    var today = todayIst(), T = taxCtx(), rules = sec('sell_rules'), rf = sec('red_flags').v || [];
+    var gains = S.profile && S.profile.allocation ? S.profile.allocation.gains_available_this_fy || null : null;
+    var exempt = S.profile && S.profile.tax ? S.profile.tax.ltcgExemptionRemaining : null;
+    var items = S.holdings.map(function (h) {
+      var it = { h: h, row: null, o: 'NONE', price: null, close: null, asof: null };
+      if (h.type === 'STOCK') {
+        var r = findRow(h.id);
+        if (r) { it.row = r.w; it.o = r.o; var c = r.w.components && r.w.components.price && r.w.components.price.close; if (isNum(c)) { it.close = c; it.asof = r.w.asof; it.price = { value: c, source: r.w.source, asof: r.w.asof }; } }
+      } else {
+        var n = findNav(h.id);
+        if (n) { it.o = n.o; it.close = n.n.nav; it.asof = n.n.nav_date; it.price = { value: n.n.nav, source: n.n.source, asof: n.n.nav_date }; }
+      }
+      it.cost = h.quantity * h.avg_cost;
+      it.value = isNum(it.close) ? h.quantity * it.close : null;
+      return it;
+    });
+    var total = items.reduce(function (s, it) { return s + (it.value || 0); }, 0);
+    var cost = items.reduce(function (s, it) { return s + (it.value !== null ? it.cost : 0); }, 0);
+    var triTax = T.tax ? { stcgRatePct: T.tax.stcgRatePct, ltcgRatePct: T.tax.ltcgRatePct, cessPct: T.tax.cessPct, longTermMonths: T.tax.longTermMonths, source: T.tax.source, asof: T.tax.asof } : {};
+    items.forEach(function (it) {
+      var h = it.h;
+      it.weight = it.value !== null && total > 0 ? it.value / total * 100 : null;
+      it.term = W.taxTerm(h.buy_date, today, T.tax && T.tax.longTermMonths);
+      if (h.type === 'STOCK') {
+        var hist = findHistory(h.id);
+        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
+        it.histO = hist.o;
+        it.cb = W.costBasis(h, it.row);
+        var entryOk = it.cb.status === 'NONE' || it.cb.status === 'ADJUSTED';
+        it.stop = W.stopDistance(entryOk ? it.cb.entry : null, it.close, it.cb.status === 'UNKNOWN_FACTOR' ? null : it.high.value, rules.v || {});
+        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf });
+      } else it.alerts = [];
+      it.tri = W.triage(h, it.price, it.row, today, total, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf });
+      it.goal = W.afterCostCheck(h, it.close, today, T.tc, { ltcgExemptionRemaining: exempt });
+      if (it.goal.ok && it.goal.net_gain > 0 && it.goal.meets_compound) it.alerts.push({ code: 'PROFIT_ALERT', rule: 'D22e', severity: 'INFO', text: 'Ahead of the compound 0.033%/day goal after costs and tax (' + it.goal.net_pct + '% vs ' + it.goal.goal_compound_pct + '%). Information only; no forced sale.' });
+    });
+    return { items: items, total: total, cost: cost, T: T, rulesO: rules.o, today: today };
+  }
+  function alertsHtml(pf, compact) {
+    var list = [];
+    pf.items.forEach(function (it) { it.alerts.forEach(function (a) { list.push({ it: it, a: a }); }); });
+    var order = { SELL: 0, TRIM: 1, WATCH: 2, INFO: 3 };
+    list.sort(function (x, y) { return order[x.a.severity] - order[y.a.severity]; });
+    if (!list.length) return '<p class="good">No sell rule has fired on your holdings.</p>';
+    return '<ul class="alertlist">' + list.map(function (x) {
+      return '<li class="sev-' + esc(x.a.severity.toLowerCase()) + '"><span class="pill"' + tm(ALERT_TERM[x.a.code] || 'sell_alert') + '>' + esc(x.a.severity === 'INFO' ? x.a.code.replace(/_/g, ' ') : x.a.severity) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(x.it.h.id) + '">' + esc(x.it.h.id) + '</a> <span class="rule"' + tm('rule_id') + '>' + esc(x.a.rule) + '</span> ' + esc(x.a.text) +
+        (compact ? '' : ' ' + badge(x.it.o)) + '</li>';
+    }).join('') + '</ul>' + '<p class="tiny"' + tm('research_label') + '>Research labels. You decide and place any order yourself.</p>';
+  }
+  function renderPortfolio() {
+    var pf = computePortfolio(), T = pf.T;
+    var errs = S.holdErrors.length ? '<p class="bad">Rows skipped: ' + esc(S.holdErrors.join('; ')) + '</p>' : '';
+    if (!S.holdings.length) {
+      el('pfKpis').innerHTML = '';
+      el('holdingsTable').innerHTML = empty('No holdings loaded. Pick your holdings.csv above, or press "Load SAMPLE files" to try it with fictional data.') + errs;
+      el('sellAlerts').innerHTML = empty('Sell alerts appear after you load holdings.');
+      el('triageTable').innerHTML = empty('Triage appears after you load holdings.');
+      el('goalKpis').innerHTML = goalHurdleKpis();
+      el('goalTable').innerHTML = '';
+      el('pfPriceBadge').innerHTML = '';
+      el('pfTaxNote').innerHTML = taxNote(T);
+      return;
+    }
+    var pnl = pf.total - pf.cost;
+    var origin = S.filesOrigin === 'SAMPLE' ? ' <span class="badge sample"' + tm('sample_data') + '>SAMPLE holdings</span>' : ' <span class="badge private">your file</span>';
+    el('pfKpis').innerHTML =
+      kpi('Portfolio value', 'portfolio_total', inr(pf.total), 'priced holdings only' + origin) +
+      kpi('Cost', 'avg_cost', inr(pf.cost), 'quantity x average cost') +
+      kpi('Unrealised P&L', 'unrealised_pnl', inr(pnl), 'before costs and tax', sgn(pnl)) +
+      kpi('P&L %', 'pnl_pct', pc(pf.cost > 0 ? pnl / pf.cost * 100 : null), S.holdings.length + ' holdings', sgn(pnl));
+    el('pfPriceBadge').innerHTML = 'Prices: ' + badge(S.real && S.mode !== 'sample' ? 'REAL' : 'SAMPLE') + ' where available';
+    var rows = pf.items.map(function (it) {
+      var h = it.h, st = it.stop || {}, pnlv = it.value !== null ? it.value - it.cost : null;
+      var cbOk = it.cb && (it.cb.status === 'NONE' || it.cb.status === 'ADJUSTED');
+      var entryTxt = h.type !== 'STOCK' ? 'n/a' : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + (it.cb.status === 'ADJUSTED' ? ' (entry x ' + nf(it.cb.factor, 4) + ' split/bonus)' : '') + '</small>'
+        : !cbOk && it.row ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : '<small>not available</small>';
+      var hiTxt = h.type !== 'STOCK' ? 'n/a' : it.cb && it.cb.status === 'UNKNOWN_FACTOR' ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + (it.high.partial ? '<br><small>high at least ' + nf(it.high.value) + ' (history from ' + esc(it.high.from) + ')</small>' : '<br><small>high ' + nf(it.high.value) + '</small>') : '<small>not available</small>';
+      return '<tr>' +
+        td('<a class="sym" href="#/stock/' + encodeURIComponent(h.id) + '">' + esc(h.id) + '</a><br><small>' + esc(h.name) + '</small>', null) +
+        td(esc(h.type), null) +
+        td(nf(h.quantity, h.type === 'MF' ? 3 : 0), 'quantity', 'num') +
+        td(nf(h.avg_cost), 'avg_cost', 'num') +
+        td(isNum(it.close) ? nf(it.close) + '<br><small>' + esc(it.asof) + ' ' + badge(it.o) + '</small>' : '<span' + tm('needs_data') + '>NEEDS_DATA</span>', 'close_price', 'num') +
+        td(inr(it.value), 'market_value', 'num') +
+        td(inr(pnlv), 'unrealised_pnl', 'num ' + sgn(pnlv)) +
+        td(pc(it.value !== null ? (it.value / it.cost - 1) * 100 : null), 'pnl_pct', 'num ' + sgn(pnlv)) +
+        td(pc(it.weight), 'weight', 'num') +
+        td(it.term.term ? (it.term.term === 'LONG_TERM' ? 'LTCG' : 'STCG') : '<small>' + esc(it.term.reason) + '</small>', 'tax_term') +
+        td(it.term.term ? (it.term.term === 'LONG_TERM' ? '0' : esc(it.term.days_to_long_term) + '<br><small>from ' + esc(it.term.long_term_from) + '</small>') : 'n/a', 'days_to_ltcg', 'num') +
+        td(entryTxt, 'stop_loss_entry', 'num') +
+        td(hiTxt, 'stop_loss_trailing', 'num') +
+        td(it.row ? esc(it.row.rank === null ? '-' : it.row.rank) + '<br><small>' + esc(it.row.decision) + '</small>' : 'n/a', 'rank', 'num') +
+        td(String(it.alerts.filter(function (a) { return a.severity !== 'INFO'; }).length), 'sell_alert', 'num') + '</tr>';
+    });
+    el('holdingsTable').innerHTML = errs + table([['Holding', 'portfolio_total'], ['Type', 'holdings_file'], ['Qty', 'quantity', 'num'], ['Avg cost', 'avg_cost', 'num'], ['Close', 'close_price', 'num'],
+      ['Value', 'market_value', 'num'], ['P&L', 'unrealised_pnl', 'num'], ['P&L %', 'pnl_pct', 'num'], ['Weight', 'weight', 'num'], ['Tax status', 'tax_term'], ['Days to LTCG', 'days_to_ltcg', 'num'],
+      ['Room to entry stop', 'stop_loss_entry', 'num'], ['Room to trailing stop', 'stop_loss_trailing', 'num'], ['Rank', 'rank', 'num'], ['Alerts', 'sell_alert', 'num']], rows, 'wide');
+    el('sellAlerts').innerHTML = alertsHtml(pf, false);
+    el('triageTable').innerHTML = table([['Holding', 'triage'], ['P&L %', 'pnl_pct', 'num'], ['Term', 'tax_term'], ['Result', 'triage'], ['Step', 'triage_step', 'num'], ['Harvest value', 'harvest_value', 'num'], ['Reasons and notes', 'triage']],
+      pf.items.map(function (it) {
+        var t = it.tri;
+        return '<tr>' + td('<a class="sym" href="#/stock/' + encodeURIComponent(it.h.id) + '">' + esc(it.h.id) + '</a>', 'triage') + td(pc(t.pnl_pct), 'pnl_pct', 'num ' + sgn(t.pnl_pct)) + td(esc(t.loss_kind || 'n/a'), 'tax_term') +
+          td('<span class="pill tri-' + esc(String(t.decision).toLowerCase()) + '"' + tm(TRIAGE_TERM[t.decision] || 'triage') + '>' + esc(t.decision === 'EXIT_HARVEST' ? 'EXIT / HARVEST candidate' : t.decision) + '</span>', 'triage') +
+          td(esc(t.step || '-'), 'triage_step', 'num') +
+          td(t.harvest_value === undefined ? '-' : t.harvest_value === null ? 'tax constants not available' : inr(t.harvest_value) + (t.harvest_math ? '<br><small>' + esc(t.harvest_math) + '</small>' : ''), 'harvest_value', 'num wrap') +
+          td((t.flag_note ? '<b' + tm('red_flag_suspected') + '>' + esc(t.flag_note) + '</b><br>' : '') + esc((t.reasons || []).join(', ')) + (t.tax_note ? '<br><small>' + esc(t.tax_note) + '</small>' : ''), 'triage', 'wrap') + '</tr>';
+      }), 'wide');
+    el('goalKpis').innerHTML = goalHurdleKpis();
+    el('goalTable').innerHTML = table([['Holding', 'after_cost_check'], ['Days held', 'goal_0033', 'num'], ['Goal simple', 'goal_simple', 'num'], ['Goal compound', 'goal_compound', 'num'], ['Gross %', 'pnl_pct', 'num'],
+      ['Sell costs', 'trade_costs', 'num'], ['Tax if sold', 'tax_term', 'num'], ['Net % after costs and tax', 'after_cost_check', 'num'], ['Meets simple', 'goal_simple'], ['Meets compound', 'goal_compound']],
+      pf.items.map(function (it) {
+        var g = it.goal;
+        if (!g.ok) return '<tr>' + td(esc(it.h.id), 'after_cost_check') + '<td colspan="9" class="wrap"' + tm('needs_data') + '>' + esc(g.reason) + '</td></tr>';
+        return '<tr>' + td(esc(it.h.id), 'after_cost_check') + td(esc(g.days), 'goal_0033', 'num') + td(pc(g.goal_simple_pct, 3), 'goal_simple', 'num') + td(pc(g.goal_compound_pct, 3), 'goal_compound', 'num') +
+          td(pc(g.gross_pct), 'pnl_pct', 'num ' + sgn(g.gross_pct)) + td(inr(g.sell_cost, 2), 'trade_costs', 'num') + td(inr(g.tax_if_sold, 2) + '<br><small>' + esc(g.term === 'LONG_TERM' ? 'LTCG' : 'STCG') + '</small>', 'tax_term', 'num') +
+          td(pc(g.net_pct) + '<br><small>' + esc(g.math) + '</small>', 'after_cost_check', 'num wrap ' + sgn(g.net_pct)) +
+          td(g.meets_simple ? '<span class="pill good">yes</span>' : '<span class="pill">no</span>', 'goal_simple') + td(g.meets_compound ? '<span class="pill good">yes</span>' : '<span class="pill">no</span>', 'goal_compound') + '</tr>';
+      }), 'wide');
+    el('pfTaxNote').innerHTML = taxNote(T);
+  }
+  function goalHurdleKpis() {
+    var g30 = W.goalForDays(30), g365 = W.goalForDays(365);
+    return kpi('30 days - simple', 'goal_simple', pc(g30.simple_pct, 3), '30 x 0.033%') +
+      kpi('30 days - compound', 'goal_compound', pc(g30.compound_pct, 5), '(1.00033)^30 - 1') +
+      kpi('Annual hurdle - simple', 'annual_hurdle', pc(g365.simple_pct, 3), '365 x 0.033%') +
+      kpi('Annual hurdle - compound', 'annual_hurdle', pc(g365.compound_pct, 3), '(1.00033)^365 - 1');
+  }
+  function taxNote(T) {
+    if (!T.tc) return '<span' + tm('tax_term') + '>Tax and cost constants: not available</span> in the data, so tax status, harvest values and the after-cost check show "not available".';
+    return '<span' + tm('trade_costs') + '>Tax and cost constants</span> from ' + esc(T.tc.source_file) + ' (reviewed ' + esc(T.tc.reviewed_on) + ', resolved for ' + esc(T.tc.resolved_for) + ') ' + badge(T.o) +
+      (T.o === 'SAMPLE' ? ' - the real latest.json does not carry them yet, so the copy in the SAMPLE file is used; a test keeps it identical to engine/config/costs_tax.json.' : '') +
+      ' Surcharge is not modelled. Confirm tax decisions with a CA.';
+  }
+
+  /* ---------- PLANNER ---------- */
+  function renderPlanner() {
+    var T = taxCtx(), p = S.profile, today = todayIst();
+    setBadge('planBadge', T.o);
+    if (!p) {
+      el('planOut').innerHTML = empty('No profile loaded. Pick your user_profile.json above, or press "Load SAMPLE files".');
+      el('ratesOut').innerHTML = empty('Rates appear after you load a profile.');
+      el('taxOut').innerHTML = taxInputsHtml(T, null);
+      return;
+    }
+    var tax = plannerTax(T, p);
+    var a = W.allocate(p.allocation || {}, p.rates || {}, tax, { today: today });
+    var warn = a.warnings.length ? '<p class="bad pad">' + esc(a.warnings.join(', ')) + '</p>' : '';
+    var labels = { EMERGENCY_SWEEP_FD: ['Emergency fund - sweep FD', 'sweep_fd'], EMERGENCY_LIQUID_FUND: ['Emergency fund - liquid fund', 'liquid_fund'], SHORT_TERM_ARBITRAGE: ['Short-term need - arbitrage fund', 'arbitrage_fund'],
+      SHORT_TERM_FD: ['Short-term need - FD', 'short_term_need'], PPF: ['PPF', 'ppf'], NPS_TIER1: ['NPS Tier I', 'nps'], EQUITY_INDEX_SIP: ['Equity - index fund core', 'index_fund_core'], EQUITY_FLEXI_SIP: ['Equity - flexi-cap', 'flexi_cap'],
+      EQUITY_SATELLITE_STOCK_MODEL: ['Equity - stock model satellite', 'satellite'], EQUITY_UNASSIGNED: ['Equity - split not set', 'waterfall'] };
+    el('planOut').innerHTML = warn + table([['Step', 'waterfall', 'num'], ['Bucket', 'waterfall'], ['Amount', 'idle_cash', 'num'], ['Post-tax %', 'post_tax_yield', 'num'], ['Why / arithmetic', 'waterfall']],
+      a.buckets.map(function (b, i) {
+        var lb = labels[b.bucket] || [b.bucket, 'waterfall'];
+        return '<tr>' + td(String(i + 1), 'waterfall', 'num') + td('<span' + tm(lb[1]) + '>' + esc(lb[0]) + '</span>', 'waterfall') + td(inr(b.amount), 'idle_cash', 'num') + td(isNum(b.postTaxPct) ? pc(b.postTaxPct) : '-', 'post_tax_yield', 'num') +
+          td(esc(b.why) + (b.math ? '<br><small>' + esc(b.math) + '</small>' : '') + (b.taxNote ? '<br><small>' + esc(b.taxNote) + '</small>' : '') + (/ARBITRAGE/.test(b.bucket) ? '<br><small>Expected, from factsheet; never guaranteed.</small>' : ''), 'waterfall', 'wrap') + '</tr>';
+      }).concat(['<tr class="total">' + td('', null) + td('<b>Total placed</b>', 'idle_cash') + td('<b>' + inr(a.total_allocated) + '</b>', 'idle_cash', 'num') + td('', null) + td('Left over: ' + inr(a.remaining), 'idle_cash') + '</tr>']));
+    var rates = p.rates || {};
+    el('ratesOut').innerHTML = table([['Product', 'rate_source'], ['Rate', 'rate_source', 'num'], ['Source', 'rate_source'], ['As of', 'rate_source'], ['Status', 'ppf_rate_expiry']], ['FD', 'LIQUID', 'ARBITRAGE', 'PPF'].map(function (k) {
+      var r = rates[k], ok = W.rateOf(r) !== null, st = k === 'PPF' ? W.ppfRateStatus(r, today) : { status: ok ? 'SOURCED' : 'MISSING' };
+      return '<tr>' + td(esc(k), 'rate_source') + td(r && isNum(r.value) ? pc(r.value) : 'missing', 'rate_source', 'num') + td(esc(r && r.source || 'missing'), 'rate_source', 'wrap') + td(esc(r && r.asof || 'missing'), 'rate_source') +
+        td('<span class="pill ' + (st.status === 'EXPIRED' || st.status === 'MISSING' ? 'badpill' : 'good') + '">' + esc(st.status) + (st.valid_until ? ' to ' + esc(st.valid_until) : '') + '</span>', 'ppf_rate_expiry') + '</tr>';
+    }));
+    el('taxOut').innerHTML = taxInputsHtml(T, p);
+  }
+  function plannerTax(T, p) {
+    var pt = p.tax || {}, t = T.tax || {};
+    return { slabRatePct: pt.slabRatePct, cessPct: t.cessPct, stcgRatePct: t.stcgRatePct, ltcgRatePct: t.ltcgRatePct, longTermMonths: t.longTermMonths,
+      ltcgExemptionRemaining: pt.ltcgExemptionRemaining, ppfAnnualCap: pt.ppfAnnualCap,
+      source: T.tc && pt.source ? T.tc.source_file + ' + your profile' : null, asof: T.tc && pt.asof ? T.tc.reviewed_on : null };
+  }
+  function taxInputsHtml(T, p) {
+    var t = T.tax || {}, pt = (p && p.tax) || {}, warn = [];
+    ['stcgRatePct', 'ltcgRatePct', 'cessPct'].forEach(function (k) { if (isNum(pt[k]) && isNum(t[k]) && pt[k] !== t[k]) warn.push('Your profile says ' + k + ' = ' + pt[k] + ' but the engine constants say ' + t[k] + ': the engine file wins.'); });
+    return table([['Input', 'post_tax_yield'], ['Value', 'post_tax_yield', 'num'], ['From', 'rate_source']], [
+      '<tr>' + td('<span' + tm('slab_rate') + '>Your slab rate</span>', 'slab_rate') + td(isNum(pt.slabRatePct) ? pc(pt.slabRatePct) : 'not set', 'slab_rate', 'num') + td('your profile', 'rate_source') + '</tr>',
+      '<tr>' + td('<span' + tm('cess') + '>Cess</span>', 'cess') + td(isNum(t.cessPct) ? pc(t.cessPct) : 'not available', 'cess', 'num') + td('engine constants ' + badge(T.o), 'rate_source') + '</tr>',
+      '<tr>' + td('<span' + tm('stcg') + '>STCG rate</span>', 'stcg') + td(isNum(t.stcgRatePct) ? pc(t.stcgRatePct) : 'not available', 'stcg', 'num') + td('engine constants ' + badge(T.o), 'rate_source') + '</tr>',
+      '<tr>' + td('<span' + tm('ltcg') + '>LTCG rate</span>', 'ltcg') + td(isNum(t.ltcgRatePct) ? pc(t.ltcgRatePct) : 'not available', 'ltcg', 'num') + td('engine constants ' + badge(T.o), 'rate_source') + '</tr>',
+      '<tr>' + td('<span' + tm('ltcg_exemption') + '>LTCG exemption left this FY</span>', 'ltcg_exemption') + td(isNum(pt.ltcgExemptionRemaining) ? inr(pt.ltcgExemptionRemaining) : 'not set (none assumed)', 'ltcg_exemption', 'num') + td('your profile', 'rate_source') + '</tr>',
+      '<tr>' + td('<span' + tm('ppf') + '>PPF yearly cap</span>', 'ppf') + td(isNum(pt.ppfAnnualCap) ? inr(pt.ppfAnnualCap) : 'not set', 'ppf', 'num') + td('your profile', 'rate_source') + '</tr>'
+    ]) + (warn.length ? '<p class="bad">' + esc(warn.join(' ')) + '</p>' : '') + '<p class="tiny">Surcharge is not modelled. Not tax advice; confirm with a CA.</p>';
+  }
+
+  /* ---------- RANKINGS ---------- */
+  function renderRankings() {
+    var wr = watchRows(), m = sec('model').v || {};
+    var sectors = {}; wr.rows.forEach(function (r) { if (r.w.sector) sectors[r.w.sector] = 1; });
+    var sel = el('rankSector'), cur = sel.value;
+    sel.innerHTML = '<option value="">All sectors</option>' + Object.keys(sectors).sort().map(function (s) { return '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
+    var counts = {}; wr.rows.forEach(function (r) { counts[r.w.decision] = (counts[r.w.decision] || 0) + 1; });
+    el('rankKpis').innerHTML = kpi('Stocks listed', 'universe', String(wr.rows.length), 'ranked by the engine: ' + esc(m.ranked_count === undefined ? 'n/a' : m.ranked_count) + ' ' + badge(wr.o)) +
+      kpi('BUY zone', 'top_20', String(counts.BUY || 0), 'rank 1-' + esc(m.top_n || 20)) +
+      kpi('HOLD zone', 'hold_rank', String(counts.HOLD || 0), 'rank up to ' + esc(m.hold_rank || 40)) +
+      kpi('No rank yet', 'decision_insufficient', String(counts.INSUFFICIENT_DATA || 0), 'missing inputs, never guessed');
+    var q = el('rankSearch').value.trim().toLowerCase(), fs = el('rankSector').value, fd = el('rankDecision').value;
+    var rows = wr.rows.filter(function (r) {
+      return (!q || (r.w.symbol + ' ' + (r.w.name || '')).toLowerCase().indexOf(q) >= 0) && (!fs || r.w.sector === fs) && (!fd || r.w.decision === fd);
+    });
+    var k = S.rankSort.key, dir = S.rankSort.dir;
+    function val(r) {
+      var c = r.w.components || {}, p = c.price || {};
+      return { rank: r.w.rank, prev_rank: r.w.prev_rank, symbol: r.w.symbol, sector: r.w.sector || '', decision: r.w.decision, score: r.w.score, quality: c.quality_z, momentum: c.momentum_z, close: p.close, vol: p.vol_12m }[k];
+    }
+    rows.sort(function (a, b) {
+      var x = val(a), y = val(b);
+      if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1;
+      return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir;
+    });
+    function th(label, key, term, cls) {
+      var s = S.rankSort.key === key ? (S.rankSort.dir === 1 ? 'ascending' : 'descending') : 'none';
+      return '<th scope="col"' + tm(term) + ' aria-sort="' + s + '"' + (cls ? ' class="' + cls + '"' : '') + '><button type="button" class="sortbtn" data-sort="' + key + '">' + label + '</button></th>';
+    }
+    el('rankTable').innerHTML = rows.length ? '<div class="tablewrap"><table class="wide"><thead><tr>' + th('Rank', 'rank', 'rank', 'num') + th('Prev', 'prev_rank', 'prev_rank', 'num') + th('Stock', 'symbol', 'search_symbol') +
+      th('Sector', 'sector', 'sector') + th('Decision', 'decision', 'decision') + th('Score', 'score', 'score', 'num') + th('Quality z', 'quality', 'quality_z', 'num') + th('Momentum z', 'momentum', 'momentum_z', 'num') +
+      th('Close', 'close', 'close_price', 'num') + th('Vol 12m', 'vol', 'vol_12m', 'num') + '<th scope="col"' + tm('missing_inputs') + '>Missing / reasons</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var w = r.w, c = w.components || {}, p = c.price || {};
+        return '<tr>' + td(esc(w.rank === null ? '-' : w.rank), 'rank', 'num') + td(esc(w.prev_rank === null || w.prev_rank === undefined ? '-' : w.prev_rank), 'prev_rank', 'num') +
+          td('<a class="sym" href="#/stock/' + encodeURIComponent(w.symbol) + '">' + esc(w.symbol) + '</a><br><small>' + esc(w.name || '') + '</small>', 'search_symbol') +
+          td(esc(w.sector || 'n/a') + (w.industry ? '<br><small>' + esc(w.industry) + '</small>' : ''), 'sector') +
+          td('<span class="pill dec-' + esc(String(w.decision).toLowerCase()) + '"' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(w.decision) + '</span>', 'decision') +
+          td(isNum(w.score) ? nf(w.score) : '-', 'score', 'num') + td(isNum(c.quality_z) ? nf(c.quality_z, 3) : '-', 'quality_z', 'num') + td(isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-', 'momentum_z', 'num') +
+          td(isNum(p.close) ? nf(p.close) : '-', 'close_price', 'num') + td(isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : '-', 'vol_12m', 'num') +
+          td(esc((w.missing || []).concat(w.reasons || []).join(', ')), 'missing_inputs', 'wrap') + '</tr>';
+      }).join('') + '</tbody></table></div>' : empty('No stocks match.');
+  }
+
+  /* ---------- STOCK DETAIL ---------- */
+  function allSymbols() {
+    var seen = {}, out = [];
+    function add(list, o) { (list || []).forEach(function (w) { if (!seen[w.symbol]) { seen[w.symbol] = 1; out.push([w.symbol, o]); } }); }
+    if (S.mode !== 'sample' && S.real) add(S.real.watchlist, 'REAL');
+    if (S.sample) add(S.sample.watchlist, 'SAMPLE');
+    return out;
+  }
+  function renderStock() {
+    var syms = allSymbols(), pick = el('stockPick');
+    if (!S.stock && syms.length) S.stock = syms[0][0];
+    pick.innerHTML = syms.map(function (s) { return '<option value="' + esc(s[0]) + '"' + (s[0] === S.stock ? ' selected' : '') + '>' + esc(s[0]) + (s[1] === 'SAMPLE' ? ' (sample)' : '') + '</option>'; }).join('');
+    var r = S.stock ? findRow(S.stock) : null;
+    if (!r) { el('stockSub').textContent = S.stock ? S.stock + ' is not in the data.' : 'Pick a stock.'; el('stockBody').innerHTML = empty('No data for this symbol. Add it to the engine universe to get a rank and prices.'); return; }
+    var w = r.w, c = w.components || {}, p = c.price || {}, ti = w.triage_inputs || {};
+    el('stockSub').innerHTML = esc(w.name || w.symbol) + (w.sector ? ' · ' + esc(w.sector) + (w.industry ? ' / ' + esc(w.industry) : '') : '') + ' ' + badge(r.o);
+    var hist = findHistory(w.symbol);
+    var acts = (sec('actions').v || []).filter(function (a) { return a.symbol === w.symbol; });
+    var views = (sec('newspaper_views').v || []).filter(function (v) { return v.symbol === w.symbol; });
+    var flags = (sec('red_flags').v || []).filter(function (f) { return f.symbol === w.symbol; });
+    el('stockBody').innerHTML =
+      '<div class="kpis">' + kpi('Rank', 'rank', esc(w.rank === null ? '-' : w.rank), 'previous ' + esc(w.prev_rank === undefined || w.prev_rank === null ? 'n/a' : w.prev_rank)) +
+      kpi('Decision', 'decision', '<span' + tm(DECISION_TERM[w.decision] || 'decision') + '>' + esc(w.decision) + '</span>', esc((w.reasons || []).join(', ') || '-')) +
+      kpi('Score', 'score', isNum(w.score) ? nf(w.score) : '-', 'quality z ' + (isNum(c.quality_z) ? nf(c.quality_z, 3) : '-') + ' · momentum z ' + (isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-')) +
+      kpi('Close', 'close_price', isNum(p.close) ? nf(p.close) : 'n/a', 'as of ' + esc(w.asof || 'n/a') + ' · ' + esc(w.source || '')) + '</div>' +
+      '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('price_chart') + '>Price, about one year</span></h2>' + badge(hist.o) + '</div>' + chartHtml(hist.h, w.symbol, p.ema200) + '</div>' +
+      '<div class="card"><div class="section-title"><h2><span' + tm('momentum_z') + '>Model parts</span></h2></div>' + table([['Item', 'score'], ['Value', 'score', 'num']], [
+        ['Peer group', 'peer_group', esc(c.peer_group || 'n/a')], ['Quality coverage', 'quality_coverage', isNum(c.quality_coverage) ? pc(c.quality_coverage * 100, 0) : 'n/a'],
+        ['6-month momentum', 'mom_6m', isNum(p.mom_6m) ? nf(p.mom_6m, 4) : 'n/a'], ['12-month momentum', 'mom_12m', isNum(p.mom_12m) ? nf(p.mom_12m, 4) : 'n/a'],
+        ['12-month volatility', 'vol_12m', isNum(p.vol_12m) ? pc(p.vol_12m * 100, 1) : 'n/a'], ['200-day EMA', 'ema_200', isNum(p.ema200) ? nf(p.ema200) : 'n/a'],
+        ['Above own 200-EMA', 'above_ema200', p.above_ema200 === undefined || p.above_ema200 === null ? 'n/a' : p.above_ema200 ? 'yes' : 'no'],
+        ['Missing inputs', 'missing_inputs', esc((w.missing || []).join(', ') || 'none')], ['Flags', 'flags', esc((w.flags || []).join(', ') || 'none')]
+      ].map(function (x) { return '<tr>' + td('<span' + tm(x[1]) + '>' + x[0] + '</span>', x[1]) + td(x[2], x[1], 'num wrap') + '</tr>'; })) + '</div></div>' +
+      '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('triage_inputs') + '>Triage inputs</span></h2></div>' + table([['Input', 'triage_inputs'], ['Value', 'triage_inputs', 'num']], [
+        '<tr>' + td('<span' + tm('rank') + '>Rank</span>', 'rank') + td(esc(ti.rank === null || ti.rank === undefined ? 'none' : ti.rank), 'rank', 'num') + '</tr>',
+        '<tr>' + td('<span' + tm('below_200dma') + '>Below 200-day average</span>', 'below_200dma') + td(ti.below_200dma === null || ti.below_200dma === undefined ? 'n/a' : ti.below_200dma ? 'yes' : 'no', 'below_200dma', 'num') + '</tr>',
+        '<tr>' + td('<span' + tm('return_12m') + '>12-month return</span>', 'return_12m') + td(pc(ti.return_12m_pct), 'return_12m', 'num') + '</tr>',
+        '<tr>' + td('<span' + tm('red_flag') + '>Red flags</span>', 'red_flag') + td(esc((ti.red_flags || []).join(', ') || 'none'), 'red_flag', 'num') + '</tr>']) + '</div>' +
+      '<div class="card"><div class="section-title"><h2><span' + tm('action_card') + '>Actions, views and red flags</span></h2></div>' +
+        (acts.length ? '<div class="cards">' + acts.map(function (a) { return actionCard(a, noNewBuys(), sec('actions').o); }).join('') + '</div>' : '<p class="hint">No action on this stock today.</p>') +
+        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + esc(v.call || v.kind) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
+        (flags.length ? flagsHtml(flags) : '') + '</div></div>';
+  }
+  function chartHtml(h, sym, ema) {
+    if (!h || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
+    var c = h.closes[sym], d = h.dates, Wd = 600, Ht = 220, P = 30;
+    var vals = c.filter(isNum), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (isNum(ema)) { lo = Math.min(lo, ema); hi = Math.max(hi, ema); }
+    function x(i) { return P + i * (Wd - 2 * P) / Math.max(1, c.length - 1); }
+    function y(v) { return Ht - P - (v - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
+    var path = c.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
+    return '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Closing prices of ' + esc(sym) + ' from ' + esc(d[0]) + ' to ' + esc(d[d.length - 1]) + ', low ' + nf(lo) + ', high ' + nf(hi) + '">' +
+      '<line x1="' + P + '" y1="' + (Ht - P) + '" x2="' + (Wd - P) + '" y2="' + (Ht - P) + '" class="axis"/>' +
+      (isNum(ema) ? '<line x1="' + P + '" y1="' + y(ema).toFixed(1) + '" x2="' + (Wd - P) + '" y2="' + y(ema).toFixed(1) + '" class="emaline"/><text x="' + (Wd - P) + '" y="' + (y(ema) - 4).toFixed(1) + '" class="lbl" text-anchor="end">200-EMA ' + nf(ema) + '</text>' : '') +
+      '<path d="' + path + '" class="line"/>' +
+      '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(d[0]) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(d[d.length - 1]) + '</text>' +
+      '<text x="' + P + '" y="16" class="lbl">high ' + nf(hi) + ' · low ' + nf(lo) + '</text></svg>';
+  }
+
+  /* ---------- EXPERTS & MARKET ---------- */
+  function renderExperts() {
+    var mo = sec('market_outlook'), np = sec('newspapers'), nv = sec('newspaper_views'), sv = sec('sector_views'), sc = sec('scorecard'), sr = sec('scorecard_rules');
+    setBadge('exOutlookBadge', mo.o); el('exOutlook').innerHTML = mo.v ? outlookHtml(mo.v) : empty('No market outlook in the data yet.');
+    setBadge('exPapersBadge', np.o); el('exPapers').innerHTML = papersHtml(np.v);
+    setBadge('callsBadge', nv.o);
+    var calls = (nv.v || []).filter(function (v) { return v.kind === 'STOCK_CALL'; });
+    el('calls').innerHTML = !nv.v ? empty('No newspaper views in the data yet (Step 2B reader).') : !calls.length ? empty('No stock calls in today\'s papers.') :
+      table([['Paper', 'papers_read'], ['Company', 'stock_call'], ['Call', 'call_action'], ['Entry', 'entry_price', 'num'], ['Target', 'target_price', 'num'], ['Stop', 'call_stop', 'num'], ['Horizon', 'horizon'], ['Expert / firm', 'scorecard'], ['Summary (own words)', 'own_words'], ['Tracked from', 'tracked_from']],
+        calls.map(function (v) {
+          return '<tr>' + td('<span' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + '</span> p.' + esc(v.page), 'papers_read') +
+            td(v.resolved && v.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(v.symbol) + '">' + esc(v.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(v.company_text) + '</small>', 'stock_call') +
+            td(esc(v.call || '-'), 'call_action') + td(isNum(v.entry) ? nf(v.entry) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) : '-', 'call_stop', 'num') +
+            td(esc(v.horizon || '-'), 'horizon') + td(esc(v.expert || '-') + (v.firm ? '<br><small>' + esc(v.firm) + '</small>' : ''), 'scorecard') + td(esc(v.summary), 'own_words', 'wrap') + td(esc(v.tracked_from || 'not tracked'), 'tracked_from') + '</tr>';
+        }), 'wide');
+    setBadge('exSectorBadge', sv.o); el('exSectors').innerHTML = sectorHtml(sv.v);
+    setBadge('macroBadge', nv.o);
+    var other = (nv.v || []).filter(function (v) { return v.kind !== 'STOCK_CALL'; });
+    el('macro').innerHTML = !nv.v ? empty('No newspaper views in the data yet.') : !other.length ? empty('No market or macro items today.') :
+      '<ul class="evidence">' + other.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> <span class="pill"' + tm(v.kind === 'MACRO' ? 'macro_item' : 'market_outlook') + '>' + esc(v.kind) + '</span> ' + esc(v.summary) + '</li>'; }).join('') + '</ul>';
+    setBadge('scoreBadge', sc.o);
+    el('scorecard').innerHTML = !sc.v ? empty('No scorecard in the data yet (Step 3).') : !sc.v.length ? empty('No calls tracked yet.') :
+      table([['Expert / firm', 'scorecard'], ['Calls', 'stock_call', 'num'], ['Resolved', 'resolved_calls', 'num'], ['Hit rate raw', 'hit_rate', 'num'], ['Hit rate shrunk', 'shrunk_hit_rate', 'num'], ['Avg excess return', 'excess_return', 'num'], ['Rank weight', 'eligible_weight'], ['Why', 'eligible_weight']],
+        sc.v.map(function (s) {
+          return '<tr>' + td(esc(s.expert || s.source_id) + (s.firm ? '<br><small>' + esc(s.firm) + '</small>' : '') + (s.window ? '<br><small>' + esc(s.window) + '</small>' : ''), 'scorecard') + td(esc(s.calls_total), 'stock_call', 'num') + td(esc(s.calls_resolved), 'resolved_calls', 'num') +
+            td(pc(s.hit_rate_raw_pct), 'hit_rate', 'num') + td(pc(s.hit_rate_shrunk_pct), 'shrunk_hit_rate', 'num') + td(pc(s.avg_excess_return_pct), 'excess_return', 'num ' + sgn(s.avg_excess_return_pct)) +
+            td(s.eligible_for_weight ? '<span class="pill good">eligible</span>' : '<span class="pill">not yet</span>', 'eligible_weight') + td(esc(s.reason), 'eligible_weight', 'wrap') + '</tr>';
+        }), 'wide');
+    var r = sr.v;
+    el('scoreRules').innerHTML = r ? '<span' + tm('eligible_weight') + '>Rule (D18):</span> weight only with ' + esc(r.min_resolved_calls) + '+ resolved calls, positive excess return after ' + esc(r.cost_pct) + '% costs, shrunk hit rate (' + esc(r.prior) + ') above 50%; at most +/-' + esc(r.max_rank_move) + ' places, only for ranks ' + esc((r.eligible_rank_band || []).join('-')) + '; calls expire after ' + esc(r.expiry_trading_days) + ' trading days. ' + badge(sr.o) : '';
+  }
+
+  /* ---------- PERFORMANCE ---------- */
+  function renderPerformance() {
+    var pf = sec('performance');
+    setBadge('perfBadge', pf.o);
+    // performance is optional in 2.1: the NSE MCP endpoint has no TRI, so until the engine reads the
+    // official Nifty 50 TRI file it publishes {status: NOT_AVAILABLE, reason} or nothing. Never show a sample as a result.
+    if (!pf.v || pf.v.status === 'NOT_AVAILABLE') {
+      setBadge('perfBadge', 'NONE');
+      el('perfVerdict').innerHTML = '<div class="verdict na" role="status"><b' + tm('nifty50_tri') + '>Not available yet: needs the official Nifty 50 TRI file</b>' +
+        '<p>' + esc(pf.v && pf.v.reason ? pf.v.reason : 'The engine has not published a model vs Nifty 50 index fund comparison.') + ' No comparison is shown until real numbers exist.</p></div>';
+      el('perfTable').innerHTML = empty('The comparison table appears when the engine publishes real numbers.'); el('perfChart').innerHTML = empty('The chart appears when the engine publishes real numbers.'); return;
+    }
+    var v = pf.v, m = v.model_portfolio, f = v.index_fund;
+    var idx = v.verdict === 'INDEX_BETTER';
+    el('perfVerdict').innerHTML = '<div class="verdict ' + (idx ? 'index' : 'model') + '" role="status"><b' + tm('verdict') + '>' + (idx ? 'The Nifty 50 index fund did better than the model after costs and tax' : v.verdict === 'MODEL_BETTER' ? 'The model did better than the Nifty 50 index fund after costs and tax' : 'No verdict yet') + '</b>' +
+      '<p>' + esc(m.label) + ': ' + pc(m.return_pct_post_tax) + ' vs ' + esc(f.label) + ': ' + pc(f.return_pct_post_tax) + ', from ' + esc(v.start_date) + ' to ' + esc(v.asof) + '.' + (idx ? ' On this evidence the index fund is the better choice for this money.' : '') + '</p>' +
+      (v.too_early ? '<p><span class="pill"' + tm('too_early') + '>Too early to judge</span> ' + esc(v.note || '') + '</p>' : '') + ' ' + badge(pf.o) + '</div>';
+    el('perfTable').innerHTML = table([['Measure', 'post_tax_return'], ['Model (paper)', 'model_portfolio', 'num'], ['Nifty 50 index fund', 'index_fund_benchmark', 'num']], [
+      ['Return before tax', 'pre_tax_return', pc(m.return_pct_pre_tax), pc(f.return_pct_pre_tax)],
+      ['Return after costs and tax', 'post_tax_return', pc(m.return_pct_post_tax), pc(f.return_pct_post_tax)],
+      ['Maximum drawdown', 'max_drawdown', pc(m.max_drawdown_pct), pc(f.max_drawdown_pct)],
+      ['Costs paid', 'costs_paid', pc(m.costs_paid_pct), pc(f.costs_paid_pct)],
+      ['Tax paid', 'tax_paid', pc(m.tax_paid_pct), pc(f.tax_paid_pct)],
+      ['Trades', 'trades_count', esc(m.trades === undefined ? 'n/a' : m.trades), '-']
+    ].map(function (r) { return '<tr>' + td('<span' + tm(r[1]) + '>' + r[0] + '</span>', r[1]) + td(r[2], r[1], 'num') + td(r[3], r[1], 'num') + '</tr>'; }));
+    var s = v.series || [];
+    if (s.length < 2) { el('perfChart').innerHTML = empty('Not enough points to draw.'); return; }
+    var Wd = 600, Ht = 240, P = 34, all = [];
+    s.forEach(function (p) { all.push(p.model, p.index_fund); });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+    function x(i) { return P + i * (Wd - 2 * P) / (s.length - 1); }
+    function y(val) { return Ht - P - (val - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
+    function path(k) { return s.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p[k]).toFixed(1); }).join(' '); }
+    var last = s[s.length - 1];
+    el('perfChart').innerHTML = '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Growth of 100: model ' + nf(last.model) + ', index fund ' + nf(last.index_fund) + ' on ' + esc(last.date) + '">' +
+      '<line x1="' + P + '" y1="' + y(100).toFixed(1) + '" x2="' + (Wd - P) + '" y2="' + y(100).toFixed(1) + '" class="axis"/>' +
+      '<path d="' + path('index_fund') + '" class="line fund"/><path d="' + path('model') + '" class="line"/>' +
+      '<text x="' + (Wd - P) + '" y="' + (y(last.model) - 6).toFixed(1) + '" class="lbl model" text-anchor="end">Model ' + nf(last.model) + '</text>' +
+      '<text x="' + (Wd - P) + '" y="' + (y(last.index_fund) + 14).toFixed(1) + '" class="lbl fund" text-anchor="end">Index fund ' + nf(last.index_fund) + '</text>' +
+      '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(s[0].date) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(last.date) + '</text></svg>' +
+      '<p class="legend"><span class="key model"></span> Model (paper) <span class="key fund"></span> Nifty 50 index fund</p>';
+  }
+
+  /* ---------- LEARN (glossary list) ---------- */
+  function renderGlossary() {
+    var terms = HELP.terms(), keys = Object.keys(terms).sort(function (a, b) { return terms[a].title.localeCompare(terms[b].title); });
+    var q = el('glossSearch').value.trim().toLowerCase();
+    var shown = keys.filter(function (k) { var t = terms[k]; return !q || (t.title + ' ' + t.plain + ' ' + k).toLowerCase().indexOf(q) >= 0; });
+    el('glossCount').textContent = keys.length + ' terms';
+    el('glossList').innerHTML = shown.map(function (k) { return '<div class="gitem"><dt><span' + tm(k) + '>' + esc(terms[k].title) + '</span></dt><dd>' + esc(terms[k].plain) + '</dd></div>'; }).join('') || '<p class="empty">No term matches.</p>';
+  }
+
+  /* ---------- routing ---------- */
+  function route() {
+    var h = location.hash.replace(/^#\/?/, '').split('/');
+    var page = PAGES.some(function (p) { return p[0] === h[0]; }) ? h[0] : 'today';
+    if (page === 'stock' && h[1]) S.stock = decodeURIComponent(h[1]);
+    S.page = page;
+    Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('active', p.id === 'page-' + page); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+      var on = b.getAttribute('data-go') === page; b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    el('crumb').textContent = PAGES.filter(function (p) { return p[0] === page; })[0][1];
+    document.title = el('crumb').textContent + ' - MarketMind v4';
+    closeMenu();
+    renderPage(page);
+    if (page === 'learn' && h[1]) {
+      var a = document.getElementById(h[1]);
+      if (a) { a.setAttribute('tabindex', '-1'); a.scrollIntoView(); a.focus({ preventScroll: true }); a.classList.add('flash'); }
+    } else window.scrollTo(0, 0);
+  }
+  function renderPage(page) {
+    try {
+      renderBanners(); sideStatus();
+      ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, stock: renderStock,
+        experts: renderExperts, performance: renderPerformance, learn: renderGlossary })[page]();
+    } catch (err) {
+      el('banners').insertAdjacentHTML('beforeend', '<div class="banner red" role="alert">Page error: ' + esc(err.message) + '</div>');
+      throw err;
+    }
+  }
+  function go(page) { location.hash = '#/' + page; }
+  function closeMenu() { el('sidebar').classList.remove('open'); el('menuToggle').setAttribute('aria-expanded', 'false'); }
+
+  /* ---------- private files (FileReader only) ---------- */
+  function readFile(input, cb) {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { cb(String(r.result), f.name); input.value = ''; };
+    r.onerror = function () { status('Could not read ' + f.name, true); };
+    r.readAsText(f);
+  }
+  var MSG = { h: '', p: '', bad: false };
+  function status(msg, bad, which) {
+    if (which === 'h') MSG.h = msg; else if (which === 'p') MSG.p = msg; else { MSG.h = msg; MSG.p = ''; }
+    MSG.bad = !!bad;
+    var html = [MSG.h, MSG.p].filter(Boolean).map(function (m) { return '<p class="' + (MSG.bad ? 'bad' : 'good') + '">' + esc(m) + '</p>'; }).join('');
+    ['loadStatus', 'loadStatus2'].forEach(function (id) { el(id).innerHTML = html; });
+  }
+  function setHoldings(text, origin) {
+    var r = W.parseHoldingsCsv(text);
+    S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;
+    status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.', r.errors.length > 0 && !r.rows.length, 'h');
+  }
+  function setProfile(text, origin) {
+    try { S.profile = JSON.parse(text); S.filesOrigin = S.filesOrigin || origin; status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p'); }
+    catch (e) { status('user_profile.json is not valid JSON.', true, 'p'); }
+  }
+  function loadSampleFiles() {
+    // Public, fictional files only. Your own files are never fetched: they enter only by the file picker.
+    Promise.all([getText('data/sample_holdings_SYNTHETIC.csv'), getText('data/sample_profile_SYNTHETIC.json')]).then(function (x) {
+      setHoldings(x[0], 'SAMPLE'); setProfile(x[1], 'SAMPLE'); S.filesOrigin = 'SAMPLE'; renderPage(S.page);
+    }).catch(function (e) { status('Could not load the SAMPLE files: ' + e.message, true); });
+  }
+  function getText(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
+  function getJson(u) { return fetch(u, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(u + ' HTTP ' + r.status); return r.json(); }); }
+
+  /* ---------- palette, drawer, menu ---------- */
+  var lastFocus = null;
+  function trap(container, e) {
+    if (e.key !== 'Tab') return;
+    var f = Array.prototype.filter.call(container.querySelectorAll('a[href], button, input, select, [tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && x.offsetParent !== null; });
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+  function openOverlay(id) { lastFocus = document.activeElement; el(id).hidden = false; var i = el(id).querySelector('input, button'); if (i) i.focus(); }
+  function closeOverlay(id) { if (el(id).hidden) return; el(id).hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function paletteItems() {
+    var q = el('paletteInput').value.trim().toLowerCase(), terms = HELP.terms();
+    var items = PAGES.map(function (p) { return { kind: 'page', key: p[0], title: p[1], sub: 'Page' }; })
+      .concat(Object.keys(terms).map(function (k) { return { kind: 'term', key: k, title: terms[k].title, sub: terms[k].plain }; }));
+    items = items.filter(function (it) { return !q || (it.title + ' ' + it.sub + ' ' + it.key).toLowerCase().indexOf(q) >= 0; }).slice(0, 30);
+    el('paletteItems').innerHTML = items.map(function (it, i) {
+      return '<button type="button" role="option" class="pitem" data-kind="' + it.kind + '" data-key="' + esc(it.key) + '"' + (i === 0 ? ' aria-selected="true"' : '') + '><b>' + esc(it.title) + '</b><small>' + esc(it.kind === 'page' ? 'Go to page' : 'Explain term') + ' · ' + esc(it.sub) + '</small></button>';
+    }).join('') || '<p class="empty">Nothing matches.</p>';
+  }
+  function choose(btn) {
+    var kind = btn.getAttribute('data-kind'), key = btn.getAttribute('data-key');
+    closeOverlay('palette');
+    if (kind === 'page') go(key); else HELP.open(key, el('paletteOpen'));
+  }
+
+  function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
+    el('menuToggle').addEventListener('click', function () { var o = el('sidebar').classList.toggle('open'); el('menuToggle').setAttribute('aria-expanded', o ? 'true' : 'false'); });
+    el('mobileMore').addEventListener('click', function () { el('sidebar').classList.add('open'); el('menuToggle').setAttribute('aria-expanded', 'true'); var f = el('sidebar').querySelector('button'); if (f) f.focus(); });
+    el('dataMode').addEventListener('change', function () { S.mode = el('dataMode').value; S.stock = null; renderPage(S.page); });
+    el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
+    el('profileFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
+    el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
+    el('loadSample').addEventListener('click', loadSampleFiles);
+    el('loadSample2').addEventListener('click', loadSampleFiles);
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    ['rankSearch', 'rankSector', 'rankDecision'].forEach(function (id) { el(id).addEventListener(id === 'rankSearch' ? 'input' : 'change', renderRankings); });
+    el('rankTable').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.sortbtn'); if (!b) return;
+      var k = b.getAttribute('data-sort');
+      S.rankSort = { key: k, dir: S.rankSort.key === k ? -S.rankSort.dir : 1 };
+      renderRankings();
+      var nb = el('rankTable').querySelector('.sortbtn[data-sort="' + k + '"]'); if (nb) nb.focus();
+    });
+    el('stockPick').addEventListener('change', function () { go('stock/' + encodeURIComponent(el('stockPick').value)); });
+    el('glossSearch').addEventListener('input', renderGlossary);
+    el('paletteOpen').addEventListener('click', function () { el('paletteInput').value = ''; paletteItems(); openOverlay('palette'); });
+    el('paletteClose').addEventListener('click', function () { closeOverlay('palette'); });
+    el('paletteInput').addEventListener('input', paletteItems);
+    el('paletteInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var f = el('paletteItems').querySelector('.pitem'); if (f) choose(f); } });
+    el('paletteItems').addEventListener('click', function (e) { var b = e.target.closest('.pitem'); if (b) choose(b); });
+    el('drawerOpen').addEventListener('click', function () { openOverlay('drawer'); });
+    el('drawerClose').addEventListener('click', function () { closeOverlay('drawer'); });
+    ['palette', 'drawer'].forEach(function (id) {
+      el(id).addEventListener('click', function (e) { if (e.target === el(id)) closeOverlay(id); });
+      el(id).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeOverlay(id); } trap(el(id), e); });
+    });
+    window.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); el('paletteInput').value = ''; paletteItems(); openOverlay('palette'); }
+      if (e.key === 'Escape' && el('sidebar').classList.contains('open')) closeMenu();
+    });
+    window.addEventListener('hashchange', route);
+  }
+
+  function start() {
+    bind();
+    window.MMTools.init();
+    var help = HELP.init();
+    var real = getJson('data/latest.json').then(function (j) { S.real = j; }).catch(function (e) { S.realErr = e.message; });
+    var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
+    Promise.all([help, real, sample]).then(function () {
+      var T = sec('tax_constants'), R = sec('sell_rules');
+      HELP.setContext(T.v || null, R.v || null, T.o);
+      route();
+      document.body.setAttribute('data-ready', '1');
+    });
+  }
+
+  // Test hooks (read-only; used by the Playwright check in website/tests/).
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page }; }, computePortfolio: computePortfolio };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
