@@ -305,8 +305,12 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             p = (r.get("components") or {}).get("price") or {}
             emit(sym, "BUY", "D21", f"Rank {r['rank']} (top {sr['buy_top_n']}) at the weekly check; every gate "
                  f"passes; {sec} at {sectors.get(sec, 0) + 1} of {cap_n} positions after the buy.",
-                 [_ev("RANK", f"Rank {r['rank']} (previous {r.get('prev_rank') or 'not recorded'}); quality z "
-                              f"{(r.get('components') or {}).get('quality_z')}, momentum z "
+                 [_ev("RANK", f"Rank {r['rank']} (previous {r.get('prev_rank') or 'not recorded'}); quality "
+                              + (f"score {(r.get('components') or {}).get('quality_score')} "
+                                 f"({len((r.get('components') or {}).get('quality_members') or [])} of "
+                                 f"{len((r.get('components') or {}).get('quality_applicable') or [])} NSE quality lists), "
+                                 if (r.get('components') or {}).get('quality_score') is not None else "")
+                              + f"quality z {(r.get('components') or {}).get('quality_z')}, momentum z "
                               f"{(r.get('components') or {}).get('momentum_z')}.", src, asof),
                   _ev("PRICE", f"Close {p.get('close')} above its own 200-day EMA {round(p.get('ema200') or 0, 2)}.",
                       src, asof),

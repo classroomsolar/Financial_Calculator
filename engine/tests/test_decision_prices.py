@@ -23,7 +23,7 @@ def test_real_universe_file_loads_with_financial_types():
     assert len(u) == 500 and len({x["symbol"] for x in u}) == 500
     fin = [x for x in u if x["is_financial"]]
     assert len(fin) == 98
-    assert sum(1 for x in fin if x["financial_type"] == "") == 23          # lender type unresolved by 2A
+    assert sum(1 for x in fin if x["financial_type"] == "") == 0           # 3A resolved the 23 lender types (PR #10)
     assert all(x["financial_type"] == "none" for x in u if not x["is_financial"])
     assert all(x["sector"] for x in u)
 

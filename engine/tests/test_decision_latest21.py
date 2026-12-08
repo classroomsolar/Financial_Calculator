@@ -150,3 +150,34 @@ def test_relabel_after_tilt_keeps_the_gates():
     assert by["R24"]["decision"] == "HOLD" and "BELOW_OWN_EMA200" in by["R24"]["reasons"]
     assert by["R5"]["rank"] == 10 and by["R24"]["rank"] == 20       # R22 also moved ahead of it
     assert sorted(r["rank"] for r in rows) == list(range(1, 31))
+
+
+# ---------------- quality half from NSE Indices quality lists (Sir 8 Dec 2026, PR #10) ----------------
+def test_quality_lists_give_ranks_and_buys_on_synthetic(morning):
+    e, res = morning
+    doc = res["doc"]
+    assert doc["model"]["quality_source"] == "nse_quality_lists"
+    assert doc["pipeline_status"]["sources"]["quality_lists"]["status"] == "ok"
+    ranked = [w for w in doc["watchlist"] if w["rank"] is not None]
+    assert len(ranked) >= 100 and doc["model"]["ranked_count"] == len(ranked)
+    assert all(w["components"]["quality_score"] is not None and 0 <= w["components"]["quality_score"] <= 1
+               for w in ranked)
+    w = {r["symbol"]: r for r in doc["watchlist"]}
+    assert w["SYNINSUR"]["rank"] is not None and w["SYN108"]["rank"] is not None   # insurers / lenders scored the same way
+    assert w["SYN008"]["rank"] is not None             # missing ROE etc. no longer gates (lists, not fundamentals)
+    assert w["SYN007"]["reasons"] == ["PLEDGE_GATE"]   # a supplied pledge number above 0% still gives AVOID
+    buys = [a for a in doc["actions"] if a["action"] == "BUY"]
+    assert buys and all("NSE quality lists" in a["evidence"][0]["text"] for a in buys)
+
+
+@pytest.mark.parametrize("state,status", [("QUALITY_LISTS_STALE", "stale"), ("QUALITY_LISTS_MISSING", "failed")])
+def test_stale_or_missing_quality_lists_mean_no_buy(tmp_path, state, status):
+    e = env(tmp_path)
+    doc = run(e, quality=state)["doc"]
+    assert v.validate(doc, require_version="2.1") == []
+    assert doc["pipeline_status"]["sources"]["quality_lists"]["status"] == status
+    assert state in doc["freshness"]["no_new_buys_reasons"]
+    assert not any(a["action"] == "BUY" for a in doc["actions"])
+    gated = [w for w in doc["watchlist"] if w["reasons"][:2] == ["COMPLETENESS_GATE", state]]
+    assert len(gated) >= 100 and doc["model"]["ranked_count"] == 0
+    assert by_symbol(doc["actions"])["SYNCRASH"]["rule"] == "D22b"         # protective sells still work

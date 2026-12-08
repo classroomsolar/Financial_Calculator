@@ -29,6 +29,7 @@ import random
 from pathlib import Path
 
 import costs_tax
+import quality_lists
 from decision import calendar as cal
 from decision import ledger as led
 from universe import store
@@ -402,3 +403,28 @@ def build_all(base: Path, now: dt.datetime, holidays, *, start_value: float, cos
         seed_ledger(base / "paper-ledger", info["sessions"], holidays, start_value, costs)
     return {"universe": base / "universe.csv", "store": base / "store", "fundamentals": fund, "news": news,
             "ledger": base / "paper-ledger", "sessions": info["sessions"]}
+
+
+# ---------------- NSE Indices quality lists (SYNTHETIC membership) ----------------
+def quality_scores(symbols: list[str], today: dt.date, state: str = "ok", seed: int = 5) -> dict:
+    """engine/quality_lists.score() on a made-up membership snapshot (same list keys and rules as
+    engine/config/quality_lists.json). state QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING gives no score."""
+    rng = random.Random(seed)
+    cfg = quality_lists.load_config()
+    syms = sorted(symbols)
+    lists = {"nifty200": set(syms[:60]), "midcap150": set(syms[60:110]), "smallcap250": set(syms[110:])}
+    pick = lambda pool, share: {x for x in sorted(pool) if rng.random() < share}  # noqa: E731
+    lists["nifty500_quality50"] = pick(syms, 0.3)
+    lists["nifty200_quality30"] = pick(lists["nifty200"], 0.35)
+    lists["midcap150_quality50"] = pick(lists["midcap150"], 0.35)
+    lists["smallcap250_quality50"] = pick(lists["smallcap250"], 0.3)
+    for k in ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50", "smallcap250_quality50"):
+        lists[k].discard("SYNWEAK")                 # the steady decliner stays a weekly rank exit (D22a demo)
+    snap_date = (today - dt.timedelta(days=30)).isoformat()
+    snap = {"status": state, "error": None if state == "ok" else f"SYNTHETIC {state}",
+            "lists": lists if state == "ok" else {}, "dir": "SYNTHETIC",
+            "manifest": {"snapshot_date": snap_date, "effective_from": snap_date}}
+    out = quality_lists.score(syms, snap, cfg)
+    for v in out.values():
+        v["source"] = f"{LABEL} quality-list membership"
+    return out
