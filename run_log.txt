@@ -1,0 +1,31 @@
+Backtest run log (Step 4, branch step4b-backtest). No-deploy log branch (*-log).
+engine_commit: f5a2065b4a057d6b4291a3452a241e6990b98e96
+command: python engine/backtest.py --store .data/market-data --out engine/reports/ --grid full
+store: origin/market-data 14c305960a52bf9fd3947c0a66a8790ea859a2bd (manifest target_session 2026-12-04)
+sandbox run 2026-12-08 (not a GitHub run); re-run gave the identical report_sha256
+
+--- run output ---
+window 2022-12-16 .. 2026-12-04  (OOS from 2025-12-04); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+studies with regime=nifty50_ema200
+studies with regime=off
+report engine/reports/backtest_2026-12-04_6f83063c5c_f5a2065b.json
+report_sha256 558fbc71bf231f5baefe0e94311c62a48dd564f1125400e1d226e8ff219f9c3c  inputs_sha256 6f83063c5cb31e40ffadbcbf1a05edecfb39eb5a6ec3a95e1409510dd51e1701
+default_50q_50m post-tax CAGR -0.0028706  max DD -0.12287114
+VERDICT FAIL failed [1, 2, 3, 4] {'1': 'BENCHMARKS_MISSING', '2': 'BENCHMARKS_MISSING', '3': 'BENCHMARKS_MISSING', '4': 'BENCHMARKS_MISSING'}  flags 20  (25s)
+
+real	0m25.660s
+user	0m25.313s
+sys	0m0.283s
+
+--- contract self-check: india-backtest-auditor scripts/audit_backtest.py (plumbing only, NOT an audit) ---
+CRITICAL BENCHMARK_SOURCE: NIFTY 50 TRI: no source / manifest hash, cannot prove it is genuine TRI
+CRITICAL BENCHMARK_CURVE: NIFTY 50 TRI: equity curve needs >= 3 positive points
+CRITICAL BENCHMARK_SOURCE: NIFTY200 MOMENTUM 30 TRI: no source / manifest hash, cannot prove it is genuine TRI
+CRITICAL BENCHMARK_CURVE: NIFTY200 MOMENTUM 30 TRI: equity curve needs >= 3 positive points
+CRITICAL BENCHMARK_SOURCE: NIFTY200 QUALITY 30 TRI: no source / manifest hash, cannot prove it is genuine TRI
+CRITICAL BENCHMARK_CURVE: NIFTY200 QUALITY 30 TRI: equity curve needs >= 3 positive points
+CRITICAL CRITERIA_UNCHECKABLE: could not recompute every pass criterion
+RESULT AUDIT_NOT_CONFIRMED | independent verdict UNKNOWN | report verdict FAIL | real money allowed: False
