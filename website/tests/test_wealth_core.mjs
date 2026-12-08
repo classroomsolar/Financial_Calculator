@@ -145,3 +145,23 @@ for (const v of V.cost_basis) {
     if (v.expect.entry === null) assert.equal(r.entry, null); else assert.ok(close(r.entry, v.expect.entry, 1e-9), `entry ${r.entry}`);
   });
 }
+
+// Step 3C (PR #11 website follow-up 7): a CONFIRMED flag on a stock nobody holds is not a bare SELL.
+test('red-flag effect: CONFIRMED on a stock neither the model nor Sir holds -> avoid new buys', () => {
+  const f = { symbol: 'SMPL_PHI', type: 'sebi_or_regulator_order', level: 'CONFIRMED', effect: 'SELL at the next open (D20, D22c)' };
+  assert.equal(W.redFlagEffect(f, { actions: [], holdings: [] }), 'Avoid new buys; if you hold it: sell at the next open (D22c)');
+  assert.equal(W.redFlagEffect(f, { actions: [{ symbol: 'SMPL_PHI', action: 'WATCH', rule: 'D20' }], holdings: [] }), W.AVOID_NEW_BUYS_EFFECT, 'a WATCH is not a model holding');
+  assert.equal(W.redFlagEffect(f, { actions: [{ symbol: 'SMPL_PHI', action: 'SELL', rule: 'D22c' }] }), 'SELL at the next open (D20, D22c) - the model portfolio holds it');
+  assert.equal(W.redFlagEffect(f, { holdings: [{ type: 'STOCK', id: 'SMPL_PHI' }] }), 'SELL at the next open (D20, D22c) - you hold it');
+  assert.equal(W.redFlagEffect(f, { holdings: [{ type: 'MF', id: 'SMPL_PHI' }] }), W.AVOID_NEW_BUYS_EFFECT, 'a fund code is not a stock holding');
+  const s = { symbol: 'SMPL_THETA', type: 'pledge_increase', level: 'SUSPECTED', effect: 'No new buys until confirmed or cleared (D20)' };
+  assert.equal(W.redFlagEffect(s, {}), 'No new buys until confirmed or cleared (D20)');
+  assert.equal(W.redFlagEffect({ symbol: 'X', level: 'SUSPECTED' }, {}), 'No new buys until confirmed or cleared (D20)');
+});
+
+test('rank exit on a liquidity-dropped row (rank null, AVOID) says why it has no rank', () => {
+  const row = { rank: null, decision: 'AVOID', reasons: ['LIQUIDITY_BOTTOM_10PCT'], flags: ['LIQUIDITY_RANK_455'], triage_inputs: { red_flags: [] } };
+  const a = W.sellAlerts({ type: 'STOCK', id: 'SMPL_CHI', quantity: 1, avg_cost: 100, buy_date: '2025-01-01' }, row, 100, { today: '2026-12-07', rules: { hold_rank: 40 } });
+  const ex = a.find(x => x.code === 'RANK_EXIT');
+  assert.ok(ex && ex.severity === 'SELL' && ex.text.includes('dropped by the liquidity screen, LIQUIDITY_BOTTOM_10PCT'), JSON.stringify(a));
+});

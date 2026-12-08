@@ -16,7 +16,7 @@ def t(key, title, cat, learn, plain, definition, example, why, formula=None, ind
 # ---------------- site / data ----------------
 t("sample_data", "SAMPLE DATA - not real", "data", "learn-data",
   "Made-up numbers that show how the page will look. They are not market data.",
-  "Until the engine publishes latest.json schema 2.1 (Step 3), every section the real file does not have yet is filled from website/data/sample_latest_2_1.json. Those sections carry a SAMPLE badge.",
+  "The engine writes latest.json schema 2.1 since Step 3. Any section the real file does not have (for example an older 2.0 file, or a section the engine skipped) is filled from website/data/sample_latest_2_1.json and carries a SAMPLE badge. When the real file has a section, no SAMPLE badge is shown for it.",
   "Illustration: the Today page shows a BUY card for SMPL_GAMMA. SMPL_ means a fictional company, so nothing here should ever be acted on.",
   "You must never mistake a layout example for a real signal.")
 t("real_data", "Real data", "data", "learn-data",
@@ -167,7 +167,7 @@ t("research_label", "Research label", "today", "learn-privacy",
   "You stay in control of every real order.")
 t("rule_id", "Rule id", "today", "learn-sells",
   "Which written rule produced the action.",
-  "D20 red-flag levels, D21 buy rules, D22a rank exit, D22b stop-loss, D22c red-flag sell, D22d trim, D22f long-term tax delay (PROJECT_MASTER section 10).",
+  "D20 red-flag levels, D21 buy rules, D22a rank exit, D22b stop-loss, D22c red-flag sell, D22d trim, D22f long-term tax delay (PROJECT_MASTER section 10). DATA means a data problem, not a market signal: a held model stock had no close on the data date, so its stop-loss and trim were not checked.",
   "Illustration: D22b on a card means the stop-loss rule fired.",
   "You can look up exactly why the model acted.")
 t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn-sells",
@@ -259,7 +259,7 @@ t("pages_read", "Pages read", "today", "learn-experts",
 # ---------------- Rankings / model ----------------
 t("rankings_page", "Rankings", "rankings", "learn-ranks",
   "Every stock in the universe, sorted by the model's rank.",
-  "One list for the whole universe: 50% quality + 50% volatility-adjusted momentum, banks/NBFCs scored on quality only against their peers (D16).",
+  "One list for the whole universe: 50% quality + 50% volatility-adjusted momentum. Quality is membership of NSE Indices' quality lists (Sir, 8 Dec 2026), scored the same way for every sector; both halves become percentile ranks before they are added (model.rank_method).",
   "Illustration: rank 1 is the best combined score today.",
   "Shows where any stock stands and why.")
 t("rank", "Rank", "rankings", "learn-ranks",
@@ -289,10 +289,10 @@ t("hold_rank", "Hold rank (40)", "rankings", "learn-sells",
   "Half of the buffer rule.")
 t("score", "Score", "rankings", "learn-ranks",
   "The combined number the ranks come from.",
-  "Weighted sum of the quality z-score and the momentum z-score (50/50), on the engine's scale. Only the order matters.",
+  "Percentile method (model.rank_method = percentile): 0.5 x quality percentile + 0.5 x momentum percentile, ordered by that, then by momentum percentile, then by symbol, and shown on the engine's 0-100 scale. The older z-score method adds the two z-scores instead. Only the order matters.",
   "Illustration: two stocks with scores 96.7 and 95.6 rank 1 and 2.",
   "Shows how close neighbours are.",
-  formula="score = 0.5 x quality_z + 0.5 x momentum_z (engine scale)")
+  formula="composite = 0.5 x quality_pct + 0.5 x momentum_pct (percentile); 0.5 x quality_z + 0.5 x momentum_z (z-score variant)")
 t("decision", "Decision", "rankings", "learn-ranks",
   "The model's label for new money: BUY, HOLD, AVOID or INSUFFICIENT_DATA.",
   "Top 20 BUY, 21-40 HOLD, worse than 40 AVOID; missing inputs = INSUFFICIENT_DATA.",
@@ -320,7 +320,7 @@ t("decision_insufficient", "INSUFFICIENT_DATA", "rankings", "learn-ranks",
   "Missing data shows as missing, never guessed (principle 3).")
 t("quality_z", "Quality z-score", "rankings", "learn-ranks",
   "How strong the business is compared with its peers, in standard deviations.",
-  "Average z-score of ROE, ROCE, OCF/PAT, debt/equity (lower better) and PE vs its own 5-year median (optional). Banks/NBFCs use ROA, ROE, NPA, CRAR and P/B against other lenders only (D16).",
+  "With quality lists (the default since 8 Dec 2026) it is the quality score standardised across the universe; it is kept for comparison, while the rank uses the quality percentile. In the older fundamentals path it was the average z-score of ROE, ROCE, OCF/PAT, debt/equity and PE, with banks/NBFCs scored only against other lenders (D16).",
   "Illustration: +1.2 means about 1.2 standard deviations better than the average peer.",
   "Half of the score; keeps weak businesses out even when prices rise.",
   formula="z = (x - peer mean) / peer standard deviation")
@@ -377,9 +377,9 @@ t("bank_model", "Bank / NBFC quality model", "rankings", "learn-ranks",
   "Illustration: a bank with low NPAs and high CRAR gets a high quality z among banks.",
   "Puts banks on a fair footing.")
 t("completeness_gate", "Completeness gate", "rankings", "learn-ranks",
-  "A stock needs at least 80% of its quality inputs to be ranked.",
-  "Below 80% coverage -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE.",
-  "Illustration: 3 of 6 inputs known = 50% -> not ranked.",
+  "A stock is ranked only when every input it needs is there.",
+  "Quality-lists mode: a current quality score and a full year of prices (fewer than 254 sessions -> INSUFFICIENT_DATA, reason COMPLETENESS_GATE). The older fundamentals path also needed 80% of its quality inputs.",
+  "Illustration: a stock listed 8 months ago has too little price history -> not ranked.",
   "No rank from half a picture.")
 t("quality_coverage", "Quality coverage", "rankings", "learn-ranks",
   "Share of the quality inputs that are known for this stock.",
@@ -403,7 +403,7 @@ t("flags", "Flags", "rankings", "learn-ranks",
   "Machine-readable warnings behind the decision.")
 t("universe", "Universe (Nifty 500 after liquidity filter)", "rankings", "learn-ranks",
   "The list of stocks the model looks at.",
-  "Nifty 500 minus the bottom 10% by 6-month average traded value (D12). Step 2A builds it; until then the real file has the retired 6-stock list.",
+  "Nifty 500 (niftyindices.com list) minus the bottom 10% by 6-month average traded value (D12). Stocks dropped by that screen still appear in the list with no rank, AVOID and the reason LIQUIDITY_BOTTOM_10PCT.",
   "Illustration: about 450 stocks remain after the filter.",
   "Broad enough for momentum, liquid enough to trade.")
 t("sector", "Sector", "rankings", "learn-ranks",
@@ -1001,9 +1001,9 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "Append-only: each action is logged at the next open with costs and tax (AD17).",
-  "Illustration: BUY SMPL_GAMMA at Monday's open, 5% weight.",
-  "An honest live track record before any real money.")
+  "The model portfolio's trades, written by the 07:30 and Saturday jobs to the paper-ledger branch as ledger.jsonl. Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open (D24) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Sir's money.",
+  "Illustration: Saturday's list says BUY SMPL_GAMMA; Monday's line records the fill at Monday's open, 5% weight, costs included.",
+  "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
   "The 20-stock portfolio the rules would hold.",
   "Built from the paper ledger; equal weight 5%, sector cap 25%.",
@@ -1102,6 +1102,206 @@ t("not_advice", "Not investment advice", "learn", "learn-privacy",
   "Research output only. NSE data is for information and learning. Confirm tax decisions with a CA.",
   "Illustration: a SELL card is a label, not an instruction.",
   "You make and place every decision yourself.")
+
+
+# ---------------- Step 3C: engine 2.1 codes, quality lists, call types ----------------
+# Reason and flag codes in latest.json 2.1 watchlist rows (contract x-known-codes / x-known-patterns).
+def code(key, code_text, plain, definition, example, why, learn="learn-ranks", cat="rankings"):
+    t(key, code_text, cat, learn, plain, definition, example, why)
+
+code("code_quality_lists_stale", "QUALITY_LISTS_STALE",
+     "The saved copy of NSE Indices' quality lists is too old, so no stock gets a quality score today.",
+     "The quality half needs a current snapshot of the quality-index member lists from niftyindices.com (engine/config/quality_lists.json). An old snapshot gives every stock INSUFFICIENT_DATA and blocks new buys; nothing is guessed.",
+     "Illustration: the list files were last saved months ago -> every row shows QUALITY_LISTS_STALE and the Today page has no BUY.",
+     "Index members change at each review; an old list could rank on stale facts.")
+code("code_quality_lists_missing", "QUALITY_LISTS_MISSING",
+     "The quality-list snapshot could not be read, so there is no quality score.",
+     "No usable snapshot of the NSE Indices quality lists (missing file, or files that do not match their manifest). Every stock is INSUFFICIENT_DATA and new buys stop until it is fixed.",
+     "Illustration: the download job failed and left no list files -> QUALITY_LISTS_MISSING on every row.",
+     "Half of the model is missing; ranking on momentum alone would be a different model.")
+code("code_sector_model_missing", "SECTOR_MODEL_MISSING",
+     "Older fundamentals path only: no quality model for this kind of company.",
+     "Used when the legacy fundamentals model is switched to leave lenders out (financials_model false). Not used with quality lists.",
+     "Illustration: a bank under a non-bank quality formula -> not ranked.",
+     "A bank's debt is its raw material, so non-bank ratios would mislead.")
+code("code_peer_group_too_small", "PEER_GROUP_TOO_SMALL",
+     "Older fundamentals path only: too few similar companies to compare quality fairly.",
+     "Fewer than model.min_peer_group eligible members in the stock's peer group -> its quality z-score would be noise, so it is not ranked.",
+     "Illustration: only 3 lenders have data -> none of them is ranked.",
+     "A comparison with two neighbours says little.")
+code("code_below_own_ema200", "BELOW_OWN_EMA200",
+     "The stock is in the buy zone but trades below its own 200-day average, so no new buy.",
+     "A BUY needs the close above the stock's own 200-day EMA; otherwise the label becomes HOLD with this reason.",
+     "Illustration: rank 12 but the price fell under its 200-day line last week -> HOLD.",
+     "Avoids buying a stock whose own trend has turned down.")
+code("code_news_veto_review_required", "NEWS_VETO_REVIEW_REQUIRED",
+     "A red-flag event was reported, so a would-be BUY is held back for review.",
+     "A stock in the buy zone with an adverse event (flag ADVERSE_EVENT:<type>) becomes HOLD. A SUSPECTED flag blocks buys only; a CONFIRMED one is also a sell for holders (D20).",
+     "Illustration: rank 9, but one paper reports a promoter pledge rise -> HOLD, no new buy.",
+     "Bad news first gets checked; money waits.")
+code("code_regime_no_new_buys", "REGIME_NO_NEW_BUYS",
+     "NIFTY 50 is below its 200-day average, so the model makes no new buys.",
+     "Regime RISK_OFF: every would-be BUY becomes HOLD. Holdings are not force-sold for this reason.",
+     "Illustration: NIFTY 50 closes under its 200-day EMA -> every top-20 stock shows HOLD with this reason.",
+     "Momentum buying in a falling market has hurt the most.")
+code("code_regime_unknown_no_new_buys", "REGIME_UNKNOWN_NO_NEW_BUYS",
+     "The market regime could not be worked out today, so no new buys.",
+     "The NIFTY 50 history was missing or too short for the 200-day EMA. Treated like RISK_OFF for new money.",
+     "Illustration: the index file did not update -> regime UNKNOWN -> no BUY.",
+     "Unknown is never treated as safe.")
+code("code_universe_too_small", "UNIVERSE_TOO_SMALL",
+     "Too few stocks could be ranked today for the ranks to mean much, so no new buys.",
+     "Below model.min_universe_for_buy ranked names, BUY is turned into HOLD.",
+     "Illustration: a data fault leaves only 60 ranked stocks -> top 20 of 60 is not the model -> no BUY.",
+     "A top-20 rank is only meaningful in a full universe.")
+code("code_demerger_unadjusted_review", "DEMERGER_UNADJUSTED_REVIEW",
+     "A demerger in the last year is not adjusted in the price history, so the stock is not bought until a person reviews it.",
+     "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. As a reason it turns a BUY into HOLD; as a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
+     "Illustration: a company spun off a unit on 8 Oct; its price fell 30% that day for that reason only -> momentum is distorted -> review first.",
+     "A fake price fall would give wrong momentum and stop-loss signals.")
+code("code_stale_data_no_new_buys", "STALE_DATA_NO_NEW_BUYS",
+     "The prices are not from the expected session, so the engine turned this BUY into HOLD.",
+     "freshness.is_stale was true (for example the store's last session is older than the expected one). Holdings keep their sell rules; only new buys stop (D26).",
+     "Illustration: Monday's run still has Friday's closes -> no new buys.",
+     "A buy on old prices could chase a move that already reversed.", learn="learn-today", cat="today")
+code("code_paused_no_new_buys", "PAUSED_NO_NEW_BUYS",
+     "The kill switch is on, so the engine turned this BUY into HOLD.",
+     "model.json paused = true (D26): no new buys; sells and trims are shown as WATCH blocked by PAUSED.",
+     "Illustration: Sir pauses the model during a review -> every BUY shows this reason.",
+     "One switch stops the model safely.", learn="learn-today", cat="today")
+code("code_red_flag_check_incomplete", "RED_FLAG_CHECK_INCOMPLETE",
+     "The red-flag check could not run today, so no new buys.",
+     "Every official red-flag source (SEBI, RBI, IBBI) failed AND no newspaper was read today, so the engine cannot rule out bad news. New buys stop; holdings keep their sell rules.",
+     "Illustration: the SEBI, RBI and IBBI feeds are unreachable and no paper was uploaded -> no BUY today.",
+     "Buying blind to fresh bad news is the risk the red-flag rules exist for.", learn="learn-today", cat="today")
+code("code_ledger_invalid", "LEDGER_INVALID",
+     "The paper ledger failed its integrity check, so the model shows no actions and no new buys.",
+     "ledger.jsonl is hash-chained; an edited, deleted or broken line breaks the chain. Until it is repaired the model portfolio is unknown.",
+     "Illustration: a line was changed by hand -> the chain check fails -> LEDGER_INVALID.",
+     "Actions on a wrong portfolio would be wrong actions.", learn="learn-performance", cat="performance")
+code("code_liquidity_bottom_10pct", "LIQUIDITY_BOTTOM_10PCT",
+     "One of the least-traded 10% of Nifty 500 stocks, so the model does not rank or buy it.",
+     "D12: Nifty 500 minus the bottom 10% by 6-month average traded value (raw prices x volume). The row stays in the list with no rank and AVOID, so a holder still sees it and gets the rank-exit alert (a missing rank counts as worse than 40).",
+     "Illustration: liquidity rank 455 of 500 -> dropped from ranking, shown as AVOID.",
+     "Thinly traded stocks cost more to buy and sell, and their prices jump more.")
+code("code_liquidity_data_missing", "LIQUIDITY_DATA_MISSING",
+     "Not enough trading data to run the liquidity screen, so the stock is not ranked.",
+     "The 6-month traded value could not be computed (missing bars). INSUFFICIENT_DATA; nothing is guessed.",
+     "Illustration: a stock listed 3 months ago has no 6-month average -> not ranked.",
+     "The screen cannot pass a stock it cannot measure.")
+code("code_price_source_failed", "PRICE_SOURCE_FAILED",
+     "The price history for this stock could not be read.",
+     "The market-data store had no usable series for the symbol. INSUFFICIENT_DATA until the next good update.",
+     "Illustration: the symbol's file is missing in the store -> no rank today.",
+     "No price, no momentum, no stop-loss check.")
+code("code_corporate_actions_unverified", "CORPORATE_ACTIONS_UNVERIFIED",
+     "Splits and bonuses for this stock could not be checked, so its prices may not be comparable.",
+     "The corporate-action check for the lookback window did not complete, so the adjusted series is not trusted. INSUFFICIENT_DATA.",
+     "Illustration: a 1:1 bonus not applied would look like a 50% fall -> not ranked until checked.",
+     "A split or bonus that is not adjusted fakes a crash.")
+code("code_stale_prices", "STALE_PRICES",
+     "This stock's latest close is older than the data date.",
+     "Its last bar is before the session everyone else has (suspended, or an update gap). INSUFFICIENT_DATA.",
+     "Illustration: trading in the stock was suspended last week -> no current price -> not ranked.",
+     "An old price would rank the stock on a past picture.")
+code("code_price_gaps_in_lookback", "PRICE_GAPS_IN_LOOKBACK",
+     "Too many trading days without a price in the last year, so the stock is not ranked.",
+     "More sessions without a bar in the last 253 than model.json max_price_gap_sessions_12m allows -> INSUFFICIENT_DATA. The flag PRICE_GAPS_n_OF_m gives the count.",
+     "Illustration: 12 missing days of 253 -> not ranked.",
+     "Gaps distort returns and volatility.")
+code("code_lender_type_unresolved", "LENDER_TYPE_UNRESOLVED",
+     "A financial company whose lender type (bank, NBFC, ...) is not known yet, so it is not ranked.",
+     "The industry map could not say what kind of lender it is from an official list. INSUFFICIENT_DATA until resolved; never guessed.",
+     "Illustration: a newly listed finance company not yet in the regulator lists -> not ranked.",
+     "Different lender types follow different rules.")
+code("code_news_unavailable", "NEWS_UNAVAILABLE",
+     "Flag: the red-flag feed was not available when this stock was scored.",
+     "No official source and no newspaper was read, so the news veto could not be checked for this stock.",
+     "Illustration: every feed failed today -> each scored row carries NEWS_UNAVAILABLE.",
+     "Tells you the absence of a red flag is not evidence of no bad news.")
+code("code_fundamentals_stale", "FUNDAMENTALS_STALE",
+     "Flag: the fundamentals file for this stock is older than allowed.",
+     "Information from the optional fundamentals file; the quality-lists model does not use it for the rank.",
+     "Illustration: last quarter's numbers not yet updated -> flag only.",
+     "Shows which side data is old.")
+code("code_adverse_event", "ADVERSE_EVENT:<type>",
+     "Flag: a red-flag event of this type is on record for the stock.",
+     "From the red-flag list (D20): official sources and newspapers within the 30-day lookback. The type is one of the engine's adverse event types (for example auditor_resignation). See the Red flags list for the level (SUSPECTED or CONFIRMED) and the evidence.",
+     "Illustration: ADVERSE_EVENT:pledge_increase -> one paper reported a rise in promoter pledge.",
+     "Explains why a would-be BUY is held back or a holding shows a sell alert.")
+code("code_price_gaps_n_of_m", "PRICE_GAPS_n_OF_m",
+     "Flag: n of the last m trading days have no price for this stock.",
+     "Counted over the 253-session lookback. Above the allowed number the reason PRICE_GAPS_IN_LOOKBACK also appears.",
+     "Illustration: PRICE_GAPS_12_OF_253 -> 12 missing days in a year.",
+     "Shows how patchy the history is.")
+code("code_source_series_collision", "SOURCE_SERIES_COLLISION",
+     "Flag: on some days NSE's data had no normal-series (EQ) price, only another series.",
+     "The market-data store records sessions where the series could not be resolved; prices on those days are treated with care.",
+     "Illustration: a stock moved to the trade-for-trade series for a week -> flagged.",
+     "A different series can carry a different price and volume.")
+code("code_liquidity_rank", "LIQUIDITY_RANK_n",
+     "Flag: the stock's place by 6-month average traded value (1 = most traded).",
+     "Shown on rows dropped by the liquidity screen, so you can see how far below the cut-off they are.",
+     "Illustration: LIQUIDITY_RANK_455 -> 455th of about 500 by traded value.",
+     "Tells you how illiquid a dropped stock is.")
+code("code_scorecard_tilt", "SCORECARD_TILT_+n / -n",
+     "Flag: a qualified expert's call moved this stock's rank by n places.",
+     "D18: only a source with 30+ resolved calls, positive average excess return after 0.22% costs and a shrunk hit rate above 50% may move a stock ranked 1-60, by at most 5 places.",
+     "Illustration: SCORECARD_TILT_+5 -> rank 16 becomes 11 because an eligible analyst recommends it.",
+     "Shows when the rank is not the model's alone.", learn="learn-experts", cat="experts")
+
+t("rule_data", "DATA (rule)", "today", "learn-sells",
+  "A WATCH card that reports a data gap, not a market signal.",
+  "The model portfolio holds the stock but there was no close for it on the data date, so its stop-loss (D22b) and trim (D22d) checks were skipped today. They run again with the next good close.",
+  "Illustration: trading in a held stock was halted yesterday -> WATCH, rule DATA, 'stop-loss and trim not checked today'.",
+  "A missing price must never look like 'all fine'.")
+t("quality_score", "Quality score (NSE quality lists)", "rankings", "learn-ranks",
+  "How many of NSE Indices' quality indices the stock belongs to, out of those it could belong to.",
+  "Membership of NSE Indices' quality indices, built by NSE from ROE, debt-equity and earnings stability (for example Nifty 500 Quality 50). Score = lists it is in / lists its size band allows, 0 to 1. Shown as 'x of y lists'. Free and official (niftyindices.com), so no paid data (Sir, 8 Dec 2026).",
+  "Illustration: in 1 of 2 lists it could be in -> quality score 0.5.",
+  "Half of the rank. NSE's own quality screen keeps weak businesses out even when prices rise.",
+  formula="quality_score = members / applicable lists")
+t("quality_lists", "Quality lists", "rankings", "learn-ranks",
+  "NSE's own lists of high-quality companies, used as the quality half of the model.",
+  "Membership of NSE Indices' quality indices, built by NSE from ROE, debt-equity and earnings stability. The engine saves the member lists from niftyindices.com with their date; a stale or missing copy stops new buys (QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING).",
+  "Illustration: Nifty 500 Quality 50 and Nifty Midcap150 Quality 50 are two such lists.",
+  "An official, free quality signal that treats every sector the same way.")
+t("percentile_rank", "Percentile rank", "rankings", "learn-ranks",
+  "Where a stock stands among all ranked stocks, from 0 (lowest) to 1 (highest).",
+  "Sort the universe by one measure; the lowest gets 0, the highest 1, the rest in between; stocks with equal values share the average place.",
+  "Illustration: 0.90 means better than about 90% of the ranked stocks on that measure.",
+  "Puts quality and momentum on the same 0-1 scale, so neither swamps the other.",
+  formula="pct = (place - 1) / (count - 1), ties averaged")
+t("quality_pct", "Quality percentile", "rankings", "learn-ranks",
+  "The stock's quality score as a percentile rank across the ranked universe (0 to 1).",
+  "components.quality_pct. Many stocks share a quality score (for example all non-members have 0), so they share one percentile.",
+  "Illustration: quality score 1.0 (in every list it could be in) -> quality percentile near 1.",
+  "Half of the composite in the percentile method.")
+t("momentum_pct", "Momentum percentile", "rankings", "learn-ranks",
+  "The stock's volatility-adjusted momentum as a percentile rank across the ranked universe (0 to 1).",
+  "components.momentum_pct, from the same momentum composite as the momentum z-score.",
+  "Illustration: momentum percentile 0.95 -> stronger, steadier rise than 95% of the ranked stocks.",
+  "The other half of the composite.")
+t("rank_method", "Rank method", "rankings", "learn-ranks",
+  "How the quality half and the momentum half are combined into one rank.",
+  "model.rank_method. percentile (current, lead decision 8 Dec 2026): each half becomes a percentile rank and composite = 0.5 x quality_pct + 0.5 x momentum_pct. zscore: the older z-score blend, kept so the Step 4 backtest can compare both. Z-scoring the near yes/no quality score let list membership swamp momentum, so percentile ranks are used.",
+  "Illustration: a list member with weak momentum can now rank below a non-member with very strong momentum.",
+  "Decides whether momentum really counts for half.")
+t("call_as_written", "Call as written", "experts", "learn-experts",
+  "The paper's own word for the call when it is not one of the model's five call types.",
+  "The site's calls are BUY, SELL, HOLD, ACCUMULATE and REDUCE. The reader maps ADD -> ACCUMULATE and BOOK_PROFIT -> REDUCE; AVOID and OTHER have no call (null) and are shown as written. The original word is kept in call_text.",
+  "Illustration: the paper says 'Avoid' -> Call shows 'AVOID (as written)'; 'Add' shows 'ACCUMULATE (paper: ADD)'.",
+  "You see exactly what the expert said, and how the scorecard counts it.")
+t("avoid_new_buys_effect", "Avoid new buys; sell if you hold it", "today", "learn-sells",
+  "What a CONFIRMED red flag means for a stock neither the model nor you hold.",
+  "A CONFIRMED red flag is a sell at the next open for a holder (D22c). For a stock that the model portfolio does not hold (no SELL or TRIM card today) and that is not in your loaded holdings, the site shows 'Avoid new buys; if you hold it: sell at the next open (D22c)' instead of a bare SELL.",
+  "Illustration: a regulator's interim order on a stock ranked 75 that nobody here holds -> avoid; if you do hold it elsewhere, it is a sell at the next open.",
+  "A SELL label on a stock you do not own would be confusing.")
+t("no_new_buys_reasons", "Why no new buys today", "today", "learn-today",
+  "The engine's own list of reasons that block every new BUY today.",
+  "freshness.no_new_buys_reasons: PAUSED (kill switch), STALE_DATA, REGIME_RISK_OFF / REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING, LEDGER_INVALID. Sell rules still apply.",
+  "Illustration: RED_FLAG_CHECK_INCOMPLETE -> the red-flag sources and the papers were all unavailable this morning.",
+  "One place to see why the BUY list is empty.")
 
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)

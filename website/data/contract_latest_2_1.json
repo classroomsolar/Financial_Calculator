@@ -62,7 +62,8 @@
    "sector_views",
    "red_flags",
    "newspapers",
-   "pipeline_status"
+   "pipeline_status",
+   "freshness.no_new_buys_reasons"
   ],
   "My Portfolio": [
    "watchlist[].components.price.close",
@@ -83,6 +84,11 @@
   ],
   "Rankings": [
    "watchlist",
+   "watchlist[].components.quality_score",
+   "watchlist[].components.quality_members",
+   "watchlist[].components.quality_applicable",
+   "watchlist[].components.quality_pct",
+   "watchlist[].components.momentum_pct",
    "model"
   ],
   "Stock detail": [
@@ -183,6 +189,22 @@
     },
     "ranked_count": {
      "type": "integer"
+    },
+    "quality_source": {
+     "type": "string",
+     "enum": [
+      "nse_quality_lists",
+      "fundamentals"
+     ],
+     "description": "Where the quality half comes from: nse_quality_lists = membership of NSE Indices' quality indices (Sir, 8 Dec 2026); fundamentals = the legacy file path (D16), kept for comparison only. engine/config/model.json quality_source."
+    },
+    "rank_method": {
+     "type": "string",
+     "enum": [
+      "percentile",
+      "zscore"
+     ],
+     "description": "How the two halves are combined (lead decision 8 Dec 2026, AD11): percentile = each half becomes a percentile rank 0..1 across the eligible universe (ties share the average rank), composite = 0.5 x quality_pct + 0.5 x momentum_pct; zscore = the older z-score blend, kept as a backtest variant. engine/config/model.json rank_method."
     }
    },
    "required": [
@@ -352,7 +374,17 @@
      },
      "rule": {
       "type": "string",
-      "description": "Decision id, e.g. D21 (buy), D22a rank exit, D22b stop-loss, D22c red flag, D22d trim, D22f LTCG delay, D20 suspected red flag"
+      "enum": [
+       "D21",
+       "D22a",
+       "D22b",
+       "D22c",
+       "D22d",
+       "D22f",
+       "D20",
+       "DATA"
+      ],
+      "description": "Decision id (engine/decision/rules.py): D21 buy (or WATCH when the sector cap blocks it), D22a rank exit, D22b stop-loss, D22c confirmed red flag, D22d trim, D22f LTCG delay (WATCH), D20 red flag that blocks new buys (WATCH), DATA = a held model stock has no close on the data date, so its stop-loss and trim were not checked today (WATCH)."
      },
      "reason": {
       "type": "string",
@@ -473,7 +505,8 @@
        "POSITIVE",
        "NEUTRAL",
        "NEGATIVE"
-      ]
+      ],
+      "description": "2B stance mapped by the engine: BULLISH -> POSITIVE, BEARISH -> NEGATIVE, NEUTRAL / MIXED / NOT_STATED -> NEUTRAL."
      },
      "summary": {
       "type": "string",
@@ -494,6 +527,21 @@
      },
      "expires_after_sessions": {
       "type": "integer"
+     },
+     "edition_date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Edition the view comes from (views stay for expires_after_sessions sessions, D19)."
+     },
+     "source_ref": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "e.g. 'FE 2026-12-08 p.3'"
      }
     },
     "required": [
@@ -680,7 +728,8 @@
       }
      },
      "effect": {
-      "type": "string"
+      "type": "string",
+      "description": "Engine text for a holder: CONFIRMED -> 'SELL at the next open (D20, D22c)'; SUSPECTED -> 'No new buys until confirmed or cleared (D20)'. For a CONFIRMED flag on a stock that neither the model portfolio (no SELL/TRIM action for it today) nor Sir's loaded holdings contain, the website shows 'Avoid new buys; if you hold it: sell at the next open (D22c)' instead (the model itself publishes WATCH D20 for such a stock)."
      }
     },
     "required": [
@@ -841,7 +890,8 @@
        "ACCUMULATE",
        "REDUCE",
        null
-      ]
+      ],
+      "description": "Contract call enum. The 2B reader also writes ADD, BOOK_PROFIT, AVOID and OTHER; the engine maps ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE, AVOID/OTHER -> null (engine/decision/newsfeed.py CALL_MAP) and keeps the paper's own word in call_text."
      },
      "entry": {
       "type": [
@@ -895,6 +945,25 @@
        "string",
        "null"
       ]
+     },
+     "call_text": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "BUY",
+       "SELL",
+       "HOLD",
+       "ACCUMULATE",
+       "REDUCE",
+       "ADD",
+       "BOOK_PROFIT",
+       "AVOID",
+       "OTHER",
+       null
+      ],
+      "description": "Present only when the paper's action (2B fact.action) differs from call: the word as written. The website shows it when call is null (AVOID, OTHER) and next to the mapped call otherwise (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE)."
      }
     },
     "required": [
@@ -1896,7 +1965,8 @@
       "type": [
        "integer",
        "null"
-      ]
+      ],
+      "description": "null when the stock is not ranked: INSUFFICIENT_DATA, or AVOID with LIQUIDITY_BOTTOM_10PCT (bottom 10% by 6-month traded value, D12)."
      },
      "prev_rank": {
       "type": [
@@ -1929,13 +1999,50 @@
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "x-known-codes": [
+       "COMPLETENESS_GATE",
+       "QUALITY_LISTS_STALE",
+       "QUALITY_LISTS_MISSING",
+       "SECTOR_MODEL_MISSING",
+       "PLEDGE_GATE",
+       "PEER_GROUP_TOO_SMALL",
+       "BELOW_OWN_EMA200",
+       "NEWS_VETO_REVIEW_REQUIRED",
+       "REGIME_NO_NEW_BUYS",
+       "REGIME_UNKNOWN_NO_NEW_BUYS",
+       "UNIVERSE_TOO_SMALL",
+       "DEMERGER_UNADJUSTED_REVIEW",
+       "STALE_DATA_NO_NEW_BUYS",
+       "PAUSED_NO_NEW_BUYS",
+       "RED_FLAG_CHECK_INCOMPLETE",
+       "LEDGER_INVALID",
+       "LIQUIDITY_BOTTOM_10PCT",
+       "LIQUIDITY_DATA_MISSING",
+       "PRICE_SOURCE_FAILED",
+       "CORPORATE_ACTIONS_UNVERIFIED",
+       "STALE_PRICES",
+       "PRICE_GAPS_IN_LOOKBACK",
+       "LENDER_TYPE_UNRESOLVED"
+      ],
+      "description": "Reason codes (engine/scoring.py, engine/decision/pipeline.py, engine/decision/prices.py). x-known-codes lists every code the engine writes; each has a plain-English glossary entry on the website (engine/tests/test_website_v4.py). A new code must be added here and to the glossary."
      },
      "flags": {
       "type": "array",
       "items": {
        "type": "string"
-      }
+      },
+      "x-known-patterns": [
+       "^NEWS_UNAVAILABLE$",
+       "^FUNDAMENTALS_STALE$",
+       "^ADVERSE_EVENT:[a-z_]+$",
+       "^PRICE_GAPS_\\d+_OF_\\d+$",
+       "^DEMERGER_UNADJUSTED_REVIEW \\d{4}-\\d{2}-\\d{2}$",
+       "^SOURCE_SERIES_COLLISION$",
+       "^LIQUIDITY_RANK_\\d+$",
+       "^SCORECARD_TILT_[+-]\\d+$"
+      ],
+      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
      },
      "components": {
       "type": "object",
@@ -2003,6 +2110,82 @@
         },
         "required": [
          "close"
+        ]
+       },
+       "quality_score": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Quality-lists mode: share of the NSE Indices quality lists the stock can belong to that it is a member of, 0..1 (len(quality_members) / len(quality_applicable)); null = no current snapshot (QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING). engine/quality_lists.py."
+       },
+       "quality_members": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Quality lists the stock is in (keys from engine/config/quality_lists.json, e.g. nifty500_quality50)."
+       },
+       "quality_applicable": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Quality lists the stock could be in (its size band). The website shows 'x of y lists'."
+       },
+       "quality_source": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Source of the list snapshot (niftyindices.com constituent files, NSE Indices Ltd)."
+       },
+       "quality_asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "rank_method": {
+        "type": "string",
+        "enum": [
+         "percentile",
+         "zscore"
+        ],
+        "description": "Same as model.rank_method; absent on unranked rows."
+       },
+       "quality_pct": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Percentile rank 0..1 of quality_score across the eligible universe (1 = best; ties share the average rank). Percentile mode only."
+       },
+       "momentum_pct": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Percentile rank 0..1 of the volatility-adjusted momentum composite across the eligible universe. Percentile mode only."
+       },
+       "composite": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Percentile mode: 0.5 x quality_pct + 0.5 x momentum_pct (order by composite, then momentum_pct, then symbol)."
+       },
+       "low_vol_z": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "peer_group_size": {
+        "type": [
+         "integer",
+         "null"
         ]
        }
       }
@@ -2132,7 +2315,7 @@
      "triage_inputs"
     ]
    },
-   "description": "2.0 rows unchanged; 2.1 adds name, sector, industry, prev_rank (and quality_z/momentum_z in components). In 2.1 this is the whole ranked universe (Nifty 500 after the liquidity filter)."
+   "description": "2.0 rows unchanged; 2.1 adds name, sector, industry, prev_rank and the quality fields in components. In 2.1 this is the whole Nifty 500 universe: every ranked row, plus rows with rank null for stocks that could not be ranked (decision INSUFFICIENT_DATA with reasons) and for stocks dropped by the liquidity screen (decision AVOID, reason LIQUIDITY_BOTTOM_10PCT, flag LIQUIDITY_RANK_n), so a holder of such a stock still gets a row, its close and the rank-exit alert."
   },
   "price_history": {
    "type": "object",
@@ -2167,7 +2350,8 @@
     "dates",
     "closes"
    ],
-   "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'."
+   "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'.",
+   "x-size": "No hard limit. The real run publishes about 1.36 MB of price_history (497 symbols x 260 sessions, PR #11); the website must load a latest.json of about 1.5 MB without blocking: it fetches the file asynchronously, paints the page shell first, parses after the first paint and reads price_history only on My Portfolio and Stock detail. engine/tests/test_website_v4.py and website/tests/playwright_check.py --pad-history check it."
   },
   "mf_navs": {
    "type": "array",
