@@ -90,40 +90,70 @@
  "red_flags": [
   {
    "symbol": "SMPL_SIGMA",
-   "level": "CONFIRMED",
    "type": "auditor_resignation",
+   "level": "CONFIRMED",
+   "hard_event": true,
+   "reasons": [
+    "official filing",
+    "two papers"
+   ],
    "summary": "Statutory auditor resigned (sample).",
-   "sources": [
+   "evidence": [
     {
-     "kind": "official",
-     "name": "Exchange filing (sample)",
-     "asof": "2026-12-04"
+     "source_kind": "official",
+     "source": "Exchange filing (sample)",
+     "title": "Resignation of statutory auditor (sample)",
+     "published_ist": "2026-12-04T18:05:00+05:30",
+     "hard": true
     },
     {
-     "kind": "newspaper",
-     "name": "FE p.7 (sample)",
-     "asof": "2026-12-07"
+     "source_kind": "newspaper",
+     "source": "Financial Express",
+     "paper": "FE",
+     "page": 7,
+     "edition_date": "2026-12-07",
+     "source_ref": "FE 2026-12-07 p.7"
     },
     {
-     "kind": "newspaper",
-     "name": "ET p.3 (sample)",
-     "asof": "2026-12-07"
+     "source_kind": "newspaper",
+     "source": "Economic Times",
+     "paper": "ET",
+     "page": 3,
+     "edition_date": "2026-12-07",
+     "source_ref": "ET 2026-12-07 p.3"
     }
    ],
+   "source_ref": [
+    "FE 2026-12-07 p.7",
+    "ET 2026-12-07 p.3"
+   ],
+   "source": "Exchange filing (sample)",
+   "published_ist": "2026-12-04T18:05:00+05:30",
    "effect": "SELL at the next open (D20, D22c)"
   },
   {
    "symbol": "SMPL_THETA",
-   "level": "SUSPECTED",
    "type": "pledge_increase",
+   "level": "SUSPECTED",
+   "hard_event": false,
+   "reasons": [
+    "one paper only"
+   ],
    "summary": "One paper reports a rise in promoter pledge (sample).",
-   "sources": [
+   "evidence": [
     {
-     "kind": "newspaper",
-     "name": "BS p.11 (sample)",
-     "asof": "2026-12-07"
+     "source_kind": "newspaper",
+     "source": "Business Standard",
+     "paper": "BS",
+     "page": 11,
+     "edition_date": "2026-12-07",
+     "source_ref": "BS 2026-12-07 p.11"
     }
    ],
+   "source_ref": [
+    "BS 2026-12-07 p.11"
+   ],
+   "link": null,
    "effect": "No new buys until confirmed or cleared (D20)"
   }
  ],
@@ -401,7 +431,7 @@
    },
    {
     "paper": "ET",
-    "name": "The Economic Times",
+    "name": "Economic Times",
     "status": "READ",
     "pages_read": 32,
     "pages_total": 32,
@@ -423,7 +453,7 @@
     "name": "Business Standard",
     "status": "MISSING",
     "pages_read": 0,
-    "pages_total": 0,
+    "pages_total": null,
     "uploaded_at_ist": null,
     "items_extracted": 0,
     "note": "not uploaded by 07:30 (sample)"
@@ -597,101 +627,9 @@
   "expiry_trading_days": 30
  },
  "performance": {
-  "asof": "2026-12-04",
-  "start_date": "2026-09-04",
-  "period_months": 3,
-  "model_portfolio": {
-   "label": "Paper ledger (model portfolio, no real money)",
-   "return_pct_pre_tax": 0.89,
-   "return_pct_post_tax": 0.29,
-   "max_drawdown_pct": -7.9,
-   "costs_paid_pct": 0.41,
-   "tax_paid_pct": 0.19,
-   "trades": 26
-  },
-  "index_fund": {
-   "label": "Nifty 50 index fund (sample)",
-   "return_pct_pre_tax": 6.07,
-   "return_pct_post_tax": 5.97,
-   "max_drawdown_pct": -4.2,
-   "costs_paid_pct": 0.05,
-   "tax_paid_pct": 0.05
-  },
-  "verdict": "INDEX_BETTER",
-  "too_early": true,
-  "note": "Three months is far too short to judge a momentum model; the comparison is after costs and tax (sample).",
-  "series": [
-   {
-    "date": "2026-09-04",
-    "model": 100.0,
-    "index_fund": 100.0
-   },
-   {
-    "date": "2026-09-11",
-    "model": 100.77,
-    "index_fund": 100.34
-   },
-   {
-    "date": "2026-09-18",
-    "model": 102.51,
-    "index_fund": 98.38
-   },
-   {
-    "date": "2026-09-25",
-    "model": 103.72,
-    "index_fund": 101.48
-   },
-   {
-    "date": "2026-10-02",
-    "model": 103.63,
-    "index_fund": 100.22
-   },
-   {
-    "date": "2026-10-09",
-    "model": 103.45,
-    "index_fund": 97.72
-   },
-   {
-    "date": "2026-10-16",
-    "model": 102.06,
-    "index_fund": 97.12
-   },
-   {
-    "date": "2026-10-23",
-    "model": 98.36,
-    "index_fund": 98.43
-   },
-   {
-    "date": "2026-10-30",
-    "model": 100.55,
-    "index_fund": 101.65
-   },
-   {
-    "date": "2026-11-06",
-    "model": 99.09,
-    "index_fund": 101.14
-   },
-   {
-    "date": "2026-11-13",
-    "model": 98.81,
-    "index_fund": 101.84
-   },
-   {
-    "date": "2026-11-20",
-    "model": 99.43,
-    "index_fund": 104.36
-   },
-   {
-    "date": "2026-11-27",
-    "model": 99.68,
-    "index_fund": 105.8
-   },
-   {
-    "date": "2026-12-04",
-    "model": 100.29,
-    "index_fund": 105.97
-   }
-  ]
+  "status": "NOT_AVAILABLE",
+  "reason": "The NSE MCP endpoint has no Nifty 50 TRI; the engine needs the official Nifty 50 TRI file (niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.",
+  "asof": null
  },
  "sell_rules": {
   "hold_rank": 40,
@@ -889,7 +827,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_BETA",
@@ -930,7 +873,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_GAMMA",
@@ -971,7 +919,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_ARC",
@@ -1012,7 +965,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_ZETA",
@@ -1053,7 +1011,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_DELTA",
@@ -1094,7 +1057,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_BAY",
@@ -1135,7 +1103,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_EPSILON",
@@ -1176,7 +1149,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_COVE",
@@ -1217,7 +1195,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_ETA",
@@ -1258,7 +1241,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_DUNE",
@@ -1299,7 +1287,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_THETA",
@@ -1342,7 +1335,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_ELM",
@@ -1383,7 +1381,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_IOTA",
@@ -1422,7 +1425,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_KAPPA",
@@ -1461,7 +1469,18 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": [
+     {
+      "ex_date": "2026-05-15",
+      "kind": "SPLIT",
+      "factor": 0.2
+     }
+    ]
+   }
   },
   {
    "symbol": "SMPL_FERN",
@@ -1500,7 +1519,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_LAMBDA",
@@ -1539,7 +1563,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_MU",
@@ -1578,7 +1607,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_NU",
@@ -1617,7 +1651,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_XI",
@@ -1656,7 +1695,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_OMICRON",
@@ -1697,7 +1741,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_PI",
@@ -1738,7 +1787,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_RHO",
@@ -1779,7 +1833,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_SIGMA",
@@ -1824,7 +1883,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_TAU",
@@ -1865,7 +1929,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_UPSILON",
@@ -1906,7 +1975,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_PHI",
@@ -1947,7 +2021,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_CHI",
@@ -1990,7 +2069,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": "SAMPLE (fictional)",
    "fundamentals_asof": "2026-09-30",
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_PSI",
@@ -2035,7 +2119,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": null,
    "fundamentals_asof": null,
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   },
   {
    "symbol": "SMPL_OMEGA",
@@ -2079,7 +2168,12 @@
    "asof": "2026-12-04",
    "fundamentals_source": null,
    "fundamentals_asof": null,
-   "corporate_actions_applied": []
+   "corporate_actions_applied": [],
+   "corporate_actions": {
+    "checked_from": "2021-12-06",
+    "checked_to": "2026-12-04",
+    "events": []
+   }
   }
  ],
  "price_history": {

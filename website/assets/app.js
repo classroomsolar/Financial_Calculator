@@ -18,10 +18,12 @@
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
-  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert' };
+  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check' };
   var FLAG_TERM = { SUSPECTED: 'red_flag_suspected', CONFIRMED: 'red_flag_confirmed' };
   var REGIME_TERM = { RISK_ON: 'regime_risk_on', RISK_OFF: 'regime_risk_off', UNKNOWN: 'regime' };
   var PAPER_TERM = { FE: 'paper_fe', ET: 'paper_et', Mint: 'paper_mint', BS: 'paper_bs' };
+  // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
+  var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
 
   /* ---------- small helpers ---------- */
   function el(id) { return document.getElementById(id); }
@@ -123,7 +125,7 @@
     if (g.v && g.v.state !== 'RISK_ON') b.push('<div class="banner amber"><b' + tm('regime') + '>NIFTY 50 regime ' + esc(g.v.state) + ': no new buys</b> Existing holdings are not force-sold. ' + badge(g.o) + '</div>');
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
-    var anySample = S.mode === 'sample' || !S.real || ['actions', 'newspapers', 'newspaper_views', 'scorecard', 'performance', 'tax_constants', 'sell_rules'].some(function (k) { return S.real[k] === undefined; });
+    var anySample = S.mode === 'sample' || !S.real || ['actions', 'newspapers', 'newspaper_views', 'scorecard', 'tax_constants', 'sell_rules'].some(function (k) { return S.real[k] === undefined; });
     strip.textContent = anySample
       ? 'Sections marked SAMPLE use fictional companies (SMPL_...) until the engine publishes latest.json 2.1. Research labels only; no orders are ever placed.'
       : 'Every section on this page comes from the real latest.json. Research labels only; no orders are ever placed.';
@@ -221,14 +223,21 @@
     if (!v.length) return '<p class="good">No red flags today.</p>';
     return '<ul class="flaglist">' + v.map(function (f) {
       return '<li><span class="pill flag-' + esc(f.level.toLowerCase()) + '"' + tm(FLAG_TERM[f.level] || 'red_flag') + '>' + esc(f.level) + '</span> <a class="sym" href="#/stock/' + encodeURIComponent(f.symbol) + '">' + esc(f.symbol) + '</a> - ' + esc(f.summary || f.type) +
-        '<br><small>' + esc((f.sources || []).map(function (s) { return s.kind + ': ' + s.name; }).join('; ')) + '</small>' + (f.effect ? '<br><small><b>' + esc(f.effect) + '</b></small>' : '') + '</li>';
+        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + (f.effect ? '<br><small><b>' + esc(f.effect) + '</b></small>' : '') + '</li>';
     }).join('') + '</ul>';
+  }
+  // One red-flag evidence item (contract C3): source_kind + source, plus paper/page/ref/link when given.
+  function evidenceHtml(e) {
+    var where = e.source_ref || (e.paper ? e.paper + (isNum(e.page) ? ' p.' + e.page : '') + (e.edition_date ? ' ' + e.edition_date : '') : '');
+    var txt = esc(e.source_kind) + ': ' + esc(e.source) + (where ? ' (' + esc(where) + ')' : '') + (e.title ? ' - ' + esc(e.title) : '') + (e.published_ist ? ', ' + esc(String(e.published_ist).slice(0, 10)) : '');
+    return /^https:\/\//.test(e.link || '') ? '<a href="' + esc(e.link) + '" rel="noopener noreferrer" target="_blank">' + txt + '</a>' : txt;
   }
   function papersHtml(v) {
     if (!v) return empty('No newspaper status in the data yet (Step 2B reader).');
     return '<p class="hint">Edition ' + esc(v.date) + '</p><div class="papergrid">' + v.papers.map(function (p) {
-      return '<div class="paper st-' + esc(p.status.toLowerCase()) + '"><b' + tm(PAPER_TERM[p.paper] || 'papers_read') + '>' + esc(p.paper) + '</b><span class="pill"' + tm('paper_status') + '>' + esc(p.status) + '</span>' +
-        '<small' + tm('pages_read') + '>' + esc(p.pages_read) + ' / ' + esc(p.pages_total) + ' pages</small>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</div>';
+      var words = PAPER_STATUS_WORDS[p.status] || ('Unknown status ' + p.status);
+      return '<div class="paper st-' + esc(String(p.status).toLowerCase()) + '"><b' + tm(PAPER_TERM[p.paper] || 'papers_read') + '>' + esc(p.paper) + '</b><span class="pill"' + tm('paper_status') + '>' + esc(words) + '</span>' +
+        '<small' + tm('pages_read') + '>' + esc(isNum(p.pages_read) ? p.pages_read : '?') + ' / ' + esc(isNum(p.pages_total) ? p.pages_total : '?') + ' pages</small>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function freshnessHtml() {
@@ -273,7 +282,9 @@
         var hist = findHistory(h.id);
         it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
         it.histO = hist.o;
-        it.stop = W.stopDistance(h.avg_cost, it.close, it.high.value, rules.v || {});
+        it.cb = W.costBasis(h, it.row);
+        var entryOk = it.cb.status === 'NONE' || it.cb.status === 'ADJUSTED';
+        it.stop = W.stopDistance(entryOk ? it.cb.entry : null, it.close, it.cb.status === 'UNKNOWN_FACTOR' ? null : it.high.value, rules.v || {});
         it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf });
       } else it.alerts = [];
       it.tri = W.triage(h, it.price, it.row, today, total, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax });
@@ -317,7 +328,10 @@
     el('pfPriceBadge').innerHTML = 'Prices: ' + badge(S.real && S.mode !== 'sample' ? 'REAL' : 'SAMPLE') + ' where available';
     var rows = pf.items.map(function (it) {
       var h = it.h, st = it.stop || {}, pnlv = it.value !== null ? it.value - it.cost : null;
-      var hiTxt = h.type !== 'STOCK' ? 'n/a' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + (it.high.partial ? '<br><small>high at least ' + nf(it.high.value) + ' (history from ' + esc(it.high.from) + ')</small>' : '<br><small>high ' + nf(it.high.value) + '</small>') : '<small>not available</small>';
+      var cbOk = it.cb && (it.cb.status === 'NONE' || it.cb.status === 'ADJUSTED');
+      var entryTxt = h.type !== 'STOCK' ? 'n/a' : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + (it.cb.status === 'ADJUSTED' ? ' (entry x ' + nf(it.cb.factor, 4) + ' split/bonus)' : '') + '</small>'
+        : !cbOk && it.row ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : '<small>not available</small>';
+      var hiTxt = h.type !== 'STOCK' ? 'n/a' : it.cb && it.cb.status === 'UNKNOWN_FACTOR' ? '<small' + tm('cost_basis_check') + '>check cost basis</small>' : st.trail_stop !== undefined ? pc(st.trail_room_pct) + (it.high.partial ? '<br><small>high at least ' + nf(it.high.value) + ' (history from ' + esc(it.high.from) + ')</small>' : '<br><small>high ' + nf(it.high.value) + '</small>') : '<small>not available</small>';
       return '<tr>' +
         td('<a class="sym" href="#/stock/' + encodeURIComponent(h.id) + '">' + esc(h.id) + '</a><br><small>' + esc(h.name) + '</small>', null) +
         td(esc(h.type), null) +
@@ -330,7 +344,7 @@
         td(pc(it.weight), 'weight', 'num') +
         td(it.term.term ? (it.term.term === 'LONG_TERM' ? 'LTCG' : 'STCG') : '<small>' + esc(it.term.reason) + '</small>', 'tax_term') +
         td(it.term.term ? (it.term.term === 'LONG_TERM' ? '0' : esc(it.term.days_to_long_term) + '<br><small>from ' + esc(it.term.long_term_from) + '</small>') : 'n/a', 'days_to_ltcg', 'num') +
-        td(h.type !== 'STOCK' ? 'n/a' : st.entry_stop !== undefined ? pc(st.entry_room_pct) + '<br><small>stop ' + nf(st.entry_stop) + '</small>' : '<small>not available</small>', 'stop_loss_entry', 'num') +
+        td(entryTxt, 'stop_loss_entry', 'num') +
         td(hiTxt, 'stop_loss_trailing', 'num') +
         td(it.row ? esc(it.row.rank === null ? '-' : it.row.rank) + '<br><small>' + esc(it.row.decision) + '</small>' : 'n/a', 'rank', 'num') +
         td(String(it.alerts.filter(function (a) { return a.severity !== 'INFO'; }).length), 'sell_alert', 'num') + '</tr>';
@@ -563,7 +577,14 @@
   function renderPerformance() {
     var pf = sec('performance');
     setBadge('perfBadge', pf.o);
-    if (!pf.v) { el('perfVerdict').innerHTML = ''; el('perfTable').innerHTML = empty('No performance data yet (Step 3 paper ledger).'); el('perfChart').innerHTML = ''; return; }
+    // performance is optional in 2.1: the NSE MCP endpoint has no TRI, so until the engine reads the
+    // official Nifty 50 TRI file it publishes {status: NOT_AVAILABLE, reason} or nothing. Never show a sample as a result.
+    if (!pf.v || pf.v.status === 'NOT_AVAILABLE') {
+      setBadge('perfBadge', 'NONE');
+      el('perfVerdict').innerHTML = '<div class="verdict na" role="status"><b' + tm('nifty50_tri') + '>Not available yet: needs the official Nifty 50 TRI file</b>' +
+        '<p>' + esc(pf.v && pf.v.reason ? pf.v.reason : 'The engine has not published a model vs Nifty 50 index fund comparison.') + ' No comparison is shown until real numbers exist.</p></div>';
+      el('perfTable').innerHTML = empty('The comparison table appears when the engine publishes real numbers.'); el('perfChart').innerHTML = empty('The chart appears when the engine publishes real numbers.'); return;
+    }
     var v = pf.v, m = v.model_portfolio, f = v.index_fund;
     var idx = v.verdict === 'INDEX_BETTER';
     el('perfVerdict').innerHTML = '<div class="verdict ' + (idx ? 'index' : 'model') + '" role="status"><b' + tm('verdict') + '>' + (idx ? 'The Nifty 50 index fund did better than the model after costs and tax' : v.verdict === 'MODEL_BETTER' ? 'The model did better than the Nifty 50 index fund after costs and tax' : 'No verdict yet') + '</b>' +

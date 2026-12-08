@@ -211,23 +211,23 @@ t("red_flag", "Red flag", "today", "learn-sells",
   "Illustration: the statutory auditor resigns mid-year.",
   "Such events often come before large falls; they override good ranks.")
 t("red_flag_suspected", "SUSPECTED red flag", "today", "learn-sells",
-  "One newspaper reports a warning sign; not yet confirmed.",
-  "Level SUSPECTED: a single paper. It blocks new buys of that stock until confirmed or cleared (D20).",
+  "A warning sign that is not confirmed yet: no new buys of that stock, and watch it. It never sells a holding on its own.",
+  "Level SUSPECTED (D20 as amended 8 Dec 2026): one paper only, an unverified report, or a small official action (settlement order, monetary penalty, adjudication or penalty order, show-cause notice, compounding, an order against a person 'in the matter of' the company) without a strong cue. It blocks new buys until confirmed or cleared. A red flag in today's latest.json 2.0 (triage_inputs.red_flags) carries no level, so the site treats it as SUSPECTED (WATCH), never as a sell.",
   "Illustration: BS alone reports a pledge increase.",
   "Caution without overreacting to one report.")
 t("red_flag_confirmed", "CONFIRMED red flag", "today", "learn-sells",
   "The warning is confirmed: the model sells at the next open.",
-  "Level CONFIRMED: an official item, or two papers, or one paper reporting a hard event (auditor resignation, default/downgrade below investment grade, SEBI/ED action, insolvency filing, regulator-alleged fraud) (D20, D22c).",
+  "Level CONFIRMED: an official item, or two papers, or one paper reporting a hard event (auditor resignation, default/downgrade below investment grade, SEBI/ED action, insolvency filing, regulator-alleged fraud) (D20, D22c). Only a red_flags row whose level is CONFIRMED gives a SELL label; the 30-day LTCG delay never applies to it (D22f).",
   "Illustration: an exchange filing confirms the auditor resigned.",
   "Hard events are not worth waiting out.")
 t("papers_read", "Newspapers read today", "today", "learn-experts",
   "Which of the four papers (FE, ET, Mint, BS) the reader processed this morning.",
-  "Each paper shows READ, PARTIAL, MISSING or FAILED, pages read of total, upload time and items extracted. PDFs are deleted after the run (AD7).",
+  "Each paper shows one of six statuses (Read, Partly read, Not uploaded, File name unclear, Reading failed, Reader did not run), pages read of total and items extracted. Only Read and Partly read count as read. PDFs are deleted after the run (AD7).",
   "Illustration: BS MISSING - not uploaded by 07:30.",
   "Tells you whether today's views are complete.")
 t("paper_status", "Paper status", "today", "learn-experts",
-  "READ = all pages read; PARTIAL = some pages unreadable; MISSING = not uploaded; FAILED = the reader failed.",
-  "Status per paper from the Step 2B reader.",
+  "Read = every page read. Partly read = some pages or files not read. Not uploaded = no file for today. File name unclear = a file name matched two papers, so it was not read (rename it). Reading failed = the reader hit an error. Reader did not run = the morning reader has not run.",
+  "Status per paper from the Step 2B reader: READ, PARTIAL, MISSING, AMBIGUOUS, FAILED or NOT_RUN. A paper uploaded as several files is READ only when every file was read; otherwise PARTIAL with a note naming the file not read. The total page count can be unknown (shown as ?).",
   "Illustration: Mint PARTIAL 18/20 - two scanned pages could not be read.",
   "A missing paper is a status, never a silent gap.")
 t("paper_fe", "FE - Financial Express", "today", "learn-experts",
@@ -235,9 +235,9 @@ t("paper_fe", "FE - Financial Express", "today", "learn-experts",
   "Financial Express e-paper PDF, read in full by the automatic reader; facts only are kept.",
   "Illustration: FE p.7 reports a company event.",
   "One of four independent sources for views and red flags.")
-t("paper_et", "ET - The Economic Times", "today", "learn-experts",
+t("paper_et", "ET - Economic Times", "today", "learn-experts",
   "One of the four papers Sir uploads each morning.",
-  "The Economic Times e-paper PDF, read in full; facts only are kept.",
+  "Economic Times e-paper PDF, read in full; facts only are kept.",
   "Illustration: ET p.14 carries a broker's stock call.",
   "One of four independent sources.")
 t("paper_mint", "Mint", "today", "learn-experts",
@@ -558,7 +558,7 @@ t("days_to_ltcg", "Days to long-term", "portfolio", "learn-tax",
   "A short wait can save tax, but never for a stop-loss or red flag.")
 t("stop_loss_entry", "Stop-loss from entry (18%)", "portfolio", "learn-sells",
   "Sell if the close falls 18% or more below what you paid.",
-  "Stop price = entry x (1 - {rule:stop_loss_from_entry_pct}%). The close at or below it -> SELL at the next open (D22b).",
+  "Stop price = entry x (1 - {rule:stop_loss_from_entry_pct}%). The close at or below it -> SELL at the next open (D22b). Entry = your average cost. Prices on this site are split/bonus adjusted, so when NSE published a split or bonus after your buy date the entry is multiplied by its adjustment factor (1:1 bonus = 0.5) and the alert says so. If the data cannot tell whether one happened, or the factor is unknown, this check is skipped and you see 'check cost basis'. The test uses the exact stop; the 2-decimal stop on screen is rounded for display only.",
   "Illustration: entry 415 -> stop 340.30; close 328 is below it.",
   "Limits how much one mistake can cost.",
   formula="stop = entry x (1 - 18/100)")
@@ -568,6 +568,12 @@ t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sel
   "Illustration: highest close 399.35 since entry -> stop 319.48; close 328 is 17.9% below the high.",
   "Protects profits as well as capital; cut momentum-crash losses sharply in US data.",
   formula="trail stop = highest close since entry x (1 - 20/100)")
+t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
+  "A split or bonus may have happened after you bought, so your average cost and today's price may not be on the same basis.",
+  "The stop-loss from entry compares today's split/bonus-adjusted close with your broker's average cost. When latest.json shows a split or bonus after your buy date with no adjustment factor, or cannot show that the dates since your purchase were checked, the entry stop is not checked (and with an unknown factor the trailing stop is not checked either). Information only: compare your broker's average cost with the adjusted price, or wait for the engine data to cover your buy date.",
+  "Illustration: you paid 1,000 a share; after a 1:1 bonus the share trades near 520. Unadjusted, that looks like a 48% fall; adjusted (1,000 x 0.5 = 500) it is a 4% gain.",
+  "Stops a false 'sell' caused by a bonus or split, not by a real fall.",
+  formula="adjusted entry = average cost x product of split/bonus factors after the buy date")
 t("stop_room", "Room to stop", "portfolio", "learn-sells",
   "How far the price can still fall before the stop is hit.",
   "(close - stop) / close x 100. Negative or zero = stop hit.",
@@ -1010,7 +1016,7 @@ t("index_fund_benchmark", "Nifty 50 index fund (benchmark)", "performance", "lea
   "The bar the model must clear.")
 t("nifty50_tri", "Nifty 50 TRI", "performance", "learn-performance",
   "The Nifty 50 with dividends reinvested.",
-  "Total Returns Index from NSE Indices; the main backtest benchmark (D25).",
+  "Total Returns Index from NSE Indices; the main backtest benchmark (D25). The NSE MCP endpoint does not serve it, so the Performance page stays 'not available' until the engine reads the official Nifty 50 TRI file.",
   "Illustration: TRI beats the price index by roughly the dividend yield each year.",
   "A fair benchmark includes dividends.")
 t("pre_tax_return", "Return before tax", "performance", "learn-performance",

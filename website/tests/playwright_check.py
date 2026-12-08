@@ -51,7 +51,16 @@ VECTOR_JS = """async () => {
   for (const v of V.goal) { const g = W.goalForDays(v.days, v.daily_pct); if (!close(g.simple_pct, v.simple_pct, 1e-6) || !close(g.compound_pct, v.compound_pct, 1e-6)) bad.push('goal ' + v.days); }
   for (const v of V.stop_distance) { const s = W.stopDistance(v.entry, v.close, v.highest, v.rules); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'boolean' ? s[k] !== x : !close(s[k], x)) bad.push('stop ' + k); }
   for (const v of V.after_cost) { const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]); for (const [k, x] of Object.entries(v.expect)) if (typeof x === 'number' ? !close(r[k], x) : r[k] !== x) bad.push('after_cost ' + k + ' ' + r[k]); }
-  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length;
+  for (const v of V.sell_alerts) {
+    const al = W.sellAlerts(v.holding, v.row, v.close, v.ctx), codes = al.map(a => a.code), by = Object.fromEntries(al.map(a => [a.code, a])), e = v.expect;
+    for (const c of e.codes_include || []) if (!codes.includes(c)) bad.push(v.id + ' missing ' + c);
+    for (const c of e.codes_exclude || []) if (codes.includes(c)) bad.push(v.id + ' unexpected ' + c);
+    if (e.no_sell && al.some(a => a.severity === 'SELL')) bad.push(v.id + ' SELL fired');
+    for (const [c, sev] of Object.entries(e.severity || {})) if (!by[c] || by[c].severity !== sev) bad.push(v.id + ' severity ' + c);
+    for (const [c, t] of Object.entries(e.text_includes || {})) if (!by[c] || !by[c].text.includes(t)) bad.push(v.id + ' text ' + c);
+  }
+  for (const v of V.cost_basis) { const r = W.costBasis(v.holding, v.row); if (r.status !== v.expect.status || (v.expect.entry === null ? r.entry !== null : !close(r.entry, v.expect.entry, 1e-9))) bad.push(v.id + ' ' + r.status); }
+  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length;
   return {checked: n, failures: bad};
 }"""
 

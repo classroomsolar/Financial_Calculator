@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "contract_latest_2_1.json",
  "title": "website/data/latest.json schema 2.1 - the sections website v4 reads",
- "description": "Data contract between the engine (Step 3 builds the writer) and website v4 (Step 2C, the reader). Schema 2.1 is a SUPERSET of 2.0: every 2.0 key keeps its name and meaning (engine/validate_latest_json.py). Public-safe only: no holdings, quantities, cost, P&L, folio, PAN, account or contact data at any depth (see x-privacy). The website shows any section that is missing from the real file from website/data/sample_latest_2_1.json, labelled SAMPLE DATA - not real.",
+ "description": "Data contract between the engine (Step 3 builds the writer) and website v4 (Step 2C, the reader). Schema 2.1 is a SUPERSET of 2.0: every 2.0 key keeps its name and meaning (engine/validate_latest_json.py). Public-safe only: no holdings, quantities, cost, P&L, folio, PAN, account or contact data at any depth (see x-privacy). The website shows any section that is missing from the real file from website/data/sample_latest_2_1.json, labelled SAMPLE DATA - not real. Mapping to engine outputs (contract C1-C4, 8 Dec 2026), so Step 3 does not guess: Step 2B facts_file (engine/news, schema_version news-facts-1.0, kind newspaper_facts) -> newspapers + newspaper_views (+ market_outlook, sector_views); Step 2D red_flags.json (engine/redflags/output.py: items[] + newspaper_only[]) -> red_flags; engine/sources/nse_mcp.py adjust_for_corporate_actions -> watchlist[].corporate_actions; the official Nifty 50 TRI file (not served by the NSE MCP endpoint) -> performance. Each section's description gives the field paths.",
  "x-privacy": {
   "forbidden_keys_any_depth": [
    "holdings",
@@ -75,7 +75,8 @@
    "sell_rules",
    "tax_constants",
    "red_flags",
-   "model.hold_rank"
+   "model.hold_rank",
+   "watchlist[].corporate_actions"
   ],
   "Planner": [
    "tax_constants"
@@ -121,7 +122,6 @@
   "newspapers",
   "newspaper_views",
   "scorecard",
-  "performance",
   "tax_constants",
   "sell_rules"
  ],
@@ -513,44 +513,112 @@
      "symbol": {
       "type": "string"
      },
+     "type": {
+      "type": "string",
+      "enum": [
+       "auditor_resignation",
+       "debt_default_or_downgrade",
+       "fraud_or_forensic",
+       "guidance_cut",
+       "insolvency_or_nclt",
+       "plant_shutdown_or_major_accident",
+       "pledge_increase",
+       "promoter_exit_or_large_sale",
+       "qualified_audit_opinion",
+       "sebi_or_regulator_order"
+      ],
+      "description": "engine/scoring.py ADVERSE_EVENT_TYPES."
+     },
      "level": {
       "type": "string",
       "enum": [
        "SUSPECTED",
        "CONFIRMED"
-      ]
+      ],
+      "description": "D20 as amended 8 Dec 2026: CONFIRMED -> sell at the next open (D22c); SUSPECTED -> blocks new buys only. The website gives SELL only for CONFIRMED; a 2.0 triage_inputs.red_flags entry (no level) is SUSPECTED (WATCH)."
      },
-     "type": {
-      "type": "string"
-     },
-     "summary": {
-      "type": "string",
-      "maxLength": 320,
-      "description": "Own words, 40 words or fewer, never more than 12 consecutive words of the source (AD7)."
-     },
-     "sources": {
+     "evidence": {
       "type": "array",
       "items": {
        "type": "object",
        "properties": {
-        "kind": {
+        "source_kind": {
          "type": "string",
          "enum": [
           "official",
           "newspaper"
          ]
         },
-        "name": {
-         "type": "string"
+        "source": {
+         "type": "string",
+         "description": "Publisher or paper name."
         },
-        "asof": {
+        "title": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "link": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^https://"
+        },
+        "published_ist": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?\\+05:30$"
+        },
+        "paper": {
+         "type": "string",
+         "enum": [
+          "FE",
+          "ET",
+          "Mint",
+          "BS"
+         ],
+         "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
+        },
+        "page": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "edition_date": {
          "type": [
           "string",
           "null"
          ],
          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
-        "link": {
+        "source_ref": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "e.g. 'FE 2026-12-08 p.5'"
+        },
+        "minor": {
+         "type": "boolean"
+        },
+        "person_level": {
+         "type": "boolean"
+        },
+        "hard": {
+         "type": "boolean"
+        },
+        "resolved_by": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "keyword": {
          "type": [
           "string",
           "null"
@@ -558,9 +626,57 @@
         }
        },
        "required": [
-        "kind",
-        "name"
+        "source_kind",
+        "source"
        ]
+      },
+      "minItems": 1,
+      "description": "Contract C3: the evidence field is 'evidence', never 'sources'."
+     },
+     "hard_event": {
+      "type": "boolean"
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "summary": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Own words, 40 words or fewer (AD7)."
+     },
+     "title": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "link": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^https://"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "published_ist": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?\\+05:30$"
+     },
+     "source_ref": {
+      "type": "array",
+      "items": {
+       "type": "string"
       }
      },
      "effect": {
@@ -569,12 +685,12 @@
     },
     "required": [
      "symbol",
-     "level",
      "type",
-     "sources"
+     "level",
+     "evidence"
     ]
    },
-   "description": "D20. Step 2D proposes the sources; the website reads symbol + level for held-stock alerts."
+   "description": "D20 / contract C3. Mapping: Step 2D red_flags.json items[] and newspaper_only[] rows are copied field for field (symbol, type, level, hard_event, reasons, summary, evidence[], source_ref, title, link, source, published_ist); newspaper flags reach 2D through the C4 adapter (engine/redflags/news_adapter.py) from the 2B facts_file items.red_flags[]. The website reads symbol + level for held-stock alerts and shows the evidence."
   },
   "newspapers": {
    "type": "object",
@@ -595,7 +711,8 @@
          "ET",
          "Mint",
          "BS"
-        ]
+        ],
+        "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
        },
        "name": {
         "type": "string"
@@ -606,14 +723,21 @@
          "READ",
          "PARTIAL",
          "MISSING",
-         "FAILED"
-        ]
+         "AMBIGUOUS",
+         "FAILED",
+         "NOT_RUN"
+        ],
+        "description": "Contract C2 (Step 2B's enum). READ = every page of every file read; PARTIAL = some pages or files not read (note names them); MISSING = no file for today; AMBIGUOUS = a file name matched two papers, not read; FAILED = reader error; NOT_RUN = reader did not run. The website shows each in plain words."
        },
        "pages_read": {
         "type": "integer"
        },
        "pages_total": {
-        "type": "integer"
+        "type": [
+         "integer",
+         "null"
+        ],
+        "description": "Null when unknown (C2)."
        },
        "uploaded_at_ist": {
         "type": [
@@ -629,6 +753,13 @@
          "string",
          "null"
         ]
+       },
+       "pages_unconfirmed": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        },
+        "description": "Optional, from 2B paper_status."
        }
       },
       "required": [
@@ -646,7 +777,7 @@
     "date",
     "papers"
    ],
-   "description": "Which of the four papers were read today (D8). A missing paper is a status, never a crash."
+   "description": "Which of the four papers were read today (D8). A missing paper is a status, never a crash. Mapping: 2B facts_file.date -> date; facts_file.papers[] (paper, status, pages_total, pages_read, pages_unconfirmed, note) -> papers[] field for field (name = C1 display name; items_extracted = count of that paper's items)."
   },
   "newspaper_views": {
    "type": "array",
@@ -663,7 +794,8 @@
        "ET",
        "Mint",
        "BS"
-      ]
+      ],
+      "description": "Contract C1 paper codes: FE = Financial Express, ET = Economic Times, Mint = Mint, BS = Business Standard. 'MINT' is retired."
      },
      "page": {
       "type": [
@@ -773,7 +905,7 @@
      "summary"
     ]
    },
-   "description": "Facts only, from the Step 2B reader schema (engine/news/schema.json). An unresolved company keeps symbol null and resolved false."
+   "description": "Facts only, from the Step 2B reader schema (engine/news/schema.json). An unresolved company keeps symbol null and resolved false. Mapping from the 2B facts_file items: stock_calls[] -> kind STOCK_CALL (symbol = derived.resolution.nse_symbol, resolved = symbol is not null, company_text = fact.company_text, call = fact.action, expert = fact.expert_name, firm = fact.firm, entry/target/stop_loss = derived parsed numbers, horizon = fact.horizon_text); market_views[] -> MARKET_VIEW; views[] -> SECTOR_VIEW (also summarised into sector_views); company_news[] -> COMPANY_NEWS; macro_figures[] -> MACRO; red_flags[] go through the 2D adapter (C4) into red_flags, not here. For every kind: id = item id, paper = source.paper, page = source.page, summary = fact.summary."
   },
   "scorecard": {
    "type": "array",
@@ -850,152 +982,188 @@
    "type": "object"
   },
   "performance": {
-   "type": "object",
-   "properties": {
-    "asof": {
-     "type": "string",
-     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-    },
-    "start_date": {
-     "type": "string",
-     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-    },
-    "period_months": {
-     "type": "number"
-    },
-    "model_portfolio": {
+   "anyOf": [
+    {
      "type": "object",
      "properties": {
-      "label": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "NOT_AVAILABLE"
+       ]
+      },
+      "reason": {
        "type": "string"
       },
-      "return_pct_pre_tax": {
+      "asof": {
        "type": [
-        "number",
+        "string",
         "null"
-       ]
-      },
-      "return_pct_post_tax": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "max_drawdown_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "costs_paid_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "tax_paid_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "trades": {
-       "type": [
-        "integer",
-        "null"
-       ]
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       }
      },
      "required": [
-      "return_pct_post_tax"
+      "status",
+      "reason"
      ]
     },
-    "index_fund": {
+    {
      "type": "object",
      "properties": {
-      "label": {
+      "asof": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "start_date": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "period_months": {
+       "type": "number"
+      },
+      "model_portfolio": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "return_pct_pre_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "return_pct_post_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "max_drawdown_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "costs_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "tax_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "trades": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "return_pct_post_tax"
+       ]
+      },
+      "index_fund": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string"
+        },
+        "return_pct_pre_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "return_pct_post_tax": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "max_drawdown_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "costs_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "tax_paid_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "return_pct_post_tax"
+       ]
+      },
+      "verdict": {
+       "type": "string",
+       "enum": [
+        "MODEL_BETTER",
+        "INDEX_BETTER",
+        "NOT_AVAILABLE"
+       ]
+      },
+      "too_early": {
+       "type": "boolean"
+      },
+      "note": {
        "type": "string"
       },
-      "return_pct_pre_tax": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "return_pct_post_tax": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "max_drawdown_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "costs_paid_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      },
-      "tax_paid_pct": {
-       "type": [
-        "number",
-        "null"
-       ]
-      }
-     },
-     "required": [
-      "return_pct_post_tax"
-     ]
-    },
-    "verdict": {
-     "type": "string",
-     "enum": [
-      "MODEL_BETTER",
-      "INDEX_BETTER",
-      "NOT_AVAILABLE"
-     ]
-    },
-    "too_early": {
-     "type": "boolean"
-    },
-    "note": {
-     "type": "string"
-    },
-    "series": {
-     "type": "array",
-     "items": {
-      "type": "object",
-      "properties": {
-       "date": {
-        "type": "string",
-        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-       },
-       "model": {
-        "type": "number"
-       },
-       "index_fund": {
-        "type": "number"
+      "series": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "model": {
+          "type": "number"
+         },
+         "index_fund": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "date",
+         "model",
+         "index_fund"
+        ]
        }
       },
-      "required": [
-       "date",
-       "model",
-       "index_fund"
-      ]
-     }
+      "status": {
+       "type": "string",
+       "enum": [
+        "AVAILABLE"
+       ]
+      }
+     },
+     "required": [
+      "asof",
+      "model_portfolio",
+      "index_fund",
+      "verdict"
+     ],
+     "description": "D25: paper ledger vs a Nifty 50 index fund after costs and tax. The site says so plainly when the index fund is better."
     }
-   },
-   "required": [
-    "asof",
-    "model_portfolio",
-    "index_fund",
-    "verdict"
    ],
-   "description": "D25: paper ledger vs a Nifty 50 index fund after costs and tax. The site says so plainly when the index fund is better."
+   "description": "Optional (D25). Paper ledger vs a Nifty 50 index fund after costs and tax. The NSE MCP endpoint has no TRI, so until the engine reads the official Nifty 50 TRI file (niftyindices, manual download) it writes {status: NOT_AVAILABLE, reason} or leaves the key out, and the Performance page says 'not available yet'. With numbers it follows the second shape."
   },
   "sell_rules": {
    "type": "object",
@@ -1901,7 +2069,58 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
      },
      "corporate_actions_applied": {
-      "type": "array"
+      "type": "array",
+      "description": "2.0 field: events applied to the price window (exDate, actionType, factor, purpose). It does not say which dates were checked, so the browser cannot use it to clear a cost basis."
+     },
+     "corporate_actions": {
+      "type": "object",
+      "properties": {
+       "checked_from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "checked_to": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "events": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "ex_date": {
+           "type": "string",
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kind": {
+           "type": "string",
+           "enum": [
+            "SPLIT",
+            "BONUS"
+           ]
+          },
+          "factor": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "NSE adjustmentFactor: 1:1 bonus 0.5, 10->2 split 0.2; null = unknown."
+          }
+         },
+         "required": [
+          "ex_date",
+          "kind",
+          "factor"
+         ]
+        }
+       }
+      },
+      "required": [
+       "checked_from",
+       "checked_to",
+       "events"
+      ],
+      "description": "Optional (2.1). Every SPLIT/BONUS with checked_from < ex_date <= checked_to, including ones outside the price window. The browser multiplies Sir's broker average cost by the factors after his buy date before the 18% entry stop (D22b); if the window does not cover his buy date or a factor is null it skips that stop and shows 'check cost basis'. Mapping: nse_mcp get_corporate_actions(symbol, from, to) -> events (exDate -> ex_date, actionType -> kind, adjustmentFactor -> factor); checked_from/checked_to = the from/to dates of that call."
      }
     },
     "required": [

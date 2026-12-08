@@ -357,23 +357,63 @@
 
   /* ---------- stop-loss distance (D22 b) ---------- */
   // rules = latest.json sell_rules { stop_loss_from_entry_pct, stop_loss_from_high_pct }
+  // The hit test compares the close with the UNROUNDED stop (review NIT, PR #8); the stop is
+  // rounded to 2 decimals only for display, so a one-paisa rounding can never flip the result.
   function stopDistance(entry, close, highestClose, rules) {
     var e = num(entry), c = num(close), h = num(highestClose), r = rules || {};
     var pe = num(r.stop_loss_from_entry_pct), ph = num(r.stop_loss_from_high_pct);
     var out = { ok: true };
     if (c === null || c <= 0) return { ok: false, reason: 'CLOSE_MISSING' };
     if (e !== null && e > 0 && pe !== null) {
-      out.entry_stop = round2(e * (1 - pe / 100));
+      var es = e * (1 - pe / 100);
+      out.entry_stop = round2(es);
       out.below_entry_pct = round2((1 - c / e) * 100);
-      out.entry_room_pct = round2((c - out.entry_stop) / c * 100);
-      out.entry_hit = c <= out.entry_stop + 1e-9;
+      out.entry_room_pct = round2((c - es) / c * 100);
+      out.entry_hit = c <= es + 1e-9;
     } else out.entry_reason = pe === null ? 'RULE_NOT_AVAILABLE' : 'ENTRY_MISSING';
     if (h !== null && h > 0 && ph !== null) {
-      out.trail_stop = round2(h * (1 - ph / 100));
+      var ts = h * (1 - ph / 100);
+      out.trail_stop = round2(ts);
       out.below_high_pct = round2((1 - c / h) * 100);
-      out.trail_room_pct = round2((c - out.trail_stop) / c * 100);
-      out.trail_hit = c <= out.trail_stop + 1e-9;
+      out.trail_room_pct = round2((c - ts) / c * 100);
+      out.trail_hit = c <= ts + 1e-9;
     } else out.trail_reason = ph === null ? 'RULE_NOT_AVAILABLE' : 'HIGHEST_CLOSE_NOT_AVAILABLE';
+    return out;
+  }
+
+  /* ---------- cost basis vs split/bonus (D22 b, review SHOULD-FIX PR #8) ---------- */
+  // Sir's avg_cost is the broker's basis; latest.json closes are split/bonus ADJUSTED. A 1:1
+  // bonus after the buy would make an unadjusted cost look like a 50% fall. So the entry stop
+  // uses avg_cost x the product of NSE adjustment factors (1:1 bonus 0.5, 1->5 split 0.2) of every
+  // SPLIT/BONUS with buy_date < ex_date <= the close date, and only when the data proves the
+  // window [buy_date, close date] was checked (latest.json 2.1 watchlist[].corporate_actions =
+  // { checked_from, checked_to, events: [{ ex_date, kind, factor }] }).
+  // status: NONE (checked, nothing to adjust) | ADJUSTED | UNKNOWN_FACTOR | CANNOT_TELL.
+  // entry is null unless the status is NONE or ADJUSTED: the entry stop is then not checked.
+  var CA_KINDS = { SPLIT: 1, BONUS: 1 };
+  function costBasis(holding, row) {
+    var cost = num(holding && holding.avg_cost), buy = holding && holding.buy_date;
+    var out = { status: 'CANNOT_TELL', factor: null, entry: null, avg_cost: cost, events: [], reason: null };
+    if (cost === null || cost <= 0) { out.reason = 'AVG_COST_MISSING'; return out; }
+    if (!isDate(buy)) { out.reason = 'BUY_DATE_MISSING'; return out; }
+    var ca = row && row.corporate_actions;
+    var closeDate = row && isDate(row.asof) ? row.asof : null;
+    if (!ca || !isDate(ca.checked_from) || !isDate(ca.checked_to) || !Array.isArray(ca.events)) {
+      out.reason = 'CORPORATE_ACTIONS_NOT_PUBLISHED'; return out;
+    }
+    if (ca.checked_from > buy) { out.reason = 'CHECKED_ONLY_FROM_' + ca.checked_from; return out; }
+    if (!closeDate) { out.reason = 'CLOSE_DATE_MISSING'; return out; }
+    if (ca.checked_to < closeDate) { out.reason = 'CHECKED_ONLY_TO_' + ca.checked_to; return out; }
+    var f = 1, unknown = false;
+    ca.events.forEach(function (ev) {
+      if (!ev || !CA_KINDS[ev.kind] || !isDate(ev.ex_date) || !(ev.ex_date > buy && ev.ex_date <= closeDate)) return;
+      out.events.push(ev);
+      var x = num(ev.factor);
+      if (x === null || x <= 0) unknown = true; else f *= x;
+    });
+    if (unknown) { out.status = 'UNKNOWN_FACTOR'; out.reason = 'FACTOR_UNKNOWN'; return out; }
+    out.factor = f; out.entry = cost * f;
+    out.status = out.events.length && f !== 1 ? 'ADJUSTED' : 'NONE';
     return out;
   }
 
@@ -390,26 +430,41 @@
   }
 
   /* ---------- sell alerts on a held stock (D22) ---------- */
-  // ctx: { today, weightPct, highest: {value, partial}, rules: sell_rules, tax: {longTermMonths} , redFlags: [...] }
+  // ctx: { today, weightPct, highest: {value, partial}, rules: sell_rules, tax: {longTermMonths},
+  //        redFlags: latest.json 2.1 red_flags[] rows }
+  // Red flags (D20 as amended 8 Dec 2026, contract C3): only a 2.1 red_flags[] row for this symbol
+  // with level CONFIRMED is a SELL (D22c). A SUSPECTED row, or a 2.0 triage_inputs.red_flags entry
+  // (which has no level), is WATCH: it blocks new buys and needs confirmation, never a sale.
   function sellAlerts(holding, row, close, ctx) {
     ctx = ctx || {};
     var r = ctx.rules || {}, alerts = [];
     if (holding.type !== 'STOCK') return alerts;
     var hold = num(r.hold_rank);
-    var stop = stopDistance(holding.avg_cost, close, ctx.highest && ctx.highest.value, r);
-    var flags = (ctx.redFlags || []).filter(function (f) { return f.symbol === holding.id; });
+    var cb = costBasis(holding, row);
+    var entryOk = cb.status === 'NONE' || cb.status === 'ADJUSTED';
+    // An unknown factor may also mean the published history is not adjusted: no trailing check either.
+    var high = cb.status === 'UNKNOWN_FACTOR' ? null : ctx.highest && ctx.highest.value;
+    var stop = stopDistance(entryOk ? cb.entry : null, close, high, r);
+    var flags = (ctx.redFlags || []).filter(function (f) { return f && f.symbol === holding.id; });
     var tiFlags = row && row.triage_inputs && row.triage_inputs.red_flags || [];
-    if (flags.some(function (f) { return f.level === 'CONFIRMED'; }) || tiFlags.length) alerts.push({ code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL', text: 'Confirmed red flag: research label SELL at the next open.' });
-    else if (flags.some(function (f) { return f.level === 'SUSPECTED'; })) alerts.push({ code: 'RED_FLAG_SUSPECTED', rule: 'D20', severity: 'WATCH', text: 'Suspected red flag (one paper): no new buys; watch for confirmation.' });
-    if (stop.ok && stop.entry_hit) alerts.push({ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_entry_pct + '% below entry (stop ' + num(r.stop_loss_from_entry_pct) + '%).' });
+    var confirmed = flags.filter(function (f) { return f.level === 'CONFIRMED'; });
+    var suspected = flags.filter(function (f) { return f.level !== 'CONFIRMED'; }).map(function (f) { return f.type; }).concat(tiFlags);
+    if (confirmed.length) alerts.push({ code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL', text: 'Confirmed red flag (' + confirmed.map(function (f) { return f.type; }).join(', ') + '): research label SELL at the next open.' });
+    else if (suspected.length) alerts.push({ code: 'RED_FLAG_SUSPECTED', rule: 'D20', severity: 'WATCH', text: 'Suspected red flag (' + suspected.filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') + '), not confirmed: it blocks new buys and needs confirmation (an official item, a second paper or a hard event) before any sale. Watch it.' });
+    var adj = cb.status === 'ADJUSTED' ? '; entry Rs ' + round2(cb.avg_cost) + ' adjusted for split/bonus x ' + round4(cb.factor) + ' = Rs ' + round2(cb.entry) : '';
+    if (stop.ok && stop.entry_hit) alerts.push({ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_entry_pct + '% below entry (stop ' + num(r.stop_loss_from_entry_pct) + '%' + adj + ').' });
     if (stop.ok && stop.trail_hit) alerts.push({ code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_high_pct + '% below the highest close since entry (stop ' + num(r.stop_loss_from_high_pct) + '%)' + (ctx.highest && ctx.highest.partial ? ' - at least; history is shorter than the holding' : '') + '.' });
+    if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: split/bonus after purchase ' +
+      (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' with no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
+      ', so the stop-loss from entry' + (cb.status === 'UNKNOWN_FACTOR' ? ' and the trailing stop are' : ' is') + ' not checked. Compare your broker\'s average cost with today\'s price basis.' });
     if (row && hold !== null) {
       var rank = num(row.rank);
       var worse = (rank !== null && rank > hold) || (rank === null && row.decision === 'AVOID');
       if (worse) {
         var band = r.ltcg_delay_rank_band || [], days = num(r.ltcg_delay_days);
         var tt = taxTerm(holding.buy_date, ctx.today, ctx.tax && ctx.tax.longTermMonths);
-        var hardSell = alerts.some(function (a) { return a.rule === 'D22b' || a.rule === 'D22c'; });
+        // D22f: the LTCG delay never applies to a stop-loss (D22b) or a CONFIRMED red flag (D22c).
+        var hardSell = alerts.some(function (a) { return a.code === 'STOP_LOSS_ENTRY' || a.code === 'STOP_LOSS_TRAIL' || a.code === 'RED_FLAG_CONFIRMED'; });
         if (!hardSell && rank !== null && band.length === 2 && rank >= band[0] && rank <= band[1] && tt.term === 'SHORT_TERM' && days !== null && tt.days_to_long_term <= days) {
           alerts.push({ code: 'RANK_EXIT_DELAYED_FOR_LTCG', rule: 'D22f', severity: 'WATCH', text: 'Rank ' + rank + ' (worse than ' + hold + ') but long-term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days): the rank exit waits for LTCG.' });
         } else alerts.push({ code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL', text: 'Rank ' + (rank === null ? 'none (gate failed)' : rank) + ' is worse than ' + hold + ' at the weekly check.' });
@@ -478,7 +533,7 @@
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
-    highestCloseSince: highestCloseSince, sellAlerts: sellAlerts, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
+    highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, isDate: isDate, rateOf: rateOf,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;

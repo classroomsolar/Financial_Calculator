@@ -128,6 +128,7 @@ summary{cursor:pointer;font-weight:700;color:var(--blue)}
 .paper{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .paper small{color:var(--muted);overflow-wrap:anywhere}
 .paper.st-read .pill{background:var(--green2);color:var(--green)}.paper.st-partial .pill{background:var(--amber2);color:var(--amber)}.paper.st-missing .pill,.paper.st-failed .pill{background:var(--red2);color:var(--red)}
+.paper.st-ambiguous .pill{background:var(--amber2);color:var(--amber)}.paper.st-not_run .pill{background:var(--line);color:var(--muted)}
 
 /* tables */
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;max-width:100%}
@@ -175,6 +176,7 @@ svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 .verdict{border-radius:14px;padding:14px 16px;border:1px solid;margin-top:8px}
 .verdict.index{background:var(--amber2);border-color:#f0d58c}
 .verdict.model{background:var(--green2);border-color:#bfe6d1}
+.verdict.na{border-color:var(--line)}
 .verdict p{margin:6px 0 0}
 
 /* learn + glossary */

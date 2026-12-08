@@ -28,6 +28,9 @@ SAMPLE_LABEL = "SAMPLE DATA - not real"
 ASOF = "2026-12-04"          # sample session date (a Friday)
 GENERATED = "2026-12-07T07:42:00+05:30"
 NEXT_OPEN = "2026-12-07"
+CA_CHECKED_FROM = "2021-12-06"   # sample corporate-action window start (covers every sample buy date)
+TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs the official Nifty 50 TRI file "
+                     "(niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.")
 
 # Keys the website reads from latest.json tax_constants (Step 3: the engine writes the same block).
 TAX_KEYS = {
@@ -173,6 +176,9 @@ def build() -> dict:
             "fundamentals_source": None if decision == "INSUFFICIENT_DATA" else "SAMPLE (fictional)",
             "fundamentals_asof": None if decision == "INSUFFICIENT_DATA" else "2026-09-30",
             "corporate_actions_applied": [],
+            # 2.1: every split/bonus in a window that covers the sample holdings' buy dates (one fictional split).
+            "corporate_actions": {"checked_from": CA_CHECKED_FROM, "checked_to": ASOF,
+                                  "events": [{"ex_date": "2026-05-15", "kind": "SPLIT", "factor": 0.2}] if sym == "SMPL_KAPPA" else []},
         })
 
     def ev(kind, text, source="SAMPLE engine", asof=ASOF):
@@ -220,9 +226,9 @@ def build() -> dict:
 
     newspapers = {"date": NEXT_OPEN, "papers": [
         {"paper": "FE", "name": "Financial Express", "status": "READ", "pages_read": 24, "pages_total": 24, "uploaded_at_ist": "2026-12-07T06:58:00+05:30", "items_extracted": 41},
-        {"paper": "ET", "name": "The Economic Times", "status": "READ", "pages_read": 32, "pages_total": 32, "uploaded_at_ist": "2026-12-07T07:01:00+05:30", "items_extracted": 57},
+        {"paper": "ET", "name": "Economic Times", "status": "READ", "pages_read": 32, "pages_total": 32, "uploaded_at_ist": "2026-12-07T07:01:00+05:30", "items_extracted": 57},
         {"paper": "Mint", "name": "Mint", "status": "PARTIAL", "pages_read": 18, "pages_total": 20, "uploaded_at_ist": "2026-12-07T07:05:00+05:30", "items_extracted": 29, "note": "2 scanned pages unreadable (sample)"},
-        {"paper": "BS", "name": "Business Standard", "status": "MISSING", "pages_read": 0, "pages_total": 0, "uploaded_at_ist": None, "items_extracted": 0, "note": "not uploaded by 07:30 (sample)"},
+        {"paper": "BS", "name": "Business Standard", "status": "MISSING", "pages_read": 0, "pages_total": None, "uploaded_at_ist": None, "items_extracted": 0, "note": "not uploaded by 07:30 (sample)"},
     ]}
 
     views = [
@@ -261,24 +267,8 @@ def build() -> dict:
          "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)"},
     ]
 
-    perf_dates = weekdays_back(ASOF, 66)[::5]
-    m_v, f_v, series = 100.0, 100.0, []
-    for i, d in enumerate(perf_dates):
-        if i:
-            m_v *= 1 + rng.gauss(0.0016, 0.018)
-            f_v *= 1 + rng.gauss(0.0030, 0.011)
-        series.append({"date": d, "model": round(m_v, 2), "index_fund": round(f_v, 2)})
-    performance = {
-        "asof": ASOF, "start_date": perf_dates[0], "period_months": 3,
-        "model_portfolio": {"label": "Paper ledger (model portfolio, no real money)", "return_pct_pre_tax": round(m_v - 100 + 0.6, 2),
-                            "return_pct_post_tax": round(m_v - 100, 2), "max_drawdown_pct": -7.9, "costs_paid_pct": 0.41, "tax_paid_pct": 0.19, "trades": 26},
-        "index_fund": {"label": "Nifty 50 index fund (sample)", "return_pct_pre_tax": round(f_v - 100 + 0.1, 2),
-                       "return_pct_post_tax": round(f_v - 100, 2), "max_drawdown_pct": -4.2, "costs_paid_pct": 0.05, "tax_paid_pct": 0.05},
-        "verdict": "INDEX_BETTER" if f_v > m_v else "MODEL_BETTER",
-        "too_early": True,
-        "note": "Three months is far too short to judge a momentum model; the comparison is after costs and tax (sample).",
-        "series": series,
-    }
+    # D25 needs the official Nifty 50 TRI file (not on the NSE MCP endpoint): no SAMPLE result is shown as if real.
+    performance = {"status": "NOT_AVAILABLE", "reason": TRI_NOT_AVAILABLE, "asof": None}
 
     return {
         "schema_version": "2.1",
@@ -298,12 +288,25 @@ def build() -> dict:
             {"sector": "Metals & Mining", "view": "NEGATIVE", "summary": "Global steel prices soft; margins under pressure (sample).", "papers": ["FE"], "expires_after_sessions": 60},
             {"sector": "Financial Services", "view": "NEUTRAL", "summary": "Credit growth steady; unsecured lending still watched (sample).", "papers": ["ET", "FE", "Mint"], "expires_after_sessions": 60},
         ],
-        "red_flags": [
-            {"symbol": "SMPL_SIGMA", "level": "CONFIRMED", "type": "auditor_resignation", "summary": "Statutory auditor resigned (sample).",
-             "sources": [{"kind": "official", "name": "Exchange filing (sample)", "asof": ASOF}, {"kind": "newspaper", "name": "FE p.7 (sample)", "asof": NEXT_OPEN}, {"kind": "newspaper", "name": "ET p.3 (sample)", "asof": NEXT_OPEN}],
+        "red_flags": [   # contract C3 shape (Step 2D red_flags.json rows)
+            {"symbol": "SMPL_SIGMA", "type": "auditor_resignation", "level": "CONFIRMED", "hard_event": True,
+             "reasons": ["official filing", "two papers"], "summary": "Statutory auditor resigned (sample).",
+             "evidence": [
+                 {"source_kind": "official", "source": "Exchange filing (sample)", "title": "Resignation of statutory auditor (sample)",
+                  "published_ist": ASOF + "T18:05:00+05:30", "hard": True},
+                 {"source_kind": "newspaper", "source": "Financial Express", "paper": "FE", "page": 7, "edition_date": NEXT_OPEN,
+                  "source_ref": "FE " + NEXT_OPEN + " p.7"},
+                 {"source_kind": "newspaper", "source": "Economic Times", "paper": "ET", "page": 3, "edition_date": NEXT_OPEN,
+                  "source_ref": "ET " + NEXT_OPEN + " p.3"}],
+             "source_ref": ["FE " + NEXT_OPEN + " p.7", "ET " + NEXT_OPEN + " p.3"],
+             "source": "Exchange filing (sample)", "published_ist": ASOF + "T18:05:00+05:30",
              "effect": "SELL at the next open (D20, D22c)"},
-            {"symbol": "SMPL_THETA", "level": "SUSPECTED", "type": "pledge_increase", "summary": "One paper reports a rise in promoter pledge (sample).",
-             "sources": [{"kind": "newspaper", "name": "BS p.11 (sample)", "asof": NEXT_OPEN}], "effect": "No new buys until confirmed or cleared (D20)"},
+            {"symbol": "SMPL_THETA", "type": "pledge_increase", "level": "SUSPECTED", "hard_event": False,
+             "reasons": ["one paper only"], "summary": "One paper reports a rise in promoter pledge (sample).",
+             "evidence": [{"source_kind": "newspaper", "source": "Business Standard", "paper": "BS", "page": 11,
+                           "edition_date": NEXT_OPEN, "source_ref": "BS " + NEXT_OPEN + " p.11"}],
+             "source_ref": ["BS " + NEXT_OPEN + " p.11"], "link": None,
+             "effect": "No new buys until confirmed or cleared (D20)"},
         ],
         "actions": actions,
         "newspapers": newspapers,
