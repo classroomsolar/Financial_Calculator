@@ -17,3 +17,5 @@ __pycache__/
 *.pdf
 *.PDF
 news_pdfs_*/
+# Data-branch checkouts used by the daily job (market-data, news-facts, paper-ledger); never on main
+.data/
