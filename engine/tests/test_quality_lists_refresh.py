@@ -1,0 +1,261 @@
+"""Step 4A: weekly refresh of the NSE Indices quality lists into the market-data store, and the engine's choice
+of snapshot (newest valid one from the store or engine/config; S3 age from the latest verification).
+
+Offline: SYNTHETIC lists served by a fake request function; no network.
+"""
+import datetime as dt
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ENGINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ENGINE))
+import quality_lists as ql  # noqa: E402
+
+IST = ql.IST
+HEAD = "Company Name,Industry,Symbol,Series,ISIN Code\n"
+SYN = {  # SYNTHETIC memberships
+    "nifty500_quality50": ["AAA", "BBB", "DDD"],
+    "nifty200_quality30": ["AAA"],
+    "midcap150_quality50": ["BBB"],
+    "smallcap250_quality50": ["FFF"],
+    "nifty200": ["AAA", "CCC", "BBB"],
+    "midcap150": ["BBB", "DDD"],
+    "smallcap250": ["EEE", "FFF"],
+}
+
+
+def _cfg():
+    cfg = json.loads(json.dumps(ql.load_config()))
+    for spec in cfg["lists"].values():
+        spec["expected_rows"] = None
+    return cfg
+
+
+def _csv(symbols):
+    lines = [f"SYNTHETIC {s} Ltd.,Capital Goods,{s},EQ,INE{i:09d}" for i, s in enumerate(symbols, start=1)]
+    return (HEAD + "\n".join(lines) + "\n").encode()
+
+
+def _request(cfg, memberships, fail=None, garbage=None):
+    by_url = {spec["url"]: (k, _csv(memberships[k])) for k, spec in cfg["lists"].items()}
+
+    def request(url):
+        k, data = by_url[url]
+        if k == fail:
+            raise ql.net.HttpError(f"SYNTHETIC HTTP 503 for {url}")
+        if k == garbage:
+            return 200, b"<html>not a csv</html>"
+        return 200, data
+    return request
+
+
+def _t(day, hour=19, minute=5):
+    return dt.datetime.fromisoformat(f"{day}T{hour:02d}:{minute:02d}:00").replace(tzinfo=IST)
+
+
+@pytest.fixture
+def env(tmp_path):
+    """A SYNTHETIC engine/config snapshot (2026-12-08) and an empty market-data checkout."""
+    cfg = _cfg()
+    src = tmp_path / "dl"
+    ql.fetch_all(src, cfg, request=_request(cfg, SYN), now=_t("2026-12-08", 10))
+    config_root = tmp_path / "config_snaps"
+    ql.make_snapshot(src, "2026-12-08", "SYNTHETIC reviewed commit", run_id="1", config=cfg, root=config_root)
+    store = tmp_path / "market-data" / ql.STORE_SUBDIR
+    return {"cfg": cfg, "config_root": config_root, "store": store, "tmp": tmp_path}
+
+
+def _refresh(env, day, memberships=SYN, run_id="9", **kw):
+    return ql.refresh(env["store"], now=_t(day), run_id=run_id, config=env["cfg"],
+                      request=kw.pop("request", None) or _request(env["cfg"], memberships),
+                      config_root=env["config_root"], work_dir=env["tmp"] / f"work_{day}_{run_id}", **kw)
+
+
+def _select(env, today, store=True):
+    return ql.select_snapshot(env["cfg"], dt.date.fromisoformat(today), env["store"] if store else None,
+                              config_root=env["config_root"])
+
+
+# ---------------------------------------------------------------- refresh
+def test_unchanged_bytes_no_new_dir_and_verification_recorded(env):
+    rep = _refresh(env, "2026-12-09")
+    assert rep["status"] == "UNCHANGED" and rep["snapshot"] == "config/2026-12-08"
+    assert ql._snapshot_dirs(env["store"]) == []                       # no new directory
+    idx = ql.load_index(env["store"])
+    v = idx["verifications"][rep["fingerprint"]]
+    assert v["last_verified_at_ist"].startswith("2026-12-09") and v["last_run_id"] == "9"
+    # a week later: verified again, date moves forward, still no directory
+    rep2 = _refresh(env, "2026-12-16", run_id="10")
+    assert rep2["status"] == "UNCHANGED" and ql._snapshot_dirs(env["store"]) == []
+    v = ql.load_index(env["store"])["verifications"][rep["fingerprint"]]
+    assert v["last_verified_at_ist"].startswith("2026-12-16") and v["first_verified_at_ist"].startswith("2026-12-09")
+    assert [h["result"] for h in v["history"]] == ["UNCHANGED", "UNCHANGED"]
+
+
+def test_not_due_until_six_days_after_the_last_verification(env):
+    assert _refresh(env, "2026-12-09")["status"] == "UNCHANGED"
+    before = (env["store"] / ql.INDEX_FILE).read_bytes()
+    calls = []
+
+    def spy(url):
+        calls.append(url)
+        return 200, b""
+    rep = _refresh(env, "2026-12-14", request=spy)                    # 5 days: not due, nothing fetched
+    assert rep["status"] == "NOT_DUE" and calls == []
+    assert (env["store"] / ql.INDEX_FILE).read_bytes() == before         # nothing written
+    # a late cron: the run 6+ days later (any weekday) refreshes
+    assert _refresh(env, "2026-12-15")["status"] == "UNCHANGED"
+    # --force fetches even when not due
+    assert _refresh(env, "2026-12-16", run_id="11", force=True)["status"] == "UNCHANGED"
+
+
+def test_changed_bytes_new_dir_old_kept(env):
+    _refresh(env, "2026-12-09")
+    changed = {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]}      # SYNTHETIC reconstitution
+    rep = _refresh(env, "2026-12-21", changed, run_id="12")
+    assert rep["status"] == "NEW_SNAPSHOT" and rep["snapshot"] == "store/2026-12-21"
+    assert rep["changed_lists"] == ["nifty500_quality50"]
+    new = env["store"] / "2026-12-21"
+    man = json.loads((new / "manifest.json").read_text())
+    assert man["effective_from"] == "2026-12-21" and man["snapshot_date"] == "2026-12-21"
+    assert man["github_run_id"] == "12" and man["retrieved_at_ist"].startswith("2026-12-21T19:05")
+    assert set(man["lists"]) == set(env["cfg"]["lists"])
+    for e in man["lists"].values():                                     # exact bytes, sha256 in the manifest
+        assert ql.constituents.sha256((new / e["file"]).read_bytes()) == e["sha256"]
+    assert (env["config_root"] / "2026-12-08" / "manifest.json").exists()   # old kept
+    # a second change later: another dir; the first store snapshot is kept
+    changed2 = {**changed, "nifty200_quality30": ["AAA", "CCC"]}
+    assert _refresh(env, "2026-12-28", changed2, run_id="13")["status"] == "NEW_SNAPSHOT"
+    assert [d.name for d in ql._snapshot_dirs(env["store"])] == ["2026-12-21", "2026-12-28"]
+    # the store snapshot is the newest one now: unchanged bytes verify it, no new dir
+    rep = _refresh(env, "2027-01-04", changed2, run_id="14")
+    assert rep["status"] == "UNCHANGED" and rep["snapshot"] == "store/2026-12-28"
+
+
+@pytest.mark.parametrize("kind", ["fail", "garbage"])
+def test_bad_list_keeps_old_snapshot(env, kind):
+    _refresh(env, "2026-12-09")
+    idx_before = ql.load_index(env["store"])["verifications"]
+    changed = {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]}
+    req = _request(env["cfg"], changed, **{kind: "midcap150"})
+    rep = _refresh(env, "2026-12-21", request=req)
+    assert rep["status"] == "FETCH_FAILED" and "old snapshot kept" in rep["detail"] and "midcap150" in rep["detail"]
+    assert ql._snapshot_dirs(env["store"]) == []                       # no partial snapshot
+    idx = ql.load_index(env["store"])
+    assert idx["verifications"] == idx_before                          # not counted as a verification
+    assert idx["attempts"][-1]["status"] == "FETCH_FAILED"
+    # the engine still uses the old snapshot
+    s = _select(env, "2026-12-21")
+    assert s["status"] == "ok" and s["location"] == "config" and s["manifest"]["snapshot_date"] == "2026-12-08"
+
+
+def test_rows_outside_tolerance_are_refused(env):
+    cfg = env["cfg"]
+    cfg["lists"]["nifty200"]["expected_rows"] = 3                       # SYNTHETIC: 3 +/- 2 allowed
+    _refresh(env, "2026-12-09")
+    big = {**SYN, "nifty200": [f"S{i:02d}" for i in range(9)]}         # 9 rows: outside 1..5
+    rep = _refresh(env, "2026-12-21", big)
+    assert rep["status"] == "FETCH_FAILED" and "nifty200" in rep["detail"]
+    assert ql._snapshot_dirs(env["store"]) == []
+
+
+def test_broken_store_raises_and_writes_nothing(env):
+    env["store"].mkdir(parents=True)
+    (env["store"] / ql.INDEX_FILE).write_text("{not json")
+    with pytest.raises(ql.StoreBroken):
+        _refresh(env, "2026-12-09")
+    (env["store"] / ql.INDEX_FILE).unlink()
+    _refresh(env, "2026-12-09")
+    _refresh(env, "2026-12-21", {**SYN, "nifty200_quality30": ["AAA", "CCC"]})
+    f = env["store"] / "2026-12-21" / "ind_nifty200list.csv"
+    f.write_bytes(f.read_bytes() + b"SYNTHETIC X Ltd.,Capital Goods,XXX,EQ,INE999999999\n")   # tampered store
+    with pytest.raises(ql.StoreBroken):
+        _refresh(env, "2026-12-28")
+
+
+def test_cli_exit_codes(env, monkeypatch, capsys):
+    monkeypatch.setattr(ql, "load_config", lambda path=ql.CONFIG: env["cfg"])
+    monkeypatch.setattr(ql.constituents, "get_bytes", _request(env["cfg"], SYN, fail="nifty200"))
+    store = env["store"].parent
+    assert ql.main(["refresh", "--store", str(store), "--run-id", "5", "--now", "2026-12-09T19:05:00+05:30"]) == 0
+    assert "STATUS FETCH_FAILED" in capsys.readouterr().out             # a warning, not a red run
+    (env["store"] / ql.INDEX_FILE).write_text("[]")
+    assert ql.main(["refresh", "--store", str(store), "--now", "2026-12-16T19:05:00+05:30"]) == 1
+    assert "STATUS STORE_BROKEN" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- engine selection
+def test_store_absent_is_todays_behaviour(env):
+    for store in (False, True):                                        # no argument, or a store dir that does not exist
+        s = _select(env, "2026-12-20", store=store)
+        old = ql.load_snapshot(ql.latest_snapshot_dir(env["cfg"], env["config_root"]), env["cfg"], dt.date(2026, 12, 20))
+        assert s["status"] == old["status"] == "ok" and s["dir"] == old["dir"] and s["lists"] == old["lists"]
+        assert s["location"] == "config" and s["verified_on"] is None
+    # staleness exactly as today: 7 months from the snapshot date
+    assert _select(env, "2027-07-20", store=False)["status"] == "QUALITY_LISTS_STALE"
+
+
+def test_engine_picks_newest_valid_snapshot(env):
+    _refresh(env, "2026-12-09")
+    _refresh(env, "2026-12-21", {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]})
+    s = _select(env, "2026-12-22")
+    assert s["status"] == "ok" and s["location"] == "store" and s["manifest"]["effective_from"] == "2026-12-21"
+    assert "CCC" in s["lists"]["nifty500_quality50"] and s["verified_on"] == "2026-12-21"
+    sc = ql.score(["CCC"], s, env["cfg"])
+    assert sc["CCC"]["location"] == "store" and sc["CCC"]["verified_on"] == "2026-12-21"
+    # a tampered newest snapshot is skipped -> the next valid one (engine/config) is used and the skip is reported
+    f = env["store"] / "2026-12-21" / "ind_nifty500Quality50_list.csv"
+    f.write_bytes(f.read_bytes().replace(b"CCC", b"ZZZ"))
+    s = _select(env, "2026-12-22")
+    assert s["status"] == "ok" and s["location"] == "config" and s["skipped"] and "2026-12-21" in s["skipped"][0]
+
+
+def test_staleness_from_verification_date(env):
+    # the config snapshot (2026-12-08) is 8 months old on 2027-08-10 ...
+    assert _select(env, "2027-08-10")["status"] == "QUALITY_LISTS_STALE"
+    # ... but a refresh on 2027-08-03 found byte-identical lists: fresh, verified that day
+    assert _refresh(env, "2027-08-03")["status"] == "UNCHANGED"
+    s = _select(env, "2027-08-10")
+    assert s["status"] == "ok" and s["verified_on"] == "2027-08-03" and s["location"] == "config"
+    # 7+ months after that verification it is stale again, and the error names the verification date
+    s = _select(env, "2028-03-20")
+    assert s["status"] == "QUALITY_LISTS_STALE" and "last verified 2027-08-03" in s["error"]
+
+
+def test_unreadable_index_does_not_stop_the_engine(env):
+    _refresh(env, "2026-12-09")
+    (env["store"] / ql.INDEX_FILE).write_text("{bad")
+    s = _select(env, "2026-12-10")
+    assert s["status"] == "ok" and s["verified_on"] is None and "unreadable" in s["index_error"]
+
+
+def test_score_universe_without_store_is_unchanged():
+    """The real committed snapshot, no store: same scores as the old score_universe(snap_dir=newest)."""
+    syms = ["TCS", "INFY", "HDFCBANK", "NOTASYMBOL"]
+    today = dt.date(2026, 12, 9)
+    new = ql.score_universe(syms, today)
+    old = ql.score(syms, ql.load_snapshot(ql.latest_snapshot_dir(), None, today))
+    for s in syms:
+        assert {k: new[s][k] for k in old[s]} == old[s]
+    assert new["TCS"]["location"] == "config"
+
+
+# ---------------------------------------------------------------- workflow wiring
+def test_market_data_workflow_runs_the_weekly_refresh_safely():
+    wf = (ENGINE.parent / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    step = wf.split("- name: Quality lists weekly refresh")[1].split("- name:")[0]
+    assert "python engine/quality_lists.py refresh --store \"$QL_STORE\"" in step
+    # verify-only runs work on a throw-away copy, never the checkout
+    assert 'if [ "$PUBLISH" = true ]; then' in step and "QL_STORE=/tmp/ql_verify" in step
+    assert "|| true" not in step.split("quality_lists.py refresh")[1].split("\n")[0]
+    # the refresh runs before the backfill passes, so its files go out with the VERIFIED-OK commit
+    assert wf.index("- name: Quality lists weekly refresh") < wf.index("- name: Backfill / incremental update")
+    # old snapshots never deleted: push.sh refuses, and the run goes red, if an entry disappeared
+    assert "quality_lists/$n disappeared" in wf and "QL_CARRY_RC" in wf.split("- name: Fail the job")[1]
+    assert "QL_RC" in wf.split("- name: Fail the job")[1]
+    assert "FETCH_FAILED) echo \"::warning::" in step                    # a failed fetch is a warning
+    assert "refs/heads/main" not in step and "git push" not in step     # never writes to main; pushes via push.sh
