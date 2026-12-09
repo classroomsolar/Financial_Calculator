@@ -1,64 +1,109 @@
 {
  "schema_version": "news-run-report-1.0",
  "date": "2026-12-09",
- "generated_at_ist": "2026-12-09T10:02:53+05:30",
+ "generated_at_ist": "2026-12-09T10:26:37+05:30",
  "mode": "claude_session",
  "synthetic": false,
- "status": "NO_PAPERS",
+ "status": "PARTIAL",
  "papers": [
   {
    "paper": "FE",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "PARTIAL",
+   "pages_total": 22,
+   "pages_read": 22,
    "pages_unconfirmed": [],
-   "note": "no file for today in the folder"
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"
   },
   {
    "paper": "ET",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "PARTIAL",
+   "pages_total": 24,
+   "pages_read": 24,
    "pages_unconfirmed": [],
-   "note": "no file for today in the folder"
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"
   },
   {
    "paper": "Mint",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "PARTIAL",
+   "pages_total": 24,
+   "pages_read": 24,
    "pages_unconfirmed": [],
-   "note": "no file for today in the folder"
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"
   },
   {
    "paper": "BS",
-   "status": "MISSING",
-   "pages_total": null,
-   "pages_read": 0,
+   "status": "PARTIAL",
+   "pages_total": 28,
+   "pages_read": 28,
    "pages_unconfirmed": [],
-   "note": "no file for today in the folder"
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"
   }
  ],
  "ignored_files": [],
- "pages_read": 0,
+ "pages_read": 98,
  "items_kept": {
-  "market_views": 0,
-  "views": 0,
-  "stock_calls": 0,
-  "company_news": 0,
-  "red_flags": 0,
-  "macro_figures": 0
+  "market_views": 13,
+  "views": 97,
+  "stock_calls": 5,
+  "company_news": 111,
+  "red_flags": 19,
+  "macro_figures": 109
  },
  "items_dropped": [],
  "copy_check": {
-  "counts": {},
-  "log": []
+  "counts": {
+   "PASS": 349,
+   "REMOVED_COPY_RUN": 2,
+   "NO_SUMMARY": 3
+  },
+  "log": [
+   {
+    "paper": "Mint",
+    "page": 3,
+    "kind": "company_news",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 21,
+    "kind": "company_news",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 3,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 3,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 18,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   }
+  ]
  },
  "resolver": {
   "master_loaded": true,
-  "counts": {}
+  "counts": {
+   "EXACT_NAME": 85,
+   "UNRESOLVED": 45,
+   "ALIAS": 2,
+   "EXACT_SYMBOL": 3
+  }
  },
- "pdfs_downloaded": 0,
+ "pdfs_downloaded": 4,
  "pdfs_deleted": true,
  "temp_dir_removed": true,
  "errors": []
