@@ -36,6 +36,21 @@ Added by the audit of 9 Dec 2026 (batch 2):
   * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
   * the in-page vector run now includes algo_sizing and every batch-2 vector group.
   * the "i" button's tap area is at least 24 x 24 px (WEB-18).
+
+Added by audit batch 5 (W7 Today's list, W9 Claude-free mode):
+  * TODAY'S LIST with the served file (the dry-run file in CI): the card is the first thing on Today; the BUY and
+    WATCH rows on screen are the file's rows, in the file's order; the live-price line, the backtest verdict line
+    and "not proof of an edge" are shown; no order button, no form and no outside link in the card (AD8).
+  * THE REAL FILE WITHOUT THE SECTION (website/data/latest.json with the three sections removed, i.e. a file
+    written before batch 5): Today says "Today's list not published yet" with the reason, shows no SAMPLE badge
+    and no SAMPLE text, and still works out the verdicts for holdings loaded in the tab.
+  * HOLDINGS VERDICTS IN THE BROWSER (fault 1 of the W7 branch): an algo exit on a row marked algo_strategy is
+    SELL, on an unmarked row WATCH; a daily rank worse than the hold rank is WATCH, not SELL; a weight above the
+    trim level is TRIM, never SELL. The holdings file enters through the file picker; every request of the run is
+    a GET to the local test server (nothing about the holdings is sent anywhere).
+  * CLAUDE-FREE and BLOCKED renderings: news MISSING shows the plain banner and "Claude-free mode"; a blocked day
+    shows "No new buys today" with its codes and no BUY row.
+  * the in-page vector run includes the five Today's-list vector groups.
 """
 from __future__ import annotations
 
@@ -58,6 +73,12 @@ TODAY = "2026-12-07"   # fixed date so the run is repeatable (the page reads ?to
 SECTIONS_21 = ["freshness", "market_outlook", "actions", "sector_views", "red_flags", "newspapers", "newspaper_views",
                "scorecard", "scorecard_rules", "sell_rules", "tax_constants", "price_history"]
 AVOID_EFFECT = "Avoid new buys; if you hold it: sell at the next open (D22c)"
+LIST_SECTIONS = ("todays_list", "stock_news", "experts_themes")      # audit batch 5 (additive; a file may lack them)
+LIVE_NOTE = "Signals use the close of {close}; prices have moved since - check the live price before ordering."
+NOT_PUBLISHED = "Today's list not published yet."
+# Text the Today's list card must show when the served file has the list (any mode).
+LIST_TEXT = ["BUY candidates", "prices have moved since - check the live price before ordering.", "Backtest verdict of the rank model",
+             "not proof of an edge", "not a probability of profit", "you decide and place every order yourself"]
 # Text each page must show (Step 3C: engine codes, quality fields, call types, red-flag effect).
 # Sample-only mode uses the SAMPLE file; Auto mode with a full 2.1 file uses the engine's output.
 EXPECT_TEXT = {
@@ -155,8 +176,16 @@ VECTOR_JS = """async () => {
   for (const v of V.dates) if (W.isDate(v.s) !== v.valid) bad.push('date ' + v.s);
   for (const v of V.papers_summary) { const p = W.papersSummary(v.papers); if (p.headline !== v.expect.headline || p.detail !== v.expect.detail) bad.push('papers ' + p.headline); }
   for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const v of V.todays_confidence) { const c = W.todaysConfidence(v.quant, v.algo, v.news, v.stale, v.quant_avoid); if (!same({label: c.label, base: c.base, layers_agree: c.layers_agree, downgrades: c.downgrades}, v.expect)) bad.push(v.id + ' confidence'); }
+  for (const v of V.news_signal) if (W.newsSignal(v.row, v.overall) !== v.expect) bad.push(v.id + ' news');
+  for (const v of V.holding_verdict) { const r = W.holdingVerdict(v.alerts, {holdingType: v.holding_type, ranked: v.ranked, stale: v.stale, newsMissing: v.news_missing, trailPartial: v.trail_partial});
+    if (!same({verdict: r.verdict, confidence: r.confidence.label, downgrades: r.confidence.downgrades, rules: r.rules, basis: r.basis}, v.expect)) bad.push(v.id + ' verdict ' + r.verdict); }
+  for (const v of V.algo_position_alerts) if (!same(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect)) bad.push(v.id + ' algo alerts');
+  for (const v of V.news_position_alerts) if (!same(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect)) bad.push(v.id + ' news alerts');
   const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length
-    + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length;
+    + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length
+    + V.todays_confidence.length + V.news_signal.length + V.holding_verdict.length + V.algo_position_alerts.length + V.news_position_alerts.length;
   return {checked: n, failures: bad};
 }"""
 
@@ -298,6 +327,8 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
         ctx.close(); srv.shutdown()
         out.append(f"freshness - {label}: stale banner {'shown' if stale else 'not shown'} {'OK' if ok else 'FAIL'}")
 
+    out += todays_list_scenarios(browser, base_doc, problems)
+
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
         srv, base = serve(json.dumps(base_doc).encode("utf-8"), host="127.0.0.2")
@@ -314,6 +345,332 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     return out
 
 
+LIST_DOM_JS = """() => {
+  const card = document.getElementById('todaysList'), page = document.getElementById('page-today');
+  const cards = Array.from(page.querySelectorAll(':scope > .card, :scope > .kpis, :scope > .twocol'));
+  const syms = sel => Array.from(document.querySelectorAll(sel + ' tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '');
+  const links = Array.from(card.querySelectorAll('a[href]')).map(a => a.getAttribute('href'));
+  return {
+    first: cards[0] === card,
+    buy: syms('#tlBuy'), watch: syms('#tlWatch'), own: syms('#tlOwn'),
+    verdicts: Array.from(document.querySelectorAll('#tlOwn tbody tr')).map(tr => [(tr.querySelector('a.sym') || {}).textContent || '', (p => p ? p.childNodes[0].textContent.trim() : '')(tr.querySelector('[class*="verdict-"]')), tr.cells[2].innerText]),
+    watchN: document.getElementById('tlWatchN').textContent,
+    text: card.innerText,
+    outsideLinks: links.filter(h => !h.startsWith('#/')),
+    buttons: Array.from(card.querySelectorAll('button:not(.ibtn)')).map(b => b.textContent.trim()),
+    forms: card.querySelectorAll('form, input, select, textarea').length,
+    sampleBadges: Array.from(card.querySelectorAll('.badge.sample')).filter(e => e.getClientRects().length).length,
+    notPublished: !!document.getElementById('tlNotPublished'),
+    groups: Object.fromEntries(['tlGroupRank', 'tlGroupAlgoOnly', 'tlGroupWatchAvoid', 'tlGroupWatchOther'].map(id => { const h = document.getElementById(id); if (!h) return [id, null];
+      const tbl = h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.nextElementSibling : h.nextElementSibling;
+      return [id, { text: h.innerText, term: (h.querySelector('[data-term]') || { dataset: {} }).dataset.term || '', help: !!h.querySelector('.ibtn, [data-term]'),
+        note: h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.innerText : '',
+        rows: tbl ? Array.from(tbl.querySelectorAll('tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '') : [] }]; })),
+    bothNotes: Array.from(document.querySelectorAll('#tlBuy tbody tr')).filter(tr => tr.querySelector('.tlboth')).map(tr => (tr.querySelector('a.sym') || {}).textContent || ''),
+    newsBanner: !!document.getElementById('tlNewsBanner'), blocked: !!document.getElementById('tlBlocked'),
+  };
+}"""
+GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupAlgoOnly": "todays_group_algo_only",
+               "tlGroupWatchAvoid": "todays_group_watch_avoid", "tlGroupWatchOther": "todays_watch"}
+
+
+def list_groups_expected(t: dict) -> dict:
+    """The groups the Today's list card must show for a list (lead's review of batch 5): rank model candidates,
+    then algo-signal-only rows; in the WATCH box the rows blocked only by QUANT_AVOID first. Row order inside a
+    group is the file's own."""
+    only_avoid = lambda r: r["blocked_by"] == ["QUANT_AVOID"]         # noqa: E731
+    wa = [r["symbol"] for r in t["watch"] if only_avoid(r)]
+    return {"tlGroupRank": [r["symbol"] for r in t["buy"] if "QUANT" in r["sources"]] if t["buy"] else None,
+            "tlGroupAlgoOnly": [r["symbol"] for r in t["buy"] if "QUANT" not in r["sources"]] or None,
+            "tlGroupWatchAvoid": wa or None,
+            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if not only_avoid(r)] or None) if wa else None}
+
+
+def list_group_problems(d: dict, t: dict) -> list[str]:
+    bad = []
+    want = list_groups_expected(t)
+    for gid, rows in want.items():
+        g = d["groups"].get(gid)
+        if rows is None:
+            if g is not None:
+                bad.append(f"group {gid} is shown although it has no row")
+            continue
+        if g is None:
+            bad.append(f"group {gid} is not shown ({len(rows)} row(s) in the file)")
+            continue
+        if g["rows"] != rows:
+            bad.append(f"group {gid}: rows on screen {g['rows'][:4]} differ from the file {rows[:4]}")
+        if g["term"] != GROUP_TERMS[gid] or f"({len(rows)})" not in g["text"]:
+            bad.append(f"group {gid}: heading '{g['text']}' needs its glossary term {GROUP_TERMS[gid]} and the row count")
+    g = d["groups"].get("tlGroupAlgoOnly")
+    if g is not None:
+        labels = []
+        for r in t["buy"]:
+            if "QUANT" not in r["sources"] and (r.get("decision") or "not labelled") not in labels:
+                labels.append(r.get("decision") or "not labelled")
+        line = ((t.get("honesty") or {}).get("algo") or {}).get("line") or ""
+        if f"Algo signal only (rank model: {', '.join(labels)})" not in g["text"]:
+            bad.append(f"algo-only heading '{g['text']}' does not name the rank model's label {labels}")
+        if "own entry, stop and exit rules apply" not in g["note"] or not line or line not in g["note"]:
+            bad.append("the algo-only group does not carry the strategy-rules line and the file's own honesty line")
+    g = d["groups"].get("tlGroupWatchAvoid")
+    if g is not None and "Algo signals on stocks the rank model labels AVOID (information only)" not in g["text"]:
+        bad.append(f"WATCH sub-heading wording: '{g['text']}'")
+    both = [r["symbol"] for r in t["buy"] if r["sources"] == ["QUANT", "ALGO"]]
+    if d["bothNotes"] != both:
+        bad.append(f"rows marked 'both layers' {d['bothNotes'][:4]} differ from the file {both[:4]}")
+    return bad
+
+
+ORDER_WORDS = re.compile(r"place order|buy now|sell now|order ticket|add to basket|kite|zerodha|groww|upstox|broker login", re.I)
+
+
+def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Audit batch 5: Today's list on the Today page (docstring at the top). One summary line per scenario."""
+    out = []
+    has_list = isinstance(base_doc.get("todays_list"), dict)
+
+    def served(doc):
+        return serve(json.dumps(doc).encode("utf-8"))
+
+    def copy(doc):
+        return json.loads(json.dumps(doc))
+
+    # (d) the served file's own list, on phone and desktop sizes
+    if has_list:
+        t = base_doc["todays_list"]
+        srv, base = served(base_doc)
+        bad = []
+        for (w, h) in VIEWPORTS:
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today", w, h)
+            page.wait_for_timeout(150)
+            d = page.evaluate(LIST_DOM_JS)
+            if not d["first"]:
+                bad.append(f"{w}: Today's list is not the first card on Today")
+            if d["buy"] != [r["symbol"] for r in t["buy"]]:
+                bad.append(f"{w}: BUY rows on screen {d['buy'][:5]} differ from the file {[r['symbol'] for r in t['buy']][:5]}")
+            page.evaluate("document.getElementById('tlWatchBox').open = true")
+            d2 = page.evaluate(LIST_DOM_JS)
+            exp = list_groups_expected(t)
+            watch_order = (exp["tlGroupWatchAvoid"] or []) + (exp["tlGroupWatchOther"] or []) if exp["tlGroupWatchAvoid"] else [r["symbol"] for r in t["watch"]]
+            if d2["watch"] != watch_order or d["watchN"] != str(len(t["watch"])):
+                bad.append(f"{w}: WATCH rows on screen differ from the file (QUANT_AVOID-only rows first, then the rest, each in file order)")
+            bad += [f"{w}: {b}" for b in list_group_problems(d2, t)]
+            want = LIST_TEXT + [LIVE_NOTE.format(close=base_doc["data_asof"])] if t["buy"] else LIST_TEXT[1:]
+            lacking = [x for x in want if x not in d2["text"]]
+            if lacking:
+                bad.append(f"{w}: text not shown {lacking}")
+            for r in t["watch"][:3]:
+                if not all(c in d2["text"] for c in r["blocked_by"]):
+                    bad.append(f"{w}: blocking codes of {r['symbol']} not shown")
+            if d["outsideLinks"] or d["forms"] or ORDER_WORDS.search(d2["text"]) or any(not b.startswith(("BUY (", "WATCH (", "Your holdings", "What the labels mean")) for b in d["buttons"]):
+                bad.append(f"{w}: an order control or outside link in the card (links {d['outsideLinks']}, buttons {d['buttons']}, form fields {d['forms']})")
+            if d["sampleBadges"] or d["notPublished"]:
+                bad.append(f"{w}: SAMPLE badge or 'not published' although the file has the list")
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            if sw > cw:
+                bad.append(f"{w}: the page scrolls sideways ({sw}/{cw})")
+            if errors:
+                bad.append(f"{w}: console errors {errors[:2]}")
+            ctx.close()
+        srv.shutdown()
+        problems += [f"todays-list: {b}" for b in bad]
+        out.append(f"Today's list, served file ({len(t['buy'])} BUY, {len(t['watch'])} WATCH, news {t['news_status']['overall']}): {'OK' if not bad else 'FAIL'}")
+
+    # (e) the REAL committed file as written before batch 5 (the three sections removed): "not published yet",
+    #     never SAMPLE; holdings verdicts are still worked out in the tab; nothing is sent anywhere
+    real = json.loads((SITE / "data" / "latest.json").read_text(encoding="utf-8"))
+    for k in LIST_SECTIONS:
+        real.pop(k, None)
+        real.pop(k + "_reason", None)
+    rows = [w for w in real["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float))]
+    top = [w for w in rows if isinstance(w.get("rank"), int) and w["rank"] <= 5][:2]
+    far = [w for w in rows if isinstance(w.get("rank"), int) and w["rank"] > (real.get("model") or {}).get("hold_rank", 40) + 20][:1]
+    lines = ["type,id,name,quantity,avg_cost,buy_date"] + [
+        f"STOCK,{w['symbol']},{str(w.get('name') or w['symbol']).replace(',', ' ')},10,{w['components']['price']['close']},2026-11-02" for w in top + far]
+    srv, base = served(real)
+    bad = []
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={real['data_asof']}#/today")
+    methods = []
+    page.on("request", lambda r: methods.append((r.method, r.url, r.post_data)))
+    d = page.evaluate(LIST_DOM_JS)
+    text = show(page, "today")
+    if not d["notPublished"] or NOT_PUBLISHED not in d["text"]:
+        bad.append("'Today's list not published yet' is not shown")
+    if 'has no "todays_list" section' not in d["text"]:
+        bad.append("the reason for the missing list is not shown")
+    if d["buy"] or d["watch"] or d["sampleBadges"] or visible_sample_badges(page, "today") or re.search(r"SMPL_|SAMPLE DATA|\(sample", text):
+        bad.append("SAMPLE rows, badge or text shown for the missing list")
+    if "todays_list" not in page.evaluate("document.getElementById('sampleStripText').textContent"):
+        bad.append("the top strip does not name todays_list as not available today")
+    page.evaluate("location.hash = '#/portfolio'")
+    page.set_input_files("#holdingsFile", {"name": "holdings.csv", "mimeType": "text/csv", "buffer": "\n".join(lines).encode("utf-8")})
+    page.wait_for_function(f"() => window.MM.state().holdings === {len(lines) - 1}", timeout=10000)
+    show(page, "today")
+    d = page.evaluate(LIST_DOM_JS)
+    if sorted(d["own"]) != sorted(w["symbol"] for w in top + far):
+        bad.append(f"holdings verdicts not shown without the list: {d['own']}")
+    if any(v[1].strip() == "SELL" for v in d["verdicts"]) and not (real["pipeline_status"]["sources"].get("engine_mode") or {}).get("weekly_check"):
+        bad.append(f"a SELL verdict from a daily rank or with no rule: {d['verdicts']}")
+    sent = [m for m in methods if m[0] != "GET" or m[2] or not m[1].startswith(base)]
+    if sent:
+        bad.append(f"a request that could carry data left the tab: {sent[:2]}")
+    if errors:
+        bad.append(f"console errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"real-file-without-list: {b}" for b in bad]
+    out.append(f"real website/data/latest.json without the list ({(SITE / 'data' / 'latest.json').stat().st_size} bytes on disk): 'not published yet', no SAMPLE, "
+               f"{len(lines) - 1} holdings verdicts in the tab: {'OK' if not bad else 'FAIL'}")
+
+    # (e2) a run where the list could not be built: the engine's own reason is shown
+    why = "Today's list could not be built in this run (test reason); the other sections are unchanged."
+    srv, base = served(dict(real, todays_list_reason=why))
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={real['data_asof']}#/today")
+    ok = why in page.evaluate(LIST_DOM_JS)["text"] and not errors
+    if not ok:
+        problems.append("real-file-without-list: todays_list_reason is not shown")
+    ctx.close(); srv.shutdown()
+    out.append(f"list not built, engine's reason shown: {'OK' if ok else 'FAIL'}")
+    if not has_list:
+        return out
+
+    # (f) holdings verdicts in the browser (fault 1): algo exit on a marked row = SELL, on an unmarked row = WATCH;
+    #     a daily rank worse than the hold rank = WATCH; above the trim level = TRIM, never SELL
+    doc = copy(base_doc)
+    hold = (doc.get("sell_rules") or {}).get("hold_rank", 40)
+    flagged = {r["symbol"] for r in doc.get("red_flags") or []}
+    priced = [w for w in doc["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float))
+              and w["symbol"] not in flagged and isinstance(w.get("rank"), int)
+              and not any(str(f).startswith(("DEMERGER", "ADVERSE_EVENT")) for f in w.get("flags") or [])]
+    good = [w for w in priced if w["rank"] <= 20]
+    weak_rows = [w for w in priced if w["rank"] > hold + 5]
+    if len(good) < 3 or not weak_rows or not any(x["side"] != "BUY" for x in doc["algo"].get("strategies") or []):
+        out.append("holdings verdicts in the browser: SKIPPED (the served file has too few ranked rows or no exit strategy)")
+        return out
+    big, marked, plain = good[0], good[1], good[2]
+    weak = weak_rows[0]
+    doc["pipeline_status"]["sources"].setdefault("engine_mode", {})["weekly_check"] = False       # a daily file
+    exit_strat = next(x for x in doc["algo"]["strategies"] if x["side"] != "BUY")
+    exit_strat["status"] = "ACTIVE"
+    doc["algo"]["signals"] = [x for x in doc["algo"]["signals"] if x["symbol"] not in (marked["symbol"], plain["symbol"]) or x["side"] == "BUY"]
+    for w in (marked, plain):
+        doc["algo"]["signals"].append({"symbol": w["symbol"], "strategy": exit_strat["id"], "strategy_name": exit_strat["name"], "side": "EXIT",
+                                       "status": "ACTIVE", "signal_at": doc["data_asof"], "actionable": True, "blocked_by": [], "reasons": ["test exit"]})
+    px = lambda w: w["components"]["price"]["close"]            # noqa: E731
+    qty_big = max(1, int(900000 / px(big)))                      # about 90% of the holdings' value -> TRIM
+    small = lambda w: max(1, int(20000 / px(w)))                 # noqa: E731
+    csv_text = "\n".join([
+        "type,id,name,quantity,avg_cost,buy_date,cost_basis,mf_kind,algo_strategy",
+        f"STOCK,{big['symbol']},Big,{qty_big},{px(big)},2026-11-02,,,",
+        f"STOCK,{marked['symbol']},Marked,{small(marked)},{px(marked)},2026-11-02,,,donchian_55",
+        f"STOCK,{plain['symbol']},Plain,{small(plain)},{px(plain)},2026-11-02,,,",
+        f"STOCK,{weak['symbol']},Weak,{small(weak)},{px(weak)},2026-11-02,,,"]) + "\n"
+    srv, base = served(doc)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/portfolio")
+    page.set_input_files("#holdingsFile", {"name": "holdings.csv", "mimeType": "text/csv", "buffer": csv_text.encode("utf-8")})
+    page.wait_for_function("() => window.MM.state().holdings === 4", timeout=10000)
+    show(page, "today")
+    got = {v[0]: (v[1].strip(), v[2]) for v in page.evaluate(LIST_DOM_JS)["verdicts"]}
+    want = {marked["symbol"]: "SELL", big["symbol"]: "TRIM", plain["symbol"]: "WATCH", weak["symbol"]: "WATCH"}
+    bad = [f"{s}: verdict {got.get(s, ('missing',))[0]}, expected {v}" for s, v in want.items() if got.get(s, ("",))[0] != v]
+    if not bad:
+        if "marked as an algo position" not in got[marked["symbol"]][1] or "not marked as an algo position" not in got[plain["symbol"]][1]:
+            bad.append("the algo exit texts do not say whether the row is marked as an algo position")
+        if "weekly" not in got[weak["symbol"]][1]:
+            bad.append("the pending rank exit does not say it is a weekly rule")
+        if "trim back" not in got[big["symbol"]][1]:
+            bad.append("the TRIM row does not give the trim rule")
+    order = [v[1].strip() for v in page.evaluate(LIST_DOM_JS)["verdicts"]]
+    if order != sorted(order, key=["SELL", "TRIM", "WATCH", "HOLD", "NOT RATED"].index):
+        bad.append(f"verdict rows are not ordered SELL, TRIM, WATCH, HOLD: {order}")
+    if errors:
+        bad.append(f"console errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"holdings-verdicts: {b}" for b in bad]
+    out.append(f"holdings verdicts in the browser (marked algo exit SELL, unmarked WATCH, daily rank WATCH, trim TRIM): {'OK' if not bad else 'FAIL'}")
+
+    # (f2) the two kinds of BUY row are shown apart (lead's review of batch 5). A rendering test: one WATCH row that
+    #      is blocked only by QUANT_AVOID is rewritten as the engine writes an algo-only row whose rank-model label
+    #      is HOLD (the engine side of this is tested in engine/tests/test_audit_b5_todays_list.py).
+    doc = copy(base_doc)
+    tl = doc["todays_list"]
+    src = next((r for r in tl["watch"] if r["blocked_by"] == ["QUANT_AVOID"]), None) or \
+        next((r for r in tl["buy"] if r["sources"] == ["QUANT", "ALGO"]), None)
+    if src is None:
+        out.append("two kinds of BUY row: SKIPPED (the served file has no algo BUY signal on a listed stock)")
+    else:
+        if src in tl["watch"]:
+            tl["watch"].remove(src)
+        else:
+            tl["buy"].remove(src)
+        src.update(label="BUY", sources=["ALGO"], decision="HOLD", blocked_by=[], position=len(tl["buy"]) + 1,
+                   confidence={"label": "MEDIUM", "base": "MEDIUM", "layers_agree": 1, "downgrades": [],
+                               "layers": {"quant": False, "algo": True, "news": src["news"]["status"]}})
+        tl["buy"].append(src)
+        srv, base = served(doc)
+        bad = []
+        for (w, h) in VIEWPORTS:
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today", w, h)
+            page.evaluate("document.getElementById('tlWatchBox').open = true")
+            d = page.evaluate(LIST_DOM_JS)
+            bad += [f"{w}: {b}" for b in list_group_problems(d, tl)]
+            if src["symbol"] not in ((d["groups"].get("tlGroupAlgoOnly") or {}).get("rows") or []) \
+                    or src["symbol"] in ((d["groups"].get("tlGroupRank") or {}).get("rows") or []):
+                bad.append(f"{w}: the algo-only row is not in its own group")
+            if d["buy"] != [r["symbol"] for r in tl["buy"]]:
+                bad.append(f"{w}: BUY rows on screen differ from the file order")
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            if sw > cw or errors:
+                bad.append(f"{w}: sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+            ctx.close()
+        srv.shutdown()
+        problems += [f"two-kinds: {b}" for b in bad]
+        exp = list_groups_expected(tl)
+        out.append(f"two kinds of BUY row shown apart ({len(exp['tlGroupRank'] or [])} rank model candidate(s), then {len(exp['tlGroupAlgoOnly'] or [])} "
+                   f"algo-only row(s); {len(exp['tlGroupWatchAvoid'] or [])} QUANT_AVOID row(s) first under WATCH): {'OK' if not bad else 'FAIL'}")
+
+    # (g) Claude-free rendering: news MISSING banner, every row MISSING
+    doc = copy(base_doc)
+    tl = doc["todays_list"]
+    tl["news_status"].update(overall="MISSING", reader_published=False, filings_published=False, claude_free=True,
+                             note="News MISSING: no newspaper facts were published for the edition (test). Today's list uses the quant rank "
+                                  "and the algo engine only; every confidence label is one step lower (NEWS_MISSING).")
+    for s_ in tl["news_status"]["sources"]:
+        if s_["kind"] in ("paper", "magazine", "filings"):
+            s_["status"] = "MISSING"
+    for r in tl["buy"] + tl["watch"]:
+        r["news"].update(status="MISSING", note="No paper or magazine of the edition was read, so today's news on this stock could not be checked.")
+    srv, base = served(doc)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    d = page.evaluate(LIST_DOM_JS)
+    ok = d["newsBanner"] and "News MISSING today" in d["text"] and "Claude-free mode" in d["text"] and "NEWS_MISSING" in d["text"] \
+        and d["buy"] == [r["symbol"] for r in tl["buy"]] and not errors
+    if not ok:
+        problems.append(f"claude-free: banner {d['newsBanner']}, rows {len(d['buy'])}, errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    out.append(f"Claude-free rendering (news MISSING banner, the list still shown): {'OK' if ok else 'FAIL'}")
+
+    # (h) a blocked day: no BUY row, the reason and its codes
+    doc = copy(base_doc)
+    tl = doc["todays_list"]
+    for r in tl["buy"]:
+        r.update(label="WATCH", blocked_by=["STORE_INCOMPLETE", "STALE_DATA"], confidence=None)
+    tl["watch"] = tl["buy"] + tl["watch"]
+    tl.update(buy=[], buy_status="BLOCKED", buy_blocked_reasons=["STORE_INCOMPLETE", "STALE_DATA"],
+              buy_blocked_text="No new buys today: the price store is not complete for the data date; the price data is stale. "
+                               "Every candidate is listed under WATCH with its blocking codes.")
+    srv, base = served(doc)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    d = page.evaluate(LIST_DOM_JS)
+    ok = d["blocked"] and d["buy"] == [] and "No new buys today." in d["text"] and "STORE_INCOMPLETE" in d["text"] \
+        and d["watchN"] == str(len(tl["watch"])) and not errors
+    if not ok:
+        problems.append(f"blocked-day: blocked {d['blocked']}, buy rows {len(d['buy'])}, errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    out.append(f"blocked day (no BUY row, reason and codes shown): {'OK' if ok else 'FAIL'}")
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default=None, help="path to a Chrome/Chromium binary (default: Playwright's chromium)")
@@ -327,9 +684,13 @@ def main() -> int:
         latest_doc = padded(latest_doc, args.pad_history)
     latest_bytes = json.dumps(latest_doc).encode("utf-8") if (args.latest or args.pad_history) else None
     full_21 = latest_doc.get("schema_version") == "2.1" and all(k in latest_doc for k in SECTIONS_21)
+    has_list = isinstance(latest_doc.get("todays_list"), dict)
+    sold = {a.get("symbol") for a in latest_doc.get("actions") or [] if a.get("action") in ("SELL", "TRIM")}
+    avoid_shown = any(f.get("level") == "CONFIRMED" and f.get("symbol") not in sold for f in latest_doc.get("red_flags") or [])
     print(f"latest.json served: {args.latest or 'website/data/latest.json'} schema {latest_doc.get('schema_version')}, "
           f"{len(latest_bytes) if latest_bytes else (SITE / 'data' / 'latest.json').stat().st_size} bytes, "
-          f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}")
+          f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}, "
+          f"todays_list: {'yes' if has_list else 'not in this file'}")
     srv, base = serve(latest_bytes)
     shots = Path(args.shots) if args.shots else None
     if shots:
@@ -362,6 +723,12 @@ def main() -> int:
                     ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
                     text = page.evaluate(f"document.querySelector('#page-{name}').innerText + ' ' + document.querySelector('#banners').innerText")
                     want = EXPECT_TEXT["sample"].get(name, []) if mode == "sample" else EXPECT_TEXT["auto21"].get(name, []) if full_21 else []
+                    if mode == "auto" and name == "today" and not avoid_shown:
+                        # the "avoid new buys" wording needs a CONFIRMED flag on a stock the model does not hold: a real
+                        # file without one (10 Dec 2026: one SUSPECTED flag only) cannot show it
+                        want = [x for x in want if x != AVOID_EFFECT]
+                    if name == "today" and (mode == "sample" or has_list):
+                        want = want + LIST_TEXT                  # audit batch 5: the list card (SAMPLE list in Sample only mode)
                     lacking = [x for x in want if x not in text]
                     if lacking:
                         ok = False

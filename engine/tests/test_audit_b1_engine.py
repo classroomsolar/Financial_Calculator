@@ -168,6 +168,10 @@ def test_code01_validator_refuses_a_buy_on_an_incomplete_store(base, change, nee
     for w in d["watchlist"]:
         if w["decision"] == "BUY":
             w["decision"] = "HOLD"
+    # audit batch 5: the BUY rows of Today's list are BUYs too - while they are there the file is still refused
+    assert d["todays_list"]["buy"] and any("price store is not complete" in e and "Today's-list BUY row" in e
+                                           for e in V.validate(d, "2.1"))
+    d.pop("todays_list")
     assert not any("price store" in e for e in V.validate(d, "2.1"))
 
 

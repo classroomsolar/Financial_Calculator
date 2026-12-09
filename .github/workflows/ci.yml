@@ -70,7 +70,8 @@ jobs:
   website:
     # Website safety net (audit 9 Dec 2026, WEB-04). Before this job CI ran only pytest and the dry run, so a wrong
     # number or a page that threw could reach main (six planted bugs passed). It runs ONLY when a file under
-    # website/, engine/decision/latest21.py (the 2.1 writer) or this workflow changed; otherwise every step
+    # website/, engine/decision/latest21.py (the 2.1 writer), engine/decision/todays_list.py (Today's list),
+    # engine/validate_latest_json.py or this workflow changed; otherwise every step
     # after the first is skipped. Steps: (1) node tests of wealth_core.js on the shared vectors, (2) the engine
     # dry run -> a full SYNTHETIC 2.1 file, (3) website/tests/playwright_check.py on that file: all 9 pages at
     # 390 px and 1440 px, console errors, outside requests, glossary coverage, the same vectors inside the page,
@@ -102,7 +103,7 @@ jobs:
             files="$(git diff --name-only "$base" HEAD)"
             sed -n '1,50s/^/changed: /p' <<< "$files"
             # here-strings, not pipes: with pipefail an early exit of grep -q could look like "no match"
-            if ! grep -Eq '^(website/|engine/decision/latest21\.py$|\.github/workflows/ci\.yml$)' <<< "$files"; then run=false; fi
+            if ! grep -Eq '^(website/|engine/decision/(latest21|todays_list)\.py$|engine/validate_latest_json\.py$|\.github/workflows/ci\.yml$)' <<< "$files"; then run=false; fi
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "website checks: run=$run"

@@ -337,24 +337,38 @@ def test_after_cost_vector_matches_python_pieces():
 
 
 # ---------------- review fixes (PR #8, 8 Dec 2026) ----------------
-def _paper_enums(schema, out):
+EXTRA_SOURCE_PATTERN = "^(FE|ET|Mint|BS|MAG[1-9])$"     # audit batch 5: C1 codes plus extra sources MAG1..MAG9 (W6-E1)
+
+
+def _paper_enums(schema, out, patterns=None):
     if isinstance(schema, dict):
         for k, v in (schema.get("properties") or {}).items():
-            if k == "paper" or (k == "papers" and v.get("type") == "array" and "enum" in (v.get("items") or {})):
+            if k == "paper" and "enum" not in v and "pattern" in v:
+                if patterns is not None:
+                    patterns.append(v["pattern"])       # a `paper` given by pattern: allowed only where the test says
+                else:
+                    out.append(v["pattern"])            # anywhere else it fails the C1 comparison below
+            elif k == "paper" or (k == "papers" and v.get("type") == "array" and "enum" in (v.get("items") or {})):
                 out.append(v.get("enum") or v["items"]["enum"])
-            _paper_enums(v, out)
+            _paper_enums(v, out, patterns)
         for key in ("items", "additionalProperties"):
-            _paper_enums(schema.get(key), out)
+            _paper_enums(schema.get(key), out, patterns)
         for sub in schema.get("anyOf") or []:
-            _paper_enums(sub, out)
+            _paper_enums(sub, out, patterns)
     return out
 
 
 def test_contract_c1_c2_c3_alignment():
     c = _load("contract_latest_2_1.json")
     P = c["properties"]
-    enums = _paper_enums(c, [])
+    new = ("todays_list", "stock_news", "experts_themes")          # audit batch 5: the only sections with extra sources
+    old = dict(c, properties={k: v for k, v in P.items() if k not in new})
+    enums = _paper_enums(old, [])
     assert len(enums) >= 3 and all(e == ["FE", "ET", "Mint", "BS"] for e in enums), enums          # C1
+    for sec in new:
+        pats = []
+        assert _paper_enums(P[sec], [], pats) == [], sec
+        assert pats and set(pats) == {EXTRA_SOURCE_PATTERN}, (sec, set(pats))
     st = P["newspapers"]["properties"]["papers"]["items"]["properties"]
     assert st["status"]["enum"] == ["READ", "PARTIAL", "MISSING", "AMBIGUOUS", "FAILED", "NOT_RUN"]  # C2
     assert "null" in st["pages_total"]["type"]
@@ -810,7 +824,10 @@ def test_cost_convention_vectors_match_an_independent_python_calculation():
 
 
 def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glossary():
-    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind'];" in CORE
+    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];" in CORE
+    # audit batch 5: the optional mark for an algo position (blank = not an algo position)
+    assert "<code>algo_strategy</code>" in INDEX_HTML and "algo_strategy_column" in GLOSSARY
+    assert "Blank (the default) = not an algo position" in GLOSSARY["algo_strategy_column"]["definition"]
     assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };" in CORE
     for term in ("cost_basis_convention", "weight_base", "mf_kind", "trail_partial", "rank_exit_pending"):
         assert term in GLOSSARY, term
@@ -1043,7 +1060,8 @@ def test_ci_runs_the_website_safety_net():
     assert "python website/tests/playwright_check.py --latest engine/reports/latest_dry_run.json" in job
     assert re.search(r"pip install -q playwright==\d+\.\d+\.\d+\n", job), "Playwright must be pinned"
     assert "python -m playwright install --with-deps --only-shell chromium" in job
-    assert r"'^(website/|engine/decision/latest21\.py$|\.github/workflows/ci\.yml$)'" in job
+    assert (r"'^(website/|engine/decision/(latest21|todays_list)\.py$|engine/validate_latest_json\.py$|"
+            r"\.github/workflows/ci\.yml$)'") in job
     assert job.count("if: steps.changed.outputs.run == 'true'") == 5
     uses = set(re.findall(r"uses: (\S+)", CI_YML))
     assert uses == {"actions/checkout@v7", "actions/setup-python@v7"}, "no new third-party action"

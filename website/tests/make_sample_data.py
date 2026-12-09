@@ -13,6 +13,9 @@ missing sections, the "Sample only" preview and the browser tests. It uses the e
 Everything here is invented for layout and test purposes except `tax_constants`, which is
 copied (resolved for one date) from engine/config/costs_tax.json by `tax_constants_for()`.
 engine/tests/test_website_v4.py re-runs that function to make sure the copy never drifts.
+Today's list (audit batch 5): the SAMPLE todays_list, stock_news and experts_themes are built by the ENGINE'S OWN
+functions (engine/decision/todays_list.py) from the sample document, so the sample always has the exact shape,
+rules and codes the engine writes - nothing about the list is typed here except the fictional news items.
 Stdlib only. Deterministic (fixed random seed), so re-running gives identical files.
 """
 from __future__ import annotations
@@ -21,9 +24,12 @@ import datetime as dt
 import json
 import math
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT / "engine") not in sys.path:
+    sys.path.insert(0, str(ROOT / "engine"))
 DATA = ROOT / "website" / "data"
 COSTS = ROOT / "engine" / "config" / "costs_tax.json"
 
@@ -406,6 +412,82 @@ def build() -> dict:
     }
 
 
+def news_sections(doc: dict) -> dict:
+    """SAMPLE stock_news, experts_themes and todays_list, built with the engine's own functions (fictional items).
+    Returns the three sections; the list is the engine's builder run on the sample document itself."""
+    from decision import todays_list as tl
+    sc = {r["source_id"]: r for r in doc["scorecard"]}
+    rows = {w["symbol"]: w for w in doc["watchlist"]}
+    names = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
+
+    def slot():
+        return {"in_universe": True, "expert_calls": [], "company_news": [], "red_flags": [], "filings": [],
+                "news_balance": {"POSITIVE": 0, "NEGATIVE": 0, "NEUTRAL": 0}}
+    syms: dict = {}
+    experts = []
+    for v in doc["newspaper_views"]:
+        if v["kind"] != "STOCK_CALL":
+            continue
+        rec = sc.get(v.get("source_id"))
+        call = {"id": v["id"], "action": v.get("call_text") or v.get("call"), "call": v.get("call"), "expert": v.get("expert"),
+                "firm": v.get("firm"), "source_id": v.get("source_id"), "target": v.get("target"), "stop_loss": v.get("stop_loss"),
+                "paper": v["paper"], "paper_name": names[v["paper"]], "page": v["page"], "page_label": f"p.{v['page']}",
+                "date": NEXT_OPEN, "summary": v["summary"],
+                "scorecard": ({k: rec.get(k) for k in ("calls_total", "calls_resolved", "hit_rate_shrunk_pct",
+                                                       "avg_excess_return_pct", "eligible_for_weight")} if rec else None)}
+        w = rows.get(v.get("symbol")) or {}
+        comp = w.get("components") or {}
+        experts.append({**call, "symbol": v.get("symbol"), "resolved": v.get("resolved") and bool(v.get("symbol")),
+                        "company_text": v.get("company_text"),
+                        "engine": {"rank": w.get("rank"), "decision": w.get("decision"), "quality_pct": comp.get("quality_pct"),
+                                   "momentum_pct": comp.get("momentum_pct"),
+                                   "algo": [{"strategy": x["strategy"], "side": x["side"], "status": x["status"]}
+                                            for x in doc["algo"]["signals"] if x["symbol"] == v.get("symbol")]}})
+        if v.get("symbol"):
+            syms.setdefault(v["symbol"], slot())["expert_calls"].append(call)
+    news = [("SMPL_ALPHA", "ORDER_WIN", "POSITIVE", "N1 keep reader sentiment (ORDER_WIN, POSITIVE)", "ET", 11,
+             "Sample company won a large export order, the paper reports (sample, own words)."),
+            ("SMPL_ZETA", "RESULTS", "NEGATIVE", "N1 keep reader sentiment (RESULTS, NEGATIVE)", "FE", 8,
+             "Sample company reported a fall in quarterly profit on higher input costs (sample, own words)."),
+            ("SMPL_BETA", "MANAGEMENT_CHANGE", "NEUTRAL", "N2 MANAGEMENT_CHANGE is never positive by itself (MANAGEMENT_CHANGE, POSITIVE -> NEUTRAL)",
+             "Mint", 4, "Sample company named a new finance head from inside the firm (sample, own words).")]
+    for i, (sym, cat, pol, rule, paper, page, text) in enumerate(news, start=1):
+        r = syms.setdefault(sym, slot())
+        r["company_news"].append({"id": f"n{i}", "category": cat, "polarity": pol, "rule": rule, "paper": paper,
+                                  "paper_name": names[paper], "page": page, "page_label": f"p.{page}", "date": NEXT_OPEN,
+                                  "summary": text})
+        r["news_balance"][pol] += 1
+    for f in doc["red_flags"]:
+        syms.setdefault(f["symbol"], slot())["red_flags"].append({"type": f["type"], "level": f["level"]})
+    for r in syms.values():
+        r["counts"] = {k: len(r[k]) for k in ("expert_calls", "company_news", "red_flags", "filings")}
+    layer = {"asof": NEXT_OPEN, "sessions": [NEXT_OPEN], "symbols": syms, "unresolved": {"stock_calls": 1, "company_news": 0},
+             "rules": {"red_flags": "D20 unchanged (SAMPLE)"},
+             "note": SAMPLE_LABEL + ". Evidence only: no decision is made or changed here (D18, D19, D20)."}
+    stock_news = tl.stock_news_section(layer, status="OK", mode="morning", edition=NEXT_OPEN)
+    themes = [{"theme": "copper", "label": "Copper", "group": "metals", "direction": "BULLISH", "kind": "COMMODITY",
+               "subject_text": "Copper prices (sample)", "paper": "Mint", "paper_name": "Mint", "page": 12, "page_label": "p.12",
+               "date": NEXT_OPEN, "summary": "A sample view expects copper prices to stay firm on supply cuts (sample, own words).",
+               "expert": None, "firm": None,
+               "stocks": [{"symbol": "SMPL_EPSILON", "rank": 12, "match": "EXACT"}, {"symbol": "SMPL_PI", "rank": 44, "match": "NAME"}]},
+              {"theme": "it_services", "label": "IT services exports", "group": "services", "direction": "BULLISH", "kind": "SECTOR",
+               "subject_text": "IT services (sample)", "paper": "ET", "paper_name": "Economic Times", "page": 9, "page_label": "p.9",
+               "date": NEXT_OPEN, "summary": "Deal wins and a weaker rupee seen helping exporters (sample, own words).",
+               "expert": None, "firm": None,
+               "stocks": [{"symbol": "SMPL_ALPHA", "rank": 1, "match": "EXACT"}, {"symbol": "SMPL_COVE", "rank": 14, "match": "EXACT"}]}]
+    analysis = {"experts": experts, "themes": themes, "algo_status": "ok",
+                "counts": {"expert_calls": len(experts), "expert_stocks": len({e["symbol"] for e in experts if e["symbol"]}),
+                           "theme_mentions": len(themes), "themes": len(themes)},
+                "note": SAMPLE_LABEL + ". Evidence only (D18, D19)."}
+    experts_themes = tl.experts_themes_section(analysis, status="OK", mode="morning", edition=NEXT_OPEN, sessions=[NEXT_OPEN])
+    src = doc["pipeline_status"]["sources"]
+    status = tl.news_status(doc["newspapers"], {}, {"state": "MISSING"}, src.get("red_flags_official"))
+    todays = tl.build({**doc, "stock_news": stock_news}, mode="morning", finished_ist=GENERATED, stock_news=stock_news,
+                      themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict())
+    todays["note"] = SAMPLE_LABEL + ". " + todays["note"]
+    return {"stock_news": stock_news, "experts_themes": experts_themes, "todays_list": todays}
+
+
 def algo_sample() -> dict:
     """SAMPLE latest.json `algo` (W5) for the layout: fictional SMPL_ symbols and made-up backtest figures, labelled.
     Rules come from engine/config/algo.json (engine/algo/live.rules_summary); nothing here is a real result."""
@@ -527,7 +609,9 @@ def profile() -> dict:
 
 
 def main() -> None:
-    (DATA / "sample_latest_2_1.json").write_text(json.dumps(build(), indent=1) + "\n", encoding="utf-8")
+    doc = build()
+    doc.update(news_sections(doc))
+    (DATA / "sample_latest_2_1.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     (DATA / "sample_holdings_SYNTHETIC.csv").write_text(holdings_csv(), encoding="utf-8")
     (DATA / "sample_profile_SYNTHETIC.json").write_text(json.dumps(profile(), indent=1) + "\n", encoding="utf-8")
     print("wrote sample_latest_2_1.json, sample_holdings_SYNTHETIC.csv, sample_profile_SYNTHETIC.json")

@@ -267,3 +267,33 @@ svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 .card.flat>.algotools{padding:0 18px 10px}
 .metric strong.warntxt{color:var(--amber)}
 .sub+.sub{margin-top:6px}
+/* Today's list (W7, audit batch 5) */
+.card.todays{border-top:4px solid var(--blue)}
+table.rt{min-width:860px}
+table.rt td{white-space:normal;min-width:90px;max-width:330px}
+.todaystable tr.holding td{background:#fbfcff}
+.todaystable details{margin-top:6px}.todaystable details summary{cursor:pointer;color:var(--blue)}
+.tlpos{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--blue2);color:var(--blue);font-weight:800;font-size:11px;padding:0 5px}
+.cite{color:var(--muted);white-space:nowrap}
+.livenote{background:var(--blue2);border-radius:8px;padding:8px 12px;margin:8px 0}
+.pill.conf-high{background:var(--green2);color:var(--green)}.pill.conf-medium{background:var(--amber2);color:var(--amber)}.pill.conf-low{background:#eef0f6;color:var(--muted)}
+.pill.verdict-sell{background:var(--red2);color:var(--red)}.pill.verdict-trim{background:var(--amber2);color:var(--amber)}
+.pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
+.pill.news-positive{background:var(--green2);color:var(--green)}.pill.news-negative{background:var(--red2);color:var(--red)}.pill.news-neutral{background:#eef0f6;color:var(--muted)}.pill.news-missing{background:var(--amber2);color:var(--amber)}
+.pill.st-read{background:var(--green2);color:var(--green)}.pill.st-partial{background:var(--amber2);color:var(--amber)}.pill.st-missing{background:#eef0f6;color:var(--muted)}
+.srcpills{line-height:2.1;margin:6px 0}
+.tlwatch{margin:12px 0}.tlwatch summary{cursor:pointer;font-weight:700}
+.honesty{margin-top:12px}
+.tlgroup{margin:14px 0 4px;font-size:14px}.tlgroup small{font-weight:400;color:var(--muted)}.tlgroupnote{margin:0 0 6px}.tlboth{color:var(--blue)}
+.tljump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.tljump .btn{padding:5px 10px;font-size:12px}
+#tlBuyHead,#tlOwnHead,#tlWatchBox,#tlHonesty{scroll-margin-top:70px}
+/* on a phone each row of the list becomes a block with its column labels (no sideways scrolling) */
+@media (max-width:780px){
+  .tablewrap.rt{border:0;overflow:visible}
+  table.rt{min-width:0;display:block}
+  table.rt thead{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+  table.rt tbody,table.rt tr,table.rt td{display:block}
+  table.rt tr{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:6px 2px;background:#fff}
+  table.rt td{border:0;padding:5px 10px;min-width:0;max-width:none}
+  table.rt td:before{display:block;content:attr(data-label);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
+}

@@ -119,10 +119,11 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
             continue
         slot(e["symbol"])["expert_calls"].append({k: e[k] for k in (
             "id", "action", "call", "expert", "firm", "source_id", "call_type", "entry", "target", "stop_loss",
-            "entry_text", "target_text", "stop_loss_text", "horizon", "paper", "paper_name", "page", "date",
+            "entry_text", "target_text", "stop_loss_text", "horizon", "paper", "paper_name", "page", "page_label", "date",
             "summary", "scorecard")})
     for doc in docs:
         pnames = themes.source_names(doc)
+        lab = themes.page_labels(doc)
         for it in doc["items"].get("company_news") or []:
             sym = _sym_of(it)
             if not sym:
@@ -134,7 +135,8 @@ def build(facts_docs, universe: list[dict], scorecard=None, *, asof: str, sessio
             row["company_news"].append({"id": it.get("id"), "category": f.get("category"),
                                         "reader_sentiment": f.get("sentiment"), "polarity": cls, "rule": rule,
                                         "paper": s.get("paper"), "paper_name": pnames.get(s.get("paper")),
-                                        "page": s.get("page"), "date": s.get("date") or doc["date"],
+                                        "page": s.get("page"), "page_label": lab(s),
+                                        "date": s.get("date") or doc["date"],
                                         "summary": f.get("summary")})
             row["news_balance"][cls] += 1
     rows = red_flag_rows if red_flag_rows is not None else _own_red_flags(docs, filings_docs, universe, asof)
