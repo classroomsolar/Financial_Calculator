@@ -1,0 +1,67 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-08",
+ "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "counts": {
+  "items": 4,
+  "by_source": {
+   "sebi_rss": 4
+  }
+ },
+ "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Completion of Recovery Certificate No. 8963 of 2025 dated December 01, 2025 issued to Nitin Kumar Garg [Defaulter] (PAN: [PAN removed]) in the matter of suspected insider trading activity of certain entities in the scrip of M/s Nucleus S...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-8963-of-2025-dated-december-01-2025-issued-to-nitin-kumar-garg-defaulter-pan-aixpg1991k-in-the-matter-of-suspected-insider-trading-activity-of-certain-enti-_106145.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Completion of Recovery Certificate No. 8963 of 2025 dated December 01, 2025 issued to Nitin Kumar Garg [Defaulter] (PAN: [PAN removed]) in the matter of suspected insider trading activity of certain entities in the scrip of M/s Nucleus Software Exports Limited.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery Certificate number 9333 of 2026 dated December 08, 2026, issued to Madhukar Dubey its proprietorship firm viz Alliance Traders N V Sales Corporation A One Furniture Magnum Industrial (PAN: [PAN removed]) [...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-number-9333-of-2026-dated-december-08-2026-issued-to-madhukar-dubey-its-proprietorship-firm-viz-alliance-traders-n-v-sales-corporation-a-one-furniture-mag-_106143.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand under Recovery Certificate number 9333 of 2026 dated December 08, 2026, issued to Madhukar Dubey its proprietorship firm viz Alliance Traders N V Sales Corporation A One Furniture Magnum Industrial (PAN: [PAN removed]) [Defaulter] in the matter of IPO of Channel Nine Entertainmen...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI and WhatsApp strengthen collaboration on investment scams awareness; WhatsApp launches Scam Alert",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/sebi-and-whatsapp-strengthen-collaboration-on-investment-scams-awareness-whatsapp-launches-scam-alert_106149.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI and WhatsApp strengthen collaboration on investment scams awareness; WhatsApp launches Scam Alert",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SEBI holds interaction with CSR Heads to promote participation in the SSE Framework",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/sebi-holds-interaction-with-csr-heads-to-promote-participation-in-the-sse-framework_106147.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SEBI holds interaction with CSR Heads to promote participation in the SSE Framework",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}

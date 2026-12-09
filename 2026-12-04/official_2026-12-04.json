@@ -1,0 +1,172 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-04",
+ "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "counts": {
+  "items": 12,
+  "by_source": {
+   "ibbi_public_announcements": 2,
+   "sebi_rss": 10
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: NEORIS CONSULTING SERVICES INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/1b79031a0ecc074fc1c88d79829e674b.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: NEORIS CONSULTING SERVICES INDIA PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "NEORIS CONSULTING SERVICES INDIA PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: AVA MERCHANDISING SOLUTIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/a5e68104e06a032de3174b0ff2d0c4e0.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: AVA MERCHANDISING SOLUTIONS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "AVA MERCHANDISING SOLUTIONS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "SETTLEMENT ORDER In respect of Summary Settlement Applications In the matter of Karnataka Information Technology Venture Capital Fund",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-summary-settlement-applications-in-the-matter-of-karnataka-information-technology-venture-capital-fund_106158.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "SETTLEMENT ORDER In respect of Summary Settlement Applications In the matter of Karnataka Information Technology Venture Capital Fund",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of Trafiksol ITS Technologies Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-trafiksol-its-technologies-limited_106138.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement Order in the matter of Trafiksol ITS Technologies Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand issued under RC No. 9330 of 2026 drawn against Tirumala Lakshmi Venkata Ramesh (PAN – [PAN removed]) in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9330-of-2026-drawn-against-tirumala-lakshmi-venkata-ramesh-pan-admpt9962d-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst_106059.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand issued under RC No. 9330 of 2026 drawn against Tirumala Lakshmi Venkata Ramesh (PAN – [PAN removed]) in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Conviction by the Special Court in the prosecution case SEBI vs. Four Season Farms Ltd. and Others (SEBI Spl Case No. 428/ 2014)",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/conviction-by-the-special-court-in-the-prosecution-case-sebi-vs-four-season-farms-ltd-and-others-sebi-spl-case-no-428-2014-_106061.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Conviction by the Special Court in the prosecution case SEBI vs. Four Season Farms Ltd. and Others (SEBI Spl Case No. 428/ 2014)",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Initiation of prosecution and cognizance of offence punishable under Section 24(2) of the SEBI Act, 1992 by the Special Court, Mumbai in the matter of SEBI v. Avadhut Sathe Trading Academy Pvt. Ltd. & Anr. (Special Case 1376/2026)",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/initiation-of-prosecution-and-cognizance-of-offence-punishable-under-section-24-2-of-the-sebi-act-1992-by-the-special-court-mumbai-in-the-matter-of-sebi-v-avadhut-sathe-trading-academy-pvt-ltd-_106060.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Initiation of prosecution and cognizance of offence punishable under Section 24(2) of the SEBI Act, 1992 by the Special Court, Mumbai in the matter of SEBI v. Avadhut Sathe Trading Academy Pvt. Ltd. & Anr. (Special Case 1376/2026)",
+   "category": "media-and-notifications/press-releases",
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7171 of 2026 filed by Varun Chikhale",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207171%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7171 of 2026 filed by Varun Chikhale",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7172 of 2026 filed by Chander Mohan Mehra",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207172%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7172 of 2026 filed by Chander Mohan Mehra",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7173 of 2026 filed by Amit Jain",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207173%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7173 of 2026 filed by Amit Jain",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7175 of 2026 filed by Narendran K",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207175%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7175 of 2026 filed by Narendran K",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7174 of 2026 filed by Jyoti Purbey",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/order%20Appeal%20No.%207174%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7174 of 2026 filed by Jyoti Purbey",
+   "category": null,
+   "subject": null,
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
