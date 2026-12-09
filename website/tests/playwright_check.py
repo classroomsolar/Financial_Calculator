@@ -579,6 +579,8 @@ def main() -> int:
     latest_bytes = json.dumps(latest_doc).encode("utf-8") if (args.latest or args.pad_history) else None
     full_21 = latest_doc.get("schema_version") == "2.1" and all(k in latest_doc for k in SECTIONS_21)
     has_list = isinstance(latest_doc.get("todays_list"), dict)
+    sold = {a.get("symbol") for a in latest_doc.get("actions") or [] if a.get("action") in ("SELL", "TRIM")}
+    avoid_shown = any(f.get("level") == "CONFIRMED" and f.get("symbol") not in sold for f in latest_doc.get("red_flags") or [])
     print(f"latest.json served: {args.latest or 'website/data/latest.json'} schema {latest_doc.get('schema_version')}, "
           f"{len(latest_bytes) if latest_bytes else (SITE / 'data' / 'latest.json').stat().st_size} bytes, "
           f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}, "
@@ -615,6 +617,10 @@ def main() -> int:
                     ok = sw <= cw and not cov["missingEntry"] and cov["uncoveredCount"] == 0
                     text = page.evaluate(f"document.querySelector('#page-{name}').innerText + ' ' + document.querySelector('#banners').innerText")
                     want = EXPECT_TEXT["sample"].get(name, []) if mode == "sample" else EXPECT_TEXT["auto21"].get(name, []) if full_21 else []
+                    if mode == "auto" and name == "today" and not avoid_shown:
+                        # the "avoid new buys" wording needs a CONFIRMED flag on a stock the model does not hold: a real
+                        # file without one (10 Dec 2026: one SUSPECTED flag only) cannot show it
+                        want = [x for x in want if x != AVOID_EFFECT]
                     if name == "today" and (mode == "sample" or has_list):
                         want = want + LIST_TEXT                  # audit batch 5: the list card (SAMPLE list in Sample only mode)
                     lacking = [x for x in want if x not in text]
