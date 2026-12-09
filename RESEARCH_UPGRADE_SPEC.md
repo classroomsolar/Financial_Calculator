@@ -402,7 +402,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10); weekly refresh by market_data built in Step 4A, merged 9 Dec 2026 (W1) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
 | Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); price gaps: cause found 9 Dec 2026 (MCP returns a bond/T0 row instead of EQ on some dates; 106 symbols / 5,313 store sessions); not re-fetchable from GitHub; gated, flagged in the backtest, RED coverage check (PROJECT_MASTER W3a notes) |
-| Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0) |
+| Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0); text route for Drive files over 10 MB built 9 Dec 2026 (branch `news-text-route`; paper PARTIAL, page = text section) |
 | Website v4 with "i" help and Learn | DONE Step 2C (PR #8, merged 8 Dec 2026); reads 2.1 codes (PR #13) |
 | Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | DONE Step 2D (PR #5, merged 8 Dec 2026) |
 | Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1, percentile ranks | DONE Step 3B (PR #11); `695 passed, 1 skipped` on `main` 6b46663 (9 Dec 2026); ledger orders in the evening run and `actions_valid_from` PRE_OPEN / MARKET_HOURS / AFTER_CLOSE in W1 |
@@ -507,6 +507,12 @@ computing with no paid AI. Findings [Secondary unless noted]:
   the cron never calls an AI; it only reads the facts file (PROJECT_MASTER.md D17, AD14).
   **Amended 9 Dec 2026 (Sir's decision):** the task runs at 09:30 IST ("India 09:30 newspaper
   reader"), reads every page with no time box, and dispatches the morning run itself.
+  **Text route (9 Dec 2026, Sir's direction):** the Drive connector refuses downloads over 10 MB
+  and every paper is 15-52 MB, so the task reads such a file through the connector's plain-text
+  export (`read_file_content`; no page markers, no images) saved as `<name>.pdf.txt` under `/tmp`.
+  `session_mode.py` splits it into text sections of about 12000 characters numbered like pages;
+  the paper is PARTIAL at best, `page` means the text section, and pictures/charts are not read
+  (PROJECT_MASTER.md section 10).
 * PDF handling: scanned pages need OCR; multi-column pages need column-aware reading. Sending
   the PDF pages to an AI that accepts PDF input avoids most of this.
 * NSE's MCP endpoint has no announcements, shareholding or pledge tools; NSE filings RSS and
