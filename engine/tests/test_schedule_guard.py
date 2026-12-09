@@ -268,14 +268,22 @@ def test_daily_smoke_subset_exists_and_full_suite_stays_in_ci():
 
 
 def test_stale_morning_data_shows_the_no_new_buys_banner():
-    """Item 4 of W2: when the morning run did not run, latest.json is not from today -> the website's existing
-    "Stale data - no new buys" banner (website/assets/app.js freshness()). The engine side (a store behind the
-    expected session -> freshness.no_new_buys STALE_DATA) is test_decision_faults::test_stale_store_means_no_new_buys."""
+    """Item 4 of W2, as corrected by the audit of 9 Dec 2026 (WEB-02): the "Stale data - no new buys" banner is
+    decided by the pure function wealth_core.js freshnessView (node tests + shared vectors `freshness`). A file is
+    stale when the engine says so, when its closes are older than the expected session, or when it is at least one
+    session behind; "not generated today" alone is NOT stale (it was wrong every morning until the run landed, all
+    weekend, and for a Saturday weekly file read on Monday). When the day's morning run has not landed, the evening
+    file is shown with a calm note (awaiting_morning_run). The engine side (a store behind the expected session ->
+    freshness.no_new_buys STALE_DATA) is test_decision_faults::test_stale_store_means_no_new_buys."""
     js = (ENGINE.parent / "website" / "assets" / "app.js").read_text(encoding="utf-8")
+    core = (ENGINE.parent / "website" / "assets" / "wealth_core.js").read_text(encoding="utf-8")
     fresh = js.split("function freshness()")[1].split("function noNewBuys()")[0]
-    assert "if (gen !== today) out.reasons.push('generated '" in fresh       # not generated today (IST)
-    assert "S.real.data_asof < ps.expected_session" in fresh                  # closes older than expected
-    assert "f && f.is_stale" in fresh                                         # engine says stale
+    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    view = core.split("function freshnessView(latest, nowIst, opts)")[1].split("function papersSummary")[0]
+    assert "asof < ps.expected_session" in view                               # closes older than expected
+    assert "f && f.is_stale" in view                                          # engine says stale
+    assert "older than the last completed session" in view                    # at least one session behind
+    assert "vf.session_date >= today" in view and "out.awaiting_morning_run" in view
     assert "if (f.stale) r.push('STALE_DATA');" in js                          # no new buys
     assert "Stale data - no new buys</b>" in js
     faults = (ENGINE / "tests" / "test_decision_faults.py").read_text(encoding="utf-8")

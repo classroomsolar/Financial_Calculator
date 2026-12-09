@@ -52,7 +52,9 @@ def test_missing_facts_file_is_not_run_never_a_crash(tmp_path):
     assert [p["status"] for p in doc["newspapers"]["papers"]] == ["NOT_RUN"] * 4
     assert "no facts file for 2026-12-07" in doc["newspapers"]["papers"][0]["note"]
     assert doc["pipeline_status"]["sources"]["newspaper_reader"]["status"] == "failed"
-    assert doc["newspaper_views"] == [] and "market_outlook" not in doc
+    # market_outlook is always written (audit 9 Dec 2026, WEB-05): null with the reason, never a missing key
+    assert doc["newspaper_views"] == [] and doc["market_outlook"] is None
+    assert "No newspaper facts for 2026-12-07" in doc["market_outlook_reason"]
     assert not any(r["symbol"] == "SYNFLAG" for r in doc["red_flags"])      # no paper -> no newspaper flag
 
 

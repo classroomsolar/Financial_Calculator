@@ -8,7 +8,8 @@ Schema 2.0 rules (privacy, BUY invariants) apply to every file. A 2.1 file (Step
 against the website contract website/data/contract_latest_2_1.json (engine/jsonschema_lite.py) and the
 decision invariants: no BUY when paused / stale / no_new_buys / regime not RISK_ON / any red flag; a
 D22c SELL needs a CONFIRMED flag; no SELL/TRIM while paused; FE, ET, Mint, BS once each; own-words
-summaries of 40 words or fewer. The daily job runs it with --require 2.1.
+summaries of 40 words or fewer; market_outlook always present (the object, or null with a non-empty
+market_outlook_reason; audit 9 Dec 2026, WEB-05). The daily job runs it with --require 2.1.
 
 Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fails when
   * the price store is not complete (pipeline_status.sources.market_data_store status not ok, or its coverage
@@ -171,7 +172,7 @@ def validate(doc, require_version: str | None = None) -> list[str]:
 
 # ---------------- schema 2.1 (Step 3; website/data/contract_latest_2_1.json) ----------------
 REQUIRED_2_1 = ("paused", "freshness", "actions", "newspapers", "newspaper_views", "scorecard", "tax_constants",
-                "sell_rules")
+                "sell_rules", "market_outlook")
 PAPERS = ("FE", "ET", "Mint", "BS")
 CONTRACT = Path(__file__).resolve().parents[1] / "website" / "data" / "contract_latest_2_1.json"
 MAX_OWN_WORDS = 40
@@ -215,6 +216,7 @@ def validate_2_1(doc) -> list[str]:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY while paused or no_new_buys")
         if w.get("decision") == "BUY" and w.get("symbol") in flagged:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
+    errors += _check_market_outlook(doc)
     errors += _check_decision_gaps(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
@@ -228,6 +230,21 @@ def validate_2_1(doc) -> list[str]:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
     return errors
+
+
+def _check_market_outlook(doc) -> list[str]:
+    """market_outlook is always present (audit 9 Dec 2026, WEB-05): an object with stance and summary, or null with
+    a non-empty market_outlook_reason, so the website never has to guess why the section is empty."""
+    if "market_outlook" not in doc:
+        return []                                   # reported as a missing 2.1 key above
+    mo, why = doc["market_outlook"], doc.get("market_outlook_reason")
+    if mo is None:
+        if not isinstance(why, str) or not why.strip():
+            return ["FAIL market_outlook is null without market_outlook_reason (say why there is no outlook)"]
+        return []
+    if why not in (None, ""):
+        return ["FAIL market_outlook_reason must be null when market_outlook is given"]
+    return []
 
 
 MODEL_FILE = Path(__file__).resolve().parent / "config" / "model.json"

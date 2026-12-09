@@ -578,9 +578,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                             "sources": status},
         "disclaimer": bl.DISCLAIMER + " Actions are for a MODEL (paper) portfolio, never Sir's holdings.",
     }
+    # market_outlook is ALWAYS written (audit 9 Dec 2026, WEB-05): null with a reason when no paper gave a market
+    # view, so the website can say "not available today" instead of ever showing SAMPLE text for a missing section.
     mo = newsfeed.market_outlook(fdoc)
-    if mo:
-        doc["market_outlook"] = latest21.sanitize(mo, latest21.TEXT_LIMITS)
+    doc["market_outlook"] = latest21.sanitize(mo, latest21.TEXT_LIMITS) if mo else None
+    doc["market_outlook_reason"] = None if mo else latest21.market_outlook_reason(edition, fdoc is not None)
     if synthetic:
         doc["synthetic"] = True
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "contract_latest_2_1.json",
  "title": "website/data/latest.json schema 2.1 - the sections website v4 reads",
- "description": "Data contract between the engine (Step 3 builds the writer) and website v4 (Step 2C, the reader). Schema 2.1 is a SUPERSET of 2.0: every 2.0 key keeps its name and meaning (engine/validate_latest_json.py). Public-safe only: no holdings, quantities, cost, P&L, folio, PAN, account or contact data at any depth (see x-privacy). The website shows any section that is missing from the real file from website/data/sample_latest_2_1.json, labelled SAMPLE DATA - not real. Mapping to engine outputs (contract C1-C4, 8 Dec 2026), so Step 3 does not guess: Step 2B facts_file (engine/news, schema_version news-facts-1.0, kind newspaper_facts) -> newspapers + newspaper_views (+ market_outlook, sector_views); Step 2D red_flags.json (engine/redflags/output.py: items[] + newspaper_only[]) -> red_flags; engine/sources/nse_mcp.py adjust_for_corporate_actions -> watchlist[].corporate_actions; the official Nifty 50 TRI file (not served by the NSE MCP endpoint) -> performance. Each section's description gives the field paths.",
+ "description": "Data contract between the engine (Step 3 builds the writer) and website v4 (Step 2C, the reader). Schema 2.1 is a SUPERSET of 2.0: every 2.0 key keeps its name and meaning (engine/validate_latest_json.py). Public-safe only: no holdings, quantities, cost, P&L, folio, PAN, account or contact data at any depth (see x-privacy). Once the real file has loaded, the website shows every section from it; a section that is missing or null is shown as 'not available today' with the reason (<section>_reason when the engine gives one) and is NEVER filled from website/data/sample_latest_2_1.json (audit 9 Dec 2026, WEB-05). SAMPLE DATA - not real is shown only in Sample only mode or when no real file loads at all. Mapping to engine outputs (contract C1-C4, 8 Dec 2026), so Step 3 does not guess: Step 2B facts_file (engine/news, schema_version news-facts-1.0, kind newspaper_facts) -> newspapers + newspaper_views (+ market_outlook, sector_views); Step 2D red_flags.json (engine/redflags/output.py: items[] + newspaper_only[]) -> red_flags; engine/sources/nse_mcp.py adjust_for_corporate_actions -> watchlist[].corporate_actions; the official Nifty 50 TRI file (not served by the NSE MCP endpoint) -> performance. Each section's description gives the field paths.",
  "x-privacy": {
   "forbidden_keys_any_depth": [
    "holdings",
@@ -64,7 +64,9 @@
    "red_flags",
    "newspapers",
    "pipeline_status",
-   "freshness.no_new_buys_reasons"
+   "freshness.no_new_buys_reasons",
+   "market_outlook_reason",
+   "regime.reason"
   ],
   "My Portfolio": [
    "watchlist[].components.price.close",
@@ -78,7 +80,8 @@
    "tax_constants",
    "red_flags",
    "model.hold_rank",
-   "watchlist[].corporate_actions"
+   "watchlist[].corporate_actions",
+   "pipeline_status.sources.engine_mode.weekly_check"
   ],
   "Planner": [
    "tax_constants"
@@ -106,7 +109,10 @@
    "newspaper_views",
    "sector_views",
    "scorecard",
-   "scorecard_rules"
+   "scorecard_rules",
+   "market_outlook_reason",
+   "news",
+   "pipeline_status.sources.news_feeds"
   ],
   "Performance": [
    "performance"
@@ -139,7 +145,8 @@
   "newspaper_views",
   "scorecard",
   "tax_constants",
-  "sell_rules"
+  "sell_rules",
+  "market_outlook"
  ],
  "properties": {
   "schema_version": {
@@ -259,7 +266,8 @@
      "type": "array",
      "items": {
       "type": "string"
-     }
+     },
+     "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID. Each has a glossary entry on the website."
     }
    },
    "required": [
@@ -269,7 +277,7 @@
     "stale_reasons",
     "no_new_buys"
    ],
-   "description": "Stale data -> 'stale data - no new buys' banner (D26). The site also marks data stale when generated_at_ist is not today (IST)."
+   "description": "Stale data -> 'stale data - no new buys' banner (D26). The website's own rule (wealth_core.js freshnessView, audit 9 Dec 2026 WEB-02): stale when is_stale is true, when data_asof is older than expected_session, when the file is at least one session behind (data_asof older than the last completed session and actions_valid_from.session_date before today), or when no file loads. A file generated on an earlier day is NOT stale by that fact alone (an evening file read the next morning; a Saturday weekly file read on Monday)."
   },
   "regime": {
    "type": "object",
@@ -312,6 +320,20 @@
       "integer",
       "null"
      ]
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Only when the engine failed closed (audit 9 Dec 2026, CODE-02): why the state is UNKNOWN (no NIFTY 50 bar, the series ends before data_asof, too many missing sessions, or too short for the EMA). close / ema200 / asof are then the last index bar read. The website shows it next to the market light."
+    },
+    "gaps": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Sessions of the store's last year that the NIFTY 50 series misses (when the store calendar is known)."
     }
    },
    "required": [
@@ -319,7 +341,10 @@
    ]
   },
   "market_outlook": {
-   "type": "object",
+   "type": [
+    "object",
+    "null"
+   ],
    "properties": {
     "stance": {
      "type": "string",
@@ -357,7 +382,16 @@
    "required": [
     "stance",
     "summary"
-   ]
+   ],
+   "description": "D19 market outlook from today's papers (context only). ALWAYS present since the audit of 9 Dec 2026 (WEB-05): the object when a paper gave a market view, else null with the reason in market_outlook_reason. summary is whole sentences (never cut mid-sentence, WEB-14)."
+  },
+  "market_outlook_reason": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 300,
+   "description": "Why market_outlook is null (for example: no market view in today's papers, or the reader has not published today's facts). null when market_outlook is given. engine/decision/latest21.py market_outlook_reason."
   },
   "actions": {
    "type": "array",
@@ -2916,7 +2950,7 @@
     },
     "sources": {
      "type": "object",
-     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on)."
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07)."
     }
    },
    "required": [
