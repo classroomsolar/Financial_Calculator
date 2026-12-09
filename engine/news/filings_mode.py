@@ -10,8 +10,9 @@ same pattern as the newspaper reader (engine/news/session_mode.py publish):
 Input (shape and field rules: engine/redflags/filings.py):
   {"date": "D", "items": [{symbol, company, type, title, link, published_ist, summary, source}], "feeds": {...}}
   An empty items list is valid (a quiet morning is still published, so the engine sees the digest ran).
-publish commits ONLY <D>/filings_<D>.json and runs.log to the orphan branch `filings-facts` (never `main`, never
-any other branch), refuses anything else that would be staged, and retries the push on HTTP 429. The engine
+publish commits ONLY <D>/filings_<D>.json, runs.log and the fixed no-deploy marker website/vercel.json
+(engine/ops/nodeploy.py, WEB-03) to the orphan branch `filings-facts` (never `main`, never any other branch),
+refuses anything else that would be staged, and retries the push on HTTP 429. The engine
 reads the branch from .data/filings-facts (engine/decision/redfeed.py) and works without it (status MISSING).
 No PDF, no page text, no article text: own-words summaries of 40 words or fewer only.
 """
@@ -32,6 +33,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
+from ops import nodeploy  # noqa: E402
 from redflags import filings  # noqa: E402
 
 IST = filings.IST
@@ -100,9 +102,10 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
             fh.write(f"{date} OK {filings.MODE} items={len(items)} "
                      f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}\n")
+        nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
-        allowed = {f"{date}/filings_{date}.json", "runs.log"}
+        allowed = {f"{date}/filings_{date}.json", "runs.log", nodeploy.VERCEL_PATH}
         bad = [s for s in staged if s not in allowed]
         if bad:
             print(f"publish: REFUSED - would stage files other than the filings facts: {bad[:5]}")

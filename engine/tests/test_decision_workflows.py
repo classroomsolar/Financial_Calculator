@@ -31,7 +31,10 @@ def test_mode_comes_from_the_trigger_not_the_clock():
 def test_no_secrets_and_only_latest_json_and_data_branches_written():
     assert "secrets." not in DAILY and "secrets." not in CI
     assert "git add website/data/latest.json" in DAILY and "git add -A" in DAILY.split("Push paper ledger")[1]
-    assert "permissions:\n  contents: write\n  actions: read" in DAILY
+    # audit 9 Dec 2026, OPS-20: read-only by default; the gate job reads, only the run job writes
+    assert "\npermissions:\n  contents: read\n" in DAILY
+    assert "    permissions:\n      contents: read\n      actions: read" in DAILY.split("\n  gate:\n")[1].split("\n  run:\n")[0]
+    assert "    permissions:\n      contents: write" in DAILY.split("\n  run:\n")[1]
     # Sir, 9 Dec 2026: the EVENING run records the paper ledger's buys/sells/trims, the morning run only red-flag
     # exits, the weekly job its rank/weekly side files: every mode persists and pushes branch paper-ledger
     # (which orders each mode records is engine/decision/pipeline.py orders_to_record, tested in test_step4a_pipeline)
