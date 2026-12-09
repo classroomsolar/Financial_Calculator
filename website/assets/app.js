@@ -815,7 +815,7 @@
         td(exitSide ? '-' : pc(s.max_drawdown_pct_post_tax), 'algo_max_drawdown', 'num') +
         td(exitSide ? pc(s.last_12m_mean_excess_pct) : pc(s.last_12m_return_pct), 'algo_last_12m', 'num') +
         td(exitSide ? '-' : f2(s.trades_per_year) + '<br><small>exp. ' + pc(s.exposure_pct, 0) + '</small>', 'algo_exposure', 'num') +
-        td(exitSide || !isNum(b.excess_return_pct) ? '-' : pc(b.excess_return_pct) + '<br><small>' + esc(b.from || '') + '..' + esc(b.to || '') + '</small>', 'algo_vs_benchmark', 'num') + '</tr>';
+        td(exitSide || !isNum(b.excess_return_pct) ? '-' : pc(b.excess_return_pct) + '<br><small>' + esc(b.index || '') + ' ' + esc(b.from || '') + '..' + esc(b.to || '') + '</small>', 'algo_vs_benchmark', 'num') + '</tr>';
     }).join('');
   }
   function renderAlgo() {
@@ -849,7 +849,7 @@
     el('algoLabels').innerHTML = (a.stats_labels || []).length ? '<ul class="evidence">' + a.stats_labels.map(function (l) { return '<li' + tm('algo_stats_labels') + '>' + esc(l) + '</li>'; }).join('') + '</ul>' : '';
     el('algoStrategies').innerHTML = table([['Strategy', 'algo_strategy'], ['Status', 'algo_status_active'], ['Trades', 'algo_trades_per_year', 'num'], ['Win rate', 'algo_win_rate', 'num'],
       ['Profit factor', 'algo_profit_factor', 'num'], ['Expectancy', 'algo_expectancy', 'num'], ['CAGR post-tax', 'algo_cagr', 'num'], ['Max drawdown', 'algo_max_drawdown', 'num'],
-      ['Last 12 months', 'algo_last_12m', 'num'], ['Trades / year', 'algo_exposure', 'num'], ['vs Nifty 500', 'algo_vs_benchmark', 'num']], [algoStrategyRows(a.strategies || [])]) +
+      ['Last 12 months', 'algo_last_12m', 'num'], ['Trades / year', 'algo_exposure', 'num'], ['vs benchmark (excess)', 'algo_vs_benchmark', 'num']], [algoStrategyRows(a.strategies || [])]) +
       '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') + '</p>';
   }
   function algoStockHtml(sym) {

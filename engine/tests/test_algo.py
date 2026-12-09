@@ -459,3 +459,81 @@ def test_committed_algo_stats_file_is_labelled_and_complete():
         assert r["status"] in ("ACTIVE", "INFORMATION_ONLY")
         assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"])[0], sid
         assert set(("next_open", "vwap")) <= set(r)
+
+
+# ============================================================================ W3b inputs: benchmarks, past members, cash
+def test_benchmark_dir_loads_the_w3b_niftyindices_files_and_refuses_a_changed_file(tmp_path):
+    from algo.data import load_benchmark_dir, merge_benchmarks
+    real = ENGINE / "config" / "benchmarks"
+    b = load_benchmark_dir(real)
+    assert b["problems"] == []
+    assert b["TRI"]["NIFTY 50"]["points"] and b["PRICE"]["NIFTY 50"]["points"]
+    assert min(b["PRICE"]["NIFTY 50"]["points"]) <= "2021-01-04" and len(b["weekend_sessions"]) == 7
+    idx = merge_benchmarks({"Nifty 50": {"dates": [], "close": []}}, b)
+    assert idx["Nifty 50 TRI"]["kind"] == "TRI" and idx["Nifty 50"]["dates"][0] <= "2021-01-04"
+    import shutil
+    shutil.copytree(real, tmp_path / "bm")
+    p = tmp_path / "bm" / "nifty50_tri.csv"
+    p.write_text(p.read_text(encoding="utf-8").replace("24632.06", "24632.07"), encoding="utf-8")
+    b2 = load_benchmark_dir(tmp_path / "bm")
+    assert "NIFTY 50" not in b2["TRI"] and any("sha256" in x for x in b2["problems"])
+
+
+def test_past_members_load_ok_and_partial_and_skip_without_adj(fx, tmp_path):
+    import shutil
+    root = tmp_path / "pm_store"
+    shutil.copytree(fx["store"], root)
+    pm = root / "past_members"
+    (pm / "raw").mkdir(parents=True)
+    (pm / "adj").mkdir()
+    src = fx["store"]
+    for sym, st in (("SYN000", "OK"), ("SYN001", "PARTIAL"), ("SYN002", "OK")):
+        name = "OLD" + sym[3:]
+        shutil.copy(store.raw_path(src, sym), pm / "raw" / f"{name}.csv.gz")
+        if sym != "SYN002":                                   # SYN002's copy has no adj file -> skipped
+            shutil.copy(store.adj_path(src, sym), pm / "adj" / f"{name}.csv.gz")
+    (pm / "manifest.json").write_text(json.dumps({"symbols": {
+        "OLD000": {"status": "OK", "flags": []}, "OLD001": {"status": "PARTIAL", "flags": [],
+                                                           "series_unresolved_dates": [fx["cal"][5]]},
+        "OLD002": {"status": "OK", "flags": []}}}), encoding="utf-8")
+    d = AlgoData.from_store(root, sectors=fx["sectors"], fixed_universe=fx["syms"] + ["OLD000", "OLD001", "OLD002"],
+                            model=MODEL, bcfg=BCFG)
+    assert d.past_members_found and {"OLD000", "OLD001"} <= set(d.series) and "OLD002" not in d.series
+    assert d.series["OLD001"].entry["past_member_status"] == "PARTIAL" and d.series["OLD001"].entry["status"] == "ok"
+    assert d.past_members_skipped == [{"symbol": "OLD002", "reason": "no adj file (corporate actions unverified)"}]
+    assert "OLD000" in d.eligible(fx["cal"][300])
+    assert d.calendar == data_for(fx["store"], fx).calendar        # past members never change the calendar
+
+
+def test_idle_cash_earns_the_point_in_time_yield(fx):
+    d = data_for(fx["store"], fx)
+    eng = SignalEngine(d, CFG)
+    days = d.calendar[300:320]
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=ab.costs_tax.load_constants(),
+              pay_tax=False, max_wait=5, regime=None)
+    flat = ab.simulate(eng, strat("ma_cross_20_50"), days, {}, **kw)
+    paid = ab.simulate(eng, strat("ma_cross_20_50"), days, {}, cash_rate=lambda day: 0.0365, **kw)
+    cal_days = (dt.date.fromisoformat(days[-1]) - dt.date.fromisoformat(days[0])).days
+    assert flat["curve"][-1][1] == 1e6 and flat["cash_interest_inr"] == 0
+    # simple interest per calendar day on a growing balance: about 1e6 x 0.0365 x days / 365 (compounding per session)
+    assert paid["cash_interest_inr"] == pytest.approx(1e6 * 0.0001 * cal_days, rel=0.01)
+
+
+def test_regime_gate_blocks_new_entries_only(fx):
+    d = data_for(fx["store"], fx)
+    eng = SignalEngine(d, CFG)
+    days = d.calendar[300:330]
+    sym = "SYN003"
+    sig = {days[0]: [{"symbol": sym, "stop": d.series[sym].c[300] * 0.5, "target": None, "strength": 1.0}],
+           days[5]: [{"symbol": "SYN004", "stop": d.series["SYN004"].c[305] * 0.5, "target": None, "strength": 1.0}]}
+
+    class Gate:
+        def state(self, day):
+            return "RISK_ON" if day <= days[2] else "RISK_OFF"
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=ab.costs_tax.load_constants(),
+              pay_tax=False, max_wait=5)
+    st = {**strat("ma_cross_20_50"), "time_exit_sessions": 8}       # force an exit while RISK_OFF
+    r = ab.simulate(eng, st, days, sig, regime=Gate(), **kw)
+    assert r["cancelled"]["regime"] == 1                               # the RISK_OFF day's signal
+    assert [t["symbol"] for t in r["trades"]] == [sym]
+    assert r["trades"][0]["exit_date"] > days[2]                       # the exit was not blocked by RISK_OFF

@@ -423,8 +423,10 @@ def algo_sample() -> dict:
                      "cagr_pct_pre_tax": 10.0 if on else -1.0, "cagr_pct_post_tax": 8.5 if on else -1.5,
                      "max_drawdown_pct_post_tax": -20.0 if on else -38.0, "tax_paid_inr": 50000.0 if on else 0.0,
                      "last_12m_return_pct": 5.0 if on else -3.0,
-                     "vs_benchmark": {"index": "Nifty 500", "kind": "PRICE", "from": "2024-10-07", "to": ASOF,
-                                      "strategy_return_pct": 9.0, "index_return_pct": 5.0, "excess_return_pct": 4.0}}
+                     "vs_benchmark": {"index": "Nifty 50 TRI", "kind": "TRI", "from": "2022-12-22", "to": ASOF,
+                                      "strategy_return_pct": 40.0, "index_return_pct": 35.0, "excess_return_pct": 5.0},
+                     "vs_nifty500_price": {"index": "Nifty 500", "kind": "PRICE", "from": "2024-10-07", "to": ASOF,
+                                           "strategy_return_pct": 9.0, "index_return_pct": 5.0, "excess_return_pct": 4.0}}
         else:
             stats = {"events": 800 + i, "mean_fwd_return_pct": 0.2, "mean_universe_pct": 0.8,
                      "mean_excess_pct": -0.6 if on else 0.1, "share_below_universe_pct": 55.0, "horizon_sessions": 20,

@@ -40,7 +40,7 @@ if str(_ENGINE) not in sys.path:
 import backtest as bt  # noqa: E402  (Step 4 helpers: curve_metrics, load_benchmarks, git_commit, canon_json)
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
-from algo.data import AlgoData  # noqa: E402
+from algo.data import AlgoData, load_benchmark_dir  # noqa: E402
 from algo.signals import SignalEngine  # noqa: E402
 
 CONFIG = _ENGINE / "config" / "algo.json"
@@ -105,7 +105,10 @@ class Regime:
 
 # ============================================================================ one strategy, one variant
 def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, variant: str, capital: float,
-             sizing: dict, costs: dict, pay_tax: bool, max_wait: int, regime: Regime | None) -> dict:
+             sizing: dict, costs: dict, pay_tax: bool, max_wait: int, regime: Regime | None,
+             cash_rate=None) -> dict:
+    """cash_rate: optional day -> annual yield (decimal) or None; idle cash earns it per calendar day between sessions
+    at the rate in force on the previous session (same rule as engine/backtest.py, W3.5 / B4)."""
     d = eng.d
     sid = strat["id"]
     maxpos = int(strat.get("max_positions") or 10)
@@ -119,6 +122,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     exposure, cancelled = [], {"no_bar": 0, "at_or_below_stop": 0, "no_cash": 0, "regime": 0}
     cf_st = cf_lt = 0.0
     nav_prev = capital
+    interest = 0.0
 
     def bucket(sym, day):
         return d.liquidity_bucket(sym, day)
@@ -140,6 +144,13 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             cash -= res["tax_inr"]
 
     for k, day in enumerate(days):
+        # 0. idle cash earns the sourced yield in force on the previous session (0 where not sourced)
+        if k and cash > 0 and cash_rate is not None:
+            y = cash_rate(days[k - 1]) or 0.0
+            if y:
+                gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[k - 1])).days / 365.0
+                cash += gain
+                interest += gain
         # 1. fills at this session's open / VWAP: exits first, then entries (strongest signal first)
         for sym in sorted(exits):
             ex = exits[sym]
@@ -238,6 +249,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
+            "cash_interest_inr": round(interest, 2),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
 
@@ -289,14 +301,16 @@ def trade_metrics(trades: list[dict], years: float) -> dict:
     }
 
 
-def bench_compare(curve: list, data: AlgoData, start: str, end: str) -> dict:
-    """Strategy (pre-tax, after costs) vs the Nifty 500 over the part of the window the index series covers:
-    TRI when an official file exists, else the price index (dividends not included)."""
-    name = "Nifty 500 TRI" if (data.index.get("Nifty 500 TRI") or {}).get("dates") else "Nifty 500"
+def bench_compare(curve: list, data: AlgoData, start: str, end: str, name: str | None = None) -> dict:
+    """Strategy (pre-tax, after costs) vs an index over the part of the window the index series covers, measured on
+    store sessions only. Default index: NIFTY 50 TRI (niftyindices, W3.3) when present, else the Nifty 500 price
+    index from the store (dividends not included)."""
+    if name is None:
+        name = "Nifty 50 TRI" if (data.index.get("Nifty 50 TRI") or {}).get("dates") else "Nifty 500"
     ix = data.index.get(name) or {}
     dates = ix.get("dates") or []
     if not dates:
-        return {"index": "Nifty 500", "kind": None, "status": "NOT_AVAILABLE", "reason": "no Nifty 500 series"}
+        return {"index": name, "kind": None, "status": "NOT_AVAILABLE", "reason": f"no {name} series"}
     a = max(start, dates[0])
     pts = {d: c for d, c in zip(dates, ix["close"]) if a <= d <= end}
     common = [p for p in curve if p[0] in pts]
@@ -336,6 +350,8 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
                         "trades_closed": len(t12),
                         "expectancy_inr": _r(statistics.fmean(t["net_pnl_inr"] for t in t12), 2) if t12 else None},
            "vs_benchmark": bench_compare(pre["curve"], data, start, end),
+           "vs_nifty500_price": bench_compare(pre["curve"], data, start, end, "Nifty 500"),
+           "cash_interest_inr_pre_tax": pre.get("cash_interest_inr"),
            "fills_cancelled": pre["cancelled"],
            "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax"}
     return out
@@ -430,7 +446,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     bcfg = json.loads(BCFG.read_text(encoding="utf-8"))
     costs = costs_tax.load_constants()
     bdir = Path(bench_dir) if bench_dir else (BENCH_DIR if BENCH_DIR.exists() else None)
-    bench = bt.load_benchmarks(bdir) if bdir else None
+    bench = load_benchmark_dir(bdir) if bdir else None
     if membership is None and fixed_universe is None:
         membership = index_history.build()
     data = AlgoData.from_store(store_dir, symbols=symbols, sectors=sectors if sectors is not None else load_sectors(),
@@ -447,17 +463,53 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     regime = Regime(data)
     use_regime = regime.covers(start)
     labels = []
+    pm = {x.sym: x.entry.get("past_member_status") for x in data.series.values() if x.past_member}
+    partial = sorted(k for k, v in pm.items() if v == "PARTIAL")
     if not data.past_members_found:
         labels.append("SURVIVORSHIP_BIASED: market-data past_members/ not present (W3.2); stocks that left the Nifty 500 "
                       "have no prices, so results are biased upwards")
+    else:
+        labels.append(f"PAST_MEMBERS: {len(pm)} past Nifty 500 members loaded from market-data past_members/ (point-in-time "
+                      f"membership, engine/index_history.py); {len(partial)} are PARTIAL (some member sessions missing or "
+                      f"in another series; not tradable on those days): {', '.join(partial)}"
+                      + (f"; {len(data.past_members_skipped)} skipped: "
+                         + ", ".join(f"{x['symbol']} ({x['reason']})" for x in data.past_members_skipped)
+                         if data.past_members_skipped else ""))
+        gone = sorted({s for d in days[::20] for s in (membership.members("nifty500", d) or ())} - set(data.series)) \
+            if membership is not None else []
+        if gone:
+            labels.append(f"MEMBERS_WITHOUT_PRICES: {len(gone)} point-in-time members have no usable adjusted price "
+                          f"file (e.g. corporate actions unverified in the store manifest; never traded here): "
+                          f"{', '.join(gone[:40])}{' ...' if len(gone) > 40 else ''}")
     bm = bench_compare([[start, 1.0], [stop_day, 1.0]], data, start, stop_day)
-    labels.append(f"BENCHMARK: {bm.get('index')} ({bm.get('kind')}); "
-                  + ("price index, dividends not included, until engine/config/benchmarks/ has a TRI file (W3.3)"
-                     if bm.get("kind") != "TRI" else "TRI from niftyindices.com"))
+    if bm.get("kind") == "TRI":
+        labels.append(f"BENCHMARK: NIFTY 50 TRI (niftyindices.com, engine/config/benchmarks/, from "
+                      f"{(data.index.get('Nifty 50 TRI') or {}).get('dates', [None])[0]}); also vs the Nifty 500 PRICE "
+                      "index (store, from 2024-10-07, dividends not included) where it exists")
+    else:
+        labels.append(f"BENCHMARK: {bm.get('index')} ({bm.get('kind')}); price index, dividends not included, until "
+                      "engine/config/benchmarks/ has a TRI file (W3.3)")
     if not use_regime:
         labels.append("REGIME_GATE_NOT_APPLIED: NIFTY 50 history does not cover the window (store index from "
                       f"{(data.index.get('Nifty 50') or {}).get('dates', [None])[0]}); live BUY signals still need RISK_ON")
-    labels.append("CASH_EARNS_NOTHING: idle cash earns no interest in the strategy backtests (the trading edge only)")
+    else:
+        labels.append("REGIME_GATE_APPLIED: no new entry unless NIFTY 50 closed at or above its 200-EMA on the signal day "
+                      "(niftyindices NIFTY 50 price from "
+                      f"{(data.index.get('Nifty 50') or {}).get('dates', [None])[0]} + store); exits are never blocked")
+    ws = list((bench or {}).get("weekend_sessions") or [])
+    if ws:
+        labels.append(f"NIFTYINDICES_EXTRA_SESSIONS: the niftyindices files hold {len(ws)} special weekend sessions the "
+                      f"store does not have ({', '.join(ws)}); the regime 200-EMA uses the niftyindices series as "
+                      "published (incl. them); trades and benchmark returns use store sessions only")
+    if (bench or {}).get("problems"):
+        labels.append("BENCHMARK_FILE_PROBLEMS: " + "; ".join(bench["problems"]))
+    first_cash = costs_tax.cash_yield_first_date(costs)
+    cash_fn = lambda d: costs_tax.cash_yield_on(d, costs)[0]  # noqa: E731
+    if first_cash is None:
+        labels.append("CASH_EARNS_NOTHING: no sourced cash yield in costs_tax.json")
+    elif first_cash > start:
+        labels.append(f"CASH_YIELD_ZERO_BEFORE:{first_cash}: idle cash earns the point-in-time RBI 91-day T-bill cut-off "
+                      f"yield from costs_tax.json (costs_tax.cash_yield_on) only from {first_cash}; 0 before (not sourced)")
     # signals at each close, once per strategy
     buy = [s for s in cfg["strategies"] if s["side"] == "BUY"]
     ex = [s for s in cfg["strategies"] if s["side"] != "BUY"]
@@ -473,7 +525,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
         for var in VARIANTS:
             kw = dict(variant=var, capital=capital, sizing=cfg["sizing"], costs=costs, max_wait=max_wait,
-                      regime=regime if use_regime else None)
+                      regime=regime if use_regime else None, cash_rate=cash_fn)
             pre = simulate(eng, st, days, sigs[st["id"]], pay_tax=False, **kw)
             post = simulate(eng, st, days, sigs[st["id"]], pay_tax=True, **kw)
             rec[var] = variant_stats(pre, post, data, start, stop_day)
@@ -501,7 +553,14 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                         "store_first_session": cal[0], "store_target_session": data.manifest.get("target_session"),
                         "store_manifest_sha256": _sha(Path(store_dir) / "manifest.json"),
                         "symbols_loaded": len(data.series),
-                        "past_members_loaded": sum(1 for x in data.series.values() if x.past_member)},
+                        "past_members_loaded": sum(1 for x in data.series.values() if x.past_member),
+                        "past_members_partial": len(partial),
+                        "past_members_skipped": len(data.past_members_skipped)},
+        "benchmarks": {"dir": str(bdir) if bdir else None, "manifest_sha256": (bench or {}).get("manifest_sha256"),
+                       "regime_series": (data.index.get("Nifty 50") or {}).get("source"),
+                       "main": bm.get("index"), "problems": list((bench or {}).get("problems") or [])},
+        "cash_yield": {"source": "costs_tax.json risk_free_and_cash_yield (costs_tax.cash_yield_on, point in time)",
+                       "first_sourced": first_cash},
         "labels": labels,
         "capital_inr": capital,
         "sizing": cfg["sizing"],

@@ -17,6 +17,7 @@
     "exit_checks": "design choice 9 Dec 2026, W5: stops, targets, trailing stops, signal reversals and time exits are all checked on the CLOSE of a session and executed at the next session's fill (open or VWAP), like D22b and D24. Daily bars cannot tell whether an intraday stop or target was touched first, so no intraday fill is assumed.",
     "no_bar_rule": "W3a: a buy whose fill session has no EQ bar is cancelled; a sell waits for the next bar (max_fill_wait_sessions from backtest.json) and the position is valued at its last close meanwhile",
     "gap_below_stop": "a buy whose fill price is at or below its stop is cancelled (risk not defined)",
+    "cash": "idle cash earns the point-in-time RBI 91-day T-bill cut-off yield from costs_tax.json (costs_tax.cash_yield_on; 0 before the first sourced date), as in engine/backtest.py (W3.5, B4)",
     "demerger": "a stock is not bought inside a demerger window; a position is sold at the first fill after its window starts (exit DEMERGER_WINDOW)",
     "fractional_quantities": true,
     "fractional_note": "As in engine/backtest.py and the paper ledger (S9): the backtest tracks rupees with fractional quantity. The order ticket in the browser rounds DOWN to whole shares."
@@ -42,7 +43,8 @@
     "missing_stats": "no engine/config/algo_stats.json (or unreadable, or a strategy missing from it) -> that strategy is INFORMATION_ONLY and latest.json algo.status = NOT_AVAILABLE when the whole file is missing"
   },
   "hard_rules": "A BUY signal of an ACTIVE strategy is shown as actionable only when regime = RISK_ON, freshness.no_new_buys is false, the model is not paused, and the stock has no red flag (SUSPECTED or CONFIRMED); otherwise its status stays and blocked_by lists why (validator checks it).",
-  "regime_gate_in_backtest": "applied only when a NIFTY 50 price history covering the whole backtest window plus 200 sessions exists (engine/config/benchmarks/ PRICE file, W3.3); the store's index history starts 2024-10-07, so until then the strategies are backtested without the regime gate (flag REGIME_GATE_NOT_APPLIED) while the live hard rule above still blocks BUYs outside RISK_ON",
+  "regime_gate_in_backtest": "applied when a NIFTY 50 price history covering the backtest window plus 200 sessions exists (engine/config/benchmarks/nifty50_price.csv, niftyindices, W3.3, from 2021-01-01): no new entry unless NIFTY 50 closed at or above its 200-EMA on the signal day (same rule as live); exits never blocked. Without that file the gate is not applied (flag REGIME_GATE_NOT_APPLIED) while the live hard rule still blocks BUYs outside RISK_ON",
+  "benchmark": "NIFTY 50 TRI (engine/config/benchmarks/nifty50_tri.csv, niftyindices) as vs_benchmark; also vs_nifty500_price (store index from 2024-10-07, price only)",
   "open_signals": "The evening run (--persist) tracks every actionable BUY signal of an ACTIVE strategy in branch paper-ledger algo/open_signals.json: state VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED); the reference entry is the next open after the signal. The morning run only reads the file and adds red-flag blocks.",
   "strategies": [
     {"id": "ma_cross_20_50", "name": "Moving-average crossover 20/50", "family": "trend_following", "side": "BUY",
