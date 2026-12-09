@@ -38,7 +38,8 @@ def test_dry_run_end_to_end(dry):
     assert not list(tmp_path.glob("**/*.pdf")) and not list(tmp_path.glob("**/*.pdf.txt"))
     mint = next(p for p in rep["papers"] if p["paper"] == "Mint")                   # SYNTHETIC text-route file
     assert mint["note"].startswith("text route (Drive file over 10 MB)") and mint["pages_read"] == 3
-    assert any(it["source"] == {"paper": "Mint", "date": DATE, "page": 1} for it in doc["items"]["company_news"])
+    assert any(it["source"] == {"paper": "Mint", "date": DATE, "page": 1, "unit": "text_section", "printed_page": None}
+               for it in doc["items"]["company_news"])
     assert rep["copy_check"]["counts"]["REMOVED_COPY_RUN"] == 1 and rep["copy_check"]["counts"]["TRIMMED"] == 1
     reasons = " | ".join(i["reason"] for i in rep["ignored_files"])
     assert "exact duplicate of FE_07122026.pdf" in reasons and "not today" in reasons

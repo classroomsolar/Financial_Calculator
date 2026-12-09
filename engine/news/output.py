@@ -49,7 +49,7 @@ def new_report(date: str, mode: str, now: dt.datetime) -> dict:
             "synthetic": mode == "dry_run", "status": None, "papers": [], "extra_sources": [], "ignored_files": [],
             "pages_read": 0, "pages_unreadable": 0, "files": [], "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
             "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": [],
-            "reader_summary": None, "expert_theme_table": None}
+            "reader_summary": None, "expert_theme_table": None, "papers_kept": None}
 
 
 def empty_items() -> dict:

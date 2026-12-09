@@ -506,7 +506,8 @@ def validate_newspaper_fact(f) -> list[str]:
 
 def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
     """One newspaper red-flag fact (Step 2B shape) -> (evidence, unresolved, ignored)."""
-    ref = f"{fact.get('paper')} {fact.get('edition_date')} p.{fact.get('page')}" if isinstance(fact, dict) else "?"
+    ref = (f"{fact.get('paper')} {fact.get('edition_date')} {fact.get('page_label') or 'p.' + str(fact.get('page'))}"
+           if isinstance(fact, dict) else "?")
     errs = validate_newspaper_fact(fact)
     if errs:
         return [], [], [{"source": "newspaper", "source_ref": ref, "reason": "invalid newspaper fact: " + "; ".join(errs)}]
@@ -517,6 +518,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
             "edition_date": fact["edition_date"], "source_ref": ref,
             "published_ist": dt.datetime.fromisoformat(fact["edition_date"]).replace(tzinfo=IST).isoformat(),
             "company": fact.get("company"), "summary": summary or None, "id": fact.get("id")}
+    if fact.get("page_label"):
+        base["page_label"] = str(fact["page_label"])[:12]
     found = classify(summary) if summary else {}
     if typ not in ADVERSE_EVENT_TYPES:
         adverse = [t for t, f in found.items() if not f["negated"]]
@@ -535,7 +538,16 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     else:
         m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
     if m["status"] != "resolved":
-        return [], [{**base, "types": [typ], "reason": m["how"]}], []
+        # OPS-12: the same evidence the rules would have built, kept with the unresolved item so the flag can be
+        # SHOWN with its would-be level (it never vetoes anything: there is no symbol to veto).
+        w_why = (None if (summary and typ in found and not found[typ]["unverified"]) else
+                 "no summary to check (not given, or removed by the copy check)" if not summary else
+                 "the summary's words do not show the stated event type" if typ not in found else
+                 "clarification sought or given")
+        w_minor = bool(summary) and bool(_any(MINOR, summary)) and not _any(STRONG, summary)
+        would = {"type": typ, "unverified": w_why is not None, "unverified_why": w_why, "minor": w_minor,
+                 "hard": (w_why is None) and (not w_minor) and is_hard(typ, summary), "person_level": False}
+        return [], [{**base, "types": [typ], "reason": m["how"], "would_be": would}], []
     # AI proposes, code decides (AD6; audit 9 Dec 2026, OPS-02): the reader's type and hard_event flag count only
     # when the summary's own words show the event. No summary, or a summary without the type's keywords ->
     # UNVERIFIED (SUSPECTED only; does not count towards "two papers"); never a hard event.
@@ -592,7 +604,8 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     typ = str(item.get("type") or "").strip()
     title, summary = str(item.get("title") or ""), str(item.get("summary") or "")
     base = {"source": "nse_filings", "source_kind": "official", "filing": True,
-            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}, via the 09:30 reader task)",
+            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}), read by the reader task",
+            "read_by": "reader task (the engine did not fetch this filing itself; verify it on the NSE link)",
             "title": title, "link": item.get("link"), "published_ist": item.get("published_ist")}
     if typ not in ADVERSE_EVENT_TYPES:
         return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]
@@ -610,15 +623,25 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     m = resolve(symbol=item.get("symbol"), company=item.get("company"))
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
-    confirmed_by_keywords = typ in found
-    unverified = (not confirmed_by_keywords) or found[typ]["unverified"]
+    # OPS-15 (audit 9 Dec 2026): the reader's own summary cannot confirm the reader's own type. The type's keywords
+    # must be in the filing TITLE (the exchange's words); the hard test and the strong cue are read from the title
+    # too. A type shown only by the summary is UNVERIFIED (SUSPECTED: blocks buys, no forced sale). Small-action and
+    # person-level cues may come from either text: they can only lower a level.
+    in_title = classify(title)
+    confirmed_by_keywords = typ in in_title and not in_title[typ]["negated"]
+    unverified = (not confirmed_by_keywords) or in_title[typ]["unverified"]
+    why = (None if not unverified else
+           "clarification sought or given" if confirmed_by_keywords else
+           "the filing title does not show the stated event type (only the reader's summary does)" if typ in found
+           else "neither the filing title nor the summary shows the stated event type")
     minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
     person = bool(re.search(PERSON_LEVEL, text, _I))
-    hard = is_hard(typ, text) and not unverified
-    strong = bool(_any(STRONG, text)) and not unverified
-    return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if confirmed_by_keywords else None,
-             "minor": minor, "person_level": person, "unverified": unverified, "hard": hard, "strong_cue": strong,
-             "resolved_by": m["how"]} for s in m["symbols"]], [], []
+    hard = is_hard(typ, title) and not unverified
+    strong = bool(_any(STRONG, title)) and not unverified
+    return [{**base, "symbol": s, "type": typ,
+             "keyword": in_title[typ]["keyword"] if confirmed_by_keywords else None,
+             "minor": minor, "person_level": person, "unverified": unverified, "unverified_why": why, "hard": hard,
+             "strong_cue": strong, "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
 # ---------- levels ----------
@@ -689,6 +712,51 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     return SUSPECTED, hard, reasons
 
 
+def company_key(text) -> str:
+    """'SpiceJet Ltd.' and 'Spicejet' -> 'spicejet' (case, punctuation and a trailing Ltd/Limited ignored)."""
+    t = re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+    return re.sub(r"\s+(?:ltd|limited)$", "", t)
+
+
+def unresolved_newspaper_groups(unresolved: list[dict], now: dt.datetime, lookback_days: float = 30,
+                                future_hours: float = 2) -> list[dict]:
+    """Newspaper red flags about a company the resolver could not tie to an NSE symbol of the universe (audit
+    9 Dec 2026, OPS-12: 13 of 19 red-flag facts on 9 Dec, ten about one airline, were silently dropped).
+    Grouped by (company as printed, type) and levelled by the SAME rules as resolved flags (level_for) - the
+    'would-be' level. For display only: with no symbol nothing is vetoed or sold. Newest first inside a level."""
+    evs = []
+    for u in unresolved:
+        w = u.get("would_be")
+        if u.get("source_kind") != "newspaper" or not isinstance(w, dict) or not company_key(u.get("company")):
+            continue
+        evs.append({**{k: u.get(k) for k in ("source", "source_kind", "paper", "page", "page_label", "edition_date",
+                                              "source_ref", "published_ist", "company", "summary", "id", "reason")},
+                    **w, "symbol": company_key(u["company"])})
+    fresh, _ = within_window(evs, now, lookback_days, future_hours)
+    seen, groups = set(), {}
+    for e in fresh:
+        k = (e["paper"], e["edition_date"], e["page"], e["symbol"], e["type"])
+        if k in seen:
+            continue
+        seen.add(k)
+        groups.setdefault((e["symbol"], e["type"]), []).append(e)
+    out = []
+    for (_key, typ), g in groups.items():
+        level, hard, reasons = level_for(g)
+        g = sorted(g, key=lambda e: (e["edition_date"], e["paper"], e["page"]), reverse=True)
+        out.append({"company_text": str(g[0]["company"])[:100], "type": typ, "would_be_level": level,
+                    "hard_event": hard, "reasons": reasons, "papers": sorted({e["paper"] for e in g}),
+                    "refs": [e["source_ref"] for e in g][:8], "edition_date": g[0]["edition_date"],
+                    "summary": next((e["summary"] for e in g if e.get("summary")), None),
+                    "why_unresolved": str(g[0].get("reason") or "no NSE symbol found")[:200], "mentions": len(g)})
+    return sorted(out, key=lambda r: (r["would_be_level"] != CONFIRMED, _neg_date(r["edition_date"]),
+                                      r["company_text"].lower(), r["type"]))
+
+
+def _neg_date(d) -> str:
+    return "".join(chr(0x10FFFF - ord(c)) for c in str(d or ""))
+
+
 def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *, now: dt.datetime,
              lookback_days: float = 30, future_hours: float = 2, pre_ignored=(), filing_items=(),
              headline_items=()) -> dict:
@@ -740,6 +808,7 @@ def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *
         evs = sorted(evs, key=lambda e: dt.datetime.fromisoformat(e["published_ist"]), reverse=True)
         out.append({"symbol": sym, "type": typ, "level": level, "hard_event": hard, "reasons": reasons, "evidence": evs})
     return {"groups": out, "unresolved": unresolved, "ignored": ignored,
+            "newspaper_unresolved": unresolved_newspaper_groups(unresolved, now, lookback_days, future_hours),
             "counts": {"official_items": len(official_items), "newspaper_facts": len(newspaper_facts),
                        "filing_items": len(filing_items), "headlines": len(headline_items),
                        "not_adverse": not_adverse, "evidence": len(dedup), "duplicates_merged": dups,

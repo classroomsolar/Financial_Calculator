@@ -82,7 +82,7 @@ def check_item(it, date: str) -> list[str]:
         if pub > day:
             errs.append(f"published {pub} is after the file date {date}")
         elif (day - pub).days > MAX_AGE_DAYS:
-            errs.append(f"published {pub} is more than {MAX_AGE_DAYS} days before {date} (outside the digest window)")
+            errs.append(f"published {pub} is more than {MAX_AGE_DAYS} days before {date} (outside the filings window)")
     if len(it["summary"].split()) > 40:
         errs.append("summary longer than 40 words (own words, 40 or fewer)")
     if not SOURCE_RE.match(it["source"]):
@@ -90,8 +90,52 @@ def check_item(it, date: str) -> list[str]:
     return errs
 
 
-def check_input(doc, date: str) -> tuple[list[str], list[dict]]:
-    """The digest's input file -> (problems, valid items, duplicates removed). No problems = publishable."""
+def universe_names(path=None) -> dict:
+    """SYMBOL -> company name from the universe list (engine/config/universe/nifty500.csv); {} when unreadable."""
+    import csv
+    p = Path(path) if path else Path(__file__).resolve().parents[1] / "config" / "universe" / "nifty500.csv"
+    try:
+        with p.open(newline="", encoding="utf-8-sig") as f:
+            return {(r.get("symbol") or "").strip().upper(): (r.get("company_name") or "").strip()
+                    for r in csv.DictReader(f) if (r.get("symbol") or "").strip()}
+    except OSError:
+        return {}
+
+
+def _name_norm(text: str) -> str:
+    t = re.sub(r"[^a-z0-9]+", " ", (text or "").lower().replace("&", " and ")).strip()
+    t = re.sub(r"\bcompany\b", "co", re.sub(r"\bcorporation\b", "corp", t))
+    return re.sub(r"(\s+(?:ltd|limited))+$", "", t).strip()
+
+
+def name_matches(company: str, symbol: str, names: dict, resolve=None) -> tuple[bool | None, str]:
+    """Does the filing's company name belong to its NSE symbol (audit 9 Dec 2026, OPS-15: a symbol was accepted
+    without looking at the name, so a typo or a mix-up of two filings could flag the wrong stock)?
+    -> (True | False | None, why). None = the symbol is not in the universe list, so there is no name to compare
+    (the engine cannot use such an item anyway: it stays unresolved there). resolve: the newspaper resolver's
+    resolve(company) -> record, used as the second test (same aliases and short names)."""
+    listed = names.get(symbol.upper())
+    if listed is None:
+        return None, f"{symbol} is not in the universe list: name not checked"
+    a, b = _name_norm(company), _name_norm(listed)
+    if a and (a == b or a.startswith(b + " ") or (b.startswith(a + " ") and (len(a.split()) >= 2 or len(a) >= 5))):
+        return True, "name matches the universe list"
+    if resolve is not None:
+        try:
+            rec = resolve(company)
+        except Exception:  # noqa: BLE001 - a resolver fault must not pass a wrong name
+            rec = {}
+        if rec.get("nse_symbol") == symbol.upper():
+            return True, f"resolver: {rec.get('status')}"
+        if rec.get("nse_symbol"):
+            return False, (f"company '{company[:60]}' is {rec['nse_symbol']} in the universe list, not {symbol} "
+                           f"({symbol} = '{listed}')")
+    return False, f"company '{company[:60]}' does not match NSE symbol {symbol} (= '{listed}' in the universe list)"
+
+
+def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> tuple[list[str], list[dict]]:
+    """The filings step's input file -> (problems, valid items, duplicates removed). No problems = publishable.
+    names (SYMBOL -> listed company name) switches the name check on (filings_mode check / publish pass it)."""
     problems, items, seen = [], [], set()
     if not isinstance(doc, dict):
         return ["input is not a JSON object {date, items, feeds?}"], []
@@ -109,6 +153,10 @@ def check_input(doc, date: str) -> tuple[list[str], list[dict]]:
         problems.append(f"feeds must map a feed name to one of {sorted(FEED_STATES)}")
     for i, it in enumerate(doc["items"]):
         errs = check_item(it, date)
+        if not errs and names:
+            ok, why = name_matches(it["company"], it["symbol"], names, resolve)
+            if ok is False:
+                errs = [why + " - fix the symbol or the company (one item = one filing)"]
         if errs:
             problems.extend(f"items[{i}] ({str((it or {}).get('symbol') if isinstance(it, dict) else '?')[:20]}): {e}"
                             for e in errs)
@@ -133,7 +181,7 @@ def check_doc(doc) -> list[str]:
     if not isinstance(doc, dict) or doc.get("kind") != KIND or doc.get("schema_version") != SCHEMA_VERSION:
         return [f"not a {SCHEMA_VERSION} {KIND} file"]
     if doc.get("synthetic") is not False or doc.get("mode") != MODE:
-        return ["not real claude_digest output"]
+        return ["not real reader-task output (mode 'claude_digest' = the filings step of the 09:30 reader task)"]
     try:
         dt.date.fromisoformat(str(doc.get("date")))
     except ValueError:
@@ -159,7 +207,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
       "no red flags"); STALE = the newest file is older than today's date; FAILED = files exist but none is valid."""
     if root is None or not Path(root).is_dir():
         return [], {"state": "MISSING", "latest": None, "files": 0, "items": 0, "bad": [],
-                    "error": "filings-facts branch not available to this run (digest not published or not checked out)"}
+                    "error": "filings-facts branch not available to this run (the reader task's filings step did "
+                             "not publish, or the branch is not checked out)"}
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
     docs, bad, seen_files = [], [], 0
@@ -183,7 +232,8 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         state = "FAILED" if seen_files else "MISSING"
         return [], {"state": state, "latest": None, "files": 0, "items": 0, "bad": bad,
                     "error": ("no valid filings-facts file in the red-flag lookback" if seen_files else
-                              "no filings-facts file in the red-flag lookback (digest did not publish)")}
+                              "no filings-facts file in the red-flag lookback (the reader task's filings step did "
+                              "not publish)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),

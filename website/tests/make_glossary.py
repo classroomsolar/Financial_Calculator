@@ -13,6 +13,28 @@ def t(key, title, cat, learn, plain, definition, example, why, formula=None, ind
     G[key] = {"title": title, "category": cat, "plain": plain, "definition": definition, "formula": formula,
               "example": example, "why": why, "india": india, "learn": learn}
 
+# ---------------- reader quality (audit batch 4, 9 Dec 2026) ----------------
+t("pages_unreadable", "Unreadable pages", "today", "learn-experts",
+  "Pages or text sections of the paper that could not be read at all. They are never counted as read.",
+  "pages_unreadable from the reader: pages it reported UNREADABLE, and text sections whose text arrived as broken characters. Pages read counts only pages that were really read. A paper with more than half its pages unreadable is shown as FAILED; with some unreadable it is PARTIAL.",
+  "Illustration: 3 of 22 text sections read, 19 unreadable - the paper is FAILED, not read.",
+  "A paper that could not be read must not look as if it was read.")
+t("verify_record", "Verify step", "today", "learn-experts",
+  "A second, independent check of every item the reader took from the paper, done before publishing.",
+  "For each paper a new agent (never the one that read it) checks every item again against the cited page text, corrects wrong items and removes items it cannot confirm. The record shows how many items were checked, fixed and deleted. 'verify: not recorded' means the reader did not leave this record for the paper, so treat its items with more care.",
+  "Illustration: verified: 40 checked, 2 fixed, 1 deleted.",
+  "Quality rule: verify before publishing. The record shows that the step ran.")
+t("page_label", "Page or section", "today", "learn-experts",
+  "Where in the paper the item was found: p. = a page, sec. = a text section.",
+  "p.N is a page of the paper's PDF, or the paper's own printed page number when the text showed it. sec.N is text section N of a paper that was too large to download and was read from its plain text: a section is a slice of that text, not a printed page, so it cannot be looked up by page number in the paper.",
+  "Illustration: 'ET sec.16' means the sixteenth text section of that day's Economic Times text.",
+  "A citation must not look more exact than it is.")
+t("red_flags_unresolved", "Red flags outside the engine's list", "today", "learn-experts",
+  "Bad news the papers reported about a company the engine could not match to an NSE symbol in its list.",
+  "The model ranks the Nifty 500. A red flag about a company outside that list (or a name the engine could not match) cannot change any model action, so it is listed here instead of being dropped. 'Level if matched' is the level the same red-flag rules would give. If you hold the company, read the news and decide yourself; the engine gives no SELL for it.",
+  "Illustration: an airline outside the list whose auditor resigned, reported by two papers.",
+  "A holder should still see the warning, even when the model does not follow the stock.")
+
 # ---------------- site / data ----------------
 t("sample_data", "SAMPLE DATA - not real", "data", "learn-data",
   "Made-up numbers that show how the page will look. They are not market data.",
@@ -257,7 +279,7 @@ t("paper_bs", "BS - Business Standard", "today", "learn-experts",
   "One of four independent sources.")
 t("pages_read", "Pages read", "today", "learn-experts",
   "How many pages of the paper the reader got through.",
-  "pages_read / pages_total from the reader. Unreadable scanned pages lower the count.",
+  "pages_read / pages_total from the reader, in pages or, for a paper read from its plain text, in text sections. Only pages that were really read count; unreadable pages are shown separately.",
   "Illustration: 18 of 20 pages.",
   "Shows how complete the extraction is.")
 

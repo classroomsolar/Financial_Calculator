@@ -155,7 +155,7 @@ def clean_doc(doc: dict) -> tuple[dict, dict]:
         return obj
 
     out = dict(doc)
-    for key in ("items", "newspaper_only", "unresolved", "ignored"):
+    for key in ("items", "newspaper_only", "unresolved", "ignored", "newspaper_unresolved"):
         rows = []
         for r in doc.get(key) or []:
             if not isinstance(r, dict):
@@ -187,6 +187,35 @@ def rows_for_latest(doc: dict) -> list[dict]:
                          else "No new buys until confirmed or cleared (D20)")
         out.append(row)
     return sorted(out, key=lambda r: (r["level"] != "CONFIRMED", r["symbol"], r["type"]))
+
+
+UNRESOLVED_MAX = 40          # rows of latest.json red_flags_unresolved (the rest is counted, never dropped silently)
+
+
+def unresolved_for_latest(doc: dict, limit: int = UNRESOLVED_MAX) -> tuple[list[dict], int]:
+    """latest.json 2.1 red_flags_unresolved[] (audit 9 Dec 2026, OPS-12) -> (rows, total before the cap).
+
+    Newspaper red flags about a company with no NSE symbol in the universe (e.g. a listed company outside the
+    Nifty 500). SHOWN ONLY: the model portfolio holds Nifty 500 stocks, so nothing is vetoed or sold; Sir checks
+    whether he holds the company. would_be_level is the D20 level the same rules would give with a symbol."""
+    keep = ("company_text", "type", "would_be_level", "hard_event", "reasons", "papers", "refs", "edition_date",
+            "summary", "why_unresolved", "mentions")
+    rows = []
+    for r in doc.get("newspaper_unresolved") or []:
+        if not isinstance(r, dict) or not r.get("company_text") or not r.get("type"):
+            continue
+        row = {k: r[k] for k in keep if k in r}
+        row["would_be_level"] = row.get("would_be_level") if row.get("would_be_level") in ("CONFIRMED", "SUSPECTED") \
+            else "SUSPECTED"
+        extra = [p for p in row.get("papers") or [] if p not in C1]
+        row["papers"] = [p for p in row.get("papers") or [] if p in C1]
+        if extra:
+            row["extra_sources"] = extra
+        row["note"] = ("Not in the Nifty 500 list the model uses: no model action. If you hold this company, check "
+                       "the news before deciding." + (" Reported as a confirmed-level event."
+                                                      if row["would_be_level"] == "CONFIRMED" else ""))
+        rows.append(row)
+    return rows[:limit], len(rows)
 
 
 def _evidence_c1(e: dict) -> dict:
@@ -224,6 +253,7 @@ def pipeline_entries(doc: dict, summary: dict) -> dict:
                                  "no official red-flag source answered this run",
                                  "confirmed": c.get("confirmed", 0), "suspected": c.get("suspected", 0),
                                  "unresolved": c.get("unresolved", 0),
+                                 "newspaper_unresolved_flags": len(doc.get("newspaper_unresolved") or []),
                                  "newspaper_files_read": summary["newspaper_files"]}
     out["red_flags_official"]["ignored"] = c.get("ignored", 0)
     out["red_flags_nse_filings_facts"] = filings_status(summary)
