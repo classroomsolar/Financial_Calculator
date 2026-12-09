@@ -183,3 +183,45 @@ test('liquidity-dropped row with a published close (Step 4A): P&L basis and stop
   assert.ok(codes.includes('STOP_LOSS_ENTRY') && codes.includes('STOP_LOSS_TRAIL') && codes.includes('RANK_EXIT'), JSON.stringify(codes));
   assert.ok(!codes.includes('COST_BASIS_CHECK'), 'corporate actions were checked over the holding');
 });
+
+// actions_valid_from display (latest.json 2.1, Step 4A; timing decided 9 Dec 2026). SYNTHETIC values only.
+const VF = {
+  PRE_OPEN: { session_date: '2026-12-07', open_ist: '2026-12-07T09:15:00+05:30', reason: 'PRE_OPEN', planned_session: '2026-12-07',
+    run_finished_ist: '2026-12-04T20:05:00+05:30', signal_close: '2026-12-04', paper_orders_session: '2026-12-07',
+    note: 'Signals use the close of 2026-12-04; published 2026-12-04 20:05 IST, before the 2026-12-07 09:15 open; valid from that open.' },
+  MARKET_HOURS: { session_date: '2026-12-07', open_ist: '2026-12-07T09:15:00+05:30', reason: 'MARKET_HOURS', planned_session: '2026-12-07',
+    run_finished_ist: '2026-12-07T10:36:00+05:30', signal_close: '2026-12-04', paper_orders_session: null,
+    note: 'Signals use the close of 2026-12-04; published 10:36 IST while the market is open; prices have moved since - check the live price before ordering.' },
+  AFTER_CLOSE: { session_date: '2026-12-28', open_ist: '2026-12-28T09:15:00+05:30', reason: 'AFTER_CLOSE', planned_session: '2026-12-24',
+    run_finished_ist: '2026-12-25T10:00:00+05:30', signal_close: '2026-12-23', paper_orders_session: '2026-12-28',
+    note: 'Signals use the close of 2026-12-23; published 2026-12-25 10:00 IST, after the 2026-12-24 session had closed; valid from the next open, 2026-12-28 09:15 IST.' },
+};
+
+test('valid-from PRE_OPEN shows nothing special', () => {
+  const v = W.validFromView(VF.PRE_OPEN);
+  assert.equal(v.kind, 'none'); assert.equal(v.text, '');
+});
+
+test('valid-from MARKET_HOURS (normal morning run) is a calm info line with the decided note', () => {
+  const v = W.validFromView(VF.MARKET_HOURS);
+  assert.equal(v.kind, 'info');
+  assert.equal(v.text, 'Signals use the close of 2026-12-04; published 10:36 IST while the market is open; prices have moved since - check the live price before ordering.');
+  // without the engine's note the page builds the same sentence from the fields
+  const { note, ...bare } = VF.MARKET_HOURS;
+  assert.equal(W.validFromView(bare).text, v.text);
+});
+
+test('valid-from AFTER_CLOSE is the only amber banner and names the next open', () => {
+  const v = W.validFromView(VF.AFTER_CLOSE);
+  assert.equal(v.kind, 'banner'); assert.equal(v.session_date, '2026-12-28');
+  assert.ok(v.title.includes('valid from the next open, 2026-12-28'), v.title);
+  assert.ok(v.text.includes('after the 2026-12-24 session had closed'), v.text);
+  for (const r of ['PRE_OPEN', 'MARKET_HOURS']) assert.notEqual(W.validFromView(VF[r]).kind, 'banner', r);
+});
+
+test('valid-from missing, old or unknown codes show nothing', () => {
+  for (const x of [null, undefined, {}, { reason: 'LATE_RUN', session_date: '2026-12-08' }, { reason: 'ON_TIME', session_date: '2026-12-07' },
+    { ...VF.MARKET_HOURS, session_date: 'soon' }]) {
+    assert.equal(W.validFromView(x).kind, 'none', JSON.stringify(x));
+  }
+});

@@ -3,11 +3,14 @@
 # -> commit ONLY website/data/latest.json to main (Vercel deploys it).
 #
 # Schedules (GitHub cron is UTC; IST = UTC + 05:30):
-#   "0 2 * * 1-5"   = 07:30 IST Mon-Fri  mode morning: reads branch news-facts (written by the 07:00 Claude
-#                     newspaper reader) + SEBI/RBI/IBBI red flags, decides, appends fills and orders to the
-#                     paper ledger (branch paper-ledger), saves the rank snapshot.
-#   "0 18 * * 1-5"  = 23:30 IST Mon-Fri  mode evening: prices from the 19:00 IST market-data job, stop-loss
-#                     and rank checks -> provisional list; persists nothing.
+#   "0 2 * * 1-5"   = 07:30 IST Mon-Fri  mode morning: reads branch news-facts (written by the Claude
+#                     newspaper reader) + SEBI/RBI/IBBI red flags, decides; records in the paper ledger only
+#                     red-flag exits (D22c) and fills; saves the rank snapshot. (The timing of 9 Dec 2026 moves
+#                     the morning run to ~10:30 IST via the reader's dispatch + a 10:45 backup: workstream W2.)
+#   "0 18 * * 1-5"  = 23:30 IST Mon-Fri  mode evening: prices from the 19:00 IST market-data job, ranks and
+#                     sell rules on today's close; records the paper ledger's buys, sells and trims (Sir,
+#                     9 Dec 2026). (W2 moves it to a workflow_run trigger on market_data.)
+#   Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
 #   "30 3 * * 6"    = 09:00 IST Saturday mode weekly: rank-exit list for Monday, expert scorecard and
 #                     model-portfolio summary saved to paper-ledger weekly/<date>.json.
 # No secrets: no paid API, no AI key, no service account (Sir, 8 Dec 2026). Data branches are read with
@@ -50,7 +53,7 @@ jobs:
             *)              MODE="${{ github.event.inputs.mode || 'evening' }}";;
           esac
           case "$MODE" in morning|evening|weekly) ;; *) echo "::error::bad mode $MODE"; exit 1;; esac
-          PERSIST=""; [ "$MODE" = evening ] || PERSIST="--persist"
+          PERSIST="--persist"   # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
           echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "PERSIST=$PERSIST" >> "$GITHUB_ENV"
           echo "mode $MODE persist '${PERSIST}'"
       - name: Tests
@@ -91,8 +94,7 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
-      - name: Push paper ledger (morning, weekly)
-        if: env.MODE != 'evening'
+      - name: Push paper ledger (evening, morning, weekly)
         run: |
           cd .data/paper-ledger
           git add -A

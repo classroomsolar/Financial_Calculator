@@ -1,4 +1,4 @@
-"""Step 3 stage 5: the GitHub workflows run the decision engine at 07:30 / 23:30 IST and Saturday."""
+"""Step 3 stage 5: the GitHub workflows run the decision engine (morning, evening, Saturday weekly)."""
 from pathlib import Path
 
 WF = Path(__file__).resolve().parents[2] / ".github" / "workflows"
@@ -30,8 +30,12 @@ def test_no_secrets_and_only_latest_json_and_data_branches_written():
     assert "secrets." not in DAILY and "secrets." not in CI
     assert "git add website/data/latest.json" in DAILY and "git add -A" in DAILY.split("Push paper ledger")[1]
     assert "permissions:\n  contents: write" in DAILY
-    assert 'PERSIST=""; [ "$MODE" = evening ] || PERSIST="--persist"' in DAILY     # evening persists nothing
-    assert "if: env.MODE != 'evening'" in DAILY
+    # Sir, 9 Dec 2026: the EVENING run records the paper ledger's buys/sells/trims, the morning run only red-flag
+    # exits, the weekly job its rank/weekly side files: every mode persists and pushes branch paper-ledger
+    # (which orders each mode records is engine/decision/pipeline.py orders_to_record, tested in test_step4a_pipeline)
+    assert 'PERSIST="--persist"' in DAILY and 'PERSIST=""' not in DAILY
+    assert "- name: Push paper ledger (evening, morning, weekly)" in DAILY
+    assert "if: env.MODE != 'evening'" not in DAILY
 
 
 def test_validator_requires_2_1_before_any_commit():

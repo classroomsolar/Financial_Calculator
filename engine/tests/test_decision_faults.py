@@ -1,5 +1,5 @@
 """Step 3 stage 6: fault injection (PROJECT_MASTER section 8 'Pipeline' row): source down, missing facts
-file, holiday, duplicate day, stale data, kill switch, broken ledger, late run. Every case must still give
+file, holiday, duplicate day, stale data, kill switch, broken ledger, market-hours and after-close runs. Every case must still give
 a VALID latest.json 2.1 (fail closed) with the right status and no new buys where data is missing.
 SYNTHETIC data only."""
 import datetime as dt
@@ -75,15 +75,24 @@ def test_nse_holiday(tmp_path):
 
 
 def test_duplicate_day_appends_nothing_the_second_time(tmp_path):
+    """The evening run records the paper orders (Sir, 9 Dec 2026); a second run on the same close appends nothing,
+    and the morning run on that close adds only red-flag exits the ledger does not have yet."""
     ledger = tmp_path / "ledger"
     out = tmp_path / "latest.json"
-    args = ["--dry-run", "--now", NOW.isoformat(), "--out", str(out), "--ledger", str(ledger), "--mode", "morning"]
+    fri_eve = dt.datetime(2026, 12, 4, 20, 0, tzinfo=IST)
+    args = ["--dry-run", "--now", fri_eve.isoformat(), "--out", str(out), "--ledger", str(ledger), "--mode", "evening"]
     assert run_daily.main(args) == 0
     first, doc1 = (ledger / led.FILE).read_bytes(), json.loads(out.read_text())
     assert first and any(e["event"] == "ORDER" for e in led.Ledger(ledger).events)
     assert run_daily.main(args) == 0
     assert (ledger / led.FILE).read_bytes() == first                          # same session -> nothing appended
     assert json.loads(out.read_text())["actions"] == doc1["actions"]
+    morning = ["--dry-run", "--now", NOW.isoformat(), "--out", str(out), "--ledger", str(ledger), "--mode", "morning"]
+    assert run_daily.main(morning) == 0
+    added = led.Ledger(ledger).events[len(first.splitlines()):]
+    assert all(e["event"] != "ORDER" or e["rule"] == "D22c" for e in added)
+    assert run_daily.main(morning) == 0
+    assert len(led.Ledger(ledger).events) == len(first.splitlines()) + len(added)   # morning re-run: nothing
     assert (ledger / "ranks" / "2026-12-04.json").exists()
 
 
@@ -129,48 +138,50 @@ def test_broken_ledger_fails_closed(tmp_path):
     assert "LEDGER_INVALID" in doc["freshness"]["no_new_buys_reasons"] and doc["actions"] == []
 
 
-def test_late_morning_run_never_back_dates_a_paper_trade(tmp_path):
+def test_morning_run_in_market_hours_never_back_dates_a_paper_trade(tmp_path):
     e = env(tmp_path)
     late = dt.datetime(2026, 12, 7, 10, 0, tzinfo=IST)                       # after the 09:15 open of 7 Dec
     res = run(e, now=late, persist=True)
     valid(res)
-    assert not any(ev["event"] == "ORDER" for ev in res["ledger_events"])
-    assert any("NOT recorded" in n for n in res["notes"])
+    orders = [ev for ev in res["ledger_events"] if ev["event"] == "ORDER"]
+    assert orders and all(o["rule"] == "D22c" and o["execute_date"] == "2026-12-08" for o in orders)   # next open
     assert any(ev["event"] == "FILL" for ev in res["ledger_events"])         # fills of earlier orders still recorded
 
 
-
-def test_late_morning_run_still_reads_news_and_red_flags(tmp_path):
-    """A GitHub cron can arrive hours late (8 Dec 2026: the 23:30 IST slot ran at 11:32 IST next day). A morning
-    run that lands after the 09:15 open must still read today's news-facts and the official red flags and
-    publish the same research as an on-time run; only the paper ledger differs (no back-dated orders)."""
+def test_market_hours_morning_run_reads_news_and_red_flags(tmp_path):
+    """The normal morning run lands during market hours (~10:30 IST, Sir 9 Dec 2026; GitHub crons can also be hours
+    late). It must read today's news-facts and the official red flags and publish the same research as a pre-open
+    run; only the validity wording and the paper ledger differ (red-flag exits fill at the next open)."""
     e = env(tmp_path)
-    on_time = run(e, persist=True)
-    late = run(e, now=dt.datetime(2026, 12, 7, 11, 32, tzinfo=IST), persist=True)
-    a, b = valid(on_time), valid(late)
+    pre = run(e, persist=True)
+    mh = run(e, now=dt.datetime(2026, 12, 7, 11, 32, tzinfo=IST), persist=True)
+    a, b = valid(pre), valid(mh)
     st = b["pipeline_status"]["sources"]
     assert [p["status"] for p in b["newspapers"]["papers"]] == [p["status"] for p in a["newspapers"]["papers"]]
     assert "NOT_RUN" not in {p["status"] for p in b["newspapers"]["papers"]}
     assert st["red_flags_official"]["status"] == "ok" and st["engine_mode"]["mode"] == "morning"
     assert b["red_flags"] == a["red_flags"] and b["newspaper_views"] == a["newspaper_views"]
     assert {(x["symbol"], x["level"]) for x in b["red_flags"]} >= {("SYNFLAG", "CONFIRMED"), ("SYNSUSP", "SUSPECTED")}
-    # same research; only the open they are valid from differs (Step 4A: never imply a past open)
     strip = lambda acts: [{k: v for k, v in x.items() if k != "execute_at"} for x in acts]  # noqa: E731
     assert strip(b["actions"]) == strip(a["actions"])
     assert {x["execute_at"] for x in a["actions"]} == {"next open 2026-12-07"}     # signal Fri 4 Dec close
-    assert {x["execute_at"] for x in b["actions"]} == {"open 2026-12-08 (late run; planned open 2026-12-07 had passed)"}
-    assert a["actions_valid_from"]["reason"] == "ON_TIME" and b["actions_valid_from"]["reason"] == "LATE_RUN"
-    assert b["actions_valid_from"]["session_date"] == "2026-12-08"
+    assert {x["execute_at"] for x in b["actions"]} == {"today 2026-12-07 at live prices (market open; signal close 2026-12-04)"}
+    assert a["actions_valid_from"]["reason"] == "PRE_OPEN" and b["actions_valid_from"]["reason"] == "MARKET_HOURS"
+    assert b["actions_valid_from"]["session_date"] == "2026-12-07"
     assert all(x["real_trading_authorized"] is False for x in b["actions"])
-    assert any(ev["event"] == "ORDER" for ev in on_time["ledger_events"])
-    assert not any(ev["event"] == "ORDER" for ev in late["ledger_events"])
-    assert any("never back-dated" in n for n in late["notes"])
+    o_pre = [ev for ev in pre["ledger_events"] if ev["event"] == "ORDER"]
+    o_mh = [ev for ev in mh["ledger_events"] if ev["event"] == "ORDER"]
+    assert [o["execute_date"] for o in o_pre] == ["2026-12-07"] and [o["execute_date"] for o in o_mh] == ["2026-12-08"]
 
-def test_evening_and_weekly_never_append_orders(tmp_path):
+
+def test_evening_records_orders_weekly_never(tmp_path):
+    """Sir, 9 Dec 2026: the evening run records the paper ledger's buys/sells/trims; the weekly job records none
+    (it keeps its rank snapshot and weekly summary side files)."""
     e = env(tmp_path)
     eve = run(e, mode="evening", persist=True)
     valid(eve)
-    assert eve["ledger_events"] == [] and eve["side_files"] == {}
+    assert {ev["side"] for ev in eve["ledger_events"] if ev["event"] == "ORDER"} >= {"BUY", "SELL"}
+    assert eve["side_files"] == {}
     sat = dt.datetime(2026, 12, 5, 9, 0, tzinfo=IST)
     wk = run(e, now=sat, mode="weekly", persist=True)
     valid(wk)
