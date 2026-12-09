@@ -123,7 +123,7 @@ def find_scripts(html: str, base: str = PAGE) -> list[str]:
     out = []
     for src in SCRIPT_RE.findall(html):
         u = urllib.parse.urljoin(base, src.strip())
-        if urllib.parse.urlparse(u).netloc.endswith("niftyindices.com") and u not in out:
+        if urllib.parse.urlparse(u).netloc.endswith("niftyindices.com") and u not in out and "jquery" not in u.lower():
             out.append(u)
     return out
 
@@ -137,7 +137,7 @@ def find_methods(text: str, source: str, context: int = 700) -> list[dict]:
     return out
 
 
-def keyword_hits(text: str, source: str, per_kw: int = 6, context: int = 260) -> list[dict]:
+def keyword_hits(text: str, source: str, per_kw: int = 10, context: int = 600) -> list[dict]:
     """Where the page or a script mentions a request-related keyword (to read how the form posts)."""
     out = []
     low = text.lower()
