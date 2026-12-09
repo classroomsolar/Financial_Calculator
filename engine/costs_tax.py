@@ -53,6 +53,36 @@ def rate_on(entries: list[dict], on) -> tuple[object, dict]:
                              "approximate": approximate, "expired": expired}
 
 
+def cash_yield_on(on, constants: dict | None = None,
+                  key: str = "tbill_91d_cutoff_yield") -> tuple[float | None, dict]:
+    """Annual idle-cash / risk-free yield (decimal) in force on a date, from the dated, sourced entries in
+    costs_tax.json section risk_free_and_cash_yield (W3.5: RBI 91-day T-bill cut-off yield).
+
+    Unlike rate_on(), a date BEFORE the earliest entry gets None (no sourced value), never the earliest
+    entry: a 2026 auction must not be applied to 2022. A missing section also gives None.
+    -> (value or None, {"status", "source", "effective_from"})."""
+    c = (constants or load_constants()).get("risk_free_and_cash_yield") or {}
+    entries = [e for e in (c.get(key) or []) if isinstance(e.get("value"), (int, float))
+               and not isinstance(e.get("value"), bool) and math.isfinite(e["value"])]
+    day = _d(on)
+    chosen = None
+    for e in sorted(entries, key=lambda e: e["effective_from"]):
+        if _d(e["effective_from"]) <= day:
+            chosen = e
+    if chosen is None:
+        return None, {"status": "NOT_SOURCED", "source": None, "effective_from": None}
+    return float(chosen["value"]), {"status": chosen.get("status"), "source": chosen.get("source"),
+                                    "effective_from": chosen["effective_from"]}
+
+
+def cash_yield_first_date(constants: dict | None = None, key: str = "tbill_91d_cutoff_yield") -> str | None:
+    """Earliest effective_from with a sourced value (None when the section is empty)."""
+    c = (constants or load_constants()).get("risk_free_and_cash_yield") or {}
+    ds = sorted(e["effective_from"] for e in (c.get(key) or []) if isinstance(e.get("value"), (int, float))
+                and not isinstance(e.get("value"), bool))
+    return ds[0] if ds else None
+
+
 def _finite_positive(x, name):
     if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0:
         raise ValueError(f"{name} must be a positive finite number")

@@ -426,6 +426,66 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
 
 # ---------------- verification / coverage report ----------------
 VERIFY_FAILED_EXIT = 4
+COVERAGE_WINDOW_SESSIONS = 260   # W3.1c: look at the last 260 store sessions ...
+COVERAGE_RED_RUN = 5             # ... a run of MORE than 5 consecutive missing sessions is RED (report only)
+S4_WINDOW_SESSIONS = 253         # the live S4 gate (model.json lookback_sessions / max_price_gap_sessions_12m)
+S4_MAX_GAPS = 5
+GAP_CAUSES = ("SOURCE_SERIES_COLLISION", "REPAIR_PENDING", "NO_ROW_FROM_SOURCE")
+GAP_CAUSE_TEXT = {
+    "SOURCE_SERIES_COLLISION": "NSE's MCP keeps one row per symbol and date; for these dates get_stock_history returned "
+                               "a row of another series (bond/NCD series such as N3/ND/N7/NB, or T0) and a 1-month "
+                               "re-query had no EQ row either (manifest series_unresolved_dates)",
+    "REPAIR_PENDING": "a non-EQ row was seen and the 1-month re-query is still queued (series_repair_pending)",
+    "NO_ROW_FROM_SOURCE": "get_stock_history returned no row at all for the date (no other series seen)",
+}
+
+
+def gap_causes(entry: dict, dates: list[str], calendar: list[str]) -> dict:
+    """Why a stored symbol misses store sessions (W3.1b), from what the market_data job itself recorded in the
+    manifest - nothing is guessed. Counts missing sessions inside [first, last] by cause, plus the non-EQ rows
+    seen BEFORE the first stored EQ date (a 'late start' that may be collision-truncated history, not a
+    listing: VERIFY the listing date) -> {"counts", "cause", "pre_first_date_collision_sessions"}."""
+    counts = {c: 0 for c in GAP_CAUSES}
+    if not dates:
+        return {"counts": counts, "cause": None, "pre_first_date_collision_sessions": 0}
+    have, first, last = set(dates), dates[0], dates[-1]
+    unresolved = set(entry.get("series_unresolved_dates") or [])
+    pending = set(entry.get("series_repair_pending") or [])
+    for d in calendar:
+        if first <= d <= last and d not in have:
+            counts["SOURCE_SERIES_COLLISION" if d in unresolved else
+                   "REPAIR_PENDING" if d in pending else "NO_ROW_FROM_SOURCE"] += 1
+    pre = sum(1 for d in unresolved | pending if d < first)
+    main = max(GAP_CAUSES, key=lambda c: (counts[c], -GAP_CAUSES.index(c))) if any(counts.values()) else None
+    return {"counts": counts, "cause": main, "pre_first_date_collision_sessions": pre}
+
+
+def coverage_check(dates: list[str], calendar: list[str], window: int = COVERAGE_WINDOW_SESSIONS,
+                   red_run: int = COVERAGE_RED_RUN) -> dict:
+    """W3.1c: missing store sessions of one symbol inside the last `window` sessions (only from its first stored
+    date on, so a new listing is not a gap; sessions after its last stored date DO count). RED when the
+    longest run of consecutive missing sessions is more than `red_run`. Also the live S4 count (missing sessions
+    in the last 253). Report only - never fails a job."""
+    win = calendar[-window:] if window else list(calendar)
+    have = set(dates)
+    first = dates[0] if dates else None
+    longest, run, best, cur_from = 0, 0, (None, None), None
+    missing = 0
+    for d in win:
+        miss = first is not None and d >= first and d not in have
+        if miss:
+            missing += 1
+            if run == 0:
+                cur_from = d
+            run += 1
+            if run > longest:
+                longest, best = run, (cur_from, d)
+        else:
+            run = 0
+    s4_win = calendar[-S4_WINDOW_SESSIONS:]
+    s4 = sum(1 for d in s4_win if first is not None and d >= first and d not in have)
+    return {"missing_in_window": missing, "longest_run": longest, "longest_from": best[0], "longest_to": best[1],
+            "red": longest > red_run, "s4_missing_253": s4, "s4_excluded": s4 > S4_MAX_GAPS}
 
 
 def verify_failures(rep: dict) -> list[str]:
@@ -478,6 +538,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
               "universe_symbols": len(symbols), "survivorship_limit": SURVIVORSHIP_LIMIT,
               "adjusted_status": store.ADJUSTED_STATUS}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
+    cov_rows = []
     pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
     for sym in symbols:
@@ -487,8 +548,14 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                                  "error": (e or {}).get("error")})
             continue
         raw = store.read_bars(store.raw_path(st, sym))
-        g = store.gaps([b["date"] for b in raw], cal)
+        rdates = [b["date"] for b in raw]
+        g = store.gaps(rdates, cal)
         per[sym] = {"first_date": e["first_date"], "last_date": e["last_date"], "rows": e["rows"], **g}
+        if g.get("missing_sessions") or g.get("starts_after_calendar_start"):
+            per[sym]["causes"] = gap_causes(e, rdates, cal)
+        cc = coverage_check(rdates, cal)
+        if cc["red"] or cc["s4_excluded"]:
+            cov_rows.append({"symbol": sym, **cc, "cause": gap_causes(e, rdates, cal)["cause"]})
         ca = e.get("corporate_actions", {})
         demergers += [{"symbol": sym, "flag": fl} for fl in e.get("flags") or [] if fl.startswith("DEMERGER")]
         if ca.get("status") != "ok":
@@ -521,6 +588,19 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                              "missing_sessions_total": sum(v["missing_sessions"] or 0 for v in per.values()),
                              "symbols_starting_late": sum(1 for v in per.values() if v["starts_after_calendar_start"]),
                              "symbols_ending_early": sum(1 for v in per.values() if v["ends_before_calendar_end"])}
+    report["coverage_check"] = {
+        "rule": f"W3.1c: RED = more than {COVERAGE_RED_RUN} consecutive store sessions without a bar inside the last "
+                f"{COVERAGE_WINDOW_SESSIONS} sessions (from the symbol's first stored date). Report only: never fails "
+                f"the job. s4_excluded = more than {S4_MAX_GAPS} missing sessions in the last {S4_WINDOW_SESSIONS} "
+                "(the live S4 gate, PRICE_GAPS_IN_LOOKBACK).",
+        "cause_text": GAP_CAUSE_TEXT,
+        "red": [r for r in cov_rows if r["red"]],
+        "s4_excluded": [r["symbol"] for r in cov_rows if r["s4_excluded"]],
+        "rows": cov_rows}
+    report["gap_summary"]["missing_sessions_by_cause"] = {
+        c: sum((v.get("causes") or {}).get("counts", {}).get(c, 0) for v in per.values()) for c in GAP_CAUSES}
+    report["gap_summary"]["pre_first_date_collision_sessions"] = sum(
+        (v.get("causes") or {}).get("pre_first_date_collision_sessions", 0) for v in per.values())
     report["indices"] = man.get("indices", {})
     if f is not None and man.get("target_session"):
         checks = spot_checks(st, man, f, n_checks, man["target_session"])
@@ -541,6 +621,18 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             report["tri_check"] = {"error": str(e)[:200]}
     store.save_json(st / "coverage_report.json", report)
     return report
+
+
+def coverage_lines(rep: dict) -> list[str]:
+    """Log lines for the market_data job (W3.1c): one 'COVERAGE RED' line per RED symbol, then the S4 list."""
+    cov = rep.get("coverage_check") or {}
+    out = [f"COVERAGE RED: {r['symbol']} {r['longest_run']} consecutive sessions without a bar "
+           f"({r['longest_from']}..{r['longest_to']}; {r['missing_in_window']} missing in the last "
+           f"{COVERAGE_WINDOW_SESSIONS}; cause {r['cause']})" for r in cov.get("red") or []]
+    out.append(f"COVERAGE: {len(cov.get('red') or [])} RED symbol(s) (gap > {COVERAGE_RED_RUN} sessions in the last "
+               f"{COVERAGE_WINDOW_SESSIONS}); S4 gate excludes {len(cov.get('s4_excluded') or [])}: "
+               + (", ".join(cov.get("s4_excluded") or []) or "none"))
+    return out
 
 
 def _holidays() -> set[str]:
@@ -575,11 +667,15 @@ def main(argv=None) -> int:
         rep = verify(Path(a.store), symbols, f, a.checks)
         sc = rep.get("spot_checks", {})
         failures = verify_failures(rep)
+        for line in coverage_lines(rep):
+            print(line)
         print(json.dumps({"symbols_ok": rep["symbols_ok"], "missing": len(rep["symbols_missing_or_failed"]),
                           "ca_unverified": len(rep["corporate_actions_unverified"]),
                           "adjusted_jumps": rep["jump_check"]["count"], "gap_summary": rep["gap_summary"],
                           "spot_checks": f"{sc.get('matches')}/{sc.get('n')}",
                           "tri": rep.get("tri_check", {}).get("tri_names_found"),
+                          "coverage_red": [r["symbol"] for r in rep["coverage_check"]["red"]],
+                          "s4_excluded": rep["coverage_check"]["s4_excluded"],
                           "verify_failures": failures}, indent=1))
         if failures:
             print(f"VERIFY FAILED: {len(failures)} problem(s); exit {VERIFY_FAILED_EXIT}")
