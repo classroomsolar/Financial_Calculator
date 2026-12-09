@@ -97,7 +97,8 @@ def _summary(doc) -> list[str]:
         top = ", ".join(f"{r['symbol']}:{r['confidence']['label']}" for r in t["buy"][:10])
         lines.append(f"todays_list {t['status']} ({t['built_by_mode']}): BUY {len(t['buy'])} "
                      f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] | HIGH {conf.get('HIGH', 0)} "
-                     f"MEDIUM {conf.get('MEDIUM', 0)} LOW {conf.get('LOW', 0)} | WATCH {len(t['watch'])} | buy_status "
+                     f"MEDIUM {conf.get('MEDIUM', 0)} LOW {conf.get('LOW', 0)} | WATCH {len(t['watch'])} "
+                     f"(QUANT_AVOID {t['counts'].get('watch_quant_avoid', 0)}) | buy_status "
                      f"{t['buy_status']} {' '.join(t['buy_blocked_reasons'])}".rstrip()
                      + f" | news {ns['overall']} (" + " ".join(f"{x['source']}={x['status']}" for x in ns["sources"])
                      + ")" + (" | CLAUDE-FREE" if ns.get("claude_free") else "") + f" | {t['list_hash'][:19]}")
