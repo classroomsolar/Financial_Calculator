@@ -26,15 +26,16 @@ stable because code comments and the website glossary cite them.
 
 | Area | State |
 |---|---|
-| `main` | `a1bb2fd` (PR #29) + this consolidation PR + bot data commits. Fresh clone of `a1bb2fd`, 9 Dec 2026 13:00 IST: `946 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 60/60. Open PRs: none. |
+| `main` | `ef689de` (PR #30, one documentation set) + the audit plan PR + bot data commits. Fresh clone of `a1bb2fd` (code identical), 9 Dec 2026 13:00 IST: `946 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 60/60. Open PRs: none. |
 | Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `filings-facts` is created by the first filings publish (not yet there on 9 Dec 2026). |
 | Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest. Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. GitHub's own cron can start hours late. |
-| Backtest | W4 re-run (window 2022-12-16..2026-12-08, report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, branch `backtest-log` commit `eefc3e4`): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%. Full numbers and reading: section 10, "W4 results and choices". The independent Step 5 audit is pending. No rule change proposed; the live model is unchanged. |
+| Backtest | W4 re-run (window 2022-12-16..2026-12-08, report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, branch `backtest-log` commit `eefc3e4`): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%. Full numbers and reading: section 10, "W4 results and choices". Independent Step 5 audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); the test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. No rule change proposed; the live model is unchanged. |
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today, My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
 | Not built yet | Today's list (W7; partly on `w7-todays-list`), order tickets (W8), Claude-free runbook (W9), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
-| Sir's own open items | Confirm the 12 NBFC rows marked VERIFY (section 10, verification notes). Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
+| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high); **known wrong output on the live site until batch 1 merges: ADANIPOWER CONFIRMED red flag (OPS-01) and the JMFINANCIL headline flag (OPS-04)**. Findings, batches and decisions: section 7.1. |
+| Sir's own open items | The 12 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -479,7 +480,7 @@ batches: one batch, then report to Sir (AD16).
 | W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row; wire W6 `stock_news` / `experts_themes` into latest.json | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list; fresh-clone pytest + dry run PASS 2.1; GitHub checks green | Partly built on branch `w7-todays-list` (head `5dca272`, 3 commits, unreviewed, behind `main` by #22 and #26-#29; stopped by Sir 9 Dec 2026 ~11:20 IST): merge `main` in, review every file, finish, test, merge |
 | W9 | Claude-free mode: no reader task -> Today's list from quant + algo with news and NSE-filing facts MISSING; runbook in section 5 | Fault test passes; runbook written | Fault tests partly on the W7 branch; runbook not written |
 | W8 | Order tickets in the browser only (quantity, order type, limit/trigger, validity, estimated cost from `tax_constants`; GTT stop and target levels for holdings; "copy list"); nothing sent anywhere, no broker API | Ticket arithmetic tests; privacy checklist passes | Not started |
-| Step 5 | Independent audit of the W4 backtest report (india-backtest-auditor) | Result shown on the Performance page as a quality score (D13) | Pending |
+| Step 5 | Independent audit of the W4 backtest report (india-backtest-auditor) | Result shown on the Performance page as a quality score (D13) | Audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); showing it on the Performance page is in batch 7 |
 | W10 | Dress rehearsal (old Step 6): one real weekday (evening run -> reader -> morning run -> Today's list); reader checked against the PDFs; audits A2, A3/A4 (incl. algo sizing and stops), A5 | All audits pass or are fixed | Planned |
 | W11 | Live (old Step 7): register marked row by row (A9); paper ledger daily incl. per-strategy algo sub-portfolios; Performance page shows the paper portfolio and each ACTIVE strategy vs NIFTY 50 / Momentum 30 / Quality 30 TRI; Sir decides his own real-money amounts | A9 done | Planned |
 | W12 | Skills: india-quant-engine and india-wealth-dashboard updated after W5-W8 (and the auditor's report contract if it grows; dashboard profile `algo` block), as .skill packages | Packages delivered | Planned |
@@ -503,10 +504,107 @@ batches: one batch, then report to Sir (AD16).
 
 Not in scope: broker order execution by the tool (never), BSE, paid data.
 
-### 7.1 Audit and build plan (9 Dec 2026 audit)
+### 7.1 Audit and build plan (audit of 9 Dec 2026)
 
-Added by the audit report PR: the audit findings by severity and the numbered build batches
-(goal, files, tests, "done when"). Until that PR merges, the table above is the plan.
+Five independent read-only audits of `main` at `a1bb2fd` (engine code, backtest and algo
+statistics, data, news engine and daily operation, website) found **91 issues: 4 critical, 19
+high, 45 medium, 23 low**. Full report with evidence, research and reasons: Claude doc "MarketMind
+audit report and build plan, 9 Dec 2026" (https://claude.ai/artifact/FdSnYwncQv7L1EuvAW4Z2v). The
+Step 5 backtest audit is part of it: **AUDIT_CONFIRMED** - every number recomputes, an identical
+re-run, no look-ahead (774,970 future bars scrambled), nothing tuned; the FAIL on C1-C3 stands.
+Reading for Sir: section 10.5.
+
+**Critical and high findings (ID: finding -> batch).**
+* OPS-01 (critical): ADANIPOWER published CONFIRMED "promoter exit" / SELL from two papers that
+  say a non-promoter investor sold (`redflags/rules.py:117` matches inside "non-promoter ...
+  sold") -> 1.
+* OPS-02 (critical): one paper can force CONFIRMED for a small SEBI action, an item whose
+  summary was removed, or a negated event (`rules.py:291-301, 363-393`; `news/facts.py:66`) -> 1.
+* CODE-01 (critical): a half-updated price store is ranked as complete (a date is a session at
+  50% of symbols, `universe/store.py:250-269`; the engine never reads manifest `pending`) -> 1.
+* WEB-01 (critical): after a split/bonus the page uses raw cost for P&L and triage but cost x
+  factor for the entry stop (`wealth_core.js:293, 406-430`) -> 2.
+* CODE-02: regime gate stays RISK_ON on a stale or holed NIFTY 50 series -> 1. CODE-03: a
+  demerger day gives a false D22b stop-loss SELL in the live rules -> 1. OPS-04: headline red
+  flags wrong in real use (broker downgrade of another company; "Reserve Bank of India" ->
+  BANKINDIA) -> 1.
+* OPS-03: an unreadable paper is reported read (FE 87% unreadable on 9 Dec shows 22/22) -> 4.
+  OPS-08: text-route "p.N" is a 12,000-character slice, not a page -> 4. OPS-06: the reader task
+  has automatic approval and 22 connectors -> 4 (Sir decides). OPS-07: the present reader prompt
+  has not yet run on schedule; papers arrived 09:49:46 on 9 Dec -> 4.
+* OPS-05: GitHub cron 1.5-11 hours late in every scheduled run; the 10:45 backup had not fired
+  by 18:35 IST on 9 Dec -> 3 (Sir decides the outside timer).
+* DATA-01: one symbol without a bar on the target day keeps the nightly job looping ~285
+  minutes, then VERIFIED-OK -> 3. DATA-02: renamed symbols (LTM, ICICILIFE, HEGAM ...) keep only
+  post-rename history although the old symbols answer on the NSE MCP -> 6. DATA-03: 106 symbols
+  miss 5,313 sessions (documented; PC route) -> 6.
+* BT-01: no dividends in the model vs total-return benchmarks (~1.0-1.5 pt/yr) -> 6. BT-02: algo
+  ACTIVE does not separate skill from luck (random entries pass 15-55% of the time) -> 7. BT-03:
+  the 3.98-year window cannot support PASS or FAIL (standard error 6.1 pt/yr) -> 7.
+* WEB-02: stale banner wrong in normal use -> 2. WEB-03: every data/log-branch push creates a
+  failed Vercel deployment (170 of 257) -> 3. WEB-04: website tests not in CI -> 2. WEB-05: SAMPLE
+  text can fill a missing real section -> 2. WEB-06: no buy list on Today until W7 -> 5.
+
+**Build batches** (each: fresh-clone pytest + dry run PASS 2.1, green GitHub checks, docs in the
+same PR, merge, report).
+
+| # | Goal | Findings covered | Main files | Done when | Status |
+|---|---|---|---|---|---|
+| 1 | Stop wrong signals: red-flag levels, headline flags, incomplete store, stale regime, demerger stop, validator cross-checks | OPS-01, 02, 04; CODE-01 to 06, 13 | `engine/redflags/rules.py`, `engine/news/facts.py`, `feeds.py`, `engine/decision/pipeline.py`, `rules.py`, `prices.py`, `engine/validate_latest_json.py` | The 9 Dec facts give no ADANIPOWER flag; no reproduction yields a BUY or a false SELL | Next |
+| 2 | Website correctness and its safety net | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | Planned |
+| 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | Planned |
+| 4 | Reader quality: unreadable pages, page citations, unresolved flags, resolver, sector/theme maps, verify record, task prompt | OPS-03, 06, 07, 08, 12 to 16, 19, 21 to 24 | `engine/news/session_mode.py`, `facts.py`, `resolver.py`, `themes.py`, `theme_map.json`, the task prompt | FE reads as FAILED when unreadable; calls cite the right page | Planned |
+| 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | Planned |
+| 6 | Data repairs, then the same fixed backtest re-run: renames, missing sessions, past members, dividends, T-bill history, weekly algo statistics | DATA-02 to 05, 07, 08, 12 to 14, 16; BT-01, 04, 06 to 09 | `backfill.py`, `past_members.py`, `store.py`, `backtest.py`, `algo/`, `costs_tax.json`, a weekly workflow | Re-run published with dividends and cash interest | Planned |
+| 7 | Honest numbers on the site: error bands, placebo, labels, long-history benchmark, quality-score variant | BT-02, 03, 05, 10; CODE-12, 16; OPS-18 | `backtest.py`, `algo/`, Performance and Algo pages | Performance shows the model with its error band | Planned |
+| 8 | Order tickets in the browser only (W8) | - | website | A ticket can be copied; nothing leaves the browser | Planned |
+| 9 | Dress rehearsal, live run, skills (W10, W11, W12) | - | fixes as found; skill packages | One real weekday end to end by itself | Planned |
+
+**Other findings by batch (ID: short name).** Batch 1: CODE-04 BUY loop relies on a second
+red-flag loader; CODE-05 unsanitised flag text fails the validator; CODE-06 validator gaps;
+CODE-13 look-ahead guards untested. Batch 2: WEB-07 daily rank-exit SELL; WEB-08 trim
+denominator; WEB-09 trailing stop sees 260 sessions; WEB-10 algo sizing on full capital; WEB-11
+Experts page grouping; WEB-12 stale wording; WEB-13 LTCG exemption per holding; WEB-14 "4 of 4
+read" while PARTIAL; WEB-15 `?today=` hook; WEB-17 to 21 small fixes. Batch 3: CODE-07 weekly
+orders lost after a missed Friday run; CODE-08 ledger tail deletion undetected; CODE-09 dry run
+writes a real ledger; CODE-10 crash paths; CODE-11 / DATA-15 no 2027 holidays; CODE-14 double
+TRIM; CODE-15 PPF expiry dropped; CODE-17 universe age; CODE-18 hygiene; DATA-06 universe never
+refreshes; DATA-09 shared concurrency group; DATA-10 quality-list publish unproven; DATA-11
+benchmarks refresh and `TRI_FILE`; DATA-17 rolling MCP window; DATA-18 probe commits on failure;
+OPS-09 daily-log push; OPS-10 official flags last 2-4 days; OPS-11 headline archive overwritten;
+OPS-17 Actions minutes; OPS-20 workflow hygiene. Batch 4: OPS-12 non-Nifty-500 flags vanish;
+OPS-13 resolver recall; OPS-14 sector and theme maps; OPS-15 filings name check; OPS-16 verify
+record; OPS-19, 21 to 24 small fixes. Batch 6: DATA-04 seven missing sessions and false gaps;
+DATA-05 past-member walker; DATA-07 TVSMOTOR override; DATA-08 factor residuals; DATA-12 T-bill
+history; DATA-13 dividend rows; DATA-14 membership history; DATA-16 rate sources; BT-04 idle
+cash; BT-06 frozen algo stats; BT-07 tested model coverage; BT-08 STT in basis; BT-09 hygiene.
+Batch 7: BT-05 fill label; BT-10 promised metrics; CODE-12 quality-score overlap; CODE-16
+momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old preview deployments.
+
+**Decisions for Sir (recommendation in brackets; the build uses it where that is safe).**
+1. `holdings.csv` `avg_cost`: broker's current average or original price [broker's current
+   average, optional column for original lots].
+2. Trim alert denominator [stocks plus equity funds; unpriced at cost; cash excluded].
+3. D20b: "two papers" confirm only hard-capable types [yes].
+4. Algo label ACTIVE -> "passed screen (not proven)" [yes, with each strategy's evidence].
+5. Delete 29 old preview deployments and one placeholder on Vercel [delete].
+6. Reader task connectors limited to Drive, GitHub, NSE [yes; D34 unchanged for the account].
+7. A free outside timer for the 10:45 and 19:00 GitHub jobs (needs a narrow GitHub token stored
+   at that service) [yes, in Sir's own Google Apps Script].
+8. A Google Apps Script that splits each paper into parts under 10 MB [yes].
+9. A reviewed corporate-action override file (TVSMOTOR; small addition to D15) [yes].
+10. Expert scorecard pricing point [the day's average price].
+11. Quality score for overlapping index membership [decide after the batch 7 comparison].
+12. Offline shell for the phone [later].
+
+Research adopted (sources in the report): rename stitch through the NSE MCP; dividends from the
+NSE corporate-action rows; weekly RBI T-bill entries; standard error, bootstrap interval and
+deflated Sharpe ratio in the report; random-entry placebo; Nifty500 Multifactor MQVLv 50 and a
+long-history Momentum 30 / Quality 30 blend as benchmarks; website tests and an accessibility
+check in CI; ledger anchor; daily archive of official red flags; printed page numbers from the
+papers' own headers. Rejected: broker basket links (API key, outside request), walk-forward
+optimisation, volatility-scaled or residual momentum, new backtest libraries, more strategies,
+chart libraries.
 
 ## 8. Verification and audits
 
