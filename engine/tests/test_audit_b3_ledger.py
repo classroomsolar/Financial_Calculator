@@ -24,6 +24,7 @@ from test_decision_rules import ASOF, EX, FakeStore, S, ctx, flat, pos, row  # n
 
 DAILY = (ENGINE.parent / ".github" / "workflows" / "daily_run.yml").read_text(encoding="utf-8")
 FRIDAY = "2026-12-04"
+ON = {"ledger_catch_up_after_missed_evening": True}      # the catch-up is opt-in (model.json; Sir decides)
 
 
 def T(day, hh, mm=0):
@@ -56,7 +57,7 @@ def test_missed_friday_evening_run_is_caught_up_by_the_monday_morning_run(tmp_pa
     exits but recorded only D22c, and no later run ever recorded them (the next evening run is not a weekly
     check)."""
     e = env(tmp_path, evening_ran=False)
-    res = run(e, mode="morning", persist=True)                      # Monday 07:30 IST, data = Friday 4 Dec
+    res = run(e, mode="morning", persist=True, model=ON)                      # Monday 07:30 IST, data = Friday 4 Dec
     doc = valid(res)
     shown = {(a["action"], a["symbol"]) for a in doc["actions"] if a["action"] in ("BUY", "SELL", "TRIM")}
     recorded = {(o["side"], o["symbol"]) for o in orders_of(res)}
@@ -77,16 +78,28 @@ def test_missed_friday_evening_run_is_caught_up_by_the_monday_morning_run(tmp_pa
     assert "Catch-up: no evening run recorded on this close." in note and len(note) <= 300
     # the run leaves its line in the anchor, and a second morning run records nothing more
     persist(e, res)
-    again = run(e, mode="morning", persist=True)
+    again = run(e, mode="morning", persist=True, model=ON)
     assert orders_of(again) == [] and valid(again)["pipeline_status"]["sources"]["engine_mode"]["catch_up"] is None
     runs = json.loads((Path(e["ledger"]) / led.ANCHOR).read_text())["runs"]
     assert runs[-1] == {"data_asof": FRIDAY, "mode": "morning", "recorded_ist": "2026-12-07T07:30:00+05:30",
                         "orders": len(recorded), "fills": runs[-1]["fills"], "catch_up": True}
 
 
+def test_catch_up_is_off_by_default_until_sir_decides(tmp_path):
+    """model.json ledger_catch_up_after_missed_evening is false: S9 as written - the morning run records only
+    red-flag exits even when the Friday evening run was missed."""
+    cfg = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+    assert cfg["ledger_catch_up_after_missed_evening"] is False
+    e = env(tmp_path, evening_ran=False)
+    res = run(e, mode="morning", persist=True)                      # no switch
+    doc = valid(res)
+    assert all(o["rule"] == "D22c" and "catch_up" not in o for o in orders_of(res))
+    assert doc["pipeline_status"]["sources"]["engine_mode"]["catch_up"] is None
+
+
 def test_catch_up_in_market_hours_fills_at_the_next_open_never_today(tmp_path):
     e = env(tmp_path, evening_ran=False)
-    res = run(e, now=T("2026-12-07", 10, 35), mode="morning", persist=True)
+    res = run(e, now=T("2026-12-07", 10, 35), mode="morning", persist=True, model=ON)
     doc = valid(res)
     assert orders_of(res) and {o["execute_date"] for o in orders_of(res)} == {"2026-12-08"}
     assert doc["actions_valid_from"]["reason"] == "MARKET_HOURS"
@@ -96,7 +109,7 @@ def test_catch_up_in_market_hours_fills_at_the_next_open_never_today(tmp_path):
 def test_normal_timeline_morning_run_still_records_only_red_flag_exits(tmp_path):
     """S9 unchanged: the anchor's run list shows the evening run on this close, so nothing is caught up."""
     e = env(tmp_path)                                               # evening_ran=True (default)
-    res = run(e, mode="morning", persist=True)
+    res = run(e, mode="morning", persist=True, model=ON)
     doc = valid(res)
     assert any(a["action"] == "BUY" for a in doc["actions"])        # the list is still shown
     assert all(o["rule"] == "D22c" and "catch_up" not in o for o in orders_of(res))
@@ -109,7 +122,7 @@ def test_an_evening_run_that_recorded_orders_is_seen_even_without_an_anchor(tmp_
     eve = run(e, now=T(FRIDAY, 20, 0), mode="evening", persist=True)
     led.Ledger(e["ledger"]).append(eve["ledger_events"])            # the ledger has the orders; no anchor written
     assert not (Path(e["ledger"]) / led.ANCHOR).exists()
-    mor = run(e, mode="morning", persist=True)
+    mor = run(e, mode="morning", persist=True, model=ON)
     assert all(o["rule"] == "D22c" for o in orders_of(mor))
     assert pipeline.missed_evening_run("morning", True, led.Ledger(e["ledger"]), FRIDAY) is None
 
@@ -121,13 +134,13 @@ def test_an_evening_run_that_ordered_nothing_is_not_second_guessed(tmp_path):
     assert orders_of(eve) == []
     persist(e, eve)
     assert led.evening_recorded(led.load_anchor(e["ledger"]), FRIDAY)
-    mor = run(e, mode="morning", persist=True)
+    mor = run(e, mode="morning", persist=True, model=ON)
     assert all(o["rule"] == "D22c" for o in orders_of(mor))
 
 
 def test_no_catch_up_outside_the_weekly_check_or_in_other_modes(tmp_path):
     e = env(tmp_path, now=T("2026-12-03", 7, 30), asof=dt.date(2026, 12, 2), evening_ran=False)
-    res = run(e, now=T("2026-12-03", 7, 30), mode="morning", persist=True)          # Wednesday close: not weekly
+    res = run(e, now=T("2026-12-03", 7, 30), mode="morning", persist=True, model=ON)          # Wednesday close: not weekly
     assert valid(res)["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] is False
     assert all(o["rule"] == "D22c" for o in orders_of(res))
     e2 = env(tmp_path / "w", evening_ran=False)
