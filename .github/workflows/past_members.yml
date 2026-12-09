@@ -20,8 +20,6 @@
 name: past-members
 on:
   workflow_dispatch: {}
-  push:
-    branches: [w3b-benchmarks-members]
     paths:
       - "engine/universe/past_members.py"
       - "engine/config/universe/past_members_2026-12-04.json"

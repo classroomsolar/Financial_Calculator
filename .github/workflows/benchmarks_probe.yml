@@ -15,8 +15,6 @@
 name: benchmarks-probe
 on:
   workflow_dispatch: {}
-  push:
-    branches: [w3b-benchmarks-members]
     paths:
       - "engine/benchmarks.py"
       - ".github/workflows/benchmarks_probe.yml"
