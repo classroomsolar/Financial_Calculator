@@ -271,6 +271,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg, bad_msg)
                                                       if x) or None,
                                    "unreadable_files": len(bad_files),
+                                   # DATA-01: symbols the store job fetched for its target session but that have
+                                   # no bar on it (bond-series row, suspension ...); they count against coverage
+                                   "no_bar_for_target": len(ps.manifest.get("no_bar_for_target") or []),
                                    "asof": asof, "target_session": ps.target_session(),
                                    "symbols": len(ps.manifest.get("symbols") or {}),
                                    "coverage_symbols": cov["with_bar"], "coverage_universe": cov["universe"],

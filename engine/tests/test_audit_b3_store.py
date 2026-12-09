@@ -243,3 +243,19 @@ def test_revision_refetch_never_drops_the_oldest_stored_bars(tmp_path):
     assert e["first_date"] == old[0]["date"] and e["last_date"] == LAST.isoformat()
     revised = next(b for b in new if b["date"] == "2026-11-27")
     assert revised["close"] == pytest.approx(next(b for b in old if b["date"] == "2026-11-27")["close"] + 1.0)
+
+
+def test_engine_status_shows_the_symbols_without_a_bar(tmp_path):
+    """The engine copies the count into pipeline_status; its own coverage gate still decides about new buys."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from decision_helpers import env, run
+    import validate_latest_json as vlj
+    e = env(tmp_path)
+    mf = Path(e["store"]) / "manifest.json"
+    m = json.loads(mf.read_text())
+    m["no_bar_for_target"], m["no_bar_limit"] = ["SYN001"], 4
+    mf.write_text(json.dumps(m))
+    doc = run(e)["doc"]
+    assert vlj.validate(doc, require_version="2.1") == []
+    st = doc["pipeline_status"]["sources"]["market_data_store"]
+    assert st["no_bar_for_target"] == 1 and st["status"] == "ok" and st["min_coverage_share"] == 0.97
