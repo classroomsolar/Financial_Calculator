@@ -72,7 +72,7 @@ jobs:
           cat fetch.txt
           echo "--- every fetch request (URL, HTTP, bytes)"
           python -c "import json;[print(json.dumps({k:r.get(k) for k in ('method','url','note','http','bytes','error','head')})) for r in json.load(open('/tmp/bm/out/fetch_requests.json'))]" || true
-          vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index "/tmp/md/index/Nifty%2050.csv.gz" > validate.txt 2>&1 || vrc=$?
+          vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index > validate.txt 2>&1 || vrc=$?
           cat validate.txt
           { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
       - name: Commit to the W3b branch (never main)

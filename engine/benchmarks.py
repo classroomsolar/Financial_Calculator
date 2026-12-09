@@ -18,7 +18,7 @@ Files written (engine/config/benchmarks/ after review):
 CLI (GitHub Actions only; this sandbox cannot reach niftyindices.com):
   python engine/benchmarks.py discover --out DIR
   python engine/benchmarks.py fetch    --out DIR --discovery DIR/discovery.json [--today YYYY-MM-DD]
-  python engine/benchmarks.py validate --dir DIR [--mcp-index STORE/index/Nifty%2050.csv.gz]
+  python engine/benchmarks.py validate --dir DIR [--mcp-index-dir STORE/index]
 """
 from __future__ import annotations
 
@@ -324,7 +324,8 @@ def normalise(rows: list[dict], kind: str, index_name: str) -> tuple[list[dict],
     dk = _key(r0, *DATE_KEYS)
     if dk is None:
         raise BenchmarkError(f"no date column in {sorted(r0)}")
-    nk = _key(r0, "Index Name", "IndexName", "INDEX_NAME", "Name")
+    # the TRI reply names the index in "Index Name"; the price reply leaves that empty and uses "INDEX_NAME"
+    nks = [k for k in (_key(r0, "Index Name"), _key(r0, "INDEX_NAME") if "INDEX_NAME" in r0 else None) if k]
     if kind == "price":
         keys = {c: _key(r0, c, c.upper(), f"{c.upper()}_INDEX_VAL", f"INDEX_{c.upper()}") for c in ("open", "high", "low", "close")}
         if keys["close"] is None:
@@ -336,14 +337,16 @@ def normalise(rows: list[dict], kind: str, index_name: str) -> tuple[list[dict],
             raise BenchmarkError(f"no total-return column in {sorted(r0)}")
     out = []
     for r in rows:
-        if nk and str(r.get(nk, "")).strip() and str(r[nk]).strip().upper() != index_name.upper():
-            raise BenchmarkError(f"row of another index: {r.get(nk)!r} (asked {index_name!r})")
+        for nk in nks:
+            v = str(r.get(nk) or "").strip()
+            if v and re.sub(r"\s+", "", v.upper()) != re.sub(r"\s+", "", index_name.upper()):
+                raise BenchmarkError(f"row of another index: {v!r} (asked {index_name!r})")
         b = {"date": parse_date(r[dk])}
         for col, k in keys.items():
             b[col] = num(r.get(k)) if k else None
         out.append(b)
     out.sort(key=lambda b: b["date"])
-    return out, {"date": dk, "index_name": nk, **keys}
+    return out, {"date": dk, "index_name": nks, **keys}
 
 
 def _fmt(v) -> str:
@@ -403,33 +406,38 @@ def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float =
 
 
 # ---------------------------------------------------------------- validation
-def check_series(bars: list[dict], value_col: str, start: str) -> list[str]:
-    """Problems (empty list = clean): ascending, no duplicate dates, positive values, starts near `start`,
-    weekdays only, no day-on-day move above 20% (an index, not a stock)."""
-    p = []
+def check_series(bars: list[dict], value_col: str, start: str) -> tuple[list[str], list[str]]:
+    """-> (problems, weekend_sessions). Problems: not ascending, duplicate dates, a row without a positive value,
+    first date more than a week after `start`, a day-on-day move above 20% (an index, not a stock), or a weekend
+    row that is only a copy of the previous row. Weekend rows with their own values are NSE special sessions
+    (Diwali Muhurat, Saturday DR-site sessions, Budget-day sessions): kept and listed, and validate_dir checks
+    that every series carries the same ones."""
+    p, weekend = [], []
     ds = [b["date"] for b in bars]
     if ds != sorted(ds):
         p.append("dates not ascending")
-    dup = sorted({d for d in ds if ds.count(d) > 1}) if len(set(ds)) != len(ds) else []
-    if dup:
-        p.append(f"duplicate dates {dup[:5]}")
+    if len(set(ds)) != len(ds):
+        p.append(f"duplicate dates {sorted({d for d in ds if ds.count(d) > 1})[:5]}")
     bad = [b["date"] for b in bars if not (isinstance(b.get(value_col), float) and b[value_col] > 0)]
     if bad:
         p.append(f"{len(bad)} rows without a positive {value_col} (first {bad[:3]})")
-    wk = [d for d in ds if dt.date.fromisoformat(d).weekday() >= 5]
-    if wk:
-        p.append(f"{len(wk)} weekend dates (first {wk[:3]})")
+    for i, b in enumerate(bars):
+        if dt.date.fromisoformat(b["date"]).weekday() >= 5:
+            weekend.append(b["date"])
+            if i and all(b.get(k) == bars[i - 1].get(k) for k in b if k != "date"):
+                p.append(f"weekend row {b['date']} repeats the previous row (carried forward, not a session)")
     if ds and (dt.date.fromisoformat(ds[0]) - dt.date.fromisoformat(start)).days > 7:
         p.append(f"first date {ds[0]} is more than a week after the requested {start}")
     for x, y in zip(bars, bars[1:]):
         if x.get(value_col) and y.get(value_col) and abs(y[value_col] / x[value_col] - 1) > 0.20:
             p.append(f"move above 20% {x['date']}->{y['date']}")
-    return p
+    return p, weekend
 
 
 def check_tri_vs_price(tri: list[dict], price: list[dict]) -> dict:
-    """NIFTY 50 TRI vs NIFTY 50 price on common dates: TRI >= price (dividends only add) and the ratio
-    TRI/price never falls by more than 0.05% from one common date to the next (a fall = a data error)."""
+    """TRI vs the same index's price level on common dates: TRI >= price (both start at the same base value
+    and dividends only add) and the ratio TRI/price never falls by more than 0.05% from one common date to the
+    next (a fall = a data error)."""
     pm = {b["date"]: b["close"] for b in price}
     common = [(b["date"], b["tri"] / pm[b["date"]]) for b in tri if b["date"] in pm and pm[b["date"]] and b.get("tri")]
     below = [d for d, r in common if r < 1.0]
@@ -453,26 +461,51 @@ def check_vs_mcp(price: list[dict], mcp_bars: list[dict], tol: float = MCP_TOLER
             "ok": bool(rows) and not bad}
 
 
-def validate_dir(d: Path, mcp_index: Path | None = None) -> dict:
-    res = {}
+MCP_INDEX_FILES = {"nifty50_tri": "Nifty%2050.csv.gz", "nifty200_momentum30_tri": "Nifty200%20Momentum%2030.csv.gz",
+                   "nifty200_quality30_tri": "NIFTY200%20Quality%2030.csv.gz"}
+
+
+def read_gz_csv(path: Path) -> list[dict]:
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as fh:
+        return [{k: (v if k == "date" else num(v)) for k, v in r.items()} for r in csv.DictReader(fh)]
+
+
+def validate_dir(d: Path, mcp_index_dir: Path | None = None) -> dict:
+    """All checks; `mcp_index_dir` = the index/ folder of branch market-data (NSE MCP price-index history,
+    from 2024-10-07): NIFTY 50 price must match it within 0.01%, and each TRI must stay >= its price index."""
+    res, weekends = {}, {}
     for key, (_, kind, start) in SERIES.items():
         f = d / f"{key}.csv"
         if not f.exists():
             res[key] = {"ok": False, "problems": ["file missing"]}
             continue
         bars = read_csv(f)
-        probs = check_series(bars, "tri" if kind == "tri" else "close", start)
-        res[key] = {"ok": not probs, "problems": probs, "rows": len(bars),
+        probs, wk = check_series(bars, "tri" if kind == "tri" else "close", start)
+        weekends[key] = wk
+        res[key] = {"ok": not probs, "problems": probs, "rows": len(bars), "weekend_sessions": wk,
                     "first_date": bars[0]["date"] if bars else None, "last_date": bars[-1]["date"] if bars else None}
+    if weekends:
+        common_from = max(SERIES[k][2] for k in weekends)
+        sets = {k: {x for x in v if x >= common_from} for k, v in weekends.items()}
+        same = len({frozenset(v) for v in sets.values()}) == 1
+        res["weekend_sessions_consistent"] = {"ok": same, "from": common_from,
+                                              "sessions": sorted(set().union(*sets.values()))}
     if (d / "nifty50_tri.csv").exists() and (d / "nifty50_price.csv").exists():
         res["tri_vs_price"] = check_tri_vs_price(read_csv(d / "nifty50_tri.csv"), read_csv(d / "nifty50_price.csv"))
-    if mcp_index and Path(mcp_index).exists() and (d / "nifty50_price.csv").exists():
-        import gzip
-        with gzip.open(mcp_index, "rt", encoding="utf-8", newline="") as fh:
-            mcp = [{k: (v if k == "date" else num(v)) for k, v in r.items()} for r in csv.DictReader(fh)]
-        res["nifty50_price_vs_nse_mcp"] = check_vs_mcp(read_csv(d / "nifty50_price.csv"), mcp)
-    elif mcp_index:
-        res["nifty50_price_vs_nse_mcp"] = {"ok": False, "problems": [f"MCP index file not found: {mcp_index}"]}
+    if mcp_index_dir is not None:
+        mdir = Path(mcp_index_dir)
+        n50 = mdir / MCP_INDEX_FILES["nifty50_tri"]
+        if n50.exists() and (d / "nifty50_price.csv").exists():
+            res["nifty50_price_vs_nse_mcp"] = check_vs_mcp(read_csv(d / "nifty50_price.csv"), read_gz_csv(n50))
+        else:
+            res["nifty50_price_vs_nse_mcp"] = {"ok": False, "problems": [f"missing {n50} or nifty50_price.csv"]}
+        for key in ("nifty200_momentum30_tri", "nifty200_quality30_tri"):
+            pf = mdir / MCP_INDEX_FILES[key]
+            if pf.exists() and (d / f"{key}.csv").exists():
+                res[f"{key}_vs_nse_mcp_price_index"] = check_tri_vs_price(read_csv(d / f"{key}.csv"), read_gz_csv(pf))
+            else:
+                res[f"{key}_vs_nse_mcp_price_index"] = {"ok": False, "problems": [f"missing {pf} or {key}.csv"]}
     res["ok"] = all(v.get("ok") for v in res.values() if isinstance(v, dict))
     return res
 
@@ -532,7 +565,7 @@ def main(argv=None) -> int:
     f.add_argument("--today", default=None)
     v = sub.add_parser("validate")
     v.add_argument("--dir", default=str(OUT_DIR))
-    v.add_argument("--mcp-index", default=None)
+    v.add_argument("--mcp-index-dir", default=None, help="index/ folder of a market-data checkout")
     a = ap.parse_args(argv)
     if a.cmd == "discover":
         http = Http()
@@ -561,7 +594,7 @@ def main(argv=None) -> int:
         for k, e in man["failures"].items():
             print(f"{k}: FAILED {e}")
         return 0 if not man["failures"] else 2
-    res = validate_dir(Path(a.dir), Path(a.mcp_index) if a.mcp_index else None)
+    res = validate_dir(Path(a.dir), Path(a.mcp_index_dir) if a.mcp_index_dir else None)
     print(json.dumps(res, indent=1))
     return 0 if res["ok"] else 4
 
