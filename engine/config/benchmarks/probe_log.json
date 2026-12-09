@@ -1,18 +1,31 @@
 {
  "page": "https://www.niftyindices.com/reports/historical-data",
  "method_names": [
-  "/BackPage.aspx/getReturnsNew"
+  "/BackPage.aspx/getReturnsNew",
+  "/BackPage/GetRecentDate",
+  "/BackPage/getHistoricaldatatabletoString",
+  "/BackPage/getResearchPaper",
+  "/BackPage/getReturnsNew",
+  "/BackPage/getTotalReturnIndexString",
+  "/BackPage/gethistoricaltypeSubindexdata",
+  "/BackPage/gethistoricaltypedata1",
+  "/BackPage/gethistoricaltypeindexdata",
+  "/BackPage/getpepbHistoricaldataDBtoString"
  ],
  "picked": {
-  "tri": [],
-  "price": []
+  "tri": [
+   "https://www.niftyindices.com/BackPage/getTotalReturnIndexString"
+  ],
+  "price": [
+   "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString"
+  ]
  },
  "scripts": [
   {
    "url": "https://www.niftyindices.com/assets/js/developer.js",
    "http": 200,
    "bytes": 32268,
-   "methods_found": 0
+   "methods_found": 10
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/historicalData.js",
@@ -24,13 +37,13 @@
    "url": "https://liveindexsa.niftyindices.com/assets/js/IISLComponet.js",
    "http": 200,
    "bytes": 191164,
-   "methods_found": 1
+   "methods_found": 7
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/developer.js",
    "http": 200,
    "bytes": 32268,
-   "methods_found": 0
+   "methods_found": 10
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/vendor.js",
@@ -50,85 +63,85 @@
    "url": "https://www.niftyindices.com/reports/historical-data",
    "method": "GET",
    "note": "historical-data page",
-   "at_utc": "2026-12-09T03:47:00+00:00",
+   "at_utc": "2026-12-09T03:49:32+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 111223,
    "sha256": "298b9a135d3b6d289da84d5f609440fba64d502f6b1ff33afcc14bad6db624c9",
    "content_type": "text/html; charset=utf-8",
-   "seconds": 0.89
+   "seconds": 0.62
   },
   {
    "url": "https://www.niftyindices.com/assets/js/developer.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:01+00:00",
+   "at_utc": "2026-12-09T03:49:32+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 32268,
    "sha256": "6130a95ff23d2116f92f843525b9a70788f5752fbd239c5985608d86714d86ee",
    "content_type": "application/x-javascript",
-   "seconds": 0.31
+   "seconds": 0.37
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/historicalData.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:01+00:00",
+   "at_utc": "2026-12-09T03:49:33+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 502736,
    "sha256": "7da19ef9275e474e5dd26cdb090ee7bdbdcb3355b8d72a9f690260d261d31a97",
    "content_type": "text/javascript",
-   "seconds": 1.94
+   "seconds": 1.93
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/IISLComponet.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:03+00:00",
+   "at_utc": "2026-12-09T03:49:35+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 191164,
    "sha256": "f075ccb601f475b73d3d8f2c2afbd8e988233a6ccd1207d54c9dd8fcb40b1af8",
    "content_type": "application/javascript",
-   "seconds": 1.55
+   "seconds": 1.52
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/developer.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:05+00:00",
+   "at_utc": "2026-12-09T03:49:36+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 32268,
    "sha256": "6130a95ff23d2116f92f843525b9a70788f5752fbd239c5985608d86714d86ee",
    "content_type": "application/javascript",
-   "seconds": 1.1
+   "seconds": 1.13
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/vendor.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:06+00:00",
+   "at_utc": "2026-12-09T03:49:37+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 138065,
    "sha256": "38aa25397b0d786a980396badfca1724cd6854bc13804bbc2394cf19b6f3fb20",
    "content_type": "text/javascript",
-   "seconds": 1.45
+   "seconds": 1.55
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/global.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:47:07+00:00",
+   "at_utc": "2026-12-09T03:49:39+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 44191,
    "sha256": "2489334adad3bb25f6b945e293fec9f5b39587db9c020bfbda1dbf69ec34b1e8",
    "content_type": "text/javascript",
-   "seconds": 1.17
+   "seconds": 1.15
   }
  ],
  "fetch_requests": [
@@ -136,13 +149,361 @@
    "url": "https://www.niftyindices.com/reports/historical-data",
    "method": "GET",
    "note": "historical-data page (cookies)",
-   "at_utc": "2026-12-09T03:47:12+00:00",
+   "at_utc": "2026-12-09T03:49:43+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 111223,
    "sha256": "298b9a135d3b6d289da84d5f609440fba64d502f6b1ff33afcc14bad6db624c9",
    "content_type": "text/html; charset=utf-8",
-   "seconds": 0.35
+   "seconds": 0.51
+  },
+  {
+   "url": "https://liveindexsa.niftyindices.com/assets/json/IndexMapping.json",
+   "method": "GET",
+   "note": "IndexMapping.json (the site's own name map)",
+   "at_utc": "2026-12-09T03:49:44+00:00",
+   "attempt": 1,
+   "http": 200,
+   "bytes": 30201,
+   "sha256": "0077ca07e37603834a0b279be06fe11b0d3b4ead350d7e02901688ec14ba0cc3",
+   "content_type": "application/json",
+   "seconds": 1.17
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2021-12-01..2021-12-31",
+   "at_utc": "2026-12-09T03:49:45+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Dec-2021','endDate':'31-Dec-2021','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 3288,
+   "sha256": "af8935ebfd16e3976cafa38cbfb64f6ff8754747da818f5adadb7dc74ae6e5a1",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.39,
+   "head": "[{\"RequestNumber\":\"TRI63932384985619908600\",\"Index Name\":\"Nifty 50\",\"Date\":\"31 Dec 2021\",\"TotalReturnsIndex\":\"24908.71\",\"NTR_Value\":\"22763.01\"},{\"RequestNumber\":\"TRI63932384985619908600\",\"Index Name\":\"Nifty 50\",\"Date\":\"30 Dec 2021\",\"TotalReturnsIndex\":\"24693.25\",\"NTR_Value\":\"22566.11\"},{\"RequestNumb"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2022-01-01..2022-12-31",
+   "at_utc": "2026-12-09T03:49:47+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 35437,
+   "sha256": "7ab0dde255383cd298610414392c8d9a1c2dd0687b5425c2ed4a79dd988b9e60",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.45,
+   "head": "[{\"RequestNumber\":\"TRI63932384987550445500\",\"Index Name\":\"Nifty 50\",\"Date\":\"30 Dec 2022\",\"TotalReturnsIndex\":\"26326.37\",\"NTR_Value\":\"23949.41\"},{\"RequestNumber\":\"TRI63932384987550445500\",\"Index Name\":\"Nifty 50\",\"Date\":\"29 Dec 2022\",\"TotalReturnsIndex\":\"26451.02\",\"NTR_Value\":\"24062.8\"},{\"RequestNumbe"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2023-01-01..2023-12-31",
+   "at_utc": "2026-12-09T03:49:49+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 35152,
+   "sha256": "c793cfdedbc0717f4260602864eb06ff7e8e578e86ab2e6d3ddd12debc13d3d4",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.38,
+   "head": "[{\"RequestNumber\":\"TRI63932384989439787600\",\"Index Name\":\"Nifty 50\",\"Date\":\"29 Dec 2023\",\"TotalReturnsIndex\":\"31933.93\",\"NTR_Value\":\"28931.67\"},{\"RequestNumber\":\"TRI63932384989439787600\",\"Index Name\":\"Nifty 50\",\"Date\":\"28 Dec 2023\",\"TotalReturnsIndex\":\"32003.47\",\"NTR_Value\":\"28994.67\"},{\"RequestNumb"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2024-01-01..2024-12-31",
+   "at_utc": "2026-12-09T03:49:51+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 35584,
+   "sha256": "69f39846976f34751265a7babb3b271e76af2fa03d1cdfabd4ef563fc3ec814c",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.49,
+   "head": "[{\"RequestNumber\":\"TRI63932384991392883900\",\"Index Name\":\"Nifty 50\",\"Date\":\"31 Dec 2024\",\"TotalReturnsIndex\":\"35155.77\",\"NTR_Value\":\"31392.38\"},{\"RequestNumber\":\"TRI63932384991392883900\",\"Index Name\":\"Nifty 50\",\"Date\":\"30 Dec 2024\",\"TotalReturnsIndex\":\"35155.94\",\"NTR_Value\":\"31392.53\"},{\"RequestNumb"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2025-01-01..2025-12-31",
+   "at_utc": "2026-12-09T03:49:53+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 35576,
+   "sha256": "7de0882edfcac93e39ad6612a1a2c196b512b90f2d6daca2cda9ab6e7f11e05e",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.39,
+   "head": "[{\"RequestNumber\":\"TRI63932384993331933200\",\"Index Name\":\"Nifty 50\",\"Date\":\"31 Dec 2025\",\"TotalReturnsIndex\":\"39333.55\",\"NTR_Value\":\"34279.31\"},{\"RequestNumber\":\"TRI63932384993331933200\",\"Index Name\":\"Nifty 50\",\"Date\":\"30 Dec 2025\",\"TotalReturnsIndex\":\"39046.40\",\"NTR_Value\":\"34029.05\"},{\"RequestNumb"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty50_tri 2026-01-01..2026-12-09",
+   "at_utc": "2026-12-09T03:49:55+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2026','endDate':'09-Dec-2026','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 33010,
+   "sha256": "9282b2c3366b6d419c8ad4bc01a760c272e6cf203cf377518cb8d55d758cc52f",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"TRI63932384995246923500\",\"Index Name\":\"Nifty 50\",\"Date\":\"08 Dec 2026\",\"TotalReturnsIndex\":\"39440.91\",\"NTR_Value\":\"34189.85\"},{\"RequestNumber\":\"TRI63932384995246923500\",\"Index Name\":\"Nifty 50\",\"Date\":\"07 Dec 2026\",\"TotalReturnsIndex\":\"39419.41\",\"NTR_Value\":\"34171.21\"},{\"RequestNumb"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2021-12-01..2021-12-31",
+   "at_utc": "2026-12-09T03:49:56+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Dec-2021','endDate':'31-Dec-2021','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 3405,
+   "sha256": "54104ec22163ea90dc22e4e7279a4ae667a0a0101acbda65b8edbdcc29cc9b0f",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.42,
+   "head": "[{\"RequestNumber\":\"TRI63932384997167878400\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"31 Dec 2021\",\"TotalReturnsIndex\":\"25107.81\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932384997167878400\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"30 Dec 2021\",\"TotalReturnsIndex\":\"24845.49\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2022-01-01..2022-12-31",
+   "at_utc": "2026-12-09T03:49:58+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 36705,
+   "sha256": "2ee0d73b6c9b3d1ae5cf694a151fca29c6a23b981e2657f10b6907a6b7201318",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.48,
+   "head": "[{\"RequestNumber\":\"TRI63932384999113539000\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"30 Dec 2022\",\"TotalReturnsIndex\":\"23740.17\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932384999113539000\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"29 Dec 2022\",\"TotalReturnsIndex\":\"23747.12\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2023-01-01..2023-12-31",
+   "at_utc": "2026-12-09T03:50:00+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 36409,
+   "sha256": "fc3208bc3a1450ca84077656de50504eb82e6a01fb9f7cc05519d0387ddd5488",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.41,
+   "head": "[{\"RequestNumber\":\"TRI63932385001051145700\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"29 Dec 2023\",\"TotalReturnsIndex\":\"33642.11\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385001051145700\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"28 Dec 2023\",\"TotalReturnsIndex\":\"33557.98\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2024-01-01..2024-12-31",
+   "at_utc": "2026-12-09T03:50:02+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 36853,
+   "sha256": "7357c89de02083a2d92690324789ef03a1469af1668f2e95bb2c72c51366ffe8",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"TRI63932385002993103900\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"31 Dec 2024\",\"TotalReturnsIndex\":\"40818.38\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385002993103900\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"30 Dec 2024\",\"TotalReturnsIndex\":\"40845.77\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2025-01-01..2025-12-31",
+   "at_utc": "2026-12-09T03:50:04+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 36853,
+   "sha256": "3f86ce128c450bae5c57261a8a2a8deb304ab3cfa2307323bc41e2d3eb0a679f",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"TRI63932385004887476800\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"31 Dec 2025\",\"TotalReturnsIndex\":\"38954.43\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385004887476800\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"30 Dec 2025\",\"TotalReturnsIndex\":\"38579.73\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_momentum30_tri 2026-01-01..2026-12-09",
+   "at_utc": "2026-12-09T03:50:06+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200MOMENTM30','startDate':'01-Jan-2026','endDate':'09-Dec-2026','indexName':'NIFTY200 MOMENTUM 30'}\"}",
+   "http": 200,
+   "bytes": 34189,
+   "sha256": "51d5c5c1141ee56ba52e438c7db9d67f41703386052ebab8d66c9243b2c400fb",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.47,
+   "head": "[{\"RequestNumber\":\"TRI63932385006896433000\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"08 Dec 2026\",\"TotalReturnsIndex\":\"38745.39\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385006896433000\",\"Index Name\":\"Nifty200 Momentum 30\",\"Date\":\"07 Dec 2026\",\"TotalReturnsIndex\":\"38601.65\",\"NTR_Value\":\"-\"},{\"R"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2021-12-01..2021-12-31",
+   "at_utc": "2026-12-09T03:50:08+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Dec-2021','endDate':'31-Dec-2021','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 3382,
+   "sha256": "51662e6f9890a9e7e7abcb7c6fdda32cda6550ceedeabd741c532fe4791eb809",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.35,
+   "head": "[{\"RequestNumber\":\"TRI63932385008778206700\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"31 Dec 2021\",\"TotalReturnsIndex\":\"20310.43\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385008778206700\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"30 Dec 2021\",\"TotalReturnsIndex\":\"20131.17\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2022-01-01..2022-12-31",
+   "at_utc": "2026-12-09T03:50:10+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 36457,
+   "sha256": "a4fd4d59efb33c72570ac0be4ba22609bd04e7c168762571240c916564041e04",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.46,
+   "head": "[{\"RequestNumber\":\"TRI63932385010712724900\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"30 Dec 2022\",\"TotalReturnsIndex\":\"19415.80\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385010712724900\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"29 Dec 2022\",\"TotalReturnsIndex\":\"19477.76\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2023-01-01..2023-12-31",
+   "at_utc": "2026-12-09T03:50:12+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 36163,
+   "sha256": "ef3a2d0208047293f7985593e6308dc82b316a900a96cec3269d07c6c3f7b93c",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.39,
+   "head": "[{\"RequestNumber\":\"TRI63932385012609882600\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"29 Dec 2023\",\"TotalReturnsIndex\":\"25565.03\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385012609882600\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"28 Dec 2023\",\"TotalReturnsIndex\":\"25519.18\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2024-01-01..2024-12-31",
+   "at_utc": "2026-12-09T03:50:14+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 36604,
+   "sha256": "c44257a7d3c6b8c87f58285e9b86123ce8ac5c3b4c42fec86085fab94630fae8",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.49,
+   "head": "[{\"RequestNumber\":\"TRI63932385014590783800\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"31 Dec 2024\",\"TotalReturnsIndex\":\"29252.50\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385014590783800\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"30 Dec 2024\",\"TotalReturnsIndex\":\"29282.86\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2025-01-01..2025-12-31",
+   "at_utc": "2026-12-09T03:50:16+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 36604,
+   "sha256": "2eb936e3b4d1bbb73af0beb4f636dd10c54dea9a22833e6254439f895b279885",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.37,
+   "head": "[{\"RequestNumber\":\"TRI63932385016484976200\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"31 Dec 2025\",\"TotalReturnsIndex\":\"30621.62\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385016484976200\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"30 Dec 2025\",\"TotalReturnsIndex\":\"30390.14\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString",
+   "method": "POST",
+   "note": "nifty200_quality30_tri 2026-01-01..2026-12-09",
+   "at_utc": "2026-12-09T03:50:18+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY200 QUALITY 30','startDate':'01-Jan-2026','endDate':'09-Dec-2026','indexName':'NIFTY200 QUALITY 30'}\"}",
+   "http": 200,
+   "bytes": 33958,
+   "sha256": "b444ea83c70119b6515601eae868f531267d416cb9a1fede0a62d65e8e958586",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"TRI63932385018391233200\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"08 Dec 2026\",\"TotalReturnsIndex\":\"29818.56\",\"NTR_Value\":\"-\"},{\"RequestNumber\":\"TRI63932385018391233200\",\"Index Name\":\"NIFTY200 Quality 30\",\"Date\":\"07 Dec 2026\",\"TotalReturnsIndex\":\"29685.81\",\"NTR_Value\":\"-\"},{\"Req"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2021-01-01..2021-12-31",
+   "at_utc": "2026-12-09T03:50:20+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2021','endDate':'31-Dec-2021','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 46377,
+   "sha256": "3eaa7e32acc2ed57cedf804e1885cd30e37e1976803d0014fb9989f3020b833c",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"His63932385020337350400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"31 Dec 2021\",\"OPEN\":\"17244.50\",\"HIGH\":\"17400.80\",\"LOW\":\"17238.50\",\"CLOSE\":\"17354.05\"},{\"RequestNumber\":\"His63932385020337350400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"30 Dec 2021"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2022-01-01..2022-12-31",
+   "at_utc": "2026-12-09T03:50:22+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2022','endDate':'31-Dec-2022','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 46377,
+   "sha256": "607453e786035a2c5e0eb3844c5fae2866648789781c43af3fc75311489f169d",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.48,
+   "head": "[{\"RequestNumber\":\"His63932385022306135800\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"30 Dec 2022\",\"OPEN\":\"18259.10\",\"HIGH\":\"18265.25\",\"LOW\":\"18080.30\",\"CLOSE\":\"18105.30\"},{\"RequestNumber\":\"His63932385022306135800\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"29 Dec 2022"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2023-01-01..2023-12-31",
+   "at_utc": "2026-12-09T03:50:24+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2023','endDate':'31-Dec-2023','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 46003,
+   "sha256": "bac7b61df94df96d6db2c175965194ca88193be980f27b2453b66e5b678eb83d",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.4,
+   "head": "[{\"RequestNumber\":\"His63932385024222597700\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"29 Dec 2023\",\"OPEN\":\"21737.65\",\"HIGH\":\"21770.30\",\"LOW\":\"21676.90\",\"CLOSE\":\"21731.40\"},{\"RequestNumber\":\"His63932385024222597700\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"28 Dec 2023"
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2024-01-01..2024-12-31",
+   "at_utc": "2026-12-09T03:50:25+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2024','endDate':'31-Dec-2024','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 46254,
+   "sha256": "b5034039d997dc62704e7ec0634f6ac1478b74ade27e079a597d24a487966f57",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.43,
+   "head": "[{\"RequestNumber\":\"His63932385026153015100\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"31 Dec 2024\",\"OPEN\":\"23560.6\",\"HIGH\":\"23689.85\",\"LOW\":\"23460.45\",\"CLOSE\":\"23644.80\"},{\"RequestNumber\":\"His63932385026153015100\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"30 Dec 2024\""
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2025-01-01..2025-12-31",
+   "at_utc": "2026-12-09T03:50:27+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2025','endDate':'31-Dec-2025','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 46110,
+   "sha256": "6376aeedb0435dec51092e4425207611dba23d62e2de0e8045c7d6acd3c35728",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.42,
+   "head": "[{\"RequestNumber\":\"His63932385028034498400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"31 Dec 2025\",\"OPEN\":\"25971.05\",\"HIGH\":\"26187.95\",\"LOW\":\"25969\",\"CLOSE\":\"26129.60\"},{\"RequestNumber\":\"His63932385028034498400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"30 Dec 2025\",\""
+  },
+  {
+   "url": "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString",
+   "method": "POST",
+   "note": "nifty50_price 2026-01-01..2026-12-09",
+   "at_utc": "2026-12-09T03:50:29+00:00",
+   "attempt": 1,
+   "body": "{\"cinfo\": \"{'name':'NIFTY 50','startDate':'01-Jan-2026','endDate':'09-Dec-2026','indexName':'NIFTY 50'}\"}",
+   "http": 200,
+   "bytes": 42768,
+   "sha256": "cd668314d2a8cf6cb90fa4279f3a967e0e27c010b988d0fc706bcbe66b48d6fd",
+   "content_type": "text/html; charset=utf-8",
+   "seconds": 0.46,
+   "head": "[{\"RequestNumber\":\"His63932385030018950400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"08 Dec 2026\",\"OPEN\":\"25885.15\",\"HIGH\":\"26142.05\",\"LOW\":\"25873.95\",\"CLOSE\":\"25935.35\"},{\"RequestNumber\":\"His63932385030018950400\",\"Index Name\":\"\",\"INDEX_NAME\":\"Nifty 50\",\"HistoricalDate\":\"07 Dec 2026"
   }
  ]
 }
