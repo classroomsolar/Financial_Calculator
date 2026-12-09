@@ -2,8 +2,10 @@
 red flags and the paper ledger; validate it; then write it.
 
   python engine/run_daily.py --dry-run          # offline, SYNTHETIC data, writes engine/reports/
-  python engine/run_daily.py --mode morning --persist     # GitHub 07:30 IST: also appends to the paper ledger
-  python engine/run_daily.py --mode evening     # GitHub 23:30 IST: provisional list, persists nothing
+  python engine/run_daily.py --mode evening --persist     # after market_data: today's close; records the paper
+                                                          # ledger's buys/sells/trims (fill at the next open)
+  python engine/run_daily.py --mode morning --persist     # ~10:30 IST (market hours): news + red flags; records
+                                                          # only red-flag exits (fill at the next open after it)
   python engine/run_daily.py --mode weekly --persist      # GitHub Saturday: rank-exit list, scorecard
   python engine/run_daily.py --out /tmp/x.json  # real run written elsewhere (CI live check on PRs);
                                                 # website/data/latest.json is then not touched
@@ -59,9 +61,9 @@ def _summary(doc) -> list[str]:
                  f" | red flags {len(doc['red_flags'])} | newspapers " +
                  " ".join(f"{p['paper']}={p['status']}" for p in doc["newspapers"]["papers"]))
     v = doc.get("actions_valid_from") or {}
-    lines.append(f"actions valid from the {v.get('session_date')} open ({v.get('reason')}; planned "
-                 f"{v.get('planned_session')}; finished {v.get('run_finished_ist')}); paper orders for "
-                 f"{v.get('paper_orders_session') or 'none'}")
+    lines.append(f"actions valid {v.get('reason')}: session {v.get('session_date')} (planned "
+                 f"{v.get('planned_session')}; signal close {v.get('signal_close')}; finished "
+                 f"{v.get('run_finished_ist')}); paper orders fill at {v.get('paper_orders_session') or 'none'}")
     lines.append("sources " + ", ".join(f"{k}={v['status']}" for k, v in st.items()))
     return lines
 
@@ -84,7 +86,8 @@ def main(argv=None) -> int:
     ap.add_argument("--news-facts", help="news-facts checkout (default .data/news-facts)")
     ap.add_argument("--ledger", help="paper-ledger checkout (default .data/paper-ledger)")
     ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
-    ap.add_argument("--persist", action="store_true", help="append fills/orders to the ledger (morning) and save "
+    ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
+                                                           "orders; morning: fills + red-flag exits) and save "
                                                            "rank / weekly files (morning, weekly)")
     ap.add_argument("--red-flags", help="use this 2D red_flags.json instead of reading the sources (tests)")
     ap.add_argument("--red-flags-out", help="also write the 2D red-flags document here (run log)")
@@ -126,7 +129,7 @@ def main(argv=None) -> int:
                   mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
                   synthetic=False, persist=a.persist)
     try:
-        # the real clock (not --now) decides whether the run finished after the 09:15 open (actions_valid_from, S9)
+        # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
         res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
                            red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, **kw)

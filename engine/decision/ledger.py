@@ -1,7 +1,11 @@
 """Append-only paper ledger of the MODEL portfolio (AD17: borrowed from ai-hedge-fund; D20-D24).
 
 It records what the model would have done, never what Sir owns. It lives on the data branch
-`paper-ledger` (file ledger.jsonl), written only by the 07:30 morning run, and is public research.
+`paper-ledger` (file ledger.jsonl) and is public research. Who writes it (Sir, 9 Dec 2026): the EVENING run
+(after the market_data job, on that day's close) records buys, sells and trims; the MORNING run (~10:30 IST,
+market hours) records only red-flag exits (D22c); both may record fills of earlier orders; the weekly job records
+nothing here. Every order fills at the next NSE open after it was recorded (pipeline.orders_to_record): never at
+an open that had already passed (S9), which is the backtest's T+1 open (D24) for an on-time evening run.
 
 File format: one JSON object per line, hash-chained so an edited or deleted line is detected:
   {"seq": n, "prev": sha of line n-1 ("" for the first), "event": ..., ..., "sha": sha256(prev + body)}
@@ -9,7 +13,8 @@ File format: one JSON object per line, hash-chained so an edited or deleted line
 Events
   ORDER   {order_id, side BUY|SELL|TRIM, symbol, rule, reason, signal_date, execute_date,
            value_inr (BUY: 5% of model value at the signal close), fraction (SELL 1.0, TRIM share to sell),
-           sector}
+           sector, recorded_ist (when the run recorded it; execute_date's 09:15 open is after it),
+           recorded_by (evening | morning)}   (orders written before 9 Dec 2026 have no recorded_* fields)
   FILL    {order_id, symbol, side, date, raw_open, adj_open, value_inr (BUY invested / SELL+TRIM proceeds),
            cost_inr, fraction}
   CANCEL  {order_id, symbol, reason}

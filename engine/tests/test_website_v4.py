@@ -698,16 +698,30 @@ def test_sample_badge_only_where_the_real_section_is_missing():
     assert set(sections) <= reads | {"scorecard_rules"}, set(sections) - reads
 
 
-def test_today_shows_actions_valid_from_and_late_run_banner():
-    """Step 4A: a run that finished after the 09:15 open it was meant for says which open the actions are for."""
-    assert "S.real.actions_valid_from" in APP and "Late run: these actions are for the open of " in APP
-    assert "if (vf && vf.reason === 'LATE_RUN') b.push(" in APP                   # banner only for a late run
+def test_today_shows_actions_valid_from_by_reason():
+    """Step 4A, timing of 9 Dec 2026: MARKET_HOURS (normal morning run) -> calm info line with the 'prices have
+    moved' note; AFTER_CLOSE -> amber banner; PRE_OPEN -> nothing special. The logic is WealthCore.validFromView
+    (node tests in website/tests/test_wealth_core.mjs); app.js only renders it."""
+    assert "S.real.actions_valid_from" in APP and "LATE_RUN" not in APP and "ON_TIME" not in APP
+    assert "vv = W.validFromView(validFrom())" in APP
+    assert "if (vv.kind === 'banner') b.push('<div class=\"banner amber\" role=\"alert\">" in APP     # banner only here
+    banner_lines = [ln for ln in APP.splitlines() if "validFromView" in ln or "vv.kind" in ln]
+    assert all("banner amber" not in ln or "vv.kind === 'banner'" in ln for ln in banner_lines)
+    assert "vv.kind === 'info' ? '<p class=\"hint\" role=\"status\">" in APP                          # calm, not amber
     assert "el('actionsValid').innerHTML" in APP and 'id="actionsValid"' in (SITE / "index.html").read_text()
     assert "tm('actions_valid_from')" in APP and "actions_valid_from" in GLOSSARY
+    core = (SITE / "assets" / "wealth_core.js").read_text()
+    assert "function validFromView(v)" in core and "validFromView: validFromView" in core
+    assert "if (v.reason === 'MARKET_HOURS')" in core and "if (v.reason === 'AFTER_CLOSE')" in core
     g = GLOSSARY["actions_valid_from"]
-    assert "LATE_RUN" in g["definition"] and "never" in g["definition"] and g["example"].startswith("Illustration")
+    for code in ("PRE_OPEN", "MARKET_HOURS", "AFTER_CLOSE"):
+        assert code in g["definition"], code
+    assert "prices have moved since - check the live price before ordering" in g["definition"]
+    assert "NORMAL" in g["definition"] and g["example"].startswith("Illustration")
     # read from the real file only (never shown from SAMPLE data), and listed as a Today read in the contract
     assert "var v = S.mode !== 'sample' && S.real ? S.real.actions_valid_from : null;" in APP
     assert "actions_valid_from" in CONTRACT["x-website-reads"]["Today"]
-    assert CONTRACT["properties"]["actions_valid_from"]["properties"]["reason"]["enum"] == ["ON_TIME", "LATE_RUN"]
+    vf = CONTRACT["properties"]["actions_valid_from"]
+    assert vf["properties"]["reason"]["enum"] == ["PRE_OPEN", "MARKET_HOURS", "AFTER_CLOSE"]
+    assert {"signal_close", "note"} <= set(vf["required"])
     assert "actions_valid_from" not in CONTRACT["required"]                       # additive: 2.1 stays 2.1

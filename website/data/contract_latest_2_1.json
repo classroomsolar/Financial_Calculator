@@ -488,7 +488,7 @@
   },
   "actions_valid_from": {
    "type": "object",
-   "description": "Additive in 2.1 (Step 4A, 8 Dec 2026). Which NSE open the actions are valid from. The engine works the actions out for the open of planned_session (the session after the signal close, D24). ON_TIME: the run finished before that 09:15 IST open, session_date = planned_session. LATE_RUN: the run finished at or after that open (a late GitHub cron), so the actions are valid from the NEXT NSE open after the run (engine/decision/calendar.py + engine/config/nse_holidays.json), never a past open; each action's execute_at then names that open. The website shows a banner 'Late run: these actions are for the open of <session_date>'. paper_orders_session = the open the paper ledger's orders of this run were placed for (always planned_session), null when the run recorded none (evening/weekly runs, or a late morning run whose orders were dropped: S9, a paper trade is never back-dated). engine/decision/pipeline.py actions_valid_from.",
+   "description": "Additive in 2.1 (Step 4A; timing decided by Sir 9 Dec 2026: evening engine run on today's close, morning run ~10:30-10:40 IST during market hours). When the actions are valid. planned_session = the session after the signal close (D24). reason: PRE_OPEN = the run finished before 09:15 IST of planned_session (e.g. the evening run): valid from that open, nothing special shown. MARKET_HOURS = finished 09:15-15:30 IST of planned_session: the NORMAL morning mode, not a late run; valid today at live prices; note = 'Signals use the close of <signal_close>; published <time> while the market is open; prices have moved since - check the live price before ordering.' and the website shows it as a calm info line; each action's execute_at says 'today <date> at live prices'. AFTER_CLOSE = finished after 15:30 IST of planned_session or on a later (session or non-session) day: valid from the next NSE open after the run (engine/decision/calendar.py + engine/config/nse_holidays.json); the website shows an amber banner. signal_close = data_asof. paper_orders_session = the open the paper orders this run recorded fill at (the next open after recording, never back-dated, S9), null when it recorded none. Paper ledger: the evening run records buys/sells/trims, the morning run only red-flag exits (D22c). engine/decision/pipeline.py actions_valid_from / orders_to_record.",
    "properties": {
     "session_date": {
      "type": "string",
@@ -501,8 +501,9 @@
     "reason": {
      "type": "string",
      "enum": [
-      "ON_TIME",
-      "LATE_RUN"
+      "PRE_OPEN",
+      "MARKET_HOURS",
+      "AFTER_CLOSE"
      ]
     },
     "planned_session": {
@@ -523,6 +524,17 @@
     "paper_orders_note": {
      "type": "string",
      "maxLength": 300
+    },
+    "signal_close": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 300
     }
    },
    "required": [
@@ -531,7 +543,9 @@
     "reason",
     "planned_session",
     "run_finished_ist",
-    "paper_orders_session"
+    "paper_orders_session",
+    "signal_close",
+    "note"
    ]
   },
   "sector_views": {

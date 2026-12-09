@@ -1,12 +1,18 @@
 """One engine run -> latest.json schema 2.1 (+ ledger events and side files to persist).
 
-Run modes (cron in .github/workflows/daily_run.yml, UTC with IST in comments):
-  morning  07:30 IST weekdays: reads news-facts + official red flags, decides, and is the ONLY mode that
-           appends to the paper ledger (fills of earlier orders, then today's orders) and saves the
-           rank snapshot used for prev_rank.
-  evening  23:30 IST weekdays: same computation on the evening's prices -> provisional list; persists nothing.
-  weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and
-           ledger summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders.
+Daily timeline (Sir, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt section 3):
+  evening  after the market_data job has stored today's close: ranks, sell rules and buys on that close. It is
+           the run that RECORDS the paper ledger's buys, sells and trims (fills of earlier orders too); they
+           fill at the next NSE open after recording (D24 T+1 open, S9 never back-dated).
+  morning  ~10:30-10:40 IST, during market hours, dispatched by the newspaper reader: same close, plus today's
+           news-facts and official red flags -> the final list. It records ONLY red-flag exits (D22c SELL
+           orders not already in the ledger); they fill at the next open after recording (normally tomorrow).
+           It also saves the rank snapshot used for prev_rank.
+  weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and ledger
+           summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders or fills (unchanged).
+actions_valid_from.reason says when the run finished relative to the planned session (the session after the
+signal close): PRE_OPEN (before its 09:15 open), MARKET_HOURS (09:15-15:30 of it: the normal morning mode, valid
+today at live prices) or AFTER_CLOSE (after its 15:30 close or on a later non-session day: valid from the next open).
 Fail closed: a failing source is a status + banner + "no new buys", never a crash. Only a missing price
 store (no prices at all) stops the run (StoreError -> exit 3, previous latest.json kept).
 """
@@ -75,28 +81,78 @@ def _relabel(rows: list[dict], tilts: dict, cfg: dict, regime_state: str) -> Non
 
 
 NSE_OPEN = dt.time(9, 15)
+NSE_CLOSE = dt.time(15, 30)
+VALID_REASONS = ("PRE_OPEN", "MARKET_HOURS", "AFTER_CLOSE")
+# Paper-ledger orders each persisted run mode records (Sir, 9 Dec 2026). None = every rule.
+LEDGER_ORDER_RULES = {"evening": None, "morning": ("D22c",), "weekly": ()}
+MARKET_HOURS_NOTE = ("Signals use the close of {close}; published {time} while the market is open; prices have "
+                     "moved since - check the live price before ordering.")
 
 
-def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: dict) -> dict:
-    """The NSE open the published actions are valid from (latest.json 2.1 actions_valid_from, Step 4A).
+def next_open_after(t: dt.datetime, holidays: dict) -> dt.date:
+    """The first NSE session whose 09:15 IST open is strictly after t (weekends and engine/config/nse_holidays.json
+    holidays skipped): today's open if today is a session and t is before 09:15, else the next session."""
+    t = t.astimezone(IST)
+    d = t.date()
+    return d if (cal.is_session(d, holidays) and t.time() < NSE_OPEN) else cal.next_session(d, holidays)
 
-    The actions are worked out for the open of planned_session (the session after the signal close, D24). A run
-    that finishes before that open (09:15 IST) is ON_TIME. A run that finishes at or after it (GitHub ran the
-    backup cron 11-12 h late on 8 Dec 2026) is a LATE_RUN: the planned open is in the past, so the actions are
-    valid from the next NSE open after the run finished (today's, if today is a session and it is before 09:15;
-    else the next session in engine/config/nse_holidays.json). Never a past open."""
+
+def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: dict, signal_close: str | None = None) -> dict:
+    """When the published actions are valid (latest.json 2.1 actions_valid_from; Step 4A, timing of 9 Dec 2026).
+
+    planned_session = the session after the signal close (D24), i.e. the first open the actions were worked out for.
+      PRE_OPEN      finished before 09:15 IST of planned_session (the evening run, a Saturday weekly run):
+                    valid from that open.
+      MARKET_HOURS  finished 09:15-15:30 IST of planned_session (the NORMAL ~10:30 morning run): valid today at
+                    live prices; the note tells Sir the signals use an earlier close and prices have moved.
+      AFTER_CLOSE   finished after 15:30 IST of planned_session, or on any later day (session or not, e.g. the
+                    Saturday after a Friday session): valid from the next NSE open after the run (next_open_after).
+    session_date is never a session whose trading day has ended."""
     finished = finished.astimezone(IST)
     planned = dt.date.fromisoformat(planned_session)
-    if finished < dt.datetime.combine(planned, NSE_OPEN, IST):
-        session, reason = planned, "ON_TIME"
+    open_at, close_at = (dt.datetime.combine(planned, NSE_OPEN, IST), dt.datetime.combine(planned, NSE_CLOSE, IST))
+    sig = signal_close or "the previous session"
+    if finished < open_at:
+        session, reason = planned, "PRE_OPEN"
+        note = (f"Signals use the close of {sig}; published {finished:%Y-%m-%d %H:%M} IST, before the "
+                f"{session.isoformat()} 09:15 open; valid from that open.")
+    elif finished <= close_at:
+        session, reason = planned, "MARKET_HOURS"
+        note = MARKET_HOURS_NOTE.format(close=sig, time=f"{finished:%H:%M} IST")
     else:
-        d = finished.date()
-        session = d if (cal.is_session(d, holidays) and finished.time() < NSE_OPEN) else cal.next_session(d, holidays)
-        reason = "LATE_RUN"
+        session, reason = next_open_after(finished, holidays), "AFTER_CLOSE"
+        note = (f"Signals use the close of {sig}; published {finished:%Y-%m-%d %H:%M} IST, after the "
+                f"{planned.isoformat()} session had closed; valid from the next open, {session.isoformat()} 09:15 IST.")
     return {"session_date": session.isoformat(),
             "open_ist": dt.datetime.combine(session, NSE_OPEN, IST).isoformat(timespec="seconds"),
             "reason": reason, "planned_session": planned.isoformat(),
-            "run_finished_ist": finished.isoformat(timespec="seconds")}
+            "run_finished_ist": finished.isoformat(timespec="seconds"),
+            "signal_close": signal_close, "note": note}
+
+
+def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict) -> list[dict]:
+    """Paper-ledger ORDER events this run records (Sir, 9 Dec 2026; S9; D24).
+
+    evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL).
+    weekly: none. An order already in the ledger (same order_id = signal date + side + symbol, e.g. a re-run, or a
+    morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
+    Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
+    execute_date = max(planned next open after the signal close, next_open_after(finished)). recorded_ist and
+    recorded_by make that checkable in the ledger."""
+    rules_ok = LEDGER_ORDER_RULES.get(mode, ())
+    if rules_ok == ():
+        return []
+    finished = finished.astimezone(IST)
+    fill_at = next_open_after(finished, holidays).isoformat()
+    out = []
+    for o in orders:
+        if rules_ok is not None and o["rule"] not in rules_ok:
+            continue
+        if ledger.has_order(o["order_id"]):
+            continue
+        out.append({**o, "execute_date": max(o["execute_date"], fill_at),
+                    "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode})
+    return out
 
 
 def _prev_ranks(ledger_dir, asof: str) -> dict:
@@ -121,8 +177,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
     quality-list snapshot (quality_lists.score_universe). Used when model quality_source = nse_quality_lists
     (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
-    clock: optional () -> aware datetime, read once before the paper-ledger deadline check; that time is both the
-    S9 "recorded after the 09:15 open" test and actions_valid_from.run_finished_ist (default: now)."""
+    clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
+    of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
+    (default: now)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -329,13 +386,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist = [], [], [], []
     finished = (clock() if clock else now).astimezone(IST)
-    valid = actions_valid_from(finished, execute_at, holidays)
-    late_orders = 0
+    valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs)
-        # orders already recorded for THIS signal session (a re-run of the same morning) are decided again
-        # and de-duplicated by order id, so a duplicate day publishes the same actions and appends nothing
+        # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
+        # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
+        # only red-flag exits the evening run did not have
         state = led.replay([e for e in ledger.events + fills
                             if not (e["event"] == "ORDER" and e.get("signal_date") == asof)], start_value)
         rows_by = {r["symbol"]: r for r in watch}
@@ -352,36 +409,37 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "no_new_buys": bool(nnb), "rows": rows_by,
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
             "costs": costs, "label": label, "sector_views": sv, "calls": calls})
-        if mode == "morning" and persist:
-            deadline = dt.datetime.combine(dt.date.fromisoformat(execute_at), dt.time(9, 15), IST)
-            new_orders = [o for o in orders if not ledger.has_order(o["order_id"])]
-            if finished >= deadline and new_orders:
-                notes.append(f"{len(new_orders)} order(s) for {asof} NOT recorded: run after the {execute_at} open "
-                             "(a paper trade is never back-dated)")
-                late_orders = len(new_orders)
-                new_orders = []
-            to_persist = fills + new_orders
+        if persist and mode in ("evening", "morning"):
+            # fills of earlier orders are observed opens (date <= asof): either run may record them, once
+            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays)
     else:
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         sv = []
 
-    # ---------- 7b. late run: never imply a past open (Step 4A) ----------
-    n_orders = sum(1 for e in to_persist if e["event"] == "ORDER")
-    if n_orders:
-        valid["paper_orders_session"] = execute_at
-        valid["paper_orders_note"] = (f"{n_orders} paper order(s) recorded for the {execute_at} open "
-                                      "(model portfolio, branch paper-ledger).")
+    # ---------- 7b. when the actions are valid; which open the paper orders fill at ----------
+    new_orders = [e for e in to_persist if e["event"] == "ORDER"]
+    if new_orders:
+        fill_at = sorted({e["execute_date"] for e in new_orders})
+        valid["paper_orders_session"] = fill_at[0]
+        valid["paper_orders_note"] = (
+            f"{len(new_orders)} paper order(s) recorded by this {mode} run at {finished:%Y-%m-%d %H:%M} IST; they fill "
+            f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
+            "paper-ledger; S9 never back-dated).")
     else:
         valid["paper_orders_session"] = None
-        valid["paper_orders_note"] = (
-            f"{late_orders} paper order(s) for the {execute_at} open NOT recorded: the run finished after that open "
-            "(S9: a paper trade is never back-dated); the model portfolio does not trade them." if late_orders else
-            "No paper orders recorded by this run" + ("." if mode == "morning" and persist else
-                                                      f" (only a persisted morning run records orders; this is {mode})."))
-    if valid["reason"] == "LATE_RUN":
+        why = ("not persisted" if not persist else
+               "no paper ledger" if ledger is None else
+               "the weekly job records no orders; the evening run records buys, sells and trims" if mode == "weekly" else
+               "the morning run records only red-flag exits (D22c); none were new today" if mode == "morning" else
+               "no rule fired")
+        valid["paper_orders_note"] = f"No paper orders recorded by this {mode} run ({why})."
+    if valid["reason"] == "MARKET_HOURS":
         for a in actions:
-            a["execute_at"] = f"open {valid['session_date']} (late run; planned open {execute_at} had passed)"
-        notes.append(f"LATE_RUN: finished {valid['run_finished_ist']}, after the {execute_at} 09:15 open; "
+            a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"
+    elif valid["reason"] == "AFTER_CLOSE":
+        for a in actions:
+            a["execute_at"] = f"open {valid['session_date']} (published after the {execute_at} close)"
+        notes.append(f"AFTER_CLOSE: finished {valid['run_finished_ist']}, after the {execute_at} 15:30 close; "
                      f"actions valid from the {valid['session_date']} open")
 
     # ---------- 8. side files ----------

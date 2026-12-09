@@ -185,7 +185,11 @@ _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def _check_valid_from(doc) -> list[str]:
-    """actions_valid_from (additive 2.1, Step 4A): the actions never point at an open that had already passed."""
+    """actions_valid_from (additive 2.1; Step 4A with the timing of 9 Dec 2026). The reason must match the finish time:
+    PRE_OPEN before the planned session's 09:15 open, MARKET_HOURS 09:15-15:30 of it (valid today at live prices,
+    with the 'prices have moved' note), AFTER_CLOSE after its 15:30 close (valid from the next open after the run).
+    The actions never point at a session whose trading day had ended, and paper orders never fill at an open that
+    had passed when they were recorded (S9)."""
     v = doc.get("actions_valid_from")
     if v is None:
         return []
@@ -196,20 +200,47 @@ def _check_valid_from(doc) -> list[str]:
         planned = dt.date.fromisoformat(v["planned_session"])
         finished = dt.datetime.fromisoformat(v["run_finished_ist"])
         open_at = dt.datetime.fromisoformat(v["open_ist"])
+        if finished.tzinfo is None or open_at.tzinfo is None:
+            raise ValueError("times need an offset")
     except (KeyError, TypeError, ValueError) as e:
         return [f"FAIL actions_valid_from unreadable ({type(e).__name__}: {e})"]
+    ist = open_at.tzinfo
+    p_open = dt.datetime.combine(planned, dt.time(9, 15), ist)
+    p_close = dt.datetime.combine(planned, dt.time(15, 30), ist)
+    s_close = dt.datetime.combine(session, dt.time(15, 30), ist)
+    reason = v.get("reason")
     if open_at.date() != session:
         errors.append("FAIL actions_valid_from.open_ist is not on session_date")
     if session.weekday() >= 5:
         errors.append(f"FAIL actions_valid_from.session_date {session} is a weekend")
-    if finished >= open_at:
-        errors.append(f"FAIL actions_valid_from: run finished {finished} at or after the open {open_at} it names")
-    if v.get("reason") == "ON_TIME" and session != planned:
-        errors.append("FAIL actions_valid_from ON_TIME but session_date != planned_session")
-    if v.get("reason") == "LATE_RUN" and session <= planned:
-        errors.append("FAIL actions_valid_from LATE_RUN but session_date is not after planned_session")
-    if v.get("paper_orders_session") not in (None, v["planned_session"]):
-        errors.append("FAIL actions_valid_from.paper_orders_session must be planned_session or null")
+    if finished > s_close:
+        errors.append(f"FAIL actions_valid_from: run finished {finished}, after the close of session_date {session}")
+    if reason == "PRE_OPEN" and not (session == planned and finished < p_open):
+        errors.append("FAIL actions_valid_from PRE_OPEN needs session_date = planned_session and a finish before its 09:15 open")
+    if reason == "MARKET_HOURS":
+        if not (session == planned and p_open <= finished <= p_close):
+            errors.append("FAIL actions_valid_from MARKET_HOURS needs session_date = planned_session and a finish "
+                          "between its 09:15 open and 15:30 close")
+        note = str(v.get("note") or "")
+        if "prices have moved since - check the live price before ordering" not in note or \
+                f"close of {v.get('signal_close')}" not in note:
+            errors.append("FAIL actions_valid_from MARKET_HOURS note must name the signal close and say prices have moved")
+    if reason == "AFTER_CLOSE" and not (finished > p_close and session > planned and finished < open_at):
+        errors.append("FAIL actions_valid_from AFTER_CLOSE needs a finish after the planned 15:30 close and "
+                      "session_date = the next open after the run")
+    sig = v.get("signal_close")
+    if sig is not None and sig != doc.get("data_asof"):
+        errors.append(f"FAIL actions_valid_from.signal_close {sig} != data_asof {doc.get('data_asof')}")
+    pos = v.get("paper_orders_session")
+    if pos is not None:
+        try:
+            pos_d = dt.date.fromisoformat(pos)
+        except (TypeError, ValueError):
+            pos_d = None
+        if pos_d is None or pos_d.weekday() >= 5 or pos_d < planned or \
+                dt.datetime.combine(pos_d, dt.time(9, 15), ist) <= finished:
+            errors.append(f"FAIL actions_valid_from.paper_orders_session {pos!r} must be a weekday open after the run "
+                          "finished and not before planned_session (S9: a paper order is never back-dated)")
     for i, a in enumerate(doc.get("actions") or []):
         m = _DATE.search(str(a.get("execute_at") or ""))
         if m and m.group(0) < v["session_date"]:

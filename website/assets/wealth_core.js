@@ -565,11 +565,36 @@
     return lines.join('\n');
   }
 
+  /* ---------- actions_valid_from (latest.json 2.1 additive; Step 4A, timing decided 9 Dec 2026) ----------
+   * How the Today page shows when the actions are valid. Pure function (no DOM) so node tests can run it.
+   *   PRE_OPEN     -> kind 'none'   (the run finished before the planned 09:15 open: nothing special)
+   *   MARKET_HOURS -> kind 'info'   (the NORMAL ~10:30 morning run: a calm info line, never a warning)
+   *   AFTER_CLOSE  -> kind 'banner' (finished after the planned session's 15:30 close: amber banner,
+   *                                  valid from the next open = session_date)
+   * Anything else (missing field, old file, unknown code) -> 'none'. The text is the engine's note when present. */
+  var VALID_FROM_MARKET_NOTE = 'prices have moved since - check the live price before ordering.';
+  function validFromView(v) {
+    var none = { kind: 'none', reason: v && v.reason ? String(v.reason) : null, text: '' };
+    if (!v || typeof v !== 'object' || !isDate(v.session_date)) return none;
+    var at = typeof v.run_finished_ist === 'string' && /T\d{2}:\d{2}/.test(v.run_finished_ist) ? v.run_finished_ist.slice(11, 16) + ' IST' : 'during market hours';
+    var close = isDate(v.signal_close) ? v.signal_close : 'the previous session';
+    if (v.reason === 'MARKET_HOURS') {
+      return { kind: 'info', reason: 'MARKET_HOURS', session_date: v.session_date,
+        text: typeof v.note === 'string' && v.note ? v.note : 'Signals use the close of ' + close + '; published ' + at + ' while the market is open; ' + VALID_FROM_MARKET_NOTE };
+    }
+    if (v.reason === 'AFTER_CLOSE') {
+      return { kind: 'banner', reason: 'AFTER_CLOSE', session_date: v.session_date,
+        title: 'Published after the close: these actions are valid from the next open, ' + v.session_date + ' (09:15 IST)',
+        text: typeof v.note === 'string' && v.note ? v.note : 'Signals use the close of ' + close + '; the ' + (v.planned_session || 'planned') + ' session had closed when the run finished.' };
+    }
+    return none;
+  }
+
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
-    ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, isDate: isDate, rateOf: rateOf,
+    ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
