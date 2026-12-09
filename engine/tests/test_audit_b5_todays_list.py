@@ -876,3 +876,134 @@ def test_news_status_function_covers_every_source_state():
     assert none["overall"] == "MISSING" and none["claude_free"] is True
     assert tl.news_effective({"overall": "READ", "layer": "FAILED"}) == "MISSING"
     assert tl.news_effective({"overall": "PARTIAL", "layer": "OK"}) == "PARTIAL"
+
+
+# ================================================================ 8. website (static checks; the browser check runs it)
+SITE = REPO / "website"
+INDEX = (SITE / "index.html").read_text(encoding="utf-8")
+APP = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+CORE = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+GLOSSARY = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
+
+
+def _js_map(name):
+    import re
+    block = re.search(r"var " + name + r" = \{([^}]*)\}", APP).group(1)
+    return dict(re.findall(r"'?([A-Z0-9_:]+)'?:\s*'([a-z0-9_]+)'", block))
+
+
+def _code_term(code):
+    exact, prefix = _js_map("CODE_TERM"), _js_map("CODE_PREFIX_TERM")
+    return exact.get(code) or next((t for p, t in prefix.items() if code.startswith(p)), None)
+
+
+def test_todays_list_is_the_first_card_of_the_today_page():
+    today = INDEX[INDEX.index('id="page-today"'):INDEX.index('id="page-portfolio"')]
+    assert today.index('id="todaysList"') < today.index('id="todayKpis"') < today.index('id="actions"')
+    assert today.index('id="tlBuy"') < today.index('id="tlWatchBox"') < today.index('id="tlOwn"') < today.index('id="tlHonesty"')
+    assert 'id="learn-todays-list"' in INDEX and 'id="exEngine"' in INDEX and 'id="exThemes"' in INDEX
+    assert 'id="headlines"' in INDEX                                     # PR #22 headline card is still there
+    assert "renderTodaysList(pf);" in APP.split("function renderToday() {")[1].split("\n  }\n")[0]
+
+
+def test_a_real_file_without_the_list_says_not_published_and_never_shows_sample():
+    fn = APP.split("function renderTodaysList(pf) {")[1].split("\n  }\n")[0]
+    missing = fn.split("if (!t) {")[1].split("return;")[0]
+    assert "Today\\'s list not published yet." in missing and "T.why" in missing and "todays_list_not_published" in missing
+    assert "S.sample" not in fn                                         # the list card never reads the SAMPLE file itself
+    assert "var T = sec('todays_list'), t = T.v;" in fn                 # sec(): real file only once it has loaded (WEB-05)
+    import re
+    sections = re.findall(r"'([a-z_]+)'", re.search(r"var SECTIONS_21 = \[([^\]]*)\]", APP).group(1))
+    assert sections[:3] == ["todays_list", "stock_news", "experts_themes"]
+
+
+def test_holdings_verdicts_are_worked_out_in_the_browser_only():
+    hv = APP.split("function holdingVerdicts(pf, t) {")[1].split("\n  }\n")[0]
+    for call in ("W.holdingVerdict(alerts", "W.algoPositionAlerts(h, algo, asof)", "W.newsPositionAlerts(h.id, sn)",
+                 "W.demergerAlert(h, it.row)", "W.triageAlert(it.tri)", "it.alerts.slice()"):
+        assert call in hv, call
+    # the D22 rules are not written a second time: the alerts come from computePortfolio -> W.sellAlerts
+    assert "W.sellAlerts(h, it.row, it.close" in APP and "stop_loss_from_entry_pct" not in hv
+    for fn in ("function todaysConfidence(", "function newsSignal(", "function holdingVerdict(", "function algoPositionAlerts(",
+               "function newsPositionAlerts(", "function demergerAlert(", "function triageAlert(", "function positionSizeHint("):
+        assert fn in CORE, fn
+    assert "var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };" in CORE
+    assert set(tl.SELL_RULE_CODES) == {"STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "RED_FLAG_CONFIRMED", "RANK_EXIT"}
+    # no new network call, no storage: the only reads stay the same-origin data files
+    assert "fetch(" not in CORE and APP.count("fetch(") == 2
+    import re
+    urls = set(re.findall(r"get(?:Json|Text)\('([^']+)'", APP))
+    assert urls and all(u.startswith("data/") for u in urls), urls
+    for bad in ("localStorage", "sessionStorage", "indexedDB", "sendBeacon", "XMLHttpRequest", "WebSocket"):
+        assert bad not in APP and bad not in CORE, bad
+
+
+def test_no_order_button_and_no_broker_link_on_the_site():
+    import re
+    card = INDEX[INDEX.index('id="todaysList"'):INDEX.index('id="todayKpis"')]
+    assert "<button" not in card and "<form" not in card and "<input" not in card and "http" not in card
+    for text in (INDEX, APP, CORE):
+        assert not re.search(r"kite\.|zerodha|groww|upstox|angelone\.in|smallcase|basket order|place_order|placeOrder", text, re.I)
+    fn = APP.split("function renderTodaysList(pf) {")[1].split("\n  }\n")[0]
+    assert set(re.findall(r'data-scroll="([a-zA-Z]+)"', fn)) == {"tlBuyHead", "tlWatchBox", "tlOwnHead", "tlHonesty"}   # only "go to" buttons
+    assert "The site places no order." in fn and "you decide and place every order yourself" in fn
+
+
+def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
+    codes = set(tl.LIQUIDITY_GATES) | set(tl.DATA_GATES) | set(tl.BLOCK_TEXT) | {
+        "RED_FLAG_SUSPECTED", "RED_FLAG_CONFIRMED", "NOT_IN_UNIVERSE", "INSUFFICIENT_DATA", "ALGO_EXIT_ACTIVE",
+        "DEMERGER_UNADJUSTED_REVIEW", "QUANT_NOT_BUY", "ALGO_NOT_ACTIONABLE", "BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED"}
+    codes |= {c for r in base["todays_list"]["watch"] for c in r["blocked_by"]}
+    for c in sorted(codes):
+        k = _code_term(c)
+        assert k and k in GLOSSARY, f"{c}: no glossary entry behind its chip"
+    for name, keys in (("CONF_TERM", tl.LEVELS), ("NEWS_TERM", tl.NEWS_STATES + ("READ", "PARTIAL")),
+                       ("VERDICT_TERM", ("SELL", "TRIM", "WATCH", "HOLD", "NOT_RATED")), ("TLSTATUS_TERM", ("FINAL", "PROVISIONAL")),
+                       ("LAYER_TERM", ("QUANT", "ALGO")),
+                       ("DOWN_TERM", ("DATA_STALE", "NEWS_MISSING", "NEWS_NEGATIVE", "QUANT_AVOID", "TRAIL_PARTLY_CHECKED"))):
+        m = _js_map(name)
+        for k in keys:
+            assert m.get(k) in GLOSSARY, f"{name}.{k}"
+    alerts = _js_map("ALERT_TERM")
+    for c in tl.ALGO_SELL_CODES + ("ALGO_EXIT_INFO", "NEWS_NEGATIVE", "DEMERGER_CHECK", "TRIAGE_REVIEW", "PRICE_MISSING"):
+        assert alerts.get(c) in GLOSSARY, c
+    for term in ("todays_list", "todays_list_not_published", "todays_buy", "todays_watch", "todays_your_stocks", "live_price_note",
+                 "buy_blocked", "claude_free_mode", "backtest_verdict_line", "algo_active_honest", "hard_rules_passed",
+                 "entry_reference", "stop_reference", "position_size_hint", "list_hash", "news_citation", "news_not_counted",
+                 "algo_strategy_column", "stock_news", "experts_vs_engine", "theme_mention", "todays_sources"):
+        assert term in GLOSSARY and (f"'{term}'" in APP or f'data-term="{term}"' in INDEX), term
+    # honest wording in the glossary too: confidence is not a forecast, ACTIVE is not proof
+    assert "not a chance of profit" in GLOSSARY["confidence_label"]["plain"]
+    assert "not proof of an edge" in GLOSSARY["algo_active_honest"]["plain"]
+    assert "never SELL" in GLOSSARY["verdict_trim"]["definition"] or "Never a full sale" in GLOSSARY["verdict_trim"]["plain"]
+    # the glossary never types the backtest numbers (they come from the dated file through latest.json)
+    for k in ("backtest_verdict_line", "algo_active_honest"):
+        blob = json.dumps(GLOSSARY[k])
+        assert "9.22" not in blob and "10.45" not in blob and "15-55" not in blob, k
+
+
+def test_sample_file_has_a_labelled_list_built_by_the_engine():
+    import importlib.util
+    s = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    t = s["todays_list"]
+    assert t["note"].startswith("SAMPLE DATA - not real")
+    assert all(r["symbol"].startswith("SMPL_") for r in t["buy"] + t["watch"])
+    assert t["list_hash"] == tl.recompute_hash(t) and V.validate(s) == []
+    assert any(r["sources"] == ["QUANT", "ALGO"] for r in t["buy"]) and any(r["news"]["status"] == "POSITIVE" for r in t["buy"])
+    assert any(r["news"]["status"] == "NEGATIVE" and "NEWS_NEGATIVE" in r["confidence"]["downgrades"] for r in t["buy"])
+    blocked = {c for r in t["watch"] for c in r["blocked_by"]}
+    assert {"ALGO_EXIT_ACTIVE", "DEMERGER_UNADJUSTED_REVIEW", "RED_FLAG_SUSPECTED"} <= blocked
+    assert s["stock_news"]["status"] == "OK" and s["experts_themes"]["themes"] and s["experts_themes"]["experts"]
+    # the committed file is what the generator gives today (generator + engine builder, nothing typed by hand)
+    spec = importlib.util.spec_from_file_location("make_sample_data", SITE / "tests" / "make_sample_data.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    doc = mod.build()
+    doc.update(mod.news_sections(doc))
+    assert json.loads(json.dumps(doc)) == s
+
+
+def test_the_list_rows_stack_on_a_phone():
+    css = (SITE / "assets" / "app.css").read_text(encoding="utf-8")
+    assert "table.rt td:before{display:block;content:attr(data-label)" in css and "@media (max-width:780px){" in css
+    assert "function rtable(head, rows, cls)" in APP and "data-label=" in APP

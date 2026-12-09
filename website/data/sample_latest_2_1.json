@@ -12250,5 +12250,1625 @@
    }
   }
  },
- "disclaimer": "SAMPLE DATA - not real. Fictional companies and numbers for layout only. Research output only; no orders are placed."
+ "disclaimer": "SAMPLE DATA - not real. Fictional companies and numbers for layout only. Research output only; no orders are placed.",
+ "stock_news": {
+  "status": "OK",
+  "built_by_mode": "morning",
+  "edition": "2026-12-07",
+  "asof": "2026-12-07",
+  "sessions": [
+   "2026-12-07"
+  ],
+  "symbols": {
+   "SMPL_ALPHA": {
+    "expert_calls": [],
+    "company_news": [
+     {
+      "id": "n1",
+      "category": "ORDER_WIN",
+      "polarity": "POSITIVE",
+      "rule": "N1 keep reader sentiment (ORDER_WIN, POSITIVE)",
+      "paper": "ET",
+      "paper_name": "Economic Times",
+      "page": 11,
+      "page_label": "p.11",
+      "date": "2026-12-07",
+      "summary": "Sample company won a large export order, the paper reports (sample, own words)."
+     }
+    ],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 1,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 0,
+     "company_news": 1,
+     "red_flags": 0,
+     "filings": 0
+    }
+   },
+   "SMPL_BETA": {
+    "expert_calls": [],
+    "company_news": [
+     {
+      "id": "n3",
+      "category": "MANAGEMENT_CHANGE",
+      "polarity": "NEUTRAL",
+      "rule": "N2 MANAGEMENT_CHANGE is never positive by itself (MANAGEMENT_CHANGE, POSITIVE -> NEUTRAL)",
+      "paper": "Mint",
+      "paper_name": "Mint",
+      "page": 4,
+      "page_label": "p.4",
+      "date": "2026-12-07",
+      "summary": "Sample company named a new finance head from inside the firm (sample, own words)."
+     }
+    ],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 1
+    },
+    "counts": {
+     "expert_calls": 0,
+     "company_news": 1,
+     "red_flags": 0,
+     "filings": 0
+    }
+   },
+   "SMPL_GAMMA": {
+    "expert_calls": [
+     {
+      "id": "v1",
+      "action": "BUY",
+      "call": "BUY",
+      "expert": "Sample Analyst A (fictional)",
+      "firm": "Sample Securities (fictional)",
+      "source_id": "s1",
+      "target": 1100.0,
+      "stop_loss": 880.0,
+      "paper": "Mint",
+      "paper_name": "Mint",
+      "page": 9,
+      "page_label": "p.9",
+      "date": "2026-12-07",
+      "summary": "Analyst sees steady export growth and new launches; suggests buying near current levels (sample, own words).",
+      "scorecard": {
+       "calls_total": 15,
+       "calls_resolved": 12,
+       "hit_rate_shrunk_pct": 59.38,
+       "avg_excess_return_pct": 1.8,
+       "eligible_for_weight": false
+      }
+     }
+    ],
+    "company_news": [],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 1,
+     "company_news": 0,
+     "red_flags": 0,
+     "filings": 0
+    }
+   },
+   "SMPL_KAPPA": {
+    "expert_calls": [
+     {
+      "id": "v7",
+      "action": "ADD",
+      "call": "ACCUMULATE",
+      "expert": "Sample Analyst D (fictional)",
+      "firm": "Sample Capital (fictional)",
+      "source_id": "s4",
+      "target": 2950.0,
+      "stop_loss": 2450.0,
+      "paper": "FE",
+      "paper_name": "Financial Express",
+      "page": 6,
+      "page_label": "p.6",
+      "date": "2026-12-07",
+      "summary": "Analyst would add on dips; rural demand seen recovering (sample, own words).",
+      "scorecard": {
+       "calls_total": 48,
+       "calls_resolved": 41,
+       "hit_rate_shrunk_pct": 47.54,
+       "avg_excess_return_pct": -0.6,
+       "eligible_for_weight": false
+      }
+     }
+    ],
+    "company_news": [],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 1,
+     "company_news": 0,
+     "red_flags": 0,
+     "filings": 0
+    }
+   },
+   "SMPL_PHI": {
+    "expert_calls": [
+     {
+      "id": "v6",
+      "action": "AVOID",
+      "call": null,
+      "expert": "Sample Analyst B (fictional)",
+      "firm": "Sample Broking (fictional)",
+      "source_id": "s2",
+      "target": null,
+      "stop_loss": null,
+      "paper": "ET",
+      "paper_name": "Economic Times",
+      "page": 15,
+      "page_label": "p.15",
+      "date": "2026-12-07",
+      "summary": "Analyst suggests staying away until the regulator's order is clear (sample, own words).",
+      "scorecard": {
+       "calls_total": 40,
+       "calls_resolved": 34,
+       "hit_rate_shrunk_pct": 57.41,
+       "avg_excess_return_pct": 0.9,
+       "eligible_for_weight": true
+      }
+     }
+    ],
+    "company_news": [],
+    "red_flags": [
+     {
+      "type": "sebi_or_regulator_order",
+      "level": "CONFIRMED"
+     }
+    ],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 1,
+     "company_news": 0,
+     "red_flags": 1,
+     "filings": 0
+    }
+   },
+   "SMPL_SIGMA": {
+    "expert_calls": [],
+    "company_news": [],
+    "red_flags": [
+     {
+      "type": "auditor_resignation",
+      "level": "CONFIRMED"
+     }
+    ],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 0,
+     "company_news": 0,
+     "red_flags": 1,
+     "filings": 0
+    }
+   },
+   "SMPL_TAU": {
+    "expert_calls": [
+     {
+      "id": "v2",
+      "action": "SELL",
+      "call": "SELL",
+      "expert": "Sample Analyst B (fictional)",
+      "firm": "Sample Broking (fictional)",
+      "source_id": "s2",
+      "target": 100.0,
+      "stop_loss": 126.0,
+      "paper": "ET",
+      "paper_name": "Economic Times",
+      "page": 14,
+      "page_label": "p.14",
+      "date": "2026-12-07",
+      "summary": "Weak steel prices and rising debt; analyst prefers to exit on bounces (sample, own words).",
+      "scorecard": {
+       "calls_total": 40,
+       "calls_resolved": 34,
+       "hit_rate_shrunk_pct": 57.41,
+       "avg_excess_return_pct": 0.9,
+       "eligible_for_weight": true
+      }
+     }
+    ],
+    "company_news": [],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 1,
+     "company_news": 0,
+     "red_flags": 0,
+     "filings": 0
+    }
+   },
+   "SMPL_THETA": {
+    "expert_calls": [],
+    "company_news": [],
+    "red_flags": [
+     {
+      "type": "pledge_increase",
+      "level": "SUSPECTED"
+     }
+    ],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 0,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 0,
+     "company_news": 0,
+     "red_flags": 1,
+     "filings": 0
+    }
+   },
+   "SMPL_ZETA": {
+    "expert_calls": [],
+    "company_news": [
+     {
+      "id": "n2",
+      "category": "RESULTS",
+      "polarity": "NEGATIVE",
+      "rule": "N1 keep reader sentiment (RESULTS, NEGATIVE)",
+      "paper": "FE",
+      "paper_name": "Financial Express",
+      "page": 8,
+      "page_label": "p.8",
+      "date": "2026-12-07",
+      "summary": "Sample company reported a fall in quarterly profit on higher input costs (sample, own words)."
+     }
+    ],
+    "red_flags": [],
+    "filings": [],
+    "news_balance": {
+     "POSITIVE": 0,
+     "NEGATIVE": 1,
+     "NEUTRAL": 0
+    },
+    "counts": {
+     "expert_calls": 0,
+     "company_news": 1,
+     "red_flags": 0,
+     "filings": 0
+    }
+   }
+  },
+  "unresolved": {
+   "stock_calls": 1,
+   "company_news": 0
+  },
+  "rules": {
+   "red_flags": "D20 unchanged (SAMPLE)"
+  },
+  "limits": {
+   "rows_per_kind_per_symbol": 6,
+   "summary_words": 40,
+   "scope": "symbols of the NSE universe file only; red-flag evidence is in red_flags[]"
+  },
+  "note": "SAMPLE DATA - not real. Evidence only: no decision is made or changed here (D18, D19, D20)."
+ },
+ "experts_themes": {
+  "status": "OK",
+  "built_by_mode": "morning",
+  "edition": "2026-12-07",
+  "sessions": [
+   "2026-12-07"
+  ],
+  "experts": [
+   {
+    "id": "v1",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Sample Analyst A (fictional)",
+    "firm": "Sample Securities (fictional)",
+    "source_id": "s1",
+    "target": 1100.0,
+    "stop_loss": 880.0,
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 9,
+    "page_label": "p.9",
+    "date": "2026-12-07",
+    "summary": "Analyst sees steady export growth and new launches; suggests buying near current levels (sample, own words).",
+    "scorecard": {
+     "calls_total": 15,
+     "calls_resolved": 12,
+     "hit_rate_shrunk_pct": 59.38,
+     "avg_excess_return_pct": 1.8,
+     "eligible_for_weight": false
+    },
+    "symbol": "SMPL_GAMMA",
+    "resolved": true,
+    "company_text": "Sample Gamma",
+    "engine": {
+     "rank": 3,
+     "decision": "BUY",
+     "quality_pct": 0.9615,
+     "momentum_pct": 0.8077,
+     "algo": [
+      "gap_up_hold BUY ACTIVE"
+     ]
+    }
+   },
+   {
+    "id": "v2",
+    "action": "SELL",
+    "call": "SELL",
+    "expert": "Sample Analyst B (fictional)",
+    "firm": "Sample Broking (fictional)",
+    "source_id": "s2",
+    "target": 100.0,
+    "stop_loss": 126.0,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 14,
+    "page_label": "p.14",
+    "date": "2026-12-07",
+    "summary": "Weak steel prices and rising debt; analyst prefers to exit on bounces (sample, own words).",
+    "scorecard": {
+     "calls_total": 40,
+     "calls_resolved": 34,
+     "hit_rate_shrunk_pct": 57.41,
+     "avg_excess_return_pct": 0.9,
+     "eligible_for_weight": true
+    },
+    "symbol": "SMPL_TAU",
+    "resolved": true,
+    "company_text": "Sample Tau",
+    "engine": {
+     "rank": 52,
+     "decision": "AVOID",
+     "quality_pct": 0.3654,
+     "momentum_pct": 0.0769,
+     "algo": []
+    }
+   },
+   {
+    "id": "v3",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Sample Analyst C (fictional)",
+    "firm": null,
+    "source_id": "s3",
+    "target": null,
+    "stop_loss": null,
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 5,
+    "page_label": "p.5",
+    "date": "2026-12-07",
+    "summary": "Company name could not be matched to an NSE symbol; shown as unresolved, never guessed (sample).",
+    "scorecard": {
+     "calls_total": 9,
+     "calls_resolved": 8,
+     "hit_rate_shrunk_pct": 46.43,
+     "avg_excess_return_pct": -2.1,
+     "eligible_for_weight": false
+    },
+    "symbol": null,
+    "resolved": false,
+    "company_text": "Fictional Widgets",
+    "engine": {
+     "rank": null,
+     "decision": null,
+     "quality_pct": null,
+     "momentum_pct": null,
+     "algo": []
+    }
+   },
+   {
+    "id": "v6",
+    "action": "AVOID",
+    "call": null,
+    "expert": "Sample Analyst B (fictional)",
+    "firm": "Sample Broking (fictional)",
+    "source_id": "s2",
+    "target": null,
+    "stop_loss": null,
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 15,
+    "page_label": "p.15",
+    "date": "2026-12-07",
+    "summary": "Analyst suggests staying away until the regulator's order is clear (sample, own words).",
+    "scorecard": {
+     "calls_total": 40,
+     "calls_resolved": 34,
+     "hit_rate_shrunk_pct": 57.41,
+     "avg_excess_return_pct": 0.9,
+     "eligible_for_weight": true
+    },
+    "symbol": "SMPL_PHI",
+    "resolved": true,
+    "company_text": "Sample Phi",
+    "engine": {
+     "rank": 75,
+     "decision": "AVOID",
+     "quality_pct": 0.3654,
+     "momentum_pct": 0.0,
+     "algo": []
+    }
+   },
+   {
+    "id": "v7",
+    "action": "ADD",
+    "call": "ACCUMULATE",
+    "expert": "Sample Analyst D (fictional)",
+    "firm": "Sample Capital (fictional)",
+    "source_id": "s4",
+    "target": 2950.0,
+    "stop_loss": 2450.0,
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 6,
+    "page_label": "p.6",
+    "date": "2026-12-07",
+    "summary": "Analyst would add on dips; rural demand seen recovering (sample, own words).",
+    "scorecard": {
+     "calls_total": 48,
+     "calls_resolved": 41,
+     "hit_rate_shrunk_pct": 47.54,
+     "avg_excess_return_pct": -0.6,
+     "eligible_for_weight": false
+    },
+    "symbol": "SMPL_KAPPA",
+    "resolved": true,
+    "company_text": "Sample Kappa",
+    "engine": {
+     "rank": 25,
+     "decision": "HOLD",
+     "quality_pct": 0.8269,
+     "momentum_pct": 0.1538,
+     "algo": []
+    }
+   }
+  ],
+  "experts_total": 5,
+  "themes": [
+   {
+    "theme": "copper",
+    "label": "Copper",
+    "group": "metals",
+    "direction": "BULLISH",
+    "kind": "COMMODITY",
+    "subject_text": "Copper prices (sample)",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.12",
+    "date": "2026-12-07",
+    "summary": "A sample view expects copper prices to stay firm on supply cuts (sample, own words).",
+    "expert": null,
+    "firm": null,
+    "stocks_total": 2,
+    "stocks": [
+     [
+      "SMPL_EPSILON",
+      12,
+      "EXACT"
+     ],
+     [
+      "SMPL_PI",
+      44,
+      "NAME"
+     ]
+    ]
+   },
+   {
+    "theme": "it_services",
+    "label": "IT services exports",
+    "group": "services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "IT services (sample)",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 9,
+    "page_label": "p.9",
+    "date": "2026-12-07",
+    "summary": "Deal wins and a weaker rupee seen helping exporters (sample, own words).",
+    "expert": null,
+    "firm": null,
+    "stocks_total": 2,
+    "stocks": [
+     [
+      "SMPL_ALPHA",
+      1,
+      "EXACT"
+     ],
+     [
+      "SMPL_COVE",
+      14,
+      "EXACT"
+     ]
+    ]
+   }
+  ],
+  "themes_total": 2,
+  "algo_status": "ok",
+  "counts": {
+   "expert_calls": 5,
+   "expert_stocks": 4,
+   "theme_mentions": 2,
+   "themes": 2
+  },
+  "limits": {
+   "experts": 150,
+   "themes": 60,
+   "stocks_per_theme": 12,
+   "summary_words": 40,
+   "theme_stock_row": "[symbol, quant rank or null, match level]; ranked first by rank, then unranked by symbol; the basis of each match is in engine/config/theme_map.json"
+  },
+  "note": "SAMPLE DATA - not real. Evidence only (D18, D19)."
+ },
+ "todays_list": {
+  "asof": "2026-12-04",
+  "built_by_mode": "morning",
+  "status": "FINAL",
+  "signal_close": "2026-12-04",
+  "published_ist": "2026-12-07T07:42:00+05:30",
+  "valid_from": null,
+  "valid_reason": null,
+  "valid_note": null,
+  "live_price_note": "Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
+  "news_status": {
+   "overall": "PARTIAL",
+   "layer": "OK",
+   "edition": "2026-12-07",
+   "sources": [
+    {
+     "source": "FE",
+     "name": "Financial Express",
+     "kind": "paper",
+     "status": "READ",
+     "reader_status": "READ",
+     "pages_read": 24,
+     "pages_total": 24
+    },
+    {
+     "source": "ET",
+     "name": "Economic Times",
+     "kind": "paper",
+     "status": "READ",
+     "reader_status": "READ",
+     "pages_read": 32,
+     "pages_total": 32
+    },
+    {
+     "source": "Mint",
+     "name": "Mint",
+     "kind": "paper",
+     "status": "PARTIAL",
+     "reader_status": "PARTIAL",
+     "pages_read": 18,
+     "pages_total": 20
+    },
+    {
+     "source": "BS",
+     "name": "Business Standard",
+     "kind": "paper",
+     "status": "MISSING",
+     "reader_status": "MISSING",
+     "pages_read": 0,
+     "pages_total": null
+    },
+    {
+     "source": "NSE_FILINGS",
+     "name": "NSE filings (reader task's filings step, branch filings-facts)",
+     "kind": "filings",
+     "status": "MISSING",
+     "reader_status": "MISSING",
+     "pages_read": null,
+     "pages_total": null
+    },
+    {
+     "source": "OFFICIAL_RED_FLAGS",
+     "name": "SEBI / RBI / IBBI feeds",
+     "kind": "official",
+     "status": "READ",
+     "reader_status": "ok",
+     "pages_read": null,
+     "pages_total": null
+    }
+   ],
+   "reader_published": true,
+   "filings_published": false,
+   "filings_state": "MISSING",
+   "claude_free": false,
+   "note": "News is PARTIAL for the 2026-12-07 edition: some papers or pages were not read (BS MISSING); news evidence is incomplete. NSE filing facts are MISSING today."
+  },
+  "buy_status": "OPEN",
+  "buy_blocked_reasons": [],
+  "buy_blocked_text": null,
+  "buy": [
+   {
+    "symbol": "SMPL_ALPHA",
+    "name": "Sample Alpha Ltd (fictional)",
+    "sector": "Information Technology",
+    "rank": 1,
+    "score": 98.9,
+    "quality_pct": 0.9615,
+    "momentum_pct": 0.9615,
+    "decision": "BUY",
+    "close": 1840.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT",
+     "ALGO"
+    ],
+    "sources": [
+     "QUANT",
+     "ALGO"
+    ],
+    "algo": [
+     {
+      "strategy": "ma_cross_20_50",
+      "status": "ACTIVE",
+      "actionable": true,
+      "signal_at": "2026-12-04",
+      "reference_close": 1480.0,
+      "stop_loss": 1420.5,
+      "target": null,
+      "risk_per_share": 59.5,
+      "blocked_by": []
+     }
+    ],
+    "algo_signals_total": 1,
+    "news": {
+     "status": "POSITIVE",
+     "mentions": 1,
+     "score": 1,
+     "items": [
+      {
+       "kind": "COMPANY_NEWS",
+       "polarity": "POSITIVE",
+       "counted": true,
+       "rule": "W6 N1",
+       "text": "order win: Sample company won a large export order, the paper reports (sample, own words).",
+       "paper": "ET",
+       "page_label": "p.11",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": [
+      {
+       "label": "IT services exports",
+       "direction": "BULLISH",
+       "paper": "ET",
+       "page_label": "p.9",
+       "date": "2026-12-07"
+      }
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1508.8,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "HIGH",
+     "base": "HIGH",
+     "layers_agree": 3,
+     "layers": {
+      "quant": true,
+      "algo": true,
+      "news": "POSITIVE"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 1 in the buy band; algo ma_cross_20_50 BUY signal (ACTIVE); news POSITIVE (1 item(s)); every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 1 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.96; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "ALGO",
+      "rule": "W5 ma_cross_20_50",
+      "text": "Moving-average crossover 20/50: SMA20 1,452.10 crossed above SMA50 1,449.80 (sample). Status ACTIVE: passed the activation screen, not proof of an edge.",
+      "source": "engine/config/algo_stats.json strategies.ma_cross_20_50.next_open (run SAMPLE)",
+      "asof": "2026-12-04"
+     }
+    ],
+    "position": 1
+   },
+   {
+    "symbol": "SMPL_BETA",
+    "name": "Sample Beta Ltd (fictional)",
+    "sector": "Capital Goods",
+    "rank": 2,
+    "score": 97.8,
+    "quality_pct": 0.8269,
+    "momentum_pct": 0.6923,
+    "decision": "BUY",
+    "close": 612.5,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 1,
+     "score": 0,
+     "items": [
+      {
+       "kind": "COMPANY_NEWS",
+       "polarity": "NEUTRAL",
+       "counted": true,
+       "rule": "W6 N2",
+       "text": "management change: Sample company named a new finance head from inside the firm (sample, own words).",
+       "paper": "Mint",
+       "page_label": "p.4",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 502.25,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 2 in the buy band; news NEUTRAL (1 item(s)); every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 2 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.69; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     }
+    ],
+    "position": 2
+   },
+   {
+    "symbol": "SMPL_GAMMA",
+    "name": "Sample Gamma Ltd (fictional)",
+    "sector": "Healthcare",
+    "rank": 3,
+    "score": 96.7,
+    "quality_pct": 0.9615,
+    "momentum_pct": 0.8077,
+    "decision": "BUY",
+    "close": 955.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT",
+     "ALGO"
+    ],
+    "sources": [
+     "QUANT",
+     "ALGO"
+    ],
+    "algo": [
+     {
+      "strategy": "gap_up_hold",
+      "status": "ACTIVE",
+      "actionable": true,
+      "signal_at": "2026-12-04",
+      "reference_close": 960.0,
+      "stop_loss": 905.0,
+      "target": null,
+      "risk_per_share": 55.0,
+      "blocked_by": []
+     }
+    ],
+    "algo_signals_total": 1,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 1,
+     "score": 0,
+     "items": [
+      {
+       "kind": "EXPERT_CALL",
+       "polarity": "POSITIVE",
+       "counted": false,
+       "rule": "D18",
+       "text": "BUY call by Sample Analyst A (fictional) (Sample Securities (fictional)), target 1,100.00",
+       "paper": "Mint",
+       "page_label": "p.9",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 783.1,
+    "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "HIGH",
+     "base": "HIGH",
+     "layers_agree": 2,
+     "layers": {
+      "quant": true,
+      "algo": true,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 3 in the buy band; algo gap_up_hold BUY signal (ACTIVE); news NEUTRAL (1 item(s)); every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 3 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.81; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "ALGO",
+      "rule": "W5 gap_up_hold",
+      "text": "Gap up above 4% that holds 3 sessions: gap up 4.6% (sample); not filled for 3 sessions (sample). Status ACTIVE: passed the activation screen, not proof of an edge.",
+      "source": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
+      "asof": "2026-12-04"
+     }
+    ],
+    "position": 3
+   },
+   {
+    "symbol": "SMPL_ARC",
+    "name": "Sample Arc Ltd (fictional)",
+    "sector": "Automobile and Auto Components",
+    "rank": 5,
+    "score": 94.5,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.7692,
+    "decision": "BUY",
+    "close": 410.2,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 336.36,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 5 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 5 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.77; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 4
+   },
+   {
+    "symbol": "SMPL_ZETA",
+    "name": "Sample Zeta Ltd (fictional)",
+    "sector": "Financial Services",
+    "rank": 7,
+    "score": 92.3,
+    "quality_pct": 0.8269,
+    "momentum_pct": 0.9231,
+    "decision": "BUY",
+    "close": 1222.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEGATIVE",
+     "mentions": 1,
+     "score": -1,
+     "items": [
+      {
+       "kind": "COMPANY_NEWS",
+       "polarity": "NEGATIVE",
+       "counted": true,
+       "rule": "W6 N1",
+       "text": "results: Sample company reported a fall in quarterly profit on higher input costs (sample, own words).",
+       "paper": "FE",
+       "page_label": "p.8",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1002.04,
+    "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "LOW",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEGATIVE"
+     },
+     "downgrades": [
+      "NEWS_NEGATIVE"
+     ]
+    },
+    "reason": "BUY candidate: quant rank 7 in the buy band; news NEGATIVE (1 item(s)); every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 7 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.92; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     }
+    ],
+    "position": 5
+   },
+   {
+    "symbol": "SMPL_BAY",
+    "name": "Sample Bay Ltd (fictional)",
+    "sector": "Fast Moving Consumer Goods",
+    "rank": 11,
+    "score": 87.9,
+    "quality_pct": 0.9615,
+    "momentum_pct": 0.7308,
+    "decision": "BUY",
+    "close": 2210.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1812.2,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 11 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 11 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.73; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 6
+   },
+   {
+    "symbol": "SMPL_EPSILON",
+    "name": "Sample Epsilon Ltd (fictional)",
+    "sector": "Power",
+    "rank": 12,
+    "score": 86.8,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.5769,
+    "decision": "BUY",
+    "close": 188.4,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": [
+      {
+       "label": "Copper",
+       "direction": "BULLISH",
+       "paper": "Mint",
+       "page_label": "p.12",
+       "date": "2026-12-07"
+      }
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 154.49,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 12 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 12 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.58; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 7
+   },
+   {
+    "symbol": "SMPL_COVE",
+    "name": "Sample Cove Ltd (fictional)",
+    "sector": "Financial Services",
+    "rank": 14,
+    "score": 84.6,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.8462,
+    "decision": "BUY",
+    "close": 765.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": [
+      {
+       "label": "IT services exports",
+       "direction": "BULLISH",
+       "paper": "ET",
+       "page_label": "p.9",
+       "date": "2026-12-07"
+      }
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 627.3,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 14 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 14 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.85; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 8
+   },
+   {
+    "symbol": "SMPL_ETA",
+    "name": "Sample Eta Ltd (fictional)",
+    "sector": "Metals & Mining",
+    "rank": 15,
+    "score": 83.5,
+    "quality_pct": 0.3654,
+    "momentum_pct": 1.0,
+    "decision": "BUY",
+    "close": 142.7,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 117.01,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 15 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 15 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 1.00; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 9
+   },
+   {
+    "symbol": "SMPL_ELM",
+    "name": "Sample Elm Ltd (fictional)",
+    "sector": "Healthcare",
+    "rank": 20,
+    "score": 78.0,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.6538,
+    "decision": "BUY",
+    "close": 1490.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1221.8,
+    "label": "BUY",
+    "blocked_by": [],
+    "confidence": {
+     "label": "MEDIUM",
+     "base": "MEDIUM",
+     "layers_agree": 1,
+     "layers": {
+      "quant": true,
+      "algo": false,
+      "news": "NEUTRAL"
+     },
+     "downgrades": []
+    },
+    "reason": "BUY candidate: quant rank 20 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 20 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.65; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ],
+    "position": 10
+   }
+  ],
+  "watch": [
+   {
+    "symbol": "SMPL_DELTA",
+    "name": "Sample Delta Ltd (fictional)",
+    "sector": "Consumer Durables",
+    "rank": 9,
+    "score": 90.1,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.8846,
+    "decision": "BUY",
+    "close": 328.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [
+     "QUANT"
+    ],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 268.96,
+    "label": "WATCH",
+    "blocked_by": [
+     "ALGO_EXIT_ACTIVE"
+    ],
+    "confidence": null,
+    "reason": "WATCH: quant rank 9 in the buy band; news NEUTRAL; blocked by ALGO_EXIT_ACTIVE.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 9 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.88; quant label BUY; every rank gate passed.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ]
+   },
+   {
+    "symbol": "SMPL_DUNE",
+    "name": "Sample Dune Ltd (fictional)",
+    "sector": "Capital Goods",
+    "rank": 17,
+    "score": 81.3,
+    "quality_pct": 0.8269,
+    "momentum_pct": 0.5,
+    "decision": "HOLD",
+    "close": 3120.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [],
+    "algo": [],
+    "algo_signals_total": 0,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 2558.4,
+    "label": "WATCH",
+    "blocked_by": [
+     "DEMERGER_UNADJUSTED_REVIEW",
+     "QUANT_NOT_BUY"
+    ],
+    "confidence": null,
+    "reason": "WATCH: quant rank 17; news NEUTRAL; blocked by DEMERGER_UNADJUSTED_REVIEW, QUANT_NOT_BUY.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 17 of 452 (buy band = top 20): quality-list score 0.50 (percentile 0.83), momentum percentile 0.50; quant label HOLD.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ]
+   },
+   {
+    "symbol": "SMPL_THETA",
+    "name": "Sample Theta Ltd (fictional)",
+    "sector": "Oil Gas & Consumable Fuels",
+    "rank": 18,
+    "score": 80.2,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.6154,
+    "decision": "HOLD",
+    "close": 455.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT",
+     "ALGO"
+    ],
+    "sources": [],
+    "algo": [
+     {
+      "strategy": "gap_up_hold",
+      "status": "ACTIVE",
+      "actionable": false,
+      "signal_at": "2026-12-04",
+      "reference_close": 330.0,
+      "stop_loss": 312.0,
+      "target": null,
+      "risk_per_share": 18.0,
+      "blocked_by": [
+       "RED_FLAG_SUSPECTED"
+      ]
+     }
+    ],
+    "algo_signals_total": 1,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 373.1,
+    "label": "WATCH",
+    "blocked_by": [
+     "RED_FLAG_SUSPECTED",
+     "NEWS_VETO_REVIEW_REQUIRED",
+     "ALGO_NOT_ACTIONABLE"
+    ],
+    "confidence": null,
+    "reason": "WATCH: quant rank 18; algo gap_up_hold BUY signal (ACTIVE, not actionable); news NEUTRAL; blocked by RED_FLAG_SUSPECTED, NEWS_VETO_REVIEW_REQUIRED, ALGO_NOT_ACTIONABLE.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 18 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.62; quant label HOLD.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "ALGO",
+      "rule": "W5 gap_up_hold",
+      "text": "Gap up above 4% that holds 3 sessions: gap up 5.1% (sample). Status ACTIVE: passed the activation screen, not proof of an edge. Not actionable today: RED_FLAG_SUSPECTED.",
+      "source": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ]
+   }
+  ],
+  "counts": {
+   "buy": 10,
+   "buy_quant": 10,
+   "buy_both": 2,
+   "buy_algo_only": 0,
+   "watch": 3,
+   "confidence": {
+    "HIGH": 2,
+    "MEDIUM": 7,
+    "LOW": 1
+   },
+   "news": {
+    "POSITIVE": 1,
+    "NEGATIVE": 1,
+    "NEUTRAL": 11,
+    "MISSING": 0
+   }
+  },
+  "rules": {
+   "buy_sources": [
+    "QUANT: the watchlist row is decision BUY with a rank inside the buy band (top 20); every rank-model gate passed (AD11, D21).",
+    "ALGO: an actionable BUY signal of an ACTIVE algo strategy today (W5; activation rule in engine/config/algo.json)."
+   ],
+   "hard_rules": [
+    "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
+    "PAUSED: kill switch off (D26, S6).",
+    "NO_NEW_BUYS: no freshness.no_new_buys reason - stale data, STORE_INCOMPLETE (price store under coverage), red-flag check incomplete, ledger invalid, quality lists stale or missing (D26, S3, S7, audit CODE-01).",
+    "LIQUIDITY: the stock passed the liquidity screen (D12).",
+    "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
+    "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
+    "DEMERGER: no unadjusted demerger under review (S12).",
+    "ALGO_EXIT: no ACTIVE algo EXIT signal on the stock today (conservative default, audit batch 5)."
+   ],
+   "never": "News, expert calls and themes never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
+   "order": "BUY rows: QUANT rows first, by quant rank (1 = best); then ALGO-only rows by quant rank (unranked last), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.",
+   "confidence": "Confidence is an agreement count, not a probability of profit. Layers that agree: QUANT (watchlist BUY: rank in the buy band, every gate passed), ALGO (an actionable BUY signal of an ACTIVE algo strategy today), NEWS (the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step down (never below LOW) for each: DATA_STALE (price data stale), NEWS_MISSING (no paper or magazine of the edition was read, so news could not be checked), NEWS_NEGATIVE (the stock's news is NEGATIVE), QUANT_AVOID (an algo-only row whose quant label is AVOID: its rank is worse than the hold rank, where the rank model itself would sell). News score = expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news; above 0 = POSITIVE, below 0 = NEGATIVE, else NEUTRAL. Themes are reasons only (D19) and never count.",
+   "position_confidence": "Your holdings (worked out in your browser): the label says how the verdict was reached, not how the stock will do. HIGH = a price or official rule on complete data (D22b stop-loss, D22c CONFIRMED red flag, D22a rank exit at the weekly check, D22d trim), or a ranked stock with no rule firing (HOLD). MEDIUM = an algo signal, a SUSPECTED red flag, a pending rank exit, the LTCG delay, the triage review or negative news (WATCH). LOW = data is missing (not in the data, model inputs missing, cost basis or demerger to check). One step down for DATA_STALE; one step down for NEWS_MISSING on a HOLD or WATCH; one step down on a HOLD when the trailing stop is only partly checked (TRAIL_PARTLY_CHECKED).",
+   "entry": "Entry reference = the last close (close, close_asof). An algo signal's entry rule is its own (at the next open, or during the session at the live price). The tool places no order (AD8).",
+   "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides. An algo signal carries its own stop-loss.",
+   "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount); an algo ticket is sized from algo.capital_inr. Nothing about you is in this file.",
+   "paper_ledger": "The model's paper ledger still buys only at the weekly check (S5); paper_ledger_action says when it buys the stock. Today's list shows candidates every weekday for your own decision.",
+   "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read."
+  },
+  "hard_rules_evidence": {
+   "rule": "AD11, D12, D20, D26, S4, S12",
+   "text": "Checked for every BUY row: regime RISK_ON (NIFTY 50 close 10,000.00 vs 200-day EMA 9,500.00); kill switch off; no-new-buys reasons none; 3 red-flag row(s) today, none on a BUY row; liquidity screen, price-gap and data gates, demerger review and ACTIVE algo exit signals checked per stock.",
+   "source": "SAMPLE (fictional numbers)",
+   "asof": "2026-12-04"
+  },
+  "honesty": {
+   "rank_model": {
+    "available": true,
+    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-08_788d78dea7_a7476fdb.json (branch backtest-log, commit eefc3e4)",
+    "asof": "2026-12-08",
+    "verdict": "FAIL",
+    "failed_criteria": [
+     "C1",
+     "C2",
+     "C3"
+    ],
+    "line": "Backtest verdict of the rank model: FAIL on criteria C1, C2, C3 over 3.98 years (2022-12-16 to 2026-12-08): 9.22% a year after tax against NIFTY 50 TRI 10.45%. Independent audit: AUDIT_CONFIRMED. The test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. A quality score to read, not a lock on your own decisions (D13)."
+   },
+   "algo": {
+    "available": true,
+    "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
+    "line": "ACTIVE means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge. Random entries pass the same screen 15-55% of the time."
+   },
+   "confidence": "HIGH, MEDIUM and LOW count how many layers agree (quant rank, algo signal, news). They are not a probability of profit and not a forecast."
+  },
+  "unresolved_red_flags": {
+   "shown": 0,
+   "total": 0,
+   "note": "Newspaper red flags on companies with no NSE symbol in the engine's list are shown in red_flags_unresolved[]. They are never attached to a symbol here and block nothing; check them yourself if you hold the company."
+  },
+  "browser_side": {
+   "computed": "in your browser only; your file never leaves it and nothing about it is in this file",
+   "inputs": [
+    "watchlist[] rank / decision / triage_inputs / corporate_actions / flags / components.price.close",
+    "red_flags[]",
+    "sell_rules",
+    "price_history",
+    "pipeline_status.sources.engine_mode.weekly_check",
+    "algo.signals (EXIT) and algo.open_signals",
+    "stock_news.symbols"
+   ],
+   "rules": [
+    "SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position you marked as an algo position (optional column algo_strategy), an ACTIVE algo EXIT signal or that strategy's tracked signal closed by its stop, target or exit rule.",
+    "TRIM (never SELL): weight above the trim level, back to the target weight (D22d).",
+    "WATCH: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, the LTCG delay, an algo exit on a position not marked as algo, the underwater triage review (D14), negative news, a demerger or cost basis to check, missing data.",
+    "HOLD: no rule fired, with the reason. Mutual funds are NOT_RATED by the stock rules."
+   ]
+  },
+  "list_hash": "sha256:fmpgljfnmcfmbdonojaplilafppppbbbgpgidiinljoaajphddlolgmlccopjaim",
+  "real_trading_authorized": false,
+  "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering."
+ }
 }
