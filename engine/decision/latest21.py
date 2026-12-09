@@ -32,8 +32,8 @@ _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]
            # audit 9 Dec 2026: the validator's added value patterns (PAN in any letter case, a spaced mobile
            # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
            re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
-           re.compile(r"(?<![\d.])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]\d{5}(?![\d.])"),
-           re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))\d{4}[\s-]\d{4}[\s-]\d{4}(?![\d.])")]
+           re.compile(r"(?<![\d.])(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|[6-9]\d{4}\s\d{5})(?![\d.])"),
+           re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d\s?){3}(?![\d.]))\d{4}\s\d{4}\s\d{4}(?![\d.])")]
 
 
 def tax_constants_for(day: str, costs: dict) -> dict:

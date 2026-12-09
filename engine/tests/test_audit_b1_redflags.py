@@ -236,6 +236,11 @@ def test_ops02_negation_cues_are_tense_robust(text, typ):
     ("NCLT admits insolvency petition against the company", "insolvency_or_nclt"),
     ("SEBI penalty on the company: no material impact, it says", "sebi_or_regulator_order"),   # not a headline
     ("Promoter sold 4% in a block deal to investors who sold it on", "promoter_exit_or_large_sale"),
+    ("Promoters sold 3% to non-promoter investors in a block deal", "promoter_exit_or_large_sale"),
+    ("Promoters sold 3% after a non-promoter fund sold 2%", "promoter_exit_or_large_sale"),
+    ("Fire at the Hosur plant halts production, no closure of other units", "plant_shutdown_or_major_accident"),
+    ("SAT rejects the company's plea against the SEBI penalty", "sebi_or_regulator_order"),
+    ("NCLT rejects the company's plea to stay the insolvency proceedings", "insolvency_or_nclt"),
 ])
 def test_ops02_new_cues_do_not_hide_an_event_the_text_reports(text, typ):
     found = rules.classify(text)
