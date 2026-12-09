@@ -34,7 +34,8 @@ def test_identify_today_missing_ambiguous():
         f("economic times.pdf", created="2026-12-06T20:00:00Z"),    # 01:30 IST on 7 Dec -> today by upload time
         f("Mint 06-12-2026.pdf"),                                   # yesterday by name -> ignored
         f("BS ET combined 07122026.pdf"),                           # matches BS and ET -> ambiguous
-        f("holiday photos.pdf"),                                    # not a paper
+        f("holiday photos.pdf"),                                    # not a paper, today -> extra source (W6)
+        f("old notes.pdf", created="2026-12-05T01:00:00Z"),         # not a paper, not today -> ignored
     ]
     out = papers.identify(files, TODAY, CFG["papers"])
     p = out["papers"]
@@ -43,7 +44,11 @@ def test_identify_today_missing_ambiguous():
     assert p["Mint"]["status"] == "MISSING"
     assert p["BS"]["status"] == "AMBIGUOUS"
     reasons = " | ".join(i["reason"] for i in out["ignored"])
-    assert "not today" in reasons and "no paper name pattern" in reasons
+    assert "not today" in reasons and "no paper name pattern matched and not today" in reasons
+    assert [(x["code"], x["name"], [y["name"] for y in x["files"]]) for x in out["extras"]] == [
+        ("MAG1", "Holiday Photos", ["holiday photos.pdf"])]
+    legacy = papers.identify(files, TODAY, CFG["papers"], extras=False)
+    assert legacy["extras"] == [] and "no paper name pattern matched" in " | ".join(i["reason"] for i in legacy["ignored"])
 
 
 def test_every_file_of_a_paper_is_kept_in_upload_order():

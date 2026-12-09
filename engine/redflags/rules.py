@@ -48,6 +48,20 @@ from scoring import ADVERSE_EVENT_TYPES
 from redflags.sources import IST
 
 PAPERS = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
+# Extra sources (W6, 9 Dec 2026): magazines / other files Sir adds to the newspaper folder, codes MAG1..MAG9.
+# Design choice W6-E1: an extra source counts as one more publication under D20 exactly like a paper (one
+# source = SUSPECTED, two different publications = CONFIRMED, one hard event = CONFIRMED); its evidence is
+# source_kind "newspaper" with paper = its code and source = its name.
+EXTRA_CODE = re.compile(r"^MAG[1-9]$")
+
+
+def publication_name(code, given=None) -> str | None:
+    """Display name of a paper (C1) or an extra source (its own name, else 'Extra source MAG<n>')."""
+    if code in PAPERS:
+        return PAPERS[code]
+    if isinstance(code, str) and EXTRA_CODE.match(code):
+        return (str(given).strip()[:60] if given else None) or f"Extra source {code}"
+    return None
 SUSPECTED, CONFIRMED = "SUSPECTED", "CONFIRMED"
 
 NEWSPAPER_FACT_EXAMPLE = {   # SYNTHETIC - shape of one red flag from the Step 2B newspaper reader
@@ -326,8 +340,8 @@ def validate_newspaper_fact(f) -> list[str]:
         return ["not an object"]
     if not isinstance(f.get("type"), str):
         errs.append("type missing")
-    if f.get("paper") not in PAPERS:
-        errs.append(f"paper must be one of {sorted(PAPERS)}")
+    if publication_name(f.get("paper")) is None:
+        errs.append(f"paper must be one of {sorted(PAPERS)} or an extra source MAG1..MAG9")
     try:
         dt.date.fromisoformat(str(f.get("edition_date")))
     except ValueError:
@@ -351,7 +365,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         return [], [], [{"source": "newspaper", "source_ref": ref, "reason": "invalid newspaper fact: " + "; ".join(errs)}]
     summary = (fact.get("summary") or "").strip()
     typ = fact["type"].strip()
-    base = {"source": PAPERS[fact["paper"]], "source_kind": "newspaper", "paper": fact["paper"], "page": fact["page"],
+    base = {"source": publication_name(fact["paper"], fact.get("source_name")), "source_kind": "newspaper",
+            "paper": fact["paper"], "page": fact["page"],
             "edition_date": fact["edition_date"], "source_ref": ref,
             "published_ist": dt.datetime.fromisoformat(fact["edition_date"]).replace(tzinfo=IST).isoformat(),
             "company": fact.get("company"), "summary": summary or None, "id": fact.get("id")}
@@ -373,6 +388,43 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     hard = is_hard(typ, summary or None, bool(fact.get("hard_event"))) and not unverified
     return [{**base, "symbol": s, "type": typ, "minor": False, "person_level": False, "unverified": unverified,
              "hard": hard, "resolved_by": m["how"]} for s in m["symbols"]], [], []
+
+
+def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
+    """One NSE exchange-filing fact (branch filings-facts, published by the 10:30 digest; shape in
+    redflags/filings.py) -> (evidence, unresolved, ignored).
+
+    The digest proposes the type; code decides (AD6). The type is checked against the keyword rules on
+    title + summary: negated there -> ignored; not found there -> kept as an UNVERIFIED official item
+    (SUSPECTED: blocks buys, no forced sale). D20 for exchange filings: a filing is CONFIRMED only when it is a
+    hard event (is_hard: auditor resignation, insolvency, default/downgrade below investment grade, regulator
+    or ED action, regulator-alleged fraud) or carries a strong-action cue (STRONG); every other filing
+    (e.g. a pledge creation, a promoter sale, a guidance cut, a minor penalty) is SUSPECTED."""
+    typ = str(item.get("type") or "").strip()
+    title, summary = str(item.get("title") or ""), str(item.get("summary") or "")
+    base = {"source": "nse_filings", "source_kind": "official", "filing": True,
+            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}, via the 10:30 digest)",
+            "title": title, "link": item.get("link"), "published_ist": item.get("published_ist")}
+    if typ not in ADVERSE_EVENT_TYPES:
+        return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]
+    text = f"{title}. {summary}" if summary else title
+    found = classify(text)
+    if typ in found and found[typ]["negated"]:
+        return [], [], [{**base, "reason": f"negated in the filing text: '{found[typ]['cue']}'"}]
+    if re.search(SCRIP_OF, text, _I):
+        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
+    m = resolve(symbol=item.get("symbol"), company=item.get("company"))
+    if m["status"] != "resolved":
+        return [], [{**base, "types": [typ], "reason": m["how"]}], []
+    confirmed_by_keywords = typ in found
+    unverified = (not confirmed_by_keywords) or found[typ]["unverified"]
+    minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
+    person = bool(re.search(PERSON_LEVEL, text, _I))
+    hard = is_hard(typ, text) and not unverified
+    strong = bool(_any(STRONG, text)) and not unverified
+    return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if confirmed_by_keywords else None,
+             "minor": minor, "person_level": person, "unverified": unverified, "hard": hard, "strong_cue": strong,
+             "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
 # ---------- levels ----------
@@ -401,7 +453,9 @@ def within_window(evidence: list[dict], now: dt.datetime, lookback_days: float, 
 def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     """Evidence for one (symbol, type) -> (level, hard_event, reasons)."""
     official = [e for e in evs if e["source_kind"] == "official"]
-    strong = [e for e in official if not e["minor"] and not e["person_level"] and not e.get("unverified")]
+    # an exchange filing (W6) counts as a strong official item only when it is a hard event or carries a strong cue
+    strong = [e for e in official if not e["minor"] and not e["person_level"] and not e.get("unverified")
+              and (not e.get("filing") or e.get("hard") or e.get("strong_cue"))]
     news = [e for e in evs if e["source_kind"] == "newspaper"]
     papers = sorted({e["paper"] for e in news if not e.get("unverified")})
     paper_hard = [e for e in news if e["hard"] and not e.get("unverified")]
@@ -418,8 +472,12 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     if any(e.get("unverified") for e in evs):
         reasons.append("unverified report (clarification sought or given): blocks buys, no forced sale")
     if [e for e in official if not e.get("unverified")]:
-        why = ("minor regulatory step, D20 (amended 8 Dec 2026)" if any(e["minor"] for e in official)
-               else "order against a person in the company's matter, D20 (amended 8 Dec 2026)")
+        if any(e["minor"] for e in official):
+            why = "minor regulatory step, D20 (amended 8 Dec 2026)"
+        elif any(e.get("filing") for e in official) and not any(e["person_level"] for e in official):
+            why = "exchange filing that is not a hard or strong action, D20 (W6)"
+        else:
+            why = "order against a person in the company's matter, D20 (amended 8 Dec 2026)"
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
     if papers:
         reasons.append("one paper only (" + papers[0] + "): blocks buys until confirmed")
@@ -427,11 +485,17 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
 
 
 def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *, now: dt.datetime,
-             lookback_days: float = 30, future_hours: float = 2, pre_ignored=()) -> dict:
+             lookback_days: float = 30, future_hours: float = 2, pre_ignored=(), filing_items=()) -> dict:
     """All inputs -> {"groups": [...], "unresolved": [...], "ignored": [...], "counts": {...}}.
-    pre_ignored: items already set aside upstream (e.g. by news_adapter, reason OTHER_TYPE)."""
+    pre_ignored: items already set aside upstream (e.g. by news_adapter, reason OTHER_TYPE).
+    filing_items: NSE exchange-filing facts from branch filings-facts (W6; filing_evidence)."""
     evidence, unresolved, ignored = [], [], list(pre_ignored)
     not_adverse = 0
+    for it in filing_items:
+        ev, un, ig = filing_evidence(it, resolve)
+        evidence += ev
+        unresolved += un
+        ignored += ig
     for it in official_items:
         ev, un, ig = official_evidence(it, resolve)
         if not (ev or un or ig):
@@ -464,6 +528,7 @@ def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *
         out.append({"symbol": sym, "type": typ, "level": level, "hard_event": hard, "reasons": reasons, "evidence": evs})
     return {"groups": out, "unresolved": unresolved, "ignored": ignored,
             "counts": {"official_items": len(official_items), "newspaper_facts": len(newspaper_facts),
+                       "filing_items": len(filing_items),
                        "not_adverse": not_adverse, "evidence": len(dedup), "duplicates_merged": dups,
                        "flags": len(out), "confirmed": sum(g["level"] == CONFIRMED for g in out),
                        "suspected": sum(g["level"] == SUSPECTED for g in out),

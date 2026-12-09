@@ -44,12 +44,13 @@ def load_universe(cfg: dict, override=None):
 
 def build(cfg: dict, *, now: dt.datetime, official_items: list[dict], source_status: dict,
           newspaper_facts: list[dict], universe, universe_info: dict, synthetic: bool = False,
-          pre_ignored=()) -> dict:
+          pre_ignored=(), filing_items=()) -> dict:
     def resolve(**kw):
         return company_map.resolve(universe, **kw)
     result = rules.evaluate(official_items, newspaper_facts, resolve, now=now,
                             lookback_days=float(cfg.get("lookback_days", 30)),
-                            future_hours=float(cfg.get("future_tolerance_hours", 2)), pre_ignored=pre_ignored)
+                            future_hours=float(cfg.get("future_tolerance_hours", 2)), pre_ignored=pre_ignored,
+                            filing_items=filing_items)
     return output.build_document(result, now=now, cfg=cfg, source_status=source_status,
                                  universe_info=universe_info, synthetic=synthetic)
 
