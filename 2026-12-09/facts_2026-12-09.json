@@ -2,7 +2,7 @@
  "schema_version": "news-facts-1.0",
  "kind": "newspaper_facts",
  "date": "2026-12-09",
- "generated_at_ist": "2026-12-09T09:50:08+05:30",
+ "generated_at_ist": "2026-12-09T10:02:53+05:30",
  "mode": "claude_session",
  "synthetic": false,
  "status": "NO_PAPERS",
