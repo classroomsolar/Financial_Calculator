@@ -1,0 +1,244 @@
+"""W2 reliable scheduling (Sir, 9 Dec 2026): which mode a daily-run trigger means, and whether a backup slot
+should skip itself because the work it protects has already been done.
+
+Timeline (PROJECT_MASTER section 6; GitHub cron is UTC, IST = UTC + 05:30):
+  market-data  "30 13 * * 1-5"  19:00 IST  price store update (main run)
+  market-data  "30 16 * * 1-5"  22:00 IST  BACKUP: skips when today's session is already published on market-data
+  daily-run    workflow_run     after every completed market-data run on main (success only) -> evening;
+                                skips when an evening run already succeeded on the same store (same data_asof)
+  daily-run    workflow_dispatch  the 09:30 newspaper reader (mode=morning) or Sir by hand (input mode): never skips
+  daily-run    "15 5 * * 1-5"   10:45 IST  BACKUP morning run: skips when a morning run already succeeded today (IST)
+  daily-run    "30 3 * * 6"     09:00 IST Saturday -> weekly
+
+How "already ran" is detected (both fail OPEN: when the evidence cannot be read, the run goes ahead - a second
+run is harmless because the paper ledger de-duplicates order ids and fills, a missed run is not):
+  * morning: the GitHub Actions API lists this workflow's successful runs; every daily-run carries its mode in
+    its run name ("daily-run mode morning", workflow `run-name:`), so a successful run named "mode morning"
+    created today in IST at or after 09:00 means the morning list is out. (09:00: a backup slot that GitHub
+    delivers many hours late, e.g. at 02:00, must not count as the next day's morning run.)
+  * evening: an evening run uses the market-data store as it is when it starts. A successful run named
+    "mode evening" that STARTED after the store's head commit (committer time) has therefore used exactly the
+    current store, i.e. the same data_asof -> skip. The 22:00 market-data backup that skips pushes nothing,
+    so the evening run it triggers finds the earlier evening run and skips too.
+  * market-data 22:00: the store's head commit message carries VERIFIED-OK, its manifest target_session is on
+    or after the expected session (engine definition: sources.nse_mcp.expected_session with the VERIFIED NSE
+    holiday list and model.json data_ready_hour_ist, so a holiday expects the previous session) and nothing is
+    pending -> skip. Anything else (verify failed, store behind, symbols pending, unreadable) -> run again;
+    the backfill is resumable, so a re-run costs only what is missing.
+
+CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=value lines for $GITHUB_OUTPUT):
+  python engine/ops/schedule_guard.py daily-gate --event E --schedule S --input-mode M --run-id ID
+         [--runs runs.json] [--store-commit-time ISO] [--now ISO]
+  python engine/ops/schedule_guard.py market-data-gate --event E --schedule S [--manifest manifest.json]
+         [--head-subject TEXT] [--now ISO]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+MODES = ("morning", "evening", "weekly")
+
+# daily_run.yml schedules (the strings must match the workflow exactly; test_schedule_guard checks it)
+CRON_MORNING_BACKUP = "15 5 * * 1-5"   # 10:45 IST Mon-Fri
+CRON_WEEKLY = "30 3 * * 6"             # 09:00 IST Saturday
+DAILY_CRONS = {CRON_MORNING_BACKUP: "morning", CRON_WEEKLY: "weekly"}
+# market_data.yml schedules
+CRON_MD_MAIN = "30 13 * * 1-5"         # 19:00 IST Mon-Fri
+CRON_MD_BACKUP = "30 16 * * 1-5"       # 22:00 IST Mon-Fri
+
+MORNING_COUNTS_FROM = dt.time(9, 0)    # IST; see module docstring
+RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
+
+
+class GuardError(ValueError):
+    """A trigger the workflow does not know: the run must go red, never guess a mode."""
+
+
+# ---------------------------------------------------------------- mode
+def resolve_mode(event: str, schedule: str = "", input_mode: str = "") -> str:
+    """The mode a daily-run trigger means. Follows the trigger (the cron slot that fired), never the clock: GitHub
+    delivers scheduled runs hours late (8 Dec 2026: 11-12 h)."""
+    event, schedule, input_mode = (event or "").strip(), (schedule or "").strip(), (input_mode or "").strip()
+    if event == "workflow_dispatch":
+        if input_mode not in MODES:
+            raise GuardError(f"workflow_dispatch input mode {input_mode!r} is not one of {MODES}")
+        return input_mode
+    if event == "workflow_run":
+        return "evening"
+    if event == "schedule":
+        if schedule not in DAILY_CRONS:
+            raise GuardError(f"unknown daily-run schedule {schedule!r}")
+        return DAILY_CRONS[schedule]
+    raise GuardError(f"daily-run does not run on event {event!r}")
+
+
+def skip_check_for(event: str, schedule: str = "") -> str | None:
+    """Which "already ran" check a trigger needs: the morning backup cron and the market-data-triggered evening run
+    check; the reader's / Sir's dispatch and the Saturday weekly job never skip."""
+    if event == "schedule" and schedule == CRON_MORNING_BACKUP:
+        return "morning"
+    if event == "workflow_run":
+        return "evening"
+    return None
+
+
+# ---------------------------------------------------------------- Actions API runs
+def _t(x) -> dt.datetime | None:
+    if not x:
+        return None
+    try:
+        t = dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else None
+
+
+def run_mode(run: dict) -> str | None:
+    m = RUN_NAME_RE.search(str(run.get("display_title") or run.get("name") or ""))
+    return m.group(1) if m else None
+
+
+def _successful(runs, mode: str, current_run_id) -> list[dict]:
+    cur = str(current_run_id or "")
+    return [r for r in runs or [] if isinstance(r, dict) and r.get("conclusion") == "success"
+            and str(r.get("id")) != cur and run_mode(r) == mode]
+
+
+def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bool, str]:
+    """True when a successful morning run was created today (IST) at or after 09:00 IST."""
+    now = now.astimezone(IST)
+    start = dt.datetime.combine(now.date(), MORNING_COUNTS_FROM, IST)
+    for r in _successful(runs, "morning", current_run_id):
+        c = _t(r.get("created_at"))
+        if c and start <= c.astimezone(IST) <= now:
+            return True, (f"morning run {r.get('id')} succeeded today (created "
+                          f"{c.astimezone(IST).isoformat(timespec='minutes')}, event {r.get('event')})")
+    return False, f"no successful morning run since {start.isoformat(timespec='minutes')}"
+
+
+def evening_already_ran(runs, store_commit_time, current_run_id=None) -> tuple[bool, str]:
+    """True when a successful evening run started at or after the market-data head commit, i.e. on the same store
+    (same data_asof). Unknown commit time -> False (run)."""
+    head = _t(store_commit_time) if not isinstance(store_commit_time, dt.datetime) else store_commit_time
+    if head is None:
+        return False, "market-data head commit time unknown: run"
+    for r in _successful(runs, "evening", current_run_id):
+        s = _t(r.get("run_started_at")) or _t(r.get("created_at"))
+        if s and s >= head:
+            return True, (f"evening run {r.get('id')} succeeded on the same store (started "
+                          f"{s.astimezone(IST).isoformat(timespec='minutes')}, store head "
+                          f"{head.astimezone(IST).isoformat(timespec='minutes')})")
+    return False, f"no successful evening run since the store head {head.astimezone(IST).isoformat(timespec='minutes')}"
+
+
+def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now) -> dict:
+    """-> {"mode", "run": bool, "reason"}. runs=None means the API could not be read: fail open (run)."""
+    mode = resolve_mode(event, schedule, input_mode)
+    check = skip_check_for(event, schedule)
+    if check is None:
+        return {"mode": mode, "run": True, "reason": f"{event} {mode}: always runs"}
+    if runs is None:
+        return {"mode": mode, "run": True, "reason": "Actions run list not readable: run (fail open)"}
+    if check == "morning":
+        done, why = morning_already_ran(runs, now, run_id)
+    else:
+        done, why = evening_already_ran(runs, store_commit_time, run_id)
+    return {"mode": mode, "run": not done, "reason": ("SKIP: " if done else "RUN: ") + why}
+
+
+# ---------------------------------------------------------------- market-data 22:00 backup
+def expected_session(now: dt.datetime) -> dt.date:
+    """The session whose closes should be in the store at `now` - the engine's own definition."""
+    from build_latest import load_holidays
+    from sources.nse_mcp import expected_session as nse_expected
+    model = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+    hol = load_holidays()
+    return nse_expected(now.astimezone(IST), int(model.get("data_ready_hour_ist", 18)), set(hol.get("dates") or {}))
+
+
+def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, str]:
+    exp = expected.isoformat() if isinstance(expected, dt.date) else str(expected)
+    if not isinstance(manifest, dict):
+        return False, "market-data manifest not readable"
+    if "VERIFIED-OK" not in (head_subject or ""):
+        return False, f"market-data head is not VERIFIED-OK ({(head_subject or 'no commit')[:80]})"
+    tgt = str(manifest.get("target_session") or "")
+    if not tgt or tgt < exp:
+        return False, f"store target_session {tgt or 'none'} is before the expected session {exp}"
+    pending = manifest.get("pending") or []
+    if pending:
+        return False, f"{len(pending)} symbol(s) still pending for {tgt}"
+    return True, f"session {tgt} already published and VERIFIED-OK (expected {exp})"
+
+
+def market_data_gate(event, schedule, manifest, head_subject, now) -> dict:
+    if not (event == "schedule" and schedule == CRON_MD_BACKUP):
+        return {"run": True, "reason": f"{event} {schedule or ''}".strip() + ": always runs"}
+    exp = expected_session(now)
+    done, why = market_data_published(manifest, head_subject, exp)
+    return {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}
+
+
+# ---------------------------------------------------------------- CLI
+def _load_json(path):
+    if not path:
+        return None
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _now(x) -> dt.datetime:
+    return dt.datetime.fromisoformat(x).astimezone(IST) if x else dt.datetime.now(IST)
+
+
+def _emit(d: dict) -> None:
+    for k, v in d.items():
+        v = ("true" if v else "false") if isinstance(v, bool) else str(v).replace("\n", " ")
+        print(f"{k}={v}")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("daily-gate")
+    d.add_argument("--event", required=True)
+    d.add_argument("--schedule", default="")
+    d.add_argument("--input-mode", default="")
+    d.add_argument("--run-id", default="")
+    d.add_argument("--runs", help="JSON from GET /repos/{repo}/actions/workflows/daily_run.yml/runs")
+    d.add_argument("--store-commit-time", default="")
+    d.add_argument("--now")
+    m = sub.add_parser("market-data-gate")
+    m.add_argument("--event", required=True)
+    m.add_argument("--schedule", default="")
+    m.add_argument("--manifest")
+    m.add_argument("--head-subject", default="")
+    m.add_argument("--now")
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "daily-gate":
+            doc = _load_json(a.runs)
+            runs = doc.get("workflow_runs") if isinstance(doc, dict) else None
+            _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now)))
+        else:
+            _emit(market_data_gate(a.event, a.schedule, _load_json(a.manifest), a.head_subject, _now(a.now)))
+    except GuardError as e:
+        print(f"::error::{e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

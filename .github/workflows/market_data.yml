@@ -42,6 +42,16 @@
 #
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
+#
+# TWO WEEKDAY SLOTS (W2 reliable scheduling, Sir 9 Dec 2026; GitHub delivers schedules late, 8 Dec: 11-12 h):
+#   "30 13 * * 1-5" 19:00 IST  the main run.
+#   "30 16 * * 1-5" 22:00 IST  BACKUP: job `gate` (engine/ops/schedule_guard.py market-data-gate) reads only the
+#                   head commit and manifest.json of branch market-data (blob-less clone) and skips the run when the
+#                   expected session (holiday-aware, engine definition) is already published: head VERIFIED-OK,
+#                   manifest target_session on or after it, nothing pending. Anything else -> the full job runs.
+#                   Every other trigger (19:00 slot, dispatch, pull_request) always runs.
+# Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
+# run already succeeded on the same store; so a skipped 22:00 slot does not repeat the evening run.
 name: market-data
 on:
   pull_request:
@@ -54,13 +64,51 @@ on:
   workflow_dispatch: {}
   schedule:
     - cron: "30 13 * * 1-5"      # 19:00 IST weekdays: incremental update (GitHub runs schedules from main only)
+    - cron: "30 16 * * 1-5"      # 22:00 IST weekdays: backup slot, skipped by job gate when today is already published
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
 concurrency:
   group: market-data
   cancel-in-progress: false
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.gate.outputs.run }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Skip check (22:00 IST backup slot only; engine/ops/schedule_guard.py)
+        id: gate
+        env:
+          TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          MAN=""; SUBJ=""
+          if [ "$EVENT" = schedule ] && [ "$SCHED" = "30 16 * * 1-5" ]; then
+            URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
+              SUBJ=$(git -C /tmp/md log -1 --format=%s); echo "market-data head $(git -C /tmp/md log -1 --format='%h %cI') $SUBJ"
+              if git -C /tmp/md show HEAD:manifest.json > /tmp/manifest.json; then MAN=/tmp/manifest.json
+              else echo "::warning::manifest.json not readable; the run goes ahead"; fi
+            else
+              echo "::warning::branch market-data not readable; the run goes ahead"
+            fi
+          fi
+          python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED" \
+            ${MAN:+--manifest "$MAN"} --head-subject "$SUBJ" > /tmp/gate.txt
+          cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
+          { echo "### market-data gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   data:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 345
     env:
