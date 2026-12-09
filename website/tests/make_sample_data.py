@@ -342,6 +342,7 @@ def build() -> dict:
         "regime": {"state": "RISK_ON", "close": 10000.0, "ema200": 9500.0, "index": "Nifty 50", "source": "SAMPLE (fictional numbers)", "asof": ASOF, "sessions": 491},
         "market_outlook": {"stance": "NEUTRAL", "summary": "Papers mostly expect a range-bound week: foreign selling eased, domestic flows steady, policy meeting ahead (sample, own words).",
                            "drivers": ["foreign flows", "policy meeting", "quarterly results season over"], "papers": ["ET", "FE", "Mint"]},
+        "market_outlook_reason": None,     # a reason is written only when market_outlook is null (always-present key, WEB-05)
         "sector_views": [
             {"sector": "Information Technology", "view": "POSITIVE", "summary": "Deal wins and a weaker rupee seen helping exporters (sample).", "papers": ["ET", "Mint"], "expires_after_sessions": 60,
              "edition_date": NEXT_OPEN, "source_ref": "ET " + NEXT_OPEN + " p.9"},
@@ -510,7 +511,7 @@ def profile() -> dict:
         "allocation": {"investable_cash": 1000000, "monthly_expenses": 50000, "emergency_months": 6, "emergency_fund_existing": 100000,
                        "short_term_need": {"amount": 200000, "months": 9}, "ppf_planned_this_fy": 150000, "ppf_contributed_this_fy": 50000,
                        "nps_planned_this_fy": 50000, "equity_split": {"index_pct": 70, "flexi_pct": 20, "satellite_pct": 10},
-                       "satellite_backtest_pass": False, "gains_available_this_fy": "STCG", "tax_regime": "new"},
+                       "gains_available_this_fy": "STCG", "tax_regime": "new"},
         "rates": {"FD": {"value": 7.0, "source": ex, "asof": "2026-12-01"},
                   "LIQUID": {"value": 6.5, "source": ex, "asof": "2026-12-01"},
                   "ARBITRAGE": {"value": 7.0, "source": ex, "asof": "2026-12-01"},

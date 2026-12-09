@@ -18,7 +18,7 @@
 
 <div class="sample-strip" id="sampleStrip" role="note">
   <span class="badge sample" data-term="sample_data">SAMPLE DATA - not real</span>
-  <span class="strip-text" id="sampleStripText">Sections marked SAMPLE use fictional companies (SMPL_...) until the engine publishes latest.json 2.1. Research labels only; no orders are ever placed.</span>
+  <span class="strip-text" id="sampleStripText">Loading. SAMPLE data uses fictional companies (SMPL_...) and is shown only in Sample only mode or when the real file does not load. Research labels only; no orders are ever placed.</span>
 </div>
 
 <div class="layout">
@@ -48,12 +48,12 @@
       <div class="topright">
         <label class="modepick"><span class="modelabel">Data</span>
           <select id="dataMode" data-term="data_mode" aria-label="Data mode">
-            <option value="auto" data-term="data_mode_auto">Auto (real where available)</option>
+            <option value="auto" data-term="data_mode_auto">Auto (real data)</option>
             <option value="sample" data-term="data_mode_sample">Sample only</option>
           </select>
         </label>
         <button type="button" class="btn ghost" id="paletteOpen" aria-haspopup="dialog" aria-controls="palette"><span aria-hidden="true">&#8981;</span> Search <kbd>Ctrl K</kbd></button>
-        <button type="button" class="btn ghost" id="drawerOpen" aria-haspopup="dialog" aria-controls="drawer">Help</button>
+        <button type="button" class="btn ghost" id="drawerOpen" aria-haspopup="dialog" aria-controls="drawer" aria-label="Help: how to use this site"><span class="helpq" aria-hidden="true">?</span><span class="helpword">Help</span></button>
       </div>
     </header>
 
@@ -65,9 +65,9 @@
       <section class="page" id="page-today" aria-labelledby="h-today">
         <div class="intro">
           <div>
-            <div class="eyebrow" id="todayDate">Before the 9:15 AM NSE open</div>
+            <div class="eyebrow" id="todayDate">Published about 10:40 IST on market days</div>
             <h1 id="h-today"><span data-term="today_page">Today</span></h1>
-            <p class="sub">Market light, what the model would do and why, and which papers were read. Research labels only; you place any order yourself.</p>
+            <p class="sub">Market light, what the model would do and why, and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
           </div>
         </div>
         <div class="kpis" id="todayKpis"></div>
@@ -113,6 +113,7 @@
             <div class="eyebrow">Private · read in this browser tab only</div>
             <h1 id="h-portfolio"><span data-term="portfolio_page">My Portfolio</span></h1>
             <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
+            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund).</p>
           </div>
         </div>
         <div class="card">
@@ -132,10 +133,11 @@
         <div class="kpis" id="pfKpis"></div>
         <div class="card flat">
           <div class="section-title pad"><h2><span data-term="portfolio_total">Holdings</span></h2><span id="pfPriceBadge"></span></div>
+          <div id="pfConventions" class="pad conventions"></div>
           <div id="holdingsTable"></div>
         </div>
         <div class="card">
-          <div class="section-title"><h2><span data-term="sell_alert">Sell alerts on your holdings</span></h2><small>Rules D22a-f applied in your browser</small></div>
+          <div class="section-title"><h2><span data-term="sell_alert">Sell alerts on your holdings</span></h2><small>Rules D22a-f applied in your browser; the rank exit only at the weekly check</small></div>
           <div id="sellAlerts"></div>
         </div>
         <div class="card flat">
@@ -255,7 +257,7 @@
           <div>
             <div class="eyebrow">Algo trading rules · you place every order yourself</div>
             <h1 id="h-algo"><span data-term="algo_page">Algo signals</span></h1>
-            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest. ACTIVE first; INFORMATION_ONLY greyed.</p>
+            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest. ACTIVE first; INFORMATION_ONLY on grey rows.</p>
           </div>
           <label class="field"><span data-term="algo_strategy">Show</span>
             <select id="algoFilter" data-term="algo_strategy">
@@ -269,6 +271,11 @@
         <div class="kpis" id="algoKpis"></div>
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_page">Today's signals</span></h2><span id="algoBadge"></span></div>
           <p class="hint" id="algoCapitalNote"></p>
+          <div class="toolbar algotools">
+            <label class="field"><span data-term="algo_ticket_exposure">Most positions you would hold (optional)</span>
+              <input class="input" id="algoMaxPos" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 5" data-term="algo_ticket_exposure"></label>
+          </div>
+          <div id="algoExposure" class="pad"></div>
           <div id="algoSignals"></div></div>
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_open_signals">Open signals</span></h2></div><div id="algoOpen"></div></div>
         <div class="card flat"><div class="section-title"><h2><span data-term="algo_strategy">Strategies and their backtest</span></h2></div>
@@ -292,7 +299,7 @@
       <section class="page" id="page-experts" aria-labelledby="h-experts">
         <div class="intro">
           <div>
-            <div class="eyebrow">FE · ET · Mint · BS - facts and own-words summaries only</div>
+            <div class="eyebrow">FE · ET · Mint · BS and any magazine you upload - facts and own-words summaries only</div>
             <h1 id="h-experts"><span data-term="experts_page">Experts &amp; Market</span></h1>
             <p class="sub">Every expert view is shown with its source. An expert earns rank weight only through the tracked scorecard.</p>
           </div>
@@ -317,12 +324,20 @@
             <div id="exSectors"></div>
           </div>
           <div class="card">
-            <div class="section-title"><h2><span data-term="macro_item">Market and macro items</span></h2><span id="macroBadge"></span></div>
+            <div class="section-title"><h2><span data-term="newspaper_items">Other items from today's papers</span> <small>company news · sector items · market views · macro</small></h2><span id="macroBadge"></span></div>
             <div id="macro"></div>
           </div>
         </div>
         <div class="card">
-          <div class="section-title"><h2>Today's headlines <small>ET · Mint · CNBC-TV18 · Moneycontrol · BusinessLine · FT · BS and FE via Google News</small></h2><span id="headlinesBadge"></span></div>
+          <div class="section-title"><h2><span data-term="headline_feeds">Today's headlines</span> <small>ET · Mint · CNBC-TV18 · Moneycontrol · BusinessLine · FT · BS and FE via Google News</small></h2><span id="headlinesBadge"></span></div>
+          <div class="toolbar headtools">
+            <label class="field"><span data-term="headline_feeds">Show</span>
+              <select id="headlineFilter" data-term="headline_feeds">
+                <option value="symbol">Headlines that name one NSE stock</option>
+                <option value="all">All headlines</option>
+              </select></label>
+            <span class="hint" id="headlineCount" aria-live="polite"></span>
+          </div>
           <div id="headlines"></div>
         </div>
         <div class="card flat">
@@ -365,10 +380,11 @@
           <article class="card learn" id="learn-today">
             <h2><span data-term="today_page">1. Reading the Today page</span></h2>
             <ol>
+              <li>The list is published about 10:30-10:40 IST on market days. Its signals use the previous close; prices have moved since, so check the live price before ordering.</li>
               <li>Check the banners first. "Stale data - no new buys" or "paused" means: hold what you have, buy nothing new today.</li>
               <li>Look at the market light. Green (RISK_ON) means NIFTY 50 is above its 200-day average; red means no new buys.</li>
               <li>Read the action cards. Each has a one-line reason; open "Evidence" to see the rank change, prices, newspaper items and the rule.</li>
-              <li>Check which of the four papers were read. A missing paper means today's views are incomplete.</li>
+              <li>Check which papers were read (FE, ET, Mint, BS; magazines you upload are read too). A paper that is missing or only partly read means today's views are incomplete.</li>
               <li>Decide yourself and place any order yourself. The site never trades.</li>
             </ol>
           </article>
@@ -376,16 +392,17 @@
             <h2><span data-term="rank">2. How stocks are ranked</span></h2>
             <ol>
               <li>Start with the Nifty 500 and drop the 10% least traded stocks.</li>
-              <li>Quality (half the score): return on equity and capital, cash conversion, low debt, valuation vs its own history. Banks and NBFCs are compared only with other lenders.</li>
+              <li>Quality (half the score): how many of NSE Indices' quality lists the stock is in, out of those it could be in (Nifty500 Quality 50, NIFTY200 Quality 30, Midcap150 Quality 50, Smallcap250 Quality 50). NSE builds these lists from return on equity, debt-equity and earnings stability.</li>
               <li>Momentum (the other half): 6- and 12-month price rise, each divided by how jumpy the price is.</li>
-              <li>Gates: enough data, no promoter pledge, above its own 200-day average, no red flag, market light green.</li>
+              <li>Each half is turned into a percentile rank (0 to 100) and the two are averaged.</li>
+              <li>Gates: enough price data, above its own 200-day average, no red flag, market light green. A reported promoter pledge increase is one kind of red flag; pledge is not a separate gate.</li>
               <li>Buy only the top 20; keep a holding while it stays 40 or better.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-sells">
             <h2><span data-term="action_sell">3. When the model sells</span></h2>
             <ol>
-              <li>Rank exit: worse than 40 at the Saturday check, sold at Monday's open.</li>
+              <li>Rank exit: worse than 40 at the weekly check (the week's last close, Saturday list), sold at Monday's open. On other days a weak rank on your holding is only a WATCH.</li>
               <li>Stop-loss: close 18% below entry, or 20% below the highest close since entry, sold at the next open.</li>
               <li>Confirmed red flag: sold at the next open, whatever the rank.</li>
               <li>Trim: a holding above 10% of the portfolio is cut back to 5%.</li>
@@ -425,8 +442,10 @@
           <article class="card learn" id="learn-portfolio">
             <h2><span data-term="portfolio_page">7. Your portfolio page</span></h2>
             <ol>
-              <li>Prepare holdings.csv with: type,id,name,quantity,avg_cost,buy_date (one row per lot).</li>
+              <li>Prepare holdings.csv with: type,id,name,quantity,avg_cost,buy_date (one row per lot). Write quantity and average cost as your broker shows them today (already adjusted for splits and bonuses).</li>
+              <li>Optional columns: cost_basis = original for a lot written as you bought it (the site then adjusts both quantity and cost for a later split or bonus); mf_kind = debt or liquid for a fund that is not an equity fund.</li>
               <li>Pick the file on My Portfolio. It is read in this tab only.</li>
+              <li>Weights use stocks + equity funds; a holding without a price counts at cost and is flagged; cash is not counted.</li>
               <li>Prices come from the engine file; a stock not in the engine universe shows NEEDS_DATA.</li>
               <li>Read the sell alerts, the triage and the goal monitor. Close the tab and everything is forgotten.</li>
             </ol>
@@ -437,14 +456,15 @@
               <li>Emergency fund first (sweep FD or liquid fund, whichever keeps more after tax).</li>
               <li>Money you need within a known number of months: FD or arbitrage fund, after tax for that horizon.</li>
               <li>PPF room this year, then NPS as planned.</li>
-              <li>The rest goes to equity by your split: index fund core, flexi-cap, and the stock model only after a backtest PASS (at most 20%).</li>
+              <li>The rest goes to equity by your own split: index fund core, flexi-cap and the stock model (the planner caps the stock model at 20% of equity unless your profile sets another cap).</li>
+              <li>You decide the stock-model amount. The backtest verdict and audit are a quality score on the Performance page, not a lock; the planner only suggests starting with 25% of it.</li>
               <li>Every rate needs its source and date; an old PPF rate shows EXPIRED.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-experts">
             <h2><span data-term="scorecard">9. Newspaper experts and the scorecard</span></h2>
             <ol>
-              <li>The reader reads all four papers every morning and keeps only facts and short own-words summaries.</li>
+              <li>The reader reads every page of the four papers (FE, ET, Mint, BS) and any magazine you add, each market morning from 09:30, and keeps only facts and short own-words summaries.</li>
               <li>Every stock call is shown with its paper, page and expert, and tracked from the next open.</li>
               <li>An expert can nudge a rank (at most 5 places) only after 30+ resolved calls, a positive return over the Nifty 500 after costs, and a shrunk hit rate above 50%.</li>
               <li>Market and sector views explain moves; they never create a buy on their own.</li>
@@ -455,7 +475,8 @@
             <ol>
               <li>The model's paper trades are compared with a Nifty 50 index fund after costs and tax.</li>
               <li>If the index fund did better, the page says so plainly.</li>
-              <li>Real money goes into the stock model only after a backtest PASS, an independent audit and one clean live rehearsal, starting with 25% of the amount you assign.</li>
+              <li>You decide your own real-money amounts. The backtest verdict, the independent audit and the live rehearsal are quality scores you read here, not a lock.</li>
+              <li>The planner's suggestion is staged: start with 25% of the amount you assign, keep the rest in a Nifty 50 index fund, and add 25% a quarter while live results stay inside the backtest range.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-algo">
@@ -473,8 +494,8 @@
             <ol>
               <li>Prices, indices and corporate actions: NSE's official MCP endpoint (end of day).</li>
               <li>Fund NAVs: AMFI, with MFapi.in as backup.</li>
-              <li>Views and red flags: the four papers you upload, plus official sources proven reachable.</li>
-              <li>Missing data shows as missing. SAMPLE sections are fictional; they appear only where the real latest.json lacks that section.</li>
+              <li>Views and red flags: the papers and magazines you upload, daily headline feeds (titles and links only), plus official sources proven reachable (SEBI, RBI, IBBI).</li>
+              <li>Missing data shows as "not available today", with the reason. SAMPLE data is fictional; it appears only in Sample only mode or when the real file did not load.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-privacy">
@@ -505,6 +526,7 @@
   <button type="button" data-go="today"><span aria-hidden="true">&#9673;</span>Today</button>
   <button type="button" data-go="portfolio"><span aria-hidden="true">&#9707;</span>Portfolio</button>
   <button type="button" data-go="rankings"><span aria-hidden="true">&#8645;</span>Ranks</button>
+  <button type="button" data-go="algo"><span aria-hidden="true">&#8623;</span>Algo</button>
   <button type="button" data-go="experts"><span aria-hidden="true">&#9998;</span>Experts</button>
   <button type="button" id="mobileMore" aria-controls="sidebar"><span aria-hidden="true">&#8943;</span>More</button>
 </nav>
@@ -521,13 +543,13 @@
   <div class="sheet side">
     <div class="sheethead"><h2 id="drawerTitle">How to use this site</h2><button type="button" class="iconbtn" id="drawerClose" aria-label="Close help">&#10005;</button></div>
     <ol class="steps">
-      <li>Open <b>Today</b> before 9:15 AM: banners, market light, action cards with reasons.</li>
+      <li>Open <b>Today</b> after about 10:40 IST on a market day: banners, market light, action cards with reasons. Signals use the previous close; check the live price before ordering.</li>
       <li>On <b>My Portfolio</b>, pick your holdings.csv: sell alerts, triage and the daily goal, all in this tab only.</li>
       <li>On <b>Planner</b>, pick user_profile.json to see where idle cash should go after tax.</li>
       <li>Press any <span class="ibtn-demo" aria-hidden="true">i</span> button for a plain-English explanation. Esc closes it.</li>
       <li>Press <kbd>Ctrl K</kbd> (or <kbd>Cmd K</kbd>) to jump to any page or term.</li>
     </ol>
-    <p class="hint">Everything marked SAMPLE is fictional. Research labels only; no orders are ever placed.</p>
+    <p class="hint">Everything marked SAMPLE is fictional. A section the day's file does not have says "not available today". Research labels only; no orders are ever placed.</p>
   </div>
 </div>
 

@@ -1,0 +1,5 @@
+{
+ "private": true,
+ "description": "No dependencies and nothing to install. This file exists only so that `node --test website/tests` (the directory form) finds the test file on Node 21+, where a directory argument is resolved like a module (audit 9 Dec 2026, WEB-04). CI runs `node --test website/tests/test_wealth_core.mjs`. The tests folder is not deployed (.vercelignore).",
+ "main": "test_wealth_core.mjs"
+}
