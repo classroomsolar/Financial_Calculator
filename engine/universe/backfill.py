@@ -11,7 +11,18 @@ CLI (store = a checkout of the `market-data` branch):
   python engine/universe/backfill.py run    --store DIR --universe CSV [--max-symbols N] [--budget-minutes M]
   python engine/universe/backfill.py verify --store DIR --universe CSV [--checks 20]
 Exit codes of `run`: 0 = every symbol and index is at the latest session (or failed with a recorded
-reason this run); 10 = symbols still pending (run again); 3 = NSE MCP unreachable.
+reason this run, or has no bar for the target session - see NO BAR below); 10 = symbols still pending (run
+again); 3 = NSE MCP unreachable.
+
+NO BAR FOR THE TARGET SESSION (audit 9 Dec 2026, DATA-01): a symbol can have no normal-series bar on the target
+session (a bond-series row stored instead, a suspension, a rename, a delisting; 28 of 253 sessions had one). It
+was fetched, its corporate actions are checked through the target, and there is nothing more to get today, so it
+counts as DONE for this target and is listed in the manifest (`no_bar_for_target`) and the coverage report. Up to
+`no_bar_limit` symbols (the share the engine's own `min_store_coverage` gate tolerates) are accepted; more than
+that means the source has probably not published the session yet, so they stay `pending` and are retried - after
+every symbol not yet tried for this target, oldest attempt first. The next session's run fetches from the last
+stored date, so a bar that arrives late is still picked up. The engine's `min_store_coverage` gate (model.json)
+still protects the ranking.
 Exit codes of `verify`: 0 = clean; 4 = any spot-check mismatch (or spot check that could not be read)
 or any universe symbol whose store entry is not ok (failed / not fetched); 3 = NSE MCP unreachable.
 The lines behind a 4 are printed as `verify_failures`.
@@ -131,6 +142,30 @@ def _rev_ok(e: dict) -> bool:
     return e.get("store_rev") == STORE_REV
 
 
+def _complete(e: dict, target: str) -> bool:
+    """The symbol has its bar for `target` and its corporate actions are checked through it."""
+    return e.get("last_date") == target and e.get("ca_checked_through") == target and _rev_ok(e)
+
+
+def _no_bar(e: dict, target: str) -> bool:
+    """Fetched for `target` (marker written by run), corporate actions checked through it, but the newest stored
+    normal-series bar is older: the source has no bar for this symbol on the target session."""
+    return (e.get("no_bar_for_target") == target and e.get("status") == "ok" and _rev_ok(e)
+            and e.get("ca_checked_through") == target and bool(e.get("last_date")) and e["last_date"] < target)
+
+
+def no_bar_limit(n_symbols: int) -> int:
+    """How many universe symbols may have no bar on the target session and still count as done: the share the
+    engine tolerates before it calls the store incomplete (model.json min_store_coverage, 0.97 -> 15 of 500),
+    at least 1. Above it the symbols stay pending (the source has probably not published the session yet)."""
+    try:
+        cov = float(json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+                    .get("min_store_coverage", 0.97))
+    except (OSError, ValueError, TypeError):
+        cov = 0.97
+    return max(1, int(n_symbols * (1.0 - cov) + 1e-9))
+
+
 def _offline_upgrade(e: dict, target: str) -> bool:
     """A complete entry from rev 2/3 whose corporate actions were fetched for `target`: its adjusted
     series can be rebuilt from the events saved in the manifest, without any call."""
@@ -162,7 +197,10 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
             notes.append(f"REVISION: NSE data changed for stored dates ({revisions[:3]}); refetched in full")
             rows, n2 = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
             notes += n2
-            merged = store.bars_from_mcp(rows)
+            # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
+            merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
+            if kept:
+                notes.append(f"REFETCH_MERGED: {kept} stored bar(s) the refetch did not return were kept")
     elif not old:
         rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target, start)
         merged = store.bars_from_mcp(rows)
@@ -325,8 +363,8 @@ def update_index(st: Path, man: dict, f: Fetcher, name: str, target: str) -> dic
     merged, revisions = store.merge_bars(old, new)
     if revisions:
         rows, notes = f.chunks("get_index_history", "indexName", name, 12, target, start)
-        merged = store.bars_from_mcp(rows, store.MCP_INDEX_FIELDS)
-        notes.append(f"REVISION refetch: {revisions[:3]}")
+        merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows, store.MCP_INDEX_FIELDS))   # DATA-17
+        notes.append(f"REVISION refetch: {revisions[:3]}" + (f"; {kept} stored bar(s) kept" if kept else ""))
     merged = [b for b in merged if b["date"] <= target]
     if not merged:
         entry.update(status="failed", notes=notes[-5:], updated_at_ist=now_ist())
@@ -378,13 +416,20 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
             man["indices"].setdefault(name, {}).update(status="failed", error=str(e)[:300])
             log(f"index {name}: FAILED {e}")
     store.save_json(st / "manifest.json", man)
-    done_now = 0
+    # New work first, retries after (DATA-01): a symbol already tried for this target (failed, corporate actions
+    # not verified, or no bar while more than the limit have none) must not use up the batch before the others.
+    limit = no_bar_limit(len(symbols))
+    marked = [s for s in symbols if _no_bar(man["symbols"].get(s, {}), target)]
+    fresh, retry = [], []
     for sym in symbols:
         e = man["symbols"].get(sym, {})
-        complete = e.get("last_date") == target and e.get("ca_checked_through") == target \
-            and _rev_ok(e)
-        if complete:
+        if _complete(e, target) or (len(marked) <= limit and _no_bar(e, target)):
             continue
+        (retry if e.get("attempted_target") == target else fresh).append(sym)
+    retry.sort(key=lambda s: int(man["symbols"].get(s, {}).get("attempt_seq") or 0))     # oldest attempt first
+    seq0 = int(man.get("attempt_seq") or 0)       # attempts are numbered across runs (timestamps tie within a second)
+    done_now = 0
+    for sym in fresh + retry:
         if (max_symbols is not None and done_now >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
             break
         try:
@@ -394,6 +439,16 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         except (McpError, net.HttpError, SourceDataError) as ex:
             man["symbols"].setdefault(sym, {}).update(status="failed", error=str(ex)[:300], updated_at_ist=now_ist())
             log(f"{sym}: FAILED {ex}")
+        e = man["symbols"].setdefault(sym, {})
+        man["attempt_seq"] = int(man.get("attempt_seq") or 0) + 1
+        e["attempted_target"], e["attempt_seq"] = target, man["attempt_seq"]
+        if (e.get("status") == "ok" and _rev_ok(e) and e.get("ca_checked_through") == target
+                and e.get("last_date") and e["last_date"] < target):
+            e["no_bar_for_target"] = target
+            log(f"{sym}: NO BAR for {target} (last stored {e['last_date']}); corporate actions checked through "
+                f"{target}; counted as done for this target if at most {limit} symbols have none")
+        else:
+            e.pop("no_bar_for_target", None)
         done_now += 1
         store.save_json(st / "manifest.json", man)
     # "starts late" = more than a week after the 60-month start (NSE's MCP history begins 2021-12-07,
@@ -409,16 +464,21 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
                                   "for earlier windows under every listed name). Older index levels and all TRI "
                                   "must come from niftyindices manual downloads (PROJECT_MASTER section 5).")
     man["universe_symbols"] = len(symbols)
-    pending = [s for s in symbols if not (man["symbols"].get(s, {}).get("last_date") == target
-                                          and man["symbols"][s].get("ca_checked_through") == target
-                                          and _rev_ok(man["symbols"][s]))]
+    no_bar = [s for s in symbols if _no_bar(man["symbols"].get(s, {}), target)]
+    accepted = len(no_bar) <= limit
+    pending = [s for s in symbols if not _complete(man["symbols"].get(s, {}), target)
+               and not (accepted and s in set(no_bar))]
     failed_this_target = [s for s in pending if man["symbols"].get(s, {}).get("status") == "failed"
-                          and man["symbols"][s].get("updated_at_ist", "") >= man.get("run_started_at_ist", "")]
+                          and int(man["symbols"][s].get("attempt_seq") or 0) > seq0]      # tried in THIS run
     man["pending"] = pending
+    # symbols with no bar on the target session: done for this target when at most no_bar_limit (else also pending)
+    man["no_bar_for_target"] = no_bar
+    man["no_bar_limit"] = limit
     man["updated_at_ist"] = now_ist()
     store.save_json(st / "manifest.json", man)
     log(f"target {target}: {len(symbols) - len(pending)}/{len(symbols)} complete, {len(pending)} pending, "
-        f"{f.calls} calls this run")
+        f"{len(no_bar)} without a bar for the target (limit {limit}"
+        + ("" if accepted else "; over the limit: kept pending") + f"), {f.calls} calls this run")
     # symbols that failed in this pass do not keep the loop alive forever
     left = [s for s in pending if s not in failed_this_target]
     return 10 if left else 0
@@ -536,7 +596,13 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                   "calendar_dates_on_verified_nse_holidays": sorted(set(cal) & hol),
                   "weekend_sessions": [d for d in cal if dt.date.fromisoformat(d).weekday() >= 5]},
               "universe_symbols": len(symbols), "survivorship_limit": SURVIVORSHIP_LIMIT,
-              "adjusted_status": store.ADJUSTED_STATUS}
+              "adjusted_status": store.ADJUSTED_STATUS,
+              # DATA-01: symbols fetched for the target session that have no normal-series bar on it
+              "no_bar_for_target": {"target_session": man.get("target_session"),
+                                    "symbols": list(man.get("no_bar_for_target") or []),
+                                    "limit": man.get("no_bar_limit"),
+                                    "last_stored": {s: (man["symbols"].get(s) or {}).get("last_date")
+                                                    for s in man.get("no_bar_for_target") or []}}}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
     cov_rows = []
     pos = {d: i for i, d in enumerate(cal)}

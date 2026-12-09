@@ -48,7 +48,9 @@
 #   "30 16 * * 1-5" 22:00 IST  BACKUP: job `gate` (engine/ops/schedule_guard.py market-data-gate) reads only the
 #                   head commit and manifest.json of branch market-data (blob-less clone) and skips the run when the
 #                   expected session (holiday-aware, engine definition) is already published: head VERIFIED-OK,
-#                   manifest target_session on or after it, nothing pending. Anything else -> the full job runs.
+#                   manifest target_session on or after it, nothing pending (symbols in the manifest's
+#                   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done,
+#                   up to no_bar_limit; DATA-01). Anything else -> the full job runs.
 #                   Every other trigger (19:00 slot, dispatch, pull_request) always runs.
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
 # run already succeeded on the same store; so a skipped 22:00 slot does not repeat the evening run.
@@ -116,6 +118,7 @@ jobs:
       PUBLISH: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') && 'true' || 'false' }}
       BUDGET_MINUTES: "285"      # stop starting new batches after this; leaves time to verify and push
       BATCH: "40"                # symbols per pass; the store is pushed after every pass (publish runs)
+      MAX_IDLE_PASSES: "2"       # DATA-01: stop the pass loop after this many passes in a row that finish no symbol
       VERIFY_ONLY_SYMBOLS: "5"   # verify-only runs: one pass of at most this many symbols, never pushed
     steps:
       - name: Guard - pull_request runs are verify-only
@@ -211,7 +214,11 @@ jobs:
           { echo "QL_RC=$qrc"; echo "QL_STATUS=${st:-none}"; } >> "$GITHUB_ENV"
       - name: Backfill / incremental update (NSE official MCP)
         run: |
-          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0
+          # NO ENDLESS LOOP (audit 9 Dec 2026, DATA-01): backfill.py counts a symbol that has no bar on the target
+          # session as done (manifest no_bar_for_target), and this loop also stops by itself when MAX_IDLE_PASSES
+          # passes in a row leave the manifest's pending count unchanged (nothing more can be fetched now; the
+          # 22:00 slot or the next day resumes). Before: one such symbol kept exit 10 for all 285 minutes.
+          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0; idle=0; left_before=""
           while true; do
             pass=$((pass+1)); rc=0
             if [ "$PUBLISH" = true ]; then
@@ -219,12 +226,15 @@ jobs:
             else
               python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" >> run.log 2>&1 || rc=$?
             fi
-            echo "pass $pass exit $rc $(date -u +%FT%TZ)" | tee -a run.log
+            left=$(python -c "import json; print(len(json.load(open('store/manifest.json')).get('pending') or []))" 2>/dev/null || echo unknown)
+            echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log
             [ "$PUBLISH" = true ] || break                       # verify-only: one pass, nothing pushed
             bash /tmp/push.sh store market-data "market data pass $pass run $GITHUB_RUN_ID"
             { echo "run $GITHUB_RUN_ID pass $pass $(date -u +%FT%TZ) sha $GITHUB_SHA"; tail -60 run.log; } > logdir/progress.txt
             bash /tmp/push.sh logdir market-data-log "progress run $GITHUB_RUN_ID pass $pass"
             [ "$rc" -eq 10 ] || break
+            if [ "$left" = "$left_before" ]; then idle=$((idle+1)); else idle=0; fi; left_before=$left
+            [ "$idle" -lt "$MAX_IDLE_PASSES" ] || { echo "no progress in $idle pass(es) in a row ($left pending): stopping; the next run resumes" | tee -a run.log; break; }
             [ "$(date +%s)" -lt "$end" ] || { echo "time budget used; the next run resumes" | tee -a run.log; break; }
           done
           echo "RUN_RC=$rc" >> "$GITHUB_ENV"
