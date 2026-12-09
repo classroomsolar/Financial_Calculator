@@ -28,9 +28,12 @@ def symbols(n: int) -> list[str]:
 
 def write_store(root: Path, *, n_syms: int = 30, n_sessions: int = 420, start: str = "2023-01-02", seed: int = 3,
                 change_after: str | None = None, change_factor: float = 1.0, tv_change_after: str | None = None,
-                index_sessions: int | None = None) -> dict:
+                index_sessions: int | None = None, drop: dict | None = None, flags: dict | None = None) -> dict:
     """Random-walk prices. change_after/change_factor: multiply every price AFTER that date (look-ahead test).
-    tv_change_after: multiply traded value after that date by 50 (liquidity look-ahead test)."""
+    tv_change_after: multiply traded value after that date by 50 (liquidity look-ahead test).
+    drop: {symbol: set of dates} with no bar (recorded as series_unresolved_dates, like a source series
+    collision; W3.1d). flags: {symbol: [manifest flags]} e.g. "DEMERGER_UNADJUSTED <date>" (W3.4)."""
+    drop, flags = drop or {}, flags or {}
     rng = random.Random(seed)
     cal = sessions(start, n_sessions)
     root = Path(root)
@@ -50,9 +53,12 @@ def write_store(root: Path, *, n_syms: int = 30, n_sessions: int = 420, start: s
             bars.append({"date": d, "series": "EQ", "open": o2, "high": round(max(o2, c) * 1.01, 2),
                          "low": round(min(o2, c) * 0.99, 2), "close": c, "prev_close": bars[-1]["close"] if bars else c,
                          "volume": v, "traded_value": tv})
+        gone = set(drop.get(sym) or ())
+        bars = [b for b in bars if b["date"] not in gone]
         store.write_gz(store.raw_path(root, sym), store.to_csv_bytes(bars, store.RAW_COLUMNS))
         store.write_gz(store.adj_path(root, sym), store.to_csv_bytes(store.adjust(bars, []), store.ADJ_COLUMNS))
-        man["symbols"][sym] = {"status": "ok", "first_date": cal[0], "last_date": cal[-1], "flags": []}
+        man["symbols"][sym] = {"status": "ok", "first_date": cal[0], "last_date": cal[-1],
+                               "flags": list(flags.get(sym) or []), "series_unresolved_dates": sorted(gone)}
     p, bars = 20000.0, []
     for d in cal[-(index_sessions or n_sessions):]:
         p *= math.exp(0.0006 + 0.008 * rng.gauss(0, 1))
