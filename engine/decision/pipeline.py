@@ -200,7 +200,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
-        news_feeds_dir=None, news_feeds_cfg: dict | None = None) -> dict:
+        news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -214,7 +214,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     news_feeds_dir: checkout of branch news-feeds (engine/news/feeds.py output, 9 Dec 2026). Today's headlines go
     to news[] (kind "headline": source, IST time, link); headlines with a symbol and a red-flag type inside
     news_feeds_cfg headline_redflag_lookback_days are SUSPECTED-only red flags. Missing -> pipeline_status
-    news_feeds failed ("MISSING"), never a crash and never invented headlines."""
+    news_feeds failed ("MISSING"), never a crash and never invented headlines.
+    benchmarks_dir: engine/config/benchmarks (manifest.json + the niftyindices TRI files, W3.3). The Performance
+    block names the NIFTY 50 TRI file found through the manifest and says when it is more than 7 sessions behind
+    the data date (DATA-11). tri_file (older callers): a path whose existence alone is reported."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -599,6 +602,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
                              "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL")),
                              "catch_up": catch_up if any(e.get("catch_up") for e in to_persist) else None}
+    bench = latest21.benchmark_tri(benchmarks_dir) if benchmarks_dir is not None else \
+        {"status": "ok" if (tri_file and Path(tri_file).exists()) else "missing", "error": None}
+    perf = latest21.performance_block(bench, asof, calendar)
+    if benchmarks_dir is not None:
+        status["benchmark_tri"] = latest21.benchmark_status(bench, perf)
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",
@@ -620,7 +628,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "sector_views": latest21.sanitize(sv, latest21.TEXT_LIMITS),
         "scorecard": latest21.sanitize(sc["rows"], latest21.TEXT_LIMITS),
         "scorecard_rules": sc["rules"],
-        "performance": latest21.performance_block(bool(tri_file and Path(tri_file).exists())),
+        "performance": perf,
         "sell_rules": latest21.sell_rules(model),
         "tax_constants": latest21.tax_constants_for(asof, costs),
         "watchlist": watch,

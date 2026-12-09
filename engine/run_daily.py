@@ -55,7 +55,9 @@ from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient 
 
 REPO = ENGINE.parent
 DATA = REPO / ".data"
-TRI_FILE = ENGINE / "inputs" / "nifty50_tri.csv"
+# DATA-11: the official NIFTY 50 TRI file lives in engine/config/benchmarks/ and is found through its manifest.json
+# (latest21.benchmark_tri). The old constant pointed at engine/inputs/nifty50_tri.csv, a file that never existed.
+BENCHMARKS_DIR = ENGINE / "config" / "benchmarks"
 
 
 def _summary(doc) -> list[str]:
@@ -180,7 +182,8 @@ def main(argv=None) -> int:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
         res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
-                           red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, news_feeds_cfg=nf_cfg, **kw)
+                           red_flags_file=a.red_flags, benchmarks_dir=BENCHMARKS_DIR, clock=clock,
+                           news_feeds_cfg=nf_cfg, **kw)
     except prices.StoreError as e:
         print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
         print(f"RESULT not written; previous {out} kept (exit 3)")
