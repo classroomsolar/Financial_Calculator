@@ -9,7 +9,8 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
   * signals at the close of T, trades at the open of the next session (D24); look-ahead tests in the suite.
   * universe = the Nifty 500 AS IT WAS on T (engine/index_history.py rebuilds it from NSE Indices press
     releases), minus the bottom 10% by 6-month traded value computed from data up to T only.
-    Names that left the index have no prices in the store: counted and flagged SURVIVORSHIP_PARTIAL.
+    W4: names that left the index are priced from market-data past_members/ (W3.2) on the dates they were
+    members (PARTIAL labelled); member-days still without a price are counted (SURVIVORSHIP_PARTIAL).
   * quality half = the NSE quality lists AS THEY WERE on T (same rebuild; a list is used only after its
     launch date). A "today's lists applied to the past" run is reported as LOOK_AHEAD_BIASED and is never
     the verdict basis.
@@ -23,8 +24,12 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
     dated RBI 91-day T-bill cut-off yield from costs_tax.json, 0 before the first sourced date (flagged).
   * every grid run is reported; the verdict basis is fixed: post-tax default_50q_50m, PIT quality,
     percentile ranks, weekly check, regime gate on, model.json sell rules.
-  * benchmarks only from niftyindices.com files placed by Sir in engine/config/benchmarks/ with a manifest;
-    without them the run fails closed: verdict FAIL with criteria 1-4 failed (BENCHMARKS_MISSING).
+  * benchmarks only from niftyindices.com files in engine/config/benchmarks/ with a manifest (W3b format: every
+    file's sha256 must match or it is refused); without them the run fails closed: verdict FAIL with criteria
+    1-4 failed (BENCHMARKS_MISSING). The NIFTY 50 PRICE file (from 2021-01-01) gives the regime over the whole
+    window; niftyindices' special weekend sessions are index-only dates (trades use store sessions).
+  * execution variant T+1 VWAP (W4): the same orders filled at the next session's VWAP = traded_value / volume
+    (raw store), next to the default T+1 open; reported for the three variants and the full grid.
 
 CLI:
   python engine/backtest.py --store .data/market-data --out engine/reports/ [--grid full|default]
@@ -67,6 +72,24 @@ QUALITY_KEYS = ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50
 PARENT_OF = {"nifty500_quality50": None, "nifty200_quality30": "nifty200", "midcap150_quality50": "midcap150",
              "smallcap250_quality50": "smallcap250"}
 GAP_KEYS = ("series_unresolved_dates", "series_repair_pending", "source_gap_dates")
+PAST_MEMBERS_DIR = "past_members"
+PAST_MEMBER_INDUSTRY_DIRS = (ENGINE / "config" / "universe" / "lists_2026-12-07",
+                             ENGINE / "config" / "quality_lists" / "2026-12-08")
+UNCLASSIFIED_PAST_MEMBER = "UNCLASSIFIED_PAST_MEMBER"
+EXECUTIONS = ("next_open", "t1_vwap")
+NIFTYINDICES_HOST = "https://www.niftyindices.com/"
+
+
+def vwap_of(bar: dict) -> float | None:
+    """Session VWAP of one RAW bar = traded_value / volume (Sir, 9 Dec 2026). None when either is missing or 0."""
+    tv, vol = bar.get("traded_value"), bar.get("volume")
+    try:
+        tv, vol = float(tv), float(vol)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(tv) and math.isfinite(vol)) or tv <= 0 or vol <= 0:
+        return None
+    return tv / vol
 
 
 def _sha_file(p: Path) -> str | None:
@@ -83,10 +106,36 @@ def _r(x, n=6):
 
 
 # =====================================================================================  data
-class Data:
-    """Everything the backtest reads from a market-data checkout, loaded once."""
+def official_industries(dirs=None) -> dict[str, tuple[str, str]]:
+    """{symbol: (Industry, file)} from every committed niftyindices constituent CSV (the 'Industry' column is the
+    same field the universe CSV calls 'sector'). Used only for past Nifty 500 members (W4), which are not in
+    today's nifty500.csv; first file in sorted order wins."""
+    out = {}
+    for d in dirs if dirs is not None else PAST_MEMBER_INDUSTRY_DIRS:
+        for p in sorted(Path(d).glob("*.csv")):
+            try:
+                with open(p, encoding="utf-8-sig", newline="") as fh:
+                    for r in csv.DictReader(fh):
+                        s, ind = (r.get("Symbol") or "").strip().upper(), (r.get("Industry") or "").strip()
+                        if s and ind and s not in out:
+                            out[s] = (ind, f"{Path(d).name}/{p.name}")
+            except (OSError, UnicodeDecodeError, csv.Error):
+                continue
+    return out
 
-    def __init__(self, store_dir: Path, universe_csv: Path = UNIVERSE_CSV, symbols: list[str] | None = None):
+
+class Data:
+    """Everything the backtest reads from a market-data checkout, loaded once.
+
+    W4 (9 Dec 2026): past Nifty 500 members (market-data past_members/raw + adj, W3.2) are loaded next to the live
+    store when present, so a stock that left the index is in the universe on the dates it was a member
+    (engine/index_history.py rebuild). Status OK and PARTIAL are used (PARTIAL is labelled); a past member without
+    an adj file is skipped and listed. The trading calendar stays the live store's own (past members never add or
+    remove a session). A past member gets its sector from a committed niftyindices list when one has it, else the
+    single bucket UNCLASSIFIED_PAST_MEMBER (one sector under the same cap; flag PAST_MEMBER_SECTOR_UNCLASSIFIED)."""
+
+    def __init__(self, store_dir: Path, universe_csv: Path = UNIVERSE_CSV, symbols: list[str] | None = None,
+                 past_members: bool = True, industry_dirs=None):
         self.root = Path(store_dir)
         mf = self.root / "manifest.json"
         if not mf.exists():
@@ -94,26 +143,75 @@ class Data:
         self.manifest_sha = _sha_file(mf)
         self.manifest = json.loads(mf.read_text(encoding="utf-8"))
         ent = self.manifest.get("symbols") or {}
-        self.symbols = sorted(symbols if symbols is not None else ent)
-        self.entry = {s: ent.get(s) or {} for s in self.symbols}
+        live = sorted(symbols if symbols is not None else ent)
+        self.entry = {s: ent.get(s) or {} for s in live}
         self.sector = {}
         if Path(universe_csv).exists():
             with open(universe_csv, encoding="utf-8", newline="") as fh:
                 for r in csv.DictReader(fh):
                     self.sector[(r.get("symbol") or "").strip().upper()] = (r.get("sector") or "").strip() or None
+        # ---- past members (W3.2 data, W4 use)
+        self.past_member_status: dict[str, str] = {}          # symbol -> OK | PARTIAL
+        self.past_members_skipped: list[dict] = []
+        self.past_member_sector_source: dict[str, str] = {}
+        self.past_manifest_sha = None
+        paths = {s: (store.raw_path(self.root, s), store.adj_path(self.root, s)) for s in live}
+        pm = self.root / PAST_MEMBERS_DIR
+        self.past_members_found = bool(past_members and (pm / "raw").is_dir())
+        if self.past_members_found:
+            pmf = pm / "manifest.json"
+            self.past_manifest_sha = _sha_file(pmf)
+            pman = (json.loads(pmf.read_text(encoding="utf-8")).get("symbols") or {}) if pmf.exists() else {}
+            inds = None
+            for p in sorted((pm / "raw").glob("*.csv.gz")):
+                s = store.unslug(p.name[: -len(".csv.gz")])
+                if s in self.entry:
+                    continue
+                e = dict(pman.get(s) or {})
+                ap = pm / "adj" / p.name
+                why = None
+                if e.get("status") not in ("OK", "PARTIAL"):
+                    why = f"past_members manifest status {e.get('status')}"
+                elif not ap.exists():
+                    why = "no adj file (corporate actions unverified)"
+                if why:
+                    self.past_members_skipped.append({"symbol": s, "reason": why})
+                    continue
+                self.past_member_status[s] = e["status"]
+                e["past_member_status"], e["status"] = e["status"], "ok"
+                self.entry[s] = e
+                paths[s] = (p, ap)
+                if not self.sector.get(s):
+                    if inds is None:
+                        inds = official_industries(industry_dirs)
+                    hit = inds.get(s)
+                    self.sector[s] = hit[0] if hit else UNCLASSIFIED_PAST_MEMBER
+                    self.past_member_sector_source[s] = hit[1] if hit else "none (no committed niftyindices list has it)"
+        self.symbols = sorted(self.entry)
+        self.live_symbols = live
         self.adj_dates, self.adj_close, self.adj_open = {}, {}, {}
         self.adj_by_date: dict[str, dict[str, tuple]] = {}
         self.raw_dates, self.raw_tv_prefix, self.raw_first, self.raw_open = {}, {}, {}, {}
+        self.vwap: dict[str, dict[str, tuple]] = {}           # symbol -> {date: (raw VWAP, adjusted VWAP)}
         for s in self.symbols:
-            adj = [b for b in store.read_bars(store.adj_path(self.root, s)) if b.get("close")]
+            rp, ap = paths[s]
+            adj = [b for b in store.read_bars(ap) if b.get("close")]
             self.adj_dates[s] = [b["date"] for b in adj]
             self.adj_close[s] = [float(b["close"]) for b in adj]
             self.adj_open[s] = [b.get("open") for b in adj]
             self.adj_by_date[s] = {b["date"]: (b.get("open"), float(b["close"])) for b in adj}
-            raw = store.read_bars(store.raw_path(self.root, s))
+            raw = store.read_bars(rp)
             self.raw_dates[s] = [b["date"] for b in raw]
             self.raw_first[s] = raw[0]["date"] if raw else None
             self.raw_open[s] = {b["date"]: b.get("open") for b in raw}
+            fac = {b["date"]: (b.get("adj_factor") if isinstance(b.get("adj_factor"), (int, float)) else 1.0)
+                   for b in adj}
+            vw = {}
+            for b in raw:
+                w = vwap_of(b)
+                if w is not None and b["date"] in fac:
+                    vw[b["date"]] = (w, w * float(fac[b["date"]]))
+            self.vwap[s] = vw
             pre, tot = [0.0], 0.0
             for b in raw:
                 tv = b.get("traded_value")
@@ -123,7 +221,7 @@ class Data:
                 pre.append(tot)
             self.raw_tv_prefix[s] = pre
         self.known_gaps = {s: {d for k in GAP_KEYS for d in (self.entry[s].get(k) or [])} for s in self.symbols}
-        self.calendar = store.trading_calendar(self.root, self.symbols)
+        self.calendar = store.trading_calendar(self.root, live)
         self.cal_pos = {d: i for i, d in enumerate(self.calendar)}
         idx = [b for b in store.read_bars(store.index_path(self.root, "Nifty 50")) if b.get("close")]
         self.nifty50_store = [(b["date"], float(b["close"])) for b in idx]
@@ -298,6 +396,8 @@ def load_benchmarks(folder: Path | None) -> dict:
     mp = Path(folder) / "manifest.json"
     out["manifest_sha256"] = _sha_file(mp)
     man = json.loads(mp.read_text(encoding="utf-8"))
+    if isinstance(man.get("files"), dict):
+        return _load_w3b_benchmarks(Path(folder), man, out)
     for f in man.get("files") or []:
         p = Path(folder) / f["file"]
         try:
@@ -341,6 +441,34 @@ def load_benchmarks(folder: Path | None) -> dict:
                                   "downloaded_on": f.get("downloaded_on")})
         except (ValueError, KeyError, OSError) as e:
             out["problems"].append(f"{f.get('file')}: {e}")
+    return out
+
+
+def _load_w3b_benchmarks(folder: Path, man: dict, out: dict) -> dict:
+    """W3b manifest ({"files": {name: {index_name, kind, sha256, source_url, ...}}}, written by the GitHub job
+    benchmarks-probe from niftyindices.com). Parsing and the sha256 refusal are the W5 loader's
+    (algo.data.load_benchmark_dir, reused); on top, a file whose source_url is not on niftyindices.com is refused,
+    and each kept file is listed with its sha256, source URL and retrieval time for the report. The 7 special
+    weekend sessions niftyindices publishes (and the NSE MCP store has no bars for) are kept as index-only dates:
+    benchmark curves and trades use store sessions only, the regime EMA uses the index's own sessions."""
+    from algo.data import load_benchmark_dir      # lazy: algo.data imports this module for the old format
+    res = load_benchmark_dir(folder)
+    out["problems"] = list(res.get("problems") or [])
+    out["weekend_sessions"] = list(res.get("weekend_sessions") or [])
+    out["source"] = man.get("page") or man.get("source")
+    out["retrieved_at_ist"] = man.get("retrieved_at_ist")
+    out["validation_ok"] = (man.get("validation") or {}).get("ok")
+    files = man.get("files") or {}
+    for kind in ("TRI", "PRICE"):
+        for idx, book in (res.get(kind) or {}).items():
+            meta = files.get(book.get("file")) or {}
+            if not str(meta.get("source_url") or "").startswith(NIFTYINDICES_HOST):
+                out["problems"].append(f"{book.get('file')}: source_url is not on niftyindices.com")
+                continue
+            out[kind][idx] = {"points": book["points"], "files": [{
+                "file": book["file"], "sha256": book["sha256"], "source_url": meta.get("source_url"),
+                "retrieved_at_ist": meta.get("retrieved_at_ist"), "first_date": meta.get("first_date"),
+                "last_date": meta.get("last_date"), "rows": meta.get("rows"), "kind": meta.get("kind")}]}
     return out
 
 
@@ -395,7 +523,8 @@ def rolling_excess_share(curve, bench: dict, n=252):
 # =====================================================================================  simulation
 class Settings(dict):
     """positions, hold_rank, stop_entry, stop_high, rank_check, refill, regime, tax, slippage, sector_cap,
-    trim_above, s4 (price-gap gate), variant, method, qmode, qtransform"""
+    trim_above, s4 (price-gap gate), variant, method, qmode, qtransform, execution (next_open | t1_vwap, W4),
+    past_members (True = past Nifty 500 members' prices used, W4; False = Step 4 survivorship comparison)"""
 
 
 def default_settings(model: dict) -> Settings:
@@ -406,7 +535,29 @@ def default_settings(model: dict) -> Settings:
                     sector_cap=sr["sector_cap_pct"] / 100, trim_above=sr["trim_above_weight_pct"] / 100,
                     delay_days=int(sr["ltcg_delay_days"]), s4=True, variant="default_50q_50m",
                     method=model.get("rank_method", "percentile"), qmode="pit", qtransform="percentile",
-                    min_universe=int(model.get("min_universe_for_buy", 100)))
+                    min_universe=int(model.get("min_universe_for_buy", 100)), execution="next_open",
+                    past_members=True)
+
+
+def fill_price(data: Data, s: str, day: str, execution: str = "next_open") -> tuple[float, float] | None:
+    """(adjusted price, raw price) an order signalled at the previous close fills at on `day`, or None (not
+    tradable that session: no EQ bar, or no open / no VWAP).
+      next_open (default, D24): the session's open.
+      t1_vwap (W4, Sir 9 Dec 2026 - he places orders during market hours from the ~10:40 list): the session VWAP
+        = traded_value / volume of the RAW bar; adjusted VWAP = raw VWAP x the bar's adj_factor, so it is on the
+        same scale as the adjusted open and closes used for stops and marks."""
+    bar = data.adj_by_date[s].get(day)
+    if bar is None:
+        return None
+    if execution == "t1_vwap":
+        vw = data.vwap.get(s, {}).get(day)
+        return (vw[1], vw[0]) if vw else None
+    if execution != "next_open":
+        raise ValueError(f"unknown execution {execution!r}")
+    if not bar[0]:
+        return None
+    aopen = float(bar[0])
+    return aopen, (data.raw_open[s].get(day) or aopen)
 
 
 def _bucket(rank):
@@ -582,20 +733,53 @@ class Engine:
             return "UNKNOWN"
         return "RISK_ON" if self.regime_close[k - 1] >= self.regime_ema[k - 1] else "RISK_OFF"
 
+    def regime_detail(self, days: list[str], checks: list[str]) -> dict:
+        """W4: what the regime gate saw over the window (NIFTY 50 close vs its 200-EMA on the index's own
+        sessions: niftyindices PRICE file from 2021-01-01, then the store after the file's last date)."""
+        cal = set(self.cal)
+        st = {d: self.regime(d, "nifty50_ema200") for d in checks}
+        sess = [self.regime(d, "nifty50_ema200") for d in days]
+        changes, prev = [], None
+        for d in checks:
+            if st[d] != prev:
+                changes.append([d, st[d]])
+                prev = st[d]
+        file_pts = (self.bench.get("PRICE") or {}).get("NIFTY 50", {}).get("points") or {}
+        return {"source": self.regime_source, "closes": len(self.regime_dates),
+                "first_close": self.regime_dates[0] if self.regime_dates else None,
+                "last_close": self.regime_dates[-1] if self.regime_dates else None,
+                "closes_from_price_file": len(file_pts),
+                "closes_from_store": len(self.regime_dates) - len(file_pts),
+                "first_session_with_known_regime": self.regime_dates[200] if len(self.regime_dates) > 200 else None,
+                "index_only_closes_in_ema": [d for d in self.regime_dates if d not in cal and d >= self.cal[0]]
+                if self.cal else [],
+                "check_days": len(checks),
+                "risk_on_check_days": sum(1 for v in st.values() if v == "RISK_ON"),
+                "risk_off_check_days": sum(1 for v in st.values() if v == "RISK_OFF"),
+                "unknown_check_days": sum(1 for v in st.values() if v == "UNKNOWN"),
+                "risk_on_share_of_sessions": round(sum(1 for v in sess if v == "RISK_ON") / len(sess), 6) if sess else None,
+                "changes_on_check_days": changes}
+
     def cal_index(self, day):
         return self.d.cal_pos.get(day, bisect.bisect_right(self.cal, day) - 1)
 
     # ---------- universe + base rows for one check date ----------
-    def members(self, day: str) -> list[str]:
+    def members(self, day: str, past: bool = True) -> list[str]:
+        """Nifty 500 members in force on `day`. past=False (survivorship comparison only): past members' prices are
+        ignored, as in the Step 4 report (they stay members without prices)."""
         if self.force_universe is not None:
-            return list(self.force_universe)
-        return sorted(self.m.members("nifty500", day))
+            mem = list(self.force_universe)
+        else:
+            mem = sorted(self.m.members("nifty500", day))
+        if not past:
+            mem = [s for s in mem if s not in self.d.past_member_status]
+        return mem
 
-    def base(self, day: str, s4: bool) -> dict:
-        key = (day, s4)
+    def base(self, day: str, s4: bool, past: bool = True) -> dict:
+        key = (day, s4, past)
         if key in self._base_cache:
             return self._base_cache[key]
-        mem = self.members(day)
+        mem = self.members(day, past)
         have = [s for s in mem if s in self.d.adj_dates]
         liq = self.d.liquidity(mem, day)
         feats, insuff, avoid = {}, {}, set()
@@ -651,10 +835,11 @@ class Engine:
         return pit_quality_scores(symbols, sets, avail), self.m.last_change_on_or_before(day, QUALITY_KEYS)
 
     def rows(self, day: str, st: Settings) -> dict:
-        key = (day, st["variant"], st["method"], st["qmode"], st["qtransform"], st["s4"])
+        past = st.get("past_members", True)
+        key = (day, st["variant"], st["method"], st["qmode"], st["qtransform"], st["s4"], past)
         if key in self._rank_cache:
             return self._rank_cache[key]
-        b = self.base(day, st["s4"])
+        b = self.base(day, st["s4"], past)
         q, qasof = self.quality(day, st["qmode"], list(b["feats"]))
         feats = {s: f for s, f in b["feats"].items() if q.get(s) is not None}
         insuff = dict(b["insuff"])
@@ -688,6 +873,7 @@ class Engine:
         last_rows = None
         member_share, tax_shortfalls = [], []
         slip = float(st["slippage"])
+        execution = st.get("execution", "next_open")
         interest = 0.0
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
         held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
@@ -728,7 +914,8 @@ class Engine:
             for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
                 s = o["symbol"]
                 bar = d_.adj_by_date[s].get(day)
-                if bar is None or not bar[0]:
+                px = fill_price(d_, s, day, execution)
+                if bar is None or px is None:
                     if o["kind"] == "buy":
                         # W3.1d: no entry into a window without an EQ bar - the buy is cancelled, never
                         # carried across the gap to a later price
@@ -741,8 +928,7 @@ class Engine:
                         expired.append({"symbol": s, "kind": o["kind"], "reason": o["reason"],
                                         "signal_date": o["signal"], "last_try": day})
                     continue
-                aopen = float(bar[0])
-                raw_open = d_.raw_open[s].get(day) or aopen
+                aopen, raw_open = px          # adjusted / raw fill price: T+1 open (default) or T+1 VWAP
                 if o["kind"] == "buy":
                     if s in pos:
                         continue
@@ -917,6 +1103,83 @@ def run_pair(eng: Engine, st: Settings, rf: float, bench_tri: dict, *, record_tr
     return out
 
 
+def variant_block(res, oos_start, rf) -> dict:
+    """One weight variant in the contract 1.1 shape (curves, trades, tax_by_fy, metrics, in-sample vs OOS)."""
+    m = res["metrics"]
+    return {"equity_curve_pre_tax": res["pre"]["curve"], "equity_curve_post_tax": res["post"]["curve"],
+            "trades": res["post"]["trades"],
+            "tax_by_fy": {k: {kk: vv for kk, vv in x.items() if kk != "paid_on"} | {"paid_on": x["paid_on"]}
+                          for k, x in res["post"]["tax_by_fy"].items()},
+            "metrics": {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"],
+                        "trade_win_rate": m["trade_win_rate"], "period_hit_rate": m.get("period_hit_rate"),
+                        "annual_turnover": m["annual_turnover"],
+                        "rolling_1y_excess_positive_share": m.get("rolling_1y_excess_positive_share"),
+                        "tax_paid_inr": m["tax_paid_inr"], "buys": m["buys"], "sells": m["sells"],
+                        "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
+                        "member_share_of_holdings": m["member_share_of_holdings"]},
+            "in_sample_vs_oos": split_metrics(res, oos_start, rf),
+            "tax_shortfalls": res["post"]["tax_shortfalls"]}
+
+
+def cell_criteria(row: dict, bench: dict) -> dict:
+    """Pass criteria 1-4 (spec section 4) for ONE run on its post-tax curve. Criterion 5 compares the three weight
+    variants with each other, so it exists only for the verdict basis (and the VWAP information verdict)."""
+    if any((bench.get(k) or {}).get("status") != "ok" for k in BENCH_KEYS):
+        return {"pass_1_4": None, "failed": None, "why": "BENCHMARKS_MISSING"}
+    n50, mom, qual = (bench[k] for k in BENCH_KEYS)
+    post = row["post_tax"]
+    share = row.get("rolling_1y_excess_positive_share")
+    failed = []
+    if post["cagr"] is None or not post["cagr"] >= n50["cagr"] + 0.02:
+        failed.append(1)
+    if post["cagr"] is None or not post["cagr"] >= max(mom["cagr"], qual["cagr"]) - 0.01:
+        failed.append(2)
+    if post["max_drawdown"] is None or not post["max_drawdown"] >= n50["max_drawdown"] - 0.10:
+        failed.append(3)
+    if share is None or share < 0.5:
+        failed.append(4)
+    return {"pass_1_4": not failed, "failed": failed,
+            "excess_cagr_vs_nifty50_tri": _r(post["cagr"] - n50["cagr"], 6) if post["cagr"] is not None else None}
+
+
+def grid_summary(rows: list[dict]) -> dict:
+    """How many of the grid runs pass criteria 1-4, the best and worst cell, and weekly vs semi-annual per cell."""
+    def key(r):
+        return r["post_tax"]["cagr"] if r["post_tax"]["cagr"] is not None else -9.0
+    ok = [r for r in rows if (r.get("criteria") or {}).get("pass_1_4")]
+    best, worst = (max(rows, key=key), min(rows, key=key)) if rows else (None, None)
+    pairs = {}
+    for r in rows:
+        st = r["settings"]
+        pairs.setdefault((st["hold_rank"], st["stop_entry"], st["positions"]), {})[st["rank_check"]] = r
+    cmp_ = []
+    for (h, se, p), d in sorted(pairs.items()):
+        if "weekly" in d and "semi-annual" in d:
+            w, sa = d["weekly"]["post_tax"], d["semi-annual"]["post_tax"]
+            if w["cagr"] is None or sa["cagr"] is None:
+                continue
+            cmp_.append({"cell": f"hold{h}/stop{int(round(se * 100))}/pos{p}",
+                         "weekly_post_tax_cagr": w["cagr"], "semi_annual_post_tax_cagr": sa["cagr"],
+                         "semi_minus_weekly_cagr": _r(sa["cagr"] - w["cagr"], 6),
+                         "weekly_max_drawdown": w["max_drawdown"], "semi_annual_max_drawdown": sa["max_drawdown"]})
+    diffs = [c["semi_minus_weekly_cagr"] for c in cmp_]
+
+    def brief(r):
+        return None if r is None else {"label": r["label"], "post_tax_cagr": r["post_tax"]["cagr"],
+                                       "post_tax_max_drawdown": r["post_tax"]["max_drawdown"],
+                                       "criteria": r.get("criteria")}
+    return {"runs": len(rows), "pass_criteria_1_4": len(ok), "passing_labels": [r["label"] for r in ok],
+            "best_post_tax_cagr": brief(best), "worst_post_tax_cagr": brief(worst),
+            "median_post_tax_cagr": _r(statistics.median(key(r) for r in rows), 6) if rows else None,
+            "weekly_vs_semi_annual": {
+                "cells": len(cmp_), "semi_annual_better_cells": sum(1 for x in diffs if x > 0),
+                "semi_annual_better_in_every_cell": bool(diffs) and all(x > 0 for x in diffs),
+                "mean_semi_minus_weekly_cagr": _r(statistics.fmean(diffs), 6) if diffs else None,
+                "min_semi_minus_weekly_cagr": _r(min(diffs), 6) if diffs else None,
+                "max_semi_minus_weekly_cagr": _r(max(diffs), 6) if diffs else None,
+                "by_cell": cmp_}}
+
+
 def short_metrics(res, oos_start=None):
     m = res["metrics"]
     out = {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"], "trade_win_rate": m["trade_win_rate"],
@@ -1017,11 +1280,38 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
         base = pts[cover[0]]
         curve = [[d, round(eng.start_value * pts[d] / base, 2)] for d in cover]
         m = curve_metrics(curve, rf)
-        out[key] = {"source": f"{eng.bench['folder']} ({', '.join(f['file'] for f in book['files'])})",
+        folder = eng.bench.get("folder") or ""
+        try:
+            folder = Path(folder).resolve().relative_to(ROOT).as_posix()
+        except ValueError:
+            pass
+        urls = sorted({f.get("source_url") for f in book["files"] if f.get("source_url")})
+        out[key] = {"source": f"{folder} ({', '.join(f['file'] for f in book['files'])})"
+                              + (f" from {', '.join(urls)}" if urls else ""),
                     "manifest_sha256": eng.bench.get("manifest_sha256"), "status": "ok",
                     "files": book["files"], "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
                     "coverage_sessions": len(cover), "window_sessions": len(days), "equity_curve": curve}
     return out, flags
+
+
+def bench_index_only(eng: "Engine", start: str, end: str) -> dict:
+    """Dates niftyindices publishes that the store has no session for (the 7 special weekend sessions, W3b) and
+    store sessions a benchmark file lacks. Index-only dates never become trading days: the benchmark curve is
+    read on store sessions (the TRI on the next store session includes the weekend move)."""
+    cal = set(eng.cal)
+    days = [d for d in eng.cal if start <= d <= end]
+    out = {"weekend_sessions_in_manifest": list(eng.bench.get("weekend_sessions") or []),
+           "index_only_sessions_in_window": [], "store_sessions_missing_in_file": {}}
+    seen = set()
+    for kind in ("TRI", "PRICE"):
+        for idx, book in (eng.bench.get(kind) or {}).items():
+            pts = book.get("points") or {}
+            seen |= {d for d in pts if start <= d <= end and d not in cal}
+            miss = [d for d in days if d not in pts]
+            if miss:
+                out["store_sessions_missing_in_file"][f"{idx} {kind}"] = miss
+    out["index_only_sessions_in_window"] = sorted(seen)
+    return out
 
 
 def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
@@ -1066,6 +1356,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     log(f"window {start} .. {end}  (OOS from {oos_start}); store first session {eng.cal[0]}")
     tri = eng.bench.get("TRI") or {}
     bench, bflags = bench_section(eng, start, end, rf)
+    bench_extra = bench_index_only(eng, start, end)
     flags = []
     years = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days / 365.25
     if years < 5:
@@ -1080,22 +1371,13 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     for v in bcfg["variants_main"]:
         log(f"variant {v}")
         main_runs[v] = run_pair(eng, S(variant=v), rf, tri)
-    variants = {}
-    for v, res in main_runs.items():
-        m = res["metrics"]
-        variants[v] = {"equity_curve_pre_tax": res["pre"]["curve"], "equity_curve_post_tax": res["post"]["curve"],
-                       "trades": res["post"]["trades"],
-                       "tax_by_fy": {k: {kk: vv for kk, vv in x.items() if kk != "paid_on"} | {"paid_on": x["paid_on"]}
-                                     for k, x in res["post"]["tax_by_fy"].items()},
-                       "metrics": {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"],
-                                   "trade_win_rate": m["trade_win_rate"], "period_hit_rate": m.get("period_hit_rate"),
-                                   "annual_turnover": m["annual_turnover"],
-                                   "rolling_1y_excess_positive_share": m.get("rolling_1y_excess_positive_share"),
-                                   "tax_paid_inr": m["tax_paid_inr"], "buys": m["buys"], "sells": m["sells"],
-                                   "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
-                                   "member_share_of_holdings": m["member_share_of_holdings"]},
-                       "in_sample_vs_oos": split_metrics(res, oos_start, rf),
-                       "tax_shortfalls": res["post"]["tax_shortfalls"]}
+    variants = {v: variant_block(res, oos_start, rf) for v, res in main_runs.items()}
+    # ---------- W4: execution variant T+1 VWAP (same verdict configuration, fills at the T+1 session VWAP) ----------
+    vwap_runs = {}
+    for v in bcfg["variants_main"]:
+        log(f"variant {v} (t1_vwap)")
+        vwap_runs[v] = run_pair(eng, S(variant=v, execution="t1_vwap"), rf, tri)
+    vwap_variants = {v: variant_block(res, oos_start, rf) for v, res in vwap_runs.items()}
 
     demergers = {s: [f for f in eng.d.entry[s].get("flags") or [] if f.startswith("DEMERGER")] for s in eng.d.symbols
                  if any(f.startswith("DEMERGER") for f in eng.d.entry[s].get("flags") or [])}
@@ -1130,11 +1412,15 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         res = run_pair(eng, st, rf, tri, record_trades=True)
         row = {"label": label, "settings": {k: st[k] for k in ("variant", "method", "qmode", "qtransform", "positions",
                                                                  "hold_rank", "stop_entry", "stop_high", "rank_check",
-                                                                 "refill", "regime", "s4", "slippage")},
+                                                                 "refill", "regime", "s4", "slippage",
+                                                                 "execution", "past_members")},
                **short_metrics(res), "in_sample_vs_oos": split_metrics(res, oos_start, rf),
                "sells_on_unadjusted_demerger_date": [
                    {k: t[k] for k in ("symbol", "signal_date", "exit_reason", "realised_gain_inr")}
                    for t in res["post"]["trades"] if t["side"] == "sell" and (t["symbol"], t["signal_date"]) in dem_dates]}
+        row["criteria"] = cell_criteria(row, bench)
+        row["past_member_buys"] = sum(1 for t in res["post"]["trades"]
+                                      if t["side"] == "buy" and t["symbol"] in eng.d.past_member_status)
         if extra:
             row.update(extra)
         row["_series"] = res["post"]["member_share_series"]
@@ -1204,6 +1490,19 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         sec["robustness"] = [summarize(f"hold{h}/stop{int(round(se * 100))}/pos{p}/{rc}",
                                        S(hold_rank=h, stop_entry=se, positions=p, rank_check=rc, regime=regime))
                              for h, se, p, rc in combos]
+        # W4: the same grid with T+1 VWAP fills
+        sec["robustness_t1_vwap"] = [summarize(f"hold{h}/stop{int(round(se * 100))}/pos{p}/{rc}/t1_vwap",
+                                               S(hold_rank=h, stop_entry=se, positions=p, rank_check=rc, regime=regime,
+                                                 execution="t1_vwap"))
+                                     for h, se, p, rc in combos]
+        sec["grid_summary"] = {"next_open": grid_summary(sec["robustness"]),
+                               "t1_vwap": grid_summary(sec["robustness_t1_vwap"])}
+        # W4: survivorship comparison - the verdict basis with past members' prices ignored (Step 4 behaviour)
+        sec["survivorship_comparison"] = {
+            "with_past_members": q["pit"],
+            "without_past_members_step4_behaviour": summarize(
+                "survivorship comparison: past members' prices ignored (Step 4 report behaviour)",
+                S(regime=regime, past_members=False))}
         sec["label"] = tag
         sections[tag] = sec
 
@@ -1230,27 +1529,88 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if not all(a["identical_order"] for a in agree):
         flags.append("LIVE_ENGINE_RANK_DISAGREEMENT")
 
-    # ---------- survivorship / membership ----------
+    # ---------- survivorship / membership (W4: past members' prices loaded from market-data past_members/) ----------
     m = eng.m
-    member_days = missing_days = 0
-    for day in [x for x in eng.cal if start <= x <= end]:
-        mem = m.members("nifty500", day)
-        member_days += len(mem)
-        missing_days += sum(1 for s in mem if s not in eng.d.adj_dates)
-    ever = m.ever_members("nifty500", start, end)
-    not_today = {s: spans for s, spans in sorted(ever.items()) if s not in eng.d.adj_dates}
-    inferred = [e for e in m.history["events"] if e.get("kind") == "inferred"]
-    sizes = {k: [x for x in v if x[1] != index_history.EXPECTED_SIZE[k]] for k, v in m.sizes().items()}
+    win_days = [x for x in eng.cal if start <= x <= end]
+    if eng.force_universe is None:
+        cov = index_history.price_coverage(m, "nifty500", win_days,
+                                           {s: (ds[0], ds[-1]) for s, ds in eng.d.adj_dates.items() if ds},
+                                           past=set(eng.d.past_member_status))
+        ever = m.ever_members("nifty500", start, end)
+    else:
+        cov = {"member_days": 0, "member_days_with_prices": 0, "member_days_without_prices": 0,
+               "member_days_with_prices_from_past_members": 0, "symbols_without_prices": {}}
+        ever = {}
+    member_days, missing_days = cov["member_days"], cov["member_days_without_prices"]
+    not_today = {s: spans for s, spans in sorted(ever.items()) if s not in eng.d.live_symbols}
+    still_missing = sorted(s for s in not_today if s not in eng.d.adj_dates or s in cov["symbols_without_prices"])
+    inferred = [e for e in m.history["events"] if e.get("kind") == "inferred"] if m is not None else []
+    sizes = {k: [x for x in v if x[1] != index_history.EXPECTED_SIZE[k]] for k, v in m.sizes().items()} \
+        if m is not None else {}
+    partial = sorted(s for s, st_ in eng.d.past_member_status.items() if st_ == "PARTIAL")
+    unclassified = sorted(s for s in eng.d.past_member_status if eng.d.sector.get(s) == UNCLASSIFIED_PAST_MEMBER)
+    wop = cov["symbols_without_prices"]
+    live_late = {s: n for s, n in wop.items() if s in eng.d.live_symbols}
+    past_wop = {s: n for s, n in wop.items() if s not in eng.d.live_symbols}
+    sc = sections.get("verdict_config", {}).get("survivorship_comparison") or {}
+    without_days = missing_days + cov["member_days_with_prices_from_past_members"]
     survivorship = {
         "universe_source": "niftyindices_press_release_reconstruction",
         "member_days": member_days, "member_days_without_prices": missing_days,
         "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
-        "members_in_window_not_in_todays_list": {s: {"spans": sp} for s, sp in not_today.items()},
-        "fetch_list_for_follow_up_job": sorted(not_today),
-        "note": "Members in the window that are not in today's Nifty 500 have no prices in the market-data store "
-                "(it holds today's list only). They are counted as members but cannot be ranked or bought.",
+        "member_days_with_prices_from_past_members": cov["member_days_with_prices_from_past_members"],
+        "member_days_without_prices_split": {
+            "past_members": sum(past_wop.values()), "live_store_symbols": sum(live_late.values()),
+            "live_store_symbols_by_symbol": live_late,
+            "live_store_note": "today's members whose store history starts after (or has no adjusted bars for) part "
+                               "of their member span: renamed symbols whose NSE MCP history starts at the rename "
+                               "(e.g. ICICILIFE, TMPV, ETERNAL, LTM; earlier history sits under the old symbol, not "
+                               "fetched), recent listings, or CORPORATE_ACTIONS_UNVERIFIED (no adjusted series). "
+                               "Not survivorship from leaving the index; a follow-up can fetch old-symbol history."},
+        "without_past_members": {"member_days_without_prices": without_days,
+                                 "member_days_not_in_store_at_all": without_days - sum(live_late.values()),
+                                 "share_not_in_store_at_all": round((without_days - sum(live_late.values()))
+                                                                    / member_days, 6) if member_days else None,
+                                 "share_without_prices": round(without_days / member_days, 6) if member_days else None,
+                                 "note": "the Step 4 situation (store held today's list only)"},
+        "members_in_window_not_in_todays_list": {
+            s: {"spans": sp, "prices": ("PAST_MEMBER_" + eng.d.past_member_status[s]) if s in eng.d.past_member_status
+                else "MISSING"} for s, sp in not_today.items()},
+        "fetch_list_for_follow_up_job": still_missing,
+        "past_members": {
+            "source": f"market-data {PAST_MEMBERS_DIR}/ (raw + adj, W3.2: NSE official MCP get_stock_history)",
+            "manifest_sha256": eng.d.past_manifest_sha, "found": eng.d.past_members_found,
+            "loaded": len(eng.d.past_member_status), "partial_labelled": partial,
+            "skipped": eng.d.past_members_skipped,
+            "member_days_without_prices_by_symbol": past_wop,
+            "sector_from_committed_niftyindices_lists": {s: [eng.d.sector[s], src] for s, src in
+                                                         sorted(eng.d.past_member_sector_source.items())
+                                                         if eng.d.sector.get(s) != UNCLASSIFIED_PAST_MEMBER},
+            "sector_unclassified": unclassified,
+            "sector_rule": "W4: a past member's sector = the 'Industry' column of a committed niftyindices list that "
+                           "still has it, else the single bucket UNCLASSIFIED_PAST_MEMBER, which counts as one sector "
+                           "under the same sector cap (floor(0.25 x N) positions).",
+            "verdict_basis_with_vs_without": {
+                k: {"post_tax_cagr": (sc.get(k) or {}).get("post_tax", {}).get("cagr"),
+                    "post_tax_max_drawdown": (sc.get(k) or {}).get("post_tax", {}).get("max_drawdown"),
+                    "buys": (sc.get(k) or {}).get("buys"), "past_member_buys": (sc.get(k) or {}).get("past_member_buys")}
+                for k in ("with_past_members", "without_past_members_step4_behaviour")}},
+        "note": "W4: members in the window that are not in today's Nifty 500 are priced from market-data past_members/ "
+                "on the dates they were members (PARTIAL ones labelled: series collisions, gaps or history starting "
+                "after the member span). A member-day without any price (e.g. HDFC: the MCP returns series W3) is "
+                "counted as a member that cannot be ranked or bought.",
     }
-    flags += ["SURVIVORSHIP_PARTIAL", "UNIVERSE_APPROXIMATION"]
+    flags += ["UNIVERSE_APPROXIMATION"]
+    if missing_days:
+        flags.append("SURVIVORSHIP_PARTIAL")
+    if eng.d.past_member_status:
+        flags.append(f"PAST_MEMBERS_LOADED:{len(eng.d.past_member_status)}")
+    if partial:
+        flags.append(f"PAST_MEMBERS_PARTIAL:{len(partial)}")
+    if unclassified:
+        flags.append(f"PAST_MEMBER_SECTOR_UNCLASSIFIED:{len(unclassified)}")
+    if not eng.d.past_members_found and eng.force_universe is None:
+        flags.append("PAST_MEMBERS_NOT_FOUND")
 
     # ---------- data review ----------
     om = overnight_moves(eng.d, float(bcfg["overnight_move_review_threshold"]))
@@ -1305,6 +1665,14 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "SLIPPAGE_IS_ASSUMPTION", "SLIPPAGE_BUCKET_201_500_USES_101_200",
               "APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
+    regime_detail = eng.regime_detail(win_days, eng.check_days(base))
+    if regime_detail["unknown_check_days"]:
+        flags.append(f"REGIME_UNKNOWN_CHECK_DAYS:{regime_detail['unknown_check_days']}")
+    if bench_extra.get("index_only_sessions_in_window"):
+        flags.append(f"BENCHMARK_INDEX_ONLY_SESSIONS:{len(bench_extra['index_only_sessions_in_window'])}")
+    for pr in eng.bench.get("problems") or []:
+        if pr != "no benchmark manifest":
+            flags.append("BENCHMARK_FILE_PROBLEM")
     flags += bflags
     if any(bench[k].get("status") != "ok" for k in BENCH_KEYS):
         flags.append("BENCHMARKS_MISSING")
@@ -1312,6 +1680,31 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         if variants[v]["tax_shortfalls"]:
             flags.append(f"TAX_EXCEEDED_CASH:{v}")
     ver = verdict(variants, bench, flags)
+    # W4: the same verdict rule on the T+1 VWAP runs - information only; the verdict basis stays next_open (B8)
+    vwap_ver = verdict(vwap_variants, bench, flags)
+    d_open, d_vwap = variants["default_50q_50m"]["metrics"], vwap_variants["default_50q_50m"]["metrics"]
+    execution_variants = {
+        "basis": "next_open",
+        "note": "B8: the verdict basis fills at the T+1 open (D24). t1_vwap fills the same orders at the T+1 session "
+                "VWAP = traded_value / volume of the raw bar (x adj_factor on the adjusted scale), modelling Sir "
+                "ordering during market hours from the ~10:40 list (Sir, 9 Dec 2026). Same costs, tax, stops "
+                "(checked on closes) and sell rules. A buy whose fill session has no bar or no VWAP is cancelled.",
+        "t1_vwap": {"variants": vwap_variants, "verdict_information_only": vwap_ver,
+                    "tax_shortfalls": {v: x["tax_shortfalls"] for v, x in vwap_variants.items() if x["tax_shortfalls"]}},
+        "default_50q_50m_post_tax": {
+            "next_open": {"cagr": d_open["post_tax"]["cagr"], "max_drawdown": d_open["post_tax"]["max_drawdown"],
+                          "sharpe": d_open["post_tax"]["sharpe"], "costs_inr": d_open["costs_inr"],
+                          "trade_win_rate": d_open["trade_win_rate"], "buys": d_open["buys"]},
+            "t1_vwap": {"cagr": d_vwap["post_tax"]["cagr"], "max_drawdown": d_vwap["post_tax"]["max_drawdown"],
+                        "sharpe": d_vwap["post_tax"]["sharpe"], "costs_inr": d_vwap["costs_inr"],
+                        "trade_win_rate": d_vwap["trade_win_rate"], "buys": d_vwap["buys"]},
+            "vwap_minus_open_cagr": _r(d_vwap["post_tax"]["cagr"] - d_open["post_tax"]["cagr"], 6)
+            if d_vwap["post_tax"]["cagr"] is not None and d_open["post_tax"]["cagr"] is not None else None},
+    }
+    for v, x in vwap_variants.items():
+        if x["tax_shortfalls"]:
+            flags.append(f"TAX_EXCEEDED_CASH:t1_vwap:{v}")
+    flags = sorted(set(flags))
 
     inputs = {"store_manifest_sha256": eng.d.manifest_sha,
               "quality_snapshot_manifest_sha256": _sha_file(index_history.QUALITY_SNAPSHOT / "manifest.json"),
@@ -1319,7 +1712,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "membership_history_sha256": _sha_file(history_path or index_history.HISTORY),
               "costs_file_sha256": _sha_file(COSTS), "backtest_config_sha256": _sha_file(CONFIG),
               "model_config_sha256": _sha_file(MODEL), "universe_csv_sha256": _sha_file(UNIVERSE_CSV),
-              "benchmarks_manifest_sha256": eng.bench.get("manifest_sha256"), "grid": grid}
+              "benchmarks_manifest_sha256": eng.bench.get("manifest_sha256"),
+              "past_members_manifest_sha256": eng.d.past_manifest_sha, "grid": grid}
     inputs_hash = hashlib.sha256(canon_json(inputs).encode()).hexdigest()
     commit = git_commit()
     run_id = f"{end}_{inputs_hash[:10]}_{commit[:8]}"
@@ -1344,15 +1738,20 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    if callable(rf) else "constant from engine/config/backtest.json",
                    "initial_capital": eng.start_value, "rank_method": base["method"],
                    "quality_mode": "pit", "regime": "nifty50_ema200", "regime_source": eng.regime_source,
+                   "regime_detail": regime_detail,
+                   "execution": "next_open", "execution_variants": list(EXECUTIONS),
+                   "past_members": "market-data past_members/ (W3.2), point-in-time by Nifty 500 member spans",
                    "cash_yield": bcfg["cash_yield"], "store_first_session": eng.cal[0],
                    "signal_window_years": round(years, 4),
                    "first_signal_note": "Momentum needs 253 sessions of prices; the store starts "
                                         f"{eng.cal[0]}, so the first full ranking is {start}."},
         "benchmarks": bench,
+        "benchmark_sessions": bench_extra,
         "variants": variants,
         "flags": sorted(set(flags)),
         "verdict": ver,
         "studies": sections,
+        "execution_variants": execution_variants,
         "live_engine_agreement": agree,
         "survivorship": survivorship,
         "membership_history": {"file": "engine/config/index_membership_history.json",
