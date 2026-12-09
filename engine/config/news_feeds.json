@@ -1,0 +1,37 @@
+{
+  "_note": "Daily headline RSS feeds read by engine/news/feeds.py on the free GitHub runner (Sir's instruction, 9 Dec 2026). Only feeds that a GitHub Actions probe proved reachable (HTTP 200, valid RSS) are listed. Business Standard and Financial Express block GitHub (HTTP 403), so they come only via Google News site search. Headlines and links only: no article text is ever stored. Headlines can only raise SUSPECTED red flags (no new buys, check before deciding), never CONFIRMED.",
+  "asof": "2026-12-09",
+  "schema_version": "news-feeds-config-1.0",
+  "probe": {
+    "run": "48233071849",
+    "date": "2026-12-09",
+    "time_utc": "05:05",
+    "report": "branch probe-results, probe_report.txt (workflow probe_sources.yml, weekly health check)"
+  },
+  "user_agent": "Financial_Calculator-research/1.0 (private personal research; GitHub Actions)",
+  "timeout_s": 30,
+  "retries": 1,
+  "retry_sleep_s": 5,
+  "pause_between_feeds_s": 1,
+  "max_items_per_feed": 200,
+  "max_title_chars": 200,
+  "window_close_ist": "15:30",
+  "headline_redflag_lookback_days": 7,
+  "headline_redflag_lookback_note": "A SUSPECTED headline flag blocks new buys for this many calendar days after the headline (engine reads news_feeds_<date>.json files on branch news-feeds inside this window). Shorter than the 30-day official/newspaper lookback because headlines are many and noisier; never CONFIRMED.",
+  "feeds": [
+    {"id": "et_markets", "publisher": "ET", "url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "et_stocks", "publisher": "ET", "url": "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "et_default", "publisher": "ET", "url": "https://economictimes.indiatimes.com/rssfeedsdefault.cms", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "mint_markets", "publisher": "Mint", "url": "https://www.livemint.com/rss/markets", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "mint_companies", "publisher": "Mint", "url": "https://www.livemint.com/rss/companies", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "cnbctv18_market", "publisher": "CNBC-TV18", "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "cnbctv18_latest", "publisher": "CNBC-TV18", "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "moneycontrol_latest", "publisher": "Moneycontrol", "url": "https://www.moneycontrol.com/rss/latestnews.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "moneycontrol_marketreports", "publisher": "Moneycontrol", "url": "https://www.moneycontrol.com/rss/marketreports.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "businessline_markets", "publisher": "BusinessLine", "url": "https://www.thehindubusinessline.com/markets/feeder/default.rss", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "ft_markets", "publisher": "FT", "url": "https://www.ft.com/markets?format=rss", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "gnews_bs", "publisher": "BS via Google News", "url": "https://news.google.com/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "business-standard.com", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "gnews_fe", "publisher": "FE via Google News", "url": "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "financialexpress.com", "proven_by": "probe run 48233071849 2026-12-09"}
+  ],
+  "google_news_note": "probe run 48233071849 proved news.google.com/rss/search site: queries return HTTP 200 RSS from GitHub (site:livemint.com and site:economictimes.indiatimes.com). The site:business-standard.com and site:financialexpress.com queries use the same host and URL form; probe_sources.yml probes them by name from 9 Dec 2026 (GNEWS_BS_1D, GNEWS_FE_1D). Direct business-standard.com RSS and financialexpress.com /feed/ returned HTTP 403 in that run."
+}

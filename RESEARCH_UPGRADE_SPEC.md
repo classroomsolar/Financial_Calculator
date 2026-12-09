@@ -117,6 +117,36 @@ from each index's own page; `engine/config/quality_lists.json`). Stored as exact
 `retrieved_at_ist`, `github_run_id`, `effective_from` 2026-12-08). The quality indices are
 reconstituted semi-annually (June and December per the index pages).
 
+**News RSS probe, 9 Dec 2026 (Sir's instruction: the daily news from ET, Mint, CNBC-TV18,
+Moneycontrol, BusinessLine, FT, Business Standard and Financial Express every day, real data
+only).** GitHub run 48233071849, 05:05 UTC, `probe_sources.yml` (honest User-Agent, curl, 30 s
+timeout, no impersonation, proxy or login). [Verified: `probe_report.txt` on branch
+`probe-results`]
+
+| Source (feed) | Result from GitHub | Use (D32) |
+|---|---|---|
+| ET markets `economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms` | **200**, valid RSS (48,663 bytes) | daily feed `et_markets` |
+| ET stocks `.../markets/stocks/rssfeeds/2146842.cms` | **200**, RSS (44,803 bytes) | `et_stocks` |
+| ET top stories `.../rssfeedsdefault.cms` | **200**, RSS (58,631 bytes) | `et_default` |
+| Mint markets / companies `livemint.com/rss/markets`, `/rss/companies` | **200**, RSS (37,737 / 37,733 bytes) | `mint_markets`, `mint_companies` |
+| CNBC-TV18 market / latest `cnbctv18.com/commonfeeds/v1/cne/rss/market.xml`, `latest.xml` | **200**, RSS (223,134 / 217,514 bytes) | `cnbctv18_market`, `cnbctv18_latest` |
+| Moneycontrol latest / market reports `moneycontrol.com/rss/latestnews.xml`, `marketreports.xml` | **200**, RSS, encoding ISO-8859-1 (15,347 / 4,979 bytes) | `moneycontrol_latest`, `moneycontrol_marketreports` |
+| BusinessLine markets `thehindubusinessline.com/markets/feeder/default.rss` | **200**, RSS (46,816 bytes) | `businessline_markets` |
+| FT markets `ft.com/markets?format=rss` | **200**, RSS (11,746 bytes) | `ft_markets` |
+| Google News site search `news.google.com/rss/search?q=site:livemint.com+when:1d` and `site:economictimes.indiatimes.com` (hl=en-IN, gl=IN, ceid=IN:en) | **200**, RSS (255,420 / 212,260 bytes) | the route for BS and FE: `gnews_bs` (q=site:business-standard.com), `gnews_fe` (q=site:financialexpress.com), labelled "BS via Google News" / "FE via Google News"; these two exact queries are probed by name from 9 Dec 2026 (GNEWS_BS_1D, GNEWS_FE_1D) |
+| Business Standard RSS (markets-106, companies-101, latest; HTTP/2 and HTTP/1.1) | **403** Access Denied | not used directly |
+| Financial Express `/feed/`, `/market/feed/`, `/business/feed/` | **403** | not used directly |
+| NSE archive RSS (announcements, corporate actions, results, encumbrance, insider) | **timeout / connection reset** | not used (unchanged) |
+
+Built 9 Dec 2026 (`engine/news/feeds.py`, `engine/config/news_feeds.json`, D32): the daily job's
+morning and evening runs read these 13 feeds (30 s timeout, one retry), keep items from 15:30
+IST of the previous NSE session until the run, de-duplicate (`engine/news_dedupe.py`), map a
+headline to an NSE symbol only when exactly one Nifty 500 company is named, and store titles
+and links only (no article text) on the no-deploy branch `news-feeds`. Headline red flags are
+SUSPECTED only. Every feed failed -> `news_feeds` MISSING; the run still passes. Claude's cloud
+fetcher stays blocked by most of these sites (unchanged; this sandbox's proxy also returns
+403 for every feed host, 9 Dec 2026), so the GitHub runner is the reader.
+
 
 | Data need | Primary (cron-safe) | Fallback | Works from GitHub Actions? |
 |---|---|---|---|
@@ -130,7 +160,7 @@ reconstituted semi-annually (June and December per the index pages).
 | Promoter pledge | Shareholding pattern / encumbrance filings. **Amended 8 Dec 2026, Sir's yes: not a required input; a reported pledge rise is the `pledge_increase` red flag** | - | No (nsearchives blocked); red flags from SEBI/RBI/IBBI and the papers |
 | MF NAV | AMFI `NAVAll.txt` | MFapi.in `/latest` | Yes |
 | MF NAV history | MFapi.in `/mf/{code}` | AMFI NAV history | Yes |
-| News headlines | Business Standard RSS `business-standard.com/rss/markets-106.rss` (confirmed working 6 Dec 2026, items dated in IST) | Sir pastes FE / ET / Mint / e-paper text | BS: not yet tested from a runner |
+| News headlines | **Amended 9 Dec 2026 (D32):** the 13 feeds in `engine/config/news_feeds.json` (ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE via Google News site search). Was: Business Standard RSS (403 from GitHub) | Newspaper facts from the 09:30 reader (D17) | **Yes** (probe 9 Dec 2026, section 2.0) | BS: not yet tested from a runner |
 
 Library verdicts [Secondary unless noted]:
 

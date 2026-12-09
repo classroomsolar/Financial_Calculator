@@ -37,8 +37,11 @@ C1 = ("FE", "ET", "Mint", "BS")
 
 
 def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], http=None,
-          read_official=True, filings_root=_DEFAULT) -> tuple[dict, dict]:
+          read_official=True, filings_root=_DEFAULT, headline_items=()) -> tuple[dict, dict]:
     """-> (2D red_flags document, status summary).
+
+    headline_items: engine/news/feeds.redflag_items (daily headline feeds, 9 Dec 2026) - SUSPECTED-only
+    evidence, never CONFIRMED.
 
     filings_root: the filings-facts checkout. Default: .data/filings-facts for a real run (http is None);
     a run with an injected http (tests, the SYNTHETIC dry run) reads filings facts only when filings_root is
@@ -63,7 +66,7 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
     fdocs, fstatus = rf_filings.load_window(filings_root, now, float(cfg.get("lookback_days", 30)))
     doc = rf_run.build(cfg, now=now, official_items=items, source_status=status, newspaper_facts=facts,
                        universe=universe, universe_info=uinfo, pre_ignored=pre_ignored,
-                       filing_items=rf_filings.items_from(fdocs))
+                       filing_items=rf_filings.items_from(fdocs), headline_items=headline_items)
     doc["filings_facts"] = fstatus
     enabled = [k for k, v in status.items() if v.get("status") != "disabled"]
     ok = [k for k in enabled if status[k].get("status") == "ok"]
