@@ -7,6 +7,14 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 * newspaper_link_mode is forced to "nse_quote" here (Step 3 switch agreed in 2D): newspaper-only flags get
   the company's official NSE quote page as link, so they reach build_latest.load_red_flags and the
   SUSPECTED level really blocks new buys.
+* NSE exchange-filing facts (W6): when branch filings-facts is checked out (default .data/filings-facts,
+  written by the Claude 10:30 digest with engine/news/filings_mode.py), every filings file inside the
+  red-flag lookback is read (engine/redflags/filings.py) and levelled by rules.filing_evidence (D20:
+  CONFIRMED only for a hard event or a strong-action cue, else SUSPECTED). Without the branch the status is
+  MISSING and everything else works unchanged (the engine never needs Claude, W9).
+* Extra sources (W6, magazines MAG1..MAG9) count like a paper (rules.EXTRA_CODE, design choice W6-E1); in
+  latest.json their evidence carries extra_source = the code instead of `paper` (the 2.1 contract allows only
+  FE, ET, Mint, BS in evidence.paper).
 * A source that fails is a status, never a crash. If every official source failed AND no newspaper was
   read, the check is incomplete: the caller blocks new buys (fail closed).
 """
@@ -16,17 +24,28 @@ import datetime as dt
 import json
 from pathlib import Path
 
+from redflags import filings as rf_filings
 from redflags import news_adapter, output
 from redflags import run as rf_run
 from redflags import sources as rf_sources
 
 LINK_MODE = "nse_quote"
+REPO = Path(__file__).resolve().parents[2]
+FILINGS_DEFAULT = REPO / ".data" / rf_filings.BRANCH
+_DEFAULT = object()
+C1 = ("FE", "ET", "Mint", "BS")
 
 
 def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], http=None,
-          read_official=True, headline_items=()) -> tuple[dict, dict]:
-    """-> (2D red_flags document, status summary). headline_items: engine/news/feeds.redflag_items (daily headline
-    feeds, 9 Dec 2026) - SUSPECTED-only evidence, never CONFIRMED."""
+          read_official=True, filings_root=_DEFAULT, headline_items=()) -> tuple[dict, dict]:
+    """-> (2D red_flags document, status summary).
+
+    headline_items: engine/news/feeds.redflag_items (daily headline feeds, 9 Dec 2026) - SUSPECTED-only
+    evidence, never CONFIRMED.
+
+    filings_root: the filings-facts checkout. Default: .data/filings-facts for a real run (http is None);
+    a run with an injected http (tests, the SYNTHETIC dry run) reads filings facts only when filings_root is
+    passed, so a local checkout can never change a test or dry-run result."""
     cfg = {**cfg, "newspaper_link_mode": LINK_MODE}
     facts, pre_ignored, bad = [], [], []
     for doc in facts_docs:
@@ -42,13 +61,17 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
     else:
         items, status = [], {s["id"]: {"status": "disabled", "error": "not read in this run mode", "items": 0}
                              for s in cfg.get("sources", [])}
+    if filings_root is _DEFAULT:
+        filings_root = FILINGS_DEFAULT if http is None else None
+    fdocs, fstatus = rf_filings.load_window(filings_root, now, float(cfg.get("lookback_days", 30)))
     doc = rf_run.build(cfg, now=now, official_items=items, source_status=status, newspaper_facts=facts,
                        universe=universe, universe_info=uinfo, pre_ignored=pre_ignored,
-                       headline_items=headline_items)
+                       filing_items=rf_filings.items_from(fdocs), headline_items=headline_items)
+    doc["filings_facts"] = fstatus
     enabled = [k for k, v in status.items() if v.get("status") != "disabled"]
     ok = [k for k in enabled if status[k].get("status") == "ok"]
     summary = {"official_enabled": enabled, "official_ok": ok, "newspaper_files": len(facts_docs),
-               "bad_facts_files": bad, "counts": doc["counts"]}
+               "bad_facts_files": bad, "counts": doc["counts"], "filings": fstatus}
     return doc, summary
 
 
@@ -63,10 +86,28 @@ def rows_for_latest(doc: dict) -> list[dict]:
     out = []
     for r in list(doc.get("items") or []) + list(doc.get("newspaper_only") or []):
         row = {k: r[k] for k in keep if k in r}
+        if "evidence" in row:
+            row["evidence"] = [_evidence_c1(e) for e in row["evidence"]]
         row["effect"] = ("SELL at the next open (D20, D22c)" if r.get("level") == "CONFIRMED"
                          else "No new buys until confirmed or cleared (D20)")
         out.append(row)
     return sorted(out, key=lambda r: (r["level"] != "CONFIRMED", r["symbol"], r["type"]))
+
+
+def _evidence_c1(e: dict) -> dict:
+    """latest.json 2.1 evidence.paper allows only FE, ET, Mint, BS: an extra source keeps its code as extra_source."""
+    if isinstance(e, dict) and e.get("paper") is not None and e.get("paper") not in C1:
+        e = dict(e)
+        e["extra_source"] = e.pop("paper")
+    return e
+
+
+def filings_status(summary: dict) -> dict:
+    """pipeline_status entry for the filings facts (validator states: MISSING -> disabled, with state MISSING)."""
+    f = summary.get("filings") or {"state": "MISSING", "error": "not read in this run"}
+    st = {"OK": "ok", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
+    return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
+            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (10:30 digest)"}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
@@ -89,6 +130,7 @@ def pipeline_entries(doc: dict, summary: dict) -> dict:
                                  "confirmed": c.get("confirmed", 0), "suspected": c.get("suspected", 0),
                                  "unresolved": c.get("unresolved", 0),
                                  "newspaper_files_read": summary["newspaper_files"]}
+    out["red_flags_nse_filings_facts"] = filings_status(summary)
     return out
 
 

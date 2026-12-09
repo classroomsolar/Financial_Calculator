@@ -195,6 +195,14 @@ def test_headlines_are_suspected_only_never_confirmed():
     res = rules.evaluate([], [fact], resolve, now=NOW, headline_items=[{**heads[0], "type": "guidance_cut",
                                                                          "title": "SYNTHETIC: X cuts guidance"}])
     assert [g["level"] for g in res["groups"]] == [rules.SUSPECTED]
+    # a headline next to a non-hard exchange filing (W6) does not lift the flag to CONFIRMED
+    filing = {"type": "pledge_increase", "symbol": "SYNALPHA", "title": "SYNTHETIC: promoter pledge created",
+              "link": "https://example.invalid/filing", "published_ist": "2026-12-09T09:00:00+05:30"}
+    res = rules.evaluate([], [], resolve, now=NOW, filing_items=[filing],
+                         headline_items=[{**heads[0], "type": "pledge_increase",
+                                          "title": "SYNTHETIC: Synthetic Alpha promoter pledge rises"}])
+    assert [g["level"] for g in res["groups"]] == [rules.SUSPECTED]
+    assert {e["source_kind"] for e in res["groups"][0]["evidence"]} == {"official", "headline"}
     # a negated headline is ignored even if the file says otherwise (code decides)
     res = rules.evaluate([], [], resolve, now=NOW, headline_items=[{**heads[0], "title": "SYNTHETIC: auditor has not resigned"}])
     assert res["groups"] == [] and res["ignored"]

@@ -2,8 +2,8 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "engine/news/schema.json",
  "title": "Newspaper facts (Step 2B reader)",
- "description": "Three shapes. ai_chunk: what the reading session (the Claude scheduled task, mode claude_session) extracts for one paper, all its files and pages, with paper page numbers. session_input: the file the session writes (one ai_chunk per paper read; paper codes FE, ET, Mint, BS). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the session's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift.",
- "x-version": "news-facts-1.0",
+ "description": "Three shapes. ai_chunk: what the reading session (the Claude scheduled task, mode claude_session) extracts for one paper, all its files and pages, with paper page numbers. session_input: the file the session writes (one ai_chunk per paper or extra source read; paper codes FE, ET, Mint, BS - contract C1 - and extra-source codes MAG1..MAG9 for magazines and other files Sir adds to the folder). facts_file: the daily output facts_YYYY-MM-DD.json, where 'fact' is the session's extraction exactly as validated and 'derived' is computed by code (resolver, sector map, number parser, hard-event rule). Every number is the printed text plus a parsed value; nothing is computed or inferred. Validated by engine/news/validate.py (stdlib subset of JSON Schema). x-enum-from: the enum is filled at load time from engine/scoring.py so it cannot drift. Version 1.1 (W6, 9 Dec 2026): extra sources (MAG1..MAG9) - item source.paper may be an extra code, facts_file has extra_sources[] (optional, so 1.0 files stay valid).",
+ "x-version": "news-facts-1.1",
  "x-roots": [
   "#/$defs/ai_chunk",
   "#/$defs/facts_file",
@@ -746,12 +746,8 @@
    "properties": {
     "paper": {
      "type": "string",
-     "enum": [
-      "FE",
-      "ET",
-      "Mint",
-      "BS"
-     ]
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+     "description": "A newspaper code (contract C1: FE, ET, Mint, BS) or an extra-source code MAG1..MAG9 (facts_file.extra_sources names it)."
     },
     "date": {
      "type": "string",
@@ -811,7 +807,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -843,7 +839,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -888,7 +884,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -959,7 +955,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -997,7 +993,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -1043,7 +1039,7 @@
    "properties": {
     "id": {
      "type": "string",
-     "pattern": "^(FE|ET|Mint|BS)-p[0-9]+-[a-z_]+-[0-9]+$"
+     "pattern": "^(FE|ET|Mint|BS|MAG[1-9])-p[0-9]+-[a-z_]+-[0-9]+$"
     },
     "source": {
      "$ref": "#/$defs/source"
@@ -1147,7 +1143,11 @@
    ],
    "properties": {
     "schema_version": {
-     "const": "news-facts-1.0"
+     "type": "string",
+     "enum": [
+      "news-facts-1.0",
+      "news-facts-1.1"
+     ]
     },
     "kind": {
      "const": "newspaper_facts"
@@ -1240,6 +1240,14 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 400
+    },
+    "extra_sources": {
+     "type": "array",
+     "maxItems": 9,
+     "items": {
+      "$ref": "#/$defs/extra_source_status"
+     },
+     "description": "Extra sources read today (empty list when none). Optional so that news-facts-1.0 files stay valid."
     }
    }
   },
@@ -1250,7 +1258,7 @@
     "date",
     "papers"
    ],
-   "description": "What the Claude session writes after reading (claude_session mode): for each paper it read, ONE ai_chunk object covering all its pages and files (page_notes for every page, absolute page numbers). Papers not read are left out.",
+   "description": "What the Claude session writes after reading (claude_session mode): for each paper it read, ONE ai_chunk object covering all its pages and files (page_notes for every page, absolute page numbers). Papers not read are left out. Extra sources (magazines, other files of the day) use the code the plan gives them, MAG1..MAG9.",
    "properties": {
     "date": {
      "type": "string",
@@ -1272,10 +1280,102 @@
       },
       "BS": {
        "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG1": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG2": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG3": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG4": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG5": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG6": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG7": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG8": {
+       "$ref": "#/$defs/ai_chunk"
+      },
+      "MAG9": {
+       "$ref": "#/$defs/ai_chunk"
       }
      }
     }
    }
+  },
+  "extra_source_status": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "paper",
+    "status",
+    "pages_total",
+    "pages_read",
+    "pages_unconfirmed",
+    "note",
+    "name"
+   ],
+   "properties": {
+    "paper": {
+     "type": "string",
+     "pattern": "^MAG[1-9]$"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "READ",
+      "PARTIAL",
+      "MISSING",
+      "AMBIGUOUS",
+      "FAILED",
+      "NOT_RUN"
+     ]
+    },
+    "pages_total": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "pages_read": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pages_unconfirmed": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+     },
+     "maxItems": 2000
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "description": "Display name made from the file name (dates, numbers and part words removed)."
+    }
+   },
+   "description": "Status of one extra source (a magazine or other PDF of the day that is not FE, ET, Mint or BS). Same status enum and page rules as a paper (contract C2)."
   }
  }
 }

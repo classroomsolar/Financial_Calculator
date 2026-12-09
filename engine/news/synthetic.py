@@ -7,7 +7,8 @@
   upload), ET, BS in TWO parts (page 2 is a 'scanned' page in the second file), Mint only
   yesterday as a PDF (ignored: not today) and today on the TEXT ROUTE only (`Mint <date>.pdf.txt`, the
   plain text a session saves for a Drive file over 10 MB; about 3 text sections, so Mint is PARTIAL),
-  one unrelated file, and drive_files.json with upload times.
+  one SYNTHETIC magazine (an extra source, code MAG1, W6), one unrelated file uploaded yesterday
+  (ignored), and drive_files.json with upload times.
 * session_facts(): what a reading session would write for that day (session_input), from a fixed
   table keyed by (paper, paper page). It plants one summary copied from the page (must be removed
   by the copy check) and one over-long summary (must be trimmed).
@@ -88,6 +89,10 @@ PAGES = {
         "Accumulate Delta Power Co., target 1,240-1,260, says Sample Broking.",
         f"{LABEL}{FILLER}\nCommodities: crude oil traded near $82.4 a barrel.\nPSU banks: analysts are positive on credit growth.",
     ],
+    "MAG1": [
+        f"{LABEL}{FILLER}\nSample Money Weekly: copper prices are seen firm on supply worries, says a sample analyst.\n"
+        "Buy Omega Cement, target Rs 2,400, says S. Sample of Sample Capital.",
+    ],
     "BS": [
         f"{LABEL}{FILLER}\nOmega Cement and an unlisted firm Zeta Widgets signed a supply pact.\n"
         "Infrastructure: spending is seen rising, says a sample analyst.",
@@ -157,6 +162,14 @@ def _answers() -> dict:
             "views": [_p(1, kind="SECTOR", subject_text="Infrastructure", stance="BULLISH", **nil,
                          summary="Analyst sees public spending on projects going up.")],
         },
+        ("MAG1", 1): {
+            "views": [_p(1, kind="COMMODITY", subject_text="Copper", stance="BULLISH", **nil,
+                         summary="Analyst expects the metal's price to stay firm because supply is tight.")],
+            "stock_calls": [_p(1, company_text="Omega Cement", ticker_text=None, action_text="Buy", action="BUY",
+                               entry_text=None, target_text="Rs 2,400", stop_loss_text=None, horizon_text=None,
+                               expert_name="S. Sample", firm="Sample Capital", call_type="fundamental",
+                               summary="Magazine analyst recommends buying the cement maker with a stated target.")],
+        },
         ("Mint", 1): {
             "company_news": [_p(1, company_text="Omega Cement", ticker_text=None, category="CAPEX_EXPANSION",
                                 sentiment="POSITIVE", summary="Cement maker expects its western unit to begin trials soon.")],
@@ -182,7 +195,8 @@ def write_day(pdf_dir: Path, today: dt.date) -> list[dict]:
         ("Business Standard part 1.pdf", make_pdf(PAGES["BS"][:1]), t0 + ":10Z"),
         ("Business Standard part 2.pdf", make_pdf(PAGES["BS"][1:]), t0 + ":20Z"),   # = BS paper page 2
         (f"Mint {y.isoformat()}.pdf", make_pdf([LABEL + "\nyesterday's paper"]), f"{y.isoformat()}T01:00:00Z"),
-        ("notes.pdf", make_pdf([LABEL + "\nnot a newspaper"]), t0 + ":40Z"),
+        ("Sample Money Weekly.pdf", make_pdf(PAGES["MAG1"]), t0 + ":40Z"),               # extra source MAG1
+        ("notes.pdf", make_pdf([LABEL + "\nnot a newspaper"]), f"{y.isoformat()}T01:05:00Z"),  # yesterday: ignored
         (f"Mint {today:%d-%m-%Y}.pdf.txt", MINT_TEXT.encode("utf-8"), t0 + ":15Z"),   # TEXT ROUTE (no PDF)
     ]
     listing = []

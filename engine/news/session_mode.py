@@ -1,22 +1,33 @@
-"""The newspaper reader (mode claude_session, the only reader; Sir's decision, 8 Dec 2026).
+"""The newspaper reader (mode claude_session, the only reader; Sir's decision, 8 Dec 2026; full read 9 Dec 2026).
 
-A daily Claude scheduled task reads the newspapers itself. No AI API key and no service account:
-the task downloads today's PDFs from Sir's Drive folder with its Google Drive connector (his own
-login) into a folder under /tmp, then uses these strict tools before and after its own reading:
+A daily Claude scheduled task ("India 09:30 newspaper reader") reads the newspapers itself. No AI API key
+and no service account: the task downloads today's PDFs from Sir's Drive folder with its Google Drive
+connector (his own login) into a folder under /tmp, then uses these strict tools before and after its own
+reading:
 
   python engine/news/session_mode.py prepare  --pdf-dir /tmp/news_pdfs_D --date D [--work-dir DIR]
-  python engine/news/session_mode.py print-rules
-  python engine/news/session_mode.py check    --facts-in /tmp/facts_in_D.json --work-dir DIR
+  python engine/news/session_mode.py print-rules [--paper CODE --date D]     # CODE = one sub-agent's paper
+  python engine/news/session_mode.py check    --facts-in FILE --work-dir DIR  # a part or the merged file
+  python engine/news/session_mode.py merge-parts --parts-glob '/tmp/news_parts_D/*.json' --date D --out /tmp/facts_in_D.json
   python engine/news/session_mode.py finalize --facts-in /tmp/facts_in_D.json --work-dir DIR --date D --out /tmp/news_out_D
   python engine/news/session_mode.py publish  --out /tmp/news_out_D --date D
   python engine/news/session_mode.py dry-run  [--date D] [--out DIR]      # offline, SYNTHETIC papers
 
+FULL READ, NO TIME BOX (Sir, 9 Dec 2026): every page of every paper and extra source is read; nothing in
+this code or in the printed rules stops reading at a clock time. PARTIAL/FAILED only for a real failure
+(unreadable file or page, session limit), with the reason, after one retry of that paper. Papers are read in
+parallel, one sub-agent per paper or extra source: `prepare` prints one self-contained PAPER BLOCK per
+source, `print-rules --paper CODE` the rules for that sub-agent, each sub-agent writes its own part file,
+and `merge-parts` joins them (a code in two parts is refused) before `check`, `finalize` and `publish`.
+
 prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else upload time in IST)
-          and reads EVERY file of a paper for the day (parts, supplements) in upload order. Only
-          exact duplicates are skipped (same size AND same page count AND same first-page text
-          hash). Pages of several files are numbered on continuously; the manifest lists each part
-          with its page range. Page text goes to a work folder OUTSIDE the repo (default
-          /tmp/news_work_<date>) with manifest.json (paper, parts, page, characters, scanned flag),
+          and reads EVERY file of a paper for the day (parts, supplements) in upload order. Any other PDF
+          of the day (a magazine, a special report) is an EXTRA SOURCE with its own code MAG1..MAG9 (files
+          with the same name slug are its parts), read and reported like a paper (contract C1 keeps exactly
+          FE, ET, Mint, BS for the newspapers). Only exact duplicates are skipped (same size AND same page
+          count AND same first-page text hash). Pages of several files are numbered on continuously; the
+          manifest lists each part with its page range. Page text goes to a work folder OUTSIDE the repo
+          (default /tmp/news_work_<date>) with manifest.json (paper, parts, page, characters, scanned flag),
           and the reading plan is printed. A missing paper or a damaged file is a status, not a crash.
           TEXT ROUTE (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB,
           so for such a file the session saves the connector's plain text as `<Drive file name>.txt`
@@ -24,15 +35,19 @@ prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else 
           exactly like its PDF, split at line boundaries into text sections of about
           session.text_section_chars characters, and the sections are numbered on in the paper's page
           sequence like PDF pages (unit text_section, no page image). If the PDF itself is also there,
-          the PDF is read and the text is ignored. A paper with a text-route file is never READ.
+          the PDF is read and the text is ignored. A paper with a text-route file is never READ. The
+          text route works the same for extra sources (MAG1..MAG9) and inside per-paper parts.
 print-rules  prints the extraction rules and the JSON schema the session must write.
-check     validates the session's facts file without deleting anything (use it until it passes).
+check     validates a facts file (one sub-agent's part, or the merged file) without deleting anything.
+merge-parts  joins the per-paper part files into one session_input.
 finalize  validates again (any invalid item = exit 1), runs the copy check against the extracted
           page text, resolves NSE symbols, lets code decide hard_event (D20), writes
           facts_<date>.json and run_report_<date>.json (engine/news/output.py) and, in a `finally`
           block, deletes every PDF, every `.pdf.txt` text file and the work folder (recorded in the
           report). A paper is READ only when every file was read as a PDF and every page reported;
           otherwise PARTIAL with a note naming the file(s) not read or read on the text route (C2).
+          It prints a short READER SUMMARY block (counts per paper and extra source, red flags, expert
+          stocks, themes) for the task's reply; the full expert/theme table goes only into the run report.
 publish   commits ONLY those two files (+ runs.log) to the orphan branch news-facts
           (<date>/facts_<date>.json, <date>/run_report_<date>.json) and pushes, retrying on HTTP 429.
           It refuses if anything else (a PDF, page text, a .txt file) would be staged, and refuses
@@ -59,7 +74,7 @@ if str(ENGINE) not in sys.path:
     sys.path.insert(0, str(ENGINE))
 REPO = ENGINE.parent
 
-from news import copycheck, facts, output, papers as paperlib, validate  # noqa: E402
+from news import copycheck, facts, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap  # noqa: E402
 
 IST = paperlib.IST
@@ -198,9 +213,11 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
     min_chars = int(scfg.get("scanned_min_chars", 200))
     section_chars = int(scfg.get("text_section_chars", 12000))
     plan = []
-    for p in PAPERS:
-        rec = found["papers"][p]
-        entry = {"paper": p, "name": cfg["papers"][p]["name"], "status": rec["status"], "parts": [],
+    sources = [(p, found["papers"][p], cfg["papers"][p]["name"], False) for p in PAPERS]
+    sources += [(x["code"], {"status": "FOUND", "files": x["files"], "note": None}, x["name"], True)
+                for x in found.get("extras", [])]
+    for p, rec, display, extra in sources:
+        entry = {"paper": p, "name": display, "extra": extra, "status": rec["status"], "parts": [],
                  "pages_total": None, "pages_readable": 0, "pages": [], "chunks": [], "note": rec["note"]}
         if rec["status"] != "FOUND":
             if rec["status"] == "MISSING" and not entry["note"]:
@@ -258,6 +275,8 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
         if offset == 0:
             entry["status"] = "FAILED"
         notes = [parts_note(entry)]
+        if extra:
+            notes.append("extra source (not one of FE, ET, Mint, BS): read and reported like a paper")
         if any(x["date_basis"] == "upload time" for x in entry["parts"]):
             src = sorted({x["time_source"] for x in entry["parts"] if x["date_basis"] == "upload time"})
             notes.append(f"identified by upload time ({', '.join(src)}); no date in the file name")
@@ -272,43 +291,88 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
     return manifest
 
 
-def plan_text(m: dict) -> str:
-    lines = [f"Reading plan for {m['date']} (work folder {m['work_dir']}):"]
+def _unit(routes) -> str:
+    return {frozenset({"text"}): "text sections", frozenset({"pdf", "text"}): "pages + text sections"}.get(
+        frozenset(routes), "pages")
+
+
+def parts_dir_default(date: str) -> str:
+    return f"/tmp/news_parts_{date}"
+
+
+def paper_block(m: dict, e: dict, parts_dir: str | None = None) -> str:
+    """The self-contained plan for ONE paper or extra source, for one reading sub-agent."""
+    code, date = e["paper"], m["date"]
+    parts_dir = parts_dir or parts_dir_default(date)
+    kind = "extra source" if e.get("extra") else "paper"
+    scanned = [x["page"] for x in e["pages"] if x["scanned"]]
+    routes = {x.get("route", "pdf") for x in e["parts"] if x["status"] == "OPENED"}
+    lines = [f"=== PAPER BLOCK {code} ({e.get('name') or code}, {kind}) - one reading sub-agent ===",
+             f"code: {code} | paper pages 1-{e['pages_readable']} ({e['pages_readable']} {_unit(routes)} in "
+             f"{len(e['parts'])} file(s)) | chunks: " + ", ".join(f"{a}-{b}" for a, b in e["chunks"])]
+    if scanned:
+        lines.append(f"SCANNED pages {scanned}: read these from the page image")
+    for i, x in enumerate(e["parts"], start=1):
+        if x["status"] == "OPENED" and x.get("route") == "text":
+            lines.append(f"file {i} '{x['file_name']}' (TEXT ROUTE: Drive file over 10 MB, text only, no page "
+                         f"images) = sections {x['first_page']}-{x['last_page']}: read ONLY the page_NNN.txt files "
+                         f"(page_NNN.txt = text section NNN); no PDF Read - rule 11")
+        elif x["status"] == "OPENED":
+            lines.append(f"file {i} '{x['file_name']}' = paper pages {x['first_page']}-{x['last_page']} "
+                         f"(its own PDF pages 1-{x['pages']}): {x['pdf_path']}")
+        else:
+            lines.append(f"file {i} '{x['file_name']}': NOT READ - {x['note']}")
+    lines += [f"page text: {m['work_dir']}/{code}/page_NNN.txt (NNN = paper page"
+              + ("; for a TEXT ROUTE file NNN = text section NNN, see rule 11" if "text" in routes else "") + ")",
+              f"rules: python engine/news/session_mode.py print-rules --paper {code} --date {date}",
+              f"write: {parts_dir}/{code}.json = {{\"date\": \"{date}\", \"papers\": {{\"{code}\": <chunk for ALL "
+              f"{e['pages_readable']} pages>}}}}",
+              f"self-check: python engine/news/session_mode.py check --facts-in {parts_dir}/{code}.json "
+              f"--work-dir {m['work_dir']}   (repeat until PASS)",
+              f"=== END {code} ==="]
+    return "\n".join(lines)
+
+
+def plan_text(m: dict, parts_dir: str | None = None) -> str:
+    parts_dir = parts_dir or parts_dir_default(m["date"])
+    found = [e for e in m["papers"] if e["status"] == "FOUND"]
+    lines = [f"Reading plan for {m['date']} (work folder {m['work_dir']}): {len(found)} source(s) to read in full, "
+             "one sub-agent each, in parallel. No time box: every page of every source is read."]
     for e in m["papers"]:
+        tag = f"{e['paper']} ({e.get('name') or e['paper']}{', extra source' if e.get('extra') else ''})"
         if e["status"] != "FOUND":
-            lines.append(f"- {e['paper']}: {e['status']} - {e['note'] or ''}".rstrip(" -"))
+            lines.append(f"- {tag}: {e['status']} - {e['note'] or ''}".rstrip(" -"))
             continue
         scanned = [x["page"] for x in e["pages"] if x["scanned"]]
         routes = {x.get("route", "pdf") for x in e["parts"] if x["status"] == "OPENED"}
-        unit = {frozenset({"text"}): "text sections", frozenset({"pdf", "text"}): "pages + text sections"}.get(
-            frozenset(routes), "pages")
-        lines.append(f"- {e['paper']}: {e['pages_readable']} {unit} in {len(e['parts'])} file(s); chunks "
+        unit = _unit(routes)
+        lines.append(f"- {tag}: {e['pages_readable']} {unit} in {len(e['parts'])} file(s); chunks "
                      + ", ".join(f"{a}-{b}" for a, b in e["chunks"])
-                     + (f"; SCANNED pages {scanned}: read these from the page image" if scanned else ""))
-        for i, x in enumerate(e["parts"], start=1):
-            if x["status"] == "OPENED" and x.get("route") == "text":
-                lines.append(f"    file {i} '{x['file_name']}' (TEXT ROUTE: Drive file over 10 MB, text only, no page "
-                             f"images) = sections {x['first_page']}-{x['last_page']}: read ONLY the page_NNN.txt files "
-                             f"(page_NNN.txt = text section NNN); no PDF Read")
-            elif x["status"] == "OPENED":
-                lines.append(f"    file {i} '{x['file_name']}' = paper pages {x['first_page']}-{x['last_page']} "
-                             f"(its own PDF pages 1-{x['pages']}): {x['pdf_path']}")
-            else:
-                lines.append(f"    file {i} '{x['file_name']}': NOT READ - {x['note']}")
-        lines.append(f"    page text {m['work_dir']}/{e['paper']}/page_NNN.txt (NNN = paper page"
-                     + ("; for a TEXT ROUTE file NNN = text section NNN, see rule 11" if "text" in routes else "")
-                     + ")")
+                     + (f"; SCANNED pages {scanned}: read these from the page image" if scanned else "")
+                     + ("; TEXT ROUTE file(s): see its paper block and rule 11" if "text" in routes else ""))
     for i in m["ignored_files"]:
         lines.append(f"- ignored: {i['name']} ({i['reason']})")
-    lines.append("Next: python engine/news/session_mode.py print-rules, read every chunk, write the facts file, "
-                 "then check, finalize and publish.")
+    lines.append("")
+    for e in found:
+        lines.append(paper_block(m, e, parts_dir))
+        lines.append("")
+    lines.append(f"Then (lead): python engine/news/session_mode.py merge-parts --parts-glob '{parts_dir}/*.json' "
+                 f"--date {m['date']} --out /tmp/facts_in_{m['date']}.json; check; finalize; publish.")
     return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- rules
 RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
+0. FULL READ, NO TIME BOX. Read every page of every paper and extra source in the plan, completely. There is
+   no time limit: if reading is not finished by 10:30 IST, keep reading until every page is done; only then
+   merge, check, finalize, publish and dispatch the morning run. Never stop early and never leave pages out
+   to save time. PARTIAL or FAILED is allowed only for a real failure (a file that cannot be opened, a page
+   that cannot be read, a session limit): write the reason (page_notes UNREADABLE, and in the reply) and
+   retry that paper ONCE before reporting it.
 1. Read EVERY page of every paper in the plan, chunk by chunk. Use the page text file AND the PDF page
    (Read the PDF with its page range). A page marked SCANNED has little or no text: read its page image.
+   Extra sources (codes MAG1..MAG9: magazines or other files Sir added to the folder) are read exactly
+   like a paper, with the same rules and fields.
    A file on the TEXT ROUTE has no PDF and no page image: see rule 11.
 2. Report every page in page_notes: READ, NO_RELEVANT_CONTENT or UNREADABLE. Page numbers are the PAPER
    page numbers of the plan. A paper uploaded as several files (parts, supplements) is numbered on in
@@ -339,14 +403,19 @@ RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
    take numbers only where the line makes clear what they belong to, else leave them out (rule 3).
    Such a paper is PARTIAL at best (code sets it); report every section in page_notes as for pages.
 
-FILE TO WRITE (e.g. /tmp/facts_in.json): one JSON object
-  {{"date": "YYYY-MM-DD", "papers": {{"FE": <chunk>, "ET": <chunk>, "Mint": <chunk>, "BS": <chunk>}}}}
-Paper codes exactly FE, ET, Mint, BS. Leave out a paper that was not in the plan. Each <chunk> covers ALL
-  pages of that paper (all its files):
+PARALLEL READING: one sub-agent per paper or extra source. Each sub-agent gets ONE paper block from
+  `prepare` plus these rules (print-rules --paper CODE), reads ALL pages of that source, writes only its
+  part file {{"date": "YYYY-MM-DD", "papers": {{"CODE": <chunk>}}}} and runs `check` on it until PASS.
+  The lead then runs merge-parts (one part per code), check on the merged file, finalize and publish.
+FILE TO WRITE (e.g. /tmp/facts_in.json, or one part file per paper): one JSON object
+  {{"date": "YYYY-MM-DD", "papers": {{"FE": <chunk>, "ET": <chunk>, "Mint": <chunk>, "BS": <chunk>, "MAG1": <chunk>}}}}
+Paper codes exactly FE, ET, Mint, BS (contract C1); extra sources use the code the plan gives them
+  (MAG1..MAG9). Leave out a source that was not in the plan. Each <chunk> covers ALL pages of that source
+  (all its files):
   {{"page_notes": [...], "market_views": [...], "views": [...], "stock_calls": [...],
     "company_news": [...], "red_flags": [...], "macro_figures": [...]}}
 Every item has exactly the fields in the schema below (all required; use null when not printed).
-Run `check` until it says PASS, then `finalize`, then `publish`.
+Run `check` until it says PASS (on each part, then on the merged file), then `finalize`, then `publish`.
 
 FIELDS PER ITEM (all required, in this exact naming):
 {fields}
@@ -356,7 +425,7 @@ JSON SCHEMA of one <chunk> (ai_chunk, every $ref expanded; the file is session_i
 """
 
 
-def rules_text() -> str:
+def rules_text(paper: str | None = None, date: str | None = None, parts_dir: str | None = None) -> str:
     chunk = validate.inline("ai_chunk")
     fields = []
     for k, sub in chunk["properties"].items():
@@ -369,8 +438,19 @@ def rules_text() -> str:
                 t = spec.get("type")
                 desc.append(f"{name}{' or null' if isinstance(t, list) and 'null' in t else ''}")
         fields.append(f"  {k}: " + ", ".join(desc))
-    return RULES.format(types=", ".join(validate.RED_FLAG_TYPES[:-1]), fields="\n".join(fields),
+    text = RULES.format(types=", ".join(validate.RED_FLAG_TYPES[:-1]), fields="\n".join(fields),
                         schema=json.dumps(chunk, separators=(",", ":")))
+    if paper:
+        if not paperlib.SOURCE_CODE_RE.match(paper):
+            raise SessionError(f"--paper {paper!r} is not FE, ET, Mint, BS or MAG1..MAG9")
+        d = date or "YYYY-MM-DD"
+        part = f"{parts_dir or parts_dir_default(d)}/{paper}.json"
+        text = (f"YOU ARE THE READING SUB-AGENT FOR {paper} ONLY ({d}). Read every page of {paper} (its paper block "
+                f"from `prepare`), write {part} as {{\"date\": \"{d}\", \"papers\": {{\"{paper}\": <chunk>}}}}, run "
+                f"`python engine/news/session_mode.py check --facts-in {part} --work-dir <work folder>` until it "
+                f"says PASS, then report back: pages read, items per list, any UNREADABLE page with the reason. "
+                f"Do not merge, finalize or publish; the lead does that.\n\n") + text
+    return text
 
 
 # ---------------------------------------------------------------- check
@@ -400,6 +480,45 @@ def check_facts_in(doc, manifest: dict) -> tuple[list[str], dict]:
         problems.extend(f"{p} {d}" for d in drops)
         results[p] = (kept, drops, confirmed)
     return problems, results
+
+
+def _code_order(code: str) -> tuple:
+    return (0, PAPERS.index(code)) if code in PAPERS else (1, int(code[3:]) if paperlib.is_extra_code(code) else 99)
+
+
+def merge_parts(part_files, date: str) -> tuple[dict | None, list[str]]:
+    """Per-paper part files (each a session_input with one or more papers) -> one session_input.
+
+    -> (merged doc or None, problems). Every part must be schema-valid and for `date`; a paper code may
+    appear in only one part (two parts for one paper = a problem, never a silent overwrite)."""
+    problems, merged, owner = [], {}, {}
+    files = sorted(Path(f) for f in part_files)
+    if not files:
+        return None, ["no part files matched"]
+    for f in files:
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            problems.append(f"{f.name}: unreadable ({type(e).__name__})")
+            continue
+        errs = validate.validate_def(doc, "session_input")
+        if errs:
+            problems.extend(f"{f.name}: {x}" for x in errs[:10])
+            continue
+        if doc["date"] != date:
+            problems.append(f"{f.name}: date {doc['date']} is not {date}")
+            continue
+        if not doc["papers"]:
+            problems.append(f"{f.name}: holds no paper")
+        for code, chunk in doc["papers"].items():
+            if code in owner:
+                problems.append(f"{code} is in two part files ({owner[code]} and {f.name}); keep one")
+                continue
+            owner[code] = f.name
+            merged[code] = chunk
+    if problems:
+        return None, problems
+    return {"date": date, "papers": {c: merged[c] for c in sorted(merged, key=_code_order)}}, []
 
 
 # ---------------------------------------------------------------- finalize
@@ -465,17 +584,18 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
         counters: dict = {}
         for e in manifest["papers"]:
             p = e["paper"]
+            nm = e.get("name") if e.get("extra") else None
             if e["status"] == "FAILED" and e.get("parts"):
-                papers[p] = output.paper_rec(p, "FAILED", note=_failed_note(e))
+                papers[p] = output.paper_rec(p, "FAILED", note=_failed_note(e), name=nm)
                 continue
             if e["status"] != "FOUND":
-                papers[p] = output.paper_rec(p, e["status"], note=e["note"])
+                papers[p] = output.paper_rec(p, e["status"], note=e["note"], name=nm)
                 continue
             n = e["pages_readable"]
             if p not in results:
                 papers[p] = output.paper_rec(p, "FAILED", e["pages_total"], 0, list(range(1, n + 1)),
                                              "; ".join(filter(None, ["in today's plan but not read by the session",
-                                                                     e["note"]])))
+                                                                     e["note"]])), name=nm)
                 continue
             kept, _, confirmed = results[p]
             # copy check against the extracted text of all the paper's files; scanned pages count as no text
@@ -495,7 +615,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
                      f"{len(unconfirmed)} page(s) not reported in page_notes" if unconfirmed else None, e["note"]]
             papers[p] = output.paper_rec(p, "PARTIAL" if (unconfirmed or failed_parts or text_route) else "READ",
                                          e["pages_total"], len(confirmed), unconfirmed,
-                                         "; ".join(x for x in notes if x) or None)
+                                         "; ".join(x for x in notes if x) or None, name=nm)
         res_counts: dict = {}
         for k in ("stock_calls", "company_news", "red_flags"):
             for it in items[k]:
@@ -503,13 +623,16 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
                 res_counts[s] = res_counts.get(s, 0) + 1
         report["resolver"]["counts"] = res_counts
         statuses = [papers[p]["status"] for p in PAPERS]
-        attempted = [s for s in statuses if s in ("READ", "PARTIAL", "FAILED")]
+        extra_st = [v["status"] for k, v in papers.items() if paperlib.is_extra_code(k)]
+        attempted = [s for s in statuses + extra_st if s in ("READ", "PARTIAL", "FAILED")]
         if not attempted:
             status, code = "NO_PAPERS", 0
         elif all(s == "FAILED" for s in attempted):
             report["errors"].append("every paper in the plan failed")
         else:
-            status, code = ("OK" if statuses.count("READ") == 4 else "PARTIAL"), 0
+            # OK = all four papers READ and every extra source of the day READ
+            status, code = ("OK" if statuses.count("READ") == 4 and all(x == "READ" for x in extra_st)
+                            else "PARTIAL"), 0
     except SessionError as e:
         report["errors"].append(str(e))
     finally:
@@ -517,7 +640,84 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
     if not report["pdfs_deleted"] or not report["temp_dir_removed"]:
         report["errors"].append("a PDF, a .pdf.txt text file or the work folder could not be deleted")
         status, code = "FAILED", 1
+    try:
+        report["reader_summary"], report["expert_theme_table"] = reader_summary(date, papers, items, repo=repo)
+    except Exception as e:          # the summary is a convenience: it never fails the run
+        report["reader_summary"] = {"error": f"summary not built: {type(e).__name__}"}
     return output.write_outputs(report, papers, items, status, code, Path(out_dir))
+
+
+def reader_summary(date: str, papers: dict, items: dict, *, repo: Path = REPO, theme_map=None,
+                   universe=None) -> tuple[dict, dict]:
+    """-> (short counts block for the task's reply, full expert/theme table for the run report only).
+
+    Counts per paper and extra source, red flags per source, expert calls and the NSE stocks they name,
+    and the themes the views name (engine/config/theme_map.json). Facts only: no rank, no decision."""
+    doc = {"kind": "newspaper_facts", "date": date, "items": items,
+           "extra_sources": [v for k, v in papers.items() if paperlib.is_extra_code(k)]}
+    per = {}
+    for k, lst in items.items():
+        for it in lst:
+            c = it["source"]["paper"]
+            per[c] = per.get(c, 0) + 1
+    sources = []
+    for code in sorted(papers, key=_code_order):
+        r = papers[code]
+        sources.append({"paper": code, "name": r.get("name") or paperlib.DISPLAY.get(code, code),
+                        "status": r["status"], "pages_read": r["pages_read"], "pages_total": r["pages_total"],
+                        "items": per.get(code, 0)})
+    flags: dict = {}
+    for it in items.get("red_flags", []):
+        flags[it["source"]["paper"]] = flags.get(it["source"]["paper"], 0) + 1
+    experts = themes.expert_rows([doc])
+    try:
+        tm = theme_map or themes.load_theme_map()
+        mentions = themes.theme_mentions([doc], tm)
+        uni = universe if universe is not None else themes.load_universe(repo / "engine" / "config" / "universe" /
+                                                                         "nifty500.csv")
+        struct = themes.load_structure()
+        by_id = {t["id"]: t for t in tm["themes"]}
+        table_themes = []
+        for m in mentions:
+            st = themes.theme_stocks(by_id[m["theme"]], uni, struct, tm.get("name_source", ""))
+            table_themes.append({**m, "label": by_id[m["theme"]]["label"],
+                                 "stocks": [{"symbol": x["symbol"], "match": x["match"]} for x in st]})
+        theme_err = None
+    except (OSError, ValueError, KeyError) as e:
+        mentions, table_themes, theme_err = [], [], f"theme map not usable: {type(e).__name__}"
+    summary = {"date": date, "sources": sources,
+               "red_flags": {"total": sum(flags.values()), "by_source": flags},
+               "expert_calls": len(experts),
+               "expert_stocks": len({e["symbol"] for e in experts if e["symbol"]}),
+               "expert_calls_unresolved": sum(1 for e in experts if not e["symbol"]),
+               "themes": sorted({m["theme"] for m in mentions}), "theme_mentions": len(mentions)}
+    if theme_err:
+        summary["themes_error"] = theme_err
+    table = {"note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run "
+                     "(engine/news/themes.analyse). Not for the chat reply.",
+             "experts": experts, "themes": table_themes}
+    return summary, table
+
+
+def summary_block(rep: dict) -> str:
+    """The short block the 09:30 task quotes in its reply (the full table stays in the run report)."""
+    s = rep.get("reader_summary") or {}
+    if not s or "sources" not in s:
+        return f"READER SUMMARY {rep.get('date')}: status {rep.get('status')} (no summary: {s.get('error', 'n/a')})"
+    lines = [f"READER SUMMARY {s['date']} - status {rep.get('status')}"]
+    for x in s["sources"]:
+        pages = f"{x['pages_read']}/{x['pages_total'] if x['pages_total'] is not None else '?'} pages"
+        lines.append(f"  {x['paper']:<5} {x['name'][:28]:<28} {x['status']:<9} {pages}, {x['items']} items")
+    rf = s["red_flags"]
+    lines.append(f"  red flags: {rf['total']}" + (" (" + ", ".join(f"{k} {v}" for k, v in
+                                                               sorted(rf['by_source'].items(),
+                                                                      key=lambda kv: _code_order(kv[0]))) + ")"
+                                                  if rf["total"] else ""))
+    lines.append(f"  expert calls: {s['expert_calls']} on {s['expert_stocks']} NSE stocks"
+                 f" ({s['expert_calls_unresolved']} unresolved)")
+    lines.append(f"  themes: {len(s['themes'])}" + (f" ({', '.join(s['themes'][:12])})" if s["themes"] else "")
+                 + (f" - {s['themes_error']}" if s.get("themes_error") else ""))
+    return "\n".join(lines)
 
 
 def _csv_rows(path: Path) -> list[dict]:
@@ -553,7 +753,7 @@ def dry_run(date: str, out_dir, cfg: dict, *, now: dt.datetime | None = None, tm
 
 
 def summary_line(rep: dict) -> str:
-    return (" ".join(f"{p['paper']}={p['status']}" for p in rep["papers"]) +
+    return (" ".join(f"{p['paper']}={p['status']}" for p in rep["papers"] + rep.get("extra_sources", [])) +
             f" | pages read {rep['pages_read']} | items {sum(rep['items_kept'].values())} | "
             f"copy check {rep['copy_check']['counts']} | PDFs deleted {rep['pdfs_deleted']} | "
             f"work folder removed {rep['temp_dir_removed']}")
@@ -629,6 +829,7 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
             p = _git(["-c", "push.negotiate=true", "push", "-q", remote, branch], wt, runner)
             if p.returncode == 0:
                 print(f"publish: pushed {date}/facts_{date}.json + run_report to {branch} (status {status})")
+                print(summary_block(rep))
                 return 0
             if "429" not in (p.stderr + p.stdout) or i == tries - 1:
                 print(f"publish: push failed: {p.stderr.strip()[:200]}")
@@ -649,7 +850,14 @@ def main(argv=None) -> int:
     a1.add_argument("--pdf-dir", required=True)
     a1.add_argument("--date", required=True)
     a1.add_argument("--work-dir")
-    sub.add_parser("print-rules")
+    ar = sub.add_parser("print-rules")
+    ar.add_argument("--paper", help="print the rules for ONE reading sub-agent (FE, ET, Mint, BS or MAG1..MAG9)")
+    ar.add_argument("--date")
+    ar.add_argument("--parts-dir", help="folder of the per-paper part files (default /tmp/news_parts_<date>)")
+    am = sub.add_parser("merge-parts")
+    am.add_argument("--parts-glob", required=True, help="e.g. '/tmp/news_parts_D/*.json' (quote it)")
+    am.add_argument("--date", required=True)
+    am.add_argument("--out", required=True)
     a2 = sub.add_parser("check")
     a2.add_argument("--facts-in", required=True)
     a2.add_argument("--work-dir", required=True)
@@ -678,7 +886,19 @@ def main(argv=None) -> int:
             print(plan_text(m))
             return 0
         if a.cmd == "print-rules":
-            print(rules_text())
+            print(rules_text(a.paper, a.date, a.parts_dir))
+            return 0
+        if a.cmd == "merge-parts":
+            import glob
+            out = outside_repo(a.out, "--out")
+            doc, problems = merge_parts(glob.glob(a.parts_glob), a.date)
+            for pr in problems[:50]:
+                print("merge-parts:", pr)
+            if doc is None:
+                print(f"merge-parts: FAIL ({len(problems)} problem(s)) - nothing written")
+                return 1
+            out.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+            print(f"merge-parts: PASS - {len(doc['papers'])} source(s) ({', '.join(doc['papers'])}) -> {out}")
             return 0
         if a.cmd == "check":
             m = load_manifest(a.work_dir)
@@ -698,7 +918,11 @@ def main(argv=None) -> int:
                 missing = [n for n in range(1, total + 1) if n not in confirmed]
                 if missing:
                     print(f"check: note {p} pages not in page_notes: {missing}")
-            print("check: PASS")
+            absent = [e["paper"] for e in m["papers"] if e["status"] == "FOUND" and e["paper"] not in results]
+            if absent:
+                print(f"check: note {', '.join(absent)} in today's plan but not in this file (fine for one "
+                      "sub-agent's part; the merged file must hold every source)")
+            print(f"check: PASS ({', '.join(results) or 'no paper'})")
             return 0
         if a.cmd in ("finalize", "dry-run"):
             if a.cmd == "finalize":
@@ -708,6 +932,7 @@ def main(argv=None) -> int:
                 out = a.out or str(ENGINE / "reports" / "news_dry_run")
                 code, rep = dry_run(a.date or dt.datetime.now(IST).date().isoformat(), out, cfg)
             print(summary_line(rep))
+            print(summary_block(rep))
             for e in rep["errors"][:10]:
                 print("note:", e)
             for d in rep["items_dropped"][:20]:
