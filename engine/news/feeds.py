@@ -21,9 +21,19 @@ with every source tag.
 Symbol: conservative headline mapping against the Nifty 500 symbol master (engine/config/universe/nifty500.csv)
 and the sourced aliases (engine/news/aliases.csv): exactly one company found, not on the ambiguity list
 (engine/news/ambiguous.csv), no related-party / other-company cue (redflags/company_map.related_party) -> symbol;
-anything else -> null. Never guessed.
-Red flag: engine/redflags/rules.classify on the headline (same event words and negation as official items).
+anything else -> null. Never guessed. Audit of 9 Dec 2026 (OPS-04), HeadlineMapper.map:
+  * the name must be written as a name: every word capitalised ("Power grid failure" is not Power Grid,
+    "Indian bank branches" is not Indian Bank);
+  * a match that is part of a LONGER name is refused: another capitalised name word directly before or after
+    it ("SBI Life", "L&T Tech", "Reserve Bank of India"), unless that longer name is itself a listed company
+    in the master (then it is matched first, as a whole);
+  * a broker or research house that only gives a view ("downgrade from JM Financial") is the actor, not the
+    subject, like the rating agencies; a "rival" / "peer" next to the name is a related-party cue.
+Red flag: engine/redflags/rules.headline_types on the headline (same event words and negation as official items,
+plus the headline-only cues "no impact", "unlikely to", "clears the air"; a broker's rating of the shares is not a
+debt downgrade: rules.headline_credit_event).
 A headline is a SUSPECTED red flag only (no new buys, check before deciding), never CONFIRMED.
+Links: only https is stored; an http:// link is upgraded to https:// (latest.json accepts https links only).
 Status per feed: ok | empty (answered, nothing in the window) | failed (error). Every feed failed -> status
 MISSING with no items (never fake data). Exit code 0 even then: a failed fetch never fails the engine run.
 """
@@ -247,6 +257,80 @@ def google_news_item(raw: dict, site: str) -> tuple[str | None, str | None, str]
 
 # ------------------------------------------------------------------ symbol mapping
 _TOKEN = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)*|&")
+# --- "written as a name" and "part of a longer name" (audit 9 Dec 2026, OPS-04) ---
+# lower-case words allowed inside a company name ("Bank of India", "Procter & Gamble Hygiene and Health Care")
+NAME_CONNECTORS = {"of", "and", "the", "for", "in", "de"}
+# A capitalised word right AFTER the matched name that makes it a different, longer name - refused even in a
+# Title Case headline ("SBI Life", "L&T Tech", "HDFC AMC", "Tata Steel Europe" is caught by the general rule).
+NAME_EXTENDERS = {
+    "life", "tech", "technologies", "technology", "cards", "card", "general", "mutual", "mf", "amc", "securities",
+    "capital", "finance", "financial", "finserv", "fincorp", "housing", "home", "insurance", "pension", "fund",
+    "funds", "bank", "payments", "power", "green", "energy", "renewables", "renewable", "ports", "enterprises",
+    "wilmar", "total", "gas", "transmission", "steel", "motors", "consumer", "chemicals", "chemical",
+    "communications", "elxsi", "investment", "investments", "infotech", "infra", "infrastructure", "realty",
+    "retail", "ventures", "foods", "pharma", "pharmaceuticals", "labs", "laboratories", "healthcare", "hospitals",
+    "logistics", "digital", "electric", "electronics", "semiconductors", "industries", "holdings", "foundation",
+    "trust", "group", "international", "global", "overseas", "sons", "projects", "properties", "hotels", "cement",
+    "cements", "aluminium", "zinc", "copper", "resources", "minerals", "petroleum", "petrochemicals", "oil",
+    "lombard", "prudential", "pru", "ergo", "aia", "hfl", "autos", "auto", "agro", "airways", "airlines",
+    "aviation", "media", "entertainment", "telecom", "towers", "networks", "solutions", "services", "systems",
+    "software", "engineering", "construction", "shipping", "shipyard", "defence", "aerospace", "solar", "wind",
+    "mining", "metals", "lifesciences", "biotech", "diagnostics", "wellness", "europe", "uk", "usa", "africa",
+}
+# A capitalised word right BEFORE the matched name that makes it a longer name ("Reserve Bank of India",
+# "Export-Import Bank of India") - refused even when it is the first word of the headline or in Title Case.
+NAME_PRECEDERS = {
+    "reserve", "state", "central", "union", "national", "export", "import", "exim", "development", "cooperative",
+    "operative", "south", "north", "east", "west", "new", "royal", "united", "first", "standard", "grameen",
+    "gramin", "rural", "urban", "mercantile", "commercial", "industrial", "international", "world", "asian",
+}
+# Capitalised words that are NOT part of a company name when they follow one (roles, results tags, "India", Ltd).
+NOT_NAME_AFTER = {
+    "ltd", "limited", "inc", "corp", "india", "chairman", "chairperson", "chief", "managing", "director", "board",
+    "founder", "promoter", "promoters", "shares", "share", "stock", "stocks", "results", "earnings",
+}
+# ... or when they come before one (question words, order words, regulators): the name still starts there.
+NOT_NAME_BEFORE = {
+    "why", "how", "what", "when", "where", "who", "which", "will", "can", "could", "should", "would", "is", "are",
+    "was", "were", "does", "do", "did", "has", "have", "had", "after", "before", "as", "on", "in", "at", "for",
+    "from", "with", "by", "to", "the", "a", "an", "and", "but", "or", "not", "no", "now", "then", "buy", "sell",
+    "hold", "accumulate", "reduce", "add", "avoid", "stocks", "stock", "shares", "share", "top", "watch", "amid",
+    "despite", "vs", "versus", "sebi", "rbi", "nclt", "nclat", "sat", "cci", "ed", "cbi", "sfio", "irdai", "trai",
+    "dgca", "usfda", "fda", "govt", "government", "centre", "court", "sc", "hc", "crisil", "icra", "care",
+}
+# a place name between the company and one of these is the company's own site ("Tata Steel Jamshedpur plant")
+_SITE_WORDS = {"plant", "unit", "factory", "facility", "refinery", "mine", "mines", "campus", "office", "site",
+               "mill", "works", "warehouse", "store", "branch"}
+_PERIOD_TAG = re.compile(r"^(?:Q[1-4](?:FY\d{2,4})?|[1-4]Q(?:FY\d{2,4})?|FY\d{2,4}|H[12](?:FY\d{2,4})?|CY\d{2,4})$")
+# Public institutions whose name CONTAINS a listed company's name ("Reserve Bank of India" holds "Bank of India").
+# They are the regulator or a state body in a headline, never the listed company, and never "another company" that
+# would make the headline ambiguous: the inner match is simply dropped.
+_INSTITUTIONS = re.compile(r"\b(?:reserve bank of india|export[- ]import bank of india|exim bank of india|"
+                           r"small industries development bank of india|industrial development bank of india)\b",
+                           re.IGNORECASE)
+# "rival" / "peer" next to the name: the news is about another company (headlines only)
+_HEADLINE_RELATION = re.compile(r"\b(?:rivals?|peers?|competitors?)\b", re.IGNORECASE)
+
+
+def _is_cap(tok: str) -> bool:
+    """Written like a name word: starts with a capital or a digit, or has a capital inside ("eClerx")."""
+    return tok == "&" or tok[:1].isdigit() or any(c.isupper() for c in tok)
+
+
+def _is_name_word(tok: str) -> bool:
+    """A capitalised word (starts with a capital letter) - a candidate for being part of a longer name."""
+    return tok[:1].isupper()
+
+
+def _possessive(tok: str) -> bool:
+    return tok.lower().replace("’", "'").endswith("'s")
+
+
+def _title_case(toks: list, skip: range) -> bool:
+    """True when the headline is written In Title Case (then capitals say nothing about names)."""
+    words = [t.group() for k, t in enumerate(toks) if k not in skip and k > 0 and t.group().isalpha()
+             and len(t.group()) >= 4]
+    return len(words) >= 2 and sum(1 for w in words if w[:1].isupper()) >= 0.6 * len(words)
 
 
 def _tok_forms(tok: str) -> set[str]:
@@ -292,9 +376,59 @@ class HeadlineMapper:
         master = rows(universe, "utf-8-sig") if universe and Path(universe).exists() else None
         return cls(master, rows(aliases), rows(ambiguous))
 
+    @staticmethod
+    def _longer_name(title: str, toks: list, i: int, n: int) -> str | None:
+        """The matched words toks[i:i+n] are part of a longer name -> why; None when the match can stand.
+        A capitalised word directly before or after the match (only spaces between, no possessive) extends the
+        name ("SBI Life", "L&T Tech", "Reserve Bank of India"). Not an extension: a role, a results tag, "India",
+        "Ltd", an ACRONYM (CEO, IPO, ADRs), a place before "plant"/"unit", a question or order word or a regulator
+        before the name, the first word of the headline, and any other word in a Title Case headline - unless the
+        word is on the fixed lists NAME_EXTENDERS / NAME_PRECEDERS, which always refuse."""
+        name = title[toks[i].start():toks[i + n - 1].end()]
+        title_case = _title_case(toks, range(i, i + n))
+        last = toks[i + n - 1]
+        if i + n < len(toks) and not _possessive(last.group()):
+            nxt = toks[i + n]
+            gap = title[last.end():nxt.start()]
+            w = nxt.group()
+            if gap and not gap.strip() and _is_name_word(w):
+                low = w.lower().replace("’", "'")
+                base = low[:-2] if low.endswith("'s") else low
+                if base in NAME_EXTENDERS:
+                    return f"LONGER_NAME: '{name} {w}' is not {name}"
+                acronym = w.isupper() or (w[:-1].isupper() and w.endswith("s"))      # CEO, IPO, ADRs, NCDs
+                site = i + n + 1 < len(toks) and toks[i + n + 1].group().lower() in _SITE_WORDS
+                if not (base in NOT_NAME_AFTER or acronym or _PERIOD_TAG.match(w) or site or title_case):
+                    return f"LONGER_NAME: '{name} {w}' is not {name}"
+        if i > 0:
+            prv = toks[i - 1]
+            gap = title[prv.end():toks[i].start()]
+            w = prv.group()
+            if gap and not gap.strip() and _is_name_word(w) and not _possessive(w):
+                low = w.lower()
+                if low in NAME_PRECEDERS:
+                    return f"LONGER_NAME: '{w} {name}' is not {name}"
+                if not (i - 1 == 0 or low in NOT_NAME_BEFORE or title_case):
+                    return f"LONGER_NAME: '{w} {name}' is not {name}"
+        return None
+
+    @staticmethod
+    def _broker_actor(title: str, start: int, end: int) -> bool:
+        """The matched company is a broker / research house that only gives a view in this headline
+        ("... 'double downgrade' from JM Financial", "Motilal Oswal sees ..."): the actor, not the subject."""
+        if not re.match(rules.BROKER_ACTORS, title[start:end], re.IGNORECASE):      # the name starts with a broker's name
+            return False
+        before = title[:start].rstrip()
+        after = " ".join(re.findall(r"[\w'’-]+", title[end:])[:3])
+        return bool(re.search(r"(?:\bfrom|\bby|\bsays|\bat|\bof|:)$", before, re.IGNORECASE)
+                    and re.search(rules.STOCK_RATING_CUE + r"|\b(?:downgrad\w*|upgrad\w*|ideas?|picks?|view|call)\b",
+                                  title, re.IGNORECASE)) or \
+            bool(re.search(rules.ANALYST_VERBS, after, re.IGNORECASE))
+
     def map(self, title: str) -> tuple[str | None, str]:
         """-> (symbol or None, how)."""
-        toks = list(_TOKEN.finditer(title or ""))
+        title = title or ""
+        toks = list(_TOKEN.finditer(title))
         forms = [_tok_forms(t.group()) for t in toks]
         taken, matches, why_not = [], [], []
         for words, syms in self.names:
@@ -307,9 +441,17 @@ class HeadlineMapper:
                 orig = toks[i].group()
                 if n == 1 and not (orig[:1].isupper() and (len(orig) > 4 or orig.isupper())):
                     continue                         # one-word names: capitalised; short ones only in CAPITALS
+                if n > 1 and not all(_is_cap(toks[i + j].group()) or words[j] in NAME_CONNECTORS for j in range(n)):
+                    continue                         # "Power grid failure", "Indian bank branches": not a name
                 taken.append((i, i + n))
                 if words in self.ambiguous:
                     why_not.append(f"AMBIGUOUS: {' '.join(words)}")
+                    continue
+                longer = self._longer_name(title, toks, i, n)
+                if longer:
+                    around = title[toks[max(i - 3, 0)].start():toks[i + n - 1].end()]
+                    if not _INSTITUTIONS.search(around):
+                        why_not.append(longer)       # the headline is about that other (longer-named) entity
                     continue
                 if len(syms) != 1:
                     why_not.append(f"name matches {len(syms)} symbols")
@@ -317,6 +459,8 @@ class HeadlineMapper:
                 sym = next(iter(syms))
                 if sym in ACTOR_SYMBOLS:
                     continue
+                if self._broker_actor(title, toks[i].start(), toks[i + n - 1].end()):
+                    continue                         # a broker giving a view is the actor, never the subject
                 matches.append({"symbol": sym, "name": " ".join(words), "start": toks[i].start(),
                                 "end": toks[i + n - 1].end()})
         found = sorted({m["symbol"] for m in matches})
@@ -327,6 +471,12 @@ class HeadlineMapper:
         rel = company_map.related_party(title, matches)
         if rel:
             return None, rel
+        for m in matches:
+            near = " ".join(re.findall(r"[\w'’-]+", title[:m["start"]])[-company_map.RELATION_WINDOW:] + ["|"]
+                            + re.findall(r"[\w'’-]+", title[m["end"]:])[:company_map.RELATION_WINDOW])
+            cue = _HEADLINE_RELATION.search(near)
+            if cue:
+                return None, f"RELATED_PARTY_CUE: '{cue.group(0)}' next to {m['name'].title()}"
         return found[0], "name in headline"
 
 
@@ -339,7 +489,7 @@ def redflag_type(title: str) -> str | None:
     for pat, _why in rules.SKIP_TITLES:
         if re.search(pat, title or "", re.IGNORECASE):
             return None
-    found = rules.classify(title or "")
+    found = rules.headline_types(title or "")          # headline cues; a broker's stock rating is not a credit event
     for typ in rules.KEYWORDS:              # fixed order, so the result never depends on dict order
         f = found.get(typ)
         if f and not f["negated"]:
@@ -347,7 +497,26 @@ def redflag_type(title: str) -> str | None:
     return None
 
 
+def redflag_type_holds(title: str, typ: str) -> bool:
+    """Does the headline still carry this un-negated red-flag type under today's rules? (A stored file may have
+    been written by older rules; rules.headline_evidence makes the same re-check for the red flags.)"""
+    if re.search(rules.SCRIP_OF, title or "", re.IGNORECASE):
+        return False
+    found = rules.headline_types(title or "")
+    return typ in found and not found[typ]["negated"]
+
+
 # ------------------------------------------------------------------ run
+def https_link(link: str | None) -> str | None:
+    """The link as stored: https only. An http:// link is upgraded to https:// (every feed in news_feeds.json is
+    an https site; latest.json and the red-flag loader accept https links only, so a stored http:// link made the
+    validator refuse the whole file - audit 9 Dec 2026, CODE-04). Anything else (no link, another scheme) -> None."""
+    link = (link or "").strip()
+    if link.lower().startswith("http://"):
+        link = "https://" + link[len("http://"):]
+    return link if link.startswith("https://") and len(link) > len("https://") else None
+
+
 def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, cfg: dict) -> tuple[list, dict]:
     """One feed's bytes -> (items in the window, counts). Raises FeedError for a body that is not RSS."""
     raw = parse_rss(data)
@@ -363,8 +532,8 @@ def items_from_feed(feed: dict, data: bytes, win: dict, mapper: HeadlineMapper, 
         else:
             title, link = r["title"], r["link"]
         title = clean_title(title, int(cfg.get("max_title_chars", 200)))
-        link = (link or "").strip()
-        if not title or not link.startswith(("https://", "http://")):
+        link = https_link(link)
+        if not title or not link:
             counts["no_link"] += 1
             continue
         t = parse_pubdate(r["pubdate"])
@@ -455,8 +624,8 @@ def validate_doc(doc) -> list[str]:
             errs.append(f"items[{i}] has fields other than the allowed ones: {sorted(extra)}")
         if not it.get("title") or len(it["title"]) > 200:
             errs.append(f"items[{i}] title missing or longer than 200 characters")
-        if not str(it.get("link") or "").startswith(("https://", "http://")):
-            errs.append(f"items[{i}] link missing")
+        if not str(it.get("link") or "").startswith("https://"):
+            errs.append(f"items[{i}] link missing or not https")
         try:
             t = dt.datetime.fromisoformat(it["published_ist"])
             if t.utcoffset() != dt.timedelta(hours=5, minutes=30):
@@ -503,6 +672,10 @@ def load_day(root, date: str, allow_synthetic: bool = False) -> tuple[dict | Non
         doc = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         return None, f"unreadable {p.name}: {type(e).__name__}"
+    if isinstance(doc, dict):                 # a file written before 9 Dec 2026 may still hold http:// links
+        for it in doc.get("items") or []:
+            if isinstance(it, dict) and str(it.get("link") or "").lower().startswith("http://"):
+                it["link"] = https_link(it["link"])
     errs = validate_doc(doc)
     if errs:
         return None, f"{p.name} rejected: " + "; ".join(errs[:3])
@@ -546,9 +719,12 @@ def news_rows(doc: dict | None) -> list[dict]:
         return []
     out = []
     for it in doc.get("items") or []:
+        typ = it.get("redflag_type") if it.get("symbol") else None
+        if typ and redflag_type_holds(it["title"], typ) is False:
+            typ = None                        # code decides at the time of use (AD6): same re-check as the red-flag rules
         row = {"kind": "headline", "title": it["title"], "link": it["link"], "source": it["source"],
                "published_ist": it["published_ist"], "symbol": it.get("symbol"),
-               "type": it.get("redflag_type") if it.get("symbol") else None,
+               "type": typ,
                "also_reported_by": it.get("sources") or [it["source"]], "feed_ids": it.get("feed_ids") or [it["feed_id"]],
                "duplicates": max(0, len(it.get("feed_ids") or [it["feed_id"]]) - 1)}
         if row["type"]:

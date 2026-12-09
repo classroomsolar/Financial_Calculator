@@ -52,7 +52,7 @@ def test_parse_number_keeps_printed_value(text, parse, value, low, high):
 
 @pytest.mark.parametrize("flag,hard", [
     ({"type": "auditor_resignation"}, True), ({"type": "insolvency_or_nclt"}, True),
-    ({"type": "sebi_or_regulator_order"}, True),
+    ({"type": "sebi_or_regulator_order"}, False),      # audit 9 Dec 2026 (OPS-02): not hard by its type alone
     ({"type": "debt_default_or_downgrade", "below_investment_grade_or_default": True}, True),
     ({"type": "debt_default_or_downgrade", "below_investment_grade_or_default": None}, False),
     ({"type": "fraud_or_forensic", "alleged_by_regulator": True}, True),

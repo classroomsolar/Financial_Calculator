@@ -213,9 +213,28 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     stale_reasons = []
     if st != "ok":
         stale_reasons.append(f"STALE_DATA: {msg}")
-    status["market_data_store"] = {"status": "ok" if st == "ok" else ("stale" if st == "stale" else "failed"),
-                                   "error": None if st == "ok" else msg, "asof": asof,
-                                   "target_session": ps.target_session(), "symbols": len(ps.manifest.get("symbols") or {})}
+    # Store coverage (audit 9 Dec 2026, CODE-01): the store calendar calls a date a session when half the symbols
+    # have a bar, so a half-finished market_data job looked complete and the engine ranked half a universe.
+    # Fail closed: below model.json min_store_coverage the data is stale and there are no new buys. A non-empty
+    # manifest `pending` alone does not block (one suspended stock stays pending by design); it is only reported.
+    cov = prices.store_coverage(ps, syms, asof)
+    min_cov = float(model.get("min_store_coverage", 0.97))
+    store_incomplete = cov["share"] < min_cov
+    cov_msg = None
+    if store_incomplete:
+        cov_msg = f"STORE_INCOMPLETE: {cov['with_bar']} of {cov['universe']} symbols have the {asof} bar"
+        stale_reasons.append(cov_msg)
+    store_state = "ok" if st == "ok" else ("stale" if st == "stale" else "failed")
+    if store_incomplete and store_state == "ok":
+        store_state = "stale"
+    pending = ps.manifest.get("pending")
+    status["market_data_store"] = {"status": store_state,
+                                   "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg) if x) or None,
+                                   "asof": asof, "target_session": ps.target_session(),
+                                   "symbols": len(ps.manifest.get("symbols") or {}),
+                                   "coverage_symbols": cov["with_bar"], "coverage_universe": cov["universe"],
+                                   "coverage_share": round(cov["share"], 4), "min_coverage_share": min_cov,
+                                   "pending": len(pending) if isinstance(pending, (list, dict)) else None}
     execute_at = cal.next_session(asof, holidays).isoformat()
     weekly = cal.is_week_end_session(asof, holidays)
     sr = model["sell_rules"]
@@ -272,19 +291,29 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now, universe_csv=universe_csv,
                                            facts_docs=[d for _, d in window_docs], http=redflag_http,
                                            headline_items=head_flags)
+    # One cleaning step for every later use (audit 9 Dec 2026, CODE-04 / CODE-05): text redacted, links https only,
+    # times in IST. A row with a bad field stays a red flag; it is never dropped.
+    rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
     status.update(redfeed.pipeline_entries(rf_doc, rf_summary))
     rf_rows = redfeed.rows_for_latest(rf_doc)
+    # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
+    # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
+    # (bl.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
     flags_by = redfeed.levels_by_symbol(rf_rows)
     tmp = Path(tempfile.mkdtemp()) / "red_flags.json"
     tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
     red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
         tmp, now, float(model.get("red_flags_max_age_hours", 96)))
+    fixed = {k: v for k, v in rf_cleaned.items() if k != "rows" and v}
+    if fixed:
+        status["red_flags_loader"]["cleaned"] = fixed
     feed_ok = bool(rf_summary["official_ok"]) or newsfeed.any_paper_read(papers)
 
     # ---------- 4. rank ----------
-    reg = prices.regime(ps, asof, int(model.get("ema_span", 200)), label)
-    status["nse_mcp_index"] = {"status": "ok" if reg.get("asof") == asof else "failed",
-                               "error": None if reg.get("asof") == asof else f"NIFTY 50 last bar {reg.get('asof')}",
+    reg = prices.regime(ps, asof, int(model.get("ema_span", 200)), label, calendar=calendar, cfg=model)
+    idx_ok = reg.get("asof") == asof and not reg.get("reason")
+    status["nse_mcp_index"] = {"status": "ok" if idx_ok else "failed",
+                               "error": None if idx_ok else (reg.get("reason") or f"NIFTY 50 last bar {reg.get('asof')}"),
                                "asof": reg.get("asof")}
     scored, excluded, closes_by, price_flags, history_syms = [], [], {}, {}, set()
     for u in universe:
@@ -339,6 +368,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("PAUSED")
     if stale_reasons:
         nnb.append("STALE_DATA")
+    if store_incomplete:
+        nnb.append("STORE_INCOMPLETE")
     if reg["state"] != "RISK_ON":
         nnb.append("REGIME_" + reg["state"])
     if not feed_ok:
@@ -366,6 +397,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         if r["decision"] == "BUY" and n_ranked < min_u:
             r["decision"] = "HOLD"
             r["reasons"].append("UNIVERSE_TOO_SMALL")
+        if flags_by.get(sym):
+            # the veto comes from the run's own red-flag rows, not from a second loader (CODE-04)
+            for t in sorted({f["type"] for f in flags_by[sym] if f.get("type")}):
+                if f"ADVERSE_EVENT:{t}" not in r["flags"]:
+                    r["flags"].append(f"ADVERSE_EVENT:{t}")
+            if r["decision"] == "BUY":
+                r["decision"] = "HOLD"
+                if "NEWS_VETO_REVIEW_REQUIRED" not in r["reasons"]:
+                    r["reasons"].append("NEWS_VETO_REVIEW_REQUIRED")
         for fl in price_flags.get(sym, []):
             r["flags"].append(fl)
             if fl.startswith("DEMERGER_UNADJUSTED_REVIEW") and r["decision"] == "BUY":
@@ -393,7 +433,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         r["triage_inputs"] = {"rank": r["rank"],
                               "below_200dma": None if "above_ema200" not in price else not price["above_ema200"],
                               "return_12m_pct": round(100 * (c[-1] / c[-253] - 1), 2) if len(c) >= 253 else None,
-                              "red_flags": sorted({e["type"] for e in red_events.get(sym, [])})}
+                              "red_flags": sorted({e["type"] for e in red_events.get(sym, [])}
+                                                  | {f["type"] for f in flags_by.get(sym, []) if f.get("type")})}
         r.setdefault("prev_rank", prev.get(sym))
         ca = prices.corporate_actions_block(ps.entry(sym))
         if ca:
@@ -517,7 +558,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "actions": actions,
         "actions_valid_from": valid,
         "algo": algo_sec,
-        "red_flags": latest21.sanitize(rf_rows, latest21.TEXT_LIMITS),
+        "red_flags": rf_rows,                      # cleaned once by redfeed.clean_doc (step 3)
         "newspapers": latest21.sanitize(papers, latest21.TEXT_LIMITS),
         "newspaper_views": latest21.sanitize(views_today, latest21.TEXT_LIMITS),
         "sector_views": latest21.sanitize(sv, latest21.TEXT_LIMITS),

@@ -26,7 +26,7 @@ stable because code comments and the website glossary cite them.
 
 | Area | State |
 |---|---|
-| `main` | `ef689de` (PR #30, one documentation set) + the audit plan PR + bot data commits. Fresh clone of `a1bb2fd` (code identical), 9 Dec 2026 13:00 IST: `946 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 60/60. Open PRs: none. |
+| `main` | `e3859c0` (PR #31, audit plan) + audit batch 1 (PR #32) + bot data commits. Fresh clone of the batch 1 branch, 9 Dec 2026 evening: `1153 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 60/60. Open PRs: none. |
 | Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `filings-facts` is created by the first filings publish (not yet there on 9 Dec 2026). |
 | Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest. Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. GitHub's own cron can start hours late. |
@@ -34,7 +34,7 @@ stable because code comments and the website glossary cite them.
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today, My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
 | Not built yet | Today's list (W7; partly on `w7-todays-list`), order tickets (W8), Claude-free runbook (W9), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
-| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high); **known wrong output on the live site until batch 1 merges: ADANIPOWER CONFIRMED red flag (OPS-01) and the JMFINANCIL headline flag (OPS-04)**. Findings, batches and decisions: section 7.1. |
+| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. Still open and visible to Sir until batch 2: the split/bonus cost bug on My Portfolio (WEB-01), the stale banner (WEB-02), SAMPLE text for a missing section (WEB-05). Findings, batches and decisions: section 7.1. |
 | Sir's own open items | The 12 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
@@ -550,8 +550,8 @@ same PR, merge, report).
 
 | # | Goal | Findings covered | Main files | Done when | Status |
 |---|---|---|---|---|---|
-| 1 | Stop wrong signals: red-flag levels, headline flags, incomplete store, stale regime, demerger stop, validator cross-checks | OPS-01, 02, 04; CODE-01 to 06, 13 | `engine/redflags/rules.py`, `engine/news/facts.py`, `feeds.py`, `engine/decision/pipeline.py`, `rules.py`, `prices.py`, `engine/validate_latest_json.py` | The 9 Dec facts give no ADANIPOWER flag; no reproduction yields a BUY or a false SELL | Next |
-| 2 | Website correctness and its safety net | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | Planned |
+| 1 | Stop wrong signals: red-flag levels, headline flags, incomplete store, stale regime, demerger stop, validator cross-checks | OPS-01, 02, 04; CODE-01 to 06, 13 | `engine/redflags/rules.py`, `engine/news/facts.py`, `feeds.py`, `engine/decision/pipeline.py`, `rules.py`, `prices.py`, `redfeed.py`, `engine/validate_latest_json.py` | The 9 Dec facts give no ADANIPOWER flag; no reproduction yields a BUY or a false SELL | **Done 9 Dec 2026 (PR #32)**: 207 new tests; choices in section 10.5 |
+| 2 | Website correctness and its safety net (also: a glossary entry and label for the new freshness reason `STORE_INCOMPLETE`) | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | Planned |
 | 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | Planned |
 | 4 | Reader quality: unreadable pages, page citations, unresolved flags, resolver, sector/theme maps, verify record, task prompt | OPS-03, 06, 07, 08, 12 to 16, 19, 21 to 24 | `engine/news/session_mode.py`, `facts.py`, `resolver.py`, `themes.py`, `theme_map.json`, the task prompt | FE reads as FAILED when unreadable; calls cite the right page | Planned |
 | 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | Planned |
@@ -596,6 +596,15 @@ momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old prev
 10. Expert scorecard pricing point [the day's average price].
 11. Quality score for overlapping index membership [decide after the batch 7 comparison].
 12. Offline shell for the phone [later].
+13. D20(b): two papers reporting a SMALL action (e.g. an RBI penalty) are CONFIRMED while the
+    official release itself is SUSPECTED [cap at SUSPECTED, with decision 3].
+14. Is one paper's "SEBI probe ..." or "ED searched ..." a hard event (CONFIRMED today) [no: a
+    probe is SUSPECTED; an order, debarment or search-and-seizure finding stays hard].
+15. Two papers about different pledge events up to 30 days apart confirm each other [require the
+    same event: dates within 7 days].
+16. A held stock with an unadjusted demerger shows WATCH DATA with no stop-loss for as long as it
+    is held (batch 1). Options: a reviewed cost-basis ratio per demerger, or exit at the ex-date
+    as the backtest does [reviewed ratio, with decision 9's override file].
 
 Research adopted (sources in the report): rename stitch through the NSE MCP; dividends from the
 NSE corporate-action rows; weekly RBI T-bill entries; standard error, bootstrap interval and
@@ -642,7 +651,7 @@ Acceptance rule for any code task: paste the exact `pytest` summary and a dry ru
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
 
-**Test inventory (9 Dec 2026, `a1bb2fd`):** `946 passed, 1 skipped` (pytest, offline, about 3
+**Test inventory (9 Dec 2026, after audit batch 1):** `1153 passed, 1 skipped` (pytest, offline, about 3.5
 minutes) and website node tests 60/60 (`website/tests/test_wealth_core.mjs`). CI runs the full
 suite and the dry run on every push; the daily jobs run a 189-test smoke subset. How the count
 grew, file by file: section 14.
@@ -656,7 +665,7 @@ grew, file by file: section 14.
 | D-03 | Portfolio backtester + walk-forward + benchmark reports | Built: `engine/backtest.py` with TRI benchmarks and past members (W4 report, verdict FAIL C1-C3); per-strategy algo backtests (W5). Walk-forward: not built |
 | D-04 | Website v4 | Built; SAMPLE sections where the engine does not publish yet; Today's list target (W7) |
 | D-05 | GitHub Actions: CI + daily job + alerts | Built: CI, market data (19:00 + 22:00), evening / morning / weekly runs (W2 triggers), probes; alerts = GitHub failure e-mail + stale-data banner (D26) |
-| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `946 passed, 1 skipped` + 60 website node tests (section 8) |
+| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1153 passed, 1 skipped` + 60 website node tests (section 8) |
 | D-07 | Canonical store with raw and adjusted series | Built: 5-year raw + adjusted store on branch `market-data` |
 | D-08 | Public-safe latest.json + history | latest.json built (schema 2.1, validator-gated); a dated history of past files is target |
 | D-09 | Private-file templates (holdings.csv, user_profile.json), synthetic | In the dashboard skill |
@@ -863,6 +872,47 @@ fill day has no EQ bar. Demergers (AARTIIND, BEML, HINDUNILVR, ITC, NMDC, RELIAN
 VEDL): `get_corporate_actions` gives factor 1.0 and no ratio, so each is excluded from 20 sessions before to
 20 after its ex-date (`backtest.json demerger_window`; not ranked or bought; a holding exits at the window's
 first open, exit reason `demerger_window_exit`; flag `DEMERGER_WINDOW_EXCLUDED:n`).
+
+**Audit batch 1 choices (9 Dec 2026, PR #32; D20, D22, D32, S4, S5 and S7 are unchanged - the code
+now does what they say and fails closed).**
+* **Newspaper red flags (OPS-01, OPS-02).** A newspaper fact is checked like an official item (AD6:
+  the reader proposes, code decides). The reader's type must be found by the keyword rules in the
+  summary; if it is not, or there is no summary (not given, or removed by the copy check), the
+  evidence is UNVERIFIED: SUSPECTED only, and it does not count towards "two papers". One paper is a
+  hard event only with the type's own keywords, the hard test and no small-action cue (the `minor`
+  test of official items; "fined / fine of" counts as a monetary penalty, for official items too).
+  `sebi_or_regulator_order` is no longer hard by its type alone (`facts.ALWAYS_HARD`). A seller who
+  is not the promoter is not a promoter exit; planned maintenance is not a plant shutdown unless the
+  clause reports an accident; negation cues are tense-robust ("sets aside", "has not resigned",
+  "clears the merger"). Cues that apply only when the type's keywords are absent can never hide an
+  event the text does report. NSE-filing facts get the same no-keyword rule.
+* **Headlines (OPS-04; still SUSPECTED-only, D32).** `feeds.HeadlineMapper`: the name must be
+  written as a name (capitalised words); a match that is part of a longer name is refused ("SBI
+  Life", "L&T Tech", "Reserve Bank of India") unless the longer name is itself in the master; a
+  broker or research house giving a view is the actor, not the subject; a headline is a
+  `debt_default_or_downgrade` only with a rating-agency name, a default word or "rating(s)" and no
+  stock-rating cue; headline-only negation cues ("no impact", "unlikely to", "clears the air").
+  The mapper is deliberately conservative (it now misses a few true names such as "Vedanta
+  Aluminium"). Only https links are stored (http is upgraded).
+* **Store coverage (CODE-01).** `model.json` `min_store_coverage` 0.97: when fewer of the universe
+  symbols have a RAW bar on the data date, the data is stale (`STORE_INCOMPLETE: n of N ...`) and
+  there are no new buys; coverage numbers and the manifest's pending count are in
+  `pipeline_status.market_data_store`. A non-empty `pending` alone does not block.
+* **Regime (CODE-02).** UNKNOWN (no new buys), with a reason, when the NIFTY 50 series does not end
+  on the data date or misses more than the S4 gap limit of the store's last 253 sessions.
+* **Demerger (CODE-03).** A held stock with a store flag `DEMERGER_UNADJUSTED <date>` after its
+  entry gets `WATCH DATA` ("check the cost basis"); D22b and D22d are not evaluated across that
+  date; D22c and the weekly D22a still apply (decision 16 in section 7.1).
+* **Red-flag veto (CODE-04, CODE-05).** The BUY label and the BUY action are vetoed from the run's
+  own red-flag rows (any level); the red-flag document is cleaned once (text redacted, https links,
+  IST times) and a row with a bad field is repaired or nulled, never dropped.
+* **Validator (CODE-06).** New cross-checks: BUY action without a BUY row; BUY when
+  `weekly_check` is false; more BUYs than positions; duplicate ranks; data older than the expected
+  session without `is_stale`; too few ranked stocks with BUYs; store not ok or under coverage with
+  a BUY; RISK_ON with `regime.asof` different from `data_asof`. Privacy: forbidden keys by token
+  pattern and three value patterns (spaced mobile number, spaced 12-digit number, lower-case PAN).
+* **Look-ahead tests (CODE-13).** A full store and a store cut at the data date give the identical
+  file; 12-month momentum is pinned by hand; the three surviving audit mutations now fail a test.
 
 ### 10.6 Open points and verification notes
 
