@@ -1,65 +1,135 @@
-# Daily engine run (Step 3): market-data store + newspaper facts + official red flags + paper ledger
+# Daily engine run: market-data store + newspaper facts + official red flags + paper ledger
 # -> engine/run_daily.py (decision engine, latest.json schema 2.1) -> validator --require 2.1
 # -> commit ONLY website/data/latest.json to main (Vercel deploys it).
 #
-# Schedules (GitHub cron is UTC; IST = UTC + 05:30):
-#   "0 2 * * 1-5"   = 07:30 IST Mon-Fri  mode morning: reads branch news-facts (written by the Claude
-#                     newspaper reader) + SEBI/RBI/IBBI red flags, decides; records in the paper ledger only
-#                     red-flag exits (D22c) and fills; saves the rank snapshot. (The timing of 9 Dec 2026 moves
-#                     the morning run to ~10:30 IST via the reader's dispatch + a 10:45 backup: workstream W2.)
-#   "0 18 * * 1-5"  = 23:30 IST Mon-Fri  mode evening: prices from the 19:00 IST market-data job, ranks and
-#                     sell rules on today's close; records the paper ledger's buys, sells and trims (Sir,
-#                     9 Dec 2026). (W2 moves it to a workflow_run trigger on market_data.)
-#   Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
-#   "30 3 * * 6"    = 09:00 IST Saturday mode weekly: rank-exit list for Monday, expert scorecard and
-#                     model-portfolio summary saved to paper-ledger weekly/<date>.json.
+# Triggers (timeline decided by Sir, 9 Dec 2026; W2 reliable scheduling; GitHub cron is UTC, IST = UTC + 05:30):
+#   workflow_run       evening: every COMPLETED market-data run, used only when it succeeded on main (job `if:`).
+#                      Ranks, algo and sell rules on today's close; records the paper ledger's buys, sells and trims
+#                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
+#                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
+#   workflow_dispatch  input mode: the 09:30 IST newspaper reader dispatches mode=morning after publishing its facts
+#                      (news + red flags -> Today's list ~10:30-10:40 IST); Sir may dispatch any mode. Never skips.
+#   "15 5 * * 1-5"     10:45 IST Mon-Fri BACKUP morning run: skips itself when a morning run already succeeded today
+#                      (IST, created at or after 09:00) - i.e. the reader's dispatch worked.
+#   "30 3 * * 6"       09:00 IST Saturday mode weekly: rank-exit list for Monday, expert scorecard and model-portfolio
+#                      summary saved to paper-ledger weekly/<date>.json.
+#   (Removed 9 Dec 2026: the old 07:30 IST "0 2 * * 1-5" morning cron and the 23:30 IST "0 18 * * 1-5" evening cron.)
+# Mode and skip decisions: engine/ops/schedule_guard.py (unit-tested offline). The mode follows the trigger, never
+# the clock (GitHub delivers schedules hours late). Every run carries its mode in its run name ("daily-run mode
+# morning"), which is how the skip checks find earlier runs in the Actions API (GITHUB_TOKEN, actions: read).
+# A skip check that cannot read its evidence runs anyway (fail open): a second run is harmless (the paper ledger
+# de-duplicates order ids and fills: test_step4a_pipeline re-run test), a missed run is not.
+# Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
 # No secrets: no paid API, no AI key, no service account (Sir, 8 Dec 2026). Data branches are read with
 # the workflow's own token; only paper-ledger and daily-log are written (plus latest.json on main).
 # Fail closed: a failing source still gives a valid latest.json with its status and "no new buys".
+# Failures are red runs (no `|| true` on a real step): GitHub emails the notification owner; the website shows
+# "Stale data - no new buys" when latest.json is not from today or its closes are older than the expected session.
 # run_daily exit 3 = no price store (market-data branch missing): nothing committed, old file kept, run red.
+# Tests: the full suite runs in ci.yml on every pull request and push to main; this job runs a fast smoke subset
+# plus the offline dry run (GitHub Actions minutes, private repo: W2 estimate in PROJECT_MASTER section 6).
 # The run log is also written to the 'daily-log' branch.
 name: daily-run
+run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '30 3 * * 6' && 'weekly' || github.event.schedule == '15 5 * * 1-5' && 'morning' || 'unknown' }}"
 on:
+  workflow_run:
+    workflows: [market-data]
+    types: [completed]
+    branches: [main]
   schedule:
-    - cron: "0 2 * * 1-5"      # 07:30 IST Mon-Fri  -> morning
-    - cron: "0 18 * * 1-5"     # 23:30 IST Mon-Fri  -> evening
+    - cron: "15 5 * * 1-5"     # 10:45 IST Mon-Fri  -> morning (backup; skips if a morning run succeeded today)
     - cron: "30 3 * * 6"       # 09:00 IST Saturday -> weekly
   workflow_dispatch:
     inputs:
       mode:
         description: "morning | evening | weekly"
         required: true
+        type: choice
+        options: [morning, evening, weekly]
         default: evening
 permissions:
   contents: write
+  actions: read            # gate: list this workflow's earlier runs (skip checks)
 concurrency:
   group: daily-run
   cancel-in-progress: false
 jobs:
+  gate:
+    # evening only after a SUCCESSFUL market-data run on main (never a pull_request verify-only run)
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.gate.outputs.mode }}
+      run: ${{ steps.gate.outputs.run }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Mode and skip check (engine/ops/schedule_guard.py)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCHED: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          RUNS=""; COMMIT_TIME=""
+          if [ "$EVENT" = workflow_run ] || { [ "$EVENT" = schedule ] && [ "$SCHED" = "15 5 * * 1-5" ]; }; then
+            if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?status=success&per_page=50" > /tmp/runs.json; then
+              RUNS=/tmp/runs.json
+            else
+              echo "::warning::Actions run list not readable; the run goes ahead (fail open)"
+            fi
+          fi
+          if [ "$EVENT" = workflow_run ]; then
+            URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
+              COMMIT_TIME=$(git -C /tmp/md log -1 --format=%cI); echo "market-data head $(git -C /tmp/md log -1 --format='%h %cI %s')"
+            else
+              echo "::warning::market-data head not readable; the run goes ahead (fail open)"
+            fi
+          fi
+          python engine/ops/schedule_guard.py daily-gate --event "$EVENT" --schedule "$SCHED" --input-mode "$INPUT_MODE" \
+            --run-id "$GITHUB_RUN_ID" ${RUNS:+--runs "$RUNS"} --store-commit-time "$COMMIT_TIME" > /tmp/gate.txt
+          cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
+          { echo "### daily-run gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   run:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      MODE: ${{ needs.gate.outputs.mode }}
+      PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
+      # fast smoke subset (< 30 s); the full suite runs in ci.yml on every pull request and push to main
+      SMOKE_TESTS: >-
+        engine/tests/test_schedule_guard.py engine/tests/test_decision_workflows.py
+        engine/tests/test_decision_latest21.py engine/tests/test_scoring_costs_tax.py
+        engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Mode
+        env:
+          GATE_REASON: ${{ needs.gate.outputs.reason }}
         run: |
-          case "${{ github.event.schedule }}" in
-            "0 2 * * 1-5")  MODE=morning;;
-            "0 18 * * 1-5") MODE=evening;;
-            "30 3 * * 6")   MODE=weekly;;
-            *)              MODE="${{ github.event.inputs.mode || 'evening' }}";;
-          esac
-          case "$MODE" in morning|evening|weekly) ;; *) echo "::error::bad mode $MODE"; exit 1;; esac
-          PERSIST="--persist"   # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
-          echo "MODE=$MODE" >> "$GITHUB_ENV"; echo "PERSIST=$PERSIST" >> "$GITHUB_ENV"
-          echo "mode $MODE persist '${PERSIST}'"
-      - name: Tests
+          case "$MODE" in morning|evening|weekly) ;; *) echo "::error::bad mode '$MODE' from the gate"; exit 1;; esac
+          echo "mode $MODE persist '${PERSIST}' (gate: $GATE_REASON)"
+      - name: Smoke tests and offline dry run
         run: |
           pip install -q pytest pypdf
-          python -m pytest -q 2>&1 | tee pytest.txt | tail -5
+          python -m pytest -q $SMOKE_TESTS 2>&1 | tee pytest.txt | tail -5
+          test "${PIPESTATUS[0]}" -eq 0
+          python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
       - name: Check out data branches into .data/ (market-data, news-facts, paper-ledger)
         env:
