@@ -116,9 +116,11 @@ Sir (phone, up to ~09:10 IST): uploads FE, ET, Mint, BS PDFs (and any magazine) 
         v  09:30-10:30 IST - Claude scheduled task "India 09:30 newspaper reader"
            (mode claude_session, on Sir's existing plan; Google Drive connector under Sir's own
            login; GitHub connector). Full read of every page, papers read in parallel (one
-           sub-agent per paper or magazine), no time box (W6.0). session_mode.py checks schema,
-           copy check and NSE symbol resolver, deletes the PDFs, publishes ONLY the facts files to
-           branch news-facts, then dispatches daily_run mode=morning.
+           sub-agent per paper or magazine), no time box (W6.0). A Drive file over the connector's
+           10 MB limit is read on the TEXT ROUTE (its plain text, saved as <name>.txt under /tmp;
+           paper PARTIAL; page = text section; decision 9 Dec 2026, section 10). session_mode.py
+           checks schema, copy check and NSE symbol resolver, deletes the PDFs and text files,
+           publishes ONLY the facts files to branch news-facts, then dispatches daily_run mode=morning.
    10:30 IST  Claude task "India 10:30 AM market digest" (interim; NSE connectors + GitHub only)
         |
         v  ~10:30-10:40 IST  MORNING run (dispatched by the reader; 10:45 IST GitHub backup cron that
@@ -203,11 +205,14 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   universe/                Step 2A: constituents.py (niftyindices lists), classify.py (is_financial, lender type),
                            liquidity.py (bottom 10% by 6-month traded value), store.py + backfill.py (5-year store)
   news/                    Step 2B: session_mode.py (prepare, print-rules [--paper CODE], check, merge-parts,
-                           finalize, publish to news-facts), schema.json (news-facts-1.1: extra sources MAG1-MAG9),
-                           copycheck.py, resolver.py (+ aliases.csv, ambiguous.csv), sector_map.json; W6 (9 Dec 2026):
-                           themes.py (expert + theme analysis vs rank/quality/momentum/algo), stock_layer.py (per-stock
-                           news over 5 sessions, polarity by rule table POLARITY), filings_mode.py (check, publish to
-                           branch filings-facts, used by the 10:30 digest); config/theme_map.json (33 themes)
+                           finalize, publish to news-facts; text route for Drive files over 10 MB: `<name>.pdf.txt`
+                           -> text sections of `session.text_section_chars` 12000, manifest news-session-manifest-1.2,
+                           paper PARTIAL; works for magazines and per-paper parts too), schema.json (news-facts-1.1:
+                           extra sources MAG1-MAG9), copycheck.py, resolver.py (+ aliases.csv, ambiguous.csv),
+                           sector_map.json; W6 (9 Dec 2026): themes.py (expert + theme analysis vs
+                           rank/quality/momentum/algo), stock_layer.py (per-stock news over 5 sessions, polarity by
+                           rule table POLARITY), filings_mode.py (check, publish to branch filings-facts, used by the
+                           10:30 digest); config/theme_map.json (33 themes)
   redflags/                Step 2D: sources.py (SEBI, RBI, IBBI), rules.py (SUSPECTED/CONFIRMED, D20), filings.py (W6: NSE-filing facts from branch filings-facts), news_adapter.py
                            (C4), probe.py, output.py, run.py, company_map.py
   fundamentals_probe.py, fundamentals_readers.py, fundamentals_build.py   Step 3A probe of free official fundamentals
@@ -460,6 +465,19 @@ checks the live list matches - on the evening of 8 Dec it still showed the 07:00
   dispatches. PARTIAL/FAILED only for a real failure (unreadable file, session limit), with the
   reason and one retry of that paper. A missing facts file shows each paper as NOT_RUN, never
   as "no red flags".
+  Steps: (1) list today's files in the Drive folder and save the listing as `drive_files.json`
+  (`name`, `createdTime`; optional `"route": "text"`); (2) download each file with the Drive
+  connector's `download_file_content` into `/tmp/news_pdfs_<date>/`; **a file over the
+  connector's 10 MB limit (every paper is 15-52 MB) is fetched with `read_file_content` instead
+  and its plain text saved as `<exact Drive file name>.txt` (e.g. `BS Delhi 09-12-2026.pdf.txt`)
+  in the same `/tmp` folder only, never in the repo** (text route, Sir's direction 9 Dec 2026;
+  Sir does not split files); (3) `prepare` (prints one PAPER BLOCK per paper and per extra source
+  MAG1-MAG9; a magazine over 10 MB takes the same text route), then one sub-agent per block in
+  parallel: `print-rules --paper CODE --date D`, read every chunk (on the text route: every text
+  section, page = text section, rule 11), write `/tmp/news_parts_<date>/CODE.json`, `check` on the
+  part until PASS; then `merge-parts`, `check` on the merged file, `finalize` (deletes the PDFs and
+  every `.pdf.txt`; prints the READER SUMMARY block the reply quotes), `publish`; (4) dispatch the
+  morning run.
 * **India 10:30 AM market digest** (interim): Mon-Fri 10:30 IST; NSE filings RSS + Business
   Standard RSS red flags. It never uses any personal watchlist (the 6-stock list is retired) and
   uses only the nse-bhavcopy and NSE_cm-market connectors and GitHub (Sir removes the other
@@ -510,7 +528,7 @@ updates the two master docs in the same PR (W14).
 | W3 | Data fixes: (1) price gaps - 99 symbols miss 3,963 bars, re-fetch and a coverage check (gap above 5 sessions red in the log), S4 exclusions before/after; (2) survivorship - history of the 184 past Nifty 500 members into `market-data` `past_members/`, list those NSE MCP lacks; (3) benchmarks - NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI from 01-Dec-2021 and NIFTY 50 price from 01-Jan-2021 from niftyindices.com into `engine/config/benchmarks/` with manifest (route 1 GitHub job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads); (4) SIEMENS and VEDL demergers adjusted or excluded with a flag; (5) dated, sourced cash yield / risk-free rate (e.g. RBI 91-day T-bill) into `costs_tax.json`; (6) probe for a free, allowed intraday source (yes/no with evidence) | Each item merged or reported with evidence; nothing invented | W3a **merged 9 Dec 2026**: (1) gaps - cause found, not re-fetchable (see section 10 W3 notes); coverage check RED > 5 consecutive missing sessions in the last 260; buys on a no-bar fill day cancelled; (4) 10 demergers excluded ±20 sessions (no official ratio from the MCP); (5) sourced T-bill yield. W3b **merged 9 Dec 2026**: (3) benchmarks from niftyindices.com in `engine/config/benchmarks/` (NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI 2021-12-01..2026-12-08, 1,246 rows each; NIFTY 50 price 2021-01-01..2026-12-08, 1,471 rows; manifest with sha256; NIFTY 50 price matches the NSE MCP on 532 dates, 0 mismatches); (2) past members on `market-data` `past_members/` (184: OK 169, PARTIAL 15, NOT_IN_MCP 0; HDFC effectively missing - the MCP returns series W3); (6) intraday: YES - the NSE cm-market MCP answers GitHub Actions in market hours, 10-139 s behind (run 48222758178) |
 | W4 | Backtest re-run on merged main with benchmarks, past members and the T+1 VWAP variant -> `backtest-log` (verdict basis run, all 54 grid runs, percentile vs zscore, member-ceiling study, regime from the real NIFTY 50 history); then the **Step 5 audit** in a fresh chat (india-backtest-auditor), shown on the Performance page as a quality score; a better default is proposed with numbers and changes the live model only after the PIT, regime-on, benchmark-complete run confirms it and Sir says yes | Report published; audit result on the Performance page | Planned (= old Step 5) |
 | W5 | Algo trading engine `engine/algo/` (stdlib, evening run, daily bars): strategy library (trend following, momentum/relative strength, breakout, mean reversion, pullback, volatility squeeze, volume surge, gaps, sector rotation, 52-week-low / trend-break exits) with full rules (entry, entry price, stop, exit, sizing, max positions, costs); each strategy backtested as a strategy -> `engine/config/algo_stats.json`; only a measured edge gives ACTIVE signals, others "information only"; latest.json additive section `algo`; website Today's list, Stock detail, "Algo signals" | Look-ahead, worked-example, determinism, sizing and stop tests pass; stats stored with run date | Planned |
-| W6 | News engine: (0) reader full read, parallel per paper, no time box, magazines as extra sources (session_mode, tests, task prompt); per-stock news layer over 5 sessions; expert and theme analysis (every expert stock and every theme mapped to NSE stocks, checked against rank, quality, momentum, algo); 10:30 digest publishes filing red flags to `filings-facts` | Reader tests pass; one real day read fully; facts on Today's list and Experts & Market with paper and page | **Merged 9 Dec 2026** (code: reader parts + magazines, stock layer, themes, filings facts; latest.json wiring in W7; reader and digest task prompts updated by Sir) |
+| W6 | News engine: (0) reader full read, parallel per paper, no time box, magazines as extra sources (session_mode, tests, task prompt); per-stock news layer over 5 sessions; expert and theme analysis (every expert stock and every theme mapped to NSE stocks, checked against rank, quality, momentum, algo); 10:30 digest publishes filing red flags to `filings-facts` | Reader tests pass; one real day read fully; facts on Today's list and Experts & Market with paper and page | W6.0 text route (Drive files over 10 MB read as plain text, paper PARTIAL, page = text section) **merged 9 Dec 2026** (PR #20; task prompt step 2 uses `read_file_content` for such files). **Merged 9 Dec 2026** (code: reader parts + magazines, stock layer, themes, filings facts; text route works for extra sources and per-paper parts; latest.json wiring in W7; reader and digest task prompts updated by Sir) |
 | W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list | Planned |
 | W8 | Order tickets in the browser only (quantity, order type, limit/trigger, validity, estimated cost; GTT stop and target levels for holdings; "copy list"); nothing sent anywhere, no broker API | Ticket arithmetic tests; privacy checklist passes | Planned |
 | W9 | Claude-free mode: no reader/digest -> Today's list from quant + algo with news MISSING; runbook in section 5 | Fault test passes; runbook written | Planned |
@@ -639,7 +657,7 @@ Acceptance rule for any code task: paste the exact `pytest` summary and a dry ru
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
 
-**Test inventory (9 Dec 2026): `901 passed, 1 skipped` on `main` after W6 (fresh copy; W6 added `test_w6_news_engine.py`, 46 tests; W3b added 31 tests in `test_benchmarks.py`, `test_past_members.py`, `test_intraday_probe.py`; W2 added `test_schedule_guard.py`, 49 tests; W3a added `test_w3a_data_fixes.py`, 14 tests); website
+**Test inventory (9 Dec 2026): `917 passed, 1 skipped` on `main` after W6 merged with PR #20 (fresh copy; W6 added `test_w6_news_engine.py`, 49 tests, 3 of them text route x extra sources x per-paper parts; PR #20 added the text-route tests in `test_news_session_mode.py`; W3b added 31 tests in `test_benchmarks.py`, `test_past_members.py`, `test_intraday_probe.py`; W2 added `test_schedule_guard.py`, 49 tests; W3a added `test_w3a_data_fixes.py`, 14 tests); website
 node tests 50/50.** Step 4 added `test_backtest.py` (sanity, look-ahead and contract tests on
 SYNTHETIC fixtures) and `test_backtest_index_history.py` (membership rebuild), giving 695. W1 (Step
 4A) added `test_step4a_pipeline.py` and `test_quality_lists_refresh.py` and extended the workflow,
@@ -799,6 +817,19 @@ Steps 4 and 6 test:
   on green, then report; ask only for real choices, spending, irreversible actions or changes
   to his decided rules).
 * Stop repeating risk warnings: a risk is said once, only when it is new and specific.
+* **Text route for newspapers over 10 MB** (9 Dec 2026, Sir's direction): the Google Drive
+  connector refuses downloads over 10 MB and every paper is 15-52 MB; Sir does not split files.
+  The reader fetches such a file's plain text with `read_file_content` (no page markers, no
+  images; about 280k characters for a 16-page paper) and saves it as `<exact Drive file
+  name>.txt` under `/tmp` only. `session_mode.py prepare` identifies it like its PDF (name, date,
+  upload time of the PDF name), splits it at line boundaries into text sections of about
+  `session.text_section_chars` (12000) characters numbered like pages (unit `text_section`;
+  PDF pages `pdf_page`); if the PDF is also there the PDF is read and the text ignored; an empty
+  or unreadable text file is a FAILED part. **Text route when a Drive PDF is over the
+  connector's 10 MB limit; paper = PARTIAL; page = text section** (never READ: note "text route
+  (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read").
+  `finalize` deletes every `.pdf.txt`, and `publish` refuses any `.txt`. Manifest
+  `news-session-manifest-1.2`.
 
 **Step 4 design choices (design choice 9 Dec 2026, Step 4).** Taken by the Step 4 build from
 the decisions above; in `engine/backtest.py` and `engine/config/backtest.json`, each reported in
@@ -970,7 +1001,8 @@ original register must not be lost:
 5. Raw newspaper PDFs are never stored in the repo or on the website. The 09:30 reader task
    downloads them to a temporary folder (`/tmp`, outside the repo) and `session_mode.py
    finalize` deletes them at the end of the run, even when a step fails (amended 8 Dec 2026;
-   was: a temporary folder on the GitHub runner). Only extracted facts and own-words summaries
+   was: a temporary folder on the GitHub runner). The same holds for the text-route files
+   (`<Drive file name>.txt`, plain text of a file over 10 MB; 9 Dec 2026). Only extracted facts and own-words summaries
    (40 words or fewer; never more than 12 consecutive words of the source) are stored, on
    branch `news-facts`. The Drive folder's general access stays Restricted.
 6. Scheduled cloud tasks and GitHub jobs see public data and the newspapers only, never holdings.
