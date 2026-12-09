@@ -799,3 +799,93 @@ def test_engine_runs_without_reader_and_without_digest(tmp_path):
     assert src["red_flags_nse_filings_facts"]["state"] == "MISSING"
     assert src["red_flags_nse_filings_facts"]["status"] == "disabled"
     assert doc["watchlist"] and any(w.get("rank") for w in doc["watchlist"])
+
+
+# ---------------------------------------------------------------- text route (PR #20) x extra sources x parts
+SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 200}}
+TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL MAGAZINE. Copper prices are firm, a sample analyst says. "
+
+
+@pytest.fixture
+def text_mag_day(tmp_path):
+    """FE as a PDF; a magazine over 10 MB in two files: part 1 a PDF, part 2 only as the connector's text
+    (`<Drive name>.pdf.txt`); a second magazine only on the text route; a third PDF whose text is also there."""
+    d = tmp_path / "pdfs"
+    d.mkdir()
+    (d / "FE_09122026.pdf").write_bytes(make_pdf([f"{TEXT} FE page 1", f"{TEXT} FE page 2"]))
+    (d / "Sample Money Weekly 09-12-2026 part 1.pdf").write_bytes(make_pdf([f"{TEXT} mag p1", f"{TEXT} mag p2"]))
+    (d / "Sample Money Weekly 09-12-2026 part 2.pdf.txt").write_text("".join(f"{TLINE}{i}\n" for i in range(5)))
+    (d / "Sample Big Report.pdf.txt").write_text("".join(f"{TLINE}{i}\n" for i in range(3)))
+    (d / "Sample Small Note.pdf").write_bytes(make_pdf([f"{TEXT} small note"]))
+    (d / "Sample Small Note.pdf.txt").write_text(TLINE)                 # the PDF is there too: text ignored
+    (d / "drive_files.json").write_text(json.dumps([
+        {"name": "FE_09122026.pdf", "createdTime": T("06:00")},
+        {"name": "Sample Money Weekly 09-12-2026 part 1.pdf", "createdTime": T("06:10")},
+        {"name": "Sample Money Weekly 09-12-2026 part 2.pdf", "createdTime": T("06:20"), "route": "text"},
+        {"name": "Sample Big Report.pdf", "createdTime": T("06:30"), "route": "text"},
+        {"name": "Sample Small Note.pdf", "createdTime": T("06:40")}]))
+    m = session_mode.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
+    return tmp_path, m
+
+
+def test_text_route_works_for_extra_sources_and_their_parts(text_mag_day):
+    _, m = text_mag_day
+    by = {e["paper"]: e for e in m["papers"]}
+    mag = by["MAG1"]
+    assert mag["name"] == "Sample Money Weekly" and mag["extra"] is True
+    assert [(x["route"], x["first_page"], x["last_page"]) for x in mag["parts"]] == [("pdf", 1, 2), ("text", 3, 5)]
+    assert [x["unit"] for x in mag["pages"]] == ["pdf_page"] * 2 + ["text_section"] * 3
+    big = by["MAG2"]
+    assert big["name"] == "Sample Big Report" and [x["route"] for x in big["parts"]] == ["text"]
+    assert big["pages_readable"] == 2 and big["parts"][0]["pdf_path"] is None
+    assert by["MAG3"]["name"] == "Sample Small Note" and [x["route"] for x in by["MAG3"]["parts"]] == ["pdf"]
+    assert any(i["name"] == "Sample Small Note.pdf.txt" and "the PDF is read" in i["reason"]
+               for i in m["ignored_files"])
+    plan = session_mode.plan_text(m)
+    blk = plan.split("=== PAPER BLOCK MAG1 ")[1].split("=== END MAG1 ===")[0]
+    assert "5 pages + text sections in 2 file(s)" in blk
+    assert ("file 2 'Sample Money Weekly 09-12-2026 part 2.pdf' (TEXT ROUTE: Drive file over 10 MB, text only, "
+            "no page images) = sections 3-5") in blk and "rule 11" in blk
+    assert "file 1 'Sample Money Weekly 09-12-2026 part 1.pdf' = paper pages 1-2" in blk
+    blk2 = plan.split("=== PAPER BLOCK MAG2 ")[1].split("=== END MAG2 ===")[0]
+    assert "2 text sections in 1 file(s)" in blk2 and "for a TEXT ROUTE file NNN = text section NNN" in blk2
+    assert "MAG2 (Sample Big Report, extra source): 2 text sections" in plan
+
+
+def test_per_paper_rules_carry_rule_11():
+    text = session_mode.rules_text("MAG2", DATE)
+    assert text.startswith("YOU ARE THE READING SUB-AGENT FOR MAG2 ONLY")
+    assert "11. TEXT ROUTE" in text and "TEXT SECTION number" in text and "FULL READ, NO TIME BOX" in text
+
+
+def test_text_route_extra_source_through_parts_merge_and_finalize(text_mag_day, capsys):
+    tmp, m = text_mag_day
+    parts = tmp / "parts"
+    write_part(parts, "FE", chunk([1, 2]))
+    write_part(parts, "MAG1", chunk([1, 2, 3, 4, 5], views=[view(4, "Copper")]))          # page 4 = text section 2
+    write_part(parts, "MAG2", chunk([1, 2], stock_calls=[call(2, "Omega Cement")]))
+    write_part(parts, "MAG3", chunk([1]))
+    for code in ("MAG1", "MAG2"):
+        assert session_mode.main(["check", "--facts-in", str(parts / f"{code}.json"), "--work-dir",
+                                  str(tmp / "work")]) == 0
+    bad = write_part(tmp / "bad", "MAG2", chunk([1, 2, 3]))                              # section 3 does not exist
+    assert session_mode.main(["check", "--facts-in", str(bad), "--work-dir", str(tmp / "work")]) == 1
+    out = tmp / "facts_in.json"
+    assert session_mode.main(["merge-parts", "--parts-glob", str(parts / "*.json"), "--date", DATE,
+                              "--out", str(out)]) == 0
+    capsys.readouterr()
+    code, rep = session_mode.finalize(out, tmp / "work", DATE, tmp / "out", SMALL, now=NOW,
+                                      resolver=Resolver(SYNTHETIC_MASTER, []))
+    assert code == 0
+    ex = {x["paper"]: x for x in rep["extra_sources"]}
+    assert ex["MAG1"]["status"] == "PARTIAL" and session_mode.TEXT_ROUTE_NOTE in ex["MAG1"]["note"]
+    assert ex["MAG2"]["status"] == "PARTIAL" and ex["MAG2"]["pages_unconfirmed"] == []
+    assert ex["MAG3"]["status"] == "READ" and ex["MAG2"]["name"] == "Sample Big Report"
+    doc = json.loads((tmp / "out" / f"facts_{DATE}.json").read_text())
+    assert validate.validate_def(doc, "facts_file") == []
+    assert [c["id"] for c in doc["items"]["stock_calls"]] == ["MAG2-p2-call-1"]
+    assert rep["reader_summary"]["themes"] == ["copper"]
+    assert not list((tmp / "pdfs").glob("*.pdf")) and not list((tmp / "pdfs").glob("*.txt"))
+    assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
+    block = session_mode.summary_block(rep)
+    assert "MAG2  Sample Big Report" in block and "PARTIAL" in block
