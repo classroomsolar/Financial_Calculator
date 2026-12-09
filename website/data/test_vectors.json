@@ -1,5 +1,5 @@
 {
- "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note.",
+ "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note. algo_sizing AS1-AS9 (W5 order-ticket quantity = min(floor(capital x risk% / risk_per_share), floor(capital x max weight% / price)), whole shares rounded down) run in JS (wealth_core.algoQuantity) and Python (engine/algo/sizing.py, engine/tests/test_algo.py).",
  "triage": [
   {
    "id": "TV1",
@@ -2247,6 +2247,133 @@
     "factor": 1,
     "entry": 100
    }
+  }
+ ],
+ "algo_sizing": [
+  {
+   "id": "AS1",
+   "note": "risk binds",
+   "capital": 1000000,
+   "risk_pct": 1.0,
+   "risk_per_share": 20.0,
+   "max_weight_pct": 10.0,
+   "price": 400.0,
+   "expect": {
+    "quantity": 250,
+    "by_risk": 500,
+    "by_weight": 250,
+    "capped": true
+   }
+  },
+  {
+   "id": "AS9",
+   "note": "risk binds (not capped)",
+   "capital": 1000000,
+   "risk_pct": 1.0,
+   "risk_per_share": 50.0,
+   "max_weight_pct": 10.0,
+   "price": 400.0,
+   "expect": {
+    "quantity": 200,
+    "by_risk": 200,
+    "by_weight": 250,
+    "capped": false
+   }
+  },
+  {
+   "id": "AS2",
+   "note": "weight cap binds (tight stop)",
+   "capital": 1000000,
+   "risk_pct": 1.0,
+   "risk_per_share": 2.0,
+   "max_weight_pct": 10.0,
+   "price": 400.0,
+   "expect": {
+    "quantity": 250,
+    "by_risk": 5000,
+    "by_weight": 250,
+    "capped": true
+   }
+  },
+  {
+   "id": "AS3",
+   "note": "rounds down to whole shares",
+   "capital": 500000,
+   "risk_pct": 1.0,
+   "risk_per_share": 33.0,
+   "max_weight_pct": 10.0,
+   "price": 1200.0,
+   "expect": {
+    "quantity": 41,
+    "by_risk": 151,
+    "by_weight": 41,
+    "capped": true
+   }
+  },
+  {
+   "id": "AS4",
+   "note": "exact boundary (no float slip)",
+   "capital": 300000,
+   "risk_pct": 1.0,
+   "risk_per_share": 30.0,
+   "max_weight_pct": 10.0,
+   "price": 300.0,
+   "expect": {
+    "quantity": 100,
+    "by_risk": 100,
+    "by_weight": 100,
+    "capped": false
+   }
+  },
+  {
+   "id": "AS5",
+   "note": "capital too small for one share",
+   "capital": 20000,
+   "risk_pct": 1.0,
+   "risk_per_share": 250.0,
+   "max_weight_pct": 10.0,
+   "price": 2500.0,
+   "expect": {
+    "quantity": 0,
+    "by_risk": 0,
+    "by_weight": 0,
+    "capped": false
+   }
+  },
+  {
+   "id": "AS6",
+   "note": "2% risk, 20% cap",
+   "capital": 1500000,
+   "risk_pct": 2.0,
+   "risk_per_share": 12.5,
+   "max_weight_pct": 20.0,
+   "price": 180.0,
+   "expect": {
+    "quantity": 1666,
+    "by_risk": 2400,
+    "by_weight": 1666,
+    "capped": true
+   }
+  },
+  {
+   "id": "AS7",
+   "note": "missing capital",
+   "capital": null,
+   "risk_pct": 1.0,
+   "risk_per_share": 20.0,
+   "max_weight_pct": 10.0,
+   "price": 400.0,
+   "expect": null
+  },
+  {
+   "id": "AS8",
+   "note": "zero risk per share",
+   "capital": 1000000,
+   "risk_pct": 1.0,
+   "risk_per_share": 0,
+   "max_weight_pct": 10.0,
+   "price": 400.0,
+   "expect": null
   }
  ]
 }

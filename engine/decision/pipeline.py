@@ -171,7 +171,7 @@ def _prev_ranks(ledger_dir, asof: str) -> dict:
 def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_csv, store_dir, news_dir,
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
-        tri_file=None, quality_scores: dict | None = None, clock=None) -> dict:
+        tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -179,7 +179,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     (Sir, 8 Dec 2026): a stale or missing snapshot -> every stock INSUFFICIENT_DATA, no new buys.
     clock: optional () -> aware datetime, read once before the paper-ledger step; that time is the recording time
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
-    (default: now)."""
+    (default: now).
+    algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
+    NOT_AVAILABLE, no strategy ACTIVE, the run still passes."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -442,8 +444,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         notes.append(f"AFTER_CLOSE: finished {valid['run_finished_ist']}, after the {execute_at} 15:30 close; "
                      f"actions valid from the {valid['session_date']} open")
 
+    # ---------- 7c. W5 algo engine: today's strategy signals + open-signal tracking (fail closed) ----------
+    algo_sec, algo_side, status["algo_engine"] = _algo_section(
+        ps=ps, asof=asof, scored=scored, universe=syms, meta=meta, model=model, regime_state=reg["state"],
+        nnb=nnb, paused=paused, flags_by=flags_by, price_flags=price_flags, ledger_dir=ledger_dir, mode=mode,
+        persist=persist, label=label, stats_file=algo_stats_file)
+
     # ---------- 8. side files ----------
-    side = {}
+    side = dict(algo_side)
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
     if mode == "weekly" and persist:
@@ -489,6 +497,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "regime": reg,
         "actions": actions,
         "actions_valid_from": valid,
+        "algo": algo_sec,
         "red_flags": latest21.sanitize(rf_rows, latest21.TEXT_LIMITS),
         "newspapers": latest21.sanitize(papers, latest21.TEXT_LIMITS),
         "newspaper_views": latest21.sanitize(views_today, latest21.TEXT_LIMITS),
@@ -516,3 +525,39 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         doc["synthetic"] = True
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc}
+
+
+def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,
+                  ledger_dir, mode, persist, label, stats_file=None):
+    """latest.json `algo` (W5, engine/algo/live.py). Same screen as the rank model: only symbols that passed its
+    liquidity screen and price gates (incl. S4) can signal; a DEMERGER_UNADJUSTED_REVIEW flag blocks an algo BUY
+    like a rank BUY (S12). Any error -> status NOT_AVAILABLE, nothing actionable, the run continues."""
+    from algo import live as algo_live
+    try:
+        stats, stats_err = None, None
+        sp = Path(stats_file) if stats_file else algo_live.STATS
+        try:
+            stats = algo_live.load_json(sp)
+            if stats is None:
+                stats_err = f"{sp.name} missing: no strategy can be ACTIVE (run engine/algo/algo_backtest.py)"
+        except (OSError, ValueError) as e:
+            stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can be ACTIVE"
+        open_doc = None
+        if ledger_dir is not None:
+            try:
+                open_doc = algo_live.load_json(Path(ledger_dir) / algo_live.OPEN_FILE)
+            except (OSError, ValueError):
+                open_doc = None
+        levels = {}
+        for sym, rows in (flags_by or {}).items():
+            levels[sym] = "CONFIRMED" if any(r.get("level") == "CONFIRMED" for r in rows) else "SUSPECTED"
+        extra = {sym: ["DEMERGER_UNADJUSTED_REVIEW"] for sym, fl in (price_flags or {}).items()
+                 if any(str(f).startswith("DEMERGER_UNADJUSTED_REVIEW") for f in fl)}
+        bcfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "backtest.json").read_text(encoding="utf-8"))
+        return algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
+                               sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
+                               bcfg=bcfg, regime_state=regime_state, no_new_buys=bool(nnb), paused=paused,
+                               red_flags=levels, extra_blocks=extra, open_doc=open_doc, mode=mode, persist=persist,
+                               label=label, stats=stats, stats_error=stats_err)
+    except Exception as e:  # noqa: BLE001 - fail closed, never stop the daily run
+        return algo_live.not_available(asof, f"algo engine error: {type(e).__name__}: {e}")

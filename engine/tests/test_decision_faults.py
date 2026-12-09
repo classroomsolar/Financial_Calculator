@@ -181,7 +181,7 @@ def test_evening_records_orders_weekly_never(tmp_path):
     eve = run(e, mode="evening", persist=True)
     valid(eve)
     assert {ev["side"] for ev in eve["ledger_events"] if ev["event"] == "ORDER"} >= {"BUY", "SELL"}
-    assert eve["side_files"] == {}
+    assert set(eve["side_files"]) <= {"algo/open_signals.json"}      # W5: only the algo open-signal tracker
     sat = dt.datetime(2026, 12, 5, 9, 0, tzinfo=IST)
     wk = run(e, now=sat, mode="weekly", persist=True)
     valid(wk)
