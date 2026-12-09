@@ -127,6 +127,29 @@ class PriceStore:
         return self.manifest.get("target_session")
 
 
+def universe_status_entry(u) -> dict:
+    """pipeline_status.sources.universe_list from the store manifest's `universe` block (audit 9 Dec 2026, DATA-06;
+    written by the market_data job, engine/universe/constituents.universe_status). A WARNING only: the engine
+    keeps ranking the committed, reviewed universe file whatever this says.
+      ok       tonight's niftyindices Nifty 500 list has the same symbols as the committed file
+      stale    the list changed (+n -m, symbols named) or no fresh list could be fetched (last fetch date given)
+      disabled the store has no universe block yet (written from the first market_data run after this change)"""
+    if not isinstance(u, dict) or u.get("status") not in ("ok", "changed", "stale"):
+        return {"status": "disabled", "error": "the market_data job has not written a universe status yet",
+                "asof": None}
+    names = ""
+    if u["status"] == "changed":
+        names = "".join(f"; {k} " + ", ".join(str(x) for x in (u.get(k) or [])[:10])
+                        for k in ("added", "removed") if u.get(k))
+    return {"status": "ok" if u["status"] == "ok" else "stale",
+            "error": None if u["status"] == "ok" else (f"UNIVERSE_{u['status'].upper()}: " + str(u.get("detail") or "")
+                                                        + names)[:400],
+            "asof": str(u.get("last_ok_fetch_ist") or "")[:10] or None, "state": u["status"],
+            "committed_symbols": u.get("committed_symbols"), "fresh_symbols": u.get("fresh_symbols"),
+            "added_count": u.get("added_count", 0), "removed_count": u.get("removed_count", 0),
+            "checked_at_ist": u.get("checked_at_ist")}
+
+
 def _demergers(entry: dict) -> list[str]:
     return [f.split()[1] for f in entry.get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1]
 

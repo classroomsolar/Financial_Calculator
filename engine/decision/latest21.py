@@ -1,8 +1,9 @@
 """latest.json schema 2.1 (website/data/contract_latest_2_1.json): pieces the pipeline assembles.
 
 * tax_constants: every key the website reads, resolved for the data date from engine/config/costs_tax.json
-  (value, effective_from, status, source) - the website never types a rate (same keys and rule as
-  website/tests/make_sample_data.py tax_constants_for, checked by a test).
+  (value, effective_from, status, source; valid_until + expired when the entry has an end date) - the website
+  never types a rate (same keys and rule as website/tests/make_sample_data.py tax_constants_for, checked by a
+  test).
 * sell_rules: D21-D22 parameters from engine/config/model.json, so the browser applies the same rules.
 * market_outlook_reason(): the reason written next to a null market_outlook (the key is always present).
 * sanitize(): newspaper-derived text is public; a PAN-like code, e-mail or long digit run is replaced
@@ -52,6 +53,12 @@ def tax_constants_for(day: str, costs: dict) -> dict:
             e = chosen[-1]
             values[key] = {"value": e["value"], "effective_from": e["effective_from"],
                            "status": e.get("status"), "source": e.get("source")}
+            # CODE-15 (audit 9 Dec 2026): an entry with an end date (the quarterly PPF rate) says so, and says
+            # when it has run out - the same test as costs_tax.rate_on. Before, 7.1% was published for
+            # 2027-01-05 with no expiry at all. The value is still the last known one, never a guess.
+            if e.get("valid_until"):
+                values[key]["valid_until"] = e["valid_until"]
+                values[key]["expired"] = day > e["valid_until"]
     sm = costs.get("section_map_1961_to_2025", {})
     return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
             "resolved_for": day, "values": values,

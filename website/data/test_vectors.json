@@ -932,7 +932,9 @@
      "value": 0.071,
      "effective_from": "2026-10-01",
      "status": "SECONDARY",
-     "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html"
+     "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html",
+     "valid_until": "2026-12-31",
+     "expired": false
     },
     "fd_tds_threshold_inr": {
      "value": {
@@ -1071,7 +1073,9 @@
      "value": 0.071,
      "effective_from": "2026-10-01",
      "status": "SECONDARY",
-     "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html"
+     "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html",
+     "valid_until": "2026-12-31",
+     "expired": false
     },
     "fd_tds_threshold_inr": {
      "value": {

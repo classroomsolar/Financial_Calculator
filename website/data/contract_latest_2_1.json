@@ -268,6 +268,27 @@
       "type": "string"
      },
      "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID. Each has a glossary entry on the website."
+    },
+    "notes": {
+     "type": "array",
+     "description": "Additive (audit 9 Dec 2026, CODE-11): amber notes from the engine that block nothing. Codes: HOLIDAY_LIST_MISSING_<year> (the NSE holiday list for that year is not in engine/config/nse_holidays.json; shown from 45 days before the year starts). The website shows each note as an amber line; each code has a glossary entry.",
+     "items": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{2,60}$"
+       },
+       "text": {
+        "type": "string",
+        "maxLength": 400
+       }
+      },
+      "required": [
+       "code",
+       "text"
+      ]
+     }
     }
    },
    "required": [
@@ -1935,6 +1956,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -1966,6 +1996,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -1997,6 +2036,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2028,6 +2076,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2059,6 +2116,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2090,6 +2156,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2121,6 +2196,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2152,6 +2236,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2183,6 +2276,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2214,6 +2316,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2245,6 +2356,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2276,6 +2396,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2307,6 +2436,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2338,6 +2476,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2369,6 +2516,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2400,6 +2556,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2431,6 +2596,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2462,6 +2636,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -2493,6 +2676,15 @@
         },
         "source": {
          "type": "string"
+        },
+        "valid_until": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Present only when the costs_tax.json entry has an end date (e.g. the quarterly PPF rate)."
+        },
+        "expired": {
+         "type": "boolean",
+         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
         }
        },
        "required": [
@@ -3013,7 +3205,7 @@
     },
     "sources": {
      "type": "object",
-     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07)."
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files; sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>)."
     }
    },
    "required": [

@@ -1,4 +1,4 @@
-"""Red flags for the 07:30 run: official sources (SEBI RSS, RBI press releases, IBBI) + newspaper facts,
+"""Red flags for the daily runs (evening, morning, weekly): official sources (SEBI RSS, RBI press releases, IBBI) + newspaper facts,
 levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 
 * Newspaper facts: every facts file on branch news-facts inside the red-flag lookback (30 days,
@@ -8,7 +8,7 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
   the company's official NSE quote page as link, so they reach build_latest.load_red_flags and the
   SUSPECTED level really blocks new buys.
 * NSE exchange-filing facts (W6): when branch filings-facts is checked out (default .data/filings-facts,
-  written by the Claude 10:30 digest with engine/news/filings_mode.py), every filings file inside the
+  written by the 09:30 reader task's filings step with engine/news/filings_mode.py), every filings file inside the
   red-flag lookback is read (engine/redflags/filings.py) and levelled by rules.filing_evidence (D20:
   CONFIRMED only for a hard event or a strong-action cue, else SUSPECTED). Without the branch the status is
   MISSING and everything else works unchanged (the engine never needs Claude, W9).
@@ -202,7 +202,7 @@ def filings_status(summary: dict) -> dict:
     f = summary.get("filings") or {"state": "MISSING", "error": "not read in this run"}
     st = {"OK": "ok", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
-            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (10:30 digest)"}
+            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (09:30 reader task, filings step)"}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:

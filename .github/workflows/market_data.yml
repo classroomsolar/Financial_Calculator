@@ -69,9 +69,14 @@ on:
     - cron: "30 16 * * 1-5"      # 22:00 IST weekdays: backup slot, skipped by job gate when today is already published
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
+# Concurrency (audit 9 Dec 2026, DATA-09): GitHub keeps ONE pending run per group and cancels an older pending
+# one when a new run queues. Verify-only runs (pull requests, a manual run on another branch) used to share the
+# group "market-data" with the real job, so a queued verify run could cancel the pending 19:00 / 22:00 run. They
+# now have their own group per ref; a newer verify run replaces an older one. The real job (schedule or dispatch
+# on main) keeps the group "market-data" (shared with past_members.yml) and is never cancelled while running.
 concurrency:
-  group: market-data
-  cancel-in-progress: false
+  group: ${{ (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') && 'market-data' || format('market-data-verify-{0}', github.ref) }}
+  cancel-in-progress: ${{ !(github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -255,6 +260,14 @@ jobs:
           else
             echo "skipped: no fresh niftyindices list this run (committed snapshot in use)" > classify.txt
           fi
+          # Universe status (audit 9 Dec 2026, DATA-06): is the committed universe file still tonight's Nifty 500 list
+          # on niftyindices.com? ok / changed (+n -m) / stale (no fresh list; last fetch date kept) goes into the store
+          # manifest (key universe); the engine shows it in pipeline_status (a warning, never a block).
+          urc=0; python engine/universe/constituents.py universe-status --committed "$UNIVERSE" \
+            --fresh /tmp/lists/ind_nifty500list.csv --manifest store/manifest.json > universe.txt 2>&1 || urc=$?
+          cat universe.txt
+          [ "$urc" -eq 0 ] || echo "::warning::universe status not written (exit $urc); the store is not affected"
+          if grep -q '^UNIVERSE changed' universe.txt; then echo "::warning::$(head -1 universe.txt | cut -c1-300)"; fi
           qcrc=0; ls -1A store/quality_lists 2>/dev/null | sort > /tmp/ql_after.txt
           gone=$(comm -23 /tmp/ql_before.txt /tmp/ql_after.txt 2>/dev/null || true)
           if [ -n "$gone" ]; then echo "quality_lists entries missing: $gone" >> verify.txt; qcrc=1; fi
@@ -270,6 +283,7 @@ jobs:
           { echo "market-data run $GITHUB_RUN_ID | event $GITHUB_EVENT_NAME | ref $GITHUB_REF | publish $PUBLISH | sha $GITHUB_SHA | $(date -u +%FT%TZ)"
             echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run} | quality lists ${QL_RC:-not run} (${QL_STATUS:-none}) carry ${QL_CARRY_RC:-not run}"
             echo "--- lists"; cat lists.txt 2>/dev/null
+            echo "--- universe status"; cat universe.txt 2>/dev/null
             echo "--- quality lists refresh"; cat quality_lists.txt 2>/dev/null
             echo "--- run (last 80 lines)"; tail -80 run.log 2>/dev/null
             echo "--- verify"; cat verify.txt 2>/dev/null

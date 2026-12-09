@@ -3246,6 +3246,39 @@
    "india": null,
    "learn": "learn-today"
   },
+  "engine_note": {
+   "title": "Note from the engine",
+   "category": "data",
+   "plain": "A reminder the engine writes with the day's file. It blocks nothing; someone should look at it.",
+   "definition": "freshness.notes in latest.json: a short code and one sentence. Notes never change a BUY, SELL or TRIM; a rule that blocks buys is listed under 'No new buys today' instead.",
+   "formula": null,
+   "example": "Illustration: 'HOLIDAY_LIST_MISSING_2031: the NSE holiday list for 2031 is not in the engine yet' shown as an amber line above the Today list.",
+   "why": "A missing input should be seen weeks before it can make a day look wrong.",
+   "india": null,
+   "learn": "learn-data"
+  },
+  "code_holiday_list_missing": {
+   "title": "HOLIDAY_LIST_MISSING_<year>",
+   "category": "data",
+   "plain": "The engine has no NSE holiday list for that year yet, so it would treat a market holiday as a normal trading day.",
+   "definition": "NSE publishes the trading holidays of the next year by circular, usually in December. The engine uses only dates copied from that circular (engine/config/nse_holidays.json) and never guesses a holiday. Until the new list is added, every weekday of that year counts as a session: on a holiday the page would say the market is open, and the next day it would show stale data. The note appears from 45 days before the year starts.",
+   "formula": null,
+   "example": "Illustration: on 20 December the note says the list for next year is missing -> the lead adds it from NSE's circular; the note disappears.",
+   "why": "A wrong calendar gives a false 'stale data' banner or a wrong 'valid from' day.",
+   "india": null,
+   "learn": "learn-data"
+  },
+  "benchmark_file": {
+   "title": "Benchmark file (NIFTY 50 TRI)",
+   "category": "performance",
+   "plain": "The official NIFTY 50 total-return index file the comparison will use, and how fresh it is.",
+   "definition": "performance.benchmark in latest.json: the file engine/config/benchmarks/nifty50_tri.csv (niftyindices.com, checked against its manifest), its first and last date, and how many trading sessions it is behind the data date. More than 7 sessions behind is marked out of date: the file must be refreshed before a comparison is trusted. No index level is shown here.",
+   "formula": null,
+   "example": "Illustration: 'NIFTY 50 TRI, 2021-12-01 to 2026-12-08 (1 session behind the data date)'.",
+   "why": "A comparison against an old benchmark would flatter or punish the model by the days that are missing.",
+   "india": null,
+   "learn": "learn-performance"
+  },
   "cost_basis_convention": {
    "title": "Cost convention (cost_basis)",
    "category": "portfolio",

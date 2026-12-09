@@ -580,7 +580,7 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
 
 
 def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
-    """One NSE exchange-filing fact (branch filings-facts, published by the 10:30 digest; shape in
+    """One NSE exchange-filing fact (branch filings-facts, published by the 09:30 reader task's filings step; shape in
     redflags/filings.py) -> (evidence, unresolved, ignored).
 
     The digest proposes the type; code decides (AD6). The type is checked against the keyword rules on
@@ -592,7 +592,7 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     typ = str(item.get("type") or "").strip()
     title, summary = str(item.get("title") or ""), str(item.get("summary") or "")
     base = {"source": "nse_filings", "source_kind": "official", "filing": True,
-            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}, via the 10:30 digest)",
+            "source_name": f"NSE exchange filing ({item.get('source') or 'NSE-RSS'}, via the 09:30 reader task)",
             "title": title, "link": item.get("link"), "published_ist": item.get("published_ist")}
     if typ not in ADVERSE_EVENT_TYPES:
         return [], [], [{**base, "reason": f"filing type '{typ}' is not an adverse event type"}]
