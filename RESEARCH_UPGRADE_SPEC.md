@@ -342,6 +342,11 @@ start with 25% of the amount he assigns, the rest in a Nifty 50 index fund, add 
 while live results stay inside the backtest range. Was (7 Dec): real money only after an
 auditor-confirmed PASS and one clean live rehearsal.
 
+**W4 re-run (9 Dec 2026):** with real NIFTY 50 history, past members, TRI benchmarks and cash yield, the 50/50
+quality-momentum model made 9.22%/yr after tax vs NIFTY 50 TRI 10.45% over 2022-12-16..2026-12-08: verdict FAIL
+(C1-C3); 0 of 54 regime-on grid cells pass C1-C4. Honest reading: in this window the model did not beat a NIFTY 50
+index fund after tax; the index-fund core (principle 1) stays the default (PROJECT_MASTER section 10, W4).
+
 **Algo strategies (W5, 9 Dec 2026):** each of 17 traditional strategies is backtested as a strategy on the
 5-year store, point-in-time with past members, regime gate on, next-open and T+1 VWAP fills, costs and tax, cash yield,
 vs NIFTY 50 TRI (`engine/algo/algo_backtest.py`, results `engine/config/algo_stats.json`). Only strategies passing the
