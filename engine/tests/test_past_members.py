@@ -65,6 +65,7 @@ class FakeMcp:
 
 def run(tmp_path, listing, fake, **kw):
     f = backfill.Fetcher(fake, pause=0)
+    kw.setdefault("calendar", [])
     rc = pm.run(tmp_path, listing, f, log=lambda *_: None, **kw)
     return rc, json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
 
@@ -177,3 +178,23 @@ def test_duplicate_symbols_refused(tmp_path):
     p.write_text(json.dumps({"symbols": ["A", "A"]}), encoding="utf-8")
     with pytest.raises(ValueError):
         pm.load_list(p)
+
+
+def test_gap_count_against_calendar(tmp_path):
+    bars = synth("GAP", "2023-01-02", "2023-03-31")
+    bars = [b for b in bars if not ("2023-02-06" <= b["date"] <= "2023-02-10")]     # one missing week (SYNTHETIC)
+    fake = FakeMcp({"GAP": bars})
+    cal = weekdays("2021-12-07", "2026-12-08")
+    rc, man = run(tmp_path, {"symbols": ["GAP"], "spans": {"GAP": [["2023-01-02", "2023-03-15"]]}}, fake, calendar=cal)
+    e = man["symbols"]["GAP"]
+    assert e["missing_sessions"] == 5 and e["missing_ranges"] == [["2023-02-06", "2023-02-10"]]
+    assert e["missing_sessions_in_member_spans"] == 5
+    assert man["gap_check"]["symbols_with_missing_sessions_in_spans"] == ["GAP"]
+
+
+def test_calendar_from_committed_benchmarks_has_no_weekend_sessions():
+    cal = pm.load_calendar()
+    if not cal:
+        pytest.skip("benchmarks not committed")
+    assert cal == sorted(cal) and all(dt.date.fromisoformat(d).weekday() < 5 for d in cal)
+    assert "2023-11-12" not in cal                            # Muhurat session (Sunday) left out

@@ -57,6 +57,7 @@ from sources.nse_mcp import McpError, NseMcpClient, SourceDataError  # noqa: E40
 from universe import backfill, store  # noqa: E402
 
 LIST_FILE = ENGINE / "config" / "universe" / "past_members_2026-12-04.json"
+CALENDAR_FILE = ENGINE / "config" / "benchmarks" / "nifty50_price.csv"   # NSE Indices NIFTY 50 trading days (W3.3)
 HISTORY_MONTHS = backfill.HISTORY_MONTHS          # 60, as the live store
 CHUNK_MONTHS = 3                                  # get_stock_history returns at most 3 months per call
 EMPTY_AFTER_DATA = 3                              # 3 empty windows in a row after data = listing date reached
@@ -177,6 +178,47 @@ def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list,
     return e
 
 
+def load_calendar(path: Path = CALENDAR_FILE) -> list[str]:
+    """Weekday NIFTY 50 sessions from the reviewed niftyindices file (weekend special sessions such as Diwali
+    Muhurat are left out: NSE's MCP has no bars for them, so they would count as a gap for every stock)."""
+    try:
+        import csv
+        with open(path, encoding="utf-8", newline="") as fh:
+            ds = [r["date"] for r in csv.DictReader(fh)]
+    except (OSError, KeyError):
+        return []
+    return [d for d in ds if dt.date.fromisoformat(d).weekday() < 5]
+
+
+def add_gaps(d: Path, man: dict, calendar: list[str]) -> None:
+    """Missing sessions between each stored symbol's first and last bar (store.gaps), and inside its member
+    spans. Information for the backtest (its own S4 gap gate decides); the status is not changed."""
+    if not calendar:
+        man["gap_check"] = {"calendar": None, "note": f"{CALENDAR_FILE.name} not found: gaps not counted"}
+        return
+    total = 0
+    for sym, e in man["symbols"].items():
+        bars = store.read_bars(store.raw_path(d, sym))
+        if not bars:
+            continue
+        dates = [b["date"] for b in bars]
+        g = store.gaps(dates, calendar)
+        have = set(dates)
+        in_span = 0
+        for a, z in e.get("member_spans") or []:
+            lo, hi = max(a, dates[0]), min(z or dates[-1], dates[-1])
+            in_span += sum(1 for c in calendar if lo <= c < hi and c not in have)
+        e["missing_sessions"] = g["missing_sessions"]
+        e["missing_ranges"] = g["ranges"][:20]
+        e["missing_sessions_in_member_spans"] = in_span
+        total += g["missing_sessions"] or 0
+    man["gap_check"] = {"calendar": f"engine/config/benchmarks/{CALENDAR_FILE.name} weekday sessions "
+                        f"({calendar[0]}..{calendar[-1]}, {len(calendar)} sessions)",
+                        "missing_sessions_total": total,
+                        "symbols_with_missing_sessions_in_spans": sorted(
+                            s for s, e in man["symbols"].items() if e.get("missing_sessions_in_member_spans"))}
+
+
 def new_manifest(listing: dict) -> dict:
     return {"schema": 1, "what": "price history of past Nifty 500 members (W3.2 survivorship)",
             "source": store.SOURCE, "list_source": listing.get("source"), "list_file": str(LIST_FILE.name),
@@ -197,7 +239,8 @@ def summary(man: dict, symbols: list[str]) -> dict:
 
 
 def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None = None,
-        budget_s: float | None = None, refresh: bool = False, clock=time.monotonic, log=print) -> int:
+        budget_s: float | None = None, refresh: bool = False, clock=time.monotonic, log=print,
+        calendar: list[str] | None = None) -> int:
     d = Path(d)
     man = store.load_json(d / "manifest.json", new_manifest(listing))
     man.setdefault("symbols", {})
@@ -225,6 +268,7 @@ def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None 
         man["updated_at_ist"] = backfill.now_ist()
         store.save_json(d / "manifest.json", man)
     man["summary"] = summary(man, symbols)
+    add_gaps(d, man, calendar if calendar is not None else load_calendar())
     man["updated_at_ist"] = backfill.now_ist()
     store.save_json(d / "manifest.json", man)
     s = man["summary"]
