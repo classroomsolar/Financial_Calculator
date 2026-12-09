@@ -1,0 +1,3279 @@
+{
+ "_about": "W3.1 price-gap characterisation of the market-data store (branch market-data), 9 Dec 2026. Every count comes from the store files and the manifest written by the market_data job; the probe rows are NSE official MCP tool calls made on 9 Dec 2026 by the W3a builder (Claude session, nse-bhavcopy connector = https://mcp.nseindia.in/bhavcopy/cm/mcp). No price is invented or filled; this file records causes only.",
+ "generated_on": "2026-12-09",
+ "store": {
+  "branch": "market-data",
+  "target_session": "2026-12-08",
+  "manifest_sha256": "f5b678b7530fbfe08858661db0d9047ed8c3af08c5fbf6234cbbe8febb91ccd0",
+  "coverage_report_sha256": "552a09013ee02da1fbdf856bc4d83bb5ef6f0ac1dd4fe30c51835863f51e331b",
+  "calendar": "1235 sessions 2021-12-07..2026-12-08"
+ },
+ "root_cause": "NSE's MCP (nse-bhavcopy) stores ONE row per symbol per date. For companies that also have bonds/NCDs (series N3, ND, N5, N7, N8, NA, NB, NH, NL, NM ...) or a T+0 settlement series (T0) on NSE, the row kept for some dates is that other series, not EQ. The store keeps EQ/BE/BZ/RR/IV only, so those dates are missing. Confirmed for every probed symbol; the job's own 1-month re-query (backfill._repair_series) also found no EQ row, and recorded the dates in series_unresolved_dates.",
+ "refetch": {
+  "result": "NOT POSSIBLE with the allowed tools - no re-fetch path added",
+  "tools_tried": [
+   "get_stock_history",
+   "get_ltp_by_date",
+   "get_52_week_high_low",
+   "compare_stocks",
+   "get_price_performance",
+   "nse_lookup_symbol",
+   "search_symbols",
+   "get_cache_status",
+   "symbol variants 'NTPC-EQ', 'NTPC EQ' via get_ltp_by_date"
+  ],
+  "why": "every tool reads the same one-row-per-date cache (get_cache_status: 7132 symbols, 1233 dates 2021-12-09..2026-12-08, hot tier); no tool takes a series argument and no EQ-specific symbol exists. get_bulk_quote returns only the latest session. NSE archive bhavcopy files (which hold every series) are blocked from GitHub and not an allowed source (CLAUDE.md).",
+  "next_best_route": "keep the windows marked (S4 gate, backtest no-entry rule W3.1d, coverage check W3.1c); ask NSE (mcp.nseindia.in maintainers) to key rows by symbol+series; re-run backfill if the MCP is fixed (the repair path re-queries series_unresolved_dates only when the store rev changes)."
+ },
+ "summary": {
+  "symbols_with_missing_sessions": 106,
+  "missing_sessions_total": 5313,
+  "missing_sessions_by_cause": {
+   "SOURCE_SERIES_COLLISION": 5236,
+   "REPAIR_PENDING": 0,
+   "NO_ROW_FROM_SOURCE": 77
+  },
+  "symbols_late_start_with_pre_first_date_collisions": [
+   "BRITANNIA",
+   "HUDCO",
+   "IDFCFIRSTB",
+   "IFCI",
+   "IIFL",
+   "IREDA",
+   "IRFC",
+   "LTF",
+   "M&MFIN",
+   "NHPC",
+   "NTPC",
+   "PFC",
+   "RECLTD",
+   "SAMMAANCAP",
+   "SHRIRAMFIN",
+   "ZEEL"
+  ],
+  "pre_first_date_collision_sessions_total": 2677,
+  "pre_first_date_note": "Non-EQ rows exist for these symbols BEFORE their first stored EQ date. Where the company's EQ shares already traded then, the history is truncated by the same collision (not a listing); where they did not (e.g. bonds listed before an IPO) it is not a gap. The listing dates are not in any allowed source checked: VERIFY before treating these starts as listings.",
+  "symbols_starting_late_without_collisions": 125,
+  "late_start_note": "new listings / late starts with no non-EQ rows before the first date: not gaps (list in coverage_report.json gaps).",
+  "coverage_red_last_260": [],
+  "s4_gate_excluded_today": [
+   "M&MFIN",
+   "IDEA"
+  ],
+  "classification_rules": {
+   "SOURCE_SERIES_COLLISION": "NSE's MCP keeps one row per symbol and date; for these dates get_stock_history returned a row of another series (bond/NCD series such as N3/ND/N7/NB, or T0) and a 1-month re-query had no EQ row either (manifest series_unresolved_dates)",
+   "NO_ROW_FROM_SOURCE": "get_stock_history returned no row at all for the date (no other series seen)",
+   "REPAIR_PENDING": "a non-EQ row was seen and the 1-month re-query is still queued (series_repair_pending)",
+   "probe_reading": "series seen in get_stock_history (T0 / bond-NCD), else the get_ltp_by_date close against the stored EQ closes either side: within 15% = NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected), outside = PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+  }
+ },
+ "s4_gate_live_count": {
+  "engine_run": "python engine/run_daily.py --mode evening --store <copy of market-data @ target 2026-12-08> (W3a builder, 9 Dec 2026)",
+  "before": {
+   "excluded": 2,
+   "symbols": {
+    "IDEA": "PRICE_GAPS_6_OF_253",
+    "M&MFIN": "PRICE_GAPS_14_OF_253"
+   }
+  },
+  "after": {
+   "excluded": 2,
+   "why_same": "no EQ row could be re-fetched from any allowed tool, so the store is unchanged"
+  }
+ },
+ "probes": [
+  {
+   "symbol": "NTPC",
+   "date": "2023-06-15",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "ND",
+   "close_returned": 1221.01,
+   "stored_eq_before": [
+    "2022-03-09",
+    131.5
+   ],
+   "stored_eq_after": [
+    "2023-08-25",
+    217.9
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "BOND_NCD_SERIES",
+   "note": "every row 2023-05-22..2023-06-20 is series ND/N7/NB/NA, none EQ; get_ltp_by_date gives the same 1221.01; 'NTPC-EQ' and 'NTPC EQ' -> null; nse_lookup_symbol('NTPC') lists 11 bond tickers (e.g. 753NTPC30E, 891NTPC33) plus NTPC and NTPCGREEN, no EQ-specific symbol"
+  },
+  {
+   "symbol": "NTPC",
+   "date": "2025-08-06",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "T0",
+   "close_returned": 332.1,
+   "stored_eq_before": [
+    "2025-08-05",
+    333.6
+   ],
+   "stored_eq_after": [
+    "2025-08-07",
+    329.75
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "T0_SERIES",
+   "note": "volume 1; 2025-08-05 and 2025-08-07 are EQ"
+  },
+  {
+   "symbol": "SBIN",
+   "date": "2024-03-28",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "T0",
+   "close_returned": 752.35,
+   "stored_eq_before": [
+    "2024-03-27",
+    733.3
+   ],
+   "stored_eq_after": [
+    "2024-04-01",
+    758.3
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "T0_SERIES",
+   "note": "volume 16; 2024-04-02 is T0 too (volume 4)"
+  },
+  {
+   "symbol": "PFC",
+   "date": "2024-05-07",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "N8",
+   "close_returned": 1293.07,
+   "stored_eq_before": [
+    "2023-11-13",
+    307.5
+   ],
+   "stored_eq_after": [
+    "2024-05-08",
+    440.9
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "BOND_NCD_SERIES",
+   "note": "every row 2024-04-08..2024-05-07 is series N5/N8; get_ltp_by_date 1293.07"
+  },
+  {
+   "symbol": "M&MFIN",
+   "date": "2026-05-19",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "N3",
+   "close_returned": 2343.95,
+   "stored_eq_before": [
+    "2026-05-18",
+    317.25
+   ],
+   "stored_eq_after": [
+    "2026-05-20",
+    309.0
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "BOND_NCD_SERIES",
+   "note": "2026-04-20, 04-23, 04-28, 05-14, 05-15 are N3 too; get_52_week_high_low gives 52w high 2345.0 on 2026-05-19 and compare_stocks / get_price_performance give a 1Y start price 2266.13 (the N3 row): every tool reads the same one-row-per-date store"
+  },
+  {
+   "symbol": "IFCI",
+   "date": "2024-05-03",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "NM",
+   "close_returned": 2210.0,
+   "stored_eq_before": [
+    "2023-12-27",
+    27.95
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    52.95
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "BOND_NCD_SERIES",
+   "note": "every row 2024-04-03..2024-05-03 is NH/NL/NM/NI"
+  },
+  {
+   "symbol": "CREDITACC",
+   "date": "2024-05-03",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": "ND",
+   "close_returned": 1006.5,
+   "stored_eq_before": [
+    "2024-02-09",
+    1596.05
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    1434.55
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "BOND_NCD_SERIES",
+   "note": "every row 2024-04-03..2024-05-03 is N3/ND/NE/N9/N5/NB"
+  },
+  {
+   "symbol": "FORCEMOT",
+   "date": "2023-11-10",
+   "tool": "get_stock_history (months=1, endDate=the date)",
+   "series_returned": null,
+   "close_returned": null,
+   "stored_eq_before": [
+    "2023-10-25",
+    3352.35
+   ],
+   "stored_eq_after": [
+    "2024-02-14",
+    4422.65
+   ],
+   "date_in_manifest_series_unresolved": false,
+   "reading": "NO_ROW",
+   "note": "window 2023-10-10..2023-11-10 returns EQ rows up to 2023-10-25 and NO row at all after it (gap 2023-10-26..2024-02-13)"
+  },
+  {
+   "symbol": "SHRIPISTON",
+   "date": "2022-05-27",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 681.65,
+   "stored_eq_before": [
+    "2022-05-26",
+    681.65
+   ],
+   "stored_eq_after": [
+    "2022-05-30",
+    699.45
+   ],
+   "date_in_manifest_series_unresolved": false,
+   "reading": "NO_ROW",
+   "note": "returned value = the stored 2022-05-26 close (the tool falls back to the previous trading day): no row for the date"
+  },
+  {
+   "symbol": "BRITANNIA",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 30.3,
+   "stored_eq_before": [
+    "2024-04-29",
+    4799.85
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    5061.6
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "IRFC",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1165.99,
+   "stored_eq_before": [
+    "2023-10-05",
+    74.35
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    155.65
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "RECLTD",
+   "date": "2024-05-07",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1241.99,
+   "stored_eq_before": [
+    "2024-04-22",
+    434.5
+   ],
+   "stored_eq_after": [
+    "2024-05-08",
+    534.0
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "NHPC",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1299.0,
+   "stored_eq_before": [
+    "2024-04-29",
+    93.4
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    101.75
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "HUDCO",
+   "date": "2024-05-07",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1308.0,
+   "stored_eq_before": [
+    "2024-03-06",
+    195.9
+   ],
+   "stored_eq_after": [
+    "2024-05-08",
+    223.75
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "CHOLAFIN",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1048.5,
+   "stored_eq_before": [
+    "2024-04-09",
+    1210.1
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    1326.0
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "POONAWALLA",
+   "date": "2024-04-12",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 973.11,
+   "stored_eq_before": [
+    "2024-04-01",
+    475.0
+   ],
+   "stored_eq_after": [
+    "2024-04-15",
+    481.1
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "IDEA",
+   "date": "2026-02-24",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 10.91,
+   "stored_eq_before": [
+    "2026-02-20",
+    11.16
+   ],
+   "stored_eq_after": [
+    "2026-02-25",
+    10.73
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "IREDA",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 1268.0,
+   "stored_eq_before": [
+    "2024-04-25",
+    167.25
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    172.25
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "IIFL",
+   "date": "2024-05-03",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 915.0,
+   "stored_eq_before": [
+    "2024-03-15",
+    367.7
+   ],
+   "stored_eq_after": [
+    "2024-05-06",
+    381.0
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "HDFCBANK",
+   "date": "2023-08-09",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 594.15,
+   "stored_eq_before": [
+    "2023-07-14",
+    1644.5
+   ],
+   "stored_eq_after": [
+    "2023-08-10",
+    1635.85
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "YESBANK",
+   "date": "2025-11-20",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 22.63,
+   "stored_eq_before": [
+    "2025-11-18",
+    22.99
+   ],
+   "stored_eq_after": [
+    "2025-11-21",
+    22.43
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "TATASTEEL",
+   "date": "2025-10-16",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 174.0,
+   "stored_eq_before": [
+    "2025-10-14",
+    170.51
+   ],
+   "stored_eq_after": [
+    "2025-10-17",
+    172.22
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "WIPRO",
+   "date": "2025-10-15",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 250.21,
+   "stored_eq_before": [
+    "2025-10-13",
+    245.13
+   ],
+   "stored_eq_after": [
+    "2025-10-16",
+    253.81
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "HYUNDAI",
+   "date": "2025-08-19",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 2581.3,
+   "stored_eq_before": [
+    "2025-08-14",
+    2240.7
+   ],
+   "stored_eq_after": [
+    "2025-08-20",
+    2488.1
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "NMDC",
+   "date": "2025-10-30",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 75.89,
+   "stored_eq_before": [
+    "2025-10-29",
+    76.7
+   ],
+   "stored_eq_after": [
+    "2025-10-31",
+    75.79
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "PNB",
+   "date": "2025-10-31",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 122.89,
+   "stored_eq_before": [
+    "2025-10-30",
+    120.09
+   ],
+   "stored_eq_after": [
+    "2025-11-03",
+    123.52
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "TCS",
+   "date": "2025-01-23",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 4160.7,
+   "stored_eq_before": [
+    "2025-01-22",
+    4156.6
+   ],
+   "stored_eq_after": [
+    "2025-01-24",
+    4152.35
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "IDFCFIRSTB",
+   "date": "2022-03-08",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 11116.0,
+   "stored_eq_before": [
+    "2022-03-04",
+    40.75
+   ],
+   "stored_eq_after": [
+    "2022-03-09",
+    42.05
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)",
+   "note": null
+  },
+  {
+   "symbol": "ZEEL",
+   "date": "2025-09-04",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 114.71,
+   "stored_eq_before": [
+    "2025-09-03",
+    116.28
+   ],
+   "stored_eq_after": [
+    "2025-09-05",
+    115.9
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": null
+  },
+  {
+   "symbol": "SHRIRAMFIN",
+   "date": "2024-08-19",
+   "tool": "get_ltp_by_date",
+   "series_returned": null,
+   "close_returned": 2981.5,
+   "stored_eq_before": [
+    "2024-08-16",
+    2981.5
+   ],
+   "stored_eq_after": [
+    "2024-08-20",
+    3159.85
+   ],
+   "date_in_manifest_series_unresolved": true,
+   "reading": "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)",
+   "note": "equals the stored 2024-08-16 EQ close (tool fallback or a same-priced row); the job recorded this date as a non-EQ series row"
+  }
+ ],
+ "table": [
+  {
+   "symbol": "M&MFIN",
+   "missing_sessions": 634,
+   "first_gap": "2021-12-20",
+   "last_gap": "2026-05-19",
+   "gap_ranges": 81,
+   "first_stored_date": "2021-12-17",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 634,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 8,
+   "last_260": {
+    "missing_in_window": 14,
+    "longest_run": 2,
+    "red": false,
+    "s4_missing_253": 14,
+    "s4_excluded": true
+   },
+   "probe_reading": [
+    "BOND_NCD_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "NTPC",
+   "missing_sessions": 579,
+   "first_gap": "2021-12-28",
+   "last_gap": "2025-11-14",
+   "gap_ranges": 9,
+   "first_stored_date": "2021-12-27",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 579,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 14,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "BOND_NCD_SERIES",
+    "T0_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "RECLTD",
+   "missing_sessions": 518,
+   "first_gap": "2022-03-02",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 20,
+   "first_stored_date": "2022-02-28",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 518,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 58,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "IFCI",
+   "missing_sessions": 504,
+   "first_gap": "2022-03-15",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 21,
+   "first_stored_date": "2022-03-14",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 504,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 67,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "BOND_NCD_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "IRFC",
+   "missing_sessions": 478,
+   "first_gap": "2022-05-23",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 4,
+   "first_stored_date": "2022-05-20",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 478,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 112,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "NHPC",
+   "missing_sessions": 446,
+   "first_gap": "2021-12-17",
+   "last_gap": "2026-03-23",
+   "gap_ranges": 84,
+   "first_stored_date": "2021-12-16",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 446,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 7,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "HUDCO",
+   "missing_sessions": 359,
+   "first_gap": "2022-11-15",
+   "last_gap": "2024-05-07",
+   "gap_ranges": 5,
+   "first_stored_date": "2022-11-14",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 359,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 232,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "CREDITACC",
+   "missing_sessions": 349,
+   "first_gap": "2022-11-25",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 5,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 349,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "BOND_NCD_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "BRITANNIA",
+   "missing_sessions": 325,
+   "first_gap": "2023-01-02",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 3,
+   "first_stored_date": "2022-12-30",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 325,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 266,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "CHOLAFIN",
+   "missing_sessions": 239,
+   "first_gap": "2023-05-08",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 6,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 239,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "PFC",
+   "missing_sessions": 231,
+   "first_gap": "2023-05-25",
+   "last_gap": "2024-05-07",
+   "gap_ranges": 3,
+   "first_stored_date": "2023-05-24",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 231,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 362,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "BOND_NCD_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "POONAWALLA",
+   "missing_sessions": 202,
+   "first_gap": "2021-12-08",
+   "last_gap": "2024-04-16",
+   "gap_ranges": 99,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 202,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "FORCEMOT",
+   "missing_sessions": 74,
+   "first_gap": "2023-10-26",
+   "last_gap": "2024-02-13",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "NO_ROW_FROM_SOURCE",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 0,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 74
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NO_ROW"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "IDEA",
+   "missing_sessions": 46,
+   "first_gap": "2025-07-22",
+   "last_gap": "2026-03-05",
+   "gap_ranges": 21,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 46,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 9,
+    "longest_run": 3,
+    "red": false,
+    "s4_missing_253": 6,
+    "s4_excluded": true
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "IREDA",
+   "missing_sessions": 41,
+   "first_gap": "2024-02-26",
+   "last_gap": "2024-05-03",
+   "gap_ranges": 4,
+   "first_stored_date": "2024-02-23",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 41,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 527,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "SBIN",
+   "missing_sessions": 33,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-10-31",
+   "gap_ranges": 26,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 33,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "T0_SERIES"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "IIFL",
+   "missing_sessions": 31,
+   "first_gap": "2024-03-18",
+   "last_gap": "2026-09-16",
+   "gap_ranges": 2,
+   "first_stored_date": "2024-03-15",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 31,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 563,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "HDFCBANK",
+   "missing_sessions": 20,
+   "first_gap": "2023-07-17",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 20,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "YESBANK",
+   "missing_sessions": 15,
+   "first_gap": "2025-05-29",
+   "last_gap": "2026-04-02",
+   "gap_ranges": 9,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 15,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 3,
+    "longest_run": 2,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "TATASTEEL",
+   "missing_sessions": 11,
+   "first_gap": "2025-07-11",
+   "last_gap": "2025-12-23",
+   "gap_ranges": 10,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 11,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "WIPRO",
+   "missing_sessions": 11,
+   "first_gap": "2025-07-01",
+   "last_gap": "2025-10-23",
+   "gap_ranges": 7,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 11,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "HYUNDAI",
+   "missing_sessions": 9,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-10-31",
+   "gap_ranges": 8,
+   "first_stored_date": "2024-10-22",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 9,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "NMDC",
+   "missing_sessions": 8,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 8,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 8,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "PNB",
+   "missing_sessions": 7,
+   "first_gap": "2025-09-19",
+   "last_gap": "2025-10-31",
+   "gap_ranges": 7,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 7,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "BHEL",
+   "missing_sessions": 6,
+   "first_gap": "2025-07-17",
+   "last_gap": "2025-11-04",
+   "gap_ranges": 5,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 6,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "GAIL",
+   "missing_sessions": 6,
+   "first_gap": "2025-07-24",
+   "last_gap": "2025-11-13",
+   "gap_ranges": 5,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 6,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "VEDL",
+   "missing_sessions": 6,
+   "first_gap": "2024-04-02",
+   "last_gap": "2025-10-16",
+   "gap_ranges": 4,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 6,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "IDFCFIRSTB",
+   "missing_sessions": 5,
+   "first_gap": "2022-03-07",
+   "last_gap": "2025-08-06",
+   "gap_ranges": 4,
+   "first_stored_date": "2022-03-03",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 5,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 60,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "PRICE_INCONSISTENT_WITH_EQ (bond/NCD series likely)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "ASHOKLEY",
+   "missing_sessions": 5,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 4,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 5,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "ONGC",
+   "missing_sessions": 5,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-12-05",
+   "gap_ranges": 4,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 5,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 3,
+    "longest_run": 2,
+    "red": false,
+    "s4_missing_253": 2,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "AMBUJACEM",
+   "missing_sessions": 4,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-04-04",
+   "gap_ranges": 4,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 4,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "BANKBARODA",
+   "missing_sessions": 4,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-04-25",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 4,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TRENT",
+   "missing_sessions": 4,
+   "first_gap": "2024-03-28",
+   "last_gap": "2024-10-08",
+   "gap_ranges": 4,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 4,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "BPCL",
+   "missing_sessions": 3,
+   "first_gap": "2025-05-15",
+   "last_gap": "2025-09-19",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 3,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "DIVISLAB",
+   "missing_sessions": 3,
+   "first_gap": "2024-03-28",
+   "last_gap": "2025-07-14",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 3,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "HINDALCO",
+   "missing_sessions": 3,
+   "first_gap": "2025-05-19",
+   "last_gap": "2025-10-09",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 3,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "IRB",
+   "missing_sessions": 3,
+   "first_gap": "2025-10-23",
+   "last_gap": "2025-10-29",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 3,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "RELIANCE",
+   "missing_sessions": 3,
+   "first_gap": "2025-07-25",
+   "last_gap": "2026-04-23",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 3,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 2,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SHRIPISTON",
+   "missing_sessions": 3,
+   "first_gap": "2022-05-27",
+   "last_gap": "2022-06-28",
+   "gap_ranges": 3,
+   "first_stored_date": "2021-12-07",
+   "cause": "NO_ROW_FROM_SOURCE",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 0,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 3
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NO_ROW"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "ZEEL",
+   "missing_sessions": 2,
+   "first_gap": "2025-09-04",
+   "last_gap": "2025-11-07",
+   "gap_ranges": 2,
+   "first_stored_date": "2022-02-24",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 56,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "ADANIPOWER",
+   "missing_sessions": 2,
+   "first_gap": "2022-10-03",
+   "last_gap": "2025-10-29",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "missing_sessions": 2,
+   "first_gap": "2023-06-13",
+   "last_gap": "2024-08-27",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "BANKINDIA",
+   "missing_sessions": 2,
+   "first_gap": "2025-10-24",
+   "last_gap": "2025-11-10",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "DLF",
+   "missing_sessions": 2,
+   "first_gap": "2022-11-14",
+   "last_gap": "2023-02-13",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "DRREDDY",
+   "missing_sessions": 2,
+   "first_gap": "2025-07-14",
+   "last_gap": "2025-09-09",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "EMAMILTD",
+   "missing_sessions": 2,
+   "first_gap": "2023-04-17",
+   "last_gap": "2023-05-05",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "IDBI",
+   "missing_sessions": 2,
+   "first_gap": "2025-10-23",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "INFY",
+   "missing_sessions": 2,
+   "first_gap": "2025-10-20",
+   "last_gap": "2025-10-23",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "IOB",
+   "missing_sessions": 2,
+   "first_gap": "2025-10-28",
+   "last_gap": "2025-11-19",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MOTHERSON",
+   "missing_sessions": 2,
+   "first_gap": "2024-03-28",
+   "last_gap": "2024-07-01",
+   "gap_ranges": 2,
+   "first_stored_date": "2022-06-09",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "NCC",
+   "missing_sessions": 2,
+   "first_gap": "2025-03-28",
+   "last_gap": "2026-01-23",
+   "gap_ranges": 2,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "NSLNISP",
+   "missing_sessions": 2,
+   "first_gap": "2025-04-04",
+   "last_gap": "2025-04-17",
+   "gap_ranges": 2,
+   "first_stored_date": "2023-02-20",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 2,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SHRIRAMFIN",
+   "missing_sessions": 1,
+   "first_gap": "2024-08-19",
+   "last_gap": "2024-08-19",
+   "gap_ranges": 1,
+   "first_stored_date": "2024-05-06",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 336,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "ADANIGREEN",
+   "missing_sessions": 1,
+   "first_gap": "2024-08-28",
+   "last_gap": "2024-08-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "missing_sessions": 1,
+   "first_gap": "2023-03-02",
+   "last_gap": "2023-03-02",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "APOLLOHOSP",
+   "missing_sessions": 1,
+   "first_gap": "2022-11-03",
+   "last_gap": "2022-11-03",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "AWL",
+   "missing_sessions": 1,
+   "first_gap": "2025-08-06",
+   "last_gap": "2025-08-06",
+   "gap_ranges": 1,
+   "first_stored_date": "2022-02-08",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "CEATLTD",
+   "missing_sessions": 1,
+   "first_gap": "2025-04-09",
+   "last_gap": "2025-04-09",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "COALINDIA",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-30",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "COFORGE",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "CUPID",
+   "missing_sessions": 1,
+   "first_gap": "2024-02-28",
+   "last_gap": "2024-02-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "DMART",
+   "missing_sessions": 1,
+   "first_gap": "2024-08-28",
+   "last_gap": "2024-08-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "FIVESTAR",
+   "missing_sessions": 1,
+   "first_gap": "2024-09-26",
+   "last_gap": "2024-09-26",
+   "gap_ranges": 1,
+   "first_stored_date": "2022-11-21",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "FORTIS",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "GMRAIRPORT",
+   "missing_sessions": 1,
+   "first_gap": "2025-11-20",
+   "last_gap": "2025-11-20",
+   "gap_ranges": 1,
+   "first_stored_date": "2024-12-11",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "INDIGO",
+   "missing_sessions": 1,
+   "first_gap": "2025-09-11",
+   "last_gap": "2025-09-11",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "IOC",
+   "missing_sessions": 1,
+   "first_gap": "2025-08-06",
+   "last_gap": "2025-08-06",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "JIOFIN",
+   "missing_sessions": 1,
+   "first_gap": "2025-11-20",
+   "last_gap": "2025-11-20",
+   "gap_ranges": 1,
+   "first_stored_date": "2023-08-21",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "JPPOWER",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-28",
+   "last_gap": "2025-10-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "JSL",
+   "missing_sessions": 1,
+   "first_gap": "2025-02-06",
+   "last_gap": "2025-02-06",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "KEC",
+   "missing_sessions": 1,
+   "first_gap": "2022-10-03",
+   "last_gap": "2022-10-03",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "KPITTECH",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "LICHSGFIN",
+   "missing_sessions": 1,
+   "first_gap": "2024-03-28",
+   "last_gap": "2024-03-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "LUPIN",
+   "missing_sessions": 1,
+   "first_gap": "2022-11-14",
+   "last_gap": "2022-11-14",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MAHABANK",
+   "missing_sessions": 1,
+   "first_gap": "2026-04-09",
+   "last_gap": "2026-04-09",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MANAPPURAM",
+   "missing_sessions": 1,
+   "first_gap": "2025-09-29",
+   "last_gap": "2025-09-29",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MANKIND",
+   "missing_sessions": 1,
+   "first_gap": "2025-02-05",
+   "last_gap": "2025-02-05",
+   "gap_ranges": 1,
+   "first_stored_date": "2023-05-09",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MAXHEALTH",
+   "missing_sessions": 1,
+   "first_gap": "2024-08-28",
+   "last_gap": "2024-08-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MFSL",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MMTC",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-23",
+   "last_gap": "2025-10-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "MSUMI",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-28",
+   "last_gap": "2025-10-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2022-03-28",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "NATIONALUM",
+   "missing_sessions": 1,
+   "first_gap": "2025-09-30",
+   "last_gap": "2025-09-30",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "NBCC",
+   "missing_sessions": 1,
+   "first_gap": "2025-04-30",
+   "last_gap": "2025-04-30",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "NESTLEIND",
+   "missing_sessions": 1,
+   "first_gap": "2024-03-28",
+   "last_gap": "2024-03-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "OIL",
+   "missing_sessions": 1,
+   "first_gap": "2025-08-06",
+   "last_gap": "2025-08-06",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "OLAELEC",
+   "missing_sessions": 1,
+   "first_gap": "2025-09-01",
+   "last_gap": "2025-09-01",
+   "gap_ranges": 1,
+   "first_stored_date": "2024-08-09",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "PATANJALI",
+   "missing_sessions": 1,
+   "first_gap": "2023-07-14",
+   "last_gap": "2023-07-14",
+   "gap_ranges": 1,
+   "first_stored_date": "2022-07-13",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "PERSISTENT",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "PETRONET",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-29",
+   "last_gap": "2025-01-29",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "PNBHOUSING",
+   "missing_sessions": 1,
+   "first_gap": "2024-09-12",
+   "last_gap": "2024-09-12",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "POLICYBZR",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "RBLBANK",
+   "missing_sessions": 1,
+   "first_gap": "2024-09-03",
+   "last_gap": "2024-09-03",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "RITES",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-27",
+   "last_gap": "2025-10-27",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SHREECEM",
+   "missing_sessions": 1,
+   "first_gap": "2022-11-03",
+   "last_gap": "2022-11-03",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SJVN",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-10",
+   "last_gap": "2025-10-10",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "STLTECH",
+   "missing_sessions": 1,
+   "first_gap": "2026-10-28",
+   "last_gap": "2026-10-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 1,
+    "longest_run": 1,
+    "red": false,
+    "s4_missing_253": 1,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SUZLON",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-27",
+   "last_gap": "2025-10-27",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TARIL",
+   "missing_sessions": 1,
+   "first_gap": "2024-10-14",
+   "last_gap": "2024-10-14",
+   "gap_ranges": 1,
+   "first_stored_date": "2024-08-26",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TBOTEK",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2024-05-15",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TCS",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": [
+    "NEAR_EQ_PRICE_OTHER_SERIES (T0 suspected)"
+   ],
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query); probe 9 Dec 2026 (see probes)"
+  },
+  {
+   "symbol": "TORNTPHARM",
+   "missing_sessions": 1,
+   "first_gap": "2025-01-23",
+   "last_gap": "2025-01-23",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TRIDENT",
+   "missing_sessions": 1,
+   "first_gap": "2025-10-30",
+   "last_gap": "2025-10-30",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TTML",
+   "missing_sessions": 1,
+   "first_gap": "2022-10-17",
+   "last_gap": "2022-10-17",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "TVSMOTOR",
+   "missing_sessions": 1,
+   "first_gap": "2025-07-14",
+   "last_gap": "2025-07-14",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "UNIONBANK",
+   "missing_sessions": 1,
+   "first_gap": "2024-03-28",
+   "last_gap": "2024-03-28",
+   "gap_ranges": 1,
+   "first_stored_date": "2021-12-07",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "WELSPUNLIV",
+   "missing_sessions": 1,
+   "first_gap": "2024-08-29",
+   "last_gap": "2024-08-29",
+   "gap_ranges": 1,
+   "first_stored_date": "2023-12-14",
+   "cause": "SOURCE_SERIES_COLLISION",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 1,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 0,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "LTF",
+   "missing_sessions": 0,
+   "first_gap": null,
+   "last_gap": null,
+   "gap_ranges": 0,
+   "first_stored_date": "2024-05-06",
+   "cause": "LATE_START_WITH_PRE_FIRST_DATE_COLLISIONS",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 0,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 8,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  },
+  {
+   "symbol": "SAMMAANCAP",
+   "missing_sessions": 0,
+   "first_gap": null,
+   "last_gap": null,
+   "gap_ranges": 0,
+   "first_stored_date": "2024-07-29",
+   "cause": "LATE_START_WITH_PRE_FIRST_DATE_COLLISIONS",
+   "missing_by_cause": {
+    "SOURCE_SERIES_COLLISION": 0,
+    "REPAIR_PENDING": 0,
+    "NO_ROW_FROM_SOURCE": 0
+   },
+   "pre_first_date_collision_sessions": 1,
+   "last_260": {
+    "missing_in_window": 0,
+    "longest_run": 0,
+    "red": false,
+    "s4_missing_253": 0,
+    "s4_excluded": false
+   },
+   "probe_reading": null,
+   "evidence": "manifest series_unresolved_dates (market_data job, get_stock_history + 1-month re-query)"
+  }
+ ]
+}
