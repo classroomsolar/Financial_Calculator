@@ -26,16 +26,16 @@ stable because code comments and the website glossary cite them.
 
 | Area | State |
 |---|---|
-| `main` | `70f9d53` (PR #34, audit batch 3) + audit batch 4 (PR #35) + bot data commits. Fresh clone of the batch 4 branch, 10 Dec 2026: `1484 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 109/109; browser check PASS (36 page views). Open PRs: none. |
-| Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; merged audit branches still to delete (`docs-one-set`, `docs-audit-plan`, `audit-b1-signals`, `audit-b2-website`, `audit-b3-operations`, `audit-b4-reader`: this session's GitHub access cannot delete branches); data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `redflag-archive` (created by the evening run of 9 Dec 2026, the first after batch 3). `filings-facts` is created by the first filings publish (not there yet on 10 Dec 2026). |
-| Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest. Map: section 4. |
+| `main` | `94ad40e` (PR #35, audit batch 4) + audit batch 5 (PR #36) + bot data commits. Fresh clone of the batch 5 branch, 10 Dec 2026: `1641 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 17 BUY, 6 WATCH, news PARTIAL`; website node tests 167/167; browser check PASS (36 page views). Open PRs: none. |
+| Branches | `main`; `w7-todays-list` (the old W7 branch, head `5dca272`: superseded by batch 5, to delete); `samples`; merged audit branches still to delete (`docs-one-set`, `docs-audit-plan`, `audit-b1-signals`, `audit-b2-website`, `audit-b3-operations`, `audit-b4-reader`, `audit-b5-todays-list`: this session's GitHub access cannot delete branches); data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `redflag-archive` (created by the evening run of 9 Dec 2026, the first after batch 3). `filings-facts` is created by the first filings publish (not there yet on 10 Dec 2026). |
+| Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest, **Today's list** (`engine/decision/todays_list.py`: latest.json `todays_list`, `stock_news`, `experts_themes`; batch 5). Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. **First nightly chain on the batch 3 code, 9 Dec 2026:** market-data started by hand at 22:29 IST (GitHub had not delivered the 19:00 IST cron by then) -> success -> the evening engine run started by itself (22:45 IST) -> success: ledger anchor pushed first, `latest.json` committed (red flags 4 -> 2: ADANIPOWER and JMFINANCIL gone, FORTIS SUSPECTED stays), `redflag-archive` created (9 day files), `daily-log` appended, no failed Vercel deployment from those pushes. GitHub's own cron can start many hours late: the 9 Dec 10:45 IST backup slot was delivered at 00:28 IST on 10 Dec and ran as a morning run (fixed in batch 4: a late slot skips). |
 | Backtest | W4 re-run (window 2022-12-16..2026-12-08, report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, branch `backtest-log` commit `eefc3e4`): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%. Full numbers and reading: section 10, "W4 results and choices". Independent Step 5 audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); the test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. No rule change proposed; the live model is unchanged. |
-| Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today, My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
+| Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today (Today's list first), My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
-| Not built yet | Today's list (W7; partly on `w7-todays-list`), order tickets (W8), Claude-free runbook (W9), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
-| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). Findings, batches and decisions: section 7.1. |
-| Sir's own open items | The 23 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
+| Not built yet | Order tickets (W8), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
+| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
+| Sir's own open items | The 28 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -296,7 +296,8 @@ python -m pytest -q                                   # all engine tests, from t
 python engine/run_daily.py --dry-run                  # offline SYNTHETIC end-to-end run, ends with the validator PASS line
 python engine/run_daily.py --mode morning --persist  # real run (GitHub Actions only: this sandbox cannot reach SEBI/RBI/IBBI/AMFI/MFapi)
 python engine/run_daily.py --mode evening --store <market-data checkout> --news-facts <news-facts checkout> \
-       --ledger <paper-ledger checkout> --out /tmp/latest.json   # read-only research run on real data (never committed)
+       --ledger <paper-ledger checkout> [--filings-facts <filings-facts checkout>] --out /tmp/latest.json
+       # read-only research run on real data (never committed)
 python engine/validate_latest_json.py --require 2.1 website/data/latest.json   # the daily job's gate
 python engine/news/feeds.py fetch --out .data/news-feeds/<D> --date <D>   # daily headline feeds (GitHub runner only;
        # this sandbox's proxy blocks the hosts); offline: add --fixtures engine/tests/fixtures/news_feeds --now <ISO>
@@ -309,6 +310,25 @@ python engine/quality_lists.py snapshot --from DIR --date YYYY-MM-DD --how "..."
 python engine/fundamentals_build.py coverage          # fundamentals coverage table (0 filled today)
 python engine/fundamentals.py check                   # validate both fundamentals files (legacy path)
 ```
+
+**Claude-free mode (W9; nothing to switch on).** The engine never needs the Claude task. When no
+facts file for the edition is on branch `news-facts` (the reader did not run, failed or was
+late) the normal GitHub morning run - the reader's dispatch, or the 10:45 IST backup slot - still
+publishes Today's list from the quant rank and the algo engine:
+* What Sir sees on the Today page: an amber "News MISSING today" banner with "Claude-free mode:
+  quant rank + algo engine only"; every row says news MISSING; every confidence label is one
+  step lower (NEWS_MISSING); NSE filings MISSING. The run's summary line ends `| CLAUDE-FREE`.
+* If SEBI, RBI and IBBI also do not answer and no paper was read, rule S7 applies as before: "No
+  new buys today" (`RED_FLAG_CHECK_INCOMPLETE`) and every candidate is listed under WATCH.
+* To start it by hand: GitHub -> Actions -> daily-run -> Run workflow -> mode `morning` (or `gh api
+  repos/classroomsolar/Financial_Calculator/actions/workflows/daily_run.yml/dispatches -X POST -f
+  ref=main -f 'inputs[mode]=morning'`).
+* Read-only check on real data, nothing committed: `python engine/run_daily.py --mode morning
+  --store <market-data checkout> --ledger <a COPY of the paper-ledger checkout> --out
+  /tmp/latest.json` (no `--news-facts`). Offline test: `python engine/run_daily.py --dry-run --mode
+  morning --news-facts <empty temp folder> --out <temp file>`.
+* The PASS line names the list: `... contract OK, todays_list <FINAL|PROVISIONAL>: N BUY, M WATCH,
+  news <READ|PARTIAL|MISSING>`.
 
 * `engine/data/` and `engine/reports/` are git-ignored. A real portfolio snapshot, if ever used
   locally, goes in `engine/data/` and is never committed.
@@ -363,7 +383,8 @@ Shared contracts that must change together:
   Step 3** (`engine/decision/latest21.py`, checked against `website/data/contract_latest_2_1.json`
   by `validate_latest_json.py --require 2.1`). The file on `main` is 2.1 since the first real
   run (9 Dec 2026). New sections are additive and keep schema 2.1: `actions_valid_from` reasons
-  (W1), `algo` (W5), `todays_list` (W7). Website follow-ups from PR #11 (enum mappings such as
+  (W1), `algo` (W5), `todays_list`, `stock_news`, `experts_themes` (W7, batch 5: written by every run;
+  contract sections from `website/tests/make_contract_sections.py`). Website follow-ups from PR #11 (enum mappings such as
   ADD -> ACCUMULATE with the original in `call_text`, new reason/flag codes needing glossary
   entries, the `DATA` rule, liquidity-dropped stocks listed as AVOID, the new quality fields
   `quality_score`, `quality_pct`, `momentum_pct`, `rank_method`) are open for a website PR.
@@ -491,8 +512,8 @@ batches: one batch, then report to Sir (AD16).
 
 | WS | What | Done when | Status |
 |---|---|---|---|
-| W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row; wire W6 `stock_news` / `experts_themes` into latest.json | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list; fresh-clone pytest + dry run PASS 2.1; GitHub checks green | Partly built on branch `w7-todays-list` (head `5dca272`, 3 commits, unreviewed, behind `main` by #22 and #26-#29; stopped by Sir 9 Dec 2026 ~11:20 IST): merge `main` in, review every file, finish, test, merge |
-| W9 | Claude-free mode: no reader task -> Today's list from quant + algo with news and NSE-filing facts MISSING; runbook in section 5 | Fault test passes; runbook written | Fault tests partly on the W7 branch; runbook not written |
+| W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row; wire W6 `stock_news` / `experts_themes` into latest.json | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list; fresh-clone pytest + dry run PASS 2.1; GitHub checks green | **Done 10 Dec 2026 (PR #36, audit batch 5)**: rebuilt on `main` file by file from the old branch; choices in section 10.5; first real list with the first engine run after the merge |
+| W9 | Claude-free mode: no reader task -> Today's list from quant + algo with news and NSE-filing facts MISSING; runbook in section 5 | Fault test passes; runbook written | **Done 10 Dec 2026 (PR #36)**: 16 fault tests; runbook in section 5; first real Claude-free list still to be seen on GitHub |
 | W8 | Order tickets in the browser only (quantity, order type, limit/trigger, validity, estimated cost from `tax_constants`; GTT stop and target levels for holdings; "copy list"); nothing sent anywhere, no broker API | Ticket arithmetic tests; privacy checklist passes | Not started |
 | Step 5 | Independent audit of the W4 backtest report (india-backtest-auditor) | Result shown on the Performance page as a quality score (D13) | Audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); showing it on the Performance page is in batch 7 |
 | W10 | Dress rehearsal (old Step 6): one real weekday (evening run -> reader -> morning run -> Today's list); reader checked against the PDFs; audits A2, A3/A4 (incl. algo sizing and stops), A5 | All audits pass or are fixed | Planned |
@@ -580,7 +601,7 @@ same PR, merge, report).
 | 2 | Website correctness and its safety net (also: a glossary entry and label for the new freshness reason `STORE_INCOMPLETE`) | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | **Done 9 Dec 2026 (PR #33)**: node tests 60 -> 109, 17 more pytest cases, CI job `website`; choices in section 10.5 |
 | 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | **Done 9 Dec 2026 (PR #34)**: 189 new tests; first real GitHub runs still to be watched; choices in section 10.5 |
 | 4 | Reader quality: unreadable pages, page citations, unresolved flags, resolver, sector/theme maps, verify record, task prompt | OPS-03, 06, 07, 08, 12 to 16, 19, 21 to 24 | `engine/news/session_mode.py`, `facts.py`, `resolver.py`, `themes.py`, `theme_map.json`, the task prompt | FE reads as FAILED when unreadable; calls cite the right page | **Done 10 Dec 2026 (PR #35)**: 125 more pytest cases; on the real 9 Dec facts 10 more mentions resolve (the 9 Nifty 500 names and Groww), 22 of 26 sector views map, 6 red-flag rows on companies outside the list are shown (SpiceJet first); choices in section 10.5; decisions 21 to 23; the task prompt was updated after the merge |
-| 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | Planned |
+| 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | **Done 10 Dec 2026 (PR #36)**: pytest 1484 -> 1641, node 109 -> 167, glossary 369 terms; real 9 Dec data: 21 BUY candidates (18 rank model only, 2 on both layers, 1 algo only; confidence 2 HIGH, 19 MEDIUM) and 28 WATCH rows (26 QUANT_AVOID, HINDUNILVR for its demerger, LTM for a data gate), news PARTIAL; choices in section 10.5; decisions 24 to 28 |
 | 6 | Data repairs, then the same fixed backtest re-run: renames, missing sessions, past members, dividends, T-bill history, weekly algo statistics | DATA-02 to 05, 07, 08, 12 to 14, 16; BT-01, 04, 06 to 09 | `backfill.py`, `past_members.py`, `store.py`, `backtest.py`, `algo/`, `costs_tax.json`, a weekly workflow | Re-run published with dividends and cash interest | Planned |
 | 7 | Honest numbers on the site: error bands, placebo, labels, long-history benchmark, quality-score variant | BT-02, 03, 05, 10; CODE-12, 16; OPS-18 | `backtest.py`, `algo/`, Performance and Algo pages | Performance shows the model with its error band | Planned |
 | 8 | Order tickets in the browser only (W8) | - | website | A ticket can be copied; nothing leaves the browser | Planned |
@@ -659,6 +680,24 @@ momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old prev
     EIDPARRY sugar, JSWINFRA ports) from their well-known business lines, each with its basis
     in `engine/config/theme_map.json`; themes are reasons only (D19) [keep; Sir may strike any].
 
+24. Today's list, an ACTIVE algo BUY signal on a stock the rank model labels AVOID (rank worse
+    than the hold rank, where D22a sells): shown under WATCH with code `QUANT_AVOID`, for
+    information, not as a BUY candidate (`todays_list.ALGO_ONLY_AVOID_IS_WATCH`: true) [keep until
+    batch 7 shows each strategy's evidence; the alternative lists it as BUY one confidence step
+    lower]. An algo-only signal on a stock the rank model labels HOLD or BUY is a BUY candidate.
+25. Today's list: an ACTIVE algo EXIT signal on a stock today keeps it out of BUY
+    (`BLOCK_ON_ACTIVE_ALGO_EXIT`) [keep].
+26. Holdings: an algo exit gives SELL only on a row Sir marked with the optional `holdings.csv`
+    column `algo_strategy` (the strategy id he bought it on); on any other row it is a WATCH
+    note [keep]. Open point inside it: a marked algo position still gets the weekly rank-exit
+    SELL (D22a) like every stock [decide with decision 24].
+27. News in the confidence label: an expert BUY call counts only when its source has earned
+    weight in the scorecard (D18); an expert SELL call and NEGATIVE company news always count;
+    themes never count (D19) [keep].
+28. `engine/config/backtest_verdict.json` holds the verdict line the list shows (FAIL on C1-C3,
+    9.22% vs 10.45%, 3.98 years, AUDIT_CONFIRMED); it must be updated by hand with every backtest
+    re-run until batch 6 writes it from the report [keep; automate in batch 6].
+
 Research adopted (sources in the report): rename stitch through the NSE MCP; dividends from the
 NSE corporate-action rows; weekly RBI T-bill entries; standard error, bootstrap interval and
 deflated Sharpe ratio in the report; random-entry placebo; Nifty500 Multifactor MQVLv 50 and a
@@ -704,7 +743,7 @@ Acceptance rule for any code task: paste the exact `pytest` summary and a dry ru
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
 
-**Test inventory (10 Dec 2026, after audit batch 4):** `1484 passed, 1 skipped` (pytest, offline, about 4.5
+**Test inventory (10 Dec 2026, after audit batch 5):** `1641 passed, 1 skipped` (pytest, offline, about 4.5
 minutes), website node tests 109/109 (`website/tests/test_wealth_core.mjs`) and the headless-browser check
 `website/tests/playwright_check.py` (36 page views, rendered-number assertion, in-page vectors 123/123). CI
 job `website` runs the node tests and the browser check (Playwright 1.63.0, pinned) whenever `website/`,
@@ -721,7 +760,7 @@ grew, file by file: section 14.
 | D-03 | Portfolio backtester + walk-forward + benchmark reports | Built: `engine/backtest.py` with TRI benchmarks and past members (W4 report, verdict FAIL C1-C3); per-strategy algo backtests (W5). Walk-forward: not built |
 | D-04 | Website v4 | Built; SAMPLE sections where the engine does not publish yet; Today's list target (W7) |
 | D-05 | GitHub Actions: CI + daily job + alerts | Built: CI, market data (19:00 + 22:00), evening / morning / weekly runs (W2 triggers), probes; alerts = GitHub failure e-mail + stale-data banner (D26) |
-| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1484 passed, 1 skipped` + 109 website node tests + browser check in CI (section 8) |
+| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1641 passed, 1 skipped` + 167 website node tests + browser check in CI (section 8) |
 | D-07 | Canonical store with raw and adjusted series | Built: 5-year raw + adjusted store on branch `market-data` |
 | D-08 | Public-safe latest.json + history | latest.json built (schema 2.1, validator-gated); a dated history of past files is target |
 | D-09 | Private-file templates (holdings.csv, user_profile.json), synthetic | In the dashboard skill |
@@ -1088,6 +1127,51 @@ section 12 are unchanged - the code now does what they say).**
 * **Late cron slot (found by the first real run).** A 10:45 IST backup slot that GitHub delivers
   outside 09:00-15:30 IST skips (`schedule_guard.morning_slot_out_of_window`); the reader's and
   Sir's dispatches and the weekly slot are unchanged.
+
+**Audit batch 5 choices (10 Dec 2026, PR #36; Today's list W7 and Claude-free mode W9; no rule of
+section 10 is changed).**
+* **What the list is.** `todays_list` in latest.json (schema 2.1, additive), built by every run:
+  FINAL from the morning run with that morning's news, PROVISIONAL from the evening and weekly
+  runs. BUY candidates come from two layers only: QUANT (watchlist BUY inside the buy band, every
+  gate passed) and ALGO (an actionable BUY signal of an ACTIVE strategy). News, expert calls and
+  themes never add or remove a row; they move the confidence label. Order: rank-model rows by
+  rank, then algo-only rows by rank. Real 9 Dec 2026 data (read-only replay): 21 BUY candidates (18 rank model only, 2 on both layers, 1 algo only; confidence 2 HIGH, 19 MEDIUM) and 28 WATCH rows (26 QUANT_AVOID, HINDUNILVR for its demerger, LTM for a data gate), news PARTIAL.
+* **Hard rules, fail closed.** Never BUY: regime not RISK_ON, paused, any `no_new_buys` reason
+  (stale data, `STORE_INCOMPLETE`, red-flag check incomplete, ledger invalid, quality lists stale
+  or missing), a liquidity, price-gap or data gate, a red flag of either level, an unadjusted
+  demerger under review, an ACTIVE algo EXIT today (decision 25), an algo-only signal on a stock
+  the rank model labels AVOID (decision 24). Such a candidate is a WATCH row with its blocking
+  codes. The validator re-derives every gate, the confidence labels, the counts and `list_hash`
+  from the raw sections (`_check_todays_list`); same inputs give a byte-identical list.
+* **Confidence is an agreement count, not a chance of profit.** Layers that agree (QUANT, ALGO,
+  NEWS POSITIVE): 2 or 3 = HIGH, 1 = MEDIUM, 0 = LOW; one step down each for DATA_STALE,
+  NEWS_MISSING, NEWS_NEGATIVE. News status per row: POSITIVE / NEGATIVE / NEUTRAL / MISSING over
+  the last 5 editions, every item with paper, page label and date (decision 27).
+* **Honest labels.** The list carries the rank model's backtest verdict line and the sentence
+  that ACTIVE means "passed the activation screen", not proof of an edge, both built from
+  `engine/config/backtest_verdict.json` (decision 28). The glossary entry for ACTIVE and the
+  contract's algo description still say "measured edge" until decision 4.
+* **Every weekday, for Sir's decision.** The list shows candidates every weekday; the model's
+  paper ledger still buys only at the weekly check (S5, S9 unchanged) and a row says when the
+  ledger buys it. The list carries "Signals use the close of <date>; prices have moved since -
+  check the live price before ordering." and `valid_from` from `actions_valid_from`.
+* **Holdings stay in the browser.** SELL / TRIM / WATCH / HOLD for Sir's own rows is worked out
+  in the tab (`wealth_core.js` `holdingVerdict` on the alerts of `sellAlerts`): SELL only for a
+  stop-loss (D22b), a CONFIRMED red flag (D22c), a rank exit confirmed at the weekly check
+  (D22a), or an algo exit on a row marked `algo_strategy` (decision 26); above the trim level =
+  TRIM, never SELL; SUSPECTED red flag, pending rank exit, LTCG delay, triage review, negative
+  news, demerger or cost basis to check, missing data = WATCH; mutual funds NOT_RATED. Nothing
+  about holdings is in latest.json; the Python twin exists only for the shared vectors.
+* **Claude-free (W9).** No facts for the edition, every paper FAILED or the news layer failing
+  is a status, never a crash: the list is built without news (runbook: section 5). An evening
+  or late run after midnight IST shows news MISSING for the new edition until the morning run.
+* **Size.** The three sections are about 0.17 MB of the 2.2 MB real file (`todays_list` about
+  0.10 MB); limits in `todays_list.LIMITS`.
+* **Other.** The dry run's PASS line says FINAL or PROVISIONAL by the clock it runs at; the CI
+  `website` job now also runs when `todays_list.py` or the validator changes; `run_daily.py --filings-facts`; `pipeline_status` sources `news_layer` and
+  `todays_list`; a file without the list is valid and the page says "Today's list not published
+  yet" (no SAMPLE text); the old branch's legacy files were not brought back; no order button or
+  broker link (AD8; order tickets are batch 8).
 
 ### 10.6 Open points and verification notes
 

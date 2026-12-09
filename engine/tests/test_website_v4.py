@@ -1060,7 +1060,8 @@ def test_ci_runs_the_website_safety_net():
     assert "python website/tests/playwright_check.py --latest engine/reports/latest_dry_run.json" in job
     assert re.search(r"pip install -q playwright==\d+\.\d+\.\d+\n", job), "Playwright must be pinned"
     assert "python -m playwright install --with-deps --only-shell chromium" in job
-    assert r"'^(website/|engine/decision/latest21\.py$|\.github/workflows/ci\.yml$)'" in job
+    assert (r"'^(website/|engine/decision/(latest21|todays_list)\.py$|engine/validate_latest_json\.py$|"
+            r"\.github/workflows/ci\.yml$)'") in job
     assert job.count("if: steps.changed.outputs.run == 'true'") == 5
     uses = set(re.findall(r"uses: (\S+)", CI_YML))
     assert uses == {"actions/checkout@v7", "actions/setup-python@v7"}, "no new third-party action"
