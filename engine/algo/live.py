@@ -1,0 +1,283 @@
+"""The daily run's latest.json `algo` section (schema 2.1, additive) and open-signal tracking (W5).
+
+What it publishes (no quantity, no personal data - the browser sizes the order from Sir's private profile):
+  strategies[]   every strategy of engine/config/algo.json with its status (ACTIVE / INFORMATION_ONLY from
+                 engine/config/algo_stats.json, design choice 9 Dec 2026), its rules and its backtest stats
+  signals[]      today's signals at the close of data_asof: symbol, strategy, side BUY | EXIT, status, actionable,
+                 blocked_by, entry rule ("at next open"), stop-loss, target / trailing rule, risk per share, the
+                 sizing rule, reasons and the stats reference
+  open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
+                 stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED)
+Hard rules (validator-checked): a BUY is actionable only for an ACTIVE strategy with regime RISK_ON, no
+freshness.no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; otherwise its status stays
+and blocked_by says why. Persistence: the evening run (--persist) writes paper-ledger algo/open_signals.json; the
+morning run reads it, never writes it, and adds the morning's red-flag blocks. A failure here never stops the run:
+the section becomes status NOT_AVAILABLE with the reason (fail closed: nothing actionable).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from . import strategies as S
+from .data import AlgoData
+from .signals import SignalEngine
+
+ENGINE = Path(__file__).resolve().parents[1]
+CONFIG = ENGINE / "config" / "algo.json"
+STATS = ENGINE / "config" / "algo_stats.json"
+OPEN_FILE = "algo/open_signals.json"
+STAT_KEYS_BUY = ("trades", "win_rate_pct", "avg_win_pct", "avg_loss_pct", "profit_factor", "expectancy_inr",
+                 "expectancy_pct", "trades_per_year", "exposure_pct", "cagr_pct_pre_tax", "cagr_pct_post_tax",
+                 "max_drawdown_pct_post_tax", "tax_paid_inr")
+STAT_KEYS_EXIT = ("events", "mean_fwd_return_pct", "mean_universe_pct", "mean_excess_pct", "share_below_universe_pct",
+                  "horizon_sessions")
+CLOSED_KEEP_SESSIONS = 10
+STATE_TERM = {"STOPPED", "TARGET_HIT", "EXITED", "EXPIRED"}
+
+
+def load_json(path, default=None):
+    p = Path(path)
+    if not p.exists():
+        return default
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _r(x, n=2):
+    return None if x is None else round(float(x), n)
+
+
+def _stats_view(rec: dict | None, variant: str, side: str) -> dict | None:
+    if not rec or not rec.get(variant):
+        return None
+    v = rec[variant]
+    keys = STAT_KEYS_BUY if side == "BUY" else STAT_KEYS_EXIT
+    out = {k: v.get(k) for k in keys}
+    l12 = v.get("last_12m") or {}
+    out["last_12m_return_pct" if side == "BUY" else "last_12m_mean_excess_pct"] = (
+        l12.get("net_return_pct") if side == "BUY" else l12.get("mean_excess_pct"))
+    if side == "BUY":
+        for key in ("vs_benchmark", "vs_nifty500_price"):
+            vb = v.get(key) or {}
+            out[key] = {k: vb.get(k) for k in ("index", "kind", "from", "to", "strategy_return_pct",
+                                               "index_return_pct", "excess_return_pct", "strategy_cagr_pct",
+                                               "index_cagr_pct")}
+    return out
+
+
+def rules_summary(st: dict) -> dict:
+    stop = st.get("stop") or {}
+    stop_txt = {"atr": f"close - {stop.get('mult')} x ATR(14)", "swing_low": f"lowest low of the last {stop.get('lookback')} sessions",
+                "day_low": "the signal day's low", "gap_fill": "the close before the gap (gap filled)"}.get(stop.get("type"))
+    tr = st.get("trailing") or {}
+    tg = st.get("target") or {}
+    return {"entry": st["entry"], "price_rule": "at next open" if st.get("price_rule") == "next_open" else st.get("price_rule"),
+            "stop": stop_txt, "target": f"close + {tg['r']} x risk per share" if tg.get("type") == "r_multiple" else None,
+            "trailing": f"highest close since entry - {tr['mult']} x ATR(14)" if tr.get("type") == "atr_from_highest_close" else None,
+            "time_exit_sessions": st.get("time_exit_sessions"), "exit": st["exit"], "check": st.get("check"),
+            "max_positions": st.get("max_positions")}
+
+
+def trailing_text(st: dict) -> str | None:
+    tr = st.get("trailing") or {}
+    parts = []
+    if tr.get("type") == "atr_from_highest_close":
+        parts.append(f"trailing stop = highest close since entry - {tr['mult']} x ATR(14)")
+    if st.get("time_exit_sessions"):
+        parts.append(f"time exit after {st['time_exit_sessions']} sessions")
+    parts.append("exit: " + st["exit"])
+    return "; ".join(parts)
+
+
+def blocks_for(sym: str, *, regime_state: str, no_new_buys: bool, paused: bool, flags: dict, extra: dict) -> list[str]:
+    out = []
+    if regime_state != "RISK_ON":
+        out.append("REGIME_" + (regime_state or "UNKNOWN"))
+    if paused:
+        out.append("PAUSED")
+    if no_new_buys:
+        out.append("NO_NEW_BUYS")
+    lvl = flags.get(sym)
+    if lvl:
+        out.append("RED_FLAG_" + ("CONFIRMED" if lvl == "CONFIRMED" else "SUSPECTED"))
+    out += list(extra.get(sym) or ())
+    return sorted(set(out))
+
+
+def _signal_row(h: dict, st: dict, status: str, *, asof, blocked, label, stats_date) -> dict:
+    side = st["side"]
+    close = h["close"]
+    row = {"symbol": h["symbol"], "strategy": st["id"], "strategy_name": st["name"], "side": side,
+           "status": status, "signal_at": asof, "reference_close": _r(close, 4),
+           "entry_rule": "at next open" if st.get("price_rule") == "next_open" else st.get("price_rule"),
+           "entry_price": None,
+           "reasons": [str(r) for r in h.get("reasons") or []],
+           "stats_ref": f"engine/config/algo_stats.json strategies.{st['id']}.next_open (run {stats_date or 'n/a'})",
+           "source": f"{label} market-data store, split/bonus-adjusted close of {asof}",
+           "real_trading_authorized": False}
+    if side == "BUY":
+        stop = h["stop"]
+        rps = close - stop
+        row.update(stop_loss=_r(stop, 2), target=_r(h.get("target"), 2), trailing_rule=trailing_text(st),
+                   risk_per_share=_r(rps, 2), risk_pct_of_close=_r(100 * rps / close, 3),
+                   sizing_rule="quantity = floor(capital x risk % / risk_per_share), capped at max position weight; "
+                               "computed in your browser from your private profile",
+                   regime_ok="REGIME_RISK_OFF" not in blocked and "REGIME_UNKNOWN" not in blocked,
+                   red_flag_block=any(b.startswith("RED_FLAG_") for b in blocked),
+                   blocked_by=blocked, actionable=status == "ACTIVE" and not blocked)
+    else:
+        row.update(stop_loss=None, target=None, trailing_rule=None, risk_per_share=None, risk_pct_of_close=None,
+                   sizing_rule=None, regime_ok=None, red_flag_block=False,
+                   blocked_by=["PAUSED"] if "PAUSED" in blocked else [],
+                   actionable=status == "ACTIVE" and "PAUSED" not in blocked)
+    return row
+
+
+def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) -> tuple[list[dict], list[dict]]:
+    """Walk each VALID tracked signal forward through every store session after its last_date up to asof.
+    -> (still open, newly closed). Idempotent: a signal already at asof is not touched again."""
+    keep, closed = [], []
+    cal = eng.d.calendar
+    for o in prev:
+        o = dict(o)
+        st = strats.get(o["strategy"])
+        x = eng.d.series.get(o["symbol"])
+        if o.get("state") != "VALID":
+            closed.append(o)
+            continue
+        if st is None or x is None:          # strategy removed or no prices loaded: unchanged, still shown
+            keep.append(o)
+            continue
+        for day in [d for d in cal if o["last_date"] < d <= asof]:
+            i = x.pos.get(day)
+            if i is None:
+                continue
+            if o.get("entry_ref") is None:
+                o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
+            o["sessions"] = int(o.get("sessions") or 0) + 1
+            o["high_close"] = x.c[i] if o.get("high_close") is None else max(o["high_close"], x.c[i])
+            pos = {"stop": o["stop_loss"], "target": o.get("target"), "high_close": o["high_close"],
+                   "sessions": o["sessions"]}
+            res = S.exit_check(st, x, eng.ind(o["symbol"]), i, eng.context(day), pos)
+            o["effective_stop"] = _r(pos.get("effective_stop"), 2)
+            o["last_close"], o["last_date"] = _r(x.c[i], 4), day
+            if res:
+                o["state"], o["state_reason"], o["since"] = res[0], res[1], day
+                break
+        (keep if o["state"] == "VALID" else closed).append(o)
+    return keep, closed
+
+
+def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: set | None, universe: list | None = None,
+          sectors: dict, model: dict,
+          bcfg: dict, regime_state: str, no_new_buys: bool, paused: bool, red_flags: dict, extra_blocks: dict | None = None,
+          open_doc: dict | None, mode: str, persist: bool, label: str = "NSE official MCP", cfg: dict | None = None,
+          stats: dict | None = None, stats_error: str | None = None, bench: dict | None = None) -> tuple[dict, dict, dict]:
+    """-> (latest.json algo section, side files {relative path: obj}, pipeline_status entry).
+    red_flags: {symbol: 'SUSPECTED'|'CONFIRMED'}; extra_blocks: {symbol: [codes]} (e.g. DEMERGER_UNADJUSTED_REVIEW)."""
+    cfg = cfg or load_json(CONFIG)
+    extra_blocks = extra_blocks or {}
+    strats = {s["id"]: s for s in cfg["strategies"]}
+    srec = (stats or {}).get("strategies") or {}
+    stats_date = (stats or {}).get("run_date")
+    if data is None:
+        # the whole universe is loaded so the liquidity ranks match the rank model's screen; signals are then
+        # restricted to `eligible` (the rank model's own liquidity + S4 survivors); tracked symbols are added
+        syms = set(universe or eligible or ()) | {o["symbol"] for o in (open_doc or {}).get("open") or []}
+        data = AlgoData.from_pricestore(store_ps, sorted(syms), sectors=sectors, model=model, bcfg=bcfg,
+                                        bench=bench, universe=list(universe) if universe else None)
+    eng = SignalEngine(data, cfg, restrict=set(eligible) if eligible is not None else None)
+    strat_rows = []
+    for st in cfg["strategies"]:
+        rec = srec.get(st["id"])
+        status = rec.get("status") if rec and rec.get("status") in ("ACTIVE", "INFORMATION_ONLY") else "INFORMATION_ONLY"
+        strat_rows.append({"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
+                           "status": status,
+                           "status_reasons": list((rec or {}).get("status_reasons") or (["NO_STATS"] if not rec else [])),
+                           "rules_summary": rules_summary(st),
+                           "stats": _stats_view(rec, "next_open", st["side"]),
+                           "stats_vwap": _stats_view(rec, "vwap", st["side"])})
+    status_of = {r["id"]: r["status"] for r in strat_rows}
+    sigs = []
+    if asof in data.cal_pos:
+        for h in eng.signals_on(asof):
+            st = strats[h["strategy"]]
+            blocked = blocks_for(h["symbol"], regime_state=regime_state, no_new_buys=no_new_buys, paused=paused,
+                                 flags=red_flags, extra=extra_blocks)
+            sigs.append(_signal_row(h, st, status_of[st["id"]], asof=asof, blocked=blocked, label=label,
+                                    stats_date=stats_date))
+    sigs.sort(key=lambda r: (not r["actionable"], r["status"] != "ACTIVE", r["side"] != "BUY", r["strategy"], r["symbol"]))
+    # ---- open-signal tracking
+    prev = list((open_doc or {}).get("open") or [])
+    prev_closed = list((open_doc or {}).get("closed") or [])
+    still, newly_closed = update_open(prev, eng, strats, asof)
+    have = {(o["strategy"], o["symbol"]) for o in still}
+    for s in sigs:
+        if s["side"] == "BUY" and s["actionable"] and (s["strategy"], s["symbol"]) not in have:
+            still.append({"symbol": s["symbol"], "strategy": s["strategy"], "side": "BUY", "state": "VALID",
+                          "signal_at": asof, "since": asof, "entry_ref": None, "entry_date": None,
+                          "stop_loss": s["stop_loss"], "effective_stop": s["stop_loss"], "target": s["target"],
+                          "last_close": s["reference_close"], "last_date": asof, "high_close": None, "sessions": 0,
+                          "state_reason": "signal at the close; reference entry = next open"})
+            have.add((s["strategy"], s["symbol"]))
+    cal = data.calendar
+    cut = cal[max(0, len([d for d in cal if d <= asof]) - CLOSED_KEEP_SESSIONS)] if cal else asof
+    closed = [c for c in prev_closed + newly_closed if (c.get("since") or "") >= cut]
+    seen, closed_u = set(), []
+    for c in sorted(closed, key=lambda c: (c.get("since") or "", c["strategy"], c["symbol"]), reverse=True):
+        k = (c["strategy"], c["symbol"], c.get("signal_at"))
+        if k not in seen:
+            seen.add(k)
+            closed_u.append(c)
+    still.sort(key=lambda o: (o["strategy"], o["symbol"]))
+    open_rows = []
+    for o in still + closed_u:
+        blocked = blocks_for(o["symbol"], regime_state="RISK_ON", no_new_buys=False, paused=paused, flags=red_flags,
+                             extra={})
+        open_rows.append({k: o.get(k) for k in ("symbol", "strategy", "side", "state", "since", "signal_at", "entry_ref",
+                                               "entry_date", "stop_loss", "effective_stop", "target", "last_close",
+                                               "last_date", "sessions", "state_reason")}
+                         | {"red_flag_block": any(b.startswith("RED_FLAG_") for b in blocked), "blocked_by": blocked})
+    side = {}
+    if persist and mode == "evening":
+        side[OPEN_FILE] = {"schema": "algo-open-signals-1.0", "asof": asof, "written_by": mode,
+                           "open": still, "closed": closed_u,
+                           "note": "Tracked actionable BUY signals of ACTIVE algo strategies (engine/algo/live.py). "
+                                   "Reference entry = the next open after the signal; never Sir's holdings."}
+    n_buy = sum(1 for s in sigs if s["side"] == "BUY")
+    section = {
+        "status": "OK" if stats else "NOT_AVAILABLE",
+        "reason": None if stats else (stats_error or "engine/config/algo_stats.json missing: no strategy can be ACTIVE"),
+        "asof": asof,
+        "stats_run_date": stats_date,
+        "stats_window": (stats or {}).get("data_window") and {k: stats["data_window"].get(k) for k in ("from", "to")},
+        "stats_labels": list((stats or {}).get("labels") or []),
+        "stats_source": "engine/config/algo_stats.json (engine/algo/algo_backtest.py)",
+        "sizing": {k: cfg["sizing"][k] for k in ("risk_per_trade_pct", "max_position_weight_pct", "rule")},
+        "activation_rule": cfg["activation"]["rule"],
+        "fill_variants": cfg["execution"]["fill_variants"],
+        "strategies": strat_rows,
+        "signals": sigs,
+        "open_signals": open_rows,
+        "open_signals_source": f"branch paper-ledger {OPEN_FILE} (written by the evening run)",
+        "counts": {"signals": len(sigs), "buy": n_buy, "exit": len(sigs) - n_buy,
+                   "actionable_buy": sum(1 for s in sigs if s["side"] == "BUY" and s["actionable"]),
+                   "active_strategies": sum(1 for r in strat_rows if r["status"] == "ACTIVE"),
+                   "open_valid": sum(1 for o in open_rows if o["state"] == "VALID")},
+        "note": (f"Signals use the close of {asof}. Entry is at the next open (or during the session: check the live "
+                 "price). The tool never places an order; quantities are worked out only in your browser."),
+    }
+    pstat = {"status": "ok" if stats else "failed",
+             "error": None if stats else section["reason"], "asof": asof,
+             "signals": len(sigs), "active_strategies": section["counts"]["active_strategies"]}
+    return section, side, pstat
+
+
+def not_available(asof: str | None, reason: str) -> tuple[dict, dict, dict]:
+    sec = {"status": "NOT_AVAILABLE", "reason": reason[:300], "asof": asof, "stats_run_date": None,
+           "stats_window": None, "stats_labels": [], "stats_source": "engine/config/algo_stats.json",
+           "sizing": None, "activation_rule": None, "fill_variants": None, "strategies": [], "signals": [],
+           "open_signals": [], "open_signals_source": None,
+           "counts": {"signals": 0, "buy": 0, "exit": 0, "actionable_buy": 0, "active_strategies": 0, "open_valid": 0},
+           "note": "Algo engine not available today; nothing here is actionable."}
+    return sec, {}, {"status": "failed", "error": reason[:200], "asof": asof}

@@ -225,3 +225,20 @@ test('valid-from missing, old or unknown codes show nothing', () => {
     assert.equal(W.validFromView(x).kind, 'none', JSON.stringify(x));
   }
 });
+
+// W5 algo order-ticket quantity: the same vectors run in Python (engine/tests/test_algo.py, engine/algo/sizing.py).
+for (const v of V.algo_sizing) {
+  test(`${v.id}: algo sizing - ${v.note}`, () => {
+    const q = W.algoQuantity(v.capital, v.risk_pct, v.risk_per_share, v.max_weight_pct, v.price);
+    if (v.expect === null) { assert.equal(q, null); return; }
+    for (const [k, x] of Object.entries(v.expect)) assert.equal(q[k], x, k);
+  });
+}
+
+test('algo capital comes only from the private profile (algo.capital_inr), never latest.json', () => {
+  const sizing = { risk_per_trade_pct: 1, max_position_weight_pct: 10 };
+  assert.equal(W.algoCapital(null, sizing), null);
+  assert.equal(W.algoCapital({ allocation: { investable_cash: 1000000 } }, sizing), null);
+  assert.deepEqual(W.algoCapital({ algo: { capital_inr: 500000 } }, sizing), { capital: 500000, risk_pct: 1, max_weight_pct: 10 });
+  assert.deepEqual(W.algoCapital({ algo: { capital_inr: 500000, risk_per_trade_pct: 0.5 } }, sizing), { capital: 500000, risk_pct: 0.5, max_weight_pct: 10 });
+});

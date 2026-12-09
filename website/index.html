@@ -32,6 +32,7 @@
       <button type="button" class="navbtn" data-go="portfolio"><span class="ni" aria-hidden="true">&#9707;</span>My Portfolio</button>
       <button type="button" class="navbtn" data-go="planner"><span class="ni" aria-hidden="true">&#8984;</span>Planner</button>
       <button type="button" class="navbtn" data-go="rankings"><span class="ni" aria-hidden="true">&#8645;</span>Rankings</button>
+      <button type="button" class="navbtn" data-go="algo"><span class="ni" aria-hidden="true">&#8623;</span>Algo signals</button>
       <button type="button" class="navbtn" data-go="stock"><span class="ni" aria-hidden="true">&#9671;</span>Stock detail</button>
       <button type="button" class="navbtn" data-go="experts"><span class="ni" aria-hidden="true">&#9998;</span>Experts &amp; Market</button>
       <button type="button" class="navbtn" data-go="performance"><span class="ni" aria-hidden="true">&#8599;</span>Performance</button>
@@ -248,6 +249,32 @@
         </div>
       </section>
 
+      <!-- ===================== ALGO SIGNALS (W5) ===================== -->
+      <section class="page" id="page-algo" aria-labelledby="h-algo">
+        <div class="intro">
+          <div>
+            <div class="eyebrow">Algo trading rules · you place every order yourself</div>
+            <h1 id="h-algo"><span data-term="algo_page">Algo signals</span></h1>
+            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest. ACTIVE first; INFORMATION_ONLY greyed.</p>
+          </div>
+          <label class="field"><span data-term="algo_strategy">Show</span>
+            <select id="algoFilter" data-term="algo_strategy">
+              <option value="all">Everything (ACTIVE first)</option>
+              <option value="actionable" data-term="algo_actionable">Actionable BUY</option>
+              <option value="active" data-term="algo_status_active">ACTIVE strategies</option>
+              <option value="buy">All BUY signals</option>
+              <option value="exit" data-term="algo_side_exit">EXIT signals</option>
+            </select></label>
+        </div>
+        <div class="kpis" id="algoKpis"></div>
+        <div class="card flat"><div class="section-title"><h2><span data-term="algo_page">Today's signals</span></h2><span id="algoBadge"></span></div>
+          <p class="hint" id="algoCapitalNote"></p>
+          <div id="algoSignals"></div></div>
+        <div class="card flat"><div class="section-title"><h2><span data-term="algo_open_signals">Open signals</span></h2></div><div id="algoOpen"></div></div>
+        <div class="card flat"><div class="section-title"><h2><span data-term="algo_strategy">Strategies and their backtest</span></h2></div>
+          <div id="algoLabels"></div><div id="algoStrategies"></div></div>
+      </section>
+
       <!-- ===================== STOCK DETAIL ===================== -->
       <section class="page" id="page-stock" aria-labelledby="h-stock">
         <div class="intro">
@@ -425,6 +452,16 @@
               <li>The model's paper trades are compared with a Nifty 50 index fund after costs and tax.</li>
               <li>If the index fund did better, the page says so plainly.</li>
               <li>Real money goes into the stock model only after a backtest PASS, an independent audit and one clean live rehearsal, starting with 25% of the amount you assign.</li>
+            </ol>
+          </article>
+          <article class="card learn" id="learn-algo">
+            <h2><span data-term="algo_page">Algo signals: algo trading, you place the order</span></h2>
+            <ol>
+              <li>Each strategy is a fixed rule set used by algo traders: entry at the close, a stop-loss level, an exit (target, trailing stop, time or the opposite signal) and sizing by risk.</li>
+              <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Only strategies with a measured edge are ACTIVE; the rest are shown greyed for information.</li>
+              <li>An ACTIVE BUY is actionable only when the market regime is RISK_ON, there is no "no new buys" reason and the stock has no red flag.</li>
+              <li>Put "algo": {"capital_inr": ...} in your user_profile.json to see a quantity; it is worked out only in this tab.</li>
+              <li>Signals use the last close; the list appears during market hours, so check the live price. The site never places an order.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-data">

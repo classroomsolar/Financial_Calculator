@@ -169,6 +169,7 @@ def validate_2_1(doc) -> list[str]:
         if w.get("decision") == "BUY" and w.get("symbol") in flagged:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
     errors += _check_valid_from(doc)
+    errors += _check_algo(doc, flagged, paused, nnb, state)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -178,6 +179,59 @@ def validate_2_1(doc) -> list[str]:
     for where, s in texts:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
+    return errors
+
+
+def _check_algo(doc, flagged, paused, nnb, state) -> list[str]:
+    """latest.json `algo` (additive 2.1, W5). Hard rules: a BUY is actionable only for an ACTIVE strategy with regime
+    RISK_ON, no no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; a blocked BUY must say
+    why (blocked_by). A signal's status equals its strategy's status. NOT_AVAILABLE (no stats file or an engine
+    error): nothing ACTIVE or actionable. Never a quantity (FORBIDDEN_KEYS covers quantity/qty)."""
+    a = doc.get("algo")
+    if a is None:
+        return []
+    errors = []
+    strat = {s.get("id"): s.get("status") for s in a.get("strategies") or []}
+    na = a.get("status") == "NOT_AVAILABLE"
+    if na and any(v == "ACTIVE" for v in strat.values()):
+        errors.append("FAIL algo NOT_AVAILABLE but a strategy is ACTIVE")
+    if a.get("asof") not in (None, doc.get("data_asof")):
+        errors.append(f"FAIL algo.asof {a.get('asof')} != data_asof {doc.get('data_asof')}")
+    for i, s in enumerate(a.get("signals") or []):
+        p = f"algo.signals[{i}] {s.get('symbol')} {s.get('strategy')}"
+        if s.get("strategy") not in strat:
+            errors.append(f"FAIL {p}: strategy not in algo.strategies")
+        elif s.get("status") != strat[s.get("strategy")]:
+            errors.append(f"FAIL {p}: status {s.get('status')} differs from its strategy's {strat[s.get('strategy')]}")
+        if na and (s.get("status") == "ACTIVE" or s.get("actionable")):
+            errors.append(f"FAIL {p}: actionable/ACTIVE while algo is NOT_AVAILABLE")
+        if s.get("signal_at") != doc.get("data_asof"):
+            errors.append(f"FAIL {p}: signal_at {s.get('signal_at')} != data_asof")
+        if s.get("side") == "BUY":
+            must_block = []
+            if state != "RISK_ON":
+                must_block.append(f"regime {state}")
+            if paused or nnb:
+                must_block.append("paused or no_new_buys")
+            if s.get("symbol") in flagged:
+                must_block.append("red flag on the stock (D20)")
+            if s.get("actionable"):
+                if s.get("status") != "ACTIVE":
+                    errors.append(f"FAIL {p}: actionable BUY of an INFORMATION_ONLY strategy")
+                if must_block or s.get("blocked_by"):
+                    errors.append(f"FAIL {p}: actionable BUY despite {must_block or s.get('blocked_by')}")
+            elif must_block and not s.get("blocked_by"):
+                errors.append(f"FAIL {p}: blocked BUY ({must_block}) without blocked_by")
+            stop, ref = s.get("stop_loss"), s.get("reference_close")
+            if not (isinstance(stop, (int, float)) and isinstance(ref, (int, float)) and 0 < stop < ref):
+                errors.append(f"FAIL {p}: BUY needs 0 < stop_loss < reference_close")
+            rps = s.get("risk_per_share")
+            if isinstance(stop, (int, float)) and isinstance(ref, (int, float)) and \
+                    not (isinstance(rps, (int, float)) and abs(rps - (ref - stop)) <= 0.011):
+                errors.append(f"FAIL {p}: risk_per_share {rps} != reference_close - stop_loss")
+    for i, o in enumerate(a.get("open_signals") or []):
+        if o.get("state") == "VALID" and o.get("symbol") in flagged and not o.get("blocked_by"):
+            errors.append(f"FAIL algo.open_signals[{i}] {o.get('symbol')}: red flag without blocked_by")
     return errors
 
 
