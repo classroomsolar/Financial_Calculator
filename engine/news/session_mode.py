@@ -59,10 +59,12 @@ finalize  validates again (any invalid item = exit 1), runs the copy check again
           report). A paper is READ only when every file was read as a PDF and every page reported READ or
           NO_RELEVANT_CONTENT; otherwise PARTIAL with a note naming the file(s) not read or read on the text
           route (C2). Pages reported UNREADABLE, or whose text is lost, are pages_unreadable and never
-          pages_read; more than half unreadable = FAILED (OPS-03). When the facts file fails validation the
-          papers and the work folder are KEPT for a fix and a second finalize (OPS-19; --delete-always
-          deletes them as before); nothing is published either way, and with no manifest finalize reports
-          "PDFs deleted: unknown", never True.
+          pages_read; more than half unreadable = FAILED (OPS-03). The papers are deleted even when the
+          facts file fails validation (privacy rule 12.5, Sir's rule): run `check` until PASS BEFORE finalize -
+          check deletes nothing. `finalize --keep-for-fix` (OPS-19; off unless Sir switches it on) keeps the
+          papers and the work folder under /tmp on a validation failure for a fix and a second finalize;
+          nothing is published either way, and with no manifest finalize reports "PDFs deleted: unknown",
+          never True.
           It prints a short READER SUMMARY block (counts per paper and extra source, red flags, expert
           stocks, themes) for the task's reply; the full expert/theme table goes only into the run report.
 publish   commits ONLY those two files (+ runs.log and the fixed no-deploy marker website/vercel.json,
@@ -336,16 +338,38 @@ def has_text_route(entry: dict) -> bool:
 # ---------------------------------------------------------------- prepare
 def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | None = None,
             repo: Path = REPO) -> dict:
-    day = dt.date.fromisoformat(date)
+    """Build the work folder (page text + manifest). Run again when more files arrive: the new folder is built
+    BESIDE the old one and swapped in with two renames, so a reader that is reading page text while the lead
+    re-runs prepare never finds the folder half-built (the page files of the papers already there are the same)."""
+    dt.date.fromisoformat(date)
     scfg = cfg["session"]
     pdf_dir = outside_repo(pdf_dir, "--pdf-dir", repo)
     work = outside_repo(work_dir or scfg["work_dir_default"].format(date=date), "--work-dir", repo)
     if not pdf_dir.is_dir():
         raise SessionError(f"--pdf-dir {pdf_dir} does not exist")
-    if work.exists():
-        if any(work.iterdir()) and not (work / "manifest.json").exists():
-            raise SessionError(f"--work-dir {work} exists and is not an earlier news work folder")
-        shutil.rmtree(work)
+    if not work.exists():
+        return _prepare_into(pdf_dir, date, cfg, work, now=now)
+    if any(work.iterdir()) and not (work / "manifest.json").exists():
+        raise SessionError(f"--work-dir {work} exists and is not an earlier news work folder")
+    new, old = work.with_name(work.name + ".rebuild"), work.with_name(work.name + ".old")
+    shutil.rmtree(new, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
+    try:
+        _prepare_into(pdf_dir, date, cfg, new, now=now)
+        mf = new / "manifest.json"                       # paths inside point at the .rebuild folder: fix them
+        text = mf.read_text(encoding="utf-8").replace(json.dumps(str(new))[1:-1], json.dumps(str(work))[1:-1])
+        mf.write_text(text, encoding="utf-8")
+        work.rename(old)
+        new.rename(work)
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+        shutil.rmtree(old, ignore_errors=True)
+    return json.loads(text)
+
+
+def _prepare_into(pdf_dir: Path, date: str, cfg: dict, work: Path, *, now: dt.datetime | None = None) -> dict:
+    day = dt.date.fromisoformat(date)
+    scfg = cfg["session"]
     work.mkdir(parents=True)
 
     # Upload times: the session saves the Drive listing as drive_files.json ([{name, createdTime}]).
@@ -897,7 +921,8 @@ def _delete(manifest: dict | None, work: Path | None, report: dict) -> None:
         except OSError:
             pass
     if work is not None:
-        shutil.rmtree(work, ignore_errors=True)
+        for suffix in ("", ".rebuild", ".old"):          # the two side folders of a re-run of prepare, if left
+            shutil.rmtree(work.with_name(work.name + suffix), ignore_errors=True)
     # OPS-19: say what is known. No manifest = the PDF folder is not known, so nothing was deleted there: None
     # ("unknown"), never True. True only when the folder is known and holds no PDF / .pdf.txt any more.
     report["pdfs_deleted"] = None if pdf_dir is None else not (pdf_dir.exists() and any(
@@ -906,9 +931,10 @@ def _delete(manifest: dict | None, work: Path | None, report: dict) -> None:
 
 
 def _keep(manifest: dict | None, work: Path | None, report: dict, why: str) -> None:
-    """OPS-19: the facts file failed validation, so the papers and the work folder are KEPT under /tmp for a fix
-    and a second finalize (the grounding check needs the page text). Nothing is published; the task's clean-up
-    step removes them at the end of the run, and `finalize --delete-always` restores the old behaviour."""
+    """OPS-19, only with `finalize --keep-for-fix` (off by default: privacy rule 12.5 says finalize deletes the
+    papers even when a step fails): the facts file failed validation, so the papers and the work folder are KEPT
+    under /tmp for a fix and a second finalize (the grounding check needs the page text). Nothing is published;
+    the task's clean-up step removes them at the end of the run."""
     report["pdfs_deleted"] = False
     report["temp_dir_removed"] = False
     report["papers_kept"] = why
@@ -946,7 +972,7 @@ def _failed_note(e: dict) -> str:
 
 def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datetime | None = None,
              resolver=None, sectors=None, repo: Path = REPO, mode: str = MODE,
-             delete_always: bool = False) -> tuple[int, dict]:
+             keep_for_fix: bool = False) -> tuple[int, dict]:
     now = now or dt.datetime.now(IST)
     report = output.new_report(date, mode, now)
     items = output.empty_items()
@@ -1056,7 +1082,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
     except SessionError as e:
         report["errors"].append(str(e))
     finally:
-        if keep_why and not delete_always and manifest is not None:
+        if keep_why and keep_for_fix and manifest is not None:
             _keep(manifest, work, report, keep_why)
         else:
             _delete(manifest, work, report)
@@ -1311,9 +1337,10 @@ def main(argv=None) -> int:
     a3 = sub.add_parser("finalize")
     for k in ("--facts-in", "--work-dir", "--date", "--out"):
         a3.add_argument(k, required=True)
-    a3.add_argument("--delete-always", action="store_true",
-                    help="delete the PDFs, .pdf.txt files and work folder even when the facts file fails validation "
-                         "(default: keep them under /tmp so the file can be fixed and finalize run again)")
+    a3.add_argument("--keep-for-fix", action="store_true",
+                    help="on a validation failure KEEP the PDFs, .pdf.txt files and work folder under /tmp so the "
+                         "facts file can be fixed and finalize run again (default: delete them even then - privacy "
+                         "rule 12.5; run `check` until PASS before finalize instead)")
     ac = sub.add_parser("add-chunk", help="check ONE chunk's result and add it to the paper's part file (rule 14)")
     ac.add_argument("--paper", required=True)
     ac.add_argument("--date", required=True)
@@ -1415,7 +1442,7 @@ def main(argv=None) -> int:
         if a.cmd in ("finalize", "dry-run"):
             if a.cmd == "finalize":
                 out = a.out
-                code, rep = finalize(a.facts_in, a.work_dir, a.date, out, cfg, delete_always=a.delete_always)
+                code, rep = finalize(a.facts_in, a.work_dir, a.date, out, cfg, keep_for_fix=a.keep_for_fix)
             else:
                 out = a.out or str(ENGINE / "reports" / "news_dry_run")
                 code, rep = dry_run(a.date or dt.datetime.now(IST).date().isoformat(), out, cfg)
