@@ -65,10 +65,12 @@ def known_gaps(st: Path) -> dict[str, set[str]]:
 
 
 def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = WINDOW_MONTHS,
-           drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None) -> dict:
-    """`gaps` = known source gaps per symbol; default = read from the store's manifest.json."""
+           drop_fraction: float = DROP_FRACTION, gaps: dict[str, set[str]] | None = None, raw=None) -> dict:
+    """`gaps` = known source gaps per symbol; default = read from the store's manifest.json.
+    raw: optional reader symbol -> RAW bars (the daily engine passes its cached, damage-tolerant reader; a
+    symbol whose file it could not read has no bars here: LIQUIDITY_DATA_MISSING)."""
     gaps = known_gaps(st) if gaps is None else gaps
-    cal = store.trading_calendar(st, symbols)
+    cal = store.trading_calendar(st, symbols, raw=raw)
     if not cal:
         raise ValueError("no price data in the store")
     asof = asof or cal[-1]
@@ -76,7 +78,7 @@ def screen(st: Path, symbols: list[str], asof: str | None = None, months: int = 
     window = [d for d in cal if start < d <= asof]
     rows = []
     for sym in symbols:
-        bars = store.read_bars(store.raw_path(st, sym))
+        bars = raw(sym) if raw is not None else store.read_bars(store.raw_path(st, sym))
         in_win = [b for b in bars if start < b["date"] <= asof]
         row = {"symbol": sym, "window_from": window[0] if window else None, "window_to": asof,
                "sessions_in_window": None, "sessions_used": len(in_win), "fallback_sessions": 0,

@@ -297,9 +297,10 @@ def read_source(cfg: dict, *, http=None, clock=time.monotonic) -> tuple[list[dic
     try:
         _status, _headers, body = http(cfg["url"])
         items, counts = parse(body, cfg)
-    except (net.HttpError, ReaderError) as e:
-        return [], {"status": "failed", "error": str(e)[:300], "items": 0,
-                    "elapsed_s": round(clock() - t0, 2)}
+    except (net.HttpError, ReaderError, *net.TRANSIENT, UnicodeDecodeError) as e:
+        # whatever the transport raised (an injected reader may not wrap its errors): a status, never a crash
+        return [], {"status": "failed", "error": f"{type(e).__name__}: {e}"[:300] if not isinstance(
+            e, (net.HttpError, ReaderError)) else str(e)[:300], "items": 0, "elapsed_s": round(clock() - t0, 2)}
     newest = max((i["published_ist"] for i in items), default=None,
                  key=lambda s: dt.datetime.fromisoformat(s))
     skipped = counts["bad_date"] + counts["bad_link"] + counts["no_title"]

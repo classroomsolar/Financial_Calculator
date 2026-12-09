@@ -63,6 +63,7 @@ from decision import calendar as cal  # noqa: E402
 from news.resolver import light_norm, norm  # noqa: E402
 from news_dedupe import dedupe  # noqa: E402
 from redflags import company_map, rules  # noqa: E402
+from sources import net  # noqa: E402
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "news-feeds-1.0"
@@ -140,7 +141,7 @@ def http_get(url: str, *, user_agent: str, timeout: float, retries: int = 1, sle
             last = f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 raise FeedError(last) from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        except net.TRANSIENT as e:                 # incl. a body cut off part-way (IncompleteRead), CODE-10
             last = f"{type(e).__name__}: {str(e)[:120]}"
         if attempt < retries:
             sleep(sleep_s)

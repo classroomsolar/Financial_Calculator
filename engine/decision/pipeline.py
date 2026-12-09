@@ -255,8 +255,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if store_incomplete and store_state == "ok":
         store_state = "stale"
     pending = ps.manifest.get("pending")
+    bad_files = dict(sorted(ps.unreadable.items()))          # CODE-10: damaged store files seen so far (raw, adj)
+    bad_msg = (f"{len(bad_files)} store file(s) unreadable, their symbols are left out: "
+               + ", ".join(f"{k} ({v.split(':')[0]})" for k, v in list(bad_files.items())[:5])) if bad_files else None
     status["market_data_store"] = {"status": store_state,
-                                   "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg) if x) or None,
+                                   "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg, bad_msg)
+                                                      if x) or None,
+                                   "unreadable_files": len(bad_files),
                                    "asof": asof, "target_session": ps.target_session(),
                                    "symbols": len(ps.manifest.get("symbols") or {}),
                                    "coverage_symbols": cov["with_bar"], "coverage_universe": cov["universe"],
