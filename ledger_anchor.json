@@ -2,14 +2,21 @@
  "schema": 1,
  "events": 0,
  "head_sha": "",
- "written_ist": "2026-12-09T22:47:20+05:30",
- "written_by": "evening",
+ "written_ist": "2026-12-10T00:29:59+05:30",
+ "written_by": "morning",
  "data_asof": "2026-12-09",
  "runs": [
   {
    "data_asof": "2026-12-09",
    "mode": "evening",
    "recorded_ist": "2026-12-09T22:47:20+05:30",
+   "orders": 0,
+   "fills": 0
+  },
+  {
+   "data_asof": "2026-12-09",
+   "mode": "morning",
+   "recorded_ist": "2026-12-10T00:29:59+05:30",
    "orders": 0,
    "fills": 0
   }
