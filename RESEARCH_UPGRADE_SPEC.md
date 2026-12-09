@@ -185,7 +185,7 @@ Library verdicts [Secondary unless noted]:
 Traps:
 
 1. Holiday trap: always check the trade date inside the file, not just the file name.
-   `nse_pipeline.ingest_udiff` already checks `expected_day`; keep that.
+   `sources.nse_mcp.expected_session` (used by `engine/ops/schedule_guard.py` and the freshness check) gives the session date to check.
 2. History gap: UDiFF starts in Jan 2024. A 3-5-year backtest needs the legacy or
    `sec_bhavdata_full` parser.
 3. GitHub disables schedules after 60 days without activity in PUBLIC repos only
