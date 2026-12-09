@@ -1607,12 +1607,12 @@ t("todays_list_not_published", "Today's list not published yet", "today", TL,
   "A missing list must look missing, not empty and not made up.")
 t("todays_buy", "BUY candidate", "today", TL,
   "A stock that passed one of the two buy paths and every hard rule. A candidate to consider, not an instruction.",
-  "A row is a BUY candidate when (QUANT) its quant label is BUY with a rank inside the buy band, or (ALGO) an ACTIVE algo strategy gave an actionable BUY signal at the last close - and no hard rule blocks it: market regime RISK_ON, kill switch off, no no-new-buys reason (stale data, incomplete price store, incomplete red-flag check ...), liquidity screen passed, no red flag of either level, no price-gap or data gate, no demerger under review, no active algo exit signal. Rows are ordered: QUANT rows by rank, then ALGO-only rows by rank.",
+  "A row is a BUY candidate when (QUANT) its quant label is BUY with a rank inside the buy band, or (ALGO) an ACTIVE algo strategy gave an actionable BUY signal at the last close - and no hard rule blocks it: market regime RISK_ON, kill switch off, no no-new-buys reason (stale data, incomplete price store, incomplete red-flag check ...), liquidity screen passed, no red flag of either level, no price-gap or data gate, no demerger under review, no active algo exit signal. A stock whose only path is the algo signal must also not be labelled AVOID by the rank model (QUANT_AVOID): such a row is WATCH. The table shows two separate groups, not one ranking: rank model candidates by rank, then algo-signal-only rows by rank.",
   "Illustration: rank 4, quant BUY, no algo signal, news NEUTRAL -> a BUY candidate with confidence MEDIUM.",
   "It tells you which stocks passed every rule today; you still decide and place the order yourself.")
 t("todays_watch", "WATCH - blocked candidate", "today", TL,
   "A stock that would have been a candidate but failed a rule today. It is shown with the codes that blocked it.",
-  "todays_list.watch[]: rows whose rank is inside the buy band or that have an ACTIVE algo BUY signal, but which fail a hard rule (red flag, liquidity, data gate, demerger, active algo exit, or a day-wide block such as stale data) or whose own buy path did not pass (for example the stock is below its own 200-day average). Fail closed: when in doubt a row is WATCH. News never lifts a WATCH row into BUY.",
+  "todays_list.watch[]: rows whose rank is inside the buy band or that have an ACTIVE algo BUY signal, but which fail a hard rule (red flag, liquidity, data gate, demerger, active algo exit, or a day-wide block such as stale data) or whose own buy path did not pass (for example the stock is below its own 200-day average), and algo BUY signals on stocks the rank model labels AVOID (QUANT_AVOID, shown first, for information). Fail closed: when in doubt a row is WATCH. News never lifts a WATCH row into BUY.",
   "Illustration: rank 6 with a suspected red flag -> WATCH, blocked by RED_FLAG_SUSPECTED.",
   "You see what was left out and why, instead of a list with silent gaps.")
 t("todays_your_stocks", "Your holdings on Today's list", "today", TL,
@@ -1632,7 +1632,7 @@ t("todays_sources", "Rule, source and date", "today", TL,
   "A number without a source and a date should not be trusted.")
 t("confidence_label", "Confidence (an agreement count)", "today", TL,
   "HIGH, MEDIUM or LOW says how many of the three layers agree. It is not a chance of profit.",
-  "Layers that agree: QUANT (the quant label is BUY inside the buy band), ALGO (an actionable BUY signal of an ACTIVE strategy today), NEWS (the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step lower, never below LOW, for each of: DATA_STALE, NEWS_MISSING (no paper of the edition was read), NEWS_NEGATIVE, QUANT_AVOID (an algo-only row that the quant model itself labels AVOID). For your own holdings the label says how the verdict was reached: HIGH for a price or official rule on complete data, MEDIUM for an algo signal, a suspected flag, a pending rule or news, LOW when data is missing.",
+  "Layers that agree: QUANT (the quant label is BUY inside the buy band), ALGO (an actionable BUY signal of an ACTIVE strategy today), NEWS (the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step lower, never below LOW, for each of: DATA_STALE, NEWS_MISSING (no paper of the edition was read), NEWS_NEGATIVE. (QUANT_AVOID lowers an algo-only row that the quant model labels AVOID only in a list built with the rule algo_only_avoid_is_watch off; with the rule on, the default, such a row is WATCH and has no label.) For your own holdings the label says how the verdict was reached: HIGH for a price or official rule on complete data, MEDIUM for an algo signal, a suspected flag, a pending rule or news, LOW when data is missing.",
   "Illustration: quant BUY + algo BUY + news NEUTRAL = 2 layers = HIGH; the same row on a day with news MISSING = MEDIUM.",
   "It shows how much independent evidence points the same way, and says plainly that this is not a forecast.",
   formula="HIGH if 2-3 layers agree, MEDIUM if 1, LOW if 0; minus one step per downgrade")
@@ -1755,7 +1755,7 @@ t("algo_active_honest", "What ACTIVE means for an algo strategy", "today", "lear
   "A label must not claim more than its rule states.")
 t("hard_rules_passed", "Hard rules checked", "today", TL,
   "The day-wide checks behind every BUY row, with their numbers and date.",
-  "One line for the whole list: the market regime with the NIFTY 50 close and its 200-day average, the kill switch, the no-new-buys reasons, how many red-flag rows there are today, and that the per-stock gates (liquidity, price gaps, data, demerger, active algo exit) were checked. The validator re-checks all of it from the raw data before the file is published.",
+  "One line for the whole list: the market regime with the NIFTY 50 close and its 200-day average, the kill switch, the no-new-buys reasons, how many red-flag rows there are today, and that the per-stock gates (liquidity, price gaps, data, demerger, active algo exit) were checked, with the number of algo signals kept under WATCH because the rank model labels the stock AVOID. The validator re-checks all of it from the raw data before the file is published.",
   "Illustration: 'regime RISK_ON (close above the 200-day average); kill switch off; no-new-buys reasons none'.",
   "Shows the checks that every BUY row had to pass.")
 t("verdict_sell", "Verdict: SELL", "today", "learn-sells",
@@ -1808,14 +1808,34 @@ code("code_algo_exit_active", "ALGO_EXIT_ACTIVE",
      "The exit strategies (52-week-low breakdown, trend break, gap down that holds) mark stocks to avoid. A BUY candidate with such a signal on the same day is conflicting evidence, so the row is WATCH. This is a careful default of the build; Sir can change it.",
      "Illustration: rank 15, quant BUY, and a trend-break exit signal today -> WATCH.",
      "Two rules of the same engine should not say buy and avoid on one row.", learn=TL, cat="today")
+code("code_quant_avoid", "QUANT_AVOID",
+     "An ACTIVE algo strategy signalled BUY, but the rank model labels the stock AVOID. Shown for information, not a BUY candidate.",
+     "The quant label AVOID means the rank is worse than {rule:hold_rank} - the zone where the rank model itself sells a holding at the weekly check (D22a) - or the stock failed the model's liquidity screen. A BUY from one layer on a stock the other layer would sell is conflicting evidence, and an ACTIVE strategy is not proof of an edge, so the row is WATCH (fail closed). An algo-only signal on a stock labelled HOLD or BUY is not affected. This is a careful default of the build (todays_list.rules.algo_only_avoid_is_watch); Sir can change it.",
+     "Illustration: a moving-average BUY signal on a stock ranked 66 -> WATCH, blocked by QUANT_AVOID.",
+     "The page must not say BUY today for a stock its own core model would tell you to sell next week.", learn=TL, cat="today")
+t("todays_group_rank", "Rank model candidates", "today", TL,
+  "BUY candidates that come from the rank model: quant label BUY, rank inside the buy band. A row that also has an algo signal says so.",
+  "The first group of the BUY table: rows with QUANT in their sources, ordered by quant rank (1 = best). The rank model's stop-loss and sell rules apply to them. 'Both layers' on a row means an ACTIVE algo strategy also gave an actionable BUY signal on it today.",
+  "Illustration: rank 3, quant BUY, plus a breakout signal -> in this group, marked as both layers.",
+  "The rank model is the core ranking; its candidates are shown first and on their own.")
+t("todays_group_algo_only", "Algo signal only (rank model: HOLD)", "today", "learn-algo",
+  "BUY candidates that come only from an algo signal. The rank model labels the stock HOLD, not BUY.",
+  "The second group of the BUY table, shown only when it has rows: an ACTIVE algo strategy gave an actionable BUY signal, and the stock's rank is between the buy band and {rule:hold_rank}. These rows are not part of the rank model's ranking. The strategy's own entry, stop-loss and exit rules apply to them. ACTIVE means the strategy passed the activation screen on the backtest window; it is not proof of an edge.",
+  "Illustration: rank 31 (label HOLD) with a 55-day breakout signal -> in this group.",
+  "Two different kinds of candidate must not be read as one ranking.")
+t("todays_group_watch_avoid", "Algo signals on stocks the rank model labels AVOID (information only)", "today", TL,
+  "Algo BUY signals on stocks ranked worse than the hold rank. Listed for information; not BUY candidates.",
+  "The first rows of the WATCH box: rows whose only blocking code is QUANT_AVOID. The algo strategy signalled BUY, but the rank model labels the stock AVOID - the zone where it sells a holding. The two layers contradict each other, so the row is not a BUY candidate.",
+  "Illustration: a breakout BUY signal on a stock ranked 66 -> listed under this heading, blocked by QUANT_AVOID.",
+  "You still see every signal the engine produced, with a plain statement of why it is not a candidate.")
 t("conf_news_negative", "Lowered: NEWS_NEGATIVE", "today", TL,
   "The stock's news is NEGATIVE, so the confidence label is one step lower.",
   "The news score over the last 5 editions is below zero. The row can still be a BUY candidate (negative news is not a red flag), with a lower label.",
   "Illustration: a HIGH row with an expert sell call -> MEDIUM.",
   "Bad news should cost the row some confidence.")
 t("conf_quant_avoid", "Lowered: QUANT_AVOID", "today", TL,
-  "An algo-only BUY on a stock the quant model itself labels AVOID: one step lower.",
-  "The quant label AVOID means the rank is worse than {rule:hold_rank} - where the rank model would sell a holding - or the stock failed the model's liquidity screen. An algo signal can still make it a candidate, but the two layers disagree, so the label is lowered. A careful default of the build; Sir can change it.",
+  "An algo-only BUY on a stock the quant model itself labels AVOID: one step lower. Used only when the list's rule algo_only_avoid_is_watch is off.",
+  "The quant label AVOID means the rank is worse than {rule:hold_rank} - where the rank model would sell a holding - or the stock failed the model's liquidity screen. With the rule algo_only_avoid_is_watch on (the default) such a row is not a BUY at all: it is WATCH with the blocking code QUANT_AVOID. Only a list built with that rule off shows it as a BUY, one confidence step lower. The file says which rule it applied (todays_list.rules.algo_only_avoid_is_watch).",
   "Illustration: an algo BUY on a stock ranked 66 -> MEDIUM becomes LOW.",
   "A row where the core ranking says avoid should not look the same as one where it is silent.")
 t("alert_algo_exit", "Algo exit signal (ACTIVE)", "today", "learn-algo",
