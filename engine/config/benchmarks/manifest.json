@@ -2,7 +2,7 @@
  "schema": 1,
  "source": "niftyindices.com (NSE Indices Ltd), Historical Data page backend",
  "page": "https://www.niftyindices.com/reports/historical-data",
- "retrieved_at_ist": "2026-12-09T09:13:48+05:30",
+ "retrieved_at_ist": "2026-12-09T09:15:07+05:30",
  "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
  "retrieved_how": "GitHub Actions job benchmarks-probe (engine/benchmarks.py), plain HTTPS, no key",
  "discovered_methods": [
@@ -48,5 +48,5 @@
   },
   "ok": false
  },
- "github_run_id": "48223025617"
+ "github_run_id": "48223197472"
 }
