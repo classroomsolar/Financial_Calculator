@@ -1,0 +1,19 @@
+daily-run success | mode morning | event workflow_dispatch | commit be1c4411a3df6bb0b078b6a496e569e4349f4db4 | run 48239026397 | 2026-12-09T05:52:03Z
+--- pytest
+actions valid MARKET_HOURS: session 2026-12-09 (planned 2026-12-09; signal close 2026-12-08; finished 2026-12-09T11:20:59+05:30); paper orders fill at 2026-12-10
+sources market_data_store=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok
+PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK
+--- news feeds
+news feeds ok: 11 ok, 2 empty, 0 failed of 13; 443 headlines (523 before de-duplication), 57 with an NSE symbol, 1 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-09/news_feeds_2026-12-09.json
+window 2026-12-08T15:30:00+05:30 .. 2026-12-09T11:21:04+05:30
+  et_markets: ok (23 in window of 50)
+--- run_daily
+mode morning
+data_asof 2026-12-08 (expected session 2026-12-08), regime RISK_ON, paused False, no_new_buys none
+watchlist AVOID 444, BUY 20, HOLD 20, INSUFFICIENT_DATA 16 | ranked 434 | MF NAVs 1 | news 446
+actions none | red flags 4 | newspapers FE=PARTIAL ET=PARTIAL Mint=PARTIAL BS=PARTIAL
+actions valid MARKET_HOURS: session 2026-12-09 (planned 2026-12-09; signal close 2026-12-08; finished 2026-12-09T11:21:44+05:30); paper orders fill at none
+sources market_data_store=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 1 MF NAVs, 446 news clusters, regime RISK_ON, schema 2.1: 0 actions, 4 red flags, contract OK
+run_daily exit=0
+PASS website/data/latest.json: 500 watchlist, 1 MF NAVs, 446 news clusters, regime RISK_ON, schema 2.1: 0 actions, 4 red flags, contract OK
