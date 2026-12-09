@@ -5,7 +5,9 @@
   file is ever stored in the repo.
 * write_day(): a fake Drive download for one day into a temp folder: FE (plus an exact duplicate
   upload), ET, BS in TWO parts (page 2 is a 'scanned' page in the second file), Mint only
-  yesterday (so Mint shows MISSING), one unrelated file, and drive_files.json with upload times.
+  yesterday as a PDF (ignored: not today) and today on the TEXT ROUTE only (`Mint <date>.pdf.txt`, the
+  plain text a session saves for a Drive file over 10 MB; about 3 text sections, so Mint is PARTIAL),
+  one unrelated file, and drive_files.json with upload times.
 * session_facts(): what a reading session would write for that day (session_input), from a fixed
   table keyed by (paper, paper page). It plants one summary copied from the page (must be removed
   by the copy check) and one over-long summary (must be trimmed).
@@ -94,6 +96,12 @@ PAGES = {
 }
 
 
+# Mint on the TEXT ROUTE: plain text with line breaks but no page markers, long enough for about 3 text
+# sections of session.text_section_chars (12,000) characters.
+MINT_TEXT = (f"{LABEL}\nMint text route (SYNTHETIC): Omega Cement told the exchange that trial runs at its new "
+             "grinding unit in the west begin next quarter." + FILLER * 130 + "\n")
+
+
 def _p(page, **kw):
     return {"page": page, **kw}
 
@@ -149,6 +157,10 @@ def _answers() -> dict:
             "views": [_p(1, kind="SECTOR", subject_text="Infrastructure", stance="BULLISH", **nil,
                          summary="Analyst sees public spending on projects going up.")],
         },
+        ("Mint", 1): {
+            "company_news": [_p(1, company_text="Omega Cement", ticker_text=None, category="CAPEX_EXPANSION",
+                                sentiment="POSITIVE", summary="Cement maker expects its western unit to begin trials soon.")],
+        },
         ("BS", 2): {
             "company_news": [_p(2, company_text="Beta Bank", ticker_text=None, category="OTHER", sentiment="NEUTRAL",
                                 summary=" ".join(["A page without a text layer; this summary cannot be checked word for word"] * 3))],
@@ -171,11 +183,15 @@ def write_day(pdf_dir: Path, today: dt.date) -> list[dict]:
         ("Business Standard part 2.pdf", make_pdf(PAGES["BS"][1:]), t0 + ":20Z"),   # = BS paper page 2
         (f"Mint {y.isoformat()}.pdf", make_pdf([LABEL + "\nyesterday's paper"]), f"{y.isoformat()}T01:00:00Z"),
         ("notes.pdf", make_pdf([LABEL + "\nnot a newspaper"]), t0 + ":40Z"),
+        (f"Mint {today:%d-%m-%Y}.pdf.txt", MINT_TEXT.encode("utf-8"), t0 + ":15Z"),   # TEXT ROUTE (no PDF)
     ]
     listing = []
     for name, blob, created in files:
         (pdf_dir / name).write_bytes(blob)
-        listing.append({"name": name, "createdTime": created})
+        if name.endswith(".pdf.txt"):        # the Drive listing names the PDF; the text was saved as <name>.txt
+            listing.append({"name": name[:-4], "createdTime": created, "route": "text"})
+        else:
+            listing.append({"name": name, "createdTime": created})
     (pdf_dir / "drive_files.json").write_text(json.dumps(listing), encoding="utf-8")
     return listing
 

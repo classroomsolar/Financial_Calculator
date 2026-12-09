@@ -6,6 +6,8 @@
     "drive_folder_note": "Read only by the scheduled task through its Google Drive connector; no code in this repo talks to Drive.",
     "work_dir_default": "/tmp/news_work_{date}",
     "pages_per_chunk": 4,
+    "text_section_chars": 12000,
+    "text_route_note": "Text route (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB, so the session saves such a file's plain text as '<Drive file name>.txt' (e.g. 'BS Delhi 09-12-2026.pdf.txt') in the same /tmp folder. prepare splits it at line boundaries into text sections of about text_section_chars characters, numbered like pages; page = text section, not the printed page; the paper is PARTIAL at best; finalize deletes the .pdf.txt files.",
     "scanned_min_chars": 200,
     "publish_branch": "news-facts",
     "push_retries": 6,
