@@ -1,6 +1,6 @@
 """NSE exchange-filing facts (branch `filings-facts`, W6, Sir's decision 9 Dec 2026). Stdlib only.
 
-Why: NSE filings RSS is blocked from GitHub Actions (probe 7 Dec 2026). The Claude 10:30 market digest
+Why: NSE filings RSS is blocked from GitHub Actions (probe 7 Dec 2026). The filings step of the Claude 09:30 reader task (D30; the 10:30 market digest task is retired)
 web-fetches the NSE filings RSS feeds, and from W6 publishes its filing red flags as FACTS to the no-deploy
 branch `filings-facts` with engine/news/filings_mode.py (same pattern as the newspaper reader). The engine's
 red-flag loader (engine/decision/redfeed.py) reads them here when the branch is checked out (.data/filings-facts)
@@ -46,7 +46,7 @@ MAX_AGE_DAYS = 10          # an item published more than 10 days before the file
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}$")
 IST_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+05:30$")
 SOURCE_RE = re.compile(r"^NSE-RSS [A-Za-z][A-Za-z0-9 _/&\-]{0,40}$")
-NOTE = ("NSE exchange-filing red flags as facts, published by the Claude 10:30 market digest (the NSE filings RSS "
+NOTE = ("NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task (the NSE filings RSS "
         "is blocked from GitHub). Own-words summaries; verify every item on its NSE link. Research only; no orders.")
 
 

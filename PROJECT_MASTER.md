@@ -26,15 +26,15 @@ stable because code comments and the website glossary cite them.
 
 | Area | State |
 |---|---|
-| `main` | `6c58f3c` (PR #32, audit batch 1) + audit batch 2 (PR #33) + bot data commits. Fresh clone of the batch 2 branch, 9 Dec 2026 night: `1170 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 109/109; browser check PASS (36 page views). Open PRs: none. |
-| Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `filings-facts` is created by the first filings publish (not yet there on 9 Dec 2026). |
+| `main` | `852c71e` (PR #33, audit batch 2) + audit batch 3 (PR #34) + bot data commits. Fresh clone of the batch 3 branch, 9 Dec 2026 night: `1359 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 109/109; browser check PASS (36 page views). Open PRs: none. |
+| Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `filings-facts` is created by the first filings publish and `redflag-archive` by the first engine run after batch 3 (neither there yet on 9 Dec 2026). |
 | Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest. Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. GitHub's own cron can start hours late. |
 | Backtest | W4 re-run (window 2022-12-16..2026-12-08, report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, branch `backtest-log` commit `eefc3e4`): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%. Full numbers and reading: section 10, "W4 results and choices". Independent Step 5 audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); the test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. No rule change proposed; the live model is unchanged. |
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today, My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
 | Not built yet | Today's list (W7; partly on `w7-todays-list`), order tickets (W8), Claude-free runbook (W9), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
-| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). Findings, batches and decisions: section 7.1. |
+| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; its workflow changes still need their first real GitHub runs (section 7, follow-ups). Findings, batches and decisions: section 7.1. |
 | Sir's own open items | The 12 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
@@ -193,8 +193,7 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
                            sector_map.json; W6 (9 Dec 2026): themes.py (expert + theme analysis vs
                            rank/quality/momentum/algo), stock_layer.py (per-stock news over 5 sessions, polarity by
                            rule table POLARITY), filings_mode.py (check, publish to branch filings-facts, used by the
-                           09:30 reader task's filings step since 9 Dec 2026; its docstring/NOTE
-                           text still says "10:30 market digest" - updated in the next code PR);
+                           09:30 reader task's filings step since 9 Dec 2026);
                            config/theme_map.json (33 themes);
                            feeds.py (9 Dec 2026, D32): daily headline RSS feeds from engine/config/news_feeds.json ->
                            news_feeds_<date>.json (source, feed id, title <= 200 chars, link, IST time, NSE symbol or
@@ -450,9 +449,7 @@ live 9 Dec 2026):
   11. **Clean-up** (`/tmp` working files).
   12. **Reply** (READER SUMMARY + filings result).
   The Business Standard RSS part of the old digest is dropped (the reader reads the BS paper).
-  The engine and branch `filings-facts` are unchanged; only the publisher changed. The code
-  wording in `filings_mode.py`, `redflags/filings.py` and `decision/redfeed.py` (docstrings,
-  NOTE, status text) still says "10:30 market digest"; it is updated in the next code PR.
+  The engine and branch `filings-facts` are unchanged; only the publisher changed.
 
 ## 7. Development plan (workstreams W0-W14; Sir's decision 9 Dec 2026)
 
@@ -492,11 +489,16 @@ batches: one batch, then report to Sir (AD16).
   NSE MCP returns series W3); INFIBEAM 2022-03-14 (-52% open, likely an unadjusted bonus);
   TVSMOTOR (no adjusted series).
 * Operations: first real proof of the W2 triggers (19:00 market-data -> evening run; 22:00 and
-  10:45 gates SKIP when their work is done); the 9 Dec ~10:04 IST morning run failed only on the
-  `daily-log` push (latest.json fine) - find and fix the cause.
-* Code wording: `engine/news/filings_mode.py`, `engine/redflags/filings.py` and
-  `engine/decision/redfeed.py` still say "10:30 market digest" (the publisher is the 09:30
-  reader task's filings step, D30).
+  10:45 gates SKIP when their work is done). On 9 Dec 2026 the 19:00 market-data cron had still
+  not started at 22:15 IST (OPS-05; decision 7).
+* Batch 3 changes only a real GitHub run can prove (watch the first evening and morning runs):
+  no failed Vercel deployment once the data and log branches carry `website/vercel.json`
+  (`market-data-prev` gets it one run later; `backtest-log` and `samples` have no writer and
+  need the file added by hand); `.github/scripts/push_log.sh` with the real token; the nightly
+  loop and the 22:00 gate on a no-bar day; the new concurrency groups and per-job permissions;
+  the first push of branch `redflag-archive`; the ledger push with the anchor in its message.
+* NSE's 2027 holiday list: add it to `engine/config/nse_holidays.json` from the NSE circular
+  when published (the site shows an amber note until then; never typed from memory).
 * Legacy: `engine/config/watchlist.csv` (retired 6-stock list) is still read by the legacy 2.0
   builder `engine/build_latest.py` and its tests - retire both together when nothing on the live
   path needs them.
@@ -552,7 +554,7 @@ same PR, merge, report).
 |---|---|---|---|---|---|
 | 1 | Stop wrong signals: red-flag levels, headline flags, incomplete store, stale regime, demerger stop, validator cross-checks | OPS-01, 02, 04; CODE-01 to 06, 13 | `engine/redflags/rules.py`, `engine/news/facts.py`, `feeds.py`, `engine/decision/pipeline.py`, `rules.py`, `prices.py`, `redfeed.py`, `engine/validate_latest_json.py` | The 9 Dec facts give no ADANIPOWER flag; no reproduction yields a BUY or a false SELL | **Done 9 Dec 2026 (PR #32)**: 207 new tests; choices in section 10.5 |
 | 2 | Website correctness and its safety net (also: a glossary entry and label for the new freshness reason `STORE_INCOMPLETE`) | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | **Done 9 Dec 2026 (PR #33)**: node tests 60 -> 109, 17 more pytest cases, CI job `website`; choices in section 10.5 |
-| 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | Planned |
+| 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | **Done 9 Dec 2026 (PR #34)**: 189 new tests; first real GitHub runs still to be watched; choices in section 10.5 |
 | 4 | Reader quality: unreadable pages, page citations, unresolved flags, resolver, sector/theme maps, verify record, task prompt | OPS-03, 06, 07, 08, 12 to 16, 19, 21 to 24 | `engine/news/session_mode.py`, `facts.py`, `resolver.py`, `themes.py`, `theme_map.json`, the task prompt | FE reads as FAILED when unreadable; calls cite the right page | Planned |
 | 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | Planned |
 | 6 | Data repairs, then the same fixed backtest re-run: renames, missing sessions, past members, dividends, T-bill history, weekly algo statistics | DATA-02 to 05, 07, 08, 12 to 14, 16; BT-01, 04, 06 to 09 | `backfill.py`, `past_members.py`, `store.py`, `backtest.py`, `algo/`, `costs_tax.json`, a weekly workflow | Re-run published with dividends and cash interest | Planned |
@@ -610,6 +612,14 @@ momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old prev
     gone, D13) [keep; confirm the profile field is how Sir wants to set another amount].
 18. When the morning run fails, the evening file stays shown as fresh with a calm note "today's
     morning run has not been published yet", not a stale banner (batch 2) [keep].
+19. Ledger catch-up (CODE-07): let a MORNING run on a weekly-check close record the week's paper
+    orders when no evening run recorded on that close (marked catch_up; filled at the next open
+    after recording). It changes S9 in that one case, so it is built but OFF
+    (`model.json` `ledger_catch_up_after_missed_evening`: false) [turn on].
+20. The paper ledger is now pushed BEFORE latest.json; if all 5 ledger push tries fail the run
+    stops red and the site keeps the previous file, so it never says "N paper orders recorded"
+    for orders that are not on the branch [keep; the alternative is to publish the list anyway
+    and mark the ledger failed].
 
 Research adopted (sources in the report): rename stitch through the NSE MCP; dividends from the
 NSE corporate-action rows; weekly RBI T-bill entries; standard error, bootstrap interval and
@@ -656,7 +666,7 @@ Acceptance rule for any code task: paste the exact `pytest` summary and a dry ru
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
 
-**Test inventory (9 Dec 2026, after audit batch 2):** `1170 passed, 1 skipped` (pytest, offline, about 3.5
+**Test inventory (9 Dec 2026, after audit batch 3):** `1359 passed, 1 skipped` (pytest, offline, about 4.5
 minutes), website node tests 109/109 (`website/tests/test_wealth_core.mjs`) and the headless-browser check
 `website/tests/playwright_check.py` (36 page views, rendered-number assertion, in-page vectors 123/123). CI
 job `website` runs the node tests and the browser check (Playwright 1.63.0, pinned) whenever `website/`,
@@ -673,7 +683,7 @@ grew, file by file: section 14.
 | D-03 | Portfolio backtester + walk-forward + benchmark reports | Built: `engine/backtest.py` with TRI benchmarks and past members (W4 report, verdict FAIL C1-C3); per-strategy algo backtests (W5). Walk-forward: not built |
 | D-04 | Website v4 | Built; SAMPLE sections where the engine does not publish yet; Today's list target (W7) |
 | D-05 | GitHub Actions: CI + daily job + alerts | Built: CI, market data (19:00 + 22:00), evening / morning / weekly runs (W2 triggers), probes; alerts = GitHub failure e-mail + stale-data banner (D26) |
-| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1170 passed, 1 skipped` + 109 website node tests + browser check in CI (section 8) |
+| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1359 passed, 1 skipped` + 109 website node tests + browser check in CI (section 8) |
 | D-07 | Canonical store with raw and adjusted series | Built: 5-year raw + adjusted store on branch `market-data` |
 | D-08 | Public-safe latest.json + history | latest.json built (schema 2.1, validator-gated); a dated history of past files is target |
 | D-09 | Private-file templates (holdings.csv, user_profile.json), synthetic | In the dashboard skill |
@@ -949,6 +959,45 @@ now does what they say and fails closed).**
 * Left for later batches: `engine/build_latest.py` still publishes "read by the 07:45 digest
   instead"; `buildPrompt` wording; latest.json size and runner paths (WEB-20); per-stock all-store
   highest close for the trailing stop (WEB-09 shows an amber "partly checked" chip meanwhile).
+
+**Audit batch 3 choices (9 Dec 2026, PR #34; operations).**
+* **Nightly store job (DATA-01, DATA-17).** A symbol attempted in this run whose corporate actions
+  are checked through the target session but has no bar on it is done, not pending
+  (`no_bar_for_target` in the manifest; at most 15 of 500 such symbols, the `min_store_coverage`
+  margin); the pass loop stops when a pass makes no progress (`MAX_IDLE_PASSES`); the 22:00 gate
+  treats "only no-bar symbols left" as published. A refetch merges with stored bars and never
+  replaces older ones (the NSE MCP window rolls forward).
+* **No Vercel build from data or log branches (WEB-03).** Every writer of such a branch also
+  writes `website/vercel.json` = `{"git":{"deploymentEnabled":false}}` (`engine/ops/nodeploy.py`;
+  the reader's and the filings publisher's whitelists allow exactly that file).
+* **Logs (OPS-09).** `.github/scripts/push_log.sh` appends `logs/<IST date>_<run id>.txt` (newest
+  60 kept; the old top-level file = the latest run) with 5 tries; a failed log push is a warning,
+  never a red run. Used for `daily-log`, `ci-log`, `probe-results`.
+* **Paper ledger (CODE-07, 08, 09, 14).** Atomic append; `ledger_anchor.json` (events, head hash,
+  last 60 runs) on branch `paper-ledger`, also in `pipeline_status.sources.paper_ledger` and in
+  the commit message: a ledger shorter than its anchor or with another hash at that line is
+  `LEDGER_INVALID`. The ledger is written and pushed before latest.json (decision 20). A dry run
+  refuses data folders outside its temp folder and marks its folder SYNTHETIC; a real run
+  refuses such a folder. A pending TRIM is not ordered again. The catch-up after a missed
+  evening run is built but off (decision 19).
+* **Crash paths are statuses (CODE-10).** A cut-off reply is retried like any transport error; a
+  non-UTF-8 list is a failed fetch; one damaged store file costs one symbol
+  (`PRICE_SOURCE_FAILED`, counted against coverage).
+* **Official red flags last 30 days (OPS-10).** `engine/redflags/archive.py` keeps the normalised
+  official items per day on the orphan branch `redflag-archive` (`<date>/official_<date>.json`,
+  `<date>/run_<date>_<mode>.json`; title, link, date, category and the PAN-free description the
+  level rules read); the engine evaluates the archive plus the live feed. Expect more SUSPECTED
+  buy-blocks than before (e.g. RBI penalties on banks stay for 30 days).
+* **Headline archive (OPS-11).** A later run merges the day file by canonical link.
+* **Performance block (DATA-11, DATA-18).** The NIFTY 50 TRI file is found through
+  `engine/config/benchmarks/manifest.json` (`performance.benchmark`, source `benchmark_tri`); the
+  benchmarks probe commits only when all checks pass, to a branch given as input.
+* **Reminders and status (CODE-11 / DATA-15, CODE-15, DATA-06, DATA-09, OPS-20).** An amber
+  `freshness.notes` line when next year's NSE holiday list is missing within 45 days of year
+  end (no 2027 date was added); `tax_constants` values carry `valid_until` and `expired`; a
+  `universe` status (fresh list vs committed list) in the store manifest and `pipeline_status`;
+  verify-only market-data runs have their own concurrency group; workflows default to read-only
+  with per-job write; `pypdf==7.3.0` pinned everywhere.
 
 ### 10.6 Open points and verification notes
 

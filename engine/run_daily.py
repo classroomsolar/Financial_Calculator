@@ -15,9 +15,23 @@ Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/news-facts    newspaper facts (engine/news)               --news-facts
   .data/paper-ledger  model-portfolio ledger (engine/decision/ledger.py)   --ledger
   .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
+  .data/redflag-archive  official red-flag items of the last 30 days (engine/redflags/archive.py, OPS-10)
+                      --redflag-archive  (missing -> red_flags_archive disabled; written only with --persist)
 
-Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) | 2 refused (dry run
-aimed at the website file) | 3 no price store / universe (previous file kept).
+Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
+appended (latest.json not written) | 2 refused (a dry run aimed at the website file, or given --store /
+--news-facts / --ledger / --news-feeds outside the temporary folder) | 3 no price store / universe (previous
+file kept).
+
+A dry run is SYNTHETIC from end to end (audit 9 Dec 2026, CODE-09): it builds its own store, news and ledger in a
+temporary folder. The four folder options are accepted only for folders inside the system temporary folder
+(tests); a ledger folder a dry run writes to gets the marker file decision/ledger.py SYNTHETIC_MARK, and a real
+run refuses a folder that has it. Before: `--dry-run --mode evening --ledger <real checkout>` appended 17 made-up
+orders to the real paper ledger.
+
+Order of writing (CODE-07): paper ledger first, then its side files (anchor, ranks, weekly), then latest.json -
+so the public file never says "N paper orders recorded" for orders that are not in the ledger. The workflow
+pushes branch paper-ledger before it commits latest.json for the same reason.
 """
 from __future__ import annotations
 
@@ -43,7 +57,9 @@ from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient 
 
 REPO = ENGINE.parent
 DATA = REPO / ".data"
-TRI_FILE = ENGINE / "inputs" / "nifty50_tri.csv"
+# DATA-11: the official NIFTY 50 TRI file lives in engine/config/benchmarks/ and is found through its manifest.json
+# (latest21.benchmark_tri). The old constant pointed at engine/inputs/nifty50_tri.csv, a file that never existed.
+BENCHMARKS_DIR = ENGINE / "config" / "benchmarks"
 
 
 def _summary(doc) -> list[str]:
@@ -79,6 +95,27 @@ def _write_json(path: Path, obj, compact=False) -> None:
     os.replace(tmp, path)
 
 
+DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
+                        ("--news-feeds", "news_feeds"), ("--redflag-archive", "redflag_archive"))
+
+
+def dry_run_refusals(a) -> list[str]:
+    """CODE-09: the folder options a dry run must refuse (anything outside the system temporary folder; and a
+    ledger folder that already holds a ledger no dry run wrote)."""
+    tmp = Path(tempfile.gettempdir()).resolve()
+    out = []
+    for flag, attr in DRY_RUN_FOLDER_FLAGS:
+        val = getattr(a, attr)
+        if not val:
+            continue
+        p = Path(val).resolve()
+        if p != tmp and tmp not in p.parents:
+            out.append(f"{flag} {val}: outside the temporary folder {tmp}")
+        elif attr == "ledger" and (p / led.FILE).exists() and not (p / led.SYNTHETIC_MARK).exists():
+            out.append(f"{flag} {val}: holds a {led.FILE} that no dry run wrote (no {led.SYNTHETIC_MARK})")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="offline run on SYNTHETIC data")
@@ -89,6 +126,9 @@ def main(argv=None) -> int:
     ap.add_argument("--ledger", help="paper-ledger checkout (default .data/paper-ledger)")
     ap.add_argument("--news-feeds", help="news-feeds checkout or folder with news_feeds_<date>.json "
                                          "(default .data/news-feeds)")
+    ap.add_argument("--redflag-archive", help="redflag-archive checkout (default .data/redflag-archive when it "
+                                              "exists): official items of the 30-day lookback; new items are "
+                                              "written there only with --persist, never by a dry run")
     ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
@@ -112,6 +152,12 @@ def main(argv=None) -> int:
         if out.resolve() == (REPO / "website" / "data" / "latest.json").resolve():
             print("REFUSED: a dry run (SYNTHETIC data) never writes the public website/data/latest.json")
             return 2
+        bad = dry_run_refusals(a)
+        if bad:
+            print("REFUSED: a dry run (SYNTHETIC data) never reads or writes a real data folder - " + "; ".join(bad)
+                  + ". Leave the option out (the dry run builds its own SYNTHETIC folders), or run without "
+                    "--dry-run for a real, read-only research run.")
+            return 2
         asof, _ = session_dates(now, model, holidays)
         base = Path(tempfile.mkdtemp(prefix="fc_dry_"))
         syn = synthetic.build_all(base, now, holidays, start_value=float(model["paper_ledger"]["start_value_inr"]),
@@ -125,6 +171,8 @@ def main(argv=None) -> int:
                   news_feeds_dir=a.news_feeds or news_feeds.write(
                       news_feeds.synthetic_doc(nf_cfg, date=now.date(), now=now, holidays=holidays),
                       base / "news-feeds").parent)
+        if a.redflag_archive:
+            kw["redflag_archive_dir"] = Path(a.redflag_archive)     # read only; a dry run never writes the archive
         print("DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.")
     else:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
@@ -137,11 +185,14 @@ def main(argv=None) -> int:
                                       ENGINE / "inputs" / "fundamentals_financials.csv"],
                   mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
                   synthetic=False, persist=a.persist, news_feeds_dir=nfd if nfd.exists() else None)
+        arch = Path(a.redflag_archive) if a.redflag_archive else DATA / "redflag-archive"
+        kw["redflag_archive_dir"] = arch if (a.redflag_archive or arch.exists()) else None
     try:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
         res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
-                           red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, news_feeds_cfg=nf_cfg, **kw)
+                           red_flags_file=a.red_flags, benchmarks_dir=BENCHMARKS_DIR, clock=clock,
+                           news_feeds_cfg=nf_cfg, **kw)
     except prices.StoreError as e:
         print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
         print(f"RESULT not written; previous {out} kept (exit 3)")
@@ -154,16 +205,40 @@ def main(argv=None) -> int:
         print("\n".join(errors[:50]))
         print(f"RESULT FAIL {len(errors)} problem(s); {out} NOT written, ledger untouched")
         return 1
-    _write_json(out, doc, compact=True)
+    # OPS-10: newly seen official red-flag items + this run's unresolved / ignored lists -> redflag-archive checkout.
+    # Only a real, persisting run writes them; a failure here is a warning, never a failed run.
+    if a.persist and not a.dry_run and res.get("archive_root") is not None and res.get("archive_files"):
+        try:
+            from redflags import archive as rf_archive
+            done = rf_archive.write_files(res["archive_root"], res["archive_files"])
+            print(f"red-flag archive: wrote {len(done)} file(s) ({', '.join(done[:4])}{' ...' if len(done) > 4 else ''})")
+        except (OSError, ValueError) as e:
+            print(f"WARNING red-flag archive not written ({type(e).__name__}: {e}); the run continues")
+    # paper ledger FIRST, then its side files (anchor, ranks, weekly), then latest.json (CODE-07 / CODE-08)
     ledger_dir = kw["ledger_dir"]
+    wrote_ledger = ledger_dir is not None and bool(res["ledger_events"] or res["side_files"])
+    if a.dry_run and wrote_ledger:
+        Path(ledger_dir).mkdir(parents=True, exist_ok=True)
+        (Path(ledger_dir) / led.SYNTHETIC_MARK).write_text(
+            "Written by `python engine/run_daily.py --dry-run`: every order in this folder is SYNTHETIC (made up).\n"
+            "A real run refuses a folder that holds this file.\n", encoding="utf-8")
     if res["ledger_events"] and ledger_dir is not None:
-        recs = led.Ledger(ledger_dir).append(res["ledger_events"])
+        try:
+            recs = led.Ledger(ledger_dir, allow_synthetic=a.dry_run).append(res["ledger_events"])
+        except led.LedgerError as e:
+            print(f"RESULT FAIL paper ledger not appended ({e}); {out} NOT written")
+            return 1
         print(f"paper ledger: appended {len(recs)} event(s) "
               f"({sum(1 for r in recs if r['event'] == 'ORDER')} orders, "
               f"{sum(1 for r in recs if r['event'] != 'ORDER')} fills/cancels)")
     for rel, obj in res["side_files"].items():
         if ledger_dir is not None:
             _write_json(Path(ledger_dir) / rel, obj)
+    st_led = doc["pipeline_status"]["sources"].get("paper_ledger") or {}
+    if st_led.get("status") == "ok":
+        print(f"paper ledger: {st_led.get('events')} event(s), head {st_led.get('head_sha') or 'none'}, "
+              f"anchor {st_led.get('anchor')}")
+    _write_json(out, doc, compact=True)
     print(f"mode {mode}")
     for n in res["notes"]:
         print("NOTE " + n)

@@ -225,8 +225,8 @@ def test_evening_run_records_buys_sells_and_trims_for_the_next_open(tmp_path):
     v = doc["actions_valid_from"]
     assert (v["reason"], v["paper_orders_session"]) == ("PRE_OPEN", "2026-12-07")
     assert f"{len(orders)} paper order(s) recorded by this evening run" in v["paper_orders_note"]
-    assert set(res["side_files"]) <= {"algo/open_signals.json"}               # rank snapshot: morning / weekly;
-                                                                               # W5 algo tracker: evening only
+    # rank snapshot: morning / weekly; W5 algo tracker: evening only; ledger anchor: every persisted run (CODE-08)
+    assert set(res["side_files"]) <= {"algo/open_signals.json", "ledger_anchor.json"}
 
 
 def test_morning_after_evening_records_only_new_red_flag_exits(tmp_path):

@@ -73,8 +73,11 @@ def test_sections_the_website_reads(morning):
     assert doc["sell_rules"] == {k: MODEL["sell_rules"][k] for k in latest21.SELL_RULE_KEYS}
     assert doc["performance"]["status"] == "NOT_AVAILABLE" and "TRI" in doc["performance"]["reason"]
     assert doc["paused"] is False and doc["paused_reason"] is None
-    assert doc["freshness"] == {"expected_session": "2026-12-04", "data_asof": "2026-12-04", "is_stale": False,
-                                "stale_reasons": [], "no_new_buys": False, "no_new_buys_reasons": []}
+    fresh = dict(doc["freshness"])
+    notes = fresh.pop("notes")                       # additive (audit batch 3, CODE-11): amber notes, block nothing
+    assert fresh == {"expected_session": "2026-12-04", "data_asof": "2026-12-04", "is_stale": False,
+                     "stale_reasons": [], "no_new_buys": False, "no_new_buys_reasons": []}
+    assert [n["code"] for n in notes] == ["HOLIDAY_LIST_MISSING_2027"]      # 7 Dec 2026: no 2027 list yet
     ph = doc["price_history"]
     assert len(ph["dates"]) == MODEL["price_history_sessions"] and "SYN001" in ph["closes"]
     w = {r["symbol"]: r for r in doc["watchlist"]}

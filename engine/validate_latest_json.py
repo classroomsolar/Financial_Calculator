@@ -18,6 +18,9 @@ Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fail
   * a BUY action has no watchlist row with decision BUY; BUY actions on a day that is not the weekly check; more
     BUY actions than the model's positions, or two for one stock; two watchlist rows share a rank; data_asof is
     older than the expected session while is_stale is false; ranked_count is below min_universe_for_buy with a BUY.
+Audit batch 3 (9 Dec 2026): the additive fields are cross-checked too (_check_batch3): tax_constants valid_until /
+expired, freshness.notes vs the holiday calendar's reason, the paper ledger's head hash format, and
+performance.benchmark stale vs sessions_behind.
 Privacy (all versions): besides the exact FORBIDDEN_KEYS, a key is refused when one of its words is a private
 word (FORBIDDEN_KEY_TOKENS: my_portfolio, Holdings, net_worth_inr, bank_balance, owner ...), and a text is refused
 for a spaced Indian mobile number, a spaced 12-digit Aadhaar-style number or a PAN in any letter case.
@@ -220,6 +223,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_decision_gaps(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
+    errors += _check_batch3(doc)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -406,6 +410,57 @@ def _check_algo(doc, flagged, paused, nnb, state) -> list[str]:
 
 
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_GROUPED_SHA = re.compile(r"(?:[0-9a-f]{4}-){15}[0-9a-f]{4}")
+
+
+def _check_batch3(doc) -> list[str]:
+    """Audit batch 3 (9 Dec 2026) cross-checks of the additive fields:
+      * tax_constants.values.<key>: valid_until and expired come together, and expired says exactly whether
+        resolved_for is after valid_until (CODE-15: an out-of-date rate must never look current);
+      * freshness.notes: a code may appear once; a HOLIDAY_LIST_MISSING_<year> note must match the holiday
+        calendar's own reason (CODE-11);
+      * pipeline_status.sources.paper_ledger.head_sha: the hash in groups of 4, and events a whole number, when
+        the ledger is ok and not empty (CODE-08);
+      * performance.benchmark.stale must agree with sessions_behind (more than 7 = stale; DATA-11)."""
+    errors = []
+    tc = doc.get("tax_constants") or {}
+    day = tc.get("resolved_for")
+    for key, v in (tc.get("values") or {}).items():
+        if not isinstance(v, dict):
+            continue
+        has_until, has_exp = "valid_until" in v, "expired" in v
+        if has_until != has_exp:
+            errors.append(f"FAIL tax_constants.values.{key}: valid_until and expired must come together")
+        elif has_until and isinstance(day, str) and isinstance(v["valid_until"], str) \
+                and v["expired"] is not (day > v["valid_until"]):
+            errors.append(f"FAIL tax_constants.values.{key}: expired is {v['expired']} but valid_until "
+                          f"{v['valid_until']} vs resolved_for {day} says {day > v['valid_until']}")
+    fr = doc.get("freshness") or {}
+    src = (doc.get("pipeline_status") or {}).get("sources") or {}
+    codes = [n.get("code") for n in fr.get("notes") or [] if isinstance(n, dict)]
+    for c in sorted({c for c in codes if codes.count(c) > 1}, key=str):
+        errors.append(f"FAIL freshness.notes: code {c} appears more than once")
+    hol_reason = (src.get("nse_holiday_calendar") or {}).get("reason")
+    for c in codes:
+        if isinstance(c, str) and c.startswith("HOLIDAY_LIST_MISSING_") and c != hol_reason:
+            errors.append(f"FAIL freshness.notes {c} without the same reason in pipeline_status.sources."
+                          "nse_holiday_calendar")
+    if isinstance(hol_reason, str) and hol_reason.startswith("HOLIDAY_LIST_MISSING_") and hol_reason not in codes:
+        errors.append(f"FAIL nse_holiday_calendar reason {hol_reason} is not in freshness.notes (the site would not show it)")
+    led = src.get("paper_ledger") or {}
+    if led.get("status") == "ok" and "head_sha" in led:
+        ev = led.get("events")
+        if isinstance(ev, bool) or not isinstance(ev, int) or ev < 0:
+            errors.append("FAIL pipeline_status.sources.paper_ledger.events must be a whole number")
+        elif ev > 0 and not (isinstance(led["head_sha"], str) and _GROUPED_SHA.fullmatch(led["head_sha"])):
+            errors.append("FAIL pipeline_status.sources.paper_ledger.head_sha must be the head hash in groups of 4")
+        elif ev == 0 and led["head_sha"] is not None:
+            errors.append("FAIL pipeline_status.sources.paper_ledger.head_sha must be null for an empty ledger")
+    b = (doc.get("performance") or {}).get("benchmark") if isinstance(doc.get("performance"), dict) else None
+    if isinstance(b, dict) and isinstance(b.get("sessions_behind"), int) and not isinstance(b.get("sessions_behind"), bool) \
+            and b.get("stale") is not (b["sessions_behind"] > 7):
+        errors.append(f"FAIL performance.benchmark: stale is {b.get('stale')} with sessions_behind {b['sessions_behind']} (limit 7)")
+    return errors
 
 
 def _check_valid_from(doc) -> list[str]:

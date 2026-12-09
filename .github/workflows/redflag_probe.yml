@@ -63,6 +63,8 @@ jobs:
           git rm -rq --cached .
           git clean -fdqx
           cp -r /tmp/probe_out/. .
+          # Vercel must never build a log branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
           git add -A
           git commit -qm "redflag probe log after run $GITHUB_RUN_ID ($GITHUB_EVENT_NAME)"
           for i in 1 2 3; do git push -qf origin HEAD:redflag-probe-log && break; sleep 10; done

@@ -1,4 +1,4 @@
-"""Red flags for the 07:30 run: official sources (SEBI RSS, RBI press releases, IBBI) + newspaper facts,
+"""Red flags for the daily runs (evening, morning, weekly): official sources (SEBI RSS, RBI press releases, IBBI) + newspaper facts,
 levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 
 * Newspaper facts: every facts file on branch news-facts inside the red-flag lookback (30 days,
@@ -8,7 +8,7 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
   the company's official NSE quote page as link, so they reach build_latest.load_red_flags and the
   SUSPECTED level really blocks new buys.
 * NSE exchange-filing facts (W6): when branch filings-facts is checked out (default .data/filings-facts,
-  written by the Claude 10:30 digest with engine/news/filings_mode.py), every filings file inside the
+  written by the 09:30 reader task's filings step with engine/news/filings_mode.py), every filings file inside the
   red-flag lookback is read (engine/redflags/filings.py) and levelled by rules.filing_evidence (D20:
   CONFIRMED only for a hard event or a strong-action cue, else SUSPECTED). Without the branch the status is
   MISSING and everything else works unchanged (the engine never needs Claude, W9).
@@ -31,6 +31,7 @@ import json
 from pathlib import Path
 
 from decision import latest21
+from redflags import archive as rf_archive
 from redflags import filings as rf_filings
 from redflags import news_adapter, output
 from redflags import run as rf_run
@@ -39,13 +40,21 @@ from redflags import sources as rf_sources
 LINK_MODE = "nse_quote"
 REPO = Path(__file__).resolve().parents[2]
 FILINGS_DEFAULT = REPO / ".data" / rf_filings.BRANCH
+ARCHIVE_DEFAULT = REPO / ".data" / rf_archive.BRANCH
 _DEFAULT = object()
 C1 = ("FE", "ET", "Mint", "BS")
 
 
 def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], http=None,
-          read_official=True, filings_root=_DEFAULT, headline_items=()) -> tuple[dict, dict]:
+          read_official=True, filings_root=_DEFAULT, headline_items=(), archive_root=_DEFAULT) -> tuple[dict, dict]:
     """-> (2D red_flags document, status summary).
+
+    archive_root: the redflag-archive checkout (audit 9 Dec 2026, OPS-10; engine/redflags/archive.py). The official
+    items of the lookback window that the live feeds no longer show are evaluated together with the live items, so
+    an official flag lasts the 30 days D20 sets, not the 2-4 days the publishers' feeds keep it. Default:
+    .data/redflag-archive for a real run (http is None); with an injected http (tests, the SYNTHETIC dry run) the
+    archive is read only when archive_root is passed. summary["archive_files"] = the day files this run adds
+    (the caller writes them only when it persists). Only sources that answered THIS run count as official_ok (S7).
 
     headline_items: engine/news/feeds.redflag_items (daily headline feeds, 9 Dec 2026) - SUSPECTED-only
     evidence, never CONFIRMED.
@@ -70,15 +79,29 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
                              for s in cfg.get("sources", [])}
     if filings_root is _DEFAULT:
         filings_root = FILINGS_DEFAULT if http is None else None
-    fdocs, fstatus = rf_filings.load_window(filings_root, now, float(cfg.get("lookback_days", 30)))
-    doc = rf_run.build(cfg, now=now, official_items=items, source_status=status, newspaper_facts=facts,
+    if archive_root is _DEFAULT:
+        archive_root = ARCHIVE_DEFAULT if http is None else None
+    lookback = float(cfg.get("lookback_days", 30))
+    if read_official:
+        archived, astatus = rf_archive.load_window(archive_root, now, lookback, cfg)
+        all_items, added = rf_archive.combine(items, archived, cfg)
+        archive_files = rf_archive.merge_live(archive_root, items, now, cfg) if archive_root is not None else {}
+    else:
+        all_items, added, archive_files = items, 0, {}
+        astatus = {"state": "MISSING", "files": 0, "items": 0, "latest": None, "rejected": [],
+                   "error": "official sources not read in this run mode"}
+    astatus = {**astatus, "added_to_live": added, "live_items": len(items)}
+    fdocs, fstatus = rf_filings.load_window(filings_root, now, lookback)
+    doc = rf_run.build(cfg, now=now, official_items=all_items, source_status=status, newspaper_facts=facts,
                        universe=universe, universe_info=uinfo, pre_ignored=pre_ignored,
                        filing_items=rf_filings.items_from(fdocs), headline_items=headline_items)
     doc["filings_facts"] = fstatus
+    doc["official_archive"] = astatus
     enabled = [k for k, v in status.items() if v.get("status") != "disabled"]
     ok = [k for k in enabled if status[k].get("status") == "ok"]
     summary = {"official_enabled": enabled, "official_ok": ok, "newspaper_files": len(facts_docs),
-               "bad_facts_files": bad, "counts": doc["counts"], "filings": fstatus}
+               "bad_facts_files": bad, "counts": doc["counts"], "filings": fstatus, "archive": astatus,
+               "archive_files": archive_files, "archive_root": archive_root}
     return doc, summary
 
 
@@ -179,7 +202,7 @@ def filings_status(summary: dict) -> dict:
     f = summary.get("filings") or {"state": "MISSING", "error": "not read in this run"}
     st = {"OK": "ok", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
-            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (10:30 digest)"}
+            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (09:30 reader task, filings step)"}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:
@@ -202,8 +225,21 @@ def pipeline_entries(doc: dict, summary: dict) -> dict:
                                  "confirmed": c.get("confirmed", 0), "suspected": c.get("suspected", 0),
                                  "unresolved": c.get("unresolved", 0),
                                  "newspaper_files_read": summary["newspaper_files"]}
+    out["red_flags_official"]["ignored"] = c.get("ignored", 0)
     out["red_flags_nse_filings_facts"] = filings_status(summary)
+    out["red_flags_archive"] = archive_status(summary)
     return out
+
+
+def archive_status(summary: dict) -> dict:
+    """pipeline_status entry for the official-item archive (branch redflag-archive, OPS-10). MISSING -> disabled:
+    the engine works without it (the flags then last only as long as the live feeds show them)."""
+    a = summary.get("archive") or {"state": "MISSING", "error": "not read in this run"}
+    st = {"OK": "ok", "FAILED": "failed", "MISSING": "disabled"}.get(a.get("state"), "failed")
+    return {"status": st, "state": a.get("state"), "error": a.get("error"), "asof": a.get("latest"),
+            "files": a.get("files", 0), "items": a.get("items", 0), "added_to_live": a.get("added_to_live", 0),
+            "new_day_files": len(summary.get("archive_files") or {}),
+            "source": "branch redflag-archive (official items of the last 30 days)"}
 
 
 def load_cfg(path) -> dict:

@@ -33,11 +33,12 @@ def run(e, now=NOW, mode="morning", model=None, persist=False, fail=(), news=Tru
     from decision import pipeline
     kw.setdefault("quality_scores", synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
                                                              now.date(), quality))
+    kw.setdefault("redflag_http", synthetic.official_http(now, fail=fail))     # a test may inject its own reader
     return pipeline.run(now=now, mode=mode, model={**MODEL, **(model or {})}, holidays=HOLIDAYS,
                         universe_csv=e["universe"], store_dir=e["store"], news_dir=e["news"] if news else None,
                         ledger_dir=e["ledger"] if ledger else None, fundamentals_files=e["fundamentals"],
                         costs=COSTS, mf_codes=["100001"], nav_get=synthetic_nav_get(ASOF), redflag_cfg=RF_CFG,
-                        redflag_http=synthetic.official_http(now, fail=fail), persist=persist, synthetic=True, **kw)
+                        persist=persist, synthetic=True, **kw)
 
 
 def by_symbol(actions):

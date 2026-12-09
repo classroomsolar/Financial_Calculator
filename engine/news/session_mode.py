@@ -48,7 +48,8 @@ finalize  validates again (any invalid item = exit 1), runs the copy check again
           otherwise PARTIAL with a note naming the file(s) not read or read on the text route (C2).
           It prints a short READER SUMMARY block (counts per paper and extra source, red flags, expert
           stocks, themes) for the task's reply; the full expert/theme table goes only into the run report.
-publish   commits ONLY those two files (+ runs.log) to the orphan branch news-facts
+publish   commits ONLY those two files (+ runs.log and the fixed no-deploy marker website/vercel.json,
+          engine/ops/nodeploy.py, WEB-03) to the orphan branch news-facts
           (<date>/facts_<date>.json, <date>/run_report_<date>.json) and pushes, retrying on HTTP 429.
           It refuses if anything else (a PDF, page text, a .txt file) would be staged, and refuses
           SYNTHETIC output.
@@ -76,6 +77,7 @@ REPO = ENGINE.parent
 
 from news import copycheck, facts, output, papers as paperlib, themes, validate  # noqa: E402
 from news.resolver import Resolver, SectorMap  # noqa: E402
+from ops import nodeploy  # noqa: E402
 
 IST = paperlib.IST
 PAPERS = paperlib.PAPERS
@@ -809,9 +811,10 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
                 shutil.copyfile(f, wt / date / f.name)
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
             fh.write(f"{date} {status} {MODE} {dt.datetime.now(IST).isoformat(timespec='seconds')}\n")
+        nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
-        allowed = {f"{date}/facts_{date}.json", f"{date}/run_report_{date}.json", "runs.log"}
+        allowed = {f"{date}/facts_{date}.json", f"{date}/run_report_{date}.json", "runs.log", nodeploy.VERCEL_PATH}
         bad = [s for s in staged if s.lower().endswith((".pdf", ".txt")) or s not in allowed]   # no PDF, no page text
         if bad:
             print(f"publish: REFUSED - would stage files other than the facts/report: {bad[:5]}")

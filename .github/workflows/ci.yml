@@ -9,8 +9,10 @@ on:
     branches: [main]
   pull_request: {}
   workflow_dispatch: {}
+# Least privilege (audit 9 Dec 2026, OPS-20): every job reads only. The one write - the ci-log branch - happens in
+# job `log`, which never runs on a pull request and runs no repository code except .github/scripts/push_log.sh.
 permissions:
-  contents: write          # only used to publish the log to the ci-log branch
+  contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -18,6 +20,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      log_b64: ${{ steps.log.outputs.b64 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,21 +31,42 @@ jobs:
           python-version: "3.11"
       - name: pytest + run_daily.py --dry-run
         run: |
-          pip install -q pytest pypdf
+          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
           rc=0; python -m pytest -q > pytest.txt 2>&1 || rc=$?; echo "pytest exit=$rc" >> pytest.txt
           rc=0; python engine/run_daily.py --dry-run > dry.txt 2>&1 || rc=$?; echo "dry-run exit=$rc" >> dry.txt
           tail -25 pytest.txt; cat dry.txt
           grep -q "^pytest exit=0$" pytest.txt && grep -q "^dry-run exit=0$" dry.txt
-      - name: Publish log to ci-log branch
+      - name: Log text for the ci-log branch (pushed by job log)
+        id: log
         if: always() && github.event_name != 'pull_request'
         run: |
           { echo "ci ${{ job.status }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest (last 25 lines)"; tail -25 pytest.txt 2>/dev/null
             echo "--- dry run"; cat dry.txt 2>/dev/null; } > /tmp/ci_log.txt
-          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
-          git checkout -q --orphan ci-log; git rm -rq --cached .; git clean -fdqx
-          cp /tmp/ci_log.txt ci_log.txt; git add ci_log.txt; git commit -qm "ci log $GITHUB_SHA"
-          git push -qf origin ci-log
+          echo "b64=$(base64 -w0 /tmp/ci_log.txt)" >> "$GITHUB_OUTPUT"
+  log:
+    # The result is appended to branch ci-log so it can be read without the Actions page: logs/<IST date>_<run id>.txt
+    # (newest 60 kept), ci_log.txt = this run; retried, and a failed push is a warning, never a red run
+    # (.github/scripts/push_log.sh, OPS-09). The only job with a write token; never on a pull request (OPS-20).
+    needs: test
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish log to ci-log branch
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+          LOG_B64: ${{ needs.test.outputs.log_b64 }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          if [ -n "$LOG_B64" ] && echo "$LOG_B64" | base64 -d > /tmp/ci_log.txt && [ -s /tmp/ci_log.txt ]; then :; else
+            echo "ci $TEST_RESULT | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ) | no log text from job test" > /tmp/ci_log.txt
+          fi
+          bash .github/scripts/push_log.sh ci-log /tmp/ci_log.txt ci_log.txt
   website:
     # Website safety net (audit 9 Dec 2026, WEB-04). Before this job CI ran only pytest and the dry run, so a wrong
     # number or a page that threw could reach main (six planted bugs passed). It runs ONLY when a file under

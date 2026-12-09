@@ -657,7 +657,12 @@ def test_filings_publish_to_local_bare_repo(tmp_path, repo, capsys):
     main_before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(clone), capture_output=True, text=True).stdout
     f = write_in(tmp_path, [filing()], feeds={"Announcements": "ok"})
     assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None) == 0
-    assert sorted(branch_files(remote, "filings-facts")) == [f"{DATE}/filings_{DATE}.json", "runs.log"]
+    # + the fixed no-deploy marker website/vercel.json (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+    assert sorted(branch_files(remote, "filings-facts")) == [f"{DATE}/filings_{DATE}.json", "runs.log",
+                                                             "website/vercel.json"]
+    marker = subprocess.run(["git", "show", "filings-facts:website/vercel.json"], cwd=str(remote),
+                            capture_output=True, text=True).stdout
+    assert json.loads(marker) == {"git": {"deploymentEnabled": False}}
     assert "README.txt" not in branch_files(remote, "filings-facts")                 # orphan branch
     heads = subprocess.run(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads"], cwd=str(remote),
                            capture_output=True, text=True).stdout.split()
@@ -760,7 +765,7 @@ def test_loader_with_filings_facts_levels_by_d20(tmp_path, rf_env):
     assert rows[("SYNZ", "auditor_resignation")]["level"] == "SUSPECTED"
     ev = rows[("SYNX", "auditor_resignation")]["evidence"][0]
     assert ev["source_kind"] == "official" and ev["link"].startswith("https://nsearchives.nseindia.com/")
-    assert "via the 10:30 digest" in ev["source"] and ev["filing"] is True
+    assert "via the 09:30 reader task" in ev["source"] and ev["filing"] is True
     # every filing flag reaches load_red_flags (https link) -> blocks buys
     assert {i["symbol"] for i in doc["items"]} == {"SYNX", "SYNY", "SYNZ"}
     assert redfeed.pipeline_entries(doc, summary)["red_flags_nse_filings_facts"]["status"] == "ok"

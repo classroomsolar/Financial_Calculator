@@ -8,6 +8,11 @@ Daily timeline (Sir, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt sectio
            news-facts and official red flags -> the final list. It records ONLY red-flag exits (D22c SELL
            orders not already in the ledger); they fill at the next open after recording (normally tomorrow).
            It also saves the rank snapshot used for prev_rank.
+           CATCH-UP (audit 9 Dec 2026, CODE-07): when the close is the week's last session (weekly check) and no
+           evening run recorded on it - the ledger has no ORDER with that signal date and the anchor's run list
+           shows no evening run for it - the weekly BUYs and rank exits would never be recorded (the next evening
+           run is on another close, where the weekly check is false). The morning run then records every order
+           of its list, marked catch_up; they fill at the next open AFTER recording like every order (S9).
   weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and ledger
            summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders or fills (unchanged).
 actions_valid_from.reason says when the run finished relative to the planned session (the session after the
@@ -131,10 +136,12 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
             "signal_close": signal_close, "note": note}
 
 
-def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict) -> list[dict]:
+def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
+                     catch_up: str | None = None) -> list[dict]:
     """Paper-ledger ORDER events this run records (Sir, 9 Dec 2026; S9; D24).
 
-    evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL).
+    evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
+    catch_up (a text saying why; see missed_evening_run) is given: then every order, each marked with it.
     weekly: none. An order already in the ledger (same order_id = signal date + side + symbol, e.g. a re-run, or a
     morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
     Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
@@ -143,17 +150,37 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     rules_ok = LEDGER_ORDER_RULES.get(mode, ())
     if rules_ok == ():
         return []
+    if catch_up and mode == "morning":
+        rules_ok = None
     finished = finished.astimezone(IST)
     fill_at = next_open_after(finished, holidays).isoformat()
     out = []
     for o in orders:
+        late = rules_ok is None and mode == "morning" and o["rule"] not in LEDGER_ORDER_RULES["morning"]
         if rules_ok is not None and o["rule"] not in rules_ok:
             continue
         if ledger.has_order(o["order_id"]):
             continue
         out.append({**o, "execute_date": max(o["execute_date"], fill_at),
-                    "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode})
+                    "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode,
+                    **({"catch_up": catch_up} if late else {})})
     return out
+
+
+def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None:
+    """CODE-07 (audit 9 Dec 2026): the reason a MORNING run must also record the weekly orders, or None.
+
+    Only on the weekly check (the close is the week's last session), and only when nothing shows that an evening
+    run recorded on this close: no ORDER in the ledger carries signal_date == asof AND the anchor's run list (written
+    by every persisted run) has no evening run for it. A Friday evening run that ran and found nothing to order
+    leaves its line in the run list, so the Monday morning run does not second-guess it."""
+    if mode != "morning" or not weekly or ledger is None:
+        return None
+    if any(e["event"] == "ORDER" and e.get("signal_date") == asof for e in ledger.events):
+        return None
+    if led.evening_recorded(ledger.anchor, asof):
+        return None
+    return f"no evening run recorded on the {asof} close (weekly check)"
 
 
 def _prev_ranks(ledger_dir, asof: str) -> dict:
@@ -173,7 +200,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
-        news_feeds_dir=None, news_feeds_cfg: dict | None = None) -> dict:
+        news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
+        redflag_archive_dir="default") -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -187,7 +215,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     news_feeds_dir: checkout of branch news-feeds (engine/news/feeds.py output, 9 Dec 2026). Today's headlines go
     to news[] (kind "headline": source, IST time, link); headlines with a symbol and a red-flag type inside
     news_feeds_cfg headline_redflag_lookback_days are SUSPECTED-only red flags. Missing -> pipeline_status
-    news_feeds failed ("MISSING"), never a crash and never invented headlines."""
+    news_feeds failed ("MISSING"), never a crash and never invented headlines.
+    redflag_archive_dir: checkout of branch redflag-archive (OPS-10; engine/redflags/archive.py): the official
+    items of the 30-day lookback that the live feeds no longer show are evaluated too. "default" = .data/redflag-
+    archive for a real run, nothing for a run with an injected reader (tests, dry run); None = not read. The day
+    files and the run report this run would add come back in result["archive_files"]; the caller writes them
+    only when it persists. Missing -> pipeline_status red_flags_archive disabled, the run is unchanged.
+    benchmarks_dir: engine/config/benchmarks (manifest.json + the niftyindices TRI files, W3.3). The Performance
+    block names the NIFTY 50 TRI file found through the manifest and says when it is more than 7 sessions behind
+    the data date (DATA-11). tri_file (older callers): a path whose existence alone is reported."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -228,13 +264,22 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if store_incomplete and store_state == "ok":
         store_state = "stale"
     pending = ps.manifest.get("pending")
+    bad_files = dict(sorted(ps.unreadable.items()))          # CODE-10: damaged store files seen so far (raw, adj)
+    bad_msg = (f"{len(bad_files)} store file(s) unreadable, their symbols are left out: "
+               + ", ".join(f"{k} ({v.split(':')[0]})" for k, v in list(bad_files.items())[:5])) if bad_files else None
     status["market_data_store"] = {"status": store_state,
-                                   "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg) if x) or None,
+                                   "error": "; ".join(x for x in (None if st == "ok" else msg, cov_msg, bad_msg)
+                                                      if x) or None,
+                                   "unreadable_files": len(bad_files),
+                                   # DATA-01: symbols the store job fetched for its target session but that have
+                                   # no bar on it (bond-series row, suspension ...); they count against coverage
+                                   "no_bar_for_target": len(ps.manifest.get("no_bar_for_target") or []),
                                    "asof": asof, "target_session": ps.target_session(),
                                    "symbols": len(ps.manifest.get("symbols") or {}),
                                    "coverage_symbols": cov["with_bar"], "coverage_universe": cov["universe"],
                                    "coverage_share": round(cov["share"], 4), "min_coverage_share": min_cov,
                                    "pending": len(pending) if isinstance(pending, (list, dict)) else None}
+    status["universe_list"] = prices.universe_status_entry(ps.manifest.get("universe"))     # DATA-06: a warning only
     execute_at = cal.next_session(asof, holidays).isoformat()
     weekly = cal.is_week_end_session(asof, holidays)
     sr = model["sell_rules"]
@@ -290,20 +335,30 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     else:
         rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now, universe_csv=universe_csv,
                                            facts_docs=[d for _, d in window_docs], http=redflag_http,
-                                           headline_items=head_flags)
+                                           headline_items=head_flags,
+                                           **({} if redflag_archive_dir == "default" else
+                                              {"archive_root": redflag_archive_dir}))
     # One cleaning step for every later use (audit 9 Dec 2026, CODE-04 / CODE-05): text redacted, links https only,
     # times in IST. A row with a bad field stays a red flag; it is never dropped.
     rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
     status.update(redfeed.pipeline_entries(rf_doc, rf_summary))
+    # OPS-10: what this run adds to branch redflag-archive (written by the caller only when it persists): the day
+    # files with newly seen official items + this run's counts and unresolved / ignored lists (cleaned text).
+    archive_files = dict(rf_summary.get("archive_files") or {})
+    if rf_summary.get("archive_root") is not None and not synthetic:
+        rel, rep = redfeed.rf_archive.run_report(rf_doc, mode, now, rf_summary.get("archive") or {},
+                                                 (rf_summary.get("archive") or {}).get("added_to_live", 0))
+        archive_files[rel] = rep
     rf_rows = redfeed.rows_for_latest(rf_doc)
     # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
     # (bl.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
     flags_by = redfeed.levels_by_symbol(rf_rows)
-    tmp = Path(tempfile.mkdtemp()) / "red_flags.json"
-    tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
-    red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
-        tmp, now, float(model.get("red_flags_max_age_hours", 96)))
+    with tempfile.TemporaryDirectory(prefix="fc_rf_") as td:        # removed again (was left behind every run)
+        tmp = Path(td) / "red_flags.json"
+        tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
+        red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
+            tmp, now, float(model.get("red_flags_max_age_hours", 96)))
     fixed = {k: v for k, v in rf_cleaned.items() if k != "rows" and v}
     if fixed:
         status["red_flags_loader"]["cleaned"] = fixed
@@ -377,12 +432,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
     try:
-        ledger = led.Ledger(ledger_dir) if ledger_dir is not None else None
+        ledger = led.Ledger(ledger_dir, allow_synthetic=synthetic) if ledger_dir is not None else None
         status["paper_ledger"] = {"status": "ok" if ledger else "disabled",
                                   "error": None if ledger else "no paper-ledger checkout", "events": len(ledger.events) if ledger else 0}
     except led.LedgerError as e:
+        # fail closed (S9): no ledger = no model-portfolio actions at all, sells included, and no new buys. The
+        # status text says so (CODE-08: a half-written last line used to make the sells vanish without a word).
         ledger = None
-        status["paper_ledger"] = {"status": "failed", "error": str(e)[:200]}
+        status["paper_ledger"] = {"status": "failed", "error": ("LEDGER_INVALID: " + str(e))[:400]}
         nnb.append("LEDGER_INVALID")
 
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
@@ -444,7 +501,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
-    actions, orders, fills, to_persist = [], [], [], []
+    actions, orders, fills, to_persist, catch_up = [], [], [], [], None
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     if ledger is not None:
@@ -471,7 +528,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "costs": costs, "label": label, "sector_views": sv, "calls": calls})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
-            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays)
+            # CODE-07 catch-up changes S9 in one case, so it is OFF until Sir decides (model.json
+            # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 7.1, decision 19)
+            catch_up = (missed_evening_run(mode, weekly, ledger, asof)
+                        if model.get("ledger_catch_up_after_missed_evening") is True else None)
+            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
     else:
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         sv = []
@@ -484,7 +545,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         valid["paper_orders_note"] = (
             f"{len(new_orders)} paper order(s) recorded by this {mode} run at {finished:%Y-%m-%d %H:%M} IST; they fill "
             f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
-            "paper-ledger; S9 never back-dated).")
+            "paper-ledger; S9 never back-dated)."
+            + (" Catch-up: no evening run recorded on this close." if any(e.get("catch_up") for e in new_orders)
+               else ""))
     else:
         valid["paper_orders_session"] = None
         why = ("not persisted" if not persist else
@@ -510,6 +573,23 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
+    if ledger is not None:
+        # CODE-08: the ledger's length and head hash once this run's events are appended. Published in the status
+        # (hash in groups of 4: the public file refuses long digit runs) and, for a persisted run, written to
+        # ledger_anchor.json so the next run can see a shortened or rewritten ledger.
+        after = ledger.anchor_after(to_persist)
+        status["paper_ledger"].update(events=after["events"], head_sha=led.grouped(after["head_sha"]) or None,
+                                      anchor="checked" if ledger.anchor is not None else "none (first run)")
+        if persist:
+            runs = [r for r in (ledger.anchor or {}).get("runs") or [] if isinstance(r, dict)]
+            runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
+                         "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
+                         "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
+                         **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
+            side[led.ANCHOR] = {"schema": 1, **after, "written_ist": finished.isoformat(timespec="seconds"),
+                                "written_by": mode, "data_asof": asof, "runs": runs[-led.ANCHOR_RUNS_KEPT:],
+                                "note": "Paper ledger anchor (MODEL portfolio only): a ledger shorter than `events`, "
+                                        "or whose line `events` has another hash, is refused (LEDGER_INVALID)."}
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
     if mode == "weekly" and persist:
@@ -535,6 +615,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     hol = {"status": (holidays or {}).get("status", "disabled"), "error": (holidays or {}).get("error")}
     if hol["status"] == "ok" and expected.year not in holidays["years"]:
         hol = {"status": "stale", "error": f"no NSE holiday list for {expected.year} yet"}
+    # CODE-11 / DATA-15: next year's list missing = a loud note (source status, freshness.notes, the run log). The
+    # dates themselves are never guessed.
+    fresh_notes = []
+    hol_note = cal.holiday_list_note(now.date(), holidays)
+    if hol_note:
+        hol.update(status="stale", reason=hol_note["code"], error=hol_note["text"],
+                   listed_years=sorted(holidays.get("years") or []))
+        fresh_notes.append({"code": hol_note["code"], "text": hol_note["text"]})
+        notes.append(f"{hol_note['code']}: {hol_note['text']}")
     status["nse_holiday_calendar"] = hol
     status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
                                        "403, probe 9 Dec 2026); BS headlines come via Google News site search "
@@ -542,7 +631,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["nse_filings_rss"] = {"status": "disabled", "error": bl.BLOCKED_FROM_CI}
     status["engine_mode"] = {"status": "ok", "error": None, "mode": mode, "weekly_check": weekly,
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
-                             "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL"))}
+                             "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL")),
+                             "catch_up": catch_up if any(e.get("catch_up") for e in to_persist) else None}
+    bench = latest21.benchmark_tri(benchmarks_dir) if benchmarks_dir is not None else \
+        {"status": "ok" if (tri_file and Path(tri_file).exists()) else "missing", "error": None}
+    perf = latest21.performance_block(bench, asof, calendar)
+    if benchmarks_dir is not None:
+        status["benchmark_tri"] = latest21.benchmark_status(bench, perf)
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",
@@ -553,7 +648,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "paused": paused,
         "paused_reason": (model.get("paused_reason") or "Kill switch on: hold, no new buys") if paused else None,
         "freshness": {"expected_session": expected.isoformat(), "data_asof": asof, "is_stale": bool(stale_reasons),
-                      "stale_reasons": stale_reasons, "no_new_buys": bool(nnb), "no_new_buys_reasons": nnb},
+                      "stale_reasons": stale_reasons, "no_new_buys": bool(nnb), "no_new_buys_reasons": nnb,
+                      # amber notes that block nothing (additive in 2.1): [{code, text}], e.g. HOLIDAY_LIST_MISSING_2027
+                      "notes": fresh_notes},
         "regime": reg,
         "actions": actions,
         "actions_valid_from": valid,
@@ -564,7 +661,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "sector_views": latest21.sanitize(sv, latest21.TEXT_LIMITS),
         "scorecard": latest21.sanitize(sc["rows"], latest21.TEXT_LIMITS),
         "scorecard_rules": sc["rules"],
-        "performance": latest21.performance_block(bool(tri_file and Path(tri_file).exists())),
+        "performance": perf,
         "sell_rules": latest21.sell_rules(model),
         "tax_constants": latest21.tax_constants_for(asof, costs),
         "watchlist": watch,
@@ -586,7 +683,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if synthetic:
         doc["synthetic"] = True
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
-            "red_flags_doc": rf_doc}
+            "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
+            "archive_root": rf_summary.get("archive_root")}
 
 
 def _headline_rows(nf_doc) -> list[dict]:

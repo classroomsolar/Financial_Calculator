@@ -21,7 +21,8 @@
 # de-duplicates order ids and fills: test_step4a_pipeline re-run test), a missed run is not.
 # Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
 # No secrets: no paid API, no AI key, no service account (Sir, 8 Dec 2026). Data branches are read with
-# the workflow's own token; only paper-ledger, news-feeds and daily-log are written (plus latest.json on main).
+# the workflow's own token; only paper-ledger, news-feeds, redflag-archive and daily-log are written (plus
+# latest.json on main).
 # Daily headline feeds (9 Dec 2026): morning and evening runs fetch engine/config/news_feeds.json into
 # .data/news-feeds/<date>/ before the engine (fail-safe: news_feeds MISSING) and archive them on branch news-feeds.
 # Fail closed: a failing source still gives a valid latest.json with its status and "no new buys".
@@ -30,7 +31,8 @@
 # run_daily exit 3 = no price store (market-data branch missing): nothing committed, old file kept, run red.
 # Tests: the full suite runs in ci.yml on every pull request and push to main; this job runs a fast smoke subset
 # plus the offline dry run (GitHub Actions minutes, private repo: W2 estimate in PROJECT_MASTER section 6).
-# The run log is also written to the 'daily-log' branch.
+# The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
+# daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
 run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '30 3 * * 6' && 'weekly' || github.event.schedule == '15 5 * * 1-5' && 'morning' || 'unknown' }}"
 on:
@@ -49,9 +51,10 @@ on:
         type: choice
         options: [morning, evening, weekly]
         default: evening
+# Least privilege (audit 9 Dec 2026, OPS-20): the workflow default is read-only; job `gate` only reads (the store
+# head and this workflow's earlier runs); only job `run` may write (latest.json on main, the data and log branches).
 permissions:
-  contents: write
-  actions: read            # gate: list this workflow's earlier runs (skip checks)
+  contents: read
 concurrency:
   group: daily-run
   cancel-in-progress: false
@@ -64,6 +67,9 @@ jobs:
        github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read          # list this workflow's earlier runs (skip checks)
     outputs:
       mode: ${{ steps.gate.outputs.mode }}
       run: ${{ steps.gate.outputs.run }}
@@ -107,6 +113,8 @@ jobs:
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write        # latest.json on main; branches paper-ledger, news-feeds, redflag-archive, daily-log
     env:
       MODE: ${{ needs.gate.outputs.mode }}
       PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
@@ -128,29 +136,29 @@ jobs:
           echo "mode $MODE persist '${PERSIST}' (gate: $GATE_REASON)"
       - name: Smoke tests and offline dry run
         run: |
-          pip install -q pytest pypdf
+          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
           python -m pytest -q $SMOKE_TESTS 2>&1 | tee pytest.txt | tail -5
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
-      - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds)
+      - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds, redflag-archive)
         env:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p .data
-          for b in market-data news-facts filings-facts paper-ledger news-feeds; do
+          for b in market-data news-facts filings-facts paper-ledger news-feeds redflag-archive; do
             if git ls-remote --exit-code --heads "$URL" "$b" >/dev/null 2>&1; then
               git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && echo "$b: $(git -C .data/$b rev-parse --short HEAD)"
             else
               echo "::warning::branch $b not found"
-              if [ "$b" = paper-ledger ] || [ "$b" = news-feeds ]; then
+              if [ "$b" = paper-ledger ] || [ "$b" = news-feeds ] || [ "$b" = redflag-archive ]; then
                 git init -q ".data/$b"; git -C ".data/$b" remote add origin "$URL"
                 git -C ".data/$b" symbolic-ref HEAD "refs/heads/$b"; echo "$b: new (first run)"
               fi
             fi
           done
-          for b in paper-ledger news-feeds; do
+          for b in paper-ledger news-feeds redflag-archive; do
             git -C ".data/$b" config user.name "daily-run-bot"
             git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
           done
@@ -167,10 +175,26 @@ jobs:
           python engine/news/feeds.py fetch --out ".data/news-feeds/$D" --date "$D" 2>&1 | tee feeds.txt
       - name: Build latest.json (real sources, schema 2.1)
         run: |
-          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
+          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
         run: python engine/validate_latest_json.py --require 2.1 website/data/latest.json | tee -a run.txt
+      # ORDER (audit 9 Dec 2026, CODE-07): the paper ledger is pushed BEFORE latest.json is committed. If this push
+      # fails the run stops here (red) and the website keeps the previous file - it can never say "N paper orders
+      # recorded" for orders that are not on branch paper-ledger.
+      - name: Push paper ledger (evening, morning, weekly)
+        run: |
+          cd .data/paper-ledger
+          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
+          git add -A
+          if git diff --cached --quiet; then echo "paper ledger unchanged"; exit 0; fi
+          # CODE-08: the ledger's length and head hash (ledger_anchor.json, written by run_daily) go into the commit
+          # message too, so a shortened or rewritten ledger can be traced in the branch history.
+          anchor=$(python -c "import json; a=json.load(open('ledger_anchor.json')); print('events=%s head_sha=%s' % (a['events'], a['head_sha']))" 2>/dev/null || echo "no anchor")
+          git commit -q -m "paper ledger $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID $anchor"
+          for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
+          echo "::error::paper-ledger push failed"; exit 1
       - name: Commit latest.json only
         run: |
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
@@ -179,22 +203,16 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
-      - name: Push paper ledger (evening, morning, weekly)
-        run: |
-          cd .data/paper-ledger
-          git add -A
-          if git diff --cached --quiet; then echo "paper ledger unchanged"; exit 0; fi
-          git commit -q -m "paper ledger $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
-          for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
-          echo "::error::paper-ledger push failed"; exit 1
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
         if: always() && env.MODE != 'weekly'
         continue-on-error: true
         run: |
           cd .data/news-feeds || exit 0
+          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
           git add -A
-          if git diff --cached --name-only | grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}/news_feeds_[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$'; then
-            echo "::warning::news-feeds: refusing to commit files other than <date>/news_feeds_<date>.json"; exit 0
+          if git diff --cached --name-only | grep -qvE '^([0-9]{4}-[0-9]{2}-[0-9]{2}/news_feeds_[0-9]{4}-[0-9]{2}-[0-9]{2}\.json|website/vercel\.json)$'; then
+            echo "::warning::news-feeds: refusing to commit files other than <date>/news_feeds_<date>.json and website/vercel.json"; exit 0
           fi
           if git diff --cached --quiet; then echo "news feeds unchanged"; exit 0; fi
           git commit -q -m "news feeds $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
@@ -204,14 +222,44 @@ jobs:
             if ! git pull -q --rebase origin news-feeds; then echo "pull before retry failed"; fi
           done
           echo "::warning::news-feeds push failed (the engine run itself is not affected)"
+      # OPS-10 (audit 9 Dec 2026): the official red-flag items read by this run (SEBI, RBI, IBBI; titles, links,
+      # dates and the short PAN-free description only) are kept per publication date on branch redflag-archive, with
+      # this run's unresolved / ignored lists, so the engine can apply the 30-day lookback of D20 after the publishers'
+      # feeds have rolled on (engine/redflags/archive.py). Fail-safe like news-feeds: never fails the run.
+      - name: Push official red-flag archive to redflag-archive branch (never deploys)
+        if: always()
+        continue-on-error: true
+        run: |
+          cd .data/redflag-archive || exit 0
+          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
+          git add -A
+          if git diff --cached --name-only | grep -qvE '^([0-9]{4}-[0-9]{2}-[0-9]{2}/(official_[0-9]{4}-[0-9]{2}-[0-9]{2}|run_[0-9]{4}-[0-9]{2}-[0-9]{2}_(morning|evening|weekly))\.json|website/vercel\.json)$'; then
+            echo "::warning::redflag-archive: refusing to commit files other than <date>/official_<date>.json, <date>/run_<date>_<mode>.json and website/vercel.json"; exit 0
+          fi
+          if git diff --cached --quiet; then echo "red-flag archive unchanged"; exit 0; fi
+          if [ -z "$(git diff --cached --name-only | grep -v '^website/vercel\.json$')" ] && ! git rev-parse -q --verify HEAD >/dev/null; then
+            echo "red-flag archive: nothing to archive yet"; exit 0
+          fi
+          git commit -q -m "red-flag archive $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
+          for i in 1 2 3; do
+            git push -q origin HEAD:refs/heads/redflag-archive && exit 0
+            sleep 10
+            if ! git pull -q --rebase origin redflag-archive; then echo "pull before retry failed"; fi
+          done
+          echo "::warning::redflag-archive push failed (the engine run itself is not affected)"
+      # OPS-09 (audit 9 Dec 2026): run 48229317599 went red only because one un-retried force-push of this log was
+      # rejected by GitHub two seconds after the job had pushed main. The log is now appended on the branch with
+      # retries (.github/scripts/push_log.sh: logs/<IST date>_<run id>.txt, newest 60 kept; daily_log.txt = this
+      # run) and the step cannot turn a published list into a red run.
       - name: Publish log to daily-log branch
         if: always()
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
             echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
             echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
-          git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
-          git checkout -q -f --orphan daily-log; git rm -rq --cached .; git clean -fdqx -e .data
-          cp /tmp/daily_log.txt daily_log.txt; git add daily_log.txt; git commit -qm "daily log $GITHUB_SHA"
-          git push -qf origin daily-log
+          bash .github/scripts/push_log.sh daily-log /tmp/daily_log.txt daily_log.txt

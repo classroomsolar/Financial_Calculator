@@ -61,8 +61,9 @@ REPO = ENGINE.parent
 
 from decision import calendar as cal  # noqa: E402
 from news.resolver import light_norm, norm  # noqa: E402
-from news_dedupe import dedupe  # noqa: E402
+from news_dedupe import canonical_url, dedupe  # noqa: E402
 from redflags import company_map, rules  # noqa: E402
+from sources import net  # noqa: E402
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA = "news-feeds-1.0"
@@ -140,7 +141,7 @@ def http_get(url: str, *, user_agent: str, timeout: float, retries: int = 1, sle
             last = f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 raise FeedError(last) from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+        except net.TRANSIENT as e:                 # incl. a body cut off part-way (IncompleteRead), CODE-10
             last = f"{type(e).__name__}: {str(e)[:120]}"
         if attempt < retries:
             sleep(sleep_s)
@@ -637,13 +638,68 @@ def validate_doc(doc) -> list[str]:
     return errs
 
 
-def write(doc: dict, out_dir) -> Path:
+def merge_with_existing(new: dict, old) -> dict:
+    """One day file holds the whole day (audit 9 Dec 2026, OPS-11). The archive is one file per date and the
+    evening run used to overwrite the morning run's file; a feed lists only its newest 20-50 items, so the
+    morning's headlines - and the SUSPECTED flags they carried inside the 7-day lookback - were lost.
+
+    new = this run's document; old = what is already in the day file (any value). When old is a valid document of
+    the same date and kind (and not SYNTHETIC unless new is), its headlines are kept: one item per canonical link
+    (news_dedupe.canonical_url), this run's copy wins, source tags and feed ids are joined; newest first. The
+    window is the union of both; `feeds` describes this run's fetch; `runs` lists every fetch of the day. If
+    every feed failed now but earlier headlines exist, the status is "partial" (not MISSING), and the feed list
+    still shows the failures. Anything else about old -> new is returned unchanged (never a crash)."""
+    if not isinstance(old, dict) or validate_doc(old) or old.get("date") != new.get("date") \
+            or bool(old.get("synthetic")) != bool(new.get("synthetic")):
+        return new
+    by, order = {}, []
+    for it in list(new.get("items") or []) + list(old.get("items") or []):     # this run first: its copy wins
+        k = canonical_url(it["link"])
+        if k not in by:
+            by[k] = dict(it)
+            order.append(k)
+            continue
+        kept = by[k]
+        kept["sources"] = sorted(set(kept.get("sources") or [kept["source"]]) | set(it.get("sources") or [it["source"]]))
+        kept["feed_ids"] = sorted(set(kept.get("feed_ids") or [kept["feed_id"]]) | set(it.get("feed_ids") or [it["feed_id"]]))
+    items = sorted((by[k] for k in order), key=lambda i: dt.datetime.fromisoformat(i["published_ist"]), reverse=True)
+    new_links = {canonical_url(i["link"]) for i in new.get("items") or []}
+    kept_old = sum(1 for k in order if k not in new_links)
+    runs = [r for r in old.get("runs") or [] if isinstance(r, dict)] or [
+        {"generated_at_ist": old.get("generated_at_ist"), "status": old.get("status"), "items": len(old.get("items") or [])}]
+    runs.append({"generated_at_ist": new.get("generated_at_ist"), "status": new.get("status"),
+                 "items": len(new.get("items") or [])})
+    out = dict(new)
+    out["items"] = items
+    out["runs"] = runs[-20:]
+    out["window"] = {**new["window"],
+                     "from_ist": min(new["window"]["from_ist"], old["window"]["from_ist"],
+                                     key=dt.datetime.fromisoformat),
+                     "to_ist": max(new["window"]["to_ist"], old["window"]["to_ist"], key=dt.datetime.fromisoformat)}
+    if new.get("status") == "MISSING" and items:
+        out["status"] = "partial"
+    out["counts"] = {**(new.get("counts") or {}), "items": len(items),
+                     "with_symbol": sum(1 for m in items if m.get("symbol")),
+                     "suspected_red_flags": sum(1 for m in items if m.get("symbol") and m.get("redflag_type")),
+                     "kept_from_earlier_runs": kept_old}
+    return out
+
+
+def write(doc: dict, out_dir, merge_existing: bool = False) -> Path:
+    """Write news_feeds_<date>.json (temp file + replace). merge_existing: first merge with the day file already
+    there (merge_with_existing), so a later run of the same day adds to the file instead of replacing it."""
+    out = Path(out_dir)
+    p = out / f"news_feeds_{doc['date']}.json"
+    if merge_existing and p.exists():
+        try:
+            old = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = None                          # an unreadable day file cannot be merged: this run's file replaces it
+        doc = merge_with_existing(doc, old)
     errs = validate_doc(doc)
     if errs:
         raise ValueError("news_feeds document failed its check: " + "; ".join(errs[:5]))
-    out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    p = out / f"news_feeds_{doc['date']}.json"
     tmp = p.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     tmp.replace(p)
@@ -814,12 +870,14 @@ def main(argv=None) -> int:
     cfg = load_config(a.config)
     get = _fixture_get(Path(a.fixtures)) if a.fixtures else _live_get(cfg)
     doc = run(cfg, date=date, now=now, holidays=load_holidays(), mapper=HeadlineMapper.from_files(a.universe), get=get)
-    p = write(doc, a.out)
+    p = write(doc, a.out, merge_existing=True)      # the day file holds the whole day (OPS-11)
+    doc = json.loads(p.read_text(encoding="utf-8"))
     c = doc["counts"]
     print(f"news feeds {doc['status']}: {c['ok']} ok, {c['empty']} empty, {c['failed']} failed of {c['feeds']}; "
           f"{c['items']} headlines ({c['items_in_window']} before de-duplication), {c['with_symbol']} with an NSE "
           f"symbol, {c['suspected_red_flags']} SUSPECTED red-flag headlines -> {p}")
-    print(f"window {doc['window']['from_ist']} .. {doc['window']['to_ist']}")
+    print(f"window {doc['window']['from_ist']} .. {doc['window']['to_ist']}"
+          + (f" | {c['kept_from_earlier_runs']} headline(s) kept from earlier run(s) today" if c.get("kept_from_earlier_runs") else ""))
     for fd in doc["feeds"]:
         print(f"  {fd['id']}: {fd['status']} ({fd['items_in_window']} in window of {fd['items_parsed']})"
               + (f" - {fd['error']}" if fd["error"] else ""))

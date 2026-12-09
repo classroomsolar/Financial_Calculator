@@ -59,7 +59,11 @@ def parse(data: bytes | str) -> list[dict]:
 
     Raises ConstituentError when the header is not exactly the expected one (a changed format
     must be looked at by a person, not silently remapped)."""
-    text = data.decode("utf-8-sig") if isinstance(data, bytes) else data.lstrip("﻿")
+    try:
+        text = data.decode("utf-8-sig") if isinstance(data, bytes) else data.lstrip("\ufeff")
+    except UnicodeDecodeError as e:
+        # a file that is not UTF-8 text is a bad list (FETCH_FAILED, old snapshot kept), never a crash (CODE-10)
+        raise ConstituentError(f"not UTF-8 text (byte {e.start}: {e.reason}); the file is not used") from e
     if text.lstrip().lower().startswith(("<!doctype", "<html")):
         raise ConstituentError("got an HTML page, not a CSV (blocked or moved?)")
     rows = list(csv.reader(io.StringIO(text)))
@@ -140,8 +144,8 @@ def get_bytes(url: str, timeout: float = 60.0, retries: int = 3, backoff: float 
             last = f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 raise net.HttpError(f"{url}: {last}") from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            last = f"{type(e).__name__}: {e}"
+        except net.TRANSIENT as e:                 # incl. a body cut off part-way (IncompleteRead), CODE-10
+            last = f"{type(e).__name__}: {str(e)[:200]}"
         if attempt < retries:
             sleep(backoff * (2 ** attempt))
     raise net.HttpError(f"{url}: failed after {retries + 1} attempts ({last})")
@@ -172,9 +176,92 @@ def fetch_all(out_dir: Path, sources: dict | None = None, request=get_bytes, now
     return log
 
 
+# ---------------------------------------------------------------- universe status (audit 9 Dec 2026, DATA-06)
+UNIVERSE_MAX_LISTED = 25          # symbols named per side in the status (the counts are always complete)
+
+
+def _symbols_of(path: Path) -> list[str]:
+    """Symbols of the committed contract file (nifty500.csv, column `symbol`) or of a raw niftyindices list."""
+    data = Path(path).read_bytes()
+    head = data.decode("utf-8-sig", "replace").splitlines()[0] if data else ""
+    if head.startswith("symbol,"):
+        with open(path, encoding="utf-8", newline="") as fh:
+            return [r["symbol"].strip().upper() for r in csv.DictReader(fh) if r.get("symbol")]
+    return [r["symbol"] for r in parse(data)]
+
+
+def universe_status(committed, fresh, previous: dict | None = None, now=None) -> dict:
+    """Is the committed universe list still NSE Indices' Nifty 500? (DATA-06: the engine used the committed
+    nifty500.csv for ever; a fresh list was fetched every night but went only to the log branch.)
+
+    committed = the universe file the engine uses; fresh = tonight's niftyindices download (path, may be missing).
+    -> {"status": "ok" | "changed" | "stale", "detail", "checked_at_ist", "committed_symbols", "fresh_symbols",
+        "fresh_sha256", "added": [...], "removed": [...], "added_count", "removed_count", "last_ok_fetch_ist"}
+      ok       the fresh list has exactly the committed symbols;
+      changed  it differs: "+n -m" (added = in the fresh list only; removed = in the committed file only);
+      stale    no usable fresh list this run (fetch failed, bad file): the last successful fetch date is kept
+               from the previous status, so the age of the check is visible.
+    A warning for Sir and the lead, never a block: the engine keeps using the committed, reviewed file."""
+    now = (now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec="seconds")
+    prev = previous if isinstance(previous, dict) else {}
+    out = {"status": "stale", "detail": None, "checked_at_ist": now, "committed_symbols": None, "fresh_symbols": None,
+           "fresh_sha256": None, "added": [], "removed": [], "added_count": 0, "removed_count": 0,
+           "last_ok_fetch_ist": prev.get("last_ok_fetch_ist")}
+    try:
+        have = _symbols_of(Path(committed))
+        out["committed_symbols"] = len(have)
+    except (OSError, ConstituentError, UnicodeDecodeError, KeyError, IndexError) as e:
+        out["detail"] = f"committed universe file not readable ({type(e).__name__})"
+        return out
+    f = Path(fresh) if fresh else None
+    if f is None or not f.exists():
+        out["detail"] = ("no fresh niftyindices list this run; last successful fetch "
+                         f"{prev.get('last_ok_fetch_ist') or 'never recorded'}")
+        return out
+    try:
+        data = f.read_bytes()
+        rows = parse(data)
+        v = validate(rows, 400, 600)
+        if not v["ok"]:
+            raise ConstituentError("; ".join(v["problems"][:3]))
+        got = [r["symbol"] for r in rows]
+    except (OSError, ConstituentError) as e:
+        out["detail"] = (f"fresh list not usable ({str(e)[:160]}); last successful fetch "
+                         f"{prev.get('last_ok_fetch_ist') or 'never recorded'}")
+        return out
+    added, removed = sorted(set(got) - set(have)), sorted(set(have) - set(got))
+    out.update(fresh_symbols=len(got), fresh_sha256=sha256(data), last_ok_fetch_ist=now,
+               added=added[:UNIVERSE_MAX_LISTED], removed=removed[:UNIVERSE_MAX_LISTED],
+               added_count=len(added), removed_count=len(removed))
+    if added or removed:
+        out.update(status="changed", detail=f"+{len(added)} -{len(removed)}: the Nifty 500 list on niftyindices.com "
+                                            "differs from the committed universe file; review and update it")
+    else:
+        out.update(status="ok", detail="the fresh niftyindices list has the same symbols as the committed universe file")
+    return out
+
+
+def write_universe_status(manifest_path, committed, fresh, now=None) -> dict:
+    """Put universe_status() into the store manifest (key `universe`). A missing manifest is left alone."""
+    p = Path(manifest_path)
+    if not p.exists():
+        return {"status": "stale", "detail": "no store manifest to write to"}
+    man = json.loads(p.read_text(encoding="utf-8"))
+    st = universe_status(committed, fresh, man.get("universe"), now)
+    man["universe"] = st
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    tmp.write_text(json.dumps(man, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(p)
+    return st
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="niftyindices constituent lists")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    u = sub.add_parser("universe-status", help="compare the committed universe with tonight's list -> store manifest")
+    u.add_argument("--committed", required=True)
+    u.add_argument("--fresh", help="tonight's ind_nifty500list.csv (may not exist)")
+    u.add_argument("--manifest", required=True, help="<market-data checkout>/manifest.json")
     f = sub.add_parser("fetch")
     f.add_argument("--out", required=True)
     c = sub.add_parser("check")
@@ -187,6 +274,12 @@ def main(argv=None) -> int:
     m.add_argument("--how", required=True)
     m.add_argument("--retrieved-at", required=True, help="ISO time in IST of the download")
     a = ap.parse_args(argv)
+    if a.cmd == "universe-status":
+        st = write_universe_status(a.manifest, a.committed, a.fresh)
+        print(f"UNIVERSE {st['status']}: {st.get('detail')}"
+              + (f" | added {', '.join(st['added'])}" if st.get("added") else "")
+              + (f" | removed {', '.join(st['removed'])}" if st.get("removed") else ""))
+        return 0                              # a status, never a failure of the job
     if a.cmd == "fetch":
         log = fetch_all(Path(a.out))
         for k, e in log["lists"].items():

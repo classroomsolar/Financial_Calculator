@@ -358,9 +358,14 @@ def official_http(now: dt.datetime, fail=()):
 
 
 # ---------------- paper ledger ----------------
-def seed_ledger(folder: Path, sessions: list[str], holidays, start_value: float, costs: dict) -> None:
-    """Earlier model-portfolio entries (ORDER + FILL at the made-up open) + one order to fill at asof."""
-    lg = led.Ledger(folder)
+def seed_ledger(folder: Path, sessions: list[str], holidays, start_value: float, costs: dict,
+                evening_ran: bool = True) -> None:
+    """Earlier model-portfolio entries (ORDER + FILL at the made-up open) + one order to fill at asof.
+
+    evening_ran (default): the folder also gets a ledger_anchor.json whose run list says the evening run on the
+    data-date close was recorded - the normal timeline, in which the morning run records only red-flag exits.
+    False = no anchor: the evening run was missed (pipeline.missed_evening_run, audit CODE-07)."""
+    lg = led.Ledger(folder, allow_synthetic=True)
     if lg.events:
         return
     adj = {}
@@ -384,10 +389,16 @@ def seed_ledger(folder: Path, sessions: list[str], holidays, start_value: float,
                 "signal_date": sig, "execute_date": sessions[-1], "value_inr": round(start_value * 0.05, 2),
                 "fraction": 1.0, "sector": None})
     lg.append(evs)
+    if evening_ran:
+        (Path(folder) / led.ANCHOR).write_text(json.dumps({
+            "schema": 1, "events": len(lg.events), "head_sha": lg.last_sha, "written_by": "evening",
+            "data_asof": sessions[-1], "note": f"{LABEL}: the evening run on this close is taken as recorded",
+            "runs": [{"data_asof": sessions[-1], "mode": "evening", "orders": 0, "fills": 0}]}, indent=1) + "\n",
+            encoding="utf-8")
 
 
 def build_all(base: Path, now: dt.datetime, holidays, *, start_value: float, costs: dict, asof: dt.date,
-              facts=True, ledger=True) -> dict:
+              facts=True, ledger=True, evening_ran=True) -> dict:
     base = Path(base)
     base.mkdir(parents=True, exist_ok=True)
     write_universe(base / "universe.csv")
@@ -400,7 +411,7 @@ def build_all(base: Path, now: dt.datetime, holidays, *, start_value: float, cos
         older = (dt.date.fromisoformat(ed) - dt.timedelta(days=6)).isoformat()
         write_facts(news, older, facts_doc(older, older=True))
     if ledger:
-        seed_ledger(base / "paper-ledger", info["sessions"], holidays, start_value, costs)
+        seed_ledger(base / "paper-ledger", info["sessions"], holidays, start_value, costs, evening_ran=evening_ran)
     return {"universe": base / "universe.csv", "store": base / "store", "fundamentals": fund, "news": news,
             "ledger": base / "paper-ledger", "sessions": info["sessions"]}
 
