@@ -60,12 +60,13 @@ browser impersonation and no live NSE API. Results:
 | AMFI `NAVAll.txt` (portal. and www.) | **WORKS** (HTTP 200, 1.5 MB) | Primary for MF NAVs |
 | MFapi.in | **WORKS** (HTTP 200) | NAV history, fallback |
 | NSE archive files (`nsearchives.nseindia.com`: UDiFF bhavcopy, sec_bhavdata_full, ind_close_all, filings RSS) | **BLOCKED** (connection reset over HTTP/2, timeout over HTTP/1.1) | Not usable from the cloud job. Manual browser download stays as the last-resort fallback |
-| Business Standard RSS | **BLOCKED** (HTTP 403) | Not usable from the cloud job. Claude's own fetcher can read it (the Claude digest, 10:30 IST since 9 Dec 2026) |
+| Business Standard RSS | **BLOCKED** (HTTP 403) | Not usable from the cloud job. Claude's own fetcher can read it, but it is no longer used: the 10:30 digest that read it is retired and its BS RSS part dropped (Sir's decision 9 Dec 2026; the reader task reads the BS paper) |
 | Engine tests on GitHub's Python 3.11 | 97 passed (needs `pip install pytest pypdf`) | CI works |
 
 Therefore: prices, indices and corporate actions come from the NSE MCP endpoint. Fund NAVs
 come from AMFI, with MFapi as backup. News and filings are read on the Claude side by the
-07:45 digest, not by the cron. NSE's terms for the MCP: "for information and learning", not
+07:45 digest, not by the cron (amended 9 Dec 2026, Sir's decision: both are read by the one
+Claude task "India 09:30 newspaper reader + filings scan"; the digest is retired). NSE's terms for the MCP: "for information and learning", not
 for real-time trading, investment advice or commercial products. This personal research use
 stays within that. Re-run the probe (Actions -> probe-sources -> Run workflow) whenever a
 source starts failing.
@@ -77,7 +78,11 @@ disabled; niftyindices.com constituent CSVs answered (HTTP 200) and are a cron s
 News is no longer read by the digest in the target design: the Claude scheduled newspaper
 reader writes facts to branch `news-facts`, which the morning run reads. **Amended 9 Dec 2026
 (Sir's decision):** the reader runs at 09:30 IST and dispatches the morning run (~10:30-10:40
-IST); the digest runs at 10:30 IST (PROJECT_MASTER.md section 6).
+IST). **Amended 9 Dec 2026 again (Sir's decision, D30):** one Claude scheduled task only,
+"India 09:30 newspaper reader + filings scan": its filings sub-agent web-fetches the NSE filings
+RSS feeds and publishes the filing red flags as facts to branch `filings-facts` (with
+`engine/news/filings_mode.py`) before it dispatches the morning run; the 10:30 market digest is
+retired (PROJECT_MASTER.md section 6).
 
 **Fundamentals probe (Step 3A, 4 GitHub runs on 8 Dec 2026: 47990780359, 47991564929,
 47992174694 and its re-run; honest User-Agent, no impersonation, proxy or login, no BSE, no
@@ -118,7 +123,7 @@ only).** GitHub run 48233071849, 05:05 UTC, `probe_sources.yml` (honest User-Age
 timeout, no impersonation, proxy or login). [Verified: `probe_report.txt` on branch
 `probe-results`]
 
-| Source (feed) | Result from GitHub | Use (D31) |
+| Source (feed) | Result from GitHub | Use (D32) |
 |---|---|---|
 | ET markets `economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms` | **200**, valid RSS (48,663 bytes) | daily feed `et_markets` |
 | ET stocks `.../markets/stocks/rssfeeds/2146842.cms` | **200**, RSS (44,803 bytes) | `et_stocks` |
@@ -133,7 +138,7 @@ timeout, no impersonation, proxy or login). [Verified: `probe_report.txt` on bra
 | Financial Express `/feed/`, `/market/feed/`, `/business/feed/` | **403** | not used directly |
 | NSE archive RSS (announcements, corporate actions, results, encumbrance, insider) | **timeout / connection reset** | not used (unchanged) |
 
-Built 9 Dec 2026 (`engine/news/feeds.py`, `engine/config/news_feeds.json`, D31): the daily job's
+Built 9 Dec 2026 (`engine/news/feeds.py`, `engine/config/news_feeds.json`, D32): the daily job's
 morning and evening runs read these 13 feeds (30 s timeout, one retry), keep items from 15:30
 IST of the previous NSE session until the run, de-duplicate (`engine/news_dedupe.py`), map a
 headline to an NSE symbol only when exactly one Nifty 500 company is named, and store titles
@@ -155,7 +160,7 @@ fetcher stays blocked by most of these sites (unchanged; this sandbox's proxy al
 | Promoter pledge | Shareholding pattern / encumbrance filings. **Amended 8 Dec 2026, Sir's yes: not a required input; a reported pledge rise is the `pledge_increase` red flag** | - | No (nsearchives blocked); red flags from SEBI/RBI/IBBI and the papers |
 | MF NAV | AMFI `NAVAll.txt` | MFapi.in `/latest` | Yes |
 | MF NAV history | MFapi.in `/mf/{code}` | AMFI NAV history | Yes |
-| News headlines | **Amended 9 Dec 2026 (D31):** the 13 feeds in `engine/config/news_feeds.json` (ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE via Google News site search). Was: Business Standard RSS (403 from GitHub) | Newspaper facts from the 09:30 reader (D17) | **Yes** (probe 9 Dec 2026, section 2.0) | BS: not yet tested from a runner |
+| News headlines | **Amended 9 Dec 2026 (D32):** the 13 feeds in `engine/config/news_feeds.json` (ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE via Google News site search). Was: Business Standard RSS (403 from GitHub) | Newspaper facts from the 09:30 reader (D17) | **Yes** (probe 9 Dec 2026, section 2.0) | BS: not yet tested from a runner |
 
 Library verdicts [Secondary unless noted]:
 
@@ -172,8 +177,8 @@ Library verdicts [Secondary unless noted]:
 * NSE official MCP server [Verified: nseindia.in/nse-mcp]: `https://mcp.nseindia.in/bhavcopy/cm/mcp`
   (5 years of EOD) and `https://mcp.nseindia.in/cmmkt/mcp` (intraday, 1-3 minutes delayed).
   It needs no key. NSE says it is "for information and learning", not for real-time trading
-  or investment advice. Best use: a Claude connector (done 6 Dec 2026; used by the Claude
-  digest and chat brief) and the daily job's price source (section 2.0).
+  or investment advice. Best use: a Claude connector (done 6 Dec 2026; used by the chat
+  brief and by the Claude digest until it was retired on 9 Dec 2026) and the daily job's price source (section 2.0).
 * Claude's web fetcher could not reach Financial Express, Economic Times or Livemint on
   6 Dec 2026 (site blocked). Their articles and e-papers come in by Sir pasting them.
 
@@ -439,7 +444,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10); weekly refresh by market_data built in Step 4A, merged 9 Dec 2026 (W1) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
 | Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); price gaps: cause found 9 Dec 2026 (MCP returns a bond/T0 row instead of EQ on some dates; 106 symbols / 5,313 store sessions); not re-fetchable from GitHub; gated, flagged in the backtest, RED coverage check (PROJECT_MASTER W3a notes) |
-| Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0); text route for Drive files over 10 MB built 9 Dec 2026 (branch `news-text-route`; paper PARTIAL, page = text section) |
+| Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", renamed "India 09:30 newspaper reader + filings scan" 9 Dec 2026 - the only Claude task, also publishes NSE-filing facts to `filings-facts`, independent verify step per part (D30, D31); mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0); text route for Drive files over 10 MB built 9 Dec 2026 (branch `news-text-route`; paper PARTIAL, page = text section) |
 | Website v4 with "i" help and Learn | DONE Step 2C (PR #8, merged 8 Dec 2026); reads 2.1 codes (PR #13) |
 | Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | DONE Step 2D (PR #5, merged 8 Dec 2026) |
 | Decision engine: sell rules, expert scorecard, paper ledger, latest.json 2.1, percentile ranks | DONE Step 3B (PR #11); `695 passed, 1 skipped` on `main` 6b46663 (9 Dec 2026); ledger orders in the evening run and `actions_valid_from` PRE_OPEN / MARKET_HOURS / AFTER_CLOSE in W1 |
@@ -447,7 +452,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | Independent backtest audit | Skill DONE; runs in W4 (old Step 5); result shown as a quality score |
 | Algo trading engine (`engine/algo/`, strategies backtested as strategies) | TARGET W5 |
 | Today's list (`todays_list`) and browser order tickets | TARGET W7, W8 |
-| 10:30 AM market digest (Claude scheduled task, renamed from 7:45 on 9 Dec 2026) | Interim; no watchlist, NSE connectors + GitHub only; publishes filing red flags as facts in W6, then optional after Step 7 |
+| 10:30 AM market digest (Claude scheduled task, renamed from 7:45 on 9 Dec 2026) | **RETIRED 9 Dec 2026** (Sir's decision, D30): its NSE-filing red flags are published as facts to `filings-facts` by the 09:30 reader task's filings step (code W6, merged 9 Dec 2026); its BS RSS part is dropped |
 | March tax year-end checklist | DONE as a skill |
 
 ## 9. Open items (do not block the build)

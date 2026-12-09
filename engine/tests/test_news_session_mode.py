@@ -73,7 +73,7 @@ def test_prepare_manifest_scanned_flag_and_missing_papers(tmp_path):
                                                               "BS": "MISSING"}
     assert (tmp_path / "work" / "manifest.json").exists()
     plan = session_mode.plan_text(m)
-    assert "SCANNED pages [2]" in plan and "ET: MISSING" in plan
+    assert "SCANNED pages [2]" in plan and "ET (Economic Times): MISSING" in plan
 
 
 def test_prepare_with_no_papers_is_a_status_not_a_crash(tmp_path):
@@ -468,7 +468,7 @@ def test_prepare_text_route_file_is_identified_numbered_and_planned(tmp_path):
     plan = session_mode.plan_text(m)
     assert (f"file 1 '{name}' (TEXT ROUTE: Drive file over 10 MB, text only, no page images) = sections 1-5"
             in plan)
-    assert "BS: 5 text sections in 1 file(s)" in plan and "page_NNN.txt = text section NNN" in plan
+    assert "BS (Business Standard): 5 text sections in 1 file(s)" in plan and "page_NNN.txt = text section NNN" in plan
     assert "no PDF Read" in plan
 
 
@@ -480,7 +480,7 @@ def test_prepare_pdf_and_text_part_are_numbered_on(tmp_path):
     assert [(x["route"], x["first_page"], x["last_page"]) for x in e["parts"]] == [("pdf", 1, 2), ("text", 3, 4)]
     assert [x["unit"] for x in e["pages"]] == ["pdf_page", "pdf_page", "text_section", "text_section"]
     assert "'Mint supplement 07122026.pdf' text sections 3-4" in e["note"]
-    assert "Mint: 4 pages + text sections in 2 file(s)" in session_mode.plan_text(m)
+    assert "Mint (Mint): 4 pages + text sections in 2 file(s)" in session_mode.plan_text(m)
 
 
 def test_pdf_and_its_text_both_present_reads_the_pdf(tmp_path):

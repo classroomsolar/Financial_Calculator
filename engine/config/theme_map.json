@@ -1,0 +1,918 @@
+{
+ "schema": "theme-map-1.0",
+ "reviewed_on": "2026-12-09",
+ "reviewed_by": "W6 builder (Claude); to be reviewed with the W6 pull request",
+ "note": "Theme keyword -> related NSE-listed stocks, for the news engine's theme analysis (W6). Each theme maps to official NSE Indices industry nodes (targets, with the guideline as basis), to company-name keywords (basis: the name as listed in the niftyindices Nifty 500 file; only inside name_sectors, null = any sector) and, if ever needed, to explicit symbols that must each carry their own sourced basis. No company fact is invented: a stock is listed only because of its official classification or its own listed name. Matching levels: EXACT (the stock's own classification reaches the target node), NAME, EXPLICIT, and - only for a target with partial true - INDUSTRY_ONLY / SECTOR_ONLY (the universe file has no deeper classification for the stock, and it lies in the target's industry/sector; shown as a weak match; partial is true only where that sector is mostly the theme's own business, e.g. Metals & Mining for copper). Company-name keywords match at the start of a word (pharma matches Pharmaceuticals). keywords are case-insensitive regular expressions matched as whole words against a newspaper view's subject_text; (?-i:...) marks a case-sensitive part (IT, API, ATF). Context only (D19): a theme never creates a BUY.",
+ "classification_source": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json)",
+ "name_source": "company name in the niftyindices Nifty 500 list (engine/config/universe/nifty500.csv, company_name)",
+ "themes": [
+  {
+   "id": "metals",
+   "label": "Metals and mining (general)",
+   "group": "metals",
+   "keywords": [
+    "metals?",
+    "mining",
+    "miners?"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Metals & Mining",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Metals & Mining' - the sector that holds every metal and mining industry",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "copper",
+   "label": "Copper",
+   "group": "metals",
+   "keywords": [
+    "copper"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Copper",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Copper' - copper producers",
+     "partial": true
+    },
+    {
+     "level": "basic_industry",
+     "name": "Aluminium, Copper & Zinc Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Aluminium, Copper & Zinc Products' - makers of copper products",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "copper"
+   ],
+   "name_sectors": [
+    "Metals & Mining",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "aluminium",
+   "label": "Aluminium",
+   "group": "metals",
+   "keywords": [
+    "alumin(?:i)?um"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Aluminium",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Aluminium' - aluminium producers",
+     "partial": true
+    },
+    {
+     "level": "basic_industry",
+     "name": "Aluminium, Copper & Zinc Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Aluminium, Copper & Zinc Products' - makers of aluminium products",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "alumin(?:i)?um"
+   ],
+   "name_sectors": [
+    "Metals & Mining",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "zinc",
+   "label": "Zinc",
+   "group": "metals",
+   "keywords": [
+    "zinc"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Zinc",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Zinc' - zinc producers",
+     "partial": true
+    },
+    {
+     "level": "basic_industry",
+     "name": "Aluminium, Copper & Zinc Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Aluminium, Copper & Zinc Products' - makers of zinc products",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "zinc"
+   ],
+   "name_sectors": [
+    "Metals & Mining",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "steel",
+   "label": "Steel",
+   "group": "metals",
+   "keywords": [
+    "steel",
+    "stainless",
+    "hrc",
+    "flat steel"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Ferrous Metals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Ferrous Metals' - iron and steel makers",
+     "partial": true
+    },
+    {
+     "level": "basic_industry",
+     "name": "Iron & Steel Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Iron & Steel Products' - makers of steel products",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "steel",
+    "stainless",
+    "ispat"
+   ],
+   "name_sectors": [
+    "Metals & Mining",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "iron_ore",
+   "label": "Iron ore",
+   "group": "metals",
+   "keywords": [
+    "iron[- ]ore",
+    "pellets?"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Ferrous Metals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Ferrous Metals' - iron ore is the main input of iron and steel makers",
+     "partial": true
+    },
+    {
+     "level": "industry",
+     "name": "Minerals & Mining",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Minerals & Mining' - miners of industrial minerals",
+     "partial": true
+    }
+   ],
+   "name_keywords": [
+    "iron",
+    "mineral"
+   ],
+   "name_sectors": [
+    "Metals & Mining"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "gold",
+   "label": "Gold",
+   "group": "precious_metals",
+   "keywords": [
+    "gold",
+    "bullion"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Precious Metals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Precious Metals' - precious-metal producers",
+     "partial": false
+    },
+    {
+     "level": "basic_industry",
+     "name": "Gems, Jewellery And Watches",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Gems, Jewellery And Watches' - jewellers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "jewel"
+   ],
+   "name_sectors": [
+    "Consumer Durables"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "silver",
+   "label": "Silver",
+   "group": "precious_metals",
+   "keywords": [
+    "silver"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Precious Metals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Precious Metals' - precious-metal producers",
+     "partial": false
+    },
+    {
+     "level": "basic_industry",
+     "name": "Gems, Jewellery And Watches",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Gems, Jewellery And Watches' - jewellers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "jewel"
+   ],
+   "name_sectors": [
+    "Consumer Durables"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "crude_oil",
+   "label": "Crude oil and fuels",
+   "group": "energy",
+   "keywords": [
+    "crude",
+    "brent",
+    "oil prices?",
+    "petrol",
+    "diesel",
+    "refining margins?",
+    "grms?",
+    "opec"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Oil",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Oil' - oil exploration, production and oil services",
+     "partial": true
+    },
+    {
+     "level": "industry",
+     "name": "Petroleum Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Petroleum Products' - refiners and fuel marketers",
+     "partial": true
+    }
+   ],
+   "name_keywords": [
+    "petroleum",
+    "oil",
+    "refiner"
+   ],
+   "name_sectors": [
+    "Oil, Gas & Consumable Fuels"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "natural_gas",
+   "label": "Natural gas",
+   "group": "energy",
+   "keywords": [
+    "natural gas",
+    "lng",
+    "cng",
+    "city gas",
+    "gas prices?"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Gas",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Gas' - gas transmission, marketing and city-gas suppliers",
+     "partial": true
+    }
+   ],
+   "name_keywords": [
+    "gas",
+    "lng"
+   ],
+   "name_sectors": [
+    "Oil, Gas & Consumable Fuels"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "coal",
+   "label": "Coal",
+   "group": "energy",
+   "keywords": [
+    "coal"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Coal",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Coal' - coal miners",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "coal"
+   ],
+   "name_sectors": [
+    "Oil, Gas & Consumable Fuels",
+    "Metals & Mining"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "power",
+   "label": "Power and power tariffs",
+   "group": "energy",
+   "keywords": [
+    "power tariffs?",
+    "electricity",
+    "power demand",
+    "power sector",
+    "power prices?",
+    "discoms?",
+    "power generation",
+    "utilities"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Power",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Power' - power generation, transmission, distribution and trading",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "renewables",
+   "label": "Renewable energy",
+   "group": "energy",
+   "keywords": [
+    "renewables?",
+    "renewable energy",
+    "green energy",
+    "clean energy",
+    "wind energy",
+    "green hydrogen"
+   ],
+   "targets": [],
+   "name_keywords": [
+    "green",
+    "renew",
+    "solar",
+    "clean",
+    "wind"
+   ],
+   "name_sectors": [
+    "Power",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "solar",
+   "label": "Solar",
+   "group": "energy",
+   "keywords": [
+    "solar"
+   ],
+   "targets": [],
+   "name_keywords": [
+    "solar"
+   ],
+   "name_sectors": [
+    "Power",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "cement",
+   "label": "Cement",
+   "group": "materials",
+   "keywords": [
+    "cement"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Cement & Cement Products",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Cement & Cement Products' - cement makers",
+     "partial": true
+    }
+   ],
+   "name_keywords": [
+    "cement"
+   ],
+   "name_sectors": [
+    "Construction Materials"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "sugar",
+   "label": "Sugar and ethanol",
+   "group": "agri",
+   "keywords": [
+    "sugar",
+    "ethanol"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Sugar",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Sugar' - sugar makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "sugar",
+    "chini"
+   ],
+   "name_sectors": [
+    "Fast Moving Consumer Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "fertiliser",
+   "label": "Fertilisers",
+   "group": "agri",
+   "keywords": [
+    "fertili[sz]ers?",
+    "urea",
+    "dap",
+    "phosphates?",
+    "potash"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Fertilizers & Agrochemicals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Fertilizers & Agrochemicals' - fertiliser and agrochemical makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "fertili[sz]",
+    "phosphate"
+   ],
+   "name_sectors": [
+    "Chemicals"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "chemicals",
+   "label": "Chemicals",
+   "group": "materials",
+   "keywords": [
+    "chemicals?",
+    "specialty chemicals?",
+    "agrochemicals?",
+    "petrochemicals?"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Chemicals",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Chemicals' - all chemical industries",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "auto_ev",
+   "label": "Automobiles and EVs",
+   "group": "consumer",
+   "keywords": [
+    "autos?",
+    "automobiles?",
+    "auto sector",
+    "car sales",
+    "vehicle sales",
+    "two[- ]wheelers?",
+    "passenger vehicles?",
+    "evs?",
+    "electric vehicles?",
+    "auto components?"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Automobile and Auto Components",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Automobile and Auto Components' - vehicle makers, dealers and component makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "defence",
+   "label": "Defence",
+   "group": "industrials",
+   "keywords": [
+    "defen[cs]e",
+    "aerospace"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Aerospace & Defense",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Aerospace & Defense' - aerospace and defence makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "defen[cs]e",
+    "aeronautic",
+    "dynamics",
+    "shipyard",
+    "shipbuild"
+   ],
+   "name_sectors": [
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "railways",
+   "label": "Railways",
+   "group": "industrials",
+   "keywords": [
+    "railways?",
+    "rail",
+    "wagons?",
+    "metro rail"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Railways",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Railways' - railway transport services",
+     "partial": false
+    },
+    {
+     "level": "basic_industry",
+     "name": "Railway Wagons",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Railway Wagons' - wagon makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "rail",
+    "wagon"
+   ],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "infrastructure",
+   "label": "Infrastructure",
+   "group": "industrials",
+   "keywords": [
+    "infrastructure",
+    "infra",
+    "roads?",
+    "highways?",
+    "public capex",
+    "government capex"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Construction",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Construction' - civil construction",
+     "partial": false
+    },
+    {
+     "level": "industry",
+     "name": "Transport Infrastructure",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Transport Infrastructure' - airports, ports and toll roads",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "infra"
+   ],
+   "name_sectors": [
+    "Construction",
+    "Services",
+    "Capital Goods"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "real_estate",
+   "label": "Real estate",
+   "group": "consumer",
+   "keywords": [
+    "real estate",
+    "realty",
+    "housing demand",
+    "property",
+    "home sales"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Realty",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Realty' - residential and commercial developers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "banking",
+   "label": "Banking and credit growth",
+   "group": "financials",
+   "keywords": [
+    "banks?",
+    "banking",
+    "credit growth",
+    "loan growth",
+    "lenders?",
+    "deposits? growth"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Banks",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Banks' - public, private and other banks",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "nbfc",
+   "label": "NBFCs and housing finance",
+   "group": "financials",
+   "keywords": [
+    "nbfcs?",
+    "non[- ]banking",
+    "housing finance",
+    "microfinance",
+    "gold loans?"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Finance",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Finance' - NBFCs, housing finance and other finance companies",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "it_services",
+   "label": "IT services",
+   "group": "technology",
+   "keywords": [
+    "(?-i:IT)",
+    "it services",
+    "information technology",
+    "software",
+    "tech services"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Information Technology",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Information Technology' - IT software, services and hardware",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "pharma",
+   "label": "Pharma and API",
+   "group": "healthcare",
+   "keywords": [
+    "pharma",
+    "pharmaceuticals?",
+    "drugs?",
+    "(?-i:API)",
+    "generics?",
+    "usfda"
+   ],
+   "targets": [
+    {
+     "level": "industry",
+     "name": "Pharmaceuticals & Biotechnology",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Pharmaceuticals & Biotechnology' - drug makers",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "pharma",
+    "laborator",
+    "drug",
+    "life ?science",
+    "biotech",
+    "remed"
+   ],
+   "name_sectors": [
+    "Healthcare"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "hospitals",
+   "label": "Hospitals",
+   "group": "healthcare",
+   "keywords": [
+    "hospitals?",
+    "healthcare services",
+    "medical tourism"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Hospital",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Hospital' - hospital operators",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "hospital",
+    "healthcare",
+    "medical"
+   ],
+   "name_sectors": [
+    "Healthcare"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "fmcg",
+   "label": "FMCG and consumption",
+   "group": "consumer",
+   "keywords": [
+    "fmcg",
+    "consumer staples",
+    "rural demand",
+    "consumption",
+    "consumer goods"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Fast Moving Consumer Goods",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Fast Moving Consumer Goods' - food, beverages, personal and household products",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "textiles",
+   "label": "Textiles",
+   "group": "consumer",
+   "keywords": [
+    "textiles?",
+    "apparel",
+    "garments?",
+    "cotton",
+    "yarn"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Textiles",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Textiles' - textiles and apparel",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "telecom",
+   "label": "Telecom",
+   "group": "technology",
+   "keywords": [
+    "telecom",
+    "telecommunications?",
+    "mobile tariffs?",
+    "5g",
+    "spectrum"
+   ],
+   "targets": [
+    {
+     "level": "sector",
+     "name": "Telecommunication",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): sector 'Telecommunication' - telecom services and equipment",
+     "partial": false
+    }
+   ],
+   "name_keywords": [],
+   "name_sectors": null,
+   "symbols": []
+  },
+  {
+   "id": "aviation",
+   "label": "Aviation",
+   "group": "services",
+   "keywords": [
+    "aviation",
+    "airlines?",
+    "air traffic",
+    "airports?",
+    "jet fuel",
+    "(?-i:ATF)"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Airline",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Airline' - airlines",
+     "partial": false
+    },
+    {
+     "level": "basic_industry",
+     "name": "Airport & Airport services",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Airport & Airport services' - airports",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "aviation",
+    "airports?",
+    "airlines?"
+   ],
+   "name_sectors": [
+    "Services"
+   ],
+   "symbols": []
+  },
+  {
+   "id": "shipping_ports",
+   "label": "Shipping and ports",
+   "group": "services",
+   "keywords": [
+    "shipping",
+    "ports?",
+    "freight rates?",
+    "container",
+    "cargo"
+   ],
+   "targets": [
+    {
+     "level": "basic_industry",
+     "name": "Shipping",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Shipping' - shipping companies",
+     "partial": false
+    },
+    {
+     "level": "basic_industry",
+     "name": "Port & Port services",
+     "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Port & Port services' - port operators",
+     "partial": false
+    }
+   ],
+   "name_keywords": [
+    "shipping",
+    "ports?"
+   ],
+   "name_sectors": [
+    "Services"
+   ],
+   "symbols": []
+  }
+ ]
+}
