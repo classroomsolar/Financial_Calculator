@@ -224,6 +224,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     errors += _check_batch3(doc)
+    errors += _check_reader_quality(doc)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -233,6 +234,46 @@ def validate_2_1(doc) -> list[str]:
     for where, s in texts:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
+    return errors
+
+
+UNRESOLVED_FLAGS_MAX = 40
+
+
+def _check_reader_quality(doc) -> list[str]:
+    """Audit 9 Dec 2026, batch 4 (OPS-03, OPS-12). A paper is never shown as read beyond what was read: pages read
+    plus pages unreadable cannot exceed the total; READ has no unreadable page; a paper with more than half its
+    pages unreadable is FAILED. red_flags_unresolved rows carry no symbol (they can veto nothing), own-words
+    summaries of 40 words or fewer, and the total is not smaller than the list."""
+    errors = []
+    for i, p in enumerate((doc.get("newspapers") or {}).get("papers") or []):
+        if not isinstance(p, dict) or "pages_unreadable" not in p:
+            continue
+        where = f"newspapers.papers[{i}] {p.get('paper')}"
+        bad, read, total = _num(p.get("pages_unreadable")) or 0, _num(p.get("pages_read")) or 0, _num(p.get("pages_total"))
+        if total is not None and read + bad > total:
+            errors.append(f"FAIL {where}: pages_read {read} + pages_unreadable {bad} exceed pages_total {total}")
+        if bad and p.get("status") == "READ":
+            errors.append(f"FAIL {where}: status READ with {bad} unreadable page(s)")
+        if total and bad > total / 2 and p.get("status") in ("READ", "PARTIAL"):
+            errors.append(f"FAIL {where}: more than half the pages are unreadable ({bad} of {total}) but the status "
+                          f"is {p.get('status')} (must be FAILED)")
+    rows = doc.get("red_flags_unresolved")
+    if rows is not None:
+        if not isinstance(rows, list):
+            return errors + ["FAIL red_flags_unresolved must be a list"]
+        if len(rows) > UNRESOLVED_FLAGS_MAX:
+            errors.append(f"FAIL red_flags_unresolved has {len(rows)} rows (cap {UNRESOLVED_FLAGS_MAX})")
+        total = doc.get("red_flags_unresolved_total")
+        if total is not None and (_num(total) is None or total < len(rows)):
+            errors.append("FAIL red_flags_unresolved_total is smaller than the list")
+        for i, r in enumerate(rows):
+            if not isinstance(r, dict):
+                continue
+            if r.get("symbol"):
+                errors.append(f"FAIL red_flags_unresolved[{i}] carries a symbol (a resolved flag belongs in red_flags)")
+            if r.get("summary") and len(str(r["summary"]).split()) > MAX_OWN_WORDS:
+                errors.append(f"FAIL red_flags_unresolved[{i}].summary longer than {MAX_OWN_WORDS} words (AD7)")
     return errors
 
 

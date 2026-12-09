@@ -59,7 +59,20 @@ def check(path, date: str) -> tuple[int, list[dict]]:
     except (OSError, ValueError) as e:
         print(f"check: FAIL - input unreadable or bad date ({type(e).__name__}: {str(e)[:120]})")
         return 1, []
-    problems, items = filings.check_input(doc, date)
+    names = filings.universe_names()
+    resolve = None
+    try:                                    # the newspaper resolver (aliases, short names) as the second name test
+        from news import output as news_output, session_mode
+        resolve = session_mode.make_resolver(news_output.load_config(ENGINE / "config" / "news_reader.json")).resolve
+    except Exception as e:  # noqa: BLE001
+        print(f"check: note the resolver could not be loaded ({type(e).__name__}); names are compared directly")
+    if not names:
+        print("check: note the universe list could not be read; company names are NOT checked against symbols")
+    problems, items = filings.check_input(doc, date, names=names, resolve=resolve)
+    for it in items:
+        if names and it["symbol"].upper() not in names:
+            print(f"check: note {it['symbol']} is not in the universe list (name not checked; the engine will "
+                  "list it as unresolved)")
     for p in problems[:50]:
         print("check:", p)
     if problems:

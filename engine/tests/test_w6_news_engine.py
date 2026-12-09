@@ -28,7 +28,8 @@ CFG = output.load_config(ENGINE / "config" / "news_reader.json")
 DATE = "2026-12-09"
 NOW = dt.datetime(2026, 12, 9, 10, 20, tzinfo=paperlib.IST)
 TEXT = ("SYNTHETIC TEST PAGE - NOT A REAL NEWSPAPER OR MAGAZINE. Filler sentence one describes nothing real at all. "
-        "Filler sentence two is here only so the page has enough printed characters to count as a text page.")
+        "Filler sentence two is here only so the page has enough printed characters to count as a text page. "
+        "Omega Cement and Alpha Steel are fictional names; a fictional broker gives a target of Rs 2,400 and Rs 1,250.")
 
 
 # ---------------------------------------------------------------- helpers
@@ -476,8 +477,10 @@ def test_theme_map_rejects_unknown_nodes_and_missing_basis(tmp_path, real):
 def test_copper_maps_to_non_ferrous_metal_stocks(real):
     st = stocks_of(real, "copper")
     assert st["HINDCOPPER"]["match"] == "NAME" and "Hindustan Copper" in st["HINDCOPPER"]["basis"]
-    for sym in ("HINDALCO", "NATIONALUM", "HINDZINC", "VEDL"):
-        assert st[sym]["match"] == "SECTOR_ONLY" and "weak" in st[sym]["basis"]
+    # audit 9 Dec 2026, OPS-14: the weak whole-sector match is off for copper (it listed steel makers); Hindalco
+    # is named explicitly with its own basis; steel, zinc and iron-ore companies are not copper stocks
+    assert st["HINDALCO"]["match"] == "EXPLICIT" and "Hindalco Industries" in st["HINDALCO"]["basis"]
+    assert not {"JSWSTEEL", "SAIL", "TATASTEEL", "NMDC", "NATIONALUM", "HINDZINC", "VEDL"} & set(st)
     assert not {"TCS", "INFY", "ABB", "SIEMENS", "HDFCBANK"} & set(st)
     assert list(st)[0] == "HINDCOPPER"                                       # strongest match first
 
@@ -541,7 +544,8 @@ def test_analysis_with_algo_section(real):
     assert (cu["direction"], cu["paper"], cu["page"], cu["date"]) == ("BULLISH", "MAG1", 4, DATE)
     rows = {x["symbol"]: x for x in cu["stocks"]}
     assert rows["HINDCOPPER"]["rank"] == 7 and rows["HINDCOPPER"]["quality_pct"] == 0.8
-    assert rows["VEDL"]["decision"] == "INSUFFICIENT_DATA" and rows["NATIONALUM"]["decision"] is None
+    assert rows["HINDALCO"]["decision"] == "AVOID" and rows["HINDALCO"]["match"] == "EXPLICIT"
+    assert "VEDL" not in rows and "NATIONALUM" not in rows              # OPS-14: no weak whole-sector match
     gold = next(t for t in a["themes"] if t["theme"] == "gold")
     assert gold["direction"] == "BEARISH" and gold["paper"] == "BS"
     assert a["counts"]["expert_stocks"] == 2 and a["counts"]["themes"] >= 2
@@ -618,7 +622,7 @@ def test_filings_check_accepts_valid_and_dedupes(tmp_path, capsys):
     ({"type": "other"}, "is not one of"),
     ({"summary": " ".join(["word"] * 41)}, "longer than 40 words"),
     ({"published_ist": "2026-12-10T09:00:00+05:30"}, "after the file date"),
-    ({"published_ist": "2026-11-20T09:00:00+05:30"}, "outside the digest window"),
+    ({"published_ist": "2026-11-20T09:00:00+05:30"}, "outside the filings window"),
     ({"published_ist": "2026-12-09 09:00"}, "published_ist must look like"),
     ({"symbol": "synx"}, "not an NSE symbol"),
     ({"source": "BS RSS"}, "NSE-RSS <feed>"),
@@ -765,7 +769,7 @@ def test_loader_with_filings_facts_levels_by_d20(tmp_path, rf_env):
     assert rows[("SYNZ", "auditor_resignation")]["level"] == "SUSPECTED"
     ev = rows[("SYNX", "auditor_resignation")]["evidence"][0]
     assert ev["source_kind"] == "official" and ev["link"].startswith("https://nsearchives.nseindia.com/")
-    assert "via the 09:30 reader task" in ev["source"] and ev["filing"] is True
+    assert "read by the reader task" in ev["source"] and ev["filing"] is True
     # every filing flag reaches load_red_flags (https link) -> blocks buys
     assert {i["symbol"] for i in doc["items"]} == {"SYNX", "SYNY", "SYNZ"}
     assert redfeed.pipeline_entries(doc, summary)["red_flags_nse_filings_facts"]["status"] == "ok"
@@ -808,7 +812,7 @@ def test_engine_runs_without_reader_and_without_digest(tmp_path):
 
 # ---------------------------------------------------------------- text route (PR #20) x extra sources x parts
 SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 200}}
-TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL MAGAZINE. Copper prices are firm, a sample analyst says. "
+TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL MAGAZINE. Copper firm. Omega Cement: target Rs 2,400 ok. "      # 96 characters as before: section counts unchanged
 
 
 @pytest.fixture
