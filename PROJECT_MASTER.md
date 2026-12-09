@@ -29,7 +29,7 @@ the section of this file that now holds its content.
 
 | Area | State |
 |---|---|
-| Engine (Python, stdlib) | Steps 2, 3 and 4 merged on `main`. **`main` = `6b46663`** (Step 4 backtest merged 9 Dec 2026 with Sir's yes) plus bot data commits. The decision engine `engine/decision/` ranks the Nifty 500 from the `market-data` price store, reads newspaper facts and official red flags, runs the buy/sell rules on a **paper (model) portfolio** and writes `latest.json` schema 2.1. Quality half = NSE Indices quality-list membership (D3, AD11). **Fresh-copy checks on the merge (9 Dec 2026): `695 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`.** |
+| Engine (Python, stdlib) | Steps 2-4, W0-W6 and the W4 re-run merged on `main`. **`main` = `74a43b1`** (9 Dec 2026, after the legacy clean-up PR #28) plus bot data commits; W7 is on branch `w7-todays-list` (section 7.1). The decision engine `engine/decision/` ranks the Nifty 500 from the `market-data` price store, reads newspaper facts and official red flags, runs the buy/sell rules on a **paper (model) portfolio** and writes `latest.json` schema 2.1. Quality half = NSE Indices quality-list membership (D3, AD11). **Fresh-copy checks on `74a43b1` (9 Dec 2026): `946 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`.** |
 | Live daily job | **First real run 9 Dec 2026:** the morning engine ran 07:04 IST (dispatched by the old 07:00 reader task), `data_asof` 2026-12-08, regime RISK_ON, 20 BUY / 20 HOLD ranks, all 4 papers MISSING (no PDFs uploaded by 07:00). `website/data/latest.json` on `main` is **schema 2.1** since that run. W2 (merged 9 Dec 2026) moved `daily_run.yml` to the 9 Dec timeline: evening run on `workflow_run` after market-data, morning run by the reader's dispatch with a 10:45 IST backup cron, Saturday weekly; market-data 19:00 + 22:00 IST (section 6). GitHub's own cron runs hours late (the 19:00 market-data job ran at 06:00). |
 | Backtest (Step 4) | Merged 9 Dec 2026: `engine/backtest.py`, `engine/index_history.py`, `engine/config/backtest.json`, `engine/config/index_membership_history.json`. First real report on the no-deploy branch `backtest-log` (commit `69ccd3f`, report for engine `f5a2065b`): **verdict FAIL only because the benchmarks are missing** (fail-closed, flag `BENCHMARKS_MISSING`). Data fixes in W3 (benchmarks, past members, price gaps), re-run in W4. **W4 re-run 9 Dec 2026** (report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, `backtest-log` eefc3e4): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45% (C1 needs 12.45%), best of Momentum 30 TRI 12.57% / Quality 30 TRI 11.04% minus 1 pt = 11.57% (C2), drawdown -26.07% vs limit -25.43% (C3); C4 52.5% of 1-year windows beat NIFTY 50 (pass); C5 variants 9.22/8.02/7.82 (pass). T+1 VWAP 8.67%. Grid regime on: 0 of 54 pass C1-C4. Next: Step 5 audit (fresh chat, india-backtest-auditor) shown as a quality score on the Performance page (D13 as reworded 9 Dec 2026). |
 | Step 4A (W1) | **Merged 9 Dec 2026** (W1, merge on green): branch `step4a-ops-fixes` @ `fc78279` + docs. `actions_valid_from.reason` = PRE_OPEN / MARKET_HOURS / AFTER_CLOSE; evening run records the paper-ledger orders, morning run only red-flag exits; weekly quality-list refresh. Fresh copy: `749 passed, 1 skipped`; dry run PASS schema 2.1. |
@@ -653,23 +653,21 @@ next batch only when Sir says so. One coding session at a time on this repo.
    2022-03-14, TVSMOTOR adjusted series; first real proof of the W2 triggers (19:00 market-data -> evening run;
    22:00 and 10:45 gates SKIP); the 9 Dec 10:04 morning run failed only on the daily-log push (latest.json fine).
 
-**Sir's own open items (re-checked 9 Dec 2026, ~12:00 IST):** done - one lead session; the one-task reader prompt is
-set; the 10:30 digest task is deleted (only "India 09:30 newspaper reader + filings scan" is live); PR #22 merged.
-Open - remove unused connectors from the reader task (it has 22; it needs only Google_Drive, github, nse-bhavcopy and
-Claude_Code_Remote; Firecrawl must go, D-rule); delete the stale Project doc `claude/MASTER_PROMPT.md` (9 Dec rev. b, it
-says it overrides the docs and is out of date); update the Project description and instructions (they still say
-NSE/BSE, 7:30 AM pipeline, 8:00 AM review, 10:30 digest) and exclude `website/data/` from the Project's GitHub sync
-(knowledge 2.55 MB is over the 2.0 MB limit; `latest.json` alone is ~2 MB); run the Step 5 audit; confirm the 12 NBFC
-VERIFY rows; optional: upload papers in parts under 10 MB if charts matter (else text route, PARTIAL).
-Merged branches to delete in GitHub (Branches page; the session proxy and Claude cannot delete; re-checked 9 Dec 2026:
-every one below is a merged PR or superseded, 0 commits missing from main except the squash-merged/superseded ones): docs-handover-9dec, docs-one-claude-task-v2, news-text-route, probe-news-feeds, docs-9dec, docs-amend-step2,
-docs-step3, fix-main-validator-test, step2a-data, step2b-news-reader, step2c-website-v4, step2d-red-flags,
-step3a-fundamentals, step3b-decision-engine, step3c-website-codes, step4a-ops-fixes, step4b-backtest, w2-scheduling,
-w3a-data-fixes, w3b-benchmarks-members, w4-backtest-rerun, w5-algo-engine, w6-news-engine. Old unmerged branches
-superseded by later work (delete after a glance): claude/project-thread-wigusk, docs/plan-7dec,
-phase1/wp17-fundamentals-bank-model, docs-one-claude-task (PR #24 closed). Keep: data/log branches (market-data,
-market-data-prev, market-data-log, news-facts, filings-facts, paper-ledger, backtest-log, daily-log, ci-log,
-probe-results, redflag-probe-log, fundamentals-probe-log, samples, news-feeds) and `w7-todays-list`.
+**Clean-up done 9 Dec 2026 (~12:30 IST, lead session, Sir's request):** PR #28 removed the unused v0.4 legacy code
+(main `74a43b1`, `946 passed, 1 skipped`, dry run PASS schema 2.1); all 28 merged or superseded branches deleted on
+GitHub (left: `main`, `w7-todays-list`, `samples` and the data/log branches); the stale Project doc
+`claude/MASTER_PROMPT.md` deleted; Project description and instructions updated (digest line removed); Project GitHub
+sync excludes `website/data/` (knowledge 2.55 MB -> 1.25 MB, under the 2.0 MB limit); the retired 10:30 digest task
+is gone (only "India 09:30 newspaper reader + filings scan" is live). The reader task keeps its connectors, Firecrawl
+included (Sir, 9 Dec 2026: keep Firecrawl connected; the rule "no Firecrawl use" stands). From now on browser work is
+done in Sir's own Chrome (Claude in Chrome) on his laptop.
+
+**Sir's own open items:** run the Step 5 audit (fresh chat; india-backtest-auditor on `backtest-log` eefc3e4); confirm
+the 12 NBFC VERIFY rows; optional: upload papers in parts under 10 MB if charts matter (else text route, PARTIAL).
+
+**Small code follow-ups (fold into the next code PR):** `engine/news/filings_mode.py` docstring still says "10:30 market
+digest"; `engine/config/watchlist.csv` (retired 6-stock list) is still read by the legacy 2.0 builder `build_latest.py`
+and its tests - retire both together when nothing on the live path needs them; README test count.
 
 ## 8. Verification and audits
 
