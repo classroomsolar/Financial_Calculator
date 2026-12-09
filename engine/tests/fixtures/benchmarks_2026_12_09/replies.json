@@ -1,0 +1,51 @@
+{
+ "_note": "First rows of real niftyindices.com replies recorded by GitHub run 48223779689 (9 Dec 2026), copied from the job log; script_strings = the request URLs and name-map URL as they appear in IISLComponet.js (read by the discover step of the same run).",
+ "nifty50_tri_reply": [
+  {
+   "RequestNumber": "TRI63932384985619908600",
+   "Index Name": "Nifty 50",
+   "Date": "31 Dec 2021",
+   "TotalReturnsIndex": "24908.71",
+   "NTR_Value": "22763.01"
+  },
+  {
+   "RequestNumber": "TRI63932384985619908600",
+   "Index Name": "Nifty 50",
+   "Date": "30 Dec 2021",
+   "TotalReturnsIndex": "24693.25",
+   "NTR_Value": "22566.11"
+  }
+ ],
+ "momentum_tri_reply": [
+  {
+   "RequestNumber": "TRI63932384997167878400",
+   "Index Name": "Nifty200 Momentum 30",
+   "Date": "31 Dec 2021",
+   "TotalReturnsIndex": "25107.81",
+   "NTR_Value": "-"
+  }
+ ],
+ "nifty50_price_reply": [
+  {
+   "RequestNumber": "His63932385030018950400",
+   "Index Name": "",
+   "INDEX_NAME": "Nifty 50",
+   "HistoricalDate": "08 Dec 2026",
+   "OPEN": "25885.15",
+   "HIGH": "26142.05",
+   "LOW": "25873.95",
+   "CLOSE": "25935.35"
+  },
+  {
+   "RequestNumber": "His63932385026153015100",
+   "Index Name": "",
+   "INDEX_NAME": "Nifty 50",
+   "HistoricalDate": "31 Dec 2024",
+   "OPEN": "23560.6",
+   "HIGH": "23689.85",
+   "LOW": "23460.45",
+   "CLOSE": "23644.80"
+  }
+ ],
+ "script_strings": "url: \"/BackPage/getTotalReturnIndexString\", url: \"/BackPage/getHistoricaldatatabletoString\", url: \"/BackPage/gethistoricaltypedata1\", url: \"/BackPage/getpepbHistoricaldataDBtoString\", url: \"/BackPage.aspx/getReturnsNew\", //  url: \"/BackPage/getHistoricaldatatabletoString\", url: \"https://liveindexsa.niftyindices.com/assets/json/IndexMapping.json\""
+}
