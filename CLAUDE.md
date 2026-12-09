@@ -44,14 +44,17 @@ Hard rules:
   for Sir) and is never used again (Sir, 9 Dec 2026).
 - Newspaper PDFs are never committed or published; only extracted facts and own-words
   summaries (40 words or fewer) are stored.
-- Claude scheduled tasks (Sir, 9 Dec 2026; PROJECT_MASTER.md section 6): "India 09:30 newspaper
-  reader" (weekdays 09:30 IST, permanent; full read of every page of every paper and magazine,
-  one sub-agent per paper, no time box; facts to branch `news-facts`; then dispatches
-  `daily_run` mode=morning) and "India 10:30 AM market digest" (weekdays 10:30 IST, interim; no
-  personal watchlist; connectors nse-bhavcopy, NSE_cm-market and GitHub only). Today's list is
+- ONE Claude scheduled task (Sir, 9 Dec 2026; PROJECT_MASTER.md section 6, D30): "India 09:30
+  newspaper reader + filings scan" (weekdays 09:30 IST, permanent; full read of every page of
+  every paper and magazine, one sub-agent per paper, no time box; step 5b verify pass; facts to
+  branch `news-facts`; dispatches `daily_run` mode=morning; then step 9b NSE filings red-flag
+  scan, results in the task's reply only). The 10:30 market digest is retired. Today's list is
   published ~10:30-10:40 IST during market hours with the note "Signals use the close of
   <date>; published <time> while the market is open; prices have moved since - check the live
   price before ordering."
+- QUALITY RULE (Sir, 9 Dec 2026, D31): no compromise on quality; read everything correctly and
+  completely; one item = one article, never mix up two items or articles; every fact cites its
+  paper and page/section.
 - The plan and all decisions are PROJECT_MASTER.md sections 7 and 10 (rewritten 7 Dec 2026,
   amended 8 Dec 2026, rewritten 9 Dec 2026 as workstreams W0-W14; incl. the Step 3 design
   choices S1-S12 and the Step 4 design choices B1-B8).
