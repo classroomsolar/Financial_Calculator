@@ -529,6 +529,15 @@
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -554,6 +563,15 @@
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -601,6 +619,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -626,6 +653,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -673,6 +709,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -698,6 +743,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -745,6 +799,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -770,6 +833,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -817,6 +889,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -842,6 +923,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -889,6 +979,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -914,6 +1013,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -961,6 +1069,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -986,6 +1103,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1033,6 +1159,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1058,6 +1193,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1105,6 +1249,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1130,6 +1283,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1177,6 +1339,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1202,6 +1373,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1249,6 +1429,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1274,6 +1463,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1321,6 +1519,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1346,6 +1553,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1390,6 +1606,15 @@
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1415,6 +1640,15 @@
      "tax_paid_inr": 50000.0,
      "last_12m_return_pct": 5.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1462,6 +1696,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",
@@ -1487,6 +1730,15 @@
      "tax_paid_inr": 0.0,
      "last_12m_return_pct": -3.0,
      "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
       "index": "Nifty 500",
       "kind": "PRICE",
       "from": "2024-10-07",

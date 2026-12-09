@@ -57,9 +57,11 @@ def _stats_view(rec: dict | None, variant: str, side: str) -> dict | None:
     out["last_12m_return_pct" if side == "BUY" else "last_12m_mean_excess_pct"] = (
         l12.get("net_return_pct") if side == "BUY" else l12.get("mean_excess_pct"))
     if side == "BUY":
-        vb = v.get("vs_benchmark") or {}
-        out["vs_benchmark"] = {k: vb.get(k) for k in ("index", "kind", "from", "to", "strategy_return_pct",
-                                                       "index_return_pct", "excess_return_pct")}
+        for key in ("vs_benchmark", "vs_nifty500_price"):
+            vb = v.get(key) or {}
+            out[key] = {k: vb.get(k) for k in ("index", "kind", "from", "to", "strategy_return_pct",
+                                               "index_return_pct", "excess_return_pct", "strategy_cagr_pct",
+                                               "index_cagr_pct")}
     return out
 
 

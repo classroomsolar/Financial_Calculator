@@ -147,6 +147,7 @@ class AlgoData:
                     hi_k = k + self.dem_after
                     hi = self.calendar[hi_k] if hi_k < len(self.calendar) else "9999-12-31"
                     self.demerger_windows.setdefault(s, []).append({"ex_date": ex, "from": lo, "to": hi})
+        self.past_members_skipped: list[dict] = []
         self._liq_cache: dict[str, dict] = {}
         self._elig_cache: dict[str, dict] = {}
 
@@ -168,6 +169,7 @@ class AlgoData:
             if adj:
                 series[s] = Series(s, adj, raw, ent.get(s))
         found = False
+        self_skips: list[dict] = []
         pm = root / PAST_MEMBERS
         if past_members and (pm / "raw").is_dir():
             found = True
@@ -178,12 +180,23 @@ class AlgoData:
                 s = store.unslug(p.name[: -len(".csv.gz")])
                 if s in series:
                     continue
-                raw = store.read_bars(p)
                 ap = pm / "adj" / p.name
-                adj = store.read_bars(ap) if ap.exists() else raw
+                e = dict(pman.get(s) or {})
+                pm_status = e.get("status")
+                skipped = None
+                if pm_status not in ("OK", "PARTIAL"):
+                    skipped = f"status {pm_status}"
+                elif not ap.exists():          # factors unverified: past_members.py writes no adj file
+                    skipped = "no adj file (corporate actions unverified)"
+                if skipped:
+                    self_skips.append({"symbol": s, "reason": skipped})
+                    continue
+                raw, adj = store.read_bars(p), store.read_bars(ap)
                 if adj:
-                    e = dict(pman.get(s) or {"status": "ok"})
-                    series[s] = Series(s, adj, raw, e, past_member=True, adj_from_raw=not ap.exists())
+                    # past_members/manifest.json status OK / PARTIAL -> usable ("ok"); PARTIAL is counted and
+                    # labelled. Its series_unresolved_dates are known source gaps like the live store's.
+                    e["past_member_status"], e["status"] = pm_status, "ok"
+                    series[s] = Series(s, adj, raw, e, past_member=True)
         idx = {}
         for name in ("Nifty 500", "Nifty 50"):
             bars = [b for b in store.read_bars(store.index_path(root, name)) if b.get("close")]
@@ -191,9 +204,11 @@ class AlgoData:
                          "source": "market-data store index/ (NSE MCP get_index_history, price index)",
                          "kind": "PRICE"}
         idx = merge_benchmarks(idx, bench)
-        return cls(series, manifest, sectors=sectors, membership=membership, fixed_universe=fixed_universe,
-                   model=model, bcfg=bcfg, index_series=idx, past_members_found=found,
-                   calendar_symbols=[s for s in syms if s in series])
+        obj = cls(series, manifest, sectors=sectors, membership=membership, fixed_universe=fixed_universe,
+                  model=model, bcfg=bcfg, index_series=idx, past_members_found=found,
+                  calendar_symbols=[s for s in syms if s in series])
+        obj.past_members_skipped = self_skips
+        return obj
 
     @classmethod
     def from_pricestore(cls, ps, symbols, *, sectors=None, model=None, bcfg=None, bench=None, universe=None):
@@ -309,14 +324,65 @@ class AlgoData:
         return ix["close"][k] if 0 <= k < len(d) else None
 
 
+BENCH_NAMES = {"NIFTY 50": "Nifty 50", "NIFTY 500": "Nifty 500", "NIFTY200 MOMENTUM 30": "Nifty200 Momentum 30",
+               "NIFTY200 QUALITY 30": "NIFTY200 Quality 30"}
+
+
+def load_benchmark_dir(folder) -> dict:
+    """engine/config/benchmarks/ (W3.3, niftyindices.com) -> {"TRI": {INDEX: {"points": {date: level}}}, "PRICE": ...,
+    "problems": [...], "weekend_sessions": [...], "manifest_sha256"}. Reads the W3b manifest ("files": {name: {index_name,
+    kind, sha256, ...}}); every file's sha256 must match the manifest or it is not used (listed in problems). A manifest
+    in the Step 4 format ("files": [...]) goes through backtest.load_benchmarks."""
+    import csv
+    import hashlib
+    folder = Path(folder)
+    out = {"TRI": {}, "PRICE": {}, "problems": [], "weekend_sessions": [], "manifest_sha256": None,
+           "source": None}
+    mp = folder / "manifest.json"
+    if not mp.exists():
+        out["problems"].append("no benchmark manifest")
+        return out
+    raw = mp.read_bytes()
+    out["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
+    man = json.loads(raw.decode("utf-8"))
+    files = man.get("files")
+    if isinstance(files, list):
+        import backtest as bt
+        return {**bt.load_benchmarks(folder), "weekend_sessions": []}
+    out["source"] = man.get("page") or man.get("source")
+    out["weekend_sessions"] = list(((man.get("validation") or {}).get("weekend_sessions_consistent") or {})
+                                   .get("sessions") or [])
+    for name, f in (files or {}).items():
+        p = folder / name
+        try:
+            if not p.exists():
+                raise ValueError("file missing")
+            if hashlib.sha256(p.read_bytes()).hexdigest() != f.get("sha256"):
+                raise ValueError("sha256 differs from the manifest")
+            kind = "TRI" if "TRI" in str(f.get("kind", "")).upper() else "PRICE"
+            col = "tri" if kind == "TRI" else "close"
+            pts = {}
+            with open(p, encoding="utf-8", newline="") as fh:
+                for r in csv.DictReader(fh):
+                    v = float(r[col])
+                    if not math.isfinite(v) or v <= 0:
+                        raise ValueError("non-positive level")
+                    pts[r["date"]] = v
+            out[kind][str(f.get("index_name", "")).upper()] = {"points": pts, "file": name,
+                                                               "sha256": f.get("sha256")}
+        except (ValueError, KeyError, OSError) as e:
+            out["problems"].append(f"{name}: {e}")
+    return out
+
+
 def merge_benchmarks(idx: dict, bench: dict | None) -> dict:
-    """Prefer an official niftyindices file from engine/config/benchmarks/ (backtest.load_benchmarks) where it
-    exists: PRICE 'NIFTY 50' / 'NIFTY 500' fill the dates before the store's index history (store from where the
-    file ends). TRI files are kept apart (performance comparison only)."""
+    """Prefer an official niftyindices file from engine/config/benchmarks/ where it exists: PRICE 'NIFTY 50' /
+    'NIFTY 500' fill the dates before the store's index history (store from where the file ends). TRI files are kept
+    apart as '<name> TRI' (performance comparison only)."""
     out = {k: dict(v) for k, v in idx.items()}
     if not bench:
         return out
-    for name, key in (("Nifty 50", "NIFTY 50"), ("Nifty 500", "NIFTY 500")):
+    for key, name in BENCH_NAMES.items():
         pts = ((bench.get("PRICE") or {}).get(key) or {}).get("points") or {}
         if pts:
             merged = dict(sorted(pts.items()))

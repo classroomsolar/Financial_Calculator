@@ -1433,11 +1433,11 @@ t("algo_exposure", "Exposure", "algo", "learn-algo",
   "Average over the sessions of (value of open positions / account value), in %.",
   "Illustration: 60% -> on average 40% of the money sat in cash.",
   "Low exposure with good returns means money free for other uses.")
-t("algo_vs_benchmark", "vs Nifty 500", "algo", "learn-algo",
-  "The strategy's return next to the Nifty 500 over the same dates.",
-  "Nifty 500 price index from the market-data store (NSE MCP, from 2024-10-07, dividends not included) until an official TRI file is in engine/config/benchmarks/ (W3.3); the dates covered are shown.",
-  "Illustration: strategy +10.9%, Nifty 500 +4.8% over 2024-10-07 to 2026-12-08 -> excess +6.1 points.",
-  "A strategy should beat simply holding the market.")
+t("algo_vs_benchmark", "vs benchmark (NIFTY 50 TRI)", "algo", "learn-algo",
+  "The strategy's return next to the NIFTY 50 Total Return Index over the same dates (excess = the difference).",
+  "Main benchmark: NIFTY 50 TRI (dividends reinvested) from niftyindices.com, engine/config/benchmarks/ (W3.3), on store sessions only. The stats also keep the Nifty 500 price index from the market-data store (from 2024-10-07, dividends not included). Without the TRI file the Nifty 500 price index is used and labelled.",
+  "Illustration: strategy +42.7%, NIFTY 50 TRI +49.6% over 2022-12-22 to 2026-12-08 -> excess -6.9 points.",
+  "A strategy should beat simply holding an index fund.")
 t("algo_fill_vwap", "Next-open vs VWAP fill", "algo", "learn-algo",
   "Two ways the backtest buys and sells: at the next day's open, or at the next day's average traded price.",
   "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Sir, 9 Dec 2026), modelling orders placed during the day from the ~10:40 list. The ACTIVE rule uses the next-open variant.",
