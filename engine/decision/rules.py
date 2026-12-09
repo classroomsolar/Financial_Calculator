@@ -3,12 +3,18 @@
 Signals use the close of the signal session T (data_asof); every action executes at the next open (D24).
   SELL D22c  CONFIRMED red flag on a held stock                       (daily)
   SELL D22b  close <= entry x (1 - 18%) or <= highest close since entry x (1 - 20%)   (daily)
+  WATCH DATA a held stock with an UNADJUSTED demerger ex-date after its entry (store manifest flag
+             DEMERGER_UNADJUSTED <date>, W3a): the price drop on that date is not a loss, so D22b and D22d are
+             not evaluated across it ("check the cost basis"); D22c and the weekly D22a still apply
+             (audit 9 Dec 2026, CODE-03: VEDL 2026-04-30 and SIEMENS 2025-04-07 gave a false stop-loss SELL)
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
   TRIM D22d  a holding above 10% of the model portfolio -> back to 5%            (daily)
   BUY  D21   at the weekly check: watchlist decision BUY (top 20, every gate passed, no red flag of either
-             level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy
+             level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
+             A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
+             is never bought, whatever its watchlist label says (audit 9 Dec 2026, CODE-04)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
   WATCH D21  a top-20 BUY candidate blocked by the sector cap
   No fixed take-profit (D23). D22e (profit alert) has no threshold in the decisions: nothing is emitted.
@@ -26,6 +32,7 @@ import datetime as dt
 import costs_tax
 from decision import calendar as cal
 from decision import ledger as led
+from decision import prices as price_mod
 
 SIDE_ORDER = {"SELL": 0, "TRIM": 1, "BUY": 2}
 
@@ -214,9 +221,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today.",
                  [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + ".", src, asof)])
             continue
+        # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
+        # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
+        entry_of = getattr(ps, "entry", None)      # a store without a manifest has no demerger flags
+        dem = [d for d in price_mod.demerger_dates(entry_of(sym) if entry_of else {})
+               if pos["entry_date"] < d <= asof]
         e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
         t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
-        if m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9:
+        if not dem and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
             which = ("entry" if m["close"] <= e_stop + 1e-9 else "high")
             if which == "entry":
                 reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['entry']))} below the entry "
@@ -255,6 +267,18 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                      + sector_ev(sym), order={"side": "SELL", "fraction": 1.0})
                 selling.add(sym)
                 continue
+        if dem:
+            emit(sym, "WATCH", "DATA", f"Demerger on {dem[-1]}: the stop-loss cannot be checked across it; check "
+                 f"the cost basis. The price series is not adjusted for the demerger, so the fall on that date is "
+                 f"not a loss.",
+                 [_ev("DATA", f"Store flag DEMERGER_UNADJUSTED {', '.join(dem)} (NSE gives no demerger ratio); entry "
+                              f"open {m['entry']:.2f} on {pos['entry_date']}, close {m['close']:.2f} on {asof} are on "
+                              f"different sides of it.", src, asof),
+                  _ev("RULE", "Stop-loss (D22b) and trim (D22d) compare prices from before and after the demerger: "
+                              "not checked until the cost basis is corrected. A confirmed red flag (D22c) and the "
+                              "weekly rank exit (D22a) still apply.", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            continue
         if total is not None and total > 0:
             w = 100 * m["value"] / total
             if w > sr["trim_above_weight_pct"]:
@@ -298,6 +322,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 break
             if r.get("decision") != "BUY" or sym in state["positions"] or (sym, "BUY") in pending:
                 continue
+            if flags.get(sym):
+                continue        # any red-flag row (SUSPECTED or CONFIRMED) blocks the buy; WATCH D20 was emitted above
             sec = r.get("sector")
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 emit(sym, "WATCH", "D21", f"Rank {r['rank']} but {sec or 'its sector'} already has "

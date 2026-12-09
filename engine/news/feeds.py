@@ -302,6 +302,12 @@ NOT_NAME_BEFORE = {
 _SITE_WORDS = {"plant", "unit", "factory", "facility", "refinery", "mine", "mines", "campus", "office", "site",
                "mill", "works", "warehouse", "store", "branch"}
 _PERIOD_TAG = re.compile(r"^(?:Q[1-4](?:FY\d{2,4})?|[1-4]Q(?:FY\d{2,4})?|FY\d{2,4}|H[12](?:FY\d{2,4})?|CY\d{2,4})$")
+# Public institutions whose name CONTAINS a listed company's name ("Reserve Bank of India" holds "Bank of India").
+# They are the regulator or a state body in a headline, never the listed company, and never "another company" that
+# would make the headline ambiguous: the inner match is simply dropped.
+_INSTITUTIONS = re.compile(r"\b(?:reserve bank of india|export[- ]import bank of india|exim bank of india|"
+                           r"small industries development bank of india|industrial development bank of india)\b",
+                           re.IGNORECASE)
 # "rival" / "peer" next to the name: the news is about another company (headlines only)
 _HEADLINE_RELATION = re.compile(r"\b(?:rivals?|peers?|competitors?)\b", re.IGNORECASE)
 
@@ -410,8 +416,7 @@ class HeadlineMapper:
     def _broker_actor(title: str, start: int, end: int) -> bool:
         """The matched company is a broker / research house that only gives a view in this headline
         ("... 'double downgrade' from JM Financial", "Motilal Oswal sees ..."): the actor, not the subject."""
-        if not re.fullmatch(rules.BROKER_ACTORS.replace(r"\b", ""), title[start:end].strip(), re.IGNORECASE) and \
-                not re.match(rules.BROKER_ACTORS, title[start:end], re.IGNORECASE):
+        if not re.match(rules.BROKER_ACTORS, title[start:end], re.IGNORECASE):      # the name starts with a broker's name
             return False
         before = title[:start].rstrip()
         after = " ".join(re.findall(r"[\w'’-]+", title[end:])[:3])
@@ -444,7 +449,9 @@ class HeadlineMapper:
                     continue
                 longer = self._longer_name(title, toks, i, n)
                 if longer:
-                    why_not.append(longer)           # the headline is about that other (longer-named) entity
+                    around = title[toks[max(i - 3, 0)].start():toks[i + n - 1].end()]
+                    if not _INSTITUTIONS.search(around):
+                        why_not.append(longer)       # the headline is about that other (longer-named) entity
                     continue
                 if len(syms) != 1:
                     why_not.append(f"name matches {len(syms)} symbols")

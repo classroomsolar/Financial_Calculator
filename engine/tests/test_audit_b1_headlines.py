@@ -120,6 +120,8 @@ TRUE_FLAGS = [
     ("Moody's cuts Adani Ports rating to junk", "ADANIPORTS", "debt_default_or_downgrade"),
     ("HDFC Bank CEO faces SEBI show-cause notice", "HDFCBANK", "sebi_or_regulator_order"),
     ("JM Financial barred from debt issues by SEBI in interim order", "JMFINANCIL", "sebi_or_regulator_order"),
+    # the regulator's own name holds "Bank of India": it is dropped, the bank that was penalised is the subject
+    ("Reserve Bank of India imposes penalty on HDFC Bank for KYC lapses", "HDFCBANK", "sebi_or_regulator_order"),
 ]
 
 
@@ -150,6 +152,11 @@ def test_ops04_longer_name_rule(mapper, title, want):
 ])
 def test_ops04_a_broker_giving_a_view_is_the_actor_not_the_subject(mapper, title):
     assert mapper.map(title)[0] not in ("JMFINANCIL", "MOTILALOFS")
+
+
+def test_ops04_a_longer_name_of_another_company_makes_the_headline_unmapped(mapper):
+    # "SBI Life" is not SBI; the headline then names two entities, so the other bank is not flagged either
+    assert mapper.map("SBI Life gets Rs 500 crore tax penalty notice, HDFC Bank shares flat")[0] is None
 
 
 def test_ops04_a_broker_that_is_the_subject_still_maps(mapper):

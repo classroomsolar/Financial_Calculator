@@ -28,7 +28,12 @@ TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs
                      "(niftyindices) before it can compare the model with a Nifty 50 index fund after costs and tax.")
 
 _REDACT = [re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"), re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
-           re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"), re.compile(r"\bIN\d{14}\b")]
+           re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"), re.compile(r"\bIN\d{14}\b"),
+           # audit 9 Dec 2026: the validator's added value patterns (PAN in any letter case, a spaced mobile
+           # number, a spaced 12-digit Aadhaar-style number) are redacted here too, in the same words
+           re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
+           re.compile(r"(?<![\d.])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]\d{5}(?![\d.])"),
+           re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))\d{4}[\s-]\d{4}[\s-]\d{4}(?![\d.])")]
 
 
 def tax_constants_for(day: str, costs: dict) -> dict:
