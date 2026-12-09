@@ -29,8 +29,8 @@ The summary line "todays_list ..." below and the PASS line name the list.
 
 Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
 appended (latest.json not written) | 2 refused (a dry run aimed at the website file, or given --store /
---news-facts / --ledger / --news-feeds outside the temporary folder) | 3 no price store / universe (previous
-file kept).
+--news-facts / --ledger / --news-feeds / --redflag-archive / --filings-facts outside the temporary folder) |
+3 no price store / universe (previous file kept).
 
 A dry run is SYNTHETIC from end to end (audit 9 Dec 2026, CODE-09): it builds its own store, news and ledger in a
 temporary folder. The four folder options are accepted only for folders inside the system temporary folder

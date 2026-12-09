@@ -479,10 +479,15 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     hold = (doc.get("sell_rules") or {}).get("hold_rank", 40)
     flagged = {r["symbol"] for r in doc.get("red_flags") or []}
     priced = [w for w in doc["watchlist"] if isinstance((w.get("components") or {}).get("price", {}).get("close"), (int, float))
-              and w["symbol"] not in flagged and not w.get("flags") and isinstance(w.get("rank"), int)]
-    good = [w for w in priced if w["rank"] <= 15]
+              and w["symbol"] not in flagged and isinstance(w.get("rank"), int)
+              and not any(str(f).startswith(("DEMERGER", "ADVERSE_EVENT")) for f in w.get("flags") or [])]
+    good = [w for w in priced if w["rank"] <= 20]
+    weak_rows = [w for w in priced if w["rank"] > hold + 5]
+    if len(good) < 3 or not weak_rows or not any(x["side"] != "BUY" for x in doc["algo"].get("strategies") or []):
+        out.append("holdings verdicts in the browser: SKIPPED (the served file has too few ranked rows or no exit strategy)")
+        return out
     big, marked, plain = good[0], good[1], good[2]
-    weak = next(w for w in priced if w["rank"] > hold + 5)
+    weak = weak_rows[0]
     doc["pipeline_status"]["sources"].setdefault("engine_mode", {})["weekly_check"] = False       # a daily file
     exit_strat = next(x for x in doc["algo"]["strategies"] if x["side"] != "BUY")
     exit_strat["status"] = "ACTIVE"
