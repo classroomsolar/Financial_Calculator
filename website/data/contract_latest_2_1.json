@@ -97,7 +97,8 @@
    "price_history",
    "actions",
    "newspaper_views",
-   "red_flags"
+   "red_flags",
+   "algo.signals"
   ],
   "Experts & Market": [
    "market_outlook",
@@ -109,6 +110,14 @@
   ],
   "Performance": [
    "performance"
+  ],
+  "Algo signals": [
+   "algo",
+   "algo.strategies",
+   "algo.signals",
+   "algo.open_signals",
+   "algo.sizing",
+   "algo.stats_labels"
   ]
  },
  "type": "object",
@@ -546,6 +555,438 @@
     "paper_orders_session",
     "signal_close",
     "note"
+   ]
+  },
+  "algo": {
+   "type": "object",
+   "description": "Additive in 2.1 (W5, Sir's decision 9 Dec 2026): the algo trading engine (engine/algo/). Traditional algorithmic trading strategies on daily NSE bars, backtested with costs and tax (engine/config/algo_stats.json); the tool never places an order. strategies[] = every strategy with status ACTIVE (measured edge, engine/config/algo.json activation: next-open variant after costs, expectancy > 0, profit factor >= 1.2, >= 60 trades, max drawdown <= 35%, last 12 months > 0) or INFORMATION_ONLY. signals[] = today's signals at the close of data_asof (side BUY or EXIT); entry 'at next open'; stop_loss, target, trailing_rule and risk_per_share are stated levels; NO quantity (the browser computes floor(capital x risk % / risk_per_share) capped at the max position weight from Sir's private profile). A BUY is actionable only when its strategy is ACTIVE and regime = RISK_ON, no_new_buys false, not paused, no red flag on the stock; otherwise blocked_by lists why. open_signals[] = tracked actionable BUY signals (VALID / STOPPED / TARGET_HIT / EXITED / EXPIRED), branch paper-ledger algo/open_signals.json written by the evening run. status NOT_AVAILABLE = no stats file or an engine error: nothing actionable.",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "OK",
+      "NOT_AVAILABLE"
+     ]
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "asof": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "stats_run_date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "stats_window": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "stats_labels": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "stats_source": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "sizing": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "properties": {
+      "risk_per_trade_pct": {
+       "type": "number"
+      },
+      "max_position_weight_pct": {
+       "type": "number"
+      },
+      "rule": {
+       "type": "string"
+      }
+     }
+    },
+    "activation_rule": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "fill_variants": {
+     "type": [
+      "object",
+      "null"
+     ]
+    },
+    "strategies": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "family": {
+        "type": "string"
+       },
+       "side": {
+        "type": "string",
+        "enum": [
+         "BUY",
+         "SELL",
+         "EXIT"
+        ]
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "ACTIVE",
+         "INFORMATION_ONLY"
+        ]
+       },
+       "status_reasons": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "rules_summary": {
+        "type": "object"
+       },
+       "stats": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct, vs_benchmark. EXIT: events, mean_fwd_return_pct, mean_universe_pct, mean_excess_pct, share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct."
+       },
+       "stats_vwap": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct, vs_benchmark. EXIT: events, mean_fwd_return_pct, mean_universe_pct, mean_excess_pct, share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct."
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "family",
+       "side",
+       "status",
+       "rules_summary",
+       "stats"
+      ]
+     }
+    },
+    "signals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "strategy": {
+        "type": "string"
+       },
+       "strategy_name": {
+        "type": "string"
+       },
+       "side": {
+        "type": "string",
+        "enum": [
+         "BUY",
+         "SELL",
+         "EXIT"
+        ]
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "ACTIVE",
+         "INFORMATION_ONLY"
+        ]
+       },
+       "actionable": {
+        "type": "boolean",
+        "description": "true only for a BUY of an ACTIVE strategy with regime RISK_ON, no freshness.no_new_buys, not paused, no red flag (validator); an EXIT of an ACTIVE strategy unless paused."
+       },
+       "blocked_by": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "x-known-codes": [
+          "REGIME_RISK_OFF",
+          "REGIME_UNKNOWN",
+          "PAUSED",
+          "NO_NEW_BUYS",
+          "RED_FLAG_SUSPECTED",
+          "RED_FLAG_CONFIRMED",
+          "DEMERGER_UNADJUSTED_REVIEW"
+         ]
+        }
+       },
+       "signal_at": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "reference_close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "entry_rule": {
+        "type": "string"
+       },
+       "entry_price": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "null = 'at next open' (entry_rule); a number = a limit level."
+       },
+       "stop_loss": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "target": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "trailing_rule": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "risk_per_share": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "risk_pct_of_close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "sizing_rule": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "regime_ok": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "red_flag_block": {
+        "type": "boolean"
+       },
+       "reasons": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "stats_ref": {
+        "type": "string"
+       },
+       "source": {
+        "type": "string"
+       },
+       "real_trading_authorized": {
+        "const": false
+       }
+      },
+      "required": [
+       "symbol",
+       "strategy",
+       "side",
+       "status",
+       "actionable",
+       "blocked_by",
+       "signal_at",
+       "entry_rule",
+       "entry_price",
+       "stop_loss",
+       "reasons",
+       "stats_ref",
+       "source",
+       "real_trading_authorized"
+      ]
+     }
+    },
+    "open_signals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "strategy": {
+        "type": "string"
+       },
+       "side": {
+        "type": "string",
+        "enum": [
+         "BUY"
+        ]
+       },
+       "state": {
+        "type": "string",
+        "enum": [
+         "VALID",
+         "STOPPED",
+         "TARGET_HIT",
+         "EXITED",
+         "EXPIRED"
+        ]
+       },
+       "since": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "signal_at": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "entry_ref": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "entry_date": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "stop_loss": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "effective_stop": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "target": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "last_close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "last_date": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "sessions": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "state_reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "red_flag_block": {
+        "type": "boolean"
+       },
+       "blocked_by": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "x-known-codes": [
+          "REGIME_RISK_OFF",
+          "REGIME_UNKNOWN",
+          "PAUSED",
+          "NO_NEW_BUYS",
+          "RED_FLAG_SUSPECTED",
+          "RED_FLAG_CONFIRMED",
+          "DEMERGER_UNADJUSTED_REVIEW"
+         ]
+        }
+       }
+      },
+      "required": [
+       "symbol",
+       "strategy",
+       "state",
+       "since",
+       "signal_at",
+       "stop_loss",
+       "blocked_by"
+      ]
+     }
+    },
+    "open_signals_source": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "counts": {
+     "type": "object"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "status",
+    "asof",
+    "strategies",
+    "signals",
+    "open_signals",
+    "counts"
    ]
   },
   "sector_views": {

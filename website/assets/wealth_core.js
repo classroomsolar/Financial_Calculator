@@ -590,11 +590,34 @@
     return none;
   }
 
+  /* ---------- W5 algo order-ticket quantity (fixed-fractional sizing; engine/algo/sizing.py) ----------
+   * by_risk = floor(capital x risk% / 100 / risk_per_share); by_weight = floor(capital x max_weight% / 100 / price);
+   * quantity = min(both): whole shares, rounded DOWN. Capital comes only from Sir's private profile (browser);
+   * latest.json never carries a quantity. Invalid input -> null (the page says what is missing). Shared vectors:
+   * test_vectors.json algo_sizing (same results in Python). */
+  function algoQuantity(capital, riskPct, riskPerShare, maxWeightPct, price) {
+    var c = num(capital), r = num(riskPct), rps = num(riskPerShare), w = num(maxWeightPct), p = num(price);
+    if ([c, r, rps, w, p].some(function (x) { return x === null || !(x > 0); })) return null;
+    var byRisk = Math.floor(c * r / 100 / rps + 1e-9), byWeight = Math.floor(c * w / 100 / p + 1e-9);
+    var q = Math.min(byRisk, byWeight);
+    return { quantity: q, by_risk: byRisk, by_weight: byWeight, capped: byWeight < byRisk,
+      risk_inr: Math.round(q * rps * 100) / 100, value_inr: Math.round(q * p * 100) / 100 };
+  }
+  // Capital for algo sizing: user_profile.json algo.capital_inr (optional algo.risk_per_trade_pct /
+  // algo.max_position_weight_pct override latest.json algo.sizing). No profile or no capital -> null.
+  function algoCapital(profile, sizing) {
+    var a = profile && profile.algo, s = sizing || {};
+    if (!a || num(a.capital_inr) === null || !(num(a.capital_inr) > 0)) return null;
+    return { capital: num(a.capital_inr),
+      risk_pct: num(a.risk_per_trade_pct) !== null && num(a.risk_per_trade_pct) > 0 ? num(a.risk_per_trade_pct) : num(s.risk_per_trade_pct),
+      max_weight_pct: num(a.max_position_weight_pct) !== null && num(a.max_position_weight_pct) > 0 ? num(a.max_position_weight_pct) : num(s.max_position_weight_pct) };
+  }
+
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
-    ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
+    ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
