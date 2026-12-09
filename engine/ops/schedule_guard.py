@@ -23,8 +23,10 @@ run is harmless because the paper ledger de-duplicates order ids and fills, a mi
   * market-data 22:00: the store's head commit message carries VERIFIED-OK, its manifest target_session is on
     or after the expected session (engine definition: sources.nse_mcp.expected_session with the VERIFIED NSE
     holiday list and model.json data_ready_hour_ist, so a holiday expects the previous session) and nothing is
-    pending -> skip. Anything else (verify failed, store behind, symbols pending, unreadable) -> run again;
-    the backfill is resumable, so a re-run costs only what is missing.
+    pending -> skip. Symbols listed in the manifest's `no_bar_for_target` (fetched, but the source has no bar
+    for them on that session) are done, up to the manifest's `no_bar_limit` (DATA-01). Anything else (verify
+    failed, store behind, symbols pending, too many symbols without a bar, unreadable) -> run again; the
+    backfill is resumable, so a re-run costs only what is missing.
 
 CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=value lines for $GITHUB_OUTPUT):
   python engine/ops/schedule_guard.py daily-gate --event E --schedule S --input-mode M --run-id ID
@@ -175,10 +177,21 @@ def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, 
     tgt = str(manifest.get("target_session") or "")
     if not tgt or tgt < exp:
         return False, f"store target_session {tgt or 'none'} is before the expected session {exp}"
-    pending = manifest.get("pending") or []
-    if pending:
-        return False, f"{len(pending)} symbol(s) still pending for {tgt}"
-    return True, f"session {tgt} already published and VERIFIED-OK (expected {exp})"
+    # Symbols that were fetched for the target session but have no bar on it (a bond-series row, a suspension, a
+    # rename, a delisting) are done for that session: there is nothing more to fetch today (audit 9 Dec 2026,
+    # DATA-01; engine/universe/backfill.py). Only when more of them than the manifest's own limit are missing is the
+    # source probably late, and the backup slot runs.
+    pending = [s for s in manifest.get("pending") or []]
+    no_bar = [s for s in manifest.get("no_bar_for_target") or []]
+    limit = manifest.get("no_bar_limit")
+    real = [s for s in pending if s not in set(no_bar)]
+    if real:
+        return False, f"{len(real)} symbol(s) still pending for {tgt}"
+    if no_bar and not (isinstance(limit, int) and not isinstance(limit, bool) and len(no_bar) <= limit):
+        return False, (f"{len(no_bar)} symbol(s) have no bar for {tgt}, more than the limit "
+                       f"({limit if isinstance(limit, int) else 'none recorded'}): the source may be late")
+    extra = f"; {len(no_bar)} symbol(s) have no bar for it: {', '.join(sorted(no_bar)[:5])}" if no_bar else ""
+    return True, f"session {tgt} already published and VERIFIED-OK (expected {exp}){extra}"
 
 
 def market_data_gate(event, schedule, manifest, head_subject, now) -> dict:

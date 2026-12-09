@@ -173,6 +173,18 @@ def merge_bars(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str]]
     return out, revisions
 
 
+def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
+    """A "full" refetch MERGES with the stored bars; it never replaces them (audit 9 Dec 2026, DATA-17).
+
+    NSE's MCP keeps a rolling window (its cache started 2021-12-09 while the store already holds 2021-12-07), so a
+    refetch can no longer return the oldest stored sessions. The refetched bar wins on every date it has; a stored
+    date the refetch does not return is kept as it was. -> (bars sorted by date, stored bars kept)."""
+    got = {b["date"] for b in new}
+    by = {b["date"]: b for b in old}
+    by.update({b["date"]: b for b in new})
+    return [by[d] for d in sorted(by)], sum(1 for b in old if b["date"] not in got)
+
+
 def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     """Back-adjust store bars using events already validated by nse_mcp.adjust_for_corporate_actions
     (same rule: prices x factor and volume / factor for every bar before the ex-date). Traded value is
