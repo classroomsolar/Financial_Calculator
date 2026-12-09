@@ -159,9 +159,9 @@ def test_finalize_copy_check_trim_remove_and_scanned(tmp_path):
     assert got[2][0] == "UNVERIFIABLE_SCANNED" and len(got[2][1].split()) == 25
 
 
-def test_finalize_schema_failure_exits_nonzero_keeps_papers_for_a_fix_then_deletes(tmp_path):
-    """OPS-19 (audit 9 Dec 2026): a validation failure publishes nothing and KEEPS the papers and the work folder
-    under /tmp, so the facts file can be fixed and finalize run again; the fixed run deletes them."""
+def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
+    """Privacy rule 12.5 (Sir's rule): finalize deletes the papers even when the facts file fails validation.
+    `check` is the place to fix a file - it deletes nothing."""
     pdfs, _ = prepared(tmp_path)
     bad = item_call()
     bad["action"] = "STRONG_BUY"
@@ -170,6 +170,21 @@ def test_finalize_schema_failure_exits_nonzero_keeps_papers_for_a_fix_then_delet
     assert any("STRONG_BUY" in d or "allowed values" in d for d in rep["items_dropped"])
     assert not (tmp_path / "out" / f"facts_{DATE}.json").exists()
     assert (tmp_path / "out" / f"run_report_{DATE}.json").exists()
+    assert rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
+    assert rep.get("papers_kept") is None
+
+
+def test_finalize_keep_for_fix_is_opt_in_keeps_papers_then_the_fixed_run_deletes(tmp_path):
+    """OPS-19 (audit 9 Dec 2026), only with keep_for_fix=True (off until Sir decides): a validation failure
+    publishes nothing and KEEPS the papers and the work folder under /tmp; the fixed run deletes them."""
+    pdfs, _ = prepared(tmp_path)
+    bad = item_call()
+    bad["action"] = "STRONG_BUY"
+    code, rep = session_mode.finalize(facts_in(tmp_path, {"stock_calls": [bad]}), tmp_path / "work", DATE,
+                                      tmp_path / "out", CFG, now=NOW, resolver=Resolver(SYNTHETIC_MASTER, []),
+                                      keep_for_fix=True)
+    assert code == 1 and rep["status"] == "FAILED"
+    assert not (tmp_path / "out" / f"facts_{DATE}.json").exists()
     assert rep["pdfs_deleted"] is False and rep["temp_dir_removed"] is False and "validation" in rep["papers_kept"]
     assert list(pdfs.glob("*.pdf")) and (tmp_path / "work" / "manifest.json").exists()
     assert any("KEPT under /tmp" in e for e in rep["errors"])
@@ -177,15 +192,22 @@ def test_finalize_schema_failure_exits_nonzero_keeps_papers_for_a_fix_then_delet
     assert code == 0 and rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
 
 
-def test_finalize_delete_always_restores_the_old_behaviour(tmp_path):
-    pdfs, _ = prepared(tmp_path)
-    bad = item_call()
-    bad["action"] = "STRONG_BUY"
-    code, rep = session_mode.finalize(facts_in(tmp_path, {"stock_calls": [bad]}), tmp_path / "work", DATE,
-                                      tmp_path / "out", CFG, now=NOW, resolver=Resolver(SYNTHETIC_MASTER, []),
-                                      delete_always=True)
-    assert code == 1 and rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
-    assert rep.get("papers_kept") is None
+def test_prepare_again_swaps_the_work_folder_in_and_keeps_paths(tmp_path):
+    """A second prepare (more files arrived) builds beside the old folder and swaps it in: the manifest and every
+    page file point at the SAME work folder, nothing is left beside it, and the first run's part still checks."""
+    pdfs, m1 = prepared(tmp_path)
+    work = tmp_path / "work"
+    first = {x["text_file"] for e in m1["papers"] for x in e.get("pages", [])}
+    m2 = session_mode.prepare(pdfs, DATE, CFG, work, now=NOW)
+    assert m2["work_dir"] == str(work) == json.loads((work / "manifest.json").read_text())["work_dir"]
+    second = {x["text_file"] for e in m2["papers"] for x in e.get("pages", [])}
+    assert second == first and all(Path(f).exists() and str(work) + "/" in f for f in second)
+    assert ".rebuild" not in (work / "manifest.json").read_text()
+    assert not (tmp_path / "work.rebuild").exists() and not (tmp_path / "work.old").exists()
+    assert session_mode.main(["check", "--facts-in", str(facts_in(tmp_path)), "--work-dir", str(work)]) == 0
+    (tmp_path / "work.old").mkdir()                                  # a side folder left by a crash is removed
+    code, rep = fin(tmp_path, facts_in(tmp_path))
+    assert code == 0 and not work.exists() and not (tmp_path / "work.old").exists()
 
 
 def test_finalize_out_of_range_page_and_wrong_date_fail(tmp_path):
