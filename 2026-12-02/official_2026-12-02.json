@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-02",
+ "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "counts": {
+  "items": 3,
+  "by_source": {
+   "ibbi_public_announcements": 3
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: PAVNI (GUJ) SOLAR PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/06a109b6535815fc044141a2a5db472c.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: PAVNI (GUJ) SOLAR PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "PAVNI (GUJ) SOLAR PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MIRADOR CONSTRUCTION PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-02-165138-y0jgd-96e9d17d7d38ab75db0335e63861d283.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: MIRADOR CONSTRUCTION PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "MIRADOR CONSTRUCTION PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-03-184403-yimz6-1172d942ec0558d9df747f766cbcbe2b.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}

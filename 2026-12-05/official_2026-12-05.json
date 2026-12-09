@@ -1,0 +1,41 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-05",
+ "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "counts": {
+  "items": 2,
+  "by_source": {
+   "ibbi_public_announcements": 2
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SATYAM DESIGNERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/9645fe6a57ff2c53e8538ca39bfcc12b.pdf",
+   "published_ist": "2026-12-05T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SATYAM DESIGNERS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SATYAM DESIGNERS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARUNIMA CONSTRUCTIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5d93cffdab054c37886c8e47f83c975.pdf",
+   "published_ist": "2026-12-05T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: ARUNIMA CONSTRUCTIONS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "ARUNIMA CONSTRUCTIONS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
