@@ -59,6 +59,7 @@
    "regime",
    "market_outlook",
    "actions",
+   "actions_valid_from",
    "sector_views",
    "red_flags",
    "newspapers",
@@ -484,6 +485,68 @@
     ]
    },
    "description": "Model-portfolio (paper ledger) actions with reasons. Empty list = 'nothing to do today'. No BUY when paused, stale, regime not RISK_ON, or a red flag (SUSPECTED or CONFIRMED) exists."
+  },
+  "actions_valid_from": {
+   "type": "object",
+   "description": "Additive in 2.1 (Step 4A; timing decided by Sir 9 Dec 2026: evening engine run on today's close, morning run ~10:30-10:40 IST during market hours). When the actions are valid. planned_session = the session after the signal close (D24). reason: PRE_OPEN = the run finished before 09:15 IST of planned_session (e.g. the evening run): valid from that open, nothing special shown. MARKET_HOURS = finished 09:15-15:30 IST of planned_session: the NORMAL morning mode, not a late run; valid today at live prices; note = 'Signals use the close of <signal_close>; published <time> while the market is open; prices have moved since - check the live price before ordering.' and the website shows it as a calm info line; each action's execute_at says 'today <date> at live prices'. AFTER_CLOSE = finished after 15:30 IST of planned_session or on a later (session or non-session) day: valid from the next NSE open after the run (engine/decision/calendar.py + engine/config/nse_holidays.json); the website shows an amber banner. signal_close = data_asof. paper_orders_session = the open the paper orders this run recorded fill at (the next open after recording, never back-dated, S9), null when it recorded none. Paper ledger: the evening run records buys/sells/trims, the morning run only red-flag exits (D22c). engine/decision/pipeline.py actions_valid_from / orders_to_record.",
+   "properties": {
+    "session_date": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "open_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T09:15:00\\+05:30$"
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "PRE_OPEN",
+      "MARKET_HOURS",
+      "AFTER_CLOSE"
+     ]
+    },
+    "planned_session": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "run_finished_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$"
+    },
+    "paper_orders_session": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "paper_orders_note": {
+     "type": "string",
+     "maxLength": 300
+    },
+    "signal_close": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 300
+    }
+   },
+   "required": [
+    "session_date",
+    "open_ist",
+    "reason",
+    "planned_session",
+    "run_finished_ist",
+    "paper_orders_session",
+    "signal_close",
+    "note"
+   ]
   },
   "sector_views": {
    "type": "array",
@@ -2188,7 +2251,8 @@
          "null"
         ]
        }
-      }
+      },
+      "description": "Model inputs. Ranked rows carry the full set. Unranked rows (rank null: AVOID with LIQUIDITY_BOTTOM_10PCT, or INSUFFICIENT_DATA) carry only price.close when the stock has a usable split/bonus-adjusted NSE close (Step 4A): its date is the row's asof, so My Portfolio still shows P&L and the D22b stop-loss distances for a held stock the model cannot rank. No usable close (PRICE_SOURCE_FAILED, CORPORATE_ACTIONS_UNVERIFIED) -> components is empty; a price is never invented."
      },
      "real_trading_authorized": {
       "const": false
@@ -2407,7 +2471,8 @@
      ]
     },
     "sources": {
-     "type": "object"
+     "type": "object",
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on)."
     }
    },
    "required": [

@@ -5,6 +5,16 @@
 #     (docs PR, 8 Dec 2026). If it is unreachable, the committed dated snapshot is used (warning, not a failure).
 #   * the NSE official MCP endpoint: 5-year price store, corporate actions, spot checks.
 #
+# QUALITY LISTS WEEKLY REFRESH (Step 4A, 8 Dec 2026; S3): engine/quality_lists.py refresh re-fetches the 7 NSE
+# Indices lists (4 quality lists + Nifty 200, Midcap 150, Smallcap 250) on the first publish run where the last
+# successful verification is 6 or more days old - not on a fixed weekday, so a late or missed GitHub cron (8 Dec:
+# 11-12 h late) only delays it to the next run. Unchanged bytes -> the verification date is recorded in
+# quality_lists/index.json on branch market-data (no new directory); changed bytes -> a new dated snapshot
+# quality_lists/<IST date>/ (exact bytes + manifest.json). A failed list fetch keeps the old snapshot (warning).
+# Only a broken store (unreadable index.json, a stored snapshot failing its checks) or a missing old snapshot
+# directory makes the run red. Old snapshots are never deleted: the store checkout carries them forward and
+# push.sh refuses to push market-data if any quality_lists/ entry present at the start is gone.
+#
 # WHO MAY WRITE (Claude Code review of PR #6, 8 Dec 2026):
 #   * Pushes to 'market-data' / 'market-data-prev' / 'market-data-log' happen ONLY when the event is
 #     `schedule` or `workflow_dispatch` AND github.ref == 'refs/heads/main' (env PUBLISH=true).
@@ -38,6 +48,8 @@ on:
     paths:
       - "engine/universe/**"
       - "engine/config/universe/**"
+      - "engine/quality_lists.py"
+      - "engine/config/quality_lists.json"
       - ".github/workflows/market_data.yml"
   workflow_dispatch: {}
   schedule:
@@ -101,6 +113,10 @@ jobs:
           if [ "$PUBLISH" != true ]; then
             echo "::error::push to $2 refused: verify-only run (event $GITHUB_EVENT_NAME, ref $GITHUB_REF)"; exit 1
           fi
+          # Old quality-list snapshots are never deleted: every quality_lists/ entry present at the start must still exist.
+          if [ "$2" = market-data ] && [ -f /tmp/ql_before.txt ]; then
+            while read -r n; do [ -z "$n" ] || [ -e "$1/quality_lists/$n" ] || { echo "::error::push to $2 refused: quality_lists/$n disappeared"; exit 1; }; done < /tmp/ql_before.txt
+          fi
           cd "$1" && git add -A && c=$(git commit-tree "$(git write-tree)" -m "$3") \
             && git update-ref "refs/heads/$2" "$c" && git symbolic-ref HEAD "refs/heads/$2" && git reset -q \
             && for i in 1 2 3 4 5; do git push -qf origin "$2" && exit 0; sleep 15; done; exit 1
@@ -125,6 +141,26 @@ jobs:
           elif [ -f /tmp/lists/ind_nifty500list.csv ]; then U=/tmp/lists/ind_nifty500list.csv
           else echo "::error::no universe list (niftyindices unreachable and none committed)"; exit 1; fi
           echo "UNIVERSE=$U" >> "$GITHUB_ENV"; echo "universe file: $U"
+      - name: Quality lists weekly refresh (niftyindices.com = NSE Indices Ltd; due 6+ days after the last verification)
+        run: |
+          mkdir -p store/quality_lists
+          ls -1A store/quality_lists | sort > /tmp/ql_before.txt
+          echo "quality_lists entries at start: $(tr '\n' ' ' < /tmp/ql_before.txt)"
+          if [ "$PUBLISH" = true ]; then
+            QL_STORE=store; QL_FORCE=""
+          else
+            # verify-only: work on a throw-away copy (never the checkout) and always fetch, to test the code path
+            rm -rf /tmp/ql_verify; mkdir -p /tmp/ql_verify; cp -r store/quality_lists /tmp/ql_verify/
+            QL_STORE=/tmp/ql_verify; QL_FORCE="--force"
+          fi
+          qrc=0; python engine/quality_lists.py refresh --store "$QL_STORE" --run-id "$GITHUB_RUN_ID" $QL_FORCE > quality_lists.txt 2>&1 || qrc=$?
+          cat quality_lists.txt
+          st=$(grep -m1 '^STATUS ' quality_lists.txt | cut -d' ' -f2)
+          case "$st" in
+            FETCH_FAILED) echo "::warning::quality lists: fetch or checks failed; the old snapshot stays in use (log: quality_lists.txt)";;
+            NEW_SNAPSHOT) echo "::notice::quality lists changed: new dated snapshot in market-data quality_lists/";;
+          esac
+          { echo "QL_RC=$qrc"; echo "QL_STATUS=${st:-none}"; } >> "$GITHUB_ENV"
       - name: Backfill / incremental update (NSE official MCP)
         run: |
           end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0
@@ -157,8 +193,11 @@ jobs:
           else
             echo "skipped: no fresh niftyindices list this run (committed snapshot in use)" > classify.txt
           fi
+          qcrc=0; ls -1A store/quality_lists 2>/dev/null | sort > /tmp/ql_after.txt
+          gone=$(comm -23 /tmp/ql_before.txt /tmp/ql_after.txt 2>/dev/null || true)
+          if [ -n "$gone" ]; then echo "quality_lists entries missing: $gone" >> verify.txt; qcrc=1; fi
           cat verify.txt liquidity.txt classify.txt 2>/dev/null
-          { echo "VERIFY_RC=$vrc"; echo "LIQUIDITY_RC=$lrc"; echo "CLASSIFY_RC=$crc"; } >> "$GITHUB_ENV"
+          { echo "VERIFY_RC=$vrc"; echo "LIQUIDITY_RC=$lrc"; echo "CLASSIFY_RC=$crc"; echo "QL_CARRY_RC=$qcrc"; } >> "$GITHUB_ENV"
           if [ "$PUBLISH" = true ]; then
             if [ "$vrc" -eq 0 ]; then tag="VERIFIED-OK"; else tag="VERIFY-FAILED exit $vrc"; fi
             bash /tmp/push.sh store market-data "market data $tag run $GITHUB_RUN_ID"
@@ -167,14 +206,16 @@ jobs:
         if: always()
         run: |
           { echo "market-data run $GITHUB_RUN_ID | event $GITHUB_EVENT_NAME | ref $GITHUB_REF | publish $PUBLISH | sha $GITHUB_SHA | $(date -u +%FT%TZ)"
-            echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run}"
+            echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run} | quality lists ${QL_RC:-not run} (${QL_STATUS:-none}) carry ${QL_CARRY_RC:-not run}"
             echo "--- lists"; cat lists.txt 2>/dev/null
+            echo "--- quality lists refresh"; cat quality_lists.txt 2>/dev/null
             echo "--- run (last 80 lines)"; tail -80 run.log 2>/dev/null
             echo "--- verify"; cat verify.txt 2>/dev/null
             echo "--- liquidity"; cat liquidity.txt 2>/dev/null
             echo "--- classify"; cat classify.txt 2>/dev/null; } > logdir/run_log.txt
           cp store/coverage_report.json store/manifest.json logdir/ 2>/dev/null || true      # copy only
           cp store/liquidity_screen.json logdir/ 2>/dev/null || true                         # copy only
+          cp store/quality_lists/index.json logdir/quality_lists_index.json 2>/dev/null || true   # copy only
           { echo "### market-data ($([ "$PUBLISH" = true ] && echo publish || echo 'verify-only, nothing pushed'))"
             echo '```'; tail -60 logdir/run_log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$PUBLISH" = true ]; then bash /tmp/push.sh logdir market-data-log "market-data log run $GITHUB_RUN_ID"; fi
@@ -186,6 +227,8 @@ jobs:
           [ "${VERIFY_RC:-missing}" = 0 ] || { echo "::error::verify exit ${VERIFY_RC:-missing} (4 = spot-check mismatch or symbol not ok; see verify_failures)"; grep -A40 '"verify_failures"' verify.txt 2>/dev/null | head -40; bad=1; }
           [ "${LIQUIDITY_RC:-missing}" = 0 ] || { echo "::error::liquidity screen exit ${LIQUIDITY_RC:-missing}"; bad=1; }
           [ "${CLASSIFY_RC:-missing}" = 0 ] || { echo "::error::classification exit ${CLASSIFY_RC:-missing}"; bad=1; }
+          [ "${QL_RC:-missing}" = 0 ] || { echo "::error::quality-list store broken (refresh exit ${QL_RC:-missing}); see quality_lists.txt"; bad=1; }
+          [ "${QL_CARRY_RC:-missing}" = 0 ] || { echo "::error::an old quality_lists/ snapshot disappeared from the store"; bad=1; }
           exit $bad
       - name: Guard - verify-only run changed no branch
         if: always() && env.PUBLISH != 'true'

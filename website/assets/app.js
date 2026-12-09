@@ -172,8 +172,15 @@
   /* ---------- banners ---------- */
   // Sections of schema 2.1 the pages read; if the real file has all of them, no SAMPLE section is shown.
   var SECTIONS_21 = ['freshness', 'market_outlook', 'actions', 'sector_views', 'red_flags', 'newspapers', 'newspaper_views', 'scorecard', 'scorecard_rules', 'sell_rules', 'tax_constants', 'price_history'];
+  // latest.json 2.1 actions_valid_from (additive, Step 4A; timing of 9 Dec 2026): read from the REAL file only, never
+  // from SAMPLE. W.validFromView: PRE_OPEN -> nothing; MARKET_HOURS (normal) -> calm info line; AFTER_CLOSE -> amber banner.
+  function validFrom() {
+    var v = S.mode !== 'sample' && S.real ? S.real.actions_valid_from : null;
+    return v && v.session_date && v.reason ? v : null;
+  }
   function renderBanners() {
-    var f = freshness(), b = [], p = sec('paused'), g = sec('regime');
+    var f = freshness(), b = [], p = sec('paused'), g = sec('regime'), vv = W.validFromView(validFrom());
+    if (vv.kind === 'banner') b.push('<div class="banner amber" role="alert"><b' + tm('actions_valid_from') + '>' + esc(vv.title) + '</b> ' + esc(vv.text) + ' ' + esc(validFrom().paper_orders_note || '') + '</div>');
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
     if (f.sampleOnly) b.push('<div class="banner violet"><b' + tm('data_mode_sample') + '>Sample only mode</b> Every section shows fictional SAMPLE data. Switch Data to Auto to see real sections.</div>');
     if (f.stale) b.push('<div class="banner amber" role="alert"><b' + tm('stale_data') + '>Stale data - no new buys</b> ' + esc(f.reasons.join('; ')) + '. Hold what you have; act only on sell rules.</div>');
@@ -229,7 +236,9 @@
 
     // actions
     setBadge('actionsBadge', acts.o);
-    var blocked = noNewBuys();
+    var blocked = noNewBuys(), vv = W.validFromView(validFrom());
+    el('actionsValid').innerHTML = vv.kind === 'info' ? '<p class="hint" role="status"><span' + tm('actions_valid_from') + '>' + esc(vv.text) + '</span></p>' :
+      vv.kind === 'banner' ? '<p class="warntxt"><span' + tm('actions_valid_from') + '>Valid from the open of <b>' + esc(vv.session_date) + '</b> (09:15 IST): published after the planned session had closed.</span></p>' : '';
     if (!acts.v) el('actions').innerHTML = empty('No action list in the data yet.');
     else if (!acts.v.length) el('actions').innerHTML = '<p class="good"' + tm('nothing_to_do') + '>Nothing to do today: no rule fired.</p>';
     else {
@@ -315,7 +324,8 @@
       var srcs = (S.real.pipeline_status && S.real.pipeline_status.sources) || {};
       rows = Object.keys(srcs).map(function (k) {
         var s = srcs[k];
-        return '<tr>' + td(esc(k), 'source_status') + td('<span class="pill st-' + esc(s.status) + '">' + esc(s.status) + '</span>', 'source_status') + td(esc(s.asof || ''), 'data_asof') + td(esc(s.error || ''), 'source_status', 'wrap') + '</tr>';
+        var asof = esc(s.asof || '') + (s.verified_on ? '<br><small>verified ' + esc(s.verified_on) + (s.location ? ' (' + esc(s.location) + ')' : '') + '</small>' : '');
+        return '<tr>' + td(esc(k), 'source_status') + td('<span class="pill st-' + esc(s.status) + '">' + esc(s.status) + '</span>', 'source_status') + td(asof, 'data_asof') + td(esc(s.error || ''), 'source_status', 'wrap') + '</tr>';
       });
     }
     return '<p>' + (f.sampleOnly ? 'Sample only mode.' : f.stale ? '<b class="warntxt"' + tm('stale_data') + '>Stale: ' + esc(f.reasons.join('; ')) + '</b>' : '<b class="goodtxt">Fresh: generated today (IST).</b>') + '</p>' +

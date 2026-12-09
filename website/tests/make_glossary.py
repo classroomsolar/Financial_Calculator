@@ -175,6 +175,11 @@ t("signal_close_exec_open", "Signal at close, act at next open", "today", "learn
   "Signals are computed on day T's close and executed (on paper) at T+1's open, so no future data leaks in (D24, FINSABER).",
   "Illustration: a stop-loss seen in Friday's close is acted on at Monday's 9:15 open.",
   "Prevents look-ahead bias and matches what you can really do.")
+t("actions_valid_from", "When these actions are valid", "today", "learn-today",
+  "Which market session the actions are for, and whether prices have already moved since the signal close.",
+  "latest.json actions_valid_from (engine/decision/pipeline.py). Signals use the close of signal_close (data_asof); the planned session is the next NSE session after it (D24). Daily timing (Sir, 9 Dec 2026): the evening run works on today's close; the morning run (~10:30-10:40 IST) adds the newspapers and red flags during market hours. reason PRE_OPEN: the run finished before the planned 9:15 IST open; nothing special is shown. MARKET_HOURS: it finished between 9:15 and 15:30 IST of that session; this is the NORMAL morning mode, not a late run: valid today at live prices, and the page shows the note 'Signals use the close of <date>; published <time> while the market is open; prices have moved since - check the live price before ordering.' AFTER_CLOSE: it finished after the 15:30 close (or on a later day, e.g. a weekend or an NSE holiday from engine/config/nse_holidays.json), so the actions are valid from the next open; the page shows an amber banner. The paper ledger (model portfolio) records buys, sells and trims in the evening run and only red-flag exits in the morning run; each paper order fills at the next open after it was recorded, never earlier (S9); paper_orders_session names that open.",
+  "Illustration: Friday's close is the signal; the Monday morning run publishes at 10:36 IST -> 'Signals use the close of Friday; published 10:36 IST while the market is open; prices have moved since - check the live price before ordering.'",
+  "A list computed on yesterday's close is still useful today, but the price you will pay is today's live price, not the close it was worked out on.")
 t("evidence", "Evidence", "today", "learn-today",
   "The facts behind a card: rank change, price, newspaper items, official filings, the rule.",
   "A list of {kind, text, source, date}. Newspaper items are own-words summaries, never copied text.",
@@ -1001,8 +1006,8 @@ t("performance_page", "Performance", "performance", "learn-performance",
   "If the model cannot beat a cheap index fund, the index fund wins.")
 t("paper_ledger", "Paper ledger", "performance", "learn-performance",
   "A record of every model trade on paper, never real money.",
-  "The model portfolio's trades, written by the 07:30 and Saturday jobs to the paper-ledger branch as ledger.jsonl. Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open (D24) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Sir's money.",
-  "Illustration: Saturday's list says BUY SMPL_GAMMA; Monday's line records the fill at Monday's open, 5% weight, costs included.",
+  "The model portfolio's trades on the paper-ledger branch (ledger.jsonl). The evening run (on that day's close) records the buys, sells and trims; the morning run (~10:30 IST) records only red-flag exits; the Saturday job records none (Sir, 9 Dec 2026). Append-only and hash-chained: each line carries a fingerprint of the line before it, so an edited or deleted line is detected (LEDGER_INVALID: no actions, no new buys). Each order is filled at the next open after it was recorded (D24; never back-dated, S9) with costs from engine/config/costs_tax.json; results are shown in % of a notional starting value, never Sir's money.",
+  "Illustration: Friday's evening run records BUY SMPL_GAMMA; the line for Monday records the fill at Monday's open, 5% weight, costs included.",
   "An honest live track record before any real money (D13), and the source of the model's SELL, TRIM and WATCH cards.")
 t("model_portfolio", "Model portfolio", "performance", "learn-performance",
   "The 20-stock portfolio the rules would hold.",
