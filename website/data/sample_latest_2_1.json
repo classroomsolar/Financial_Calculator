@@ -13679,11 +13679,10 @@
     "stop_reference": 2558.4,
     "label": "WATCH",
     "blocked_by": [
-     "DEMERGER_UNADJUSTED_REVIEW",
-     "QUANT_NOT_BUY"
+     "DEMERGER_UNADJUSTED_REVIEW"
     ],
     "confidence": null,
-    "reason": "WATCH: quant rank 17; news NEUTRAL; blocked by DEMERGER_UNADJUSTED_REVIEW, QUANT_NOT_BUY.",
+    "reason": "WATCH: quant rank 17; news NEUTRAL; blocked by DEMERGER_UNADJUSTED_REVIEW.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13745,11 +13744,10 @@
     "label": "WATCH",
     "blocked_by": [
      "RED_FLAG_SUSPECTED",
-     "NEWS_VETO_REVIEW_REQUIRED",
      "ALGO_NOT_ACTIONABLE"
     ],
     "confidence": null,
-    "reason": "WATCH: quant rank 18; algo gap_up_hold BUY signal (ACTIVE, not actionable); news NEUTRAL; blocked by RED_FLAG_SUSPECTED, NEWS_VETO_REVIEW_REQUIRED, ALGO_NOT_ACTIONABLE.",
+    "reason": "WATCH: quant rank 18; algo gap_up_hold BUY signal (ACTIVE, not actionable); news NEUTRAL; blocked by RED_FLAG_SUSPECTED, ALGO_NOT_ACTIONABLE.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13867,7 +13865,7 @@
     "HOLD: no rule fired, with the reason. Mutual funds are NOT_RATED by the stock rules."
    ]
   },
-  "list_hash": "sha256:fmpgljfnmcfmbdonojaplilafppppbbbgpgidiinljoaajphddlolgmlccopjaim",
+  "list_hash": "sha256:cmhjpejdnppffgmlddpfklbknoiblipdgpbkhfkmklolkjhhnogaedeefegkpmam",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering."
  }
