@@ -1,0 +1,82 @@
+Backtest run log - W4 re-run (branch w4-backtest-rerun). No-deploy log branch (*-log).
+engine_commit: a7476fdb (w4-backtest-rerun, from main 975b22a)
+command: python engine/backtest.py --store <market-data checkout> --out engine/reports/ --grid full
+store: origin/market-data c22b5af6f6ec56efd3ff2200f80ff11390a42331 (target_session 2026-12-08; incl. past_members/)
+benchmarks: engine/config/benchmarks/ (W3b, niftyindices.com; manifest sha256 in report inputs)
+sandbox run 9 Dec 2026 (not a GitHub run); a second run gave a byte-identical report (report_sha256 664518e4...)
+report file sha256: 266083a52e467ee63cf32c895397dad4c8545e8015a51521b9970995ac9022ac
+
+--- run output ---
+window 2022-12-16 .. 2026-12-08  (OOS from 2025-12-08); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+studies with regime=off
+report engine/reports/backtest_2026-12-08_788d78dea7_a7476fdb.json
+report_sha256 664518e43a5810cddb701caa994e856a8ed30a9431e56861d73f5641542db2c6  inputs_sha256 788d78dea775c258f9dbdb2d885d30d9e49a2f87d3b5902b849af8810263517c
+default_50q_50m post-tax CAGR 0.0921674  max DD -0.26069779
+VERDICT FAIL failed [1, 2, 3] {}  flags 29  (65s)
+
+real	1m6.006s
+user	1m4.546s
+sys	0m0.746s
+
+--- contract self-check: india-backtest-auditor scripts/audit_backtest.py (plumbing only, NOT the Step 5 audit) ---
+RESULT AUDIT_CONFIRMED | independent verdict FAIL | report verdict FAIL | real money allowed: False
+(no CRITICAL contract finding; the real audit is the Step 5 fresh-chat audit)
+
+--- verdict basis (post-tax default_50q_50m, PIT quality, percentile, weekly, regime on, next open) ---
+window 2022-12-16 .. 2026-12-08 (3.98 y), OOS from 2025-12-08
+CAGR 9.22%  max DD -26.07%  Sharpe 0.64  buys 205  tax Rs 29,521.77  costs Rs 56,124.88  win rate 37.3%
+benchmarks (TRI, same window): NIFTY 50 10.45% / DD -15.43%; MOMENTUM 30 12.57% / -31.56%; QUALITY 30 11.04% / -22.36%
+C1 CAGR >= N50 TRI + 2  : 9.22 vs 12.45 -> FAIL
+C2 >= best(M30,Q30) - 1 : 9.22 vs 11.57 -> FAIL
+C3 DD >= N50 DD - 10    : -26.07 vs -25.43 -> FAIL (by 0.64 pt)
+C4 rolling 1y > N50 share: 52.5% >= 50% -> PASS
+C5 variants within 2 pts: 9.22 / 8.02 / 7.82 (spread 1.40) -> PASS
+VERDICT FAIL [1, 2, 3]
+in-sample 11.61% / OOS (last 12 m) 2.37% post-tax
+
+--- execution: T+1 open vs T+1 VWAP (same orders) ---
+default_50q_50m post-tax: open 9.22% / DD -26.07%  |  VWAP 8.67% / DD -26.57%  (VWAP - open = -0.54 pt)
+lowvol: open 8.02% | VWAP 8.01%   news: open 7.82% | VWAP 8.71%
+VWAP information verdict: FAIL [1, 2, 3]
+
+--- robustness grid, 54 runs per execution ---
+regime on (verdict config): next_open 0/54 pass criteria 1-4 (best hold40/stop20/pos15/weekly 11.69%, worst hold50/stop15/pos20/semi-annual 6.51%, median 8.25%)
+                            t1_vwap   0/54 pass (best hold40/stop20/pos15/weekly 11.17%, worst hold30/stop15/pos20/weekly 5.88%, median 8.23%)
+  weekly vs semi-annual: semi better in 11/27 cells (open, mean -0.37 pt), 14/27 (VWAP, mean +0.43 pt)
+regime off (DIAGNOSTIC): next_open 18/54 pass (all semi-annual), t1_vwap 21/54 (all semi-annual);
+  semi better in 25/27 (open, mean +4.03 pt) and 27/27 (VWAP, mean +5.00 pt)
+
+--- percentile vs zscore (regime on, post-tax CAGR) ---
+default 9.22 vs 6.86 | lowvol 8.02 vs 6.59 | news 7.82 vs 7.51  -> percentile better in all 3
+
+--- member ceiling (regime on) ---
+non-members in the top 20 ranks per check (avg / max): percentile 0.01 / 1; zscore 0.73 / 6; nonmember_neutral 0.68 / 11; momentum-only 16.05 / 19
+holdings that are list members: percentile 99.2%; post-tax CAGR percentile 9.22, nonmember_neutral 8.69, zscore 6.86, momentum-only 6.74
+look-ahead check: today's lists applied to the past 15.99% vs PIT 9.22% (+6.78 pt of pure bias)
+
+--- survivorship ---
+Step 4: 84,271 of 490,377 member-days (17.18%) belonged to members with no prices.
+W4: past_members/ priced 83,647 of them (184 loaded: 169 OK, 15 PARTIAL labelled); member-days still without a price 11,359 (2.32%):
+  624 past members (EPIGRAL, HDFC, JSWDULUX, KENNAMET, KIRLFER - history starts after the span / HDFC series W3)
+  10,735 live-store symbols whose history starts late (renames ICICILIFE, TMPV, ETERNAL, LTM, HEGAM...; TVSMOTOR no adjusted series)
+effect on the verdict basis: 11.00% without past members -> 9.22% with (survivorship bias was +1.78 pt); 15 past-member buys
+
+--- what changed since the Step 4 report (69ccd3f, engine f5a2065b: -0.29% / DD -12.29% / 67 buys, FAIL = BENCHMARKS_MISSING) ---
+decomposition on today's store and code (post-tax CAGR, DD, buys):
+  A store-only regime, no past members (Step 4 set-up)  0.22% / -12.29% / 68
+  C + regime from the NIFTY 50 PRICE file              11.00% / -27.82% / 194   (+10.77 pt: regime was UNKNOWN = no buys until ~Jul 2025)
+  D + past members (verdict basis)                      9.22% / -26.07% / 205   (-1.78 pt survivorship)
+  cash yield (RBI T-bill from 2026-09-30 only): Rs 2,760.77 interest, +0.06 pt; risk-free average 0.25%
+  benchmarks: present for the whole window -> criteria 1-4 evaluable (no CAGR effect)
+  A vs the Step 4 report (-0.29% -> 0.22%): end date 2026-12-04 -> 2026-12-08, W3a demerger windows, cash yield
+
+--- proposal ---
+No change proposed. The semi-annual rank check beats weekly in every cell only with the regime gate OFF (diagnostic);
+on the regime-on, PIT, benchmark-complete runs it wins 11/27 (open) and 14/27 (VWAP) cells - the W4 confirmation rule is not met.
