@@ -1,0 +1,111 @@
+# W3.2 survivorship (9 Dec 2026): price history of the 184 PAST Nifty 500 members listed by the Step 4
+# backtest report (engine/config/universe/past_members_2026-12-04.json), from the NSE official MCP endpoint
+# (get_stock_history, 3-month windows, the store's client, pauses and retries), into branch market-data
+# under past_members/ (raw/<SYM>.csv.gz, adj/<SYM>.csv.gz, manifest.json) - engine/universe/past_members.py.
+#
+# SAFETY (the live store is never touched):
+#   * concurrency group `market-data` = the same group as market_data.yml, so this job and the daily store
+#     job never run at the same time (the store job force-pushes one squashed commit; it carries
+#     past_members/ forward because it commits its whole checkout).
+#   * append-only: a normal (non-force) commit on top of the current market-data head; the push is refused
+#     if anything outside past_members/ changed, or if market-data moved during the run.
+#   * rollback: before the first push, if the current head is VERIFIED-OK it is copied to market-data-prev
+#     (the same rule as market_data.yml), so the last verified store stays restorable.
+#   * the commit message keeps the parent's VERIFIED-OK tag only when the parent had it (live files unchanged).
+# Writes: market-data only (never main, never market-data-log). Resumable: symbols with a final status are
+# skipped; a run that hits its time budget is continued by running it again.
+#
+# Triggers: by hand, and a push to the W3b branch touching these files (first run, Sir's lead 9 Dec 2026).
+# NO schedule: past members do not change daily (a one-off backfill).
+name: past-members
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [w3b-benchmarks-members]
+    paths:
+      - "engine/universe/past_members.py"
+      - "engine/config/universe/past_members_2026-12-04.json"
+      - ".github/workflows/past_members.yml"
+permissions:
+  contents: write                # only for market-data and market-data-prev (see push guard)
+concurrency:
+  group: market-data             # shared with market_data.yml: never in parallel with the store job
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      BUDGET_MINUTES: "300"
+      BATCH: "25"                # symbols per pass; pushed after every pass
+    steps:
+      - name: Guard - never on pull_request
+        run: |
+          echo "event=$GITHUB_EVENT_NAME ref=$GITHUB_REF"
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::past-members never runs on pull_request"; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Offline tests of the module
+        run: |
+          pip install -q pytest
+          python -m pytest -q engine/tests/test_past_members.py
+      - name: Check out market-data (depth 1) and keep the rollback copy
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 --branch market-data "$URL" md
+          git -C md config user.name "past-members-bot"; git -C md config user.email "past-members-bot@users.noreply.github.com"
+          base=$(git -C md rev-parse HEAD); msg=$(git -C md log -1 --format=%s)
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+          echo "market-data head $base: $msg"
+          if [[ "$msg" == *VERIFIED-OK* ]]; then
+            for i in 1 2 3 4 5; do git -C md push -qf origin HEAD:refs/heads/market-data-prev && break; sleep 15; done
+            echo "market-data-prev <- $base ($msg)"; echo "PARENT_TAG=VERIFIED-OK" >> "$GITHUB_ENV"
+          else
+            echo "::warning::market-data head is not VERIFIED-OK ($msg); market-data-prev left as it is"; echo "PARENT_TAG=parent-not-verified" >> "$GITHUB_ENV"
+          fi
+          cat > /tmp/push_pm.sh <<'EOF'
+          # $1 = message. Append-only commit of past_members/ on top of the head we cloned; refuses anything else.
+          set -e
+          cd md
+          other=$(git status --porcelain | grep -v ' past_members/' || true)
+          if [ -n "$other" ]; then echo "::error::refused: files outside past_members/ changed: $other"; exit 1; fi
+          git add past_members
+          git diff --cached --quiet && { echo "nothing new to push"; exit 0; }
+          git commit -qm "$1"
+          bad=$(git diff --name-only HEAD~1 HEAD | grep -v '^past_members/' || true)
+          if [ -n "$bad" ]; then echo "::error::refused: commit touches $bad"; exit 1; fi
+          remote=$(git ls-remote --heads origin market-data | cut -f1)
+          if [ "$remote" != "$(git rev-parse HEAD~1)" ]; then echo "::error::market-data moved during the run ($remote); refused"; exit 1; fi
+          for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/market-data && exit 0; sleep 15; done; exit 1
+          EOF
+      - name: Fetch past members (NSE official MCP)
+        run: |
+          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0
+          while true; do
+            pass=$((pass+1)); rc=0
+            python engine/universe/past_members.py run --dir md/past_members --max-symbols "$BATCH" >> run.log 2>&1 || rc=$?
+            echo "pass $pass exit $rc $(date -u +%FT%TZ)" | tee -a run.log; tail -3 run.log
+            bash /tmp/push_pm.sh "past_members pass $pass run $GITHUB_RUN_ID; live store files unchanged from $BASE_SHA ($PARENT_TAG)"
+            [ "$rc" -eq 10 ] || break
+            [ "$(date +%s)" -lt "$end" ] || { echo "time budget used; run again to continue" | tee -a run.log; break; }
+          done
+          echo "RUN_RC=$rc" >> "$GITHUB_ENV"
+      - name: Result
+        if: always()
+        run: |
+          cat run.log 2>/dev/null | tail -250
+          python - <<'EOF' || true
+          import json
+          m = json.load(open("md/past_members/manifest.json"))
+          s = m.get("summary", {})
+          print("SUMMARY", json.dumps(s.get("counts")), "target", m.get("target_session"))
+          print("NOT_IN_MCP", s.get("not_in_mcp"))
+          print("PARTIAL", s.get("partial"))
+          print("FAILED", s.get("failed"))
+          EOF
+          { echo "### past members (run exit ${RUN_RC:-not run})"; echo '```'; grep -E '^SUMMARY|^pass ' run.log 2>/dev/null | tail -20; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          case "${RUN_RC:-missing}" in 0|10) exit 0;; *) echo "::error::past_members exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; exit 1;; esac
