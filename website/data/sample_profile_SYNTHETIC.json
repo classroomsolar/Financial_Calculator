@@ -49,5 +49,11 @@
   "ppfAnnualCap": 150000,
   "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption",
   "asof": "2026-12-01"
+ },
+ "algo": {
+  "capital_inr": 500000,
+  "risk_per_trade_pct": 1.0,
+  "max_position_weight_pct": 10.0,
+  "_note": "EXAMPLE ONLY - the rupee amount you assign to algo trades; the site sizes order tickets from it in this tab only"
  }
 }

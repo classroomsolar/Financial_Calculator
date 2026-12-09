@@ -15,7 +15,7 @@
   var S = { real: null, realErr: null, sample: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
     filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {} };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
-    ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
+    ['algo', 'Algo signals'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
   // Literal term keys for values that come from data (kept literal so tests can check the glossary).
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
@@ -39,6 +39,17 @@
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review' };
+  // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
+  var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
+  var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule' };
+  var ALGO_BLOCK_TERM = { REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', PAUSED: 'kill_switch', NO_NEW_BUYS: 'algo_no_new_buys',
+    RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review' };
+  var ALGO_STRAT_TERM = { ma_cross_20_50: 'algo_s_ma_cross_20_50', ma_cross_50_200: 'algo_s_ma_cross_50_200', ema200_rising: 'algo_s_ema200_rising',
+    rs_momentum: 'algo_s_rs_momentum', breakout_52w: 'algo_s_breakout_52w', donchian_55: 'algo_s_donchian_55', rsi2_pullback: 'algo_s_rsi2_pullback',
+    rsi14_oversold: 'algo_s_rsi14_oversold', bollinger_reentry: 'algo_s_bollinger_reentry', pullback_ema50: 'algo_s_pullback_ema50',
+    squeeze_breakout: 'algo_s_squeeze_breakout', volume_surge: 'algo_s_volume_surge', gap_up_hold: 'algo_s_gap_up_hold',
+    sector_rotation: 'algo_s_sector_rotation', low52_breakdown: 'algo_s_low52_breakdown', trend_break: 'algo_s_trend_break', gap_down_hold: 'algo_s_gap_down_hold' };
+  var ALGO_SIDE_TERM = { BUY: 'action_buy', EXIT: 'algo_side_exit', SELL: 'action_sell' };
   // Contract C2: the six newspaper statuses of the Step 2B reader, in plain words.
   var PAPER_STATUS_WORDS = { READ: 'Read', PARTIAL: 'Partly read', MISSING: 'Not uploaded', AMBIGUOUS: 'File name unclear - not read', FAILED: 'Reading failed', NOT_RUN: 'Reader did not run' };
 
@@ -615,7 +626,7 @@
       '<div class="card"><div class="section-title"><h2><span' + tm('action_card') + '>Actions, views and red flags</span></h2></div>' +
         (acts.length ? '<div class="cards">' + acts.map(function (a) { return actionCard(a, noNewBuys(), sec('actions').o); }).join('') + '</div>' : '<p class="hint">No action on this stock today.</p>') +
         (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
-        (flags.length ? flagsHtml(flags) : '') + '</div></div>';
+        (flags.length ? flagsHtml(flags) : '') + '</div></div>' + algoStockHtml(w.symbol);
   }
   // Quality-lists rows for the Stock detail "Model parts" table (empty for a legacy or unscored row).
   function qualityParts(w, c) {
@@ -730,6 +741,130 @@
       '<p class="legend"><span class="key model"></span> Model (paper) <span class="key fund"></span> Nifty 50 index fund</p>';
   }
 
+
+  /* ---------- ALGO SIGNALS (W5; latest.json algo, additive 2.1) ---------- */
+  function algoTerm(map, k, dflt) { return map[k] || dflt; }
+  function algoChip(map, k, dflt) { return '<span class="pill code"' + tm(algoTerm(map, k, dflt)) + '>' + esc(k) + '</span>'; }
+  function algoSizing(a) {
+    var cap = W.algoCapital(S.profile, a && a.sizing);
+    if (!S.profile) return { cap: null, note: 'Set your capital in Profile: load your user_profile.json (Planner page) with "algo": {"capital_inr": ...} to see a quantity. It is worked out only in this tab.' };
+    if (!cap) return { cap: null, note: 'Your profile has no algo.capital_inr, so no quantity is shown. Add "algo": {"capital_inr": ...} to user_profile.json.' };
+    return { cap: cap, note: 'Quantity = min(floor(' + inr(cap.capital) + ' x ' + nf(cap.risk_pct, 2) + '% / risk per share), floor(' + inr(cap.capital) + ' x ' + nf(cap.max_weight_pct, 1) +
+      '% / signal close)), whole shares rounded down; from your profile' + (S.filesOrigin === 'SAMPLE' ? ' (SAMPLE, fictional)' : '') + ', in this tab only. Check the live price: the entry is at the next open or during the session.' };
+  }
+  function algoQtyCell(sg, cap) {
+    if (sg.side !== 'BUY') return '-';
+    if (!cap) return '<span class="hint">set capital</span>';
+    var q = W.algoQuantity(cap.capital, cap.risk_pct, sg.risk_per_share, cap.max_weight_pct, sg.reference_close);
+    if (!q) return 'n/a';
+    return '<b>' + q.quantity + '</b><br><small>risk ' + inr(q.risk_inr) + (q.capped ? ' · capped at ' + nf(cap.max_weight_pct, 1) + '%' : '') + '</small>';
+  }
+  function algoStatsShort(st) {
+    if (!st) return 'no stats';
+    if (isNum(st.events)) return st.events + ' events · excess ' + pc(st.mean_excess_pct);
+    return (isNum(st.trades) ? st.trades : '-') + ' trades · PF ' + f2(st.profit_factor) + ' · exp ' + inr(st.expectancy_inr) + ' · 12m ' + pc(st.last_12m_return_pct);
+  }
+  function algoSignalRows(list, strat, cap, o) {
+    return list.map(function (sg) {
+      var st = strat[sg.strategy] || {};
+      var cls = sg.status === 'ACTIVE' ? '' : ' class="algo-info"';
+      var exitTxt = [isNum(sg.target) ? 'target ' + nf(sg.target) : '', sg.trailing_rule || ''].filter(Boolean).join('; ');
+      var why = (sg.blocked_by || []).map(function (b) { return algoChip(ALGO_BLOCK_TERM, b, 'algo_blocked_by'); }).join(' ');
+      return '<tr' + cls + '>' +
+        td('<a href="#/stock/' + encodeURIComponent(sg.symbol) + '">' + esc(sg.symbol) + '</a>', 'algo_page') +
+        td('<span' + tm(algoTerm(ALGO_STRAT_TERM, sg.strategy, 'algo_strategy')) + '>' + esc(sg.strategy_name || sg.strategy) + '</span>', 'algo_strategy', 'wrap') +
+        td('<span' + tm(algoTerm(ALGO_SIDE_TERM, sg.side, 'algo_side_exit')) + '>' + esc(sg.side) + '</span>', 'algo_side_exit') +
+        td(algoChip(ALGO_STATUS_TERM, sg.status, 'algo_status_info') + (sg.actionable ? ' <b' + tm('algo_actionable') + '>actionable</b>' : ''), 'algo_actionable') +
+        td(esc(sg.entry_rule) + (isNum(sg.reference_close) ? '<br><small>close ' + nf(sg.reference_close) + '</small>' : ''), 'algo_entry_rule') +
+        td(isNum(sg.stop_loss) ? nf(sg.stop_loss) : '-', 'algo_stop_loss', 'num') +
+        td(esc(exitTxt || '-'), 'algo_trailing_rule', 'wrap') +
+        td(isNum(sg.risk_per_share) ? nf(sg.risk_per_share) + '<br><small>' + pc(sg.risk_pct_of_close) + '</small>' : '-', 'algo_risk_per_share', 'num') +
+        td(algoQtyCell(sg, cap), 'algo_quantity', 'num') +
+        td(esc(algoStatsShort(st.stats)), 'algo_expectancy', 'wrap') +
+        td((why || '-') + '<br><small>' + esc((sg.reasons || []).join('; ')) + '</small>', 'algo_blocked_by', 'wrap') + '</tr>';
+    }).join('');
+  }
+  var ALGO_SIGNAL_HEAD = [['Stock', 'algo_page'], ['Strategy', 'algo_strategy'], ['Side', 'algo_side_exit'], ['Status', 'algo_actionable'], ['Entry', 'algo_entry_rule'],
+    ['Stop-loss', 'algo_stop_loss', 'num'], ['Target / exit', 'algo_trailing_rule'], ['Risk / share', 'algo_risk_per_share', 'num'], ['Qty (yours)', 'algo_quantity', 'num'],
+    ['Backtest', 'algo_expectancy'], ['Blocked by / reasons', 'algo_blocked_by']];
+  function algoOpenRows(list) {
+    return list.map(function (o) {
+      return '<tr>' + td('<a href="#/stock/' + encodeURIComponent(o.symbol) + '">' + esc(o.symbol) + '</a>', 'algo_open_signals') +
+        td('<span' + tm(algoTerm(ALGO_STRAT_TERM, o.strategy, 'algo_strategy')) + '>' + esc(o.strategy) + '</span>', 'algo_strategy') +
+        td('<span' + tm(algoTerm(ALGO_STATE_TERM, o.state, 'algo_state')) + '>' + esc(o.state) + '</span><br><small>' + esc(o.state_reason || '') + '</small>', 'algo_state', 'wrap') +
+        td(esc(o.signal_at) + ' / ' + esc(o.since), 'algo_state') +
+        td(isNum(o.entry_ref) ? nf(o.entry_ref) : 'next open', 'algo_entry_rule', 'num') +
+        td(isNum(o.effective_stop) ? nf(o.effective_stop) : f2(o.stop_loss), 'algo_stop_loss', 'num') +
+        td(isNum(o.target) ? nf(o.target) : '-', 'algo_target', 'num') +
+        td(isNum(o.last_close) ? nf(o.last_close) + '<br><small>' + esc(o.last_date || '') + '</small>' : '-', 'close_price', 'num') +
+        td((o.blocked_by || []).map(function (b) { return algoChip(ALGO_BLOCK_TERM, b, 'algo_blocked_by'); }).join(' ') || '-', 'algo_blocked_by') + '</tr>';
+    }).join('');
+  }
+  function algoStrategyRows(list) {
+    return list.map(function (r) {
+      var s = r.stats || {}, v = r.stats_vwap || {}, b = s.vs_benchmark || {};
+      var cls = r.status === 'ACTIVE' ? '' : ' class="algo-info"';
+      var exitSide = r.side !== 'BUY';
+      return '<tr' + cls + '>' + td('<span' + tm(algoTerm(ALGO_STRAT_TERM, r.id, 'algo_strategy')) + '>' + esc(r.name) + '</span><br><small>' + esc(r.family) + '</small>', 'algo_strategy', 'wrap') +
+        td(algoChip(ALGO_STATUS_TERM, r.status, 'algo_status_info') + '<br><small>' + esc((r.status_reasons || []).join(', ')) + '</small>', 'algo_status_active', 'wrap') +
+        td(exitSide ? (isNum(s.events) ? s.events + ' events' : '-') : (isNum(s.trades) ? String(s.trades) : '-'), 'algo_trades_per_year', 'num') +
+        td(exitSide ? '-' : pc(s.win_rate_pct, 1), 'algo_win_rate', 'num') +
+        td(exitSide ? '-' : f2(s.profit_factor) + ' <small>VWAP ' + f2(v.profit_factor) + '</small>', 'algo_profit_factor', 'num') +
+        td(exitSide ? 'excess ' + pc(s.mean_excess_pct) : inr(s.expectancy_inr) + '<br><small>' + pc(s.expectancy_pct) + '</small>', 'algo_expectancy', 'num') +
+        td(exitSide ? '-' : pc(s.cagr_pct_post_tax), 'algo_cagr', 'num') +
+        td(exitSide ? '-' : pc(s.max_drawdown_pct_post_tax), 'algo_max_drawdown', 'num') +
+        td(exitSide ? pc(s.last_12m_mean_excess_pct) : pc(s.last_12m_return_pct), 'algo_last_12m', 'num') +
+        td(exitSide ? '-' : f2(s.trades_per_year) + '<br><small>exp. ' + pc(s.exposure_pct, 0) + '</small>', 'algo_exposure', 'num') +
+        td(exitSide || !isNum(b.excess_return_pct) ? '-' : pc(b.excess_return_pct) + '<br><small>' + esc(b.index || '') + ' ' + esc(b.from || '') + '..' + esc(b.to || '') + '</small>', 'algo_vs_benchmark', 'num') + '</tr>';
+    }).join('');
+  }
+  function renderAlgo() {
+    var A = sec('algo'), a = A.v;
+    el('algoBadge').innerHTML = badge(A.o);
+    if (!a) {
+      ['algoKpis', 'algoOpen', 'algoStrategies', 'algoLabels'].forEach(function (id) { el(id).innerHTML = ''; });
+      el('algoCapitalNote').textContent = '';
+      el('algoSignals').innerHTML = empty('No algo section in the data yet (latest.json algo, W5).');
+      return;
+    }
+    var strat = {}; (a.strategies || []).forEach(function (r) { strat[r.id] = r; });
+    var sz = algoSizing(a), f = el('algoFilter').value, sigs = a.signals || [];
+    var c = a.counts || {};
+    el('algoKpis').innerHTML = kpi('Algo engine', 'algo_page', esc(a.status), a.reason ? esc(a.reason) : 'signals at the close of ' + esc(a.asof || 'n/a')) +
+      kpi('ACTIVE strategies', 'algo_status_active', String(c.active_strategies || 0), 'of ' + (a.strategies || []).length + ' · stats run ' + esc(a.stats_run_date || 'n/a')) +
+      kpi('Actionable BUY', 'algo_actionable', String(c.actionable_buy || 0), (c.buy || 0) + ' BUY · ' + (c.exit || 0) + ' EXIT signals') +
+      kpi('Open signals', 'algo_open_signals', String(c.open_valid || 0), 'VALID, tracked from the evening run');
+    el('algoCapitalNote').textContent = sz.note + ' ' + (a.note || '');
+    var shown = sigs.filter(function (s) {
+      return f === 'all' || (f === 'actionable' && s.side === 'BUY' && s.actionable) || (f === 'active' && s.status === 'ACTIVE') ||
+        (f === 'buy' && s.side === 'BUY') || (f === 'exit' && s.side !== 'BUY');
+    });
+    el('algoSignals').innerHTML = shown.length ? table(ALGO_SIGNAL_HEAD, [algoSignalRows(shown, strat, sz.cap, A.o)]) +
+      '<p class="hint">Source: ' + esc((shown[0] || {}).source || '') + '. Stats: ' + esc(a.stats_source || '') + (a.stats_window ? ', window ' + esc(a.stats_window.from) + ' to ' + esc(a.stats_window.to) : '') + '. The tool never places an order.</p>'
+      : empty(f === 'actionable' ? 'No actionable algo BUY today (see "Everything" for blocked and information-only signals).' : 'No signal matches.');
+    var op = a.open_signals || [];
+    el('algoOpen').innerHTML = op.length ? table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
+      ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) +
+      '<p class="hint">' + esc(a.open_signals_source || '') + '</p>' : empty('No tracked algo signal.');
+    el('algoLabels').innerHTML = (a.stats_labels || []).length ? '<ul class="evidence">' + a.stats_labels.map(function (l) { return '<li' + tm('algo_stats_labels') + '>' + esc(l) + '</li>'; }).join('') + '</ul>' : '';
+    el('algoStrategies').innerHTML = table([['Strategy', 'algo_strategy'], ['Status', 'algo_status_active'], ['Trades', 'algo_trades_per_year', 'num'], ['Win rate', 'algo_win_rate', 'num'],
+      ['Profit factor', 'algo_profit_factor', 'num'], ['Expectancy', 'algo_expectancy', 'num'], ['CAGR post-tax', 'algo_cagr', 'num'], ['Max drawdown', 'algo_max_drawdown', 'num'],
+      ['Last 12 months', 'algo_last_12m', 'num'], ['Trades / year', 'algo_exposure', 'num'], ['vs benchmark (excess)', 'algo_vs_benchmark', 'num']], [algoStrategyRows(a.strategies || [])]) +
+      '<p class="hint"><span' + tm('algo_fill_vwap') + '>Next-open fill; VWAP variant in brackets.</span> ' + esc(a.activation_rule || '') + '</p>';
+  }
+  function algoStockHtml(sym) {
+    var A = sec('algo'), a = A.v;
+    if (!a) return '';
+    var strat = {}; (a.strategies || []).forEach(function (r) { strat[r.id] = r; });
+    var sigs = (a.signals || []).filter(function (s) { return s.symbol === sym; });
+    var op = (a.open_signals || []).filter(function (o) { return o.symbol === sym; });
+    var sz = algoSizing(a);
+    return '<div class="card"><div class="section-title"><h2><span' + tm('algo_page') + '>Algo signals for this stock</span></h2>' + badge(A.o) + '</div>' +
+      (sigs.length ? table(ALGO_SIGNAL_HEAD, [algoSignalRows(sigs, strat, sz.cap, A.o)]) : '<p class="hint">No algo signal on ' + esc(sym) + ' at the close of ' + esc(a.asof || 'n/a') + '.</p>') +
+      (op.length ? '<h3 class="grouphead"><span' + tm('algo_open_signals') + '>Tracked signals</span></h3>' + table([['Stock', 'algo_open_signals'], ['Strategy', 'algo_strategy'], ['State', 'algo_state'], ['Signal / since', 'algo_state'],
+        ['Entry ref', 'algo_entry_rule', 'num'], ['Stop now', 'algo_stop_loss', 'num'], ['Target', 'algo_target', 'num'], ['Last close', 'close_price', 'num'], ['Blocked by', 'algo_blocked_by']], [algoOpenRows(op)]) : '') +
+      '<p class="hint">' + esc(sz.note) + '</p></div>';
+  }
   /* ---------- LEARN (glossary list) ---------- */
   function renderGlossary() {
     var terms = HELP.terms(), keys = Object.keys(terms).sort(function (a, b) { return terms[a].title.localeCompare(terms[b].title); });
@@ -762,7 +897,7 @@
   function renderPage(page) {
     try {
       renderBanners(); sideStatus();
-      ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, stock: renderStock,
+      ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, algo: renderAlgo, stock: renderStock,
         experts: renderExperts, performance: renderPerformance, learn: renderGlossary })[page]();
     } catch (err) {
       el('banners').insertAdjacentHTML('beforeend', '<div class="banner red" role="alert">Page error: ' + esc(err.message) + '</div>');
@@ -845,6 +980,7 @@
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
     el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('algoFilter').addEventListener('change', renderAlgo);
     ['rankSearch', 'rankSector', 'rankDecision'].forEach(function (id) { el(id).addEventListener(id === 'rankSearch' ? 'input' : 'change', renderRankings); });
     el('rankTable').addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.sortbtn'); if (!b) return;

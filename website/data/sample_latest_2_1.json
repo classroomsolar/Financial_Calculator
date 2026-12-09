@@ -470,6 +470,1590 @@
    "real_trading_authorized": false
   }
  ],
+ "algo": {
+  "status": "OK",
+  "reason": null,
+  "asof": "2026-12-04",
+  "stats_run_date": "2026-12-04",
+  "stats_window": {
+   "from": "2022-12-22",
+   "to": "2026-12-04"
+  },
+  "stats_labels": [
+   "SAMPLE: fictional backtest figures for the layout",
+   "SURVIVORSHIP_BIASED (sample label)"
+  ],
+  "stats_source": "engine/config/algo_stats.json (engine/algo/algo_backtest.py)",
+  "sizing": {
+   "risk_per_trade_pct": 1.0,
+   "max_position_weight_pct": 10.0,
+   "rule": "shares = floor(capital x risk_per_trade_pct / 100 / risk_per_share), risk_per_share = entry - stop; capped so shares x entry <= capital x max_position_weight_pct / 100 and by free cash. The browser computes Sir's quantity from his private profile (algo.capital_inr); latest.json carries no quantity."
+  },
+  "activation_rule": "A BUY strategy is ACTIVE only if, on the next_open fill variant after costs over the whole backtest window: expectancy per trade > 0, profit factor >= 1.2, at least 60 closed trades, max drawdown no worse than 35% (post-tax equity curve), and the last-12-months net return > 0 (after costs, pre-tax). Otherwise INFORMATION_ONLY. An EXIT/avoid strategy is ACTIVE only if, over at least 60 events, the average 20-session return after the signal (next open to the 20th close) is below that of the eligible universe on the same dates, both over the whole window and over the last 12 months; otherwise INFORMATION_ONLY.",
+  "fill_variants": {
+   "next_open": "default: buy and sell at the open of session T+1 (adjusted open)",
+   "vwap": "Sir 9 Dec 2026: buy and sell at the VWAP of session T+1 (traded_value / volume, raw store) - models Sir ordering during the day from the ~10:40 list"
+  },
+  "strategies": [
+   {
+    "id": "ma_cross_20_50",
+    "name": "Moving-average crossover 20/50",
+    "family": "trend_following",
+    "side": "BUY",
+    "status": "ACTIVE",
+    "status_reasons": [],
+    "rules_summary": {
+     "entry": "20-day SMA crosses above the 50-day SMA at the close",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "20-day SMA closes below the 50-day SMA (signal reversal) or the close hits the stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 100,
+     "win_rate_pct": 40.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 1.3,
+     "expectancy_inr": 1200.0,
+     "expectancy_pct": 1.2,
+     "trades_per_year": 25.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": 10.0,
+     "cagr_pct_post_tax": 8.5,
+     "max_drawdown_pct_post_tax": -20.0,
+     "tax_paid_inr": 50000.0,
+     "last_12m_return_pct": 5.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 100,
+     "win_rate_pct": 40.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 1.3,
+     "expectancy_inr": 1200.0,
+     "expectancy_pct": 1.2,
+     "trades_per_year": 25.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": 10.0,
+     "cagr_pct_post_tax": 8.5,
+     "max_drawdown_pct_post_tax": -20.0,
+     "tax_paid_inr": 50000.0,
+     "last_12m_return_pct": 5.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "ma_cross_50_200",
+    "name": "Golden cross 50/200",
+    "family": "trend_following",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "50-day SMA crosses above the 200-day SMA at the close",
+     "price_rule": "at next open",
+     "stop": "close - 3.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "50-day SMA closes below the 200-day SMA (death cross) or the close hits the stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 120,
+     "win_rate_pct": 41.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 26.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 120,
+     "win_rate_pct": 41.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 26.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "ema200_rising",
+    "name": "Price above a rising 200-EMA",
+    "family": "trend_following",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close crosses above the 200-day EMA while the 200-EMA is higher than 20 sessions ago",
+     "price_rule": "at next open",
+     "stop": "close - 3.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "close below the 200-EMA or the close hits the stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 140,
+     "win_rate_pct": 42.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 27.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 140,
+     "win_rate_pct": 42.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 27.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "rs_momentum",
+    "name": "Relative strength vs Nifty 500 (3/6/12 months)",
+    "family": "momentum",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "on the first session of each month: 63-, 126- and 252-session returns all beat the Nifty 500 (strongest average excess first)",
+     "price_rule": "at next open",
+     "stop": "close - 3.0 x ATR(14)",
+     "target": null,
+     "trailing": "highest close since entry - 4.0 x ATR(14)",
+     "time_exit_sessions": null,
+     "exit": "at a monthly check any of the three returns no longer beats the Nifty 500; or the close hits the stop / trailing stop (highest close - 4 x ATR14)",
+     "check": "month_first",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 160,
+     "win_rate_pct": 43.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 28.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 160,
+     "win_rate_pct": 43.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 28.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "breakout_52w",
+    "name": "52-week-high breakout with volume",
+    "family": "breakout",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the highest close of the previous 252 sessions with volume above its 50-day average",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": "highest close since entry - 3.0 x ATR(14)",
+     "time_exit_sessions": null,
+     "exit": "close at or below the trailing stop (highest close since entry - 3 x ATR14) or the initial stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 180,
+     "win_rate_pct": 44.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 29.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 180,
+     "win_rate_pct": 44.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 29.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "donchian_55",
+    "name": "Donchian 55-day breakout (Turtle)",
+    "family": "breakout",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the highest high of the previous 55 sessions with volume above its 50-day average",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "close below the lowest low of the previous 20 sessions (Turtle exit) or the 2N stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 200,
+     "win_rate_pct": 45.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 30.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 200,
+     "win_rate_pct": 45.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 30.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "rsi2_pullback",
+    "name": "RSI(2) oversold in an uptrend (Connors)",
+    "family": "mean_reversion",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the 200-day SMA and RSI(2) below 10",
+     "price_rule": "at next open",
+     "stop": "close - 3.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": 10,
+     "exit": "close above the 5-day SMA, or 10 sessions, or the stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 220,
+     "win_rate_pct": 46.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 31.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 220,
+     "win_rate_pct": 46.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 31.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "rsi14_oversold",
+    "name": "RSI(14) back above 30 in an uptrend",
+    "family": "mean_reversion",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the 200-day SMA and RSI(14) rises from below 30 to 30 or more",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": 20,
+     "exit": "RSI(14) above 70, or 20 sessions, or the stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 240,
+     "win_rate_pct": 47.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 32.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 240,
+     "win_rate_pct": 47.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 32.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "bollinger_reentry",
+    "name": "Bollinger band re-entry",
+    "family": "mean_reversion",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "close above the 200-day SMA; yesterday's close below the lower Bollinger band (20, 2), today's close back above it",
+     "price_rule": "at next open",
+     "stop": "lowest low of the last 5 sessions",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": 15,
+     "exit": "close at or above the middle band (20-day SMA), or 15 sessions, or the close hits the swing-low stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 260,
+     "win_rate_pct": 48.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 33.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 260,
+     "win_rate_pct": 48.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 33.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "pullback_ema50",
+    "name": "Pullback to the 50-EMA in an uptrend",
+    "family": "pullback",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "50-EMA above 200-EMA and close above 200-EMA; today's low touches the 50-EMA and the close is above it; the close 5 sessions ago was above its 50-EMA",
+     "price_rule": "at next open",
+     "stop": "lowest low of the last 5 sessions",
+     "target": "close + 2.0 x risk per share",
+     "trailing": null,
+     "time_exit_sessions": 30,
+     "exit": "target = close + 2 x (close - stop), or 30 sessions, or the swing-low stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 280,
+     "win_rate_pct": 49.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 34.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 280,
+     "win_rate_pct": 49.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 34.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "squeeze_breakout",
+    "name": "Bollinger squeeze breakout (volatility)",
+    "family": "volatility",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "yesterday's Bollinger BandWidth was the lowest of the previous 126 sessions and today's close is above the upper band",
+     "price_rule": "at next open",
+     "stop": "close - 2.0 x ATR(14)",
+     "target": null,
+     "trailing": "highest close since entry - 3.0 x ATR(14)",
+     "time_exit_sessions": null,
+     "exit": "trailing stop (highest close since entry - 3 x ATR14) or the initial stop",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 300,
+     "win_rate_pct": 50.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 35.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 300,
+     "win_rate_pct": 50.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 35.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "volume_surge",
+    "name": "Volume surge on an up day",
+    "family": "volume",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "volume at least 5 x its 20-day average and the close above the previous close",
+     "price_rule": "at next open",
+     "stop": "the signal day's low",
+     "target": null,
+     "trailing": "highest close since entry - 3.0 x ATR(14)",
+     "time_exit_sessions": 20,
+     "exit": "close below the surge day's low (stop), the trailing stop, or 20 sessions",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 320,
+     "win_rate_pct": 51.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 36.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 320,
+     "win_rate_pct": 51.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 36.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "gap_up_hold",
+    "name": "Gap up above 4% that holds 3 sessions",
+    "family": "gap",
+    "side": "BUY",
+    "status": "ACTIVE",
+    "status_reasons": [],
+    "rules_summary": {
+     "entry": "open at least 4% above the previous close, and the gap not filled (every low above that previous close) for 3 sessions; signal at the third close",
+     "price_rule": "at next open",
+     "stop": "the close before the gap (gap filled)",
+     "target": null,
+     "trailing": "highest close since entry - 3.0 x ATR(14)",
+     "time_exit_sessions": 20,
+     "exit": "close at or below the pre-gap close (gap filled), the trailing stop, or 20 sessions",
+     "check": "daily",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 340,
+     "win_rate_pct": 52.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 1.3,
+     "expectancy_inr": 1200.0,
+     "expectancy_pct": 1.2,
+     "trades_per_year": 37.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": 10.0,
+     "cagr_pct_post_tax": 8.5,
+     "max_drawdown_pct_post_tax": -20.0,
+     "tax_paid_inr": 50000.0,
+     "last_12m_return_pct": 5.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 340,
+     "win_rate_pct": 52.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 1.3,
+     "expectancy_inr": 1200.0,
+     "expectancy_pct": 1.2,
+     "trades_per_year": 37.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": 10.0,
+     "cagr_pct_post_tax": 8.5,
+     "max_drawdown_pct_post_tax": -20.0,
+     "tax_paid_inr": 50000.0,
+     "last_12m_return_pct": 5.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "sector_rotation",
+    "name": "Sector rotation (sector median 3-month return rank)",
+    "family": "relative_strength",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "PROFIT_FACTOR_BELOW_1.2",
+     "LAST_12M_NOT_POSITIVE"
+    ],
+    "rules_summary": {
+     "entry": "on the first session of each week: a sector now ranked in the top 3 by median 63-session return that improved at least 3 places vs 4 weeks ago; buy its 2 strongest stocks that close above their 50-day SMA",
+     "price_rule": "at next open",
+     "stop": "close - 3.0 x ATR(14)",
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "at a weekly check the sector falls into the bottom half of sector ranks, or the stop",
+     "check": "week_first",
+     "max_positions": 10
+    },
+    "stats": {
+     "trades": 360,
+     "win_rate_pct": 53.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 38.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    },
+    "stats_vwap": {
+     "trades": 360,
+     "win_rate_pct": 53.0,
+     "avg_win_pct": 9.0,
+     "avg_loss_pct": -5.0,
+     "profit_factor": 0.95,
+     "expectancy_inr": -150.0,
+     "expectancy_pct": -0.15,
+     "trades_per_year": 38.0,
+     "exposure_pct": 60.0,
+     "cagr_pct_pre_tax": -1.0,
+     "cagr_pct_post_tax": -1.5,
+     "max_drawdown_pct_post_tax": -38.0,
+     "tax_paid_inr": 0.0,
+     "last_12m_return_pct": -3.0,
+     "vs_benchmark": {
+      "index": "Nifty 50 TRI",
+      "kind": "TRI",
+      "from": "2022-12-22",
+      "to": "2026-12-04",
+      "strategy_return_pct": 40.0,
+      "index_return_pct": 35.0,
+      "excess_return_pct": 5.0
+     },
+     "vs_nifty500_price": {
+      "index": "Nifty 500",
+      "kind": "PRICE",
+      "from": "2024-10-07",
+      "to": "2026-12-04",
+      "strategy_return_pct": 9.0,
+      "index_return_pct": 5.0,
+      "excess_return_pct": 4.0
+     }
+    }
+   },
+   {
+    "id": "low52_breakdown",
+    "name": "52-week-low breakdown (exit / avoid)",
+    "family": "exit_avoid",
+    "side": "EXIT",
+    "status": "INFORMATION_ONLY",
+    "status_reasons": [
+     "NO_UNDERPERFORMANCE_AFTER_SIGNAL"
+    ],
+    "rules_summary": {
+     "entry": "close below the lowest close of the previous 252 sessions",
+     "price_rule": "at next open",
+     "stop": null,
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "exit signal for a holding at the next open; avoid new buys",
+     "check": "daily",
+     "max_positions": null
+    },
+    "stats": {
+     "events": 814,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": 0.1,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": 0.2
+    },
+    "stats_vwap": {
+     "events": 814,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": 0.1,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": 0.2
+    }
+   },
+   {
+    "id": "trend_break",
+    "name": "Trend break (exit / avoid)",
+    "family": "exit_avoid",
+    "side": "EXIT",
+    "status": "ACTIVE",
+    "status_reasons": [],
+    "rules_summary": {
+     "entry": "close falls below a falling 200-EMA (lower than 20 sessions ago), or the 50-day SMA crosses below the 200-day SMA",
+     "price_rule": "at next open",
+     "stop": null,
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "exit signal for a holding at the next open; avoid new buys",
+     "check": "daily",
+     "max_positions": null
+    },
+    "stats": {
+     "events": 815,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": -0.6,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": -0.5
+    },
+    "stats_vwap": {
+     "events": 815,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": -0.6,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": -0.5
+    }
+   },
+   {
+    "id": "gap_down_hold",
+    "name": "Gap down above 4% that holds 3 sessions (exit / avoid)",
+    "family": "exit_avoid",
+    "side": "EXIT",
+    "status": "ACTIVE",
+    "status_reasons": [],
+    "rules_summary": {
+     "entry": "open at least 4% below the previous close, and the gap not filled (every high below that previous close) for 3 sessions",
+     "price_rule": "at next open",
+     "stop": null,
+     "target": null,
+     "trailing": null,
+     "time_exit_sessions": null,
+     "exit": "exit signal for a holding at the next open; avoid new buys",
+     "check": "daily",
+     "max_positions": null
+    },
+    "stats": {
+     "events": 816,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": -0.6,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": -0.5
+    },
+    "stats_vwap": {
+     "events": 816,
+     "mean_fwd_return_pct": 0.2,
+     "mean_universe_pct": 0.8,
+     "mean_excess_pct": -0.6,
+     "share_below_universe_pct": 55.0,
+     "horizon_sessions": 20,
+     "last_12m_mean_excess_pct": -0.5
+    }
+   }
+  ],
+  "signals": [
+   {
+    "symbol": "SMPL_ALPHA",
+    "strategy": "ma_cross_20_50",
+    "strategy_name": "Moving-average crossover 20/50",
+    "side": "BUY",
+    "status": "ACTIVE",
+    "signal_at": "2026-12-04",
+    "reference_close": 1480.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "SMA20 1,452.10 crossed above SMA50 1,449.80 (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.ma_cross_20_50.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": 1420.5,
+    "target": null,
+    "trailing_rule": "exit: 20-day SMA closes below the 50-day SMA (signal reversal) or the close hits the stop",
+    "risk_per_share": 59.5,
+    "risk_pct_of_close": 4.02,
+    "sizing_rule": "quantity = floor(capital x risk % / risk_per_share), capped at max position weight; computed in your browser from your private profile",
+    "regime_ok": true,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": true
+   },
+   {
+    "symbol": "SMPL_GAMMA",
+    "strategy": "gap_up_hold",
+    "strategy_name": "Gap up above 4% that holds 3 sessions",
+    "side": "BUY",
+    "status": "ACTIVE",
+    "signal_at": "2026-12-04",
+    "reference_close": 960.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "gap up 4.6% (sample)",
+     "not filled for 3 sessions (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": 905.0,
+    "target": null,
+    "trailing_rule": "trailing stop = highest close since entry - 3.0 x ATR(14); time exit after 20 sessions",
+    "risk_per_share": 55.0,
+    "risk_pct_of_close": 5.729,
+    "sizing_rule": "quantity = floor(capital x risk % / risk_per_share), capped at max position weight; computed in your browser from your private profile",
+    "regime_ok": true,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": true
+   },
+   {
+    "symbol": "SMPL_THETA",
+    "strategy": "gap_up_hold",
+    "strategy_name": "Gap up above 4% that holds 3 sessions",
+    "side": "BUY",
+    "status": "ACTIVE",
+    "signal_at": "2026-12-04",
+    "reference_close": 330.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "gap up 5.1% (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": 312.0,
+    "target": null,
+    "trailing_rule": "trailing stop = highest close since entry - 3.0 x ATR(14); time exit after 20 sessions",
+    "risk_per_share": 18.0,
+    "risk_pct_of_close": 5.455,
+    "sizing_rule": "quantity = floor(capital x risk % / risk_per_share), capped at max position weight; computed in your browser from your private profile",
+    "regime_ok": true,
+    "red_flag_block": true,
+    "blocked_by": [
+     "RED_FLAG_SUSPECTED"
+    ],
+    "actionable": false
+   },
+   {
+    "symbol": "SMPL_BETA",
+    "strategy": "rsi2_pullback",
+    "strategy_name": "RSI(2) oversold in an uptrend (Connors)",
+    "side": "BUY",
+    "status": "INFORMATION_ONLY",
+    "signal_at": "2026-12-04",
+    "reference_close": 610.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "RSI(2) 6.1 below 10 (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.rsi2_pullback.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": 571.0,
+    "target": null,
+    "trailing_rule": "time exit after 10 sessions; exit: close above the 5-day SMA, or 10 sessions, or the stop",
+    "risk_per_share": 39.0,
+    "risk_pct_of_close": 6.393,
+    "sizing_rule": "quantity = floor(capital x risk % / risk_per_share), capped at max position weight; computed in your browser from your private profile",
+    "regime_ok": true,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": false
+   },
+   {
+    "symbol": "SMPL_DELTA",
+    "strategy": "trend_break",
+    "strategy_name": "Trend break (exit / avoid)",
+    "side": "EXIT",
+    "status": "ACTIVE",
+    "signal_at": "2026-12-04",
+    "reference_close": 328.0,
+    "entry_rule": "at next open",
+    "entry_price": null,
+    "reasons": [
+     "close 328.00 fell below a falling 200-EMA 341.20 (sample)"
+    ],
+    "stats_ref": "engine/config/algo_stats.json strategies.trend_break.next_open (run SAMPLE)",
+    "source": "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of 2026-12-04",
+    "real_trading_authorized": false,
+    "stop_loss": null,
+    "target": null,
+    "trailing_rule": null,
+    "risk_per_share": null,
+    "risk_pct_of_close": null,
+    "sizing_rule": null,
+    "regime_ok": null,
+    "red_flag_block": false,
+    "blocked_by": [],
+    "actionable": true
+   }
+  ],
+  "open_signals": [
+   {
+    "symbol": "SMPL_RHO",
+    "strategy": "ma_cross_20_50",
+    "side": "BUY",
+    "state": "VALID",
+    "since": "2026-11-27",
+    "signal_at": "2026-11-27",
+    "entry_ref": 860.0,
+    "entry_date": "2026-11-30",
+    "stop_loss": 820.0,
+    "effective_stop": 820.0,
+    "target": null,
+    "last_close": 905.0,
+    "last_date": "2026-12-04",
+    "sessions": 6,
+    "state_reason": "signal at the close; reference entry = next open",
+    "red_flag_block": false,
+    "blocked_by": []
+   },
+   {
+    "symbol": "SMPL_TAU",
+    "strategy": "gap_up_hold",
+    "side": "BUY",
+    "state": "STOPPED",
+    "since": "2026-12-03",
+    "signal_at": "2026-11-24",
+    "entry_ref": 150.0,
+    "entry_date": "2026-11-25",
+    "stop_loss": 141.0,
+    "effective_stop": 141.0,
+    "target": null,
+    "last_close": 139.5,
+    "last_date": "2026-12-03",
+    "sessions": 7,
+    "state_reason": "close 139.50 at or below the initial stop 141.00 (sample)",
+    "red_flag_block": false,
+    "blocked_by": []
+   }
+  ],
+  "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
+  "counts": {
+   "signals": 5,
+   "buy": 4,
+   "exit": 1,
+   "actionable_buy": 2,
+   "active_strategies": 4,
+   "open_valid": 1
+  },
+  "note": "SAMPLE. Signals use the close of 2026-12-04. The tool never places an order."
+ },
  "newspapers": {
   "date": "2026-12-07",
   "papers": [
