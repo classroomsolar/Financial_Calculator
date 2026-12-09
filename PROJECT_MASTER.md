@@ -26,7 +26,7 @@ stable because code comments and the website glossary cite them.
 
 | Area | State |
 |---|---|
-| `main` | `e3859c0` (PR #31, audit plan) + audit batch 1 (PR #32) + bot data commits. Fresh clone of the batch 1 branch, 9 Dec 2026 evening: `1153 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 60/60. Open PRs: none. |
+| `main` | `6c58f3c` (PR #32, audit batch 1) + audit batch 2 (PR #33) + bot data commits. Fresh clone of the batch 2 branch, 9 Dec 2026 night: `1170 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK`; website node tests 109/109; browser check PASS (36 page views). Open PRs: none. |
 | Branches | `main`; `w7-todays-list` (unfinished W7, head `5dca272`, unreviewed); `samples`; data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `filings-facts` is created by the first filings publish (not yet there on 9 Dec 2026). |
 | Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest. Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. GitHub's own cron can start hours late. |
@@ -34,7 +34,7 @@ stable because code comments and the website glossary cite them.
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today, My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
 | Not built yet | Today's list (W7; partly on `w7-todays-list`), order tickets (W8), Claude-free runbook (W9), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
-| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. Still open and visible to Sir until batch 2: the split/bonus cost bug on My Portfolio (WEB-01), the stale banner (WEB-02), SAMPLE text for a missing section (WEB-05). Findings, batches and decisions: section 7.1. |
+| Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). Findings, batches and decisions: section 7.1. |
 | Sir's own open items | The 12 decisions in section 7.1. The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
@@ -551,7 +551,7 @@ same PR, merge, report).
 | # | Goal | Findings covered | Main files | Done when | Status |
 |---|---|---|---|---|---|
 | 1 | Stop wrong signals: red-flag levels, headline flags, incomplete store, stale regime, demerger stop, validator cross-checks | OPS-01, 02, 04; CODE-01 to 06, 13 | `engine/redflags/rules.py`, `engine/news/facts.py`, `feeds.py`, `engine/decision/pipeline.py`, `rules.py`, `prices.py`, `redfeed.py`, `engine/validate_latest_json.py` | The 9 Dec facts give no ADANIPOWER flag; no reproduction yields a BUY or a false SELL | **Done 9 Dec 2026 (PR #32)**: 207 new tests; choices in section 10.5 |
-| 2 | Website correctness and its safety net (also: a glossary entry and label for the new freshness reason `STORE_INCOMPLETE`) | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | Planned |
+| 2 | Website correctness and its safety net (also: a glossary entry and label for the new freshness reason `STORE_INCOMPLETE`) | WEB-01, 02, 04, 05, 07 to 15, 17 to 21 | `website/assets/wealth_core.js`, `app.js`, `index.html`, glossary, vectors, `ci.yml` | Planted bugs fail CI; the real file renders with no SAMPLE text | **Done 9 Dec 2026 (PR #33)**: node tests 60 -> 109, 17 more pytest cases, CI job `website`; choices in section 10.5 |
 | 3 | Operations that do not break: nightly loop, Vercel failures, log push, archives, ledger, crash paths, holidays, Performance block | DATA-01, 06, 09, 10, 11, 15, 17, 18; WEB-03; OPS-09, 10, 11, 17, 20; CODE-07 to 11, 14, 15, 17, 18 | `engine/universe/backfill.py`, workflows, `engine/decision/ledger.py`, `engine/sources/net.py`, `run_daily.py`, `redfeed.py` | One evening and one morning run on GitHub with no failed Vercel deployment | Planned |
 | 4 | Reader quality: unreadable pages, page citations, unresolved flags, resolver, sector/theme maps, verify record, task prompt | OPS-03, 06, 07, 08, 12 to 16, 19, 21 to 24 | `engine/news/session_mode.py`, `facts.py`, `resolver.py`, `themes.py`, `theme_map.json`, the task prompt | FE reads as FAILED when unreadable; calls cite the right page | Planned |
 | 5 | Today's list and Claude-free mode (W7, W9) | WEB-06 | branch `w7-todays-list` + runbook (section 5) | Today's list live from a real run | Planned |
@@ -605,6 +605,11 @@ momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old prev
 16. A held stock with an unadjusted demerger shows WATCH DATA with no stop-loss for as long as it
     is held (batch 1). Options: a reviewed cost-basis ratio per demerger, or exit at the ex-date
     as the backtest does [reviewed ratio, with decision 9's override file].
+17. Planner: the stock-model share follows Sir's own split, capped at 20% of equity unless his
+    private profile sets `allocation.satellite_cap_pct` (batch 2; the old backtest-PASS lock is
+    gone, D13) [keep; confirm the profile field is how Sir wants to set another amount].
+18. When the morning run fails, the evening file stays shown as fresh with a calm note "today's
+    morning run has not been published yet", not a stale banner (batch 2) [keep].
 
 Research adopted (sources in the report): rename stitch through the NSE MCP; dividends from the
 NSE corporate-action rows; weekly RBI T-bill entries; standard error, bootstrap interval and
@@ -651,8 +656,11 @@ Acceptance rule for any code task: paste the exact `pytest` summary and a dry ru
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
 
-**Test inventory (9 Dec 2026, after audit batch 1):** `1153 passed, 1 skipped` (pytest, offline, about 3.5
-minutes) and website node tests 60/60 (`website/tests/test_wealth_core.mjs`). CI runs the full
+**Test inventory (9 Dec 2026, after audit batch 2):** `1170 passed, 1 skipped` (pytest, offline, about 3.5
+minutes), website node tests 109/109 (`website/tests/test_wealth_core.mjs`) and the headless-browser check
+`website/tests/playwright_check.py` (36 page views, rendered-number assertion, in-page vectors 123/123). CI
+job `website` runs the node tests and the browser check (Playwright 1.63.0, pinned) whenever `website/`,
+`engine/decision/latest21.py` or `ci.yml` changes; the audit's six planted bugs now fail it. CI runs the full
 suite and the dry run on every push; the daily jobs run a 189-test smoke subset. How the count
 grew, file by file: section 14.
 
@@ -665,7 +673,7 @@ grew, file by file: section 14.
 | D-03 | Portfolio backtester + walk-forward + benchmark reports | Built: `engine/backtest.py` with TRI benchmarks and past members (W4 report, verdict FAIL C1-C3); per-strategy algo backtests (W5). Walk-forward: not built |
 | D-04 | Website v4 | Built; SAMPLE sections where the engine does not publish yet; Today's list target (W7) |
 | D-05 | GitHub Actions: CI + daily job + alerts | Built: CI, market data (19:00 + 22:00), evening / morning / weekly runs (W2 triggers), probes; alerts = GitHub failure e-mail + stale-data banner (D26) |
-| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1153 passed, 1 skipped` + 60 website node tests (section 8) |
+| D-06 | Test suites (unit, vectors, property, reconciliation, look-ahead, e2e) | `1170 passed, 1 skipped` + 109 website node tests + browser check in CI (section 8) |
 | D-07 | Canonical store with raw and adjusted series | Built: 5-year raw + adjusted store on branch `market-data` |
 | D-08 | Public-safe latest.json + history | latest.json built (schema 2.1, validator-gated); a dated history of past files is target |
 | D-09 | Private-file templates (holdings.csv, user_profile.json), synthetic | In the dashboard skill |
@@ -913,6 +921,34 @@ now does what they say and fails closed).**
   pattern and three value patterns (spaced mobile number, spaced 12-digit number, lower-case PAN).
 * **Look-ahead tests (CODE-13).** A full store and a store cut at the data date give the identical
   file; 12-month momentum is pinned by hand; the three surviving audit mutations now fail a test.
+
+**Audit batch 2 choices (9 Dec 2026, PR #33; website).**
+* **One cost convention per holdings row (WEB-01; decision 1 default).** Optional `holdings.csv` column
+  `cost_basis`: `broker_adjusted` (default: quantity and `avg_cost` are what the broker shows today,
+  never multiplied) or `original` (the lot as bought: quantity / factor and cost x factor from the
+  published split/bonus factors, used everywhere: P&L, value, weight, triage, stops, harvest value,
+  after-cost check). The convention is shown per row and in the glossary. A default row that is
+  really an original lot still gets a stop-loss alert; its text says to add `cost_basis=original`.
+* **Other optional inputs.** `holdings.csv` `mf_kind` (`equity` default, `debt`, `liquid`: slab-rate
+  note, no equity tax terms). `user_profile.json` `allocation.satellite_cap_pct` (default 20);
+  `allocation.satellite_backtest_pass` is ignored (D13: not a lock).
+* **Freshness (WEB-02).** `wealth_core.freshnessView`: fresh when generated today, or valid for a
+  session on or after today, or the closes are the last completed session; stale when the engine
+  says so or the closes are older. A file written earlier for today's session shows a calm note.
+* **No SAMPLE on a real day (WEB-05).** Once a real 2.1 file is loaded a missing section shows "not
+  available today" with the reason. `market_outlook` is always written (object, or null with
+  `market_outlook_reason`); contract and validator require it.
+* **Rank exit (WEB-07).** Outside the weekly check a rank worse than 40 is WATCH
+  (`RANK_EXIT_PENDING`); SELL only when `engine_mode.weekly_check` is true.
+* **Portfolio weight (WEB-08; decision 2 default).** Stocks plus equity funds; an unpriced holding
+  counts at cost with a warning; cash excluded. Weight and trim are per row (two lots of one stock
+  are not yet added together).
+* **LTCG exemption (WEB-13).** Allocated once across long-term holdings in file order, with one
+  portfolio-level line. **Algo sizing (WEB-10).** The page shows total exposure and an optional
+  maximum number of positions. **Test hook (WEB-15).** `?today=` works on local hosts only.
+* Left for later batches: `engine/build_latest.py` still publishes "read by the 07:45 digest
+  instead"; `buildPrompt` wording; latest.json size and runner paths (WEB-20); per-stock all-store
+  highest close for the trailing stop (WEB-09 shows an amber "partly checked" chip meanwhile).
 
 ### 10.6 Open points and verification notes
 
