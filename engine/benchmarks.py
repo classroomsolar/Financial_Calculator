@@ -59,7 +59,10 @@ SERIES = {
 PRICE_COLUMNS = ["date", "open", "high", "low", "close"]
 TRI_COLUMNS = ["date", "tri"]
 
-METHOD_RE = re.compile(r"""([A-Za-z0-9_/\-.]*?[A-Za-z0-9_\-]+\.aspx/[A-Za-z_][A-Za-z0-9_]*)""")
+# page methods as the site's scripts write them: "/BackPage/getTotalReturnIndexString" (seen 9 Dec 2026 in
+# IISLComponet.js) or the older "/BackPage.aspx/getReturnsNew" form
+METHOD_RE = re.compile(r"""["'](/?[A-Za-z0-9_\-]+(?:\.aspx)?/[gG]et[A-Za-z0-9_]+)["']""")
+MAPPING_RE = re.compile(r"""["'](https://[a-z.]*niftyindices\.com/[^"']*IndexMapping\.json)["']""")
 KEYWORDS = ("aspx", "cinfo", "TotalReturn", "totalindex", "Historicaldata", "getHistor", "ajax", "url:", "url :",
             "fetch(", "XMLHttpRequest", "submit_totalindexhistorical", "historytotalindex", "Indexdailyname")
 SCRIPT_RE = re.compile(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", re.I)
@@ -99,6 +102,8 @@ class Http:
                     body = r.read()
                     entry.update(http=r.status, bytes=len(body), sha256=sha256(body),
                                  content_type=r.headers.get("Content-Type"), seconds=round(time.monotonic() - t0, 2))
+                    if data is not None:
+                        entry["head"] = body[:300].decode("utf-8", "replace")
                     self.log.append(entry)
                     return r.status, body
             except urllib.error.HTTPError as e:
@@ -158,16 +163,18 @@ def method_url(path: str) -> str:
     return urllib.parse.urljoin(SITE + "/", p)
 
 
+PICK = {"tri": re.compile(r"^gettotalreturnindex", re.I),          # getTotalReturnIndexString
+        "price": re.compile(r"^gethistoricaldata(table)?tostring$", re.I)}   # getHistoricaldatatabletoString
+
+
 def pick(methods: list[dict], kind: str) -> list[str]:
-    """Discovered method URLs for a kind, most specific first. tri: name mentions total return / TRI.
-    price: name mentions historical data but not total return / TRI / PE / PB / dividend yield."""
+    """Discovered method URLs for a kind. Only methods the site's own scripts name are used; the name
+    patterns (PICK) select the Total Returns Index tab's method and the Historical Index Data tab's method
+    (the P/E-P/B, dividend-yield and type-list methods do not match)."""
     urls = []
     for m in methods:
-        name = m["method_path"].rsplit("/", 1)[-1].lower()
-        is_tri = "totalreturn" in name or re.search(r"(^|_|get)tri", name) is not None
-        if kind == "tri" and is_tri:
-            urls.append(method_url(m["method_path"]))
-        if kind == "price" and "historical" in name and not is_tri and not re.search(r"pe|pb|div|yield", name.replace("historical", "")):
+        name = m["method_path"].rsplit("/", 1)[-1]
+        if PICK[kind].search(name):
             urls.append(method_url(m["method_path"]))
     seen, out = set(), []
     for u in urls:
@@ -195,11 +202,26 @@ def discover(http: Http, max_scripts: int = 40) -> dict:
         except net.HttpError as e:
             script_log.append({"url": u, "error": str(e)[:200]})
     names = sorted({m["method_path"] for m in methods})
+    mapping_urls = sorted(set(MAPPING_RE.findall(html + " ".join(h["context"] for h in hits))))
     forms = sorted(set(re.findall(r"""(?:id|name)\s*=\s*["']([A-Za-z0-9_\-]*(?:ndex|ate|ype|TRI|Tri|tri)[A-Za-z0-9_\-]*)["']""", html)))
     return {"page": PAGE, "page_http": status, "page_bytes": len(body), "page_sha256": sha256(body),
             "scripts": script_log, "methods": methods, "keyword_hits": hits, "method_names": names, "form_ids": forms,
-            "picked": {"tri": pick(methods, "tri"), "price": pick(methods, "price")},
+            "picked": {"tri": pick(methods, "tri"), "price": pick(methods, "price")}, "mapping_urls": mapping_urls,
             "cookies": sorted(c.name for c in http.jar)}
+
+
+# ---------------------------------------------------------------- index-name mapping (as the site's JS does)
+def map_name(mapping: list[dict], display: str) -> dict:
+    """IISLComponet.js IndexMapping(): compare upper-cased, whitespace-free names with Index_long_name or
+    Trading_Index_Name; the request's 'name' is Trading_Index_Name upper-cased, 'indexName' the shown name."""
+    key = re.sub(r"\s+", "", display.upper())
+    for r in mapping:
+        lo = re.sub(r"\s+", "", str(r.get("Index_long_name", "")).upper())
+        tr = re.sub(r"\s+", "", str(r.get("Trading_Index_Name", "")).upper())
+        if key in (lo, tr):
+            return {"name": str(r["Trading_Index_Name"]).upper().strip(), "indexName": display,
+                    "Index_long_name": r.get("Index_long_name"), "Trading_Index_Name": r.get("Trading_Index_Name")}
+    raise BenchmarkError(f"{display!r} not found in IndexMapping.json ({len(mapping)} entries)")
 
 
 # ---------------------------------------------------------------- request / reply
@@ -219,10 +241,11 @@ def year_chunks(start: str, end: str) -> list[tuple[dt.date, dt.date]]:
     return out
 
 
-def cinfo_body(index_name: str, a: dt.date, b: dt.date) -> bytes:
-    """Body shape read from the page script by `discover` (see probe log 'context'): an ASP.NET page method
-    taking one string argument `cinfo` that holds a JS-object-style dict."""
-    cinfo = "{'name':'%s','startDate':'%s','endDate':'%s','indexName':'%s'}" % (index_name, ni_date(a), ni_date(b), index_name)
+def cinfo_body(name: str, a: dt.date, b: dt.date, index_name: str | None = None) -> bytes:
+    """Body exactly as IISLComponet.js builds it (read 9 Dec 2026): JSON {"cinfo": "<JS-style dict>"} with
+    'name' = Trading_Index_Name upper-cased, dates 'dd-M-yy' (jQuery UI) = 01-Dec-2021, 'indexName' = the name
+    shown in the drop-down."""
+    cinfo = "{'name':'%s','startDate':'%s','endDate':'%s','indexName':'%s'}" % (name, ni_date(a), ni_date(b), index_name or name)
     return json.dumps({"cinfo": cinfo}).encode("utf-8")
 
 
@@ -344,16 +367,18 @@ def read_csv(path: Path) -> list[dict]:
 
 
 # ---------------------------------------------------------------- fetch
-def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float = 1.5, sleep=time.sleep) -> dict:
+def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float = 1.5, sleep=time.sleep,
+                 names: dict | None = None) -> dict:
     """Try each discovered method URL in turn for every yearly chunk. -> {bars, chunks, url, mapping} or raises."""
     index_name, kind, start = SERIES[key]
+    names = names or {"name": index_name.upper(), "indexName": index_name}
     if not urls:
         raise BenchmarkError(f"{key}: discovery found no {kind} method on {PAGE}")
     errors = []
     for url in urls:
         bars, chunks, mapping, ok = [], [], {}, True
         for a, b in year_chunks(start, end):
-            body = cinfo_body(index_name, a, b)
+            body = cinfo_body(names["name"], a, b, names["indexName"])
             try:
                 st, data = http.request(url, data=body, headers={
                     "Content-Type": "application/json; charset=utf-8", "Accept": "application/json, text/javascript, */*",
@@ -465,10 +490,20 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
            "page": PAGE, "retrieved_at_ist": now, "user_agent": net.USER_AGENT,
            "retrieved_how": "GitHub Actions job benchmarks-probe (engine/benchmarks.py), plain HTTPS, no key",
            "discovered_methods": discovery.get("method_names"), "files": {}, "failures": {}}
+    mapping = None
+    for mu in discovery.get("mapping_urls") or []:
+        try:
+            st, body = http.request(mu, note="IndexMapping.json (the site's own name map)")
+            mapping = json.loads(body.decode("utf-8-sig"))
+            man["index_mapping"] = {"url": mu, "http": st, "sha256": sha256(body), "entries": len(mapping)}
+            break
+        except (net.HttpError, ValueError) as e:
+            man.setdefault("index_mapping_errors", []).append(f"{mu}: {str(e)[:200]}")
     for key, (name, kind, start) in SERIES.items():
         urls = discovery.get("picked", {}).get(kind, [])
         try:
-            r = fetch_series(http, urls, key, today, sleep=sleep)
+            names = map_name(mapping, name) if mapping else None
+            r = fetch_series(http, urls, key, today, sleep=sleep, names=names)
         except BenchmarkError as e:
             man["failures"][key] = str(e)[:1500]
             continue
@@ -476,7 +511,7 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
         data = to_csv(r["bars"], cols)
         (out / f"{key}.csv").write_bytes(data)
         man["files"][f"{key}.csv"] = {
-            "index_name": name, "kind": "total return index (TRI)" if kind == "tri" else "price index",
+            "index_name": name, "request_names": names, "kind": "total return index (TRI)" if kind == "tri" else "price index",
             "source_url": r["url"], "request": {"method": "POST", "content_type": "application/json; charset=utf-8",
                                                 "body_template": "{\"cinfo\": \"{'name':NAME,'startDate':DD-Mon-YYYY,'endDate':DD-Mon-YYYY,'indexName':NAME}\"}"},
             "requested_from": start, "requested_to": today, "chunks": r["chunks"], "reply_field_mapping": r["mapping"],
