@@ -200,7 +200,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
-        news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None) -> dict:
+        news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
+        redflag_archive_dir="default") -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -215,6 +216,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     to news[] (kind "headline": source, IST time, link); headlines with a symbol and a red-flag type inside
     news_feeds_cfg headline_redflag_lookback_days are SUSPECTED-only red flags. Missing -> pipeline_status
     news_feeds failed ("MISSING"), never a crash and never invented headlines.
+    redflag_archive_dir: checkout of branch redflag-archive (OPS-10; engine/redflags/archive.py): the official
+    items of the 30-day lookback that the live feeds no longer show are evaluated too. "default" = .data/redflag-
+    archive for a real run, nothing for a run with an injected reader (tests, dry run); None = not read. The day
+    files and the run report this run would add come back in result["archive_files"]; the caller writes them
+    only when it persists. Missing -> pipeline_status red_flags_archive disabled, the run is unchanged.
     benchmarks_dir: engine/config/benchmarks (manifest.json + the niftyindices TRI files, W3.3). The Performance
     block names the NIFTY 50 TRI file found through the manifest and says when it is more than 7 sessions behind
     the data date (DATA-11). tri_file (older callers): a path whose existence alone is reported."""
@@ -325,11 +331,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     else:
         rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now, universe_csv=universe_csv,
                                            facts_docs=[d for _, d in window_docs], http=redflag_http,
-                                           headline_items=head_flags)
+                                           headline_items=head_flags,
+                                           **({} if redflag_archive_dir == "default" else
+                                              {"archive_root": redflag_archive_dir}))
     # One cleaning step for every later use (audit 9 Dec 2026, CODE-04 / CODE-05): text redacted, links https only,
     # times in IST. A row with a bad field stays a red flag; it is never dropped.
     rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
     status.update(redfeed.pipeline_entries(rf_doc, rf_summary))
+    # OPS-10: what this run adds to branch redflag-archive (written by the caller only when it persists): the day
+    # files with newly seen official items + this run's counts and unresolved / ignored lists (cleaned text).
+    archive_files = dict(rf_summary.get("archive_files") or {})
+    if rf_summary.get("archive_root") is not None and not synthetic:
+        rel, rep = redfeed.rf_archive.run_report(rf_doc, mode, now, rf_summary.get("archive") or {},
+                                                 (rf_summary.get("archive") or {}).get("added_to_live", 0))
+        archive_files[rel] = rep
     rf_rows = redfeed.rows_for_latest(rf_doc)
     # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
@@ -650,7 +665,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if synthetic:
         doc["synthetic"] = True
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
-            "red_flags_doc": rf_doc}
+            "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
+            "archive_root": rf_summary.get("archive_root")}
 
 
 def _headline_rows(nf_doc) -> list[dict]:
