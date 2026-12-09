@@ -1,0 +1,65 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-09",
+ "generated_at_ist": "2026-12-09T07:02:26+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "NO_PAPERS",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  }
+ ],
+ "ignored_files": [],
+ "pages_read": 0,
+ "items_kept": {
+  "market_views": 0,
+  "views": 0,
+  "stock_calls": 0,
+  "company_news": 0,
+  "red_flags": 0,
+  "macro_figures": 0
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {},
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "counts": {}
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": []
+}
