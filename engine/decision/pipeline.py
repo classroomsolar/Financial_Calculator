@@ -33,6 +33,7 @@ import fundamentals as fund_mod
 import quality_lists
 from decision import calendar as cal
 from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
+from decision import todays_list as tl
 from news import feeds as news_feeds
 from scoring import rank_universe
 from sources.nse_mcp import IST, check_session
@@ -201,7 +202,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
-        redflag_archive_dir="default") -> dict:
+        redflag_archive_dir="default", filings_dir="default", verdict_file=None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -221,6 +222,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     archive for a real run, nothing for a run with an injected reader (tests, dry run); None = not read. The day
     files and the run report this run would add come back in result["archive_files"]; the caller writes them
     only when it persists. Missing -> pipeline_status red_flags_archive disabled, the run is unchanged.
+    filings_dir: checkout of branch filings-facts (NSE filing facts of the reader task's filings step, D30).
+    "default" = .data/filings-facts for a real run, nothing for a run with an injected reader (tests, dry run);
+    None = not read. Missing -> pipeline_status red_flags_nse_filings_facts MISSING and Today's list says so; the
+    run and the list are otherwise unchanged (W9: the engine never needs Claude).
+    verdict_file: the dated backtest verdict the list quotes (default engine/config/backtest_verdict.json);
+    missing -> the list says "verdict not available", never a typed number.
+    Today's list (W7, audit batch 5): step 10 adds the additive 2.1 sections stock_news, experts_themes and
+    todays_list (engine/decision/todays_list.py). They never stop the run: a failure there is a status
+    (pipeline_status news_layer / todays_list failed) and the website says the list is not published.
     benchmarks_dir: engine/config/benchmarks (manifest.json + the niftyindices TRI files, W3.3). The Performance
     block names the NIFTY 50 TRI file found through the manifest and says when it is more than 7 sessions behind
     the data date (DATA-11). tri_file (older callers): a path whose existence alone is reported."""
@@ -337,7 +347,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                            facts_docs=[d for _, d in window_docs], http=redflag_http,
                                            headline_items=head_flags,
                                            **({} if redflag_archive_dir == "default" else
-                                              {"archive_root": redflag_archive_dir}))
+                                              {"archive_root": redflag_archive_dir}),
+                                           **({} if filings_dir == "default" else {"filings_root": filings_dir}))
     # One cleaning step for every later use (audit 9 Dec 2026, CODE-04 / CODE-05): text redacted, links https only,
     # times in IST. A row with a bad field stays a red flag; it is never dropped.
     rf_doc, rf_cleaned = redfeed.clean_doc(rf_doc)
@@ -686,9 +697,78 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     doc["market_outlook_reason"] = None if mo else latest21.market_outlook_reason(edition, fdoc is not None)
     if synthetic:
         doc["synthetic"] = True
+
+    # ---------- 10. news sections + Today's list (additive 2.1; W7 / W9; never stops the run) ----------
+    _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
+                 universe_csv=universe_csv, scorecard_rows=sc["rows"], rf_rows=rf_rows, now=now,
+                 filings_root=rf_summary.get("filings_root"), lookback=lookback, status=status,
+                 verdict=tl.load_verdict(verdict_file) if verdict_file else tl.load_verdict())
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
+
+
+def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
+                 filings_root, lookback, status, verdict) -> None:
+    """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
+
+    Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
+    same functions on the edition already read (CARRIED_FORWARD, todays_list PROVISIONAL). No paper or magazine of
+    the edition read (no news-facts checkout, no facts file for the edition, every paper FAILED) -> news MISSING:
+    the list is built from the quant rank and the algo engine, every confidence label one step lower, and the
+    sections say MISSING (W9, Claude-free mode). Items of EARLIER editions inside the 5-edition window are still
+    shown, each with its own date. A failure in the news layer is a status (news_layer failed), never a crash: the
+    list is then built without news. A failure in the list itself leaves todays_list out (status failed); the
+    website then says it is not published. No holdings or profile data exist anywhere in this process."""
+    from news import stock_layer, themes
+    from redflags import filings as rf_filings
+    src = status
+    news = tl.news_status(doc.get("newspapers"), facts_doc, src.get("red_flags_nse_filings_facts"),
+                          src.get("red_flags_official"), src.get("news_feeds"))
+    sec_status = "MISSING" if news["overall"] == "MISSING" else ("OK" if mode == "morning" else "CARRIED_FORWARD")
+    sn, themes_by = None, {}
+    try:
+        docs = [d for _, d in newsfeed.load_window(news_dir, edition, 7)] if news_dir else []
+        fdocs = rf_filings.load_window(filings_root, now, lookback)[0] if filings_root is not None else []
+        universe = themes.load_universe(universe_csv)
+        layer = stock_layer.build(docs, universe, scorecard_rows, asof=edition, sessions=stock_layer.SESSIONS,
+                                  filings_docs=fdocs, red_flag_rows=rf_rows)
+        sn = latest21.sanitize(tl.stock_news_section(layer, status=sec_status, mode=mode, edition=edition),
+                               latest21.TEXT_LIMITS)
+        analysis = themes.analyse(docs, universe, latest=doc, scorecard=scorecard_rows)
+        themes_by = tl.theme_index(analysis)
+        et = latest21.sanitize(tl.experts_themes_section(analysis, status=sec_status, mode=mode, edition=edition,
+                                                         sessions=layer.get("sessions") or []), latest21.TEXT_LIMITS)
+        doc["stock_news"], doc["experts_themes"] = sn, et
+        status["news_layer"] = {"status": {"OK": "ok", "CARRIED_FORWARD": "ok", "MISSING": "disabled"}[sec_status],
+                                "state": sec_status,
+                                "error": None if sec_status != "MISSING" else
+                                f"no paper or magazine of the {edition} edition was read (news MISSING)",
+                                "asof": edition, "editions": list(layer.get("sessions") or []),
+                                "symbols": len(sn["symbols"]), "experts": len(et["experts"]),
+                                "themes": len(et["themes"])}
+    except Exception as e:  # noqa: BLE001 - fail closed: the list is still built, without news
+        sn, themes_by = None, {}
+        err = f"news layer error: {type(e).__name__}: {e}"[:200]
+        why = f"The per-stock news layer failed in this run ({err}); the list was built without news."
+        doc.pop("stock_news", None)
+        doc.pop("experts_themes", None)
+        doc["stock_news_reason"] = doc["experts_themes_reason"] = why
+        status["news_layer"] = {"status": "failed", "state": "FAILED", "error": err, "asof": None}
+        news = {**news, "layer": "FAILED", "note": (news["note"] + " " + why)[:600]}
+    try:
+        built = latest21.sanitize(tl.build(doc, mode=mode, finished_ist=finished.isoformat(timespec="seconds"),
+                                           stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict))
+        built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
+        doc["todays_list"] = built
+        status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],
+                                 "buy": built["counts"]["buy"], "watch": built["counts"]["watch"],
+                                 "news": news["overall"], "list_hash": built["list_hash"]}
+    except Exception as e:  # noqa: BLE001 - never stop the daily run; the page says the list is not published
+        err = f"{type(e).__name__}: {e}"[:200]
+        doc.pop("todays_list", None)
+        doc["todays_list_reason"] = f"Today's list could not be built in this run ({err}); the other sections are unchanged."
+        status["todays_list"] = {"status": "failed", "error": err, "asof": None}
 
 
 def _headline_rows(nf_doc) -> list[dict]:
