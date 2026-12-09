@@ -528,7 +528,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "costs": costs, "label": label, "sector_views": sv, "calls": calls})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
-            catch_up = missed_evening_run(mode, weekly, ledger, asof)
+            # CODE-07 catch-up changes S9 in one case, so it is OFF until Sir decides (model.json
+            # ledger_catch_up_after_missed_evening; PROJECT_MASTER section 7.1, decision 19)
+            catch_up = (missed_evening_run(mode, weekly, ledger, asof)
+                        if model.get("ledger_catch_up_after_missed_evening") is True else None)
             to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
     else:
         views_today = newsfeed.views_for_day(fdoc, execute_at)
