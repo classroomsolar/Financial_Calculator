@@ -39,7 +39,8 @@
      "level": "basic_industry",
      "name": "Copper",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Copper' - copper producers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     },
     {
      "level": "basic_industry",
@@ -55,7 +56,12 @@
     "Metals & Mining",
     "Capital Goods"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "HINDALCO",
+     "basis": "Hindalco Industries Ltd. (aluminium and copper producer): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "aluminium",
@@ -69,7 +75,8 @@
      "level": "basic_industry",
      "name": "Aluminium",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Aluminium' - aluminium producers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     },
     {
      "level": "basic_industry",
@@ -85,7 +92,12 @@
     "Metals & Mining",
     "Capital Goods"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "HINDALCO",
+     "basis": "Hindalco Industries Ltd. (aluminium and copper producer): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "zinc",
@@ -99,7 +111,8 @@
      "level": "basic_industry",
      "name": "Zinc",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): basic industry 'Zinc' - zinc producers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     },
     {
      "level": "basic_industry",
@@ -132,7 +145,8 @@
      "level": "industry",
      "name": "Ferrous Metals",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Ferrous Metals' - iron and steel makers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     },
     {
      "level": "basic_industry",
@@ -211,7 +225,15 @@
    "name_sectors": [
     "Consumer Durables"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "TITAN",
+     "basis": "Titan Company Ltd. (jewellery is its largest business): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ],
+   "negative_keywords": [
+    "gold loans?"
+   ]
   },
   {
    "id": "silver",
@@ -261,13 +283,15 @@
      "level": "industry",
      "name": "Oil",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Oil' - oil exploration, production and oil services",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     },
     {
      "level": "industry",
      "name": "Petroleum Products",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Petroleum Products' - refiners and fuel marketers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     }
    ],
    "name_keywords": [
@@ -278,7 +302,12 @@
    "name_sectors": [
     "Oil, Gas & Consumable Fuels"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "RELIANCE",
+     "basis": "Reliance Industries Ltd. (oil refining and petrochemicals): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "natural_gas",
@@ -296,7 +325,8 @@
      "level": "industry",
      "name": "Gas",
      "basis": "NSE Indices Industry Classification Guideline 2023-07 (engine/config/universe/nse_industry_structure.json): industry 'Gas' - gas transmission, marketing and city-gas suppliers",
-     "partial": true
+     "partial": false,
+     "partial_note": "partial switched off (audit 9 Dec 2026, OPS-14): with no industry in the universe file the weak sector match listed the whole sector (e.g. steel makers under copper); leaders are named in symbols"
     }
    ],
    "name_keywords": [
@@ -306,7 +336,12 @@
    "name_sectors": [
     "Oil, Gas & Consumable Fuels"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "GAIL",
+     "basis": "GAIL (India) Ltd. (natural-gas transmission and marketing): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "coal",
@@ -447,7 +482,12 @@
    "name_sectors": [
     "Fast Moving Consumer Goods"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "EIDPARRY",
+     "basis": "E.I.D. Parry (India) Ltd. (sugar): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "fertiliser",
@@ -553,7 +593,16 @@
    "name_sectors": [
     "Capital Goods"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "BEL",
+     "basis": "Bharat Electronics Ltd. (defence electronics): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ],
+   "negative_keywords": [
+    "trade defen[cs]e",
+    "defen[cs]ive"
+   ]
   },
   {
    "id": "railways",
@@ -746,7 +795,20 @@
    "name_sectors": [
     "Healthcare"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "CIPLA",
+     "basis": "Cipla Ltd. (pharmaceuticals): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    },
+    {
+     "symbol": "LUPIN",
+     "basis": "Lupin Ltd. (pharmaceuticals): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    },
+    {
+     "symbol": "BIOCON",
+     "basis": "Biocon Ltd. (biopharmaceuticals): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   },
   {
    "id": "hospitals",
@@ -796,7 +858,10 @@
    ],
    "name_keywords": [],
    "name_sectors": null,
-   "symbols": []
+   "symbols": [],
+   "negative_keywords": [
+    "discretionary"
+   ]
   },
   {
    "id": "textiles",
@@ -912,7 +977,13 @@
    "name_sectors": [
     "Services"
    ],
-   "symbols": []
+   "symbols": [
+    {
+     "symbol": "JSWINFRA",
+     "basis": "JSW Infrastructure Ltd. (ports): named in the audit of 9 Dec 2026 (OPS-14) as a leader the classification match misses (the universe file has no industry for it); business line as the company itself describes it, not from the universe file - reviewed with the batch 4 pull request"
+    }
+   ]
   }
- ]
+ ],
+ "audit_b4_note": "Audit batch 4 (9 Dec 2026, OPS-14): negative_keywords stop a theme for a subject where its word means something else ('trade defence', 'gold loans'); partial sector matches switched off for copper, aluminium, zinc, steel, crude oil and natural gas; explicit symbols added only for companies in engine/config/universe/nifty500.csv (each checked by script against the listed name). No industry value was added to the universe file: 357 of 500 rows have no `industry` there because the official niftyindices list does not give one."
 }
