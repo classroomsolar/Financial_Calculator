@@ -69,8 +69,11 @@ jobs:
           if [ -n "$other" ]; then echo "::error::refused: files outside past_members/ changed: $other"; exit 1; fi
           git add past_members
           git diff --cached --quiet && { echo "nothing new to push"; exit 0; }
+          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py): the commit also
+          # carries the fixed marker website/vercel.json (written only here, after the "nothing else changed" check).
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json && git add website/vercel.json
           git commit -qm "$1"
-          bad=$(git diff --name-only HEAD~1 HEAD | grep -v '^past_members/' || true)
+          bad=$(git diff --name-only HEAD~1 HEAD | grep -v -e '^past_members/' -e '^website/vercel\.json$' || true)
           if [ -n "$bad" ]; then echo "::error::refused: commit touches $bad"; exit 1; fi
           remote=$(git ls-remote --heads origin market-data | cut -f1)
           if [ "$remote" != "$(git rev-parse HEAD~1)" ]; then echo "::error::market-data moved during the run ($remote); refused"; exit 1; fi

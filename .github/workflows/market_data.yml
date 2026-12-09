@@ -168,6 +168,10 @@ jobs:
           if [ "$2" = market-data ] && [ -f /tmp/ql_before.txt ]; then
             while read -r n; do [ -z "$n" ] || [ -e "$1/quality_lists/$n" ] || { echo "::error::push to $2 refused: quality_lists/$n disappeared"; exit 1; }; done < /tmp/ql_before.txt
           fi
+          # Vercel must never build a data or log branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py): the
+          # commit carries website/vercel.json with deployments switched off. market-data-prev is a copy of a
+          # market-data head, so it has the file from the first copy made after this change.
+          mkdir -p "$1/website" && echo '{"git":{"deploymentEnabled":false}}' > "$1/website/vercel.json" || exit 1
           cd "$1" && git add -A && c=$(git commit-tree "$(git write-tree)" -m "$3") \
             && git update-ref "refs/heads/$2" "$c" && git symbolic-ref HEAD "refs/heads/$2" && git reset -q \
             && for i in 1 2 3 4 5; do git push -qf origin "$2" && exit 0; sleep 15; done; exit 1
