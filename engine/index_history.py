@@ -164,6 +164,32 @@ class Membership:
         return spans
 
 
+def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None = None) -> dict:
+    """Member-days of `idx` over `days` (store sessions) split by whether the backtest has prices for the member
+    on that day (`have`: {symbol: (first bar date, last bar date)}; a day inside that span counts as priced, a
+    single missing bar inside it is a source gap, not survivorship). `past`: symbols priced from market-data
+    past_members/ (W4), counted separately so the report shows how much of the survivorship gap they close.
+    -> {member_days, member_days_with_prices, member_days_without_prices,
+        member_days_with_prices_from_past_members, symbols_without_prices: {symbol: member-days}}"""
+    past = past or set()
+    tot = with_p = from_past = 0
+    missing: dict[str, int] = {}
+    for d in days:
+        mem = m.members(idx, d) or frozenset()
+        tot += len(mem)
+        for s in mem:
+            span = have.get(s)
+            if span and span[0] <= d <= span[1]:
+                with_p += 1
+                if s in past:
+                    from_past += 1
+            else:
+                missing[s] = missing.get(s, 0) + 1
+    return {"member_days": tot, "member_days_with_prices": with_p, "member_days_without_prices": tot - with_p,
+            "member_days_with_prices_from_past_members": from_past,
+            "symbols_without_prices": dict(sorted(missing.items()))}
+
+
 def build(history_path: Path | None = None) -> Membership:
     cur, asof = current_sets()
     return Membership(load_history(history_path), cur, asof)
