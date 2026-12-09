@@ -131,13 +131,13 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
-      - name: Check out data branches into .data/ (market-data, news-facts, paper-ledger)
+      - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger)
         env:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p .data
-          for b in market-data news-facts paper-ledger; do
+          for b in market-data news-facts filings-facts paper-ledger; do
             if git ls-remote --exit-code --heads "$URL" "$b" >/dev/null 2>&1; then
               git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && echo "$b: $(git -C .data/$b rev-parse --short HEAD)"
             else
