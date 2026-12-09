@@ -209,6 +209,24 @@ def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
     return out
 
 
+OUTLOOK_SUMMARY_CHARS = 320        # contract market_outlook.summary maxLength (latest21.TEXT_LIMITS["summary"])
+OUTLOOK_TAIL = "Context only (D19)."
+
+
+def _outlook_summary(n_views: int, parts: list[str]) -> str:
+    """The outlook summary in whole sentences (audit 9 Dec 2026, WEB-14: the old text was cut at 40 words in the
+    middle of its closing sentence, "... on Sensex. Context"). As many of the given view phrases as fit in
+    MAX_WORDS words and OUTLOOK_SUMMARY_CHARS characters, the views left out counted as "and N more", then the
+    closing sentence. Never ends mid-sentence, so the later character clip in latest21.sanitize never applies."""
+    head = f"{n_views} market view(s) today"
+    for k in range(len(parts), 0, -1):
+        more = n_views - k
+        s = f"{head}: " + "; ".join(parts[:k]) + (f"; and {more} more" if more else "") + f". {OUTLOOK_TAIL}"
+        if len(s.split()) <= MAX_WORDS and len(s) <= OUTLOOK_SUMMARY_CHARS:
+            return s
+    return f"{head}. {OUTLOOK_TAIL}"
+
+
 def market_outlook(doc: dict | None) -> dict | None:
     """D19: combine today's market views into one stance (deterministic, code decides):
     only bullish -> POSITIVE, only bearish -> NEGATIVE, both bullish and bearish (or MIXED) -> CAUTIOUS,
@@ -222,7 +240,7 @@ def market_outlook(doc: dict | None) -> dict | None:
     papers = [p for p in PAPERS if any(v["source"]["paper"] == p for v in views)]
     parts = [f"{v['source']['paper']} {str(v['fact'].get('stance')).lower().replace('_', ' ')} on "
              f"{v['fact'].get('market_text')}" for v in views[:4]]
-    summary = _words(f"{len(views)} market view(s) today: " + "; ".join(parts) + ". Context only (D19).")
+    summary = _outlook_summary(len(views), parts)
     drivers = [d for d in (_words(v["fact"].get("summary")) for v in views) if d][:5]
     return {"stance": stance, "summary": summary, "drivers": drivers, "papers": papers}
 
