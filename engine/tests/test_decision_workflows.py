@@ -47,6 +47,6 @@ def test_validator_requires_2_1_before_any_commit():
 
 
 def test_data_branches_are_read_with_the_workflow_token():
-    for b in ("market-data news-facts paper-ledger",):
+    for b in ("market-data news-facts filings-facts paper-ledger",):   # W6: filings-facts added
         assert b in DAILY
     assert "news-facts" in CI and "market-data" in CI and "PUSH-DISABLED-live-check" in CI
