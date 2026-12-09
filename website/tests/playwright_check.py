@@ -35,6 +35,7 @@ Added by the audit of 9 Dec 2026 (batch 2):
     no stale banner; a file two sessions old does.
   * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
   * the in-page vector run now includes algo_sizing and every batch-2 vector group.
+  * the "i" button's tap area is at least 24 x 24 px (WEB-18).
 """
 from __future__ import annotations
 
@@ -406,6 +407,12 @@ def main() -> int:
             pop_ok = pop_open and focus_in and trapped and expanded == "true" and closed and back
             if not pop_ok:
                 problems.append(f"{w}x{h} popover open={pop_open} focus_in={focus_in} trapped={trapped} expanded={expanded} closed={closed} focus_back={back}")
+            # tap area of the "i" button: at least 24 x 24 px although the circle is 18 px (WEB-18)
+            tap = page.evaluate("""() => { const b = document.querySelector('#page-today .ibtn'); b.scrollIntoView({block: 'center'});
+              const r = b.getBoundingClientRect(), hit = (x, y) => document.elementFromPoint(x, y) === b, cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+              return hit(r.left - 3, cy) && hit(r.right + 3, cy) && hit(cx, r.top - 3) && hit(cx, r.bottom + 3); }""")
+            if not tap:
+                problems.append(f"{w}x{h} the 'i' button's tap area is smaller than 24 x 24 px")
             # palette (Ctrl+K)
             page.keyboard.press("Control+k")
             pal = page.evaluate("!document.getElementById('palette').hidden")

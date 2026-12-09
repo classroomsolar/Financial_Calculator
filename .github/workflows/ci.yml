@@ -1,6 +1,8 @@
 # CI: every push to main (and every pull request) runs the test suite and the offline dry run.
 # Pull requests also get a live check (job live-check): real sources into /tmp, never committed.
 # The result is also written to the 'ci-log' branch so it can be read without the Actions page.
+# Job website (audit 9 Dec 2026, WEB-04): when the website, its data contract or the 2.1 writer changed, the
+# JS tests and the headless-browser check run too (about 2 minutes; skipped in a few seconds otherwise).
 name: ci
 on:
   push:
@@ -38,6 +40,65 @@ jobs:
           git checkout -q --orphan ci-log; git rm -rq --cached .; git clean -fdqx
           cp /tmp/ci_log.txt ci_log.txt; git add ci_log.txt; git commit -qm "ci log $GITHUB_SHA"
           git push -qf origin ci-log
+  website:
+    # Website safety net (audit 9 Dec 2026, WEB-04). Before this job CI ran only pytest and the dry run, so a wrong
+    # number or a page that threw could reach main (six planted bugs passed). It runs ONLY when a file under
+    # website/, engine/decision/latest21.py (the 2.1 writer) or this workflow changed; otherwise every step
+    # after the first is skipped. Steps: (1) node tests of wealth_core.js on the shared vectors, (2) the engine
+    # dry run -> a full SYNTHETIC 2.1 file, (3) website/tests/playwright_check.py on that file: all 9 pages at
+    # 390 px and 1440 px, console errors, outside requests, glossary coverage, the same vectors inside the page,
+    # the RENDERED-NUMBER assertion on the SAMPLE holdings, the missing-section, freshness and ?today= scenarios.
+    # Pinned: Playwright 1.63.0, which fixes the Chromium build it downloads. Node is the runner's own (18+).
+    # No secrets, nothing committed, read-only token.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Did the website, its contract or the 2.1 writer change?
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # plain git, no third-party action. Unknown base (manual run, new branch, fetch failed) = run the checks.
+          run=true
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ] \
+             && git fetch -q --no-tags --depth=1 origin "$base" 2>/dev/null; then
+            files="$(git diff --name-only "$base" HEAD)"
+            sed -n '1,50s/^/changed: /p' <<< "$files"
+            # here-strings, not pipes: with pipefail an early exit of grep -q could look like "no match"
+            if ! grep -Eq '^(website/|engine/decision/latest21\.py$|\.github/workflows/ci\.yml$)' <<< "$files"; then run=false; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "website checks: run=$run"
+      - uses: actions/setup-python@v7
+        if: steps.changed.outputs.run == 'true'
+        with:
+          python-version: "3.11"
+      - name: node tests (wealth_core.js on the shared vectors)
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          node --version
+          node --test website/tests/test_wealth_core.mjs
+      - name: Engine dry run (SYNTHETIC 2.1 file for the browser check)
+        if: steps.changed.outputs.run == 'true'
+        run: python engine/run_daily.py --dry-run
+      - name: Install Playwright 1.63.0 and its pinned Chromium
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          pip install -q playwright==1.63.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Browser check (9 pages, 390 px and 1440 px, rendered numbers, scenarios)
+        if: steps.changed.outputs.run == 'true'
+        run: python website/tests/playwright_check.py --latest engine/reports/latest_dry_run.json
   live-check:
     # Pull requests only: a REAL run (market-data + news-facts branches read-only, AMFI, MFapi, SEBI/RBI/IBBI)
     # written to /tmp, then the
