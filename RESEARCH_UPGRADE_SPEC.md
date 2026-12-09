@@ -243,7 +243,7 @@ reworded 9 Dec 2026).
 **Build choices B1-B8 (design choice 9 Dec 2026, Step 4; full text PROJECT_MASTER.md section
 10):** B1 a quality list counts only from its launch date; B2 grid sizing 1/N, sector cap
 floor(0.25N), tax-aware delay band [hold+1, hold+10]; B3 semi-annual check = the last weekly
-check of March and September; B4 cash yield and risk-free rate 0 until a sourced value exists;
+check of March and September; B4 cash yield and risk-free rate point-in-time from costs_tax.json (first sourced entry RBI 91-day T-bill 5.5199%, 30 Sep 2026; 0 before it, W3.5);
 B5 ranks 201-500 use the 101-200 slippage rate; B6 the last, partial FY's tax is accrued at the
 end date; B7 tax is paid even if cash goes negative, and reported; B8 fixed verdict basis
 (post-tax default 50Q/50M, point-in-time quality, percentile, weekly check, regime on).
@@ -256,7 +256,9 @@ volume from the raw store. It models Sir placing his orders during the day from 
 * W3.1 price gaps: 99 symbols miss 3,963 bars (NTPC, PFC, RECLTD, IRFC, HUDCO, BRITANNIA,
   M&MFIN miss 225-402 each). Find why, re-fetch, and add a coverage check to market_data (a gap
   above 5 sessions is red in the log); show how many live-ranked stocks the S4 gap gate excludes
-  before and after.
+  before and after. **Done 9 Dec 2026 (W3a):** cause = MCP series collision (bond/NCD or T0 row
+  instead of EQ); not re-fetchable; coverage check built; gate excludes 2 (IDEA, M&MFIN) before and
+  after.
 * W3.2 survivorship: fetch history for the 184 past Nifty 500 members listed in the report
   (`survivorship.fetch_list_for_follow_up_job`) with the NSE MCP `get_stock_history` into
   `market-data` `past_members/`; record which ones NSE MCP lacks.
@@ -264,8 +266,9 @@ volume from the raw store. It models Sir placing his orders during the day from 
   01-Dec-2021, and NIFTY 50 price from 01-Jan-2021 (for the regime before 2024-10-07, where the
   store's index history starts), all from niftyindices.com (NSE Indices Ltd), saved with a
   manifest (sha256, source URL, retrieved_at) in `engine/config/benchmarks/`.
-* W3.4 SIEMENS and VEDL demergers adjusted (or those windows excluded with a flag); W3.5 a
-  dated, sourced cash yield / risk-free rate in `costs_tax.json` (never invented).
+* W3.4 (done 9 Dec 2026): all 10 demergers excluded +-20 sessions (the MCP gives no ratio, factor
+  1.0); W3.5 (done): RBI 91-day T-bill cut-off YTM 5.5199% (press release 2026-2027/1218, 30 Sep 2026)
+  as the first dated entry in `costs_tax.json`, used point-in-time (PROJECT_MASTER B4).
 
 **Algo strategies (W5, Sir's decision 9 Dec 2026).** Each algo strategy (section 2 of
 PROJECT_MASTER.md) is backtested **as a strategy**, not only as an event study: 5-year store,
@@ -398,7 +401,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; Step 3A probe: no free official source reachable from GitHub, files stay header-only (legacy path) |
 | Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10); weekly refresh by market_data built in Step 4A, merged 9 Dec 2026 (W1) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
-| Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); price gaps (99 symbols, 3,963 bars) fixed in W3.1 |
+| Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); price gaps: cause found 9 Dec 2026 (MCP returns a bond/T0 row instead of EQ on some dates; 106 symbols / 5,313 store sessions); not re-fetchable from GitHub; gated, flagged in the backtest, RED coverage check (PROJECT_MASTER W3a notes) |
 | Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0) |
 | Website v4 with "i" help and Learn | DONE Step 2C (PR #8, merged 8 Dec 2026); reads 2.1 codes (PR #13) |
 | Official red-flag readers + SUSPECTED/CONFIRMED rules (D20 amended 8 Dec 2026) | DONE Step 2D (PR #5, merged 8 Dec 2026) |
