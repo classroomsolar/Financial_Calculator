@@ -90,7 +90,7 @@ def test_every_data_branch_push_step_writes_the_no_deploy_marker(name):
             before = "\n".join(code_lines("\n".join(lines[:i + 1])))
             assert MARK in before and "website/vercel.json" in before, f"{name}: push without the marker: {ln.strip()}"
             checked += 1
-    expected = {"market_data.yml": 1, "past_members.yml": 1, "daily_run.yml": 2, "redflag_probe.yml": 1,
+    expected = {"market_data.yml": 1, "past_members.yml": 1, "daily_run.yml": 3, "redflag_probe.yml": 1,
                 "fundamentals_probe.yml": 1}
     assert checked >= expected.get(name, 0), f"{name}: expected at least {expected.get(name, 0)} marked push line(s)"
 
@@ -98,7 +98,7 @@ def test_every_data_branch_push_step_writes_the_no_deploy_marker(name):
 def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     """A new push step must be added to the list above on purpose (and get the marker)."""
     counts = {n: len([1 for b in steps(t) for _ in push_lines(b)]) for n, t in TEXT.items()}
-    assert counts == {"benchmarks_probe.yml": 1, "ci.yml": 0, "daily_run.yml": 3, "fundamentals_probe.yml": 1,
+    assert counts == {"benchmarks_probe.yml": 1, "ci.yml": 0, "daily_run.yml": 4, "fundamentals_probe.yml": 1,
                       "intraday_probe.yml": 0, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1}
 

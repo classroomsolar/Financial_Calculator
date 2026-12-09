@@ -15,6 +15,8 @@ Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/news-facts    newspaper facts (engine/news)               --news-facts
   .data/paper-ledger  model-portfolio ledger (engine/decision/ledger.py)   --ledger
   .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
+  .data/redflag-archive  official red-flag items of the last 30 days (engine/redflags/archive.py, OPS-10)
+                      --redflag-archive  (missing -> red_flags_archive disabled; written only with --persist)
 
 Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
 appended (latest.json not written) | 2 refused (a dry run aimed at the website file, or given --store /
@@ -94,7 +96,7 @@ def _write_json(path: Path, obj, compact=False) -> None:
 
 
 DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
-                        ("--news-feeds", "news_feeds"))
+                        ("--news-feeds", "news_feeds"), ("--redflag-archive", "redflag_archive"))
 
 
 def dry_run_refusals(a) -> list[str]:
@@ -124,6 +126,9 @@ def main(argv=None) -> int:
     ap.add_argument("--ledger", help="paper-ledger checkout (default .data/paper-ledger)")
     ap.add_argument("--news-feeds", help="news-feeds checkout or folder with news_feeds_<date>.json "
                                          "(default .data/news-feeds)")
+    ap.add_argument("--redflag-archive", help="redflag-archive checkout (default .data/redflag-archive when it "
+                                              "exists): official items of the 30-day lookback; new items are "
+                                              "written there only with --persist, never by a dry run")
     ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
@@ -166,6 +171,8 @@ def main(argv=None) -> int:
                   news_feeds_dir=a.news_feeds or news_feeds.write(
                       news_feeds.synthetic_doc(nf_cfg, date=now.date(), now=now, holidays=holidays),
                       base / "news-feeds").parent)
+        if a.redflag_archive:
+            kw["redflag_archive_dir"] = Path(a.redflag_archive)     # read only; a dry run never writes the archive
         print("DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.")
     else:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
@@ -178,6 +185,8 @@ def main(argv=None) -> int:
                                       ENGINE / "inputs" / "fundamentals_financials.csv"],
                   mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
                   synthetic=False, persist=a.persist, news_feeds_dir=nfd if nfd.exists() else None)
+        arch = Path(a.redflag_archive) if a.redflag_archive else DATA / "redflag-archive"
+        kw["redflag_archive_dir"] = arch if (a.redflag_archive or arch.exists()) else None
     try:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
@@ -196,6 +205,15 @@ def main(argv=None) -> int:
         print("\n".join(errors[:50]))
         print(f"RESULT FAIL {len(errors)} problem(s); {out} NOT written, ledger untouched")
         return 1
+    # OPS-10: newly seen official red-flag items + this run's unresolved / ignored lists -> redflag-archive checkout.
+    # Only a real, persisting run writes them; a failure here is a warning, never a failed run.
+    if a.persist and not a.dry_run and res.get("archive_root") is not None and res.get("archive_files"):
+        try:
+            from redflags import archive as rf_archive
+            done = rf_archive.write_files(res["archive_root"], res["archive_files"])
+            print(f"red-flag archive: wrote {len(done)} file(s) ({', '.join(done[:4])}{' ...' if len(done) > 4 else ''})")
+        except (OSError, ValueError) as e:
+            print(f"WARNING red-flag archive not written ({type(e).__name__}: {e}); the run continues")
     # paper ledger FIRST, then its side files (anchor, ranks, weekly), then latest.json (CODE-07 / CODE-08)
     ledger_dir = kw["ledger_dir"]
     wrote_ledger = ledger_dir is not None and bool(res["ledger_events"] or res["side_files"])
