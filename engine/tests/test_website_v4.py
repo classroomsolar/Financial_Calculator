@@ -1029,7 +1029,7 @@ def test_phone_and_accessibility_fixes():
     assert "#drawerOpen .helpq{display:inline}" in css
     nav = INDEX_HTML.split('<nav class="mobile-nav"')[1].split("</nav>")[0]
     assert 'data-go="algo"' in nav
-    assert ".ibtn:after{content:'';position:absolute;left:-4px;top:-4px;right:-4px;bottom:-4px" in css      # 18 + 2 x 4 = 26 px
+    assert ".ibtn:after{content:'';position:absolute;left:-5px;top:-5px;width:26px;height:26px" in css       # 26 x 26 px tap area
     assert ".algo-info{opacity" not in css and ".algo-info td{background:" in css
 
 

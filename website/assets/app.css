@@ -191,8 +191,9 @@ svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 
 /* "i" help buttons and popover */
 .ibtn{display:inline-grid;place-items:center;position:relative;width:18px;height:18px;margin-left:5px;border-radius:50%;border:1px solid #b9c4f5;background:#fff;color:var(--blue);font:italic 700 11px/1 Georgia,serif;cursor:pointer;vertical-align:middle;padding:0;flex:none;text-transform:none;letter-spacing:0}
-/* the round "i" stays 18 px; its tap area is 26 x 26 px (at least 24 x 24, audit WEB-18) */
-.ibtn:after{content:'';position:absolute;left:-4px;top:-4px;right:-4px;bottom:-4px;border-radius:50%}
+/* the round "i" stays 18 px; its tap area is 26 x 26 px (at least 24 x 24, audit WEB-18). Explicit size: the
+   button is a grid box, where an inset-only pseudo-element would not stretch. -5px = (16px padding box - 26px) / 2 */
+.ibtn:after{content:'';position:absolute;left:-5px;top:-5px;width:26px;height:26px;border-radius:50%}
 .ibtn:hover,.ibtn[aria-expanded=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .ibtn-demo{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid #b9c4f5;color:var(--blue);font:italic 700 11px Georgia,serif}
 .popover{position:fixed;z-index:60;width:min(420px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid #cfd6ea;border-radius:14px;box-shadow:0 18px 60px rgba(20,26,51,.22);padding:12px 14px;left:8px;right:8px;bottom:8px;margin:0 auto}
