@@ -51,6 +51,13 @@
  },
  "x-website-reads": {
   "Today": [
+   "todays_list",
+   "todays_list_reason",
+   "stock_news.symbols",
+   "algo.signals",
+   "algo.open_signals",
+   "sell_rules",
+   "pipeline_status.sources.engine_mode.weekly_check",
    "generated_at_ist",
    "data_asof",
    "freshness",
@@ -102,7 +109,9 @@
    "actions",
    "newspaper_views",
    "red_flags",
-   "algo.signals"
+   "algo.signals",
+   "stock_news",
+   "stock_news_reason"
   ],
   "Experts & Market": [
    "market_outlook",
@@ -114,7 +123,9 @@
    "market_outlook_reason",
    "news",
    "pipeline_status.sources.news_feeds",
-   "red_flags_unresolved"
+   "red_flags_unresolved",
+   "experts_themes",
+   "experts_themes_reason"
   ],
   "Performance": [
    "performance"
@@ -3389,6 +3400,2135 @@
   "red_flags_unresolved_total": {
    "type": "integer",
    "minimum": 0
+  },
+  "todays_list": {
+   "type": "object",
+   "description": "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5): Today's list, the first screen of the website. buy[] = BUY candidates that passed every hard rule (rules.hard_rules): QUANT (watchlist BUY inside the buy band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, with blocked_by; fail closed: nothing in doubt is BUY. A global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, buy, watch and rules: the same inputs give the same list and hash. A file without this section (written before batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says 'Today's list not published yet'.",
+   "properties": {
+    "asof": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "built_by_mode": {
+     "type": "string",
+     "enum": [
+      "morning",
+      "evening",
+      "weekly"
+     ]
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "FINAL",
+      "PROVISIONAL"
+     ]
+    },
+    "signal_close": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "published_ist": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$"
+    },
+    "valid_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "valid_reason": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "enum": [
+      "PRE_OPEN",
+      "MARKET_HOURS",
+      "AFTER_CLOSE",
+      null
+     ]
+    },
+    "valid_note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "live_price_note": {
+     "type": "string",
+     "description": "Always: 'Signals use the close of <signal_close>; prices have moved since - check the live price before ordering.'"
+    },
+    "news_status": {
+     "type": "object",
+     "description": "News for the edition, per source. overall counts papers and magazines only: READ = every one READ; PARTIAL = at least one READ or PARTIAL; MISSING = none (then every row's news is MISSING and every confidence label is one step lower).",
+     "properties": {
+      "overall": {
+       "type": "string",
+       "enum": [
+        "READ",
+        "PARTIAL",
+        "MISSING"
+       ]
+      },
+      "layer": {
+       "type": "string",
+       "enum": [
+        "OK",
+        "FAILED"
+       ],
+       "description": "FAILED = the per-stock news layer failed in this run: every row's news is MISSING."
+      },
+      "edition": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "sources": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "source": {
+          "type": "string",
+          "pattern": "^(FE|ET|Mint|BS|MAG[1-9]|NSE_FILINGS|OFFICIAL_RED_FLAGS|HEADLINES)$"
+         },
+         "name": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "paper",
+           "magazine",
+           "filings",
+           "official",
+           "headlines"
+          ]
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "READ",
+           "PARTIAL",
+           "MISSING"
+          ],
+          "description": "READ / PARTIAL as the reader says; a paper that is FAILED, NOT_RUN, MISSING or AMBIGUOUS is MISSING here (an unreadable paper is not read)."
+         },
+         "reader_status": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "pages_read": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "pages_total": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "source",
+         "kind",
+         "status"
+        ]
+       }
+      },
+      "reader_published": {
+       "type": "boolean"
+      },
+      "filings_published": {
+       "type": "boolean"
+      },
+      "filings_state": {
+       "type": "string",
+       "enum": [
+        "OK",
+        "STALE",
+        "FAILED",
+        "MISSING"
+       ]
+      },
+      "claude_free": {
+       "type": "boolean",
+       "description": "true when neither the newspaper facts nor the NSE filing facts of the edition were published (W9: the list is quant + algo only)."
+      },
+      "note": {
+       "type": "string",
+       "description": "The plain banner line shown on Today."
+      }
+     },
+     "required": [
+      "overall",
+      "sources",
+      "reader_published",
+      "filings_published",
+      "claude_free",
+      "note"
+     ]
+    },
+    "buy_status": {
+     "type": "string",
+     "enum": [
+      "OPEN",
+      "BLOCKED"
+     ]
+    },
+    "buy_blocked_reasons": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "buy_blocked_text": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "buy": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sector": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "rank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "score": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "quality_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "momentum_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "decision": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The quant model's own label for the stock (watchlist[].decision)."
+       },
+       "close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "close_asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "candidate_from": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "QUANT",
+          "ALGO"
+         ]
+        },
+        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band; ALGO = an ACTIVE BUY signal today."
+       },
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "QUANT",
+          "ALGO"
+         ]
+        },
+        "minItems": 1
+       },
+       "algo": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One ACTIVE BUY signal of the stock today. The full signal (entry rule, trailing rule, reasons) is algo.signals[] with the same symbol and strategy; the strategy's backtest numbers are algo.strategies[]. ACTIVE = passed the activation screen, not proof of an edge.",
+         "properties": {
+          "strategy": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "ACTIVE"
+           ]
+          },
+          "actionable": {
+           "type": "boolean"
+          },
+          "signal_at": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reference_close": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "stop_loss": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "target": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "risk_per_share": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "blocked_by": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "strategy",
+          "status",
+          "actionable"
+         ]
+        },
+        "maxItems": 3
+       },
+       "algo_signals_total": {
+        "type": "integer"
+       },
+       "news": {
+        "type": "object",
+        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the score in rules.confidence, or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "POSITIVE",
+           "NEGATIVE",
+           "NEUTRAL",
+           "MISSING"
+          ]
+         },
+         "mentions": {
+          "type": "integer"
+         },
+         "score": {
+          "type": "integer"
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "EXPERT_CALL",
+              "COMPANY_NEWS"
+             ]
+            },
+            "polarity": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "NEUTRAL",
+              null
+             ]
+            },
+            "counted": {
+             "type": "boolean",
+             "description": "false = shown but not counted in the news score (an expert BUY call of a source without rank weight in the scorecard, D18)."
+            },
+            "rule": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "text": {
+             "type": "string"
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           },
+           "required": [
+            "kind",
+            "text",
+            "paper",
+            "date"
+           ]
+          },
+          "maxItems": 4
+         },
+         "items_total": {
+          "type": "integer"
+         },
+         "themes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "label": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "direction": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           }
+          },
+          "maxItems": 3
+         },
+         "themes_total": {
+          "type": "integer"
+         },
+         "items_uncited": {
+          "type": "integer"
+         },
+         "note": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "status",
+         "mentions",
+         "items"
+        ]
+       },
+       "stop_reference": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The D22b stop-loss rule applied to the last close (close x (1 - stop_loss_from_entry_pct)); a reference only - the buyer's own entry price decides."
+       },
+       "paper_ledger_action": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "real_trading_authorized": {
+        "const": false
+       },
+       "label": {
+        "const": "BUY"
+       },
+       "blocked_by": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 0
+       },
+       "reason": {
+        "type": "string"
+       },
+       "reasons": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One statement of the row with its rule, source and date (every recommendation is traceable).",
+         "properties": {
+          "layer": {
+           "type": "string",
+           "enum": [
+            "QUANT",
+            "ALGO",
+            "NEWS"
+           ]
+          },
+          "rule": {
+           "type": "string"
+          },
+          "text": {
+           "type": "string"
+          },
+          "source": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "asof": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         },
+         "required": [
+          "layer",
+          "rule",
+          "text"
+         ]
+        }
+       },
+       "position": {
+        "type": "integer"
+       },
+       "confidence": {
+        "type": "object",
+        "description": "An agreement count, not a probability of profit (rules.confidence).",
+        "properties": {
+         "label": {
+          "type": "string",
+          "enum": [
+           "HIGH",
+           "MEDIUM",
+           "LOW"
+          ]
+         },
+         "base": {
+          "type": "string",
+          "enum": [
+           "HIGH",
+           "MEDIUM",
+           "LOW"
+          ]
+         },
+         "layers_agree": {
+          "type": "integer"
+         },
+         "layers": {
+          "type": "object",
+          "properties": {
+           "quant": {
+            "type": "boolean"
+           },
+           "algo": {
+            "type": "boolean"
+           },
+           "news": {
+            "type": "string",
+            "enum": [
+             "POSITIVE",
+             "NEGATIVE",
+             "NEUTRAL",
+             "MISSING"
+            ]
+           }
+          }
+         },
+         "downgrades": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "DATA_STALE",
+            "NEWS_MISSING",
+            "NEWS_NEGATIVE",
+            "QUANT_AVOID"
+           ]
+          }
+         }
+        },
+        "required": [
+         "label",
+         "base",
+         "layers_agree",
+         "downgrades"
+        ]
+       }
+      },
+      "required": [
+       "symbol",
+       "rank",
+       "label",
+       "sources",
+       "candidate_from",
+       "algo",
+       "news",
+       "blocked_by",
+       "confidence",
+       "reason",
+       "reasons",
+       "position",
+       "real_trading_authorized"
+      ]
+     }
+    },
+    "watch": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sector": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "rank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "score": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "quality_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "momentum_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "decision": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "The quant model's own label for the stock (watchlist[].decision)."
+       },
+       "close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "close_asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "candidate_from": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "QUANT",
+          "ALGO"
+         ]
+        },
+        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band; ALGO = an ACTIVE BUY signal today."
+       },
+       "sources": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "QUANT",
+          "ALGO"
+         ]
+        },
+        "description": "The BUY path(s) the row passed: QUANT (watchlist BUY in the buy band) and/or ALGO (actionable ACTIVE BUY signal). Empty on a WATCH row that passed neither."
+       },
+       "algo": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One ACTIVE BUY signal of the stock today. The full signal (entry rule, trailing rule, reasons) is algo.signals[] with the same symbol and strategy; the strategy's backtest numbers are algo.strategies[]. ACTIVE = passed the activation screen, not proof of an edge.",
+         "properties": {
+          "strategy": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "ACTIVE"
+           ]
+          },
+          "actionable": {
+           "type": "boolean"
+          },
+          "signal_at": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reference_close": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "stop_loss": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "target": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "risk_per_share": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "blocked_by": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "strategy",
+          "status",
+          "actionable"
+         ]
+        },
+        "maxItems": 3
+       },
+       "algo_signals_total": {
+        "type": "integer"
+       },
+       "news": {
+        "type": "object",
+        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the score in rules.confidence, or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "POSITIVE",
+           "NEGATIVE",
+           "NEUTRAL",
+           "MISSING"
+          ]
+         },
+         "mentions": {
+          "type": "integer"
+         },
+         "score": {
+          "type": "integer"
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "EXPERT_CALL",
+              "COMPANY_NEWS"
+             ]
+            },
+            "polarity": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "NEUTRAL",
+              null
+             ]
+            },
+            "counted": {
+             "type": "boolean",
+             "description": "false = shown but not counted in the news score (an expert BUY call of a source without rank weight in the scorecard, D18)."
+            },
+            "rule": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "text": {
+             "type": "string"
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           },
+           "required": [
+            "kind",
+            "text",
+            "paper",
+            "date"
+           ]
+          },
+          "maxItems": 4
+         },
+         "items_total": {
+          "type": "integer"
+         },
+         "themes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "label": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "direction": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           }
+          },
+          "maxItems": 3
+         },
+         "themes_total": {
+          "type": "integer"
+         },
+         "items_uncited": {
+          "type": "integer"
+         },
+         "note": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "status",
+         "mentions",
+         "items"
+        ]
+       },
+       "stop_reference": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "The D22b stop-loss rule applied to the last close (close x (1 - stop_loss_from_entry_pct)); a reference only - the buyer's own entry price decides."
+       },
+       "paper_ledger_action": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "real_trading_authorized": {
+        "const": false
+       },
+       "label": {
+        "const": "WATCH"
+       },
+       "blocked_by": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "minItems": 1
+       },
+       "reason": {
+        "type": "string"
+       },
+       "reasons": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One statement of the row with its rule, source and date (every recommendation is traceable).",
+         "properties": {
+          "layer": {
+           "type": "string",
+           "enum": [
+            "QUANT",
+            "ALGO",
+            "NEWS"
+           ]
+          },
+          "rule": {
+           "type": "string"
+          },
+          "text": {
+           "type": "string"
+          },
+          "source": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "asof": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         },
+         "required": [
+          "layer",
+          "rule",
+          "text"
+         ]
+        }
+       },
+       "position": {
+        "type": "integer"
+       },
+       "confidence": {
+        "type": "null"
+       }
+      },
+      "required": [
+       "symbol",
+       "rank",
+       "label",
+       "sources",
+       "candidate_from",
+       "algo",
+       "news",
+       "blocked_by",
+       "reason",
+       "reasons",
+       "real_trading_authorized"
+      ]
+     }
+    },
+    "counts": {
+     "type": "object",
+     "properties": {
+      "buy": {
+       "type": "integer"
+      },
+      "buy_quant": {
+       "type": "integer"
+      },
+      "buy_both": {
+       "type": "integer"
+      },
+      "buy_algo_only": {
+       "type": "integer"
+      },
+      "watch": {
+       "type": "integer"
+      },
+      "confidence": {
+       "type": "object",
+       "properties": {
+        "HIGH": {
+         "type": "integer"
+        },
+        "MEDIUM": {
+         "type": "integer"
+        },
+        "LOW": {
+         "type": "integer"
+        }
+       }
+      },
+      "news": {
+       "type": "object",
+       "properties": {
+        "POSITIVE": {
+         "type": "integer"
+        },
+        "NEGATIVE": {
+         "type": "integer"
+        },
+        "NEUTRAL": {
+         "type": "integer"
+        },
+        "MISSING": {
+         "type": "integer"
+        }
+       }
+      }
+     },
+     "required": [
+      "buy",
+      "watch"
+     ]
+    },
+    "rules": {
+     "type": "object",
+     "properties": {
+      "buy_sources": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "hard_rules": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "never": {
+       "type": "string"
+      },
+      "order": {
+       "type": "string"
+      },
+      "confidence": {
+       "type": "string"
+      },
+      "position_confidence": {
+       "type": "string"
+      },
+      "entry": {
+       "type": "string"
+      },
+      "stop_loss": {
+       "type": "string"
+      },
+      "position_size": {
+       "type": "string"
+      },
+      "paper_ledger": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "hard_rules",
+      "order",
+      "confidence"
+     ]
+    },
+    "hard_rules_evidence": {
+     "type": "object",
+     "properties": {
+      "rule": {
+       "type": "string"
+      },
+      "text": {
+       "type": "string"
+      },
+      "source": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "asof": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+     },
+     "required": [
+      "text"
+     ]
+    },
+    "honesty": {
+     "type": "object",
+     "description": "What the labels do and do not claim (audit BT-02, BT-03): the rank model's backtest verdict line from engine/config/backtest_verdict.json, and what an ACTIVE algo strategy means.",
+     "properties": {
+      "rank_model": {
+       "type": "object",
+       "properties": {
+        "available": {
+         "type": "boolean"
+        },
+        "line": {
+         "type": "string"
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "asof": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "verdict": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "failed_criteria": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        }
+       },
+       "required": [
+        "available",
+        "line"
+       ]
+      },
+      "algo": {
+       "type": "object",
+       "properties": {
+        "available": {
+         "type": "boolean"
+        },
+        "line": {
+         "type": "string"
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "available",
+        "line"
+       ]
+      },
+      "confidence": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "rank_model",
+      "algo",
+      "confidence"
+     ]
+    },
+    "unresolved_red_flags": {
+     "type": "object",
+     "properties": {
+      "shown": {
+       "type": "integer"
+      },
+      "total": {
+       "type": "integer"
+      },
+      "note": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "shown",
+      "total"
+     ]
+    },
+    "browser_side": {
+     "type": "object",
+     "description": "A description only: the verdicts for the reader's own stocks are worked out in the browser from the public sections; nothing about them is in this file.",
+     "properties": {
+      "computed": {
+       "type": "string"
+      },
+      "inputs": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "rules": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "computed"
+     ]
+    },
+    "list_hash": {
+     "type": "string",
+     "pattern": "^sha256:[a-p]{64}$"
+    },
+    "real_trading_authorized": {
+     "const": false
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "asof",
+    "built_by_mode",
+    "status",
+    "signal_close",
+    "published_ist",
+    "live_price_note",
+    "news_status",
+    "buy_status",
+    "buy_blocked_reasons",
+    "buy",
+    "watch",
+    "counts",
+    "rules",
+    "honesty",
+    "list_hash",
+    "real_trading_authorized"
+   ]
+  },
+  "todays_list_reason": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Why the section is absent from this file (the website shows it instead of the section; never SAMPLE text)."
+  },
+  "stock_news": {
+   "type": "object",
+   "description": "Additive in 2.1 (W6 wiring, audit batch 5): per NSE symbol of the universe, the newspaper items of the last 5 editions - expert calls with the source's scorecard record, company news with its POSITIVE / NEGATIVE / NEUTRAL class and the rule that gave it, the red-flag types and levels (evidence is in red_flags[]) and the NSE filing facts. Every row has paper, page label and date. Evidence only: it changes no decision. Read by Stock detail and, for the reader's own stocks, by the browser (a negative item is a watch note, never a sale).",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "OK",
+      "CARRIED_FORWARD",
+      "MISSING"
+     ],
+     "description": "OK = built by the morning run from that morning's facts; CARRIED_FORWARD = an evening or weekly run on the edition already read; MISSING = no paper or magazine of the edition was read (rows of earlier editions may still be listed, each with its own date)."
+    },
+    "built_by_mode": {
+     "type": "string",
+     "enum": [
+      "morning",
+      "evening",
+      "weekly"
+     ]
+    },
+    "edition": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "asof": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sessions": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    },
+    "symbols": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "expert_calls": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "action": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "call": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "BUY",
+            "SELL",
+            "HOLD",
+            "ACCUMULATE",
+            "REDUCE",
+            null
+           ]
+          },
+          "expert": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "firm": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "source_id": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "target": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "stop_loss": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "paper": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+           "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+          },
+          "paper_name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "page": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "page_label": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(p|sec)\\.\\d{1,4}$",
+           "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+          },
+          "date": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "summary": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 400,
+           "description": "Own words, 40 words or fewer (AD7)."
+          },
+          "scorecard": {
+           "type": [
+            "object",
+            "null"
+           ],
+           "properties": {
+            "calls_total": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "calls_resolved": {
+             "type": [
+              "integer",
+              "null"
+             ]
+            },
+            "hit_rate_shrunk_pct": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "avg_excess_return_pct": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "eligible_for_weight": {
+             "type": [
+              "boolean",
+              "null"
+             ]
+            }
+           },
+           "description": "The source's scorecard record (D18) or null when it has none yet."
+          }
+         }
+        },
+        "maxItems": 6
+       },
+       "company_news": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "category": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "polarity": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "POSITIVE",
+            "NEGATIVE",
+            "NEUTRAL",
+            null
+           ]
+          },
+          "rule": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "paper": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+           "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+          },
+          "paper_name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "page": {
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "page_label": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(p|sec)\\.\\d{1,4}$",
+           "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+          },
+          "date": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "summary": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 400,
+           "description": "Own words, 40 words or fewer (AD7)."
+          }
+         }
+        },
+        "maxItems": 6
+       },
+       "red_flags": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "level": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        },
+        "maxItems": 6
+       },
+       "filings": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "title": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "link": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^https://"
+          },
+          "published_ist": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "summary": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 400,
+           "description": "Own words, 40 words or fewer (AD7)."
+          }
+         }
+        },
+        "maxItems": 6
+       },
+       "news_balance": {
+        "type": "object",
+        "properties": {
+         "POSITIVE": {
+          "type": "integer"
+         },
+         "NEGATIVE": {
+          "type": "integer"
+         },
+         "NEUTRAL": {
+          "type": "integer"
+         }
+        }
+       },
+       "counts": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "expert_calls",
+       "company_news",
+       "news_balance"
+      ]
+     }
+    },
+    "unresolved": {
+     "type": "object"
+    },
+    "rules": {
+     "type": "object"
+    },
+    "limits": {
+     "type": "object"
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "status",
+    "built_by_mode",
+    "edition",
+    "sessions",
+    "symbols"
+   ]
+  },
+  "stock_news_reason": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Why the section is absent from this file (the website shows it instead of the section; never SAMPLE text)."
+  },
+  "experts_themes": {
+   "type": "object",
+   "description": "Additive in 2.1 (W6 wiring, audit batch 5): every expert stock call of the last editions next to the engine's own view of the stock (rank, label, percentiles, algo signals), and every theme a paper named with the related NSE stocks (best ranked first, capped). Evidence only (D18, D19): an expert call earns rank weight only through the scorecard and a theme never creates a BUY.",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "OK",
+      "CARRIED_FORWARD",
+      "MISSING"
+     ],
+     "description": "OK = built by the morning run from that morning's facts; CARRIED_FORWARD = an evening or weekly run on the edition already read; MISSING = no paper or magazine of the edition was read (rows of earlier editions may still be listed, each with its own date)."
+    },
+    "built_by_mode": {
+     "type": "string",
+     "enum": [
+      "morning",
+      "evening",
+      "weekly"
+     ]
+    },
+    "edition": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "sessions": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    },
+    "experts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "action": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "call": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "BUY",
+         "SELL",
+         "HOLD",
+         "ACCUMULATE",
+         "REDUCE",
+         null
+        ]
+       },
+       "expert": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "firm": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "source_id": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "target": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "stop_loss": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "paper": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+        "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+       },
+       "paper_name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "page": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "page_label": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^(p|sec)\\.\\d{1,4}$",
+        "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+       },
+       "date": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "summary": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "maxLength": 400,
+        "description": "Own words, 40 words or fewer (AD7)."
+       },
+       "scorecard": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "calls_total": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "calls_resolved": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "hit_rate_shrunk_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "avg_excess_return_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "eligible_for_weight": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        },
+        "description": "The source's scorecard record (D18) or null when it has none yet."
+       },
+       "symbol": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "resolved": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "company_text": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "engine": {
+        "type": "object",
+        "properties": {
+         "rank": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "decision": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "quality_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "momentum_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "algo": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "maxItems": 150
+    },
+    "experts_total": {
+     "type": "integer"
+    },
+    "themes": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "theme": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "label": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "group": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "direction": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "kind": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "subject_text": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "paper": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+        "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+       },
+       "paper_name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "page": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "page_label": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^(p|sec)\\.\\d{1,4}$",
+        "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+       },
+       "date": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "summary": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "maxLength": 400,
+        "description": "Own words, 40 words or fewer (AD7)."
+       },
+       "expert": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "firm": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "stocks_total": {
+        "type": "integer"
+       },
+       "stocks": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "minItems": 3,
+         "maxItems": 3,
+         "description": "[symbol, quant rank or null, match level]"
+        },
+        "maxItems": 12
+       }
+      }
+     },
+     "maxItems": 60
+    },
+    "themes_total": {
+     "type": "integer"
+    },
+    "algo_status": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "counts": {
+     "type": "object"
+    },
+    "limits": {
+     "type": "object"
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "status",
+    "built_by_mode",
+    "edition",
+    "experts",
+    "themes"
+   ]
+  },
+  "experts_themes_reason": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "Why the section is absent from this file (the website shows it instead of the section; never SAMPLE text)."
   }
  }
 }

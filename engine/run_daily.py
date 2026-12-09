@@ -17,6 +17,15 @@ Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
   .data/redflag-archive  official red-flag items of the last 30 days (engine/redflags/archive.py, OPS-10)
                       --redflag-archive  (missing -> red_flags_archive disabled; written only with --persist)
+  .data/filings-facts NSE filing facts of the reader task's filings step (engine/redflags/filings.py)
+                      --filings-facts  (missing -> red_flags_nse_filings_facts MISSING; never written here)
+
+Today's list (W7, audit batch 5): every run adds latest.json todays_list (FINAL from the morning run, PROVISIONAL
+from the evening / weekly run), stock_news and experts_themes (engine/decision/todays_list.py). CLAUDE-FREE MODE
+(W9): the engine needs no Claude task. Without a news-facts checkout, without a facts file for the edition, or
+when every paper FAILED, the list is still built from the quant rank and the algo engine: news MISSING, NSE
+filings MISSING, every confidence label one step lower (NEWS_MISSING), and the run still ends with the PASS line.
+The summary line "todays_list ..." below and the PASS line name the list.
 
 Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
 appended (latest.json not written) | 2 refused (a dry run aimed at the website file, or given --store /
@@ -82,6 +91,18 @@ def _summary(doc) -> list[str]:
     lines.append(f"actions valid {v.get('reason')}: session {v.get('session_date')} (planned "
                  f"{v.get('planned_session')}; signal close {v.get('signal_close')}; finished "
                  f"{v.get('run_finished_ist')}); paper orders fill at {v.get('paper_orders_session') or 'none'}")
+    t = doc.get("todays_list")
+    if isinstance(t, dict):
+        conf, ns = t["counts"].get("confidence") or {}, t["news_status"]
+        top = ", ".join(f"{r['symbol']}:{r['confidence']['label']}" for r in t["buy"][:10])
+        lines.append(f"todays_list {t['status']} ({t['built_by_mode']}): BUY {len(t['buy'])} "
+                     f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] | HIGH {conf.get('HIGH', 0)} "
+                     f"MEDIUM {conf.get('MEDIUM', 0)} LOW {conf.get('LOW', 0)} | WATCH {len(t['watch'])} | buy_status "
+                     f"{t['buy_status']} {' '.join(t['buy_blocked_reasons'])}".rstrip()
+                     + f" | news {ns['overall']} (" + " ".join(f"{x['source']}={x['status']}" for x in ns["sources"])
+                     + ")" + (" | CLAUDE-FREE" if ns.get("claude_free") else "") + f" | {t['list_hash'][:19]}")
+    else:
+        lines.append("todays_list NOT BUILT: " + str(doc.get("todays_list_reason") or "see pipeline_status todays_list"))
     lines.append("sources " + ", ".join(f"{k}={v['status']}" for k, v in st.items()))
     return lines
 
@@ -96,7 +117,8 @@ def _write_json(path: Path, obj, compact=False) -> None:
 
 
 DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
-                        ("--news-feeds", "news_feeds"), ("--redflag-archive", "redflag_archive"))
+                        ("--news-feeds", "news_feeds"), ("--redflag-archive", "redflag_archive"),
+                        ("--filings-facts", "filings_facts"))
 
 
 def dry_run_refusals(a) -> list[str]:
@@ -129,6 +151,9 @@ def main(argv=None) -> int:
     ap.add_argument("--redflag-archive", help="redflag-archive checkout (default .data/redflag-archive when it "
                                               "exists): official items of the 30-day lookback; new items are "
                                               "written there only with --persist, never by a dry run")
+    ap.add_argument("--filings-facts", help="filings-facts checkout (default .data/filings-facts when it exists): "
+                                            "NSE filing facts of the reader task; read only. Missing -> the run "
+                                            "says NSE filings MISSING and carries on (W9)")
     ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
@@ -173,6 +198,8 @@ def main(argv=None) -> int:
                       base / "news-feeds").parent)
         if a.redflag_archive:
             kw["redflag_archive_dir"] = Path(a.redflag_archive)     # read only; a dry run never writes the archive
+        if a.filings_facts:
+            kw["filings_dir"] = Path(a.filings_facts)               # read only (inside the temporary folder)
         print("DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.")
     else:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
@@ -187,6 +214,8 @@ def main(argv=None) -> int:
                   synthetic=False, persist=a.persist, news_feeds_dir=nfd if nfd.exists() else None)
         arch = Path(a.redflag_archive) if a.redflag_archive else DATA / "redflag-archive"
         kw["redflag_archive_dir"] = arch if (a.redflag_archive or arch.exists()) else None
+        ff = Path(a.filings_facts) if a.filings_facts else DATA / "filings-facts"
+        kw["filings_dir"] = ff if (a.filings_facts or ff.exists()) else None
     try:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
