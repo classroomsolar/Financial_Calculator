@@ -765,7 +765,7 @@ def test_loader_with_filings_facts_levels_by_d20(tmp_path, rf_env):
     assert rows[("SYNZ", "auditor_resignation")]["level"] == "SUSPECTED"
     ev = rows[("SYNX", "auditor_resignation")]["evidence"][0]
     assert ev["source_kind"] == "official" and ev["link"].startswith("https://nsearchives.nseindia.com/")
-    assert "via the 10:30 digest" in ev["source"] and ev["filing"] is True
+    assert "via the 09:30 reader task" in ev["source"] and ev["filing"] is True
     # every filing flag reaches load_red_flags (https link) -> blocks buys
     assert {i["symbol"] for i in doc["items"]} == {"SYNX", "SYNY", "SYNZ"}
     assert redfeed.pipeline_entries(doc, summary)["red_flags_nse_filings_facts"]["status"] == "ok"

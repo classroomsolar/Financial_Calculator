@@ -276,6 +276,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "coverage_symbols": cov["with_bar"], "coverage_universe": cov["universe"],
                                    "coverage_share": round(cov["share"], 4), "min_coverage_share": min_cov,
                                    "pending": len(pending) if isinstance(pending, (list, dict)) else None}
+    status["universe_list"] = prices.universe_status_entry(ps.manifest.get("universe"))     # DATA-06: a warning only
     execute_at = cal.next_session(asof, holidays).isoformat()
     weekly = cal.is_week_end_session(asof, holidays)
     sr = model["sell_rules"]
@@ -608,6 +609,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     hol = {"status": (holidays or {}).get("status", "disabled"), "error": (holidays or {}).get("error")}
     if hol["status"] == "ok" and expected.year not in holidays["years"]:
         hol = {"status": "stale", "error": f"no NSE holiday list for {expected.year} yet"}
+    # CODE-11 / DATA-15: next year's list missing = a loud note (source status, freshness.notes, the run log). The
+    # dates themselves are never guessed.
+    fresh_notes = []
+    hol_note = cal.holiday_list_note(now.date(), holidays)
+    if hol_note:
+        hol.update(status="stale", reason=hol_note["code"], error=hol_note["text"],
+                   listed_years=sorted(holidays.get("years") or []))
+        fresh_notes.append({"code": hol_note["code"], "text": hol_note["text"]})
+        notes.append(f"{hol_note['code']}: {hol_note['text']}")
     status["nse_holiday_calendar"] = hol
     status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
                                        "403, probe 9 Dec 2026); BS headlines come via Google News site search "
@@ -632,7 +642,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "paused": paused,
         "paused_reason": (model.get("paused_reason") or "Kill switch on: hold, no new buys") if paused else None,
         "freshness": {"expected_session": expected.isoformat(), "data_asof": asof, "is_stale": bool(stale_reasons),
-                      "stale_reasons": stale_reasons, "no_new_buys": bool(nnb), "no_new_buys_reasons": nnb},
+                      "stale_reasons": stale_reasons, "no_new_buys": bool(nnb), "no_new_buys_reasons": nnb,
+                      # amber notes that block nothing (additive in 2.1): [{code, text}], e.g. HOLIDAY_LIST_MISSING_2027
+                      "notes": fresh_notes},
         "regime": reg,
         "actions": actions,
         "actions_valid_from": valid,

@@ -59,6 +59,9 @@ def tax_constants_for(day: str, costs: dict | None = None) -> dict:
             e = chosen[-1]
             values[key] = {"value": e["value"], "effective_from": e["effective_from"],
                            "status": e.get("status"), "source": e.get("source")}
+            if e.get("valid_until"):          # same rule as engine/decision/latest21.py (CODE-15)
+                values[key]["valid_until"] = e["valid_until"]
+                values[key]["expired"] = day > e["valid_until"]
     sm = costs.get("section_map_1961_to_2025", {})
     return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
             "resolved_for": day, "values": values,

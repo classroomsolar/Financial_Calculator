@@ -1,6 +1,7 @@
-"""Filing facts publisher for the Claude 10:30 market digest (W6, Sir's decision 9 Dec 2026). Stdlib only.
+"""Filing facts publisher for the filings step of the Claude 09:30 reader task (W6; D30: the separate 10:30 market
+digest task is retired, 9 Dec 2026). Stdlib only.
 
-NSE filings RSS is blocked from GitHub Actions, so the 10:30 digest task (india-745-morning-digest skill)
+NSE filings RSS is blocked from GitHub Actions, so the reader task's filings sub-agent (red-flag rules: india-745-morning-digest skill)
 web-fetches the NSE filings RSS feeds itself and publishes the red-flag filings it found as FACTS, with the
 same pattern as the newspaper reader (engine/news/session_mode.py publish):
 
@@ -135,7 +136,7 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="the 10:30 digest's filing-facts tools (branch filings-facts)")
+    ap = argparse.ArgumentParser(description="filing-facts tools of the 09:30 reader task's filings step (branch filings-facts)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("check", "publish"):
         a = sub.add_parser(name)

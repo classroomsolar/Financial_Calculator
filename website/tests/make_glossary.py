@@ -1501,6 +1501,22 @@ code("code_store_incomplete", "STORE_INCOMPLETE",
      "The engine counts how many universe stocks have a price bar on the data date. Below the minimum share in the model file (min_store_coverage) the nightly download was not complete: the run is marked stale, every BUY is blocked and the freshness line says how many stocks have the bar. Sell rules still apply.",
      "Illustration: 250 of 450 symbols have the day's bar -> STORE_INCOMPLETE: hold what you have, no new buys.",
      "Ranking half a universe would give wrong ranks and wrong buys.", learn="learn-today", cat="today")
+# ---------------- audit batch 3 (9 Dec 2026): engine notes, holiday list, benchmark file ----------------
+t("engine_note", "Note from the engine", "data", "learn-data",
+  "A reminder the engine writes with the day's file. It blocks nothing; someone should look at it.",
+  "freshness.notes in latest.json: a short code and one sentence. Notes never change a BUY, SELL or TRIM; a rule that blocks buys is listed under 'No new buys today' instead.",
+  "Illustration: 'HOLIDAY_LIST_MISSING_2031: the NSE holiday list for 2031 is not in the engine yet' shown as an amber line above the Today list.",
+  "A missing input should be seen weeks before it can make a day look wrong.")
+code("code_holiday_list_missing", "HOLIDAY_LIST_MISSING_<year>",
+     "The engine has no NSE holiday list for that year yet, so it would treat a market holiday as a normal trading day.",
+     "NSE publishes the trading holidays of the next year by circular, usually in December. The engine uses only dates copied from that circular (engine/config/nse_holidays.json) and never guesses a holiday. Until the new list is added, every weekday of that year counts as a session: on a holiday the page would say the market is open, and the next day it would show stale data. The note appears from 45 days before the year starts.",
+     "Illustration: on 20 December the note says the list for next year is missing -> the lead adds it from NSE's circular; the note disappears.",
+     "A wrong calendar gives a false 'stale data' banner or a wrong 'valid from' day.", learn="learn-data", cat="data")
+t("benchmark_file", "Benchmark file (NIFTY 50 TRI)", "performance", "learn-performance",
+  "The official NIFTY 50 total-return index file the comparison will use, and how fresh it is.",
+  "performance.benchmark in latest.json: the file engine/config/benchmarks/nifty50_tri.csv (niftyindices.com, checked against its manifest), its first and last date, and how many trading sessions it is behind the data date. More than 7 sessions behind is marked out of date: the file must be refreshed before a comparison is trusted. No index level is shown here.",
+  "Illustration: 'NIFTY 50 TRI, 2021-12-01 to 2026-12-08 (1 session behind the data date)'.",
+  "A comparison against an old benchmark would flatter or punish the model by the days that are missing.")
 t("cost_basis_convention", "Cost convention (cost_basis)", "portfolio", "learn-portfolio",
   "How the site reads the quantity and average cost of a row: as your broker shows them today, unless you say the row is the original lot.",
   "Optional holdings.csv column cost_basis. broker_adjusted (the default, also when the column is blank or absent): quantity and avg_cost are what your broker shows today, already adjusted for every split and bonus; they are used as given and never multiplied. original: the lot as you bought it; the site divides the quantity and multiplies the cost by the split/bonus factors after your buy date (the total cost does not change). One pair of numbers is then used everywhere: value, P&L, weight, both stops, triage and the after-cost check. When a split or bonus came after the buy date of a default row, the page reminds you which reading is used. This is the default since 9 Dec 2026 (audit decision 1: the broker's current average, with the optional column for original lots); it is your choice and can be changed.",
