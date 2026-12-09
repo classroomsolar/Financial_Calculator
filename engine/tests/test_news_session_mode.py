@@ -259,7 +259,7 @@ def test_publish_creates_orphan_branch_with_only_facts_and_report(tmp_path, repo
     assert len(log.stdout.splitlines()) == 2
 
 
-@pytest.mark.parametrize("planted", ["page.pdf", "FE/page_001.txt"])
+@pytest.mark.parametrize("planted", ["page.pdf", "FE/page_001.txt", "BS Delhi 07-12-2026.pdf.txt"])
 def test_publish_refuses_pdf_or_page_text(tmp_path, repo, planted):
     remote, clone = repo
     out = finalized_out(tmp_path)
@@ -419,3 +419,169 @@ def test_publish_refuses_synthetic_dry_run_output(tmp_path, repo):
     assert code == 0
     assert session_mode.publish(tmp_path / "dry", DATE, CFG, repo=clone, sleep=lambda s: None) == 1
     assert remote_files(remote) == []
+
+
+# ---------------------------------------------------------------- TEXT ROUTE (Drive file over 10 MB; Sir, 9 Dec 2026)
+SMALL = {**CFG, "session": {**CFG["session"], "text_section_chars": 200}}
+TLINE = "SYNTHETIC TEXT ROUTE LINE - NOT A REAL NEWSPAPER. Omega Cement plans a unit. "      # 77 characters
+
+
+def text_day(tmp_path, files, listing=None):
+    """files: {name: str or bytes}; listing: drive_files.json entries (the Drive PDF names)."""
+    pdfs = tmp_path / "pdfs"
+    pdfs.mkdir()
+    for name, content in files.items():
+        (pdfs / name).write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
+    if listing is not None:
+        (pdfs / "drive_files.json").write_text(json.dumps(listing))
+    return pdfs
+
+
+def test_text_sections_cut_at_line_boundaries():
+    text = "".join(f"{TLINE}{i}\n" for i in range(10))                                    # 10 lines of 79 chars
+    secs = session_mode.text_sections(text, 200)
+    assert [len(s) for s in secs] == [158] * 5 and "".join(secs) == text                 # 2 lines each
+    assert all(s.endswith("\n") for s in secs)
+    long_line = "word " * 100                                                             # one 500-char line
+    secs = session_mode.text_sections(long_line, 200)
+    assert "".join(secs) == long_line and all(len(s) <= 200 for s in secs) and len(secs) == 3
+    assert session_mode.text_sections("\n \n\t\n", 200) == []
+
+
+def test_prepare_text_route_file_is_identified_numbered_and_planned(tmp_path):
+    name = "Business Standard Delhi.pdf"                                       # no date in the name: upload time
+    text = "".join(f"{TLINE}{i}\n" for i in range(10))
+    pdfs = text_day(tmp_path, {name + ".txt": text},
+                    [{"name": name, "createdTime": "2026-12-07T03:40:00Z", "route": "text"}])
+    m = session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
+    assert m["schema_version"] == "news-session-manifest-1.2" and m["pdf_files"] == 0 and m["text_files"] == 1
+    bs = next(e for e in m["papers"] if e["paper"] == "BS")
+    assert bs["status"] == "FOUND" and bs["pages_readable"] == 5 and bs["pages_total"] == 5
+    part = bs["parts"][0]
+    assert (part["file_name"], part["route"], part["status"], part["first_page"], part["last_page"]) == (
+        name, "text", "OPENED", 1, 5)
+    assert part["pdf_path"] is None and part["text_path"].endswith(".pdf.txt")
+    assert part["date_basis"] == "upload time" and part["time_source"] == "drive"     # createdTime of the PDF name
+    assert [(x["page"], x["unit"], x["scanned"], x["file_page"]) for x in bs["pages"]] == [
+        (n, "text_section", False, n) for n in range(1, 6)]
+    assert "".join(Path(x["text_file"]).read_text() for x in bs["pages"]) == text
+    plan = session_mode.plan_text(m)
+    assert (f"file 1 '{name}' (TEXT ROUTE: Drive file over 10 MB, text only, no page images) = sections 1-5"
+            in plan)
+    assert "BS: 5 text sections in 1 file(s)" in plan and "page_NNN.txt = text section NNN" in plan
+    assert "no PDF Read" in plan
+
+
+def test_prepare_pdf_and_text_part_are_numbered_on(tmp_path):
+    pdfs = text_day(tmp_path, {"Mint 07122026.pdf": make_pdf([P1, "p2"]),
+                               "Mint supplement 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(4))})
+    m = session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert [(x["route"], x["first_page"], x["last_page"]) for x in e["parts"]] == [("pdf", 1, 2), ("text", 3, 4)]
+    assert [x["unit"] for x in e["pages"]] == ["pdf_page", "pdf_page", "text_section", "text_section"]
+    assert "'Mint supplement 07122026.pdf' text sections 3-4" in e["note"]
+    assert "Mint: 4 pages + text sections in 2 file(s)" in session_mode.plan_text(m)
+
+
+def test_pdf_and_its_text_both_present_reads_the_pdf(tmp_path):
+    pdfs = text_day(tmp_path, {"FE_07122026.pdf": make_pdf([TEXT]), "FE_07122026.pdf.txt": TLINE * 10})
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    fe = next(e for e in m["papers"] if e["paper"] == "FE")
+    assert [(x["file_name"], x["route"]) for x in fe["parts"]] == [("FE_07122026.pdf", "pdf")]
+    assert [x["unit"] for x in fe["pages"]] == ["pdf_page"]
+    assert [i for i in m["ignored_files"] if i["name"] == "FE_07122026.pdf.txt"][0]["reason"].startswith(
+        "text of a PDF that is also in the folder; the PDF is read")
+
+
+def test_only_pdf_txt_counts_as_text_route(tmp_path):
+    pdfs = text_day(tmp_path, {"FE_07122026.txt": TLINE * 10, "FE_07122026.pdf.TXT": TLINE * 10})
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    fe = next(e for e in m["papers"] if e["paper"] == "FE")
+    assert [x["file_name"] for x in fe["parts"]] == ["FE_07122026.pdf"] and m["text_files"] == 1   # case-insensitive
+
+
+@pytest.mark.parametrize("content,note", [(" \n\n ", "text file is empty"),
+                                          (b"\xff\xfe\x00 not utf-8 \xc3", "text file could not be read: UnicodeDecodeError")])
+def test_empty_or_unreadable_text_file_is_a_failed_part(tmp_path, content, note):
+    pdfs = text_day(tmp_path, {"Mint 07122026.pdf.txt": content})
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "Mint")
+    assert e["status"] == "FAILED" and [(x["status"], x["route"], x["note"]) for x in e["parts"]] == [
+        ("FAILED", "text", note)]
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {}}))
+    code, rep = fin(tmp_path, fi)
+    mint = next(p for p in rep["papers"] if p["paper"] == "Mint")
+    assert code == 1 and mint["status"] == "FAILED" and "'Mint 07122026.pdf'" in mint["note"]
+    assert rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf.txt"))
+
+
+def test_text_route_paper_is_partial_with_the_note_and_text_is_deleted(tmp_path):
+    pdfs = text_day(tmp_path, {"BS 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(10))})
+    session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
+    chunk = {"page_notes": [{"page": n, "status": "READ"} for n in range(1, 6)], "market_views": [], "views": [],
+             "stock_calls": [], "company_news": [
+                 {"page": 5, "company_text": "Omega Cement", "ticker_text": None, "category": "CAPEX_EXPANSION",
+                  "sentiment": "POSITIVE", "summary": "Cement maker plans another unit."}],
+             "red_flags": [], "macro_figures": []}
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {"BS": chunk}}))
+    code, rep = session_mode.finalize(fi, tmp_path / "work", DATE, tmp_path / "out", SMALL, now=NOW,
+                                      resolver=Resolver(SYNTHETIC_MASTER, []))
+    bs = next(p for p in rep["papers"] if p["paper"] == "BS")
+    assert code == 0 and bs["status"] == "PARTIAL" and bs["pages_read"] == 5 and bs["pages_unconfirmed"] == []
+    assert bs["note"].startswith(session_mode.TEXT_ROUTE_NOTE) and len(bs["note"]) <= 300
+    assert rep["pdfs_downloaded"] == 1 and rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
+    assert not list(pdfs.glob("*.pdf.txt")) and not (tmp_path / "work").exists()
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    assert validate.validate_def(doc, "facts_file") == []
+    assert doc["items"]["company_news"][0]["source"] == {"paper": "BS", "date": DATE, "page": 5}
+
+
+def test_text_route_unreported_sections_stay_unconfirmed(tmp_path):
+    pdfs = text_day(tmp_path, {"BS 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(10))})
+    session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
+    chunk = {"page_notes": [{"page": 1, "status": "READ"}], "market_views": [], "views": [], "stock_calls": [],
+             "company_news": [], "red_flags": [], "macro_figures": []}
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {"BS": chunk}}))
+    code, rep = session_mode.finalize(fi, tmp_path / "work", DATE, tmp_path / "out", SMALL, now=NOW,
+                                      resolver=Resolver(SYNTHETIC_MASTER, []))
+    bs = next(p for p in rep["papers"] if p["paper"] == "BS")
+    assert code == 0 and bs["status"] == "PARTIAL" and bs["pages_unconfirmed"] == [2, 3, 4, 5]
+    assert bs["note"].startswith(session_mode.TEXT_ROUTE_NOTE) and "4 page(s) not reported" in bs["note"]
+
+
+def test_check_validates_pages_against_text_sections(tmp_path, capsys):
+    pdfs = text_day(tmp_path, {"FE 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(4))})
+    session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)                 # 2 text sections
+    ok = facts_in(tmp_path)                                                              # pages 1 and 2
+    assert session_mode.main(["check", "--facts-in", str(ok), "--work-dir", str(tmp_path / "work")]) == 0
+    bad = facts_in(tmp_path, {"stock_calls": [item_call(page=3)]})
+    assert session_mode.main(["check", "--facts-in", str(bad), "--work-dir", str(tmp_path / "work")]) == 1
+    assert "outside chunk" in capsys.readouterr().out
+    assert list(pdfs.glob("*.pdf.txt"))                                                  # check deletes nothing
+
+
+def test_delete_removes_text_files_and_reports_a_survivor(tmp_path, monkeypatch):
+    pdfs = text_day(tmp_path, {"a.pdf.txt": "x", "b.PDF.TXT": "y", "keep.txt": "z"})
+    rep = {}
+    session_mode._delete({"pdf_dir": str(pdfs)}, None, rep)
+    assert sorted(f.name for f in pdfs.iterdir()) == ["keep.txt"] and rep["pdfs_deleted"] is True
+    (pdfs / "c.pdf.txt").write_text("page text")
+    real_unlink = Path.unlink
+
+    def stuck(self, *a, **k):
+        if self.name == "c.pdf.txt":
+            raise OSError("locked")
+        return real_unlink(self, *a, **k)
+    monkeypatch.setattr(Path, "unlink", stuck)
+    rep = {}
+    session_mode._delete({"pdf_dir": str(pdfs)}, None, rep)
+    assert rep["pdfs_deleted"] is False
+
+
+def test_print_rules_has_the_text_route_rule(capsys):
+    assert session_mode.main(["print-rules"]) == 0
+    out = capsys.readouterr().out
+    assert "11. TEXT ROUTE" in out and "TEXT SECTION number" in out and "no page image" in out

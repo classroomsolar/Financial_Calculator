@@ -18,25 +18,34 @@ prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else 
           with its page range. Page text goes to a work folder OUTSIDE the repo (default
           /tmp/news_work_<date>) with manifest.json (paper, parts, page, characters, scanned flag),
           and the reading plan is printed. A missing paper or a damaged file is a status, not a crash.
+          TEXT ROUTE (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB,
+          so for such a file the session saves the connector's plain text as `<Drive file name>.txt`
+          (e.g. `BS Delhi 09-12-2026.pdf.txt`) in the same folder. A `.pdf.txt` file is identified
+          exactly like its PDF, split at line boundaries into text sections of about
+          session.text_section_chars characters, and the sections are numbered on in the paper's page
+          sequence like PDF pages (unit text_section, no page image). If the PDF itself is also there,
+          the PDF is read and the text is ignored. A paper with a text-route file is never READ.
 print-rules  prints the extraction rules and the JSON schema the session must write.
 check     validates the session's facts file without deleting anything (use it until it passes).
 finalize  validates again (any invalid item = exit 1), runs the copy check against the extracted
           page text, resolves NSE symbols, lets code decide hard_event (D20), writes
           facts_<date>.json and run_report_<date>.json (engine/news/output.py) and, in a `finally`
-          block, deletes every PDF and the work folder (recorded in the report). A paper is READ
-          only when every file was read and every page reported; otherwise PARTIAL with a note
-          naming the file(s) not read (contract C2).
+          block, deletes every PDF, every `.pdf.txt` text file and the work folder (recorded in the
+          report). A paper is READ only when every file was read as a PDF and every page reported;
+          otherwise PARTIAL with a note naming the file(s) not read or read on the text route (C2).
 publish   commits ONLY those two files (+ runs.log) to the orphan branch news-facts
           (<date>/facts_<date>.json, <date>/run_report_<date>.json) and pushes, retrying on HTTP 429.
-          It refuses if anything else (a PDF, page text) would be staged, and refuses SYNTHETIC output.
+          It refuses if anything else (a PDF, page text, a .txt file) would be staged, and refuses
+          SYNTHETIC output.
 dry-run   the whole path (prepare -> SYNTHETIC session facts -> check -> finalize) on in-memory
-          SYNTHETIC PDFs in a temp folder; never publishes.
+          SYNTHETIC PDFs (and one SYNTHETIC text-route file) in a temp folder; never publishes.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import shutil
 import subprocess
@@ -84,15 +93,56 @@ def _short(name: str, n: int = 50) -> str:
     return name if len(name) <= n else name[:n - 3] + "..."
 
 
+TEXT_SUFFIX = ".pdf.txt"
+TEXT_ROUTE_NOTE = "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read"
+
+
+def is_text_route(name: str) -> bool:
+    """A Drive PDF's plain text saved by the session as `<Drive file name>.txt` (only `.pdf.txt` counts)."""
+    return name.lower().endswith(TEXT_SUFFIX)
+
+
+def text_sections(text: str, size: int) -> list[str]:
+    """Consecutive sections of about `size` characters, cut at line boundaries (a single longer line is cut
+    at its last space before `size`, else at `size`). Whitespace-only sections are dropped."""
+    size = max(int(size), 1)
+    out: list[str] = []
+    cur = ""
+    for line in text.splitlines(keepends=True):
+        while len(line) > size:                     # an over-long line on its own
+            if cur:
+                out.append(cur)
+                cur = ""
+            cut = line.rfind(" ", 0, size) + 1 or size
+            out.append(line[:cut])
+            line = line[cut:]
+        if cur and len(cur) + len(line) > size:
+            out.append(cur)
+            cur = ""
+        cur += line
+    if cur:
+        out.append(cur)
+    return [s for s in out if s.strip()]
+
+
 def parts_note(entry: dict) -> str | None:
-    """Names the parts of a paper with their page ranges (and any file not read). None for one clean file."""
+    """Names the parts of a paper with their page ranges (and any file not read). None for one clean PDF."""
     parts = entry.get("parts") or []
     failed = [x for x in parts if x["status"] == "FAILED"]
     if len(parts) <= 1 and not failed:
         return None
-    bits = [f"'{_short(x['file_name'])}' " + (f"p.{x['first_page']}-{x['last_page']}" if x["status"] == "OPENED"
+
+    def rng(x):
+        unit = "text sections " if x.get("route") == "text" else "p."
+        return f"{unit}{x['first_page']}-{x['last_page']}"
+    bits = [f"'{_short(x['file_name'])}' " + (rng(x) if x["status"] == "OPENED"
                                                else "NOT READ (" + (x["note"] or "failed") + ")") for x in parts]
     return f"{len(parts)} files in upload order: " + "; ".join(bits)
+
+
+def has_text_route(entry: dict) -> bool:
+    """True when a file of the paper was read on the text route (a FAILED text file is already PARTIAL)."""
+    return any(x.get("route") == "text" and x["status"] == "OPENED" for x in entry.get("parts") or [])
 
 
 # ---------------------------------------------------------------- prepare
@@ -119,16 +169,34 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
             listing = {x["name"]: x.get("createdTime") for x in json.loads(side.read_text(encoding="utf-8"))}
         except (ValueError, KeyError, TypeError):
             listing = {}
-    files = []
+    files, texts_in, early_ignored = [], [], []
     for f in sorted(pdf_dir.iterdir()):
-        if f.is_file() and f.suffix.lower() == ".pdf":
-            files.append({"name": f.name, "path": str(f),
-                          "createdTime": listing.get(f.name) or _iso_utc(f.stat().st_mtime),
-                          "time_source": "drive" if listing.get(f.name) else "local file time"})
+        if not f.is_file():
+            continue
+        if f.suffix.lower() == ".pdf":
+            route, name = "pdf", f.name
+        elif is_text_route(f.name):
+            route, name = "text", f.name[:-4]       # identified exactly like the Drive PDF it came from
+        else:
+            continue
+        created = listing.get(name) or listing.get(f.name)
+        (files if route == "pdf" else texts_in).append(
+            {"name": name, "path": str(f), "route": route, "local_name": f.name,
+             "createdTime": created or _iso_utc(f.stat().st_mtime),
+             "time_source": "drive" if created else "local file time"})
+    pdf_names = {x["name"].lower() for x in files}
+    for t in texts_in:                              # the PDF wins when both are in the folder
+        if t["name"].lower() in pdf_names:
+            early_ignored.append({"name": t["local_name"][:80], "reason": "text of a PDF that is also in the folder; "
+                                  "the PDF is read (text route only for a Drive file over 10 MB)"})
+        else:
+            files.append(t)
     found = paperlib.identify(files, day, cfg["papers"])
-    ignored = list(found["ignored"])
+    text_names = {x["name"][:80]: x["local_name"][:80] for x in files if x["route"] == "text"}
+    ignored = early_ignored + [{**i, "name": text_names.get(i["name"], i["name"])} for i in found["ignored"]]
     step = int(scfg.get("pages_per_chunk", 4))
     min_chars = int(scfg.get("scanned_min_chars", 200))
+    section_chars = int(scfg.get("text_section_chars", 12000))
     plan = []
     for p in PAPERS:
         rec = found["papers"][p]
@@ -142,20 +210,33 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
         seen: dict = {}
         offset = 0
         for f in rec["files"]:                              # upload order
-            part = {"file_name": f["name"], "pdf_path": f["path"], "status": "OPENED", "first_page": None,
-                    "last_page": None, "pages": 0, "date_basis": f["date_basis"], "time_source": f["time_source"],
-                    "note": None}
+            text_route = f["route"] == "text"
+            part = {"file_name": f["name"], "route": f["route"], "pdf_path": None if text_route else f["path"],
+                    "status": "OPENED", "first_page": None, "last_page": None, "pages": 0,
+                    "date_basis": f["date_basis"], "time_source": f["time_source"], "note": None}
+            if text_route:
+                part["text_path"] = f["path"]
+            fail = None
             try:
-                blob = Path(f["path"]).read_bytes()
-                texts = paperlib.page_texts(blob)
+                if text_route:
+                    raw = Path(f["path"]).read_text(encoding="utf-8")
+                    texts = dict(enumerate(text_sections(raw, section_chars), start=1))
+                    key = ("text", len(raw), hashlib.sha256(raw.encode("utf-8")).hexdigest())
+                    if not texts:
+                        fail = "text file is empty"
+                else:
+                    blob = Path(f["path"]).read_bytes()
+                    texts = paperlib.page_texts(blob)
+                    key = paperlib.duplicate_key(blob, texts)
             except Exception as e:      # a damaged file is a status, not a crash
-                part.update(status="FAILED", note=f"PDF could not be opened: {type(e).__name__}")
+                fail = f"{'text file could not be read' if text_route else 'PDF could not be opened'}: {type(e).__name__}"
+            if fail:
+                part.update(status="FAILED", note=fail)
                 entry["parts"].append(part)
                 continue
-            key = paperlib.duplicate_key(blob, texts)
             if key in seen:
-                ignored.append({"name": f["name"][:80], "reason": f"exact duplicate of {seen[key][:60]} "
-                                "(same size, page count and first-page text)"})
+                what = "same length and text" if text_route else "same size, page count and first-page text"
+                ignored.append({"name": f["local_name"][:80], "reason": f"exact duplicate of {seen[key][:60]} ({what})"})
                 continue
             seen[key] = f["name"]
             (work / p).mkdir(exist_ok=True)
@@ -165,7 +246,8 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
                 tf.write_text(text, encoding="utf-8")
                 chars = len(text.strip())
                 entry["pages"].append({"page": page, "file_name": f["name"], "file_page": n, "chars": chars,
-                                       "scanned": chars < min_chars, "text_file": str(tf)})
+                                       "scanned": False if text_route else chars < min_chars, "text_file": str(tf),
+                                       "unit": "text_section" if text_route else "pdf_page"})
             part.update(first_page=offset + 1, last_page=offset + len(texts), pages=len(texts))
             entry["chunks"].extend(_chunks(offset + 1, offset + len(texts), step))
             offset += len(texts)
@@ -181,10 +263,11 @@ def prepare(pdf_dir, date: str, cfg: dict, work_dir=None, *, now: dt.datetime | 
             notes.append(f"identified by upload time ({', '.join(src)}); no date in the file name")
         entry["note"] = "; ".join(n for n in notes if n) or None
         plan.append(entry)
-    manifest = {"schema_version": "news-session-manifest-1.1", "date": date, "mode": MODE,
+    manifest = {"schema_version": "news-session-manifest-1.2", "date": date, "mode": MODE,
                 "created_at_ist": (now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec="seconds"),
-                "pdf_dir": str(pdf_dir), "work_dir": str(work), "pdf_files": len(files), "papers": plan,
-                "ignored_files": ignored}
+                "pdf_dir": str(pdf_dir), "work_dir": str(work),
+                "pdf_files": sum(1 for x in files if x["route"] == "pdf"), "text_files": len(texts_in),
+                "text_section_chars": section_chars, "papers": plan, "ignored_files": ignored}
     (work / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest
 
@@ -196,16 +279,25 @@ def plan_text(m: dict) -> str:
             lines.append(f"- {e['paper']}: {e['status']} - {e['note'] or ''}".rstrip(" -"))
             continue
         scanned = [x["page"] for x in e["pages"] if x["scanned"]]
-        lines.append(f"- {e['paper']}: {e['pages_readable']} pages in {len(e['parts'])} file(s); chunks "
+        routes = {x.get("route", "pdf") for x in e["parts"] if x["status"] == "OPENED"}
+        unit = {frozenset({"text"}): "text sections", frozenset({"pdf", "text"}): "pages + text sections"}.get(
+            frozenset(routes), "pages")
+        lines.append(f"- {e['paper']}: {e['pages_readable']} {unit} in {len(e['parts'])} file(s); chunks "
                      + ", ".join(f"{a}-{b}" for a, b in e["chunks"])
                      + (f"; SCANNED pages {scanned}: read these from the page image" if scanned else ""))
         for i, x in enumerate(e["parts"], start=1):
-            if x["status"] == "OPENED":
+            if x["status"] == "OPENED" and x.get("route") == "text":
+                lines.append(f"    file {i} '{x['file_name']}' (TEXT ROUTE: Drive file over 10 MB, text only, no page "
+                             f"images) = sections {x['first_page']}-{x['last_page']}: read ONLY the page_NNN.txt files "
+                             f"(page_NNN.txt = text section NNN); no PDF Read")
+            elif x["status"] == "OPENED":
                 lines.append(f"    file {i} '{x['file_name']}' = paper pages {x['first_page']}-{x['last_page']} "
                              f"(its own PDF pages 1-{x['pages']}): {x['pdf_path']}")
             else:
                 lines.append(f"    file {i} '{x['file_name']}': NOT READ - {x['note']}")
-        lines.append(f"    page text {m['work_dir']}/{e['paper']}/page_NNN.txt (NNN = paper page)")
+        lines.append(f"    page text {m['work_dir']}/{e['paper']}/page_NNN.txt (NNN = paper page"
+                     + ("; for a TEXT ROUTE file NNN = text section NNN, see rule 11" if "text" in routes else "")
+                     + ")")
     for i in m["ignored_files"]:
         lines.append(f"- ignored: {i['name']} ({i['reason']})")
     lines.append("Next: python engine/news/session_mode.py print-rules, read every chunk, write the facts file, "
@@ -217,6 +309,7 @@ def plan_text(m: dict) -> str:
 RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
 1. Read EVERY page of every paper in the plan, chunk by chunk. Use the page text file AND the PDF page
    (Read the PDF with its page range). A page marked SCANNED has little or no text: read its page image.
+   A file on the TEXT ROUTE has no PDF and no page image: see rule 11.
 2. Report every page in page_notes: READ, NO_RELEVANT_CONTENT or UNREADABLE. Page numbers are the PAPER
    page numbers of the plan. A paper uploaded as several files (parts, supplements) is numbered on in
    upload order: if file 1 has 20 pages, page 1 of file 2 is paper page 21. The plan shows each file's range.
@@ -239,6 +332,12 @@ RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
    Never guess an NSE symbol; code resolves company names.
 9. No opinions of your own, no recommendations, no orders.
 10. Never commit, upload or paste PDFs or page text anywhere. Only finalize's output is published.
+11. TEXT ROUTE (a Drive file over the connector's 10 MB limit, saved as its plain text `<name>.pdf.txt`):
+   for a paper on the TEXT ROUTE, `page` in every item and in page_notes means the TEXT SECTION number of
+   the plan (page_NNN.txt = text section NNN), NOT the printed page number. Read every section fully from
+   its text file; there is no PDF and no page image to Read. Tables and stock prices come as plain lines:
+   take numbers only where the line makes clear what they belong to, else leave them out (rule 3).
+   Such a paper is PARTIAL at best (code sets it); report every section in page_notes as for pages.
 
 FILE TO WRITE (e.g. /tmp/facts_in.json): one JSON object
   {{"date": "YYYY-MM-DD", "papers": {{"FE": <chunk>, "ET": <chunk>, "Mint": <chunk>, "BS": <chunk>}}}}
@@ -304,11 +403,16 @@ def check_facts_in(doc, manifest: dict) -> tuple[list[str], dict]:
 
 
 # ---------------------------------------------------------------- finalize
+def _is_paper_file(f: Path) -> bool:
+    """A downloaded PDF or a text-route `.pdf.txt` (page text): neither may survive finalize."""
+    return f.suffix.lower() == ".pdf" or is_text_route(f.name)
+
+
 def _delete(manifest: dict | None, work: Path | None, report: dict) -> None:
     pdf_dir = Path(manifest["pdf_dir"]) if manifest and manifest.get("pdf_dir") else None
     if pdf_dir and pdf_dir.is_dir():
         for f in list(pdf_dir.rglob("*")):
-            if f.is_file() and (f.suffix.lower() == ".pdf" or f.name == "drive_files.json"):
+            if f.is_file() and (_is_paper_file(f) or f.name == "drive_files.json"):
                 try:
                     f.unlink()
                 except OSError:
@@ -320,7 +424,7 @@ def _delete(manifest: dict | None, work: Path | None, report: dict) -> None:
     if work is not None:
         shutil.rmtree(work, ignore_errors=True)
     report["pdfs_deleted"] = not (pdf_dir and pdf_dir.exists() and any(
-        f.suffix.lower() == ".pdf" for f in pdf_dir.rglob("*")))
+        _is_paper_file(f) for f in pdf_dir.rglob("*")))
     report["temp_dir_removed"] = not (work is not None and work.exists())
 
 
@@ -342,7 +446,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
         if manifest["date"] != date:
             raise SessionError(f"manifest is for {manifest['date']}, not {date}")
         report["ignored_files"] = manifest["ignored_files"]
-        report["pdfs_downloaded"] = manifest.get("pdf_files", 0)
+        report["pdfs_downloaded"] = manifest.get("pdf_files", 0) + manifest.get("text_files", 0)  # PDFs + text-route files
         try:
             doc = json.loads(Path(facts_in).read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
@@ -385,11 +489,13 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             report["copy_check"]["log"].extend(cclog)
             unconfirmed = [x for x in range(1, n + 1) if x not in confirmed]
             failed_parts = any(x["status"] == "FAILED" for x in e["parts"])
+            text_route = has_text_route(e)          # never READ: no printed page numbers, no pictures
             report["pages_read"] += len(confirmed)
-            notes = [_failed_note(e) if failed_parts else None,
+            notes = [TEXT_ROUTE_NOTE if text_route else None, _failed_note(e) if failed_parts else None,
                      f"{len(unconfirmed)} page(s) not reported in page_notes" if unconfirmed else None, e["note"]]
-            papers[p] = output.paper_rec(p, "PARTIAL" if (unconfirmed or failed_parts) else "READ", e["pages_total"],
-                                         len(confirmed), unconfirmed, "; ".join(x for x in notes if x) or None)
+            papers[p] = output.paper_rec(p, "PARTIAL" if (unconfirmed or failed_parts or text_route) else "READ",
+                                         e["pages_total"], len(confirmed), unconfirmed,
+                                         "; ".join(x for x in notes if x) or None)
         res_counts: dict = {}
         for k in ("stock_calls", "company_news", "red_flags"):
             for it in items[k]:
@@ -409,7 +515,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
     finally:
         _delete(manifest, work, report)
     if not report["pdfs_deleted"] or not report["temp_dir_removed"]:
-        report["errors"].append("a PDF or the work folder could not be deleted")
+        report["errors"].append("a PDF, a .pdf.txt text file or the work folder could not be deleted")
         status, code = "FAILED", 1
     return output.write_outputs(report, papers, items, status, code, Path(out_dir))
 
@@ -506,7 +612,7 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
         allowed = {f"{date}/facts_{date}.json", f"{date}/run_report_{date}.json", "runs.log"}
-        bad = [s for s in staged if s.lower().endswith(".pdf") or s not in allowed]
+        bad = [s for s in staged if s.lower().endswith((".pdf", ".txt")) or s not in allowed]   # no PDF, no page text
         if bad:
             print(f"publish: REFUSED - would stage files other than the facts/report: {bad[:5]}")
             return 1
