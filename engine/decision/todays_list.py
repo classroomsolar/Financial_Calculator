@@ -616,6 +616,16 @@ def reason_line(kind: str, r: dict) -> str:
     return "WATCH: " + "; ".join(parts) + "; blocked by " + ", ".join(r.get("blocked_by") or ["-"]) + "."
 
 
+# A watchlist reason that says the same as a blocking code of the list (the rank model words them differently).
+SAME_AS = {"PAUSED_NO_NEW_BUYS": ("PAUSED",), "STALE_DATA_NO_NEW_BUYS": ("STALE_DATA", "STORE_INCOMPLETE"),
+           "REGIME_NO_NEW_BUYS": ("REGIME_RISK_OFF",), "REGIME_UNKNOWN_NO_NEW_BUYS": ("REGIME_UNKNOWN",),
+           "NEWS_VETO_REVIEW_REQUIRED": ("RED_FLAG_SUSPECTED", "RED_FLAG_CONFIRMED")}
+
+
+def _repeats(reason: str, blocks: list[str]) -> bool:
+    return any(b in blocks for b in SAME_AS.get(reason, ()))
+
+
 def _quant_ok(w: dict | None, top_n) -> bool:
     return bool(w) and w.get("decision") == "BUY" and isinstance(w.get("rank"), int) \
         and not isinstance(w.get("rank"), bool) and isinstance(top_n, int) and w["rank"] <= top_n
@@ -705,7 +715,10 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         else:
             why = []
             if "QUANT" in candidate_from and not quant_ok:
-                why += [x for x in ((w or {}).get("reasons") or []) if x not in blocks] or ["QUANT_NOT_BUY"]
+                # the rank model's own reasons for not labelling it BUY; one that only repeats a block already
+                # listed (PAUSED_NO_NEW_BUYS next to PAUSED ...) is left out; QUANT_NOT_BUY only when it gave none
+                own = [str(x) for x in ((w or {}).get("reasons") or [])]
+                why += [x for x in own if x not in blocks and not _repeats(x, blocks)] or ([] if own else ["QUANT_NOT_BUY"])
             if "ALGO" in candidate_from and not algo_ok:
                 why.append("ALGO_NOT_ACTIONABLE")
             row["label"] = "WATCH"
