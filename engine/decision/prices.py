@@ -22,6 +22,11 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     (no new buys) with a reason - never RISK_ON on an index series that is stale or has a hole.
   * financial_type empty for a Financial Services stock (lender type unresolved by 2A) ->
     INSUFFICIENT_DATA, LENDER_TYPE_UNRESOLVED (section 7: until an official regulator list fixes it).
+  * a damaged store file (audit 9 Dec 2026, CODE-10: one truncated .gz gave an EOFError traceback and no file at
+    all): PriceStore reads through store.read_bars_checked; the symbol is PRICE_SOURCE_FAILED (the known
+    code; no new flag), does not count towards store coverage, and the run goes on. A damaged index file reads
+    as empty (regime UNKNOWN: no new buys). PriceStore.unreadable lists every such file; the pipeline puts the
+    list in pipeline_status.sources.market_data_store (unreadable_files, error).
 Nothing here fetches anything or invents a number.
 """
 from __future__ import annotations
@@ -75,35 +80,74 @@ class PriceStore:
             self.manifest = store.load_json(mf, {})
         except ValueError as e:
             raise StoreError(f"unreadable manifest.json: {e}") from e
+        if not isinstance(self.manifest, dict):
+            raise StoreError("unreadable manifest.json: not a JSON object")
         self._raw, self._adj, self._idx = {}, {}, {}
         self._cal = None
+        self.unreadable: dict[str, str] = {}       # "raw/SYM" | "adj/SYM" | "index/NAME" -> "ErrorType: text"
 
     def entry(self, sym) -> dict:
         return (self.manifest.get("symbols") or {}).get(sym) or {}
 
+    def _read(self, kind: str, key: str, path) -> list[dict]:
+        bars, err = store.read_bars_checked(path)
+        if err:
+            self.unreadable[f"{kind}/{key}"] = err
+        return bars
+
     def raw(self, sym) -> list[dict]:
         if sym not in self._raw:
-            self._raw[sym] = store.read_bars(store.raw_path(self.root, sym))
+            self._raw[sym] = self._read("raw", sym, store.raw_path(self.root, sym))
         return self._raw[sym]
 
     def adj(self, sym) -> list[dict]:
         if sym not in self._adj:
-            self._adj[sym] = store.read_bars(store.adj_path(self.root, sym))
+            self._adj[sym] = self._read("adj", sym, store.adj_path(self.root, sym))
         return self._adj[sym]
 
     def index(self, name) -> list[dict]:
         if name not in self._idx:
-            self._idx[name] = store.read_bars(store.index_path(self.root, name))
+            self._idx[name] = self._read("index", name, store.index_path(self.root, name))
         return self._idx[name]
+
+    def file_unreadable(self, sym) -> str | None:
+        """Why a symbol's raw or adjusted file could not be read (both are read first), or None."""
+        self.raw(sym)
+        self.adj(sym)
+        errs = [f"{k} {self.unreadable[f'{k}/{sym}']}" for k in ("raw", "adj") if f"{k}/{sym}" in self.unreadable]
+        return "; ".join(errs) or None
 
     def calendar(self, symbols) -> list[str]:
         """NSE sessions seen in the store (store.trading_calendar), cached for the run."""
         if self._cal is None:
-            self._cal = store.trading_calendar(self.root, list(symbols))
+            self._cal = store.trading_calendar(self.root, list(symbols), raw=self.raw)
         return self._cal
 
     def target_session(self) -> str | None:
         return self.manifest.get("target_session")
+
+
+def universe_status_entry(u) -> dict:
+    """pipeline_status.sources.universe_list from the store manifest's `universe` block (audit 9 Dec 2026, DATA-06;
+    written by the market_data job, engine/universe/constituents.universe_status). A WARNING only: the engine
+    keeps ranking the committed, reviewed universe file whatever this says.
+      ok       tonight's niftyindices Nifty 500 list has the same symbols as the committed file
+      stale    the list changed (+n -m, symbols named) or no fresh list could be fetched (last fetch date given)
+      disabled the store has no universe block yet (written from the first market_data run after this change)"""
+    if not isinstance(u, dict) or u.get("status") not in ("ok", "changed", "stale"):
+        return {"status": "disabled", "error": "the market_data job has not written a universe status yet",
+                "asof": None}
+    names = ""
+    if u["status"] == "changed":
+        names = "".join(f"; {k} " + ", ".join(str(x) for x in (u.get(k) or [])[:10])
+                        for k in ("added", "removed") if u.get(k))
+    return {"status": "ok" if u["status"] == "ok" else "stale",
+            "error": None if u["status"] == "ok" else (f"UNIVERSE_{u['status'].upper()}: " + str(u.get("detail") or "")
+                                                        + names)[:400],
+            "asof": str(u.get("last_ok_fetch_ist") or "")[:10] or None, "state": u["status"],
+            "committed_symbols": u.get("committed_symbols"), "fresh_symbols": u.get("fresh_symbols"),
+            "added_count": u.get("added_count", 0), "removed_count": u.get("removed_count", 0),
+            "checked_at_ist": u.get("checked_at_ist")}
 
 
 def _demergers(entry: dict) -> list[str]:
@@ -149,6 +193,10 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     if not e or e.get("status") != "ok":
         out.update(reasons=["PRICE_SOURCE_FAILED"], missing=["price_history"])
         return out
+    if ps.file_unreadable(sym):
+        # a damaged raw or adjusted file: no trustworthy close, the symbol is left out (never a crash, CODE-10)
+        out.update(reasons=["PRICE_SOURCE_FAILED"], missing=["price_history"])
+        return out
     flags = e.get("flags") or []
     adj = [b for b in ps.adj(sym) if b["date"] <= asof and b.get("close")]
     if "CORPORATE_ACTIONS_UNVERIFIED" in flags or not adj:
@@ -190,6 +238,8 @@ def store_coverage(ps: PriceStore, symbols: list[str], asof: str) -> dict:
     `asof` is older, does not count. N = every symbol of the universe file (never only the ones in the store)."""
     n = 0
     for sym in symbols:
+        if ps.file_unreadable(sym):
+            continue                      # a damaged raw or adjusted file counts against coverage (CODE-10)
         for b in reversed(ps.raw(sym)):
             if b["date"] <= asof:
                 n += b["date"] == asof
@@ -238,7 +288,7 @@ def regime(ps: PriceStore, asof: str, ema_span: int, label: str, calendar: list[
 
 def liquidity_screen(ps: PriceStore, symbols: list[str], asof: str) -> dict:
     """engine/universe/liquidity.screen on the store's RAW series -> {symbol: status}, summary."""
-    res = liquidity.screen(ps.root, symbols, asof)
+    res = liquidity.screen(ps.root, symbols, asof, raw=ps.raw)
     return {"by_symbol": {r["symbol"]: r for r in res["rows"]},
             "summary": {k: res[k] for k in ("asof", "window_from", "window_sessions", "ranked", "dropped",
                                             "missing", "eligible_count", "method")}}

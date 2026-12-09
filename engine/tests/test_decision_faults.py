@@ -85,16 +85,16 @@ def test_duplicate_day_appends_nothing_the_second_time(tmp_path):
     args = ["--dry-run", "--now", fri_eve.isoformat(), "--out", str(out), "--ledger", str(ledger), "--mode", "evening"]
     assert run_daily.main(args) == 0
     first, doc1 = (ledger / led.FILE).read_bytes(), json.loads(out.read_text())
-    assert first and any(e["event"] == "ORDER" for e in led.Ledger(ledger).events)
+    assert first and any(e["event"] == "ORDER" for e in led.Ledger(ledger, allow_synthetic=True).events)
     assert run_daily.main(args) == 0
     assert (ledger / led.FILE).read_bytes() == first                          # same session -> nothing appended
     assert json.loads(out.read_text())["actions"] == doc1["actions"]
     morning = ["--dry-run", "--now", NOW.isoformat(), "--out", str(out), "--ledger", str(ledger), "--mode", "morning"]
     assert run_daily.main(morning) == 0
-    added = led.Ledger(ledger).events[len(first.splitlines()):]
+    added = led.Ledger(ledger, allow_synthetic=True).events[len(first.splitlines()):]
     assert all(e["event"] != "ORDER" or e["rule"] == "D22c" for e in added)
     assert run_daily.main(morning) == 0
-    assert len(led.Ledger(ledger).events) == len(first.splitlines()) + len(added)   # morning re-run: nothing
+    assert len(led.Ledger(ledger, allow_synthetic=True).events) == len(first.splitlines()) + len(added)   # morning re-run: nothing
     assert (ledger / "ranks" / "2026-12-04.json").exists()
 
 
@@ -183,7 +183,8 @@ def test_evening_records_orders_weekly_never(tmp_path):
     eve = run(e, mode="evening", persist=True)
     valid(eve)
     assert {ev["side"] for ev in eve["ledger_events"] if ev["event"] == "ORDER"} >= {"BUY", "SELL"}
-    assert set(eve["side_files"]) <= {"algo/open_signals.json"}      # W5: only the algo open-signal tracker
+    # W5: the algo open-signal tracker; audit batch 3 (CODE-08): the ledger anchor of every persisted run
+    assert set(eve["side_files"]) <= {"algo/open_signals.json", "ledger_anchor.json"}
     sat = dt.datetime(2026, 12, 5, 9, 0, tzinfo=IST)
     wk = run(e, now=sat, mode="weekly", persist=True)
     valid(wk)

@@ -48,7 +48,9 @@
 #   "30 16 * * 1-5" 22:00 IST  BACKUP: job `gate` (engine/ops/schedule_guard.py market-data-gate) reads only the
 #                   head commit and manifest.json of branch market-data (blob-less clone) and skips the run when the
 #                   expected session (holiday-aware, engine definition) is already published: head VERIFIED-OK,
-#                   manifest target_session on or after it, nothing pending. Anything else -> the full job runs.
+#                   manifest target_session on or after it, nothing pending (symbols in the manifest's
+#                   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done,
+#                   up to no_bar_limit; DATA-01). Anything else -> the full job runs.
 #                   Every other trigger (19:00 slot, dispatch, pull_request) always runs.
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
 # run already succeeded on the same store; so a skipped 22:00 slot does not repeat the evening run.
@@ -67,9 +69,14 @@ on:
     - cron: "30 16 * * 1-5"      # 22:00 IST weekdays: backup slot, skipped by job gate when today is already published
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
+# Concurrency (audit 9 Dec 2026, DATA-09): GitHub keeps ONE pending run per group and cancels an older pending
+# one when a new run queues. Verify-only runs (pull requests, a manual run on another branch) used to share the
+# group "market-data" with the real job, so a queued verify run could cancel the pending 19:00 / 22:00 run. They
+# now have their own group per ref; a newer verify run replaces an older one. The real job (schedule or dispatch
+# on main) keeps the group "market-data" (shared with past_members.yml) and is never cancelled while running.
 concurrency:
-  group: market-data
-  cancel-in-progress: false
+  group: ${{ (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') && 'market-data' || format('market-data-verify-{0}', github.ref) }}
+  cancel-in-progress: ${{ !(github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -116,6 +123,7 @@ jobs:
       PUBLISH: ${{ ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') && 'true' || 'false' }}
       BUDGET_MINUTES: "285"      # stop starting new batches after this; leaves time to verify and push
       BATCH: "40"                # symbols per pass; the store is pushed after every pass (publish runs)
+      MAX_IDLE_PASSES: "2"       # DATA-01: stop the pass loop after this many passes in a row that finish no symbol
       VERIFY_ONLY_SYMBOLS: "5"   # verify-only runs: one pass of at most this many symbols, never pushed
     steps:
       - name: Guard - pull_request runs are verify-only
@@ -165,6 +173,10 @@ jobs:
           if [ "$2" = market-data ] && [ -f /tmp/ql_before.txt ]; then
             while read -r n; do [ -z "$n" ] || [ -e "$1/quality_lists/$n" ] || { echo "::error::push to $2 refused: quality_lists/$n disappeared"; exit 1; }; done < /tmp/ql_before.txt
           fi
+          # Vercel must never build a data or log branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py): the
+          # commit carries website/vercel.json with deployments switched off. market-data-prev is a copy of a
+          # market-data head, so it has the file from the first copy made after this change.
+          mkdir -p "$1/website" && echo '{"git":{"deploymentEnabled":false}}' > "$1/website/vercel.json" || exit 1
           cd "$1" && git add -A && c=$(git commit-tree "$(git write-tree)" -m "$3") \
             && git update-ref "refs/heads/$2" "$c" && git symbolic-ref HEAD "refs/heads/$2" && git reset -q \
             && for i in 1 2 3 4 5; do git push -qf origin "$2" && exit 0; sleep 15; done; exit 1
@@ -211,7 +223,11 @@ jobs:
           { echo "QL_RC=$qrc"; echo "QL_STATUS=${st:-none}"; } >> "$GITHUB_ENV"
       - name: Backfill / incremental update (NSE official MCP)
         run: |
-          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0
+          # NO ENDLESS LOOP (audit 9 Dec 2026, DATA-01): backfill.py counts a symbol that has no bar on the target
+          # session as done (manifest no_bar_for_target), and this loop also stops by itself when MAX_IDLE_PASSES
+          # passes in a row leave the manifest's pending count unchanged (nothing more can be fetched now; the
+          # 22:00 slot or the next day resumes). Before: one such symbol kept exit 10 for all 285 minutes.
+          end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0; idle=0; left_before=""
           while true; do
             pass=$((pass+1)); rc=0
             if [ "$PUBLISH" = true ]; then
@@ -219,12 +235,15 @@ jobs:
             else
               python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" >> run.log 2>&1 || rc=$?
             fi
-            echo "pass $pass exit $rc $(date -u +%FT%TZ)" | tee -a run.log
+            left=$(python -c "import json; print(len(json.load(open('store/manifest.json')).get('pending') or []))" 2>/dev/null || echo unknown)
+            echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log
             [ "$PUBLISH" = true ] || break                       # verify-only: one pass, nothing pushed
             bash /tmp/push.sh store market-data "market data pass $pass run $GITHUB_RUN_ID"
             { echo "run $GITHUB_RUN_ID pass $pass $(date -u +%FT%TZ) sha $GITHUB_SHA"; tail -60 run.log; } > logdir/progress.txt
             bash /tmp/push.sh logdir market-data-log "progress run $GITHUB_RUN_ID pass $pass"
             [ "$rc" -eq 10 ] || break
+            if [ "$left" = "$left_before" ]; then idle=$((idle+1)); else idle=0; fi; left_before=$left
+            [ "$idle" -lt "$MAX_IDLE_PASSES" ] || { echo "no progress in $idle pass(es) in a row ($left pending): stopping; the next run resumes" | tee -a run.log; break; }
             [ "$(date +%s)" -lt "$end" ] || { echo "time budget used; the next run resumes" | tee -a run.log; break; }
           done
           echo "RUN_RC=$rc" >> "$GITHUB_ENV"
@@ -241,6 +260,14 @@ jobs:
           else
             echo "skipped: no fresh niftyindices list this run (committed snapshot in use)" > classify.txt
           fi
+          # Universe status (audit 9 Dec 2026, DATA-06): is the committed universe file still tonight's Nifty 500 list
+          # on niftyindices.com? ok / changed (+n -m) / stale (no fresh list; last fetch date kept) goes into the store
+          # manifest (key universe); the engine shows it in pipeline_status (a warning, never a block).
+          urc=0; python engine/universe/constituents.py universe-status --committed "$UNIVERSE" \
+            --fresh /tmp/lists/ind_nifty500list.csv --manifest store/manifest.json > universe.txt 2>&1 || urc=$?
+          cat universe.txt
+          [ "$urc" -eq 0 ] || echo "::warning::universe status not written (exit $urc); the store is not affected"
+          if grep -q '^UNIVERSE changed' universe.txt; then echo "::warning::$(head -1 universe.txt | cut -c1-300)"; fi
           qcrc=0; ls -1A store/quality_lists 2>/dev/null | sort > /tmp/ql_after.txt
           gone=$(comm -23 /tmp/ql_before.txt /tmp/ql_after.txt 2>/dev/null || true)
           if [ -n "$gone" ]; then echo "quality_lists entries missing: $gone" >> verify.txt; qcrc=1; fi
@@ -256,6 +283,7 @@ jobs:
           { echo "market-data run $GITHUB_RUN_ID | event $GITHUB_EVENT_NAME | ref $GITHUB_REF | publish $PUBLISH | sha $GITHUB_SHA | $(date -u +%FT%TZ)"
             echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run} | quality lists ${QL_RC:-not run} (${QL_STATUS:-none}) carry ${QL_CARRY_RC:-not run}"
             echo "--- lists"; cat lists.txt 2>/dev/null
+            echo "--- universe status"; cat universe.txt 2>/dev/null
             echo "--- quality lists refresh"; cat quality_lists.txt 2>/dev/null
             echo "--- run (last 80 lines)"; tail -80 run.log 2>/dev/null
             echo "--- verify"; cat verify.txt 2>/dev/null

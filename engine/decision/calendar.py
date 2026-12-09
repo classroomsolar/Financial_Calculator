@@ -41,6 +41,42 @@ def week_end_on_or_before(day, holidays: dict | None) -> dt.date:
     return d
 
 
+HOLIDAY_WARN_DAYS = 45
+
+
+def holiday_list_note(today, holidays: dict | None, warn_days: int = HOLIDAY_WARN_DAYS) -> dict | None:
+    """The loud reminder that next year's NSE holiday list is missing (audit 9 Dec 2026, CODE-11 / DATA-15).
+
+    engine/config/nse_holidays.json holds only the years copied from NSE's circulars. A year that is not there
+    is treated as weekdays-only: 26 Jan 2027 would count as a session (the file published that day says
+    MARKET_HOURS) and 27 Jan would show STALE_DATA. The dates are NEVER guessed here - the fix is the reminder:
+      * today is in a year that has no list                        -> HOLIDAY_LIST_MISSING_<that year>
+      * today is within warn_days of the last listed year's end
+        and the next year has no list                              -> HOLIDAY_LIST_MISSING_<next year>
+    -> {"code", "year", "text"} or None. Only for a usable (VERIFIED) file: a missing or unverified file already
+    has its own status (pipeline_status nse_holiday_calendar disabled / failed)."""
+    h = holidays or {}
+    years = sorted(int(y) for y in (h.get("years") or []))
+    if h.get("status") != "ok" or not years:
+        return None
+    d = _d(today)
+    last = years[-1]
+    where = "engine/config/nse_holidays.json"
+    if d.year not in years and d.year > last:
+        y = d.year
+        text = (f"No NSE holiday list for {y} in {where}: every weekday of {y} is treated as a trading day, so a "
+                f"market holiday shows as stale data the next day. Add the {y} list from NSE's own circular.")
+    elif d.year == last and (last + 1) not in years and (dt.date(last, 12, 31) - d).days <= warn_days:
+        y = last + 1
+        left = (dt.date(y, 1, 1) - d).days
+        text = (f"The NSE holiday list for {y} is not in {where} yet ({left} day(s) to 1 Jan {y}). Without it every "
+                f"weekday of {y} is treated as a trading day and a holiday shows as stale data. Add it from NSE's "
+                "own circular when NSE publishes it.")
+    else:
+        return None
+    return {"code": f"HOLIDAY_LIST_MISSING_{y}", "year": y, "text": text}
+
+
 def edition_date(today) -> dt.date:
     """Newspaper edition expected for a run on `today`: today on a weekday, else the previous Friday
     (Sir uploads on weekdays, D8)."""

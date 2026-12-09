@@ -10,7 +10,7 @@ Inputs (all public, all committed):
   inputs/fundamentals_financials.csv   banks/NBFCs: ROA/ROE/GNPA/NNPA/CRAR/pledge/PB
                             (header only -> every stock is honestly INSUFFICIENT_DATA)
                             loading and validation live in fundamentals.py
-  inputs/red_flags.json     written by the 07:45 digest; adverse events act as a veto only
+  inputs/red_flags.json     red-flag document of the run (engine/redflags); adverse events act as a veto only
 
 Never reads holdings or the user profile. The output never says whether Sir owns a stock.
 """
@@ -37,7 +37,10 @@ HOLIDAYS_FILE = ENGINE / "config" / "nse_holidays.json"
 SOURCE_ERRORS = (McpError, SourceDataError, HttpError, OSError, ValueError, KeyError)
 DISCLAIMER = ("Research output only. Not investment advice. No orders are placed. "
               "NSE data is used for information and learning; AMFI and MFapi.in for NAVs.")
-BLOCKED_FROM_CI = "blocked from GitHub Actions (tested 7 Dec 2026); read by the 07:45 digest instead"
+# CODE-18 (audit 9 Dec 2026): the 07:45 / 10:30 digest task is retired; the 09:30 reader task's filings step reads
+# the NSE filings RSS and publishes the facts to branch filings-facts (D30).
+BLOCKED_FROM_CI = ("blocked from GitHub Actions (tested 7 Dec 2026); read by the 09:30 reader task's filings step "
+                   "instead")
 
 
 class NseUnavailable(Exception):
@@ -131,7 +134,7 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     """-> (events by symbol, news items, status). A stale file is still applied: a veto only removes BUYs."""
     p = Path(path) if path else None
     if p is None or not p.exists():
-        return {}, [], {"status": "disabled", "error": "no red-flags file from the 07:45 digest"}
+        return {}, [], {"status": "disabled", "error": "no red-flags file for this run"}
     try:
         doc = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:

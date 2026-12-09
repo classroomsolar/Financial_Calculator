@@ -20,7 +20,7 @@ jobs:
           python-version: "3.11"
       - name: Engine tests run in the cloud
         run: |
-          pip install -q pytest pypdf
+          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
           python -m pytest -q -rf 2>&1 | grep -E "^FAILED|passed|failed" | head -8 | tr "\n" " " > pytest_line.txt || true
       - name: Probe public sources
         run: |
@@ -81,14 +81,9 @@ jobs:
           python .github/scripts/probe_nse_mcp.py >> probe_report.txt 2>&1 || true
           cat probe_report.txt
       - name: Save report to probe-results branch
-        run: |
-          git config user.name "probe-bot"
-          git config user.email "probe-bot@users.noreply.github.com"
-          cp probe_report.txt /tmp/probe_report.txt
-          git checkout --orphan probe-results
-          git rm -rq --cached .
-          git clean -fdq
-          cp /tmp/probe_report.txt probe_report.txt
-          git add probe_report.txt
-          git commit -qm "probe report"
-          git push -f origin probe-results
+        # appended with retries (.github/scripts/push_log.sh, OPS-09): logs/<IST date>_<run id>.txt, newest 60
+        # kept; probe_report.txt = this run. A failed push is a warning, never a red run.
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash .github/scripts/push_log.sh probe-results probe_report.txt probe_report.txt

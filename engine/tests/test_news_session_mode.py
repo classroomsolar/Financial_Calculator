@@ -248,7 +248,12 @@ def test_publish_creates_orphan_branch_with_only_facts_and_report(tmp_path, repo
     remote, clone = repo
     out = finalized_out(tmp_path)
     assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 0
-    assert sorted(remote_files(remote)) == [f"{DATE}/facts_{DATE}.json", f"{DATE}/run_report_{DATE}.json", "runs.log"]
+    # + the fixed no-deploy marker website/vercel.json (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+    assert sorted(remote_files(remote)) == [f"{DATE}/facts_{DATE}.json", f"{DATE}/run_report_{DATE}.json", "runs.log",
+                                            "website/vercel.json"]
+    marker = subprocess.run(["git", "show", "news-facts:website/vercel.json"], cwd=str(remote), capture_output=True,
+                            text=True).stdout
+    assert json.loads(marker) == {"git": {"deploymentEnabled": False}}
     assert "README.txt" not in remote_files(remote)                                 # orphan: main's files not there
     # a second publish appends to the existing branch
     rep = json.loads((out / f"run_report_{DATE}.json").read_text())

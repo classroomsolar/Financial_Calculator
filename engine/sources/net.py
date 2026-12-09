@@ -1,7 +1,10 @@
 """Minimal stdlib HTTP with retries. Honest User-Agent; no impersonation, no proxies.
 
-Retries only failures that can be temporary: network errors, timeouts, HTTP 429 and 5xx.
+Retries only failures that can be temporary: network errors, timeouts, a reply cut off part-way
+(http.client.IncompleteRead and the other http.client.HTTPException errors; audit 9 Dec 2026, CODE-10:
+these used to escape after ONE attempt and crash the caller), HTTP 429 and 5xx.
 A 4xx (other than 429) means "you are not allowed / wrong URL" and is raised at once.
+Every failure leaves this module as HttpError - never as a raw urllib / http.client / socket error.
 
 Optional body check: with expect_json=True (or a `validate` callable) an HTTP 200 whose body
 is not what the caller can use - e.g. an HTML error page or a cut-off JSON from a busy server -
@@ -9,12 +12,16 @@ is treated like a temporary failure: retried with the same back-off, then HttpEr
 """
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
 import urllib.request
 
 USER_AGENT = "Financial_Calculator-research/1.0 (private personal research)"
+# Temporary transport failures: retried, then HttpError. http.client.HTTPException covers a body cut off part-way
+# (IncompleteRead), a dropped connection (RemoteDisconnected is also a ConnectionError) and a garbled status line.
+TRANSIENT = (urllib.error.URLError, TimeoutError, ConnectionError, OSError, http.client.HTTPException)
 
 
 class HttpError(Exception):
@@ -56,8 +63,8 @@ def request(url: str, *, data: bytes | None = None, headers: dict | None = None,
             last = f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 raise HttpError(f"{url}: {last}") from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            last = f"{type(e).__name__}: {e}"
+        except TRANSIENT as e:
+            last = f"{type(e).__name__}: {str(e)[:200]}"
         if attempt < retries:
             sleep(backoff * (2 ** attempt))
     raise HttpError(f"{url}: failed after {retries + 1} attempts ({last})")

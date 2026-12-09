@@ -158,7 +158,7 @@ def financial_year(day) -> str:
 
 
 def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: float = 0.0,
-           surcharge_rate: float = 0.0, constants: dict | None = None) -> dict:
+           surcharge_rate: float = 0.0, constants: dict | None = None, on=None) -> dict:
     """Capital-gains tax for ONE financial year.
 
     realised: [{"buy_date": "YYYY-MM-DD", "sell_date": "YYYY-MM-DD", "gain_inr": float}, ...]
@@ -174,6 +174,9 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
       5. Tax = gains x rate; + surcharge (capped at 15%); + 4% cess.
     Unused losses are returned as carry-forward (usable for 8 years if the ITR is filed on time).
     Grandfathering of pre-31-Jan-2018 cost is NOT modelled.
+    on: the date whose surcharge cap applies. Default: the year's last sale date, so a past financial year is
+    always worked out with that year's cap and a re-run gives the same number on any day (audit 9 Dec 2026,
+    CODE-18: it used today's date). With no sale at all (only carried losses) there is no tax and no cap to pick.
     """
     if not realised and not carried_stcl and not carried_ltcl:
         return {"fy": None, "tax_inr": 0.0, "stcg_taxable": 0.0, "ltcg_taxable": 0.0,
@@ -186,7 +189,8 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     fy = fys.pop() if fys else None
     if surcharge_rate < 0:
         raise ValueError("surcharge_rate cannot be negative")
-    cap, _ = rate_on(cg["surcharge_cap_on_these_gains"], dt.date.today())
+    cap_day = on or max((r["sell_date"] for r in realised), default=None) or dt.date.today()
+    cap, _ = rate_on(cg["surcharge_cap_on_these_gains"], cap_day)
     surcharge = min(surcharge_rate, cap)
 
     # buckets keyed by (term, rate)

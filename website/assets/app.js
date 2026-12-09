@@ -40,7 +40,8 @@
     PAUSED: 'kill_switch', STALE_DATA: 'stale_data', REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', STORE_INCOMPLETE: 'code_store_incomplete' };
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
-    'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review' };
+    'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review',
+    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule' };
@@ -62,7 +63,10 @@
     red_flags_nse_rss_encumbrance: 'Red flags: NSE pledge RSS (direct)', red_flags_official: 'Red flags: official sources together', red_flags_nse_filings_facts: 'Red flags: NSE filings scan (reader task)',
     red_flags_loader: 'Red-flag check for today', nse_mcp_index: 'NIFTY 50 index history (market light)', paper_ledger: 'Paper ledger (model portfolio)', algo_engine: 'Algo engine',
     amfi_nav: 'Fund NAVs (AMFI)', mfapi: 'Fund NAVs (MFapi.in backup)', nse_holiday_calendar: 'NSE holiday calendar', rss_business_standard: 'Business Standard RSS (direct)',
-    nse_filings_rss: 'NSE filings RSS (direct)', engine_mode: 'Engine run' };
+    nse_filings_rss: 'NSE filings RSS (direct)', engine_mode: 'Engine run',
+    // audit batch 3 (9 Dec 2026)
+    universe_list: 'Nifty 500 list (universe check)', red_flags_archive: 'Red flags: official items of the last 30 days (archive)',
+    benchmark_tri: 'NIFTY 50 TRI file (benchmark)' };
   // Plain words for the planner's warning codes (WEB-19). An unknown code is shown as it is, never hidden.
   var PLAN_WARNING_WORDS = { INVESTABLE_CASH_MISSING: 'Your profile has no investable cash amount (allocation.investable_cash).',
     TAX_INPUTS_UNSOURCED: 'Tax inputs have no source or date (profile tax.source / tax.asof), so post-tax figures are not trusted.',
@@ -247,6 +251,12 @@
     var fr = sec('freshness'), shown = { PAUSED: 1, STALE_DATA: 1, REGIME_RISK_OFF: 1, REGIME_UNKNOWN: 1 };
     var extra = fr.o === 'REAL' && fr.v && fr.v.no_new_buys ? (fr.v.no_new_buys_reasons || []).filter(function (x) { return !shown[x]; }) : [];
     if (extra.length) b.push('<div class="banner amber" role="alert"><b' + tm('no_new_buys_reasons') + '>No new buys today</b> ' + codeChips(extra) + ' Hold what you have; sell rules still apply. ' + badge(fr.o) + '</div>');
+    // freshness.notes (2.1, additive; audit batch 3): amber notes from the engine that block nothing, e.g. HOLIDAY_LIST_MISSING_2027.
+    var engNotes = fr.o === 'REAL' && fr.v && Array.isArray(fr.v.notes) ? fr.v.notes : [];
+    engNotes.forEach(function (n) {
+      if (!n || !n.text) return;
+      b.push('<div class="banner amber" role="status"><b' + tm(codeTerm(n.code) || 'engine_note') + '>Note from the engine</b> ' + esc(n.text) + ' ' + codeChips([n.code]) + '</div>');
+    });
     el('banners').innerHTML = b.join('');
     var strip = el('sampleStripText');
     var missing = S.real ? SECTIONS_21.filter(function (k) { return S.real[k] === undefined || S.real[k] === null; }) : SECTIONS_21;
@@ -854,8 +864,12 @@
     // official Nifty 50 TRI file it publishes {status: NOT_AVAILABLE, reason} or nothing. Never show a sample as a result.
     if (!pf.v || pf.v.status === 'NOT_AVAILABLE') {
       setBadge('perfBadge', 'NONE');
-      el('perfVerdict').innerHTML = '<div class="verdict na" role="status"><b' + tm('nifty50_tri') + '>Not available yet: needs the official Nifty 50 TRI file</b>' +
-        '<p>' + esc(pf.v && pf.v.reason ? pf.v.reason : 'The engine has not published a model vs Nifty 50 index fund comparison.') + ' No comparison is shown until real numbers exist.</p></div>';
+      // performance.benchmark (2.1, additive; DATA-11): the engine found the official TRI file; say so instead of "needs the file".
+      var bm = pf.v && pf.v.benchmark;
+      el('perfVerdict').innerHTML = '<div class="verdict na" role="status"><b' + tm('nifty50_tri') + '>' + (bm ? 'Not available yet: the after-tax comparison is not built yet' : 'Not available yet: needs the official Nifty 50 TRI file') + '</b>' +
+        '<p>' + esc(pf.v && pf.v.reason ? pf.v.reason : 'The engine has not published a model vs Nifty 50 index fund comparison.') + ' No comparison is shown until real numbers exist.</p>' +
+        (bm ? '<p class="hint"><span' + tm('benchmark_file') + '>Benchmark file</span>: ' + esc(bm.index || 'NIFTY 50 TRI') + ', ' + esc(bm.first_date || '?') + ' to ' + esc(bm.last_date || '?') +
+          (isNum(bm.sessions_behind) ? ' (' + esc(bm.sessions_behind) + ' session(s) behind the data date)' : '') + (bm.stale ? ' <span class="pill badpill">out of date</span>' : '') + '</p>' : '') + '</div>';
       el('perfTable').innerHTML = empty('The comparison table appears when the engine publishes real numbers.'); el('perfChart').innerHTML = empty('The chart appears when the engine publishes real numbers.'); return;
     }
     var v = pf.v, m = v.model_portfolio, f = v.index_fund;
