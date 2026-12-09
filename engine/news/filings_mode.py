@@ -1,0 +1,150 @@
+"""Filing facts publisher for the Claude 10:30 market digest (W6, Sir's decision 9 Dec 2026). Stdlib only.
+
+NSE filings RSS is blocked from GitHub Actions, so the 10:30 digest task (india-745-morning-digest skill)
+web-fetches the NSE filings RSS feeds itself and publishes the red-flag filings it found as FACTS, with the
+same pattern as the newspaper reader (engine/news/session_mode.py publish):
+
+  python engine/news/filings_mode.py check   --in /tmp/filings_in_D.json --date D
+  python engine/news/filings_mode.py publish --in /tmp/filings_in_D.json --date D [--remote origin]
+
+Input (shape and field rules: engine/redflags/filings.py):
+  {"date": "D", "items": [{symbol, company, type, title, link, published_ist, summary, source}], "feeds": {...}}
+  An empty items list is valid (a quiet morning is still published, so the engine sees the digest ran).
+publish commits ONLY <D>/filings_<D>.json and runs.log to the orphan branch `filings-facts` (never `main`, never
+any other branch), refuses anything else that would be staged, and retries the push on HTTP 429. The engine
+reads the branch from .data/filings-facts (engine/decision/redfeed.py) and works without it (status MISSING).
+No PDF, no page text, no article text: own-words summaries of 40 words or fewer only.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+REPO = ENGINE.parent
+
+from redflags import filings  # noqa: E402
+
+IST = filings.IST
+BRANCH = filings.BRANCH
+PUSH_RETRIES = 6
+PUSH_RETRY_SLEEP_S = 15
+
+
+def _git(args, cwd, runner=subprocess.run):
+    return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
+
+
+def load_input(path) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def check(path, date: str) -> tuple[int, list[dict]]:
+    """-> (exit code, valid items). Prints every problem; exit 0 only when the file is publishable."""
+    try:
+        dt.date.fromisoformat(date)
+        doc = load_input(path)
+    except (OSError, ValueError) as e:
+        print(f"check: FAIL - input unreadable or bad date ({type(e).__name__}: {str(e)[:120]})")
+        return 1, []
+    problems, items = filings.check_input(doc, date)
+    for p in problems[:50]:
+        print("check:", p)
+    if problems:
+        print(f"check: FAIL ({len(problems)} problem(s)) - fix the input and run check again")
+        return 1, []
+    print(f"check: PASS - {len(items)} filing red flag(s) for {date}")
+    return 0, items
+
+
+def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: dt.datetime | None = None,
+            runner=subprocess.run, sleep=time.sleep) -> int:
+    code, items = check(path, date)
+    if code:
+        print("publish: REFUSED - the input does not pass check")
+        return 1
+    doc = filings.build_doc(date, items, load_input(path).get("feeds"), now or dt.datetime.now(IST))
+    errs = filings.check_doc(doc)
+    if errs:
+        print("publish: REFUSED - built file is not valid: " + "; ".join(errs[:3]))
+        return 1
+    tmp = Path(tempfile.mkdtemp(prefix="filings_pub_"))
+    wt = tmp / "wt"
+    try:
+        if _git(["fetch", "-q", remote, BRANCH], repo, runner).returncode == 0:
+            r = _git(["worktree", "add", "-q", "-B", BRANCH, str(wt), "FETCH_HEAD"], repo, runner)
+        else:
+            _git(["branch", "-D", BRANCH], repo, runner)
+            r = _git(["worktree", "add", "-q", "--detach", str(wt)], repo, runner)
+            if r.returncode == 0:
+                for args in (["checkout", "-q", "--orphan", BRANCH], ["rm", "-rqf", "--ignore-unmatch", "."],
+                             ["clean", "-fdqx"]):
+                    r = _git(args, wt, runner)
+                    if r.returncode != 0:
+                        break
+        if r.returncode != 0:
+            print(f"publish: git worktree failed: {r.stderr.strip()[:200]}")
+            return 1
+        (wt / date).mkdir(exist_ok=True)
+        (wt / date / f"filings_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
+                                                        encoding="utf-8")
+        with (wt / "runs.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"{date} OK {filings.MODE} items={len(items)} "
+                     f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}\n")
+        _git(["add", "-A"], wt, runner)
+        staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
+        allowed = {f"{date}/filings_{date}.json", "runs.log"}
+        bad = [s for s in staged if s not in allowed]
+        if bad:
+            print(f"publish: REFUSED - would stage files other than the filings facts: {bad[:5]}")
+            return 1
+        if not staged:
+            print("publish: nothing changed")
+            return 0
+        c = _git(["-c", "user.name=filings-digest-bot", "-c",
+                  "user.email=filings-digest-bot@users.noreply.github.com",
+                  "commit", "-qm", f"filings facts {date} ({len(items)} item(s))"], wt, runner)
+        if c.returncode != 0:
+            print(f"publish: commit failed: {c.stderr.strip()[:200]}")
+            return 1
+        for i in range(PUSH_RETRIES):
+            p = _git(["-c", "push.negotiate=true", "push", "-q", remote, f"{BRANCH}:{BRANCH}"], wt, runner)
+            if p.returncode == 0:
+                print(f"publish: pushed {date}/filings_{date}.json to {BRANCH} ({len(items)} item(s))")
+                return 0
+            if "429" not in (p.stderr + p.stdout) or i == PUSH_RETRIES - 1:
+                print(f"publish: push failed: {p.stderr.strip()[:200]}")
+                return 1
+            sleep(PUSH_RETRY_SLEEP_S)
+        return 1
+    finally:
+        _git(["worktree", "remove", "--force", str(wt)], repo, runner)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="the 10:30 digest's filing-facts tools (branch filings-facts)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("check", "publish"):
+        a = sub.add_parser(name)
+        a.add_argument("--in", dest="inp", required=True)
+        a.add_argument("--date", required=True)
+        if name == "publish":
+            a.add_argument("--remote", default="origin")
+    a = ap.parse_args(argv)
+    if a.cmd == "check":
+        return check(a.inp, a.date)[0]
+    return publish(a.inp, a.date, remote=a.remote)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

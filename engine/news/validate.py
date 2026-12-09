@@ -192,7 +192,8 @@ def main(argv=None) -> int:
             print("FAIL:", e)
         return 1
     n = sum(len(v) for v in doc["items"].values())
-    print(f"PASS: {args[0]} is a valid news-facts-1.0 file ({n} items, status {doc['status']})")
+    print(f"PASS: {args[0]} is a valid {doc['schema_version']} file ({n} items, status {doc['status']}, "
+          f"{len(doc.get('extra_sources') or [])} extra source(s))")
     return 0
 
 
