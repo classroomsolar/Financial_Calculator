@@ -56,97 +56,97 @@
    "url": "https://www.niftyindices.com/reports/historical-data",
    "method": "GET",
    "note": "historical-data page",
-   "at_utc": "2026-12-09T03:43:33+00:00",
+   "at_utc": "2026-12-09T03:44:54+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 111223,
    "sha256": "298b9a135d3b6d289da84d5f609440fba64d502f6b1ff33afcc14bad6db624c9",
    "content_type": "text/html; charset=utf-8",
-   "seconds": 0.54
+   "seconds": 1.42
   },
   {
    "url": "https://www.niftyindices.com/assets/js/jquery-3.7.1.min.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:34+00:00",
+   "at_utc": "2026-12-09T03:44:56+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 105294,
    "sha256": "dbb409e0a26958ffa3c117493f4c20a7fd777308bd1880be65987714d4763bcf",
    "content_type": "application/x-javascript",
-   "seconds": 1.77
+   "seconds": 0.52
   },
   {
    "url": "https://www.niftyindices.com/assets/js/developer.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:35+00:00",
+   "at_utc": "2026-12-09T03:44:56+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 32268,
    "sha256": "6130a95ff23d2116f92f843525b9a70788f5752fbd239c5985608d86714d86ee",
    "content_type": "application/x-javascript",
-   "seconds": 1.02
+   "seconds": 0.41
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/historicalData.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:37+00:00",
+   "at_utc": "2026-12-09T03:44:56+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 502736,
    "sha256": "7da19ef9275e474e5dd26cdb090ee7bdbdcb3355b8d72a9f690260d261d31a97",
    "content_type": "text/javascript",
-   "seconds": 1.94
+   "seconds": 1.87
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/IISLComponet.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:39+00:00",
+   "at_utc": "2026-12-09T03:44:58+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 191164,
    "sha256": "f075ccb601f475b73d3d8f2c2afbd8e988233a6ccd1207d54c9dd8fcb40b1af8",
    "content_type": "application/javascript",
-   "seconds": 1.6
+   "seconds": 1.52
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/developer.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:40+00:00",
+   "at_utc": "2026-12-09T03:45:00+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 32268,
    "sha256": "6130a95ff23d2116f92f843525b9a70788f5752fbd239c5985608d86714d86ee",
    "content_type": "application/javascript",
-   "seconds": 1.14
+   "seconds": 1.08
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/vendor.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:41+00:00",
+   "at_utc": "2026-12-09T03:45:01+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 138065,
    "sha256": "38aa25397b0d786a980396badfca1724cd6854bc13804bbc2394cf19b6f3fb20",
    "content_type": "text/javascript",
-   "seconds": 1.52
+   "seconds": 1.44
   },
   {
    "url": "https://liveindexsa.niftyindices.com/assets/js/global.js",
    "method": "GET",
    "note": "page script",
-   "at_utc": "2026-12-09T03:43:43+00:00",
+   "at_utc": "2026-12-09T03:45:02+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 44191,
    "sha256": "2489334adad3bb25f6b945e293fec9f5b39587db9c020bfbda1dbf69ec34b1e8",
    "content_type": "text/javascript",
-   "seconds": 1.26
+   "seconds": 1.16
   }
  ],
  "fetch_requests": [
@@ -154,13 +154,13 @@
    "url": "https://www.niftyindices.com/reports/historical-data",
    "method": "GET",
    "note": "historical-data page (cookies)",
-   "at_utc": "2026-12-09T03:43:47+00:00",
+   "at_utc": "2026-12-09T03:45:07+00:00",
    "attempt": 1,
    "http": 200,
    "bytes": 111223,
    "sha256": "298b9a135d3b6d289da84d5f609440fba64d502f6b1ff33afcc14bad6db624c9",
    "content_type": "text/html; charset=utf-8",
-   "seconds": 0.44
+   "seconds": 0.51
   }
  ]
 }
