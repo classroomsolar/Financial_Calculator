@@ -786,7 +786,7 @@
      ],
      "minimum": 1,
      "maximum": 2000,
-     "description": "Optional. Text route only: the paper's own printed page number, when the text printed page headers; null = not known (the site then shows sec.<page>)."
+     "description": "Optional. Text route only: the page number found in the text - the PDF page from Drive's own page-marker line (the same number the PDF route cites), or a printed page header where a text carries one; null = not known (the site then shows sec.<page>)."
     }
    }
   },

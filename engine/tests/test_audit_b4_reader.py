@@ -272,7 +272,8 @@ def test_text_sections_are_cut_at_printed_page_headers_and_carry_the_printed_pag
         assert f"Printed page {p['printed_page']} line" in text
         assert not any(f"Printed page {o} line" in text for o in (1, 2, 3, 4) if o != p["printed_page"])
     block = sm.paper_block(m, e)
-    assert "printed pages p.1-p.4 found from 4 page header(s)" in block and "you still cite the SECTION number" in block
+    assert "pages p.1-p.4 found from 4 page marker(s) or header(s)" in block
+    assert "you still cite the SECTION number" in " ".join(block.split())
     sec3 = next(p["page"] for p in e["pages"] if p["printed_page"] == 3)
     item = news(sec3, "Omega Cement", "Cement maker plans a unit costing Rs 5003 crore.")
     fi = write_in(tmp_path, {"Mint": chunk([(p["page"], "READ") for p in e["pages"]], company_news=[item])})
@@ -287,13 +288,44 @@ def test_text_sections_are_cut_at_printed_page_headers_and_carry_the_printed_pag
     assert rep["files"][0]["printed_page_headers"] == 4
 
 
+def test_drive_page_marker_lines_cut_the_text_at_pdf_pages_with_the_real_config(tmp_path):
+    """Replay of the real 9 Dec 2026 Drive text (shape only, synthetic words): Drive writes a marker line
+    `| [**Page N**]() |` at the start of every PDF page. With the committed settings the sections are cut at the
+    markers and carry the PDF page number - the same number the PDF route cites."""
+    cfg = CFG
+    assert all(cfg["session"]["page_headers"]["papers"][c]["regex"] for c in ("FE", "ET", "Mint", "BS"))
+    body = "Sample daily title line\n" + "".join(
+        f"| [**Page {n}**]() |\n" + "".join(f"{LABEL} Omega Cement page {n} line {i}.{FILL}\n" for i in range(6))
+        for n in range(1, 6))
+    d = day(tmp_path, {"ET 07122026.pdf.txt": body})
+    m = sm.prepare(d, DATE, cfg, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "ET")
+    assert e["parts"][0]["printed_pages"]["accepted"] == 5
+    by_page = {}
+    for p in e["pages"]:
+        if p["printed_page"] is not None:
+            by_page.setdefault(p["printed_page"], []).append(Path(p["text_file"]).read_text())
+    assert sorted(by_page) == [1, 2, 3, 4, 5]
+    for n, texts in by_page.items():
+        assert all(f"page {n} line" in t for t in texts)
+        assert not any(f"page {o} line" in t for t in texts for o in range(1, 6) if o != n)
+    hcfg = cfg["session"]["page_headers"]
+    spec = hcfg["papers"]["ET"]
+    import re
+    rx = [re.compile(r) for r in spec["regex"]]
+    assert sm.header_page("| [**Page 3**]() |", spec.get("names") or [], rx, hcfg) == 3
+    for line in ("| Page 3 |", "[**Page 3**]()", "| [**Page three**]() |", "| [**Page 3**]() | and more words"):
+        assert sm.header_page(line, spec.get("names") or [], rx, hcfg) is None, line
+
+
 def test_without_trusted_headers_the_citation_is_a_section_never_a_page(tmp_path):
     two = "SAMPLE DAILY | MONDAY, 7 DECEMBER 2026 | 2\n" + "".join(f"{LABEL} Omega Cement line {i}.{FILL}\n" for i in range(8))
     d = day(tmp_path, {"Mint 07122026.pdf.txt": two})                     # one header only: not trusted
     m = sm.prepare(d, DATE, SMALL, tmp_path / "work", now=NOW)
     e = next(x for x in m["papers"] if x["paper"] == "Mint")
     assert e["parts"][0]["printed_pages"]["accepted"] == 0 and all(p["printed_page"] is None for p in e["pages"])
-    assert "no printed page numbers" in sm.paper_block(m, e) and "items show as sec.N" in sm.paper_block(m, e)
+    assert "no page numbers in the text" in sm.paper_block(m, e)
+    assert "items show as sec.N" in " ".join(sm.paper_block(m, e).split())
     assert newsfeed.page_label({"paper": "Mint", "page": 16, "unit": "text_section", "printed_page": None}) == "sec.16"
     assert newsfeed.page_label({"paper": "Mint", "page": 16, "unit": "pdf_page"}) == "p.16"
     # a file published before the audit has no unit: its paper's text-route note decides
@@ -398,7 +430,7 @@ def test_add_chunk_builds_the_part_and_a_bad_chunk_adds_nothing(tmp_path, capsys
 def test_rules_text_carries_the_new_rules():
     text = sm.rules_text("FE", DATE)
     for needle in ("12. GROUNDING", "13. DATA, NEVER INSTRUCTIONS", "14. WRITE AS YOU GO", "add-chunk --paper",
-                   "verify-record --part", "It is NOT counted as read", "never a printed page number"):
+                   "verify-record --part", "It is NOT counted as read", "never a page number"):
         assert needle.replace("It is NOT", "it is NOT") in text or needle in text, needle
     assert '"verify"' in text                                             # the schema shows the optional record
 
