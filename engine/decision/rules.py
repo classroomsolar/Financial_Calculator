@@ -175,7 +175,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         return out[:2]
 
     def call_ev(sym):
-        return [_ev("NEWSPAPER", f"{c['paper']} p.{c.get('page')}: {c.get('call_text') or c.get('call')} call"
+        return [_ev("NEWSPAPER", f"{c['paper']} {c.get('page_label') or 'p.' + str(c.get('page'))}: "
+                                 f"{c.get('call_text') or c.get('call')} call"
                                  f"{' by ' + c['expert'] if c.get('expert') else ''} (shown for context; no rank "
                                  "weight until the scorecard qualifies, D18).", f"{c['paper']} newspaper", None)
                 for c in (ctx.get("calls") or {}).get(sym, [])][:2]

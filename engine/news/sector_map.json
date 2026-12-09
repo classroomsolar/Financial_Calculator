@@ -2184,6 +2184,53 @@
   "white goods": {
    "level": "sector",
    "name": "Consumer Durables"
+  },
+  "bfsi": {
+   "level": "sector",
+   "name": "Financial Services"
+  },
+  "dairy": {
+   "level": "basic_industry",
+   "name": "Dairy Products"
+  },
+  "airline": {
+   "level": "basic_industry",
+   "name": "Airline"
+  },
+  "capital goods": {
+   "level": "sector",
+   "name": "Capital Goods"
+  },
+  "realty": {
+   "level": "sector",
+   "name": "Realty"
+  },
+  "insurance": {
+   "level": "industry",
+   "name": "Insurance"
+  },
+  "telecom operators": {
+   "level": "sector",
+   "name": "Telecommunication"
+  },
+  "electric vehicles": {
+   "level": "sector",
+   "name": "Automobile and Auto Components"
   }
- }
+ },
+ "_keyword_note": "Keyword route (audit 9 Dec 2026, OPS-14): a synonym above is also looked for as a whole phrase inside a longer SECTOR subject (e.g. 'Indian banks', 'FMCG / consumer staples'); 'it' matches only as capital 'IT'. keyword_negative = phrases (regular expressions) that stop the keyword route for a subject, because the sector word means something else there.",
+ "keyword_negative": [
+  "retail investors?",
+  "retail inflation",
+  "retail participation",
+  "retail loans?",
+  "retail credit",
+  "retail prices?",
+  "trade defen[cs]e",
+  "defen[cs]ive (?:stocks?|sectors?|bets?)",
+  "technical",
+  "power of",
+  "purchasing power",
+  "pricing power"
+ ]
 }

@@ -104,6 +104,30 @@ def test_backup_runs_when_no_morning_run_succeeded_today(runs, why):
     assert gate["run"] is True and gate["reason"].startswith("RUN"), why
 
 
+@pytest.mark.parametrize("hh,mm,day", [(0, 28, "2026-12-10"), (2, 5, "2026-12-10"), (8, 59, "2026-12-10"),
+                                       (15, 31, "2026-12-10"), (23, 50, "2026-12-10")])
+def test_backup_slot_delivered_outside_its_market_day_window_skips(hh, mm, day):
+    """Real case, 9 Dec 2026: GitHub delivered the 10:45 IST slot at 00:28 IST on 10 Dec; it ran as a morning run
+    and published a file for a day whose papers were not read yet. A late slot skips - with or without the API."""
+    late = T(day, hh, mm)
+    for runs in ([], None, [run(1, "morning", utc("2026-12-09", 11, 21))]):
+        gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, runs, "", late)
+        assert gate["mode"] == "morning" and gate["run"] is False and gate["reason"].startswith("SKIP"), (hh, runs)
+        assert "late slot" in gate["reason"]
+
+
+@pytest.mark.parametrize("hh,mm", [(9, 0), (10, 46), (13, 0), (15, 30)])
+def test_backup_slot_inside_its_window_still_runs_when_nothing_ran(hh, mm):
+    gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, [], "", T("2026-12-10", hh, mm))
+    assert gate["run"] is True and gate["reason"].startswith("RUN")
+
+
+def test_a_late_slot_never_blocks_the_reader_or_sir():
+    late = T("2026-12-10", 0, 28)
+    assert g.daily_gate("workflow_dispatch", "", "morning", 99, [], "", late)["run"] is True
+    assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 99, [], "", late)["run"] is True
+
+
 def test_api_not_readable_fails_open():
     assert g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, None, "", NOW)["run"] is True
     assert g.daily_gate("workflow_run", "", "", 99, None, "2026-12-10T14:00:00Z", NOW)["run"] is True

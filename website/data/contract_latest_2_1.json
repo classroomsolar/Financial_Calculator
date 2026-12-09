@@ -66,7 +66,8 @@
    "pipeline_status",
    "freshness.no_new_buys_reasons",
    "market_outlook_reason",
-   "regime.reason"
+   "regime.reason",
+   "red_flags_unresolved"
   ],
   "My Portfolio": [
    "watchlist[].components.price.close",
@@ -112,7 +113,8 @@
    "scorecard_rules",
    "market_outlook_reason",
    "news",
-   "pipeline_status.sources.news_feeds"
+   "pipeline_status.sources.news_feeds",
+   "red_flags_unresolved"
   ],
   "Performance": [
    "performance"
@@ -1232,6 +1234,14 @@
           "string",
           "null"
          ]
+        },
+        "page_label": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^(p|sec)\\.\\d{1,4}$",
+         "description": "As newspaper_views[].page_label; source_ref already carries it."
         }
        },
        "required": [
@@ -1340,7 +1350,8 @@
         "description": "Contract C2 (Step 2B's enum). READ = every page of every file read; PARTIAL = some pages or files not read (note names them); MISSING = no file for today; AMBIGUOUS = a file name matched two papers, not read; FAILED = reader error; NOT_RUN = reader did not run. The website shows each in plain words."
        },
        "pages_read": {
-        "type": "integer"
+        "type": "integer",
+        "description": "Pages (or text sections) the reader reported READ or NO_RELEVANT_CONTENT. A page reported UNREADABLE, or a text section whose text is lost, is never counted here (audit 9 Dec 2026, OPS-03)."
        },
        "pages_total": {
         "type": [
@@ -1353,7 +1364,8 @@
         "type": [
          "string",
          "null"
-        ]
+        ],
+        "description": "Latest Drive upload time of the paper's files (IST), when known from the Drive listing (OPS-07); else null."
        },
        "items_extracted": {
         "type": "integer"
@@ -1370,6 +1382,54 @@
          "type": "integer"
         },
         "description": "Optional, from 2B paper_status."
+       },
+       "pages_unreadable": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Optional (files from 10 Dec 2026). Pages/sections that could not be read. A paper with more than half unreadable is FAILED, with some unreadable PARTIAL."
+       },
+       "unit": {
+        "type": "string",
+        "enum": [
+         "pages",
+         "text sections",
+         "pages + text sections"
+        ],
+        "description": "Optional. What pages_read / pages_total count: PDF pages, or text sections of a text-route paper (a file over 10 MB, D33)."
+       },
+       "verify": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "properties": {
+         "verified_by": {
+          "type": "string",
+          "enum": [
+           "sub-agent",
+           "lead"
+          ]
+         },
+         "checked": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "fixed": {
+          "type": "integer",
+          "minimum": 0
+         },
+         "deleted": {
+          "type": "integer",
+          "minimum": 0
+         }
+        },
+        "required": [
+         "verified_by",
+         "checked",
+         "fixed",
+         "deleted"
+        ],
+        "description": "Optional. The verify step's record (D31; OPS-16): items re-checked against the cited page text by a second agent, corrected, removed. null = not recorded: the website says 'verify: not recorded'."
        }
       },
       "required": [
@@ -1411,7 +1471,8 @@
       "type": [
        "integer",
        "null"
-      ]
+      ],
+      "description": "The number the reader cited: a PDF page, or a text SECTION of a text-route paper. Show page_label, not this number."
      },
      "kind": {
       "type": "string",
@@ -1525,6 +1586,11 @@
        null
       ],
       "description": "Present only when the paper's action (2B fact.action) differs from call: the word as written. The website shows it when call is null (AVOID, OTHER) and next to the mapped call otherwise (ADD -> ACCUMULATE, BOOK_PROFIT -> REDUCE)."
+     },
+     "page_label": {
+      "type": "string",
+      "pattern": "^(p|sec)\\.\\d{1,4}$",
+      "description": "How to show the citation (audit 9 Dec 2026, OPS-08): 'p.14' = a PDF page or the paper's own printed page; 'sec.16' = text section 16 of a text-route paper whose printed page is not known. Optional: absent in files before 10 Dec 2026 (the website then shows p.<page>)."
      }
     },
     "required": [
@@ -3214,6 +3280,115 @@
   },
   "disclaimer": {
    "type": "string"
+  },
+  "red_flags_unresolved": {
+   "type": "array",
+   "maxItems": 40,
+   "items": {
+    "type": "object",
+    "properties": {
+     "company_text": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "The company as the paper printed it. There is NO symbol: the resolver found none in the universe."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "auditor_resignation",
+       "debt_default_or_downgrade",
+       "fraud_or_forensic",
+       "guidance_cut",
+       "insolvency_or_nclt",
+       "plant_shutdown_or_major_accident",
+       "pledge_increase",
+       "promoter_exit_or_large_sale",
+       "qualified_audit_opinion",
+       "sebi_or_regulator_order"
+      ]
+     },
+     "would_be_level": {
+      "type": "string",
+      "enum": [
+       "SUSPECTED",
+       "CONFIRMED"
+      ],
+      "description": "The D20 level the same rules would give if the company had a symbol in the universe. Information only."
+     },
+     "hard_event": {
+      "type": "boolean"
+     },
+     "reasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "papers": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "FE",
+        "ET",
+        "Mint",
+        "BS"
+       ]
+      }
+     },
+     "extra_sources": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^MAG[1-9]$"
+      }
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "e.g. 'ET 2026-12-09 sec.18'"
+     },
+     "edition_date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "summary": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "maxLength": 400,
+      "description": "Own words, 40 words or fewer (AD7)."
+     },
+     "why_unresolved": {
+      "type": "string"
+     },
+     "mentions": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "company_text",
+     "type",
+     "would_be_level",
+     "papers",
+     "refs"
+    ]
+   },
+   "description": "Audit 9 Dec 2026, OPS-12 (additive in 2.1; optional). Newspaper red flags about a company with no NSE symbol in the universe (e.g. listed but outside the Nifty 500), grouped by company text and type, newest first, CONFIRMED-level first, at most 40 rows (red_flags_unresolved_total = rows before the cap). SHOWN ONLY: no veto, no SELL, no model action; the website lists them so Sir can check his own holdings by name."
+  },
+  "red_flags_unresolved_total": {
+   "type": "integer",
+   "minimum": 0
   }
  }
 }

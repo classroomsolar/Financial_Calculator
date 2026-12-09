@@ -558,11 +558,18 @@ def merge(items: list[dict]) -> list[dict]:
     for c in dedupe(items):
         group = [c["head"]] + c["duplicates"]
         head = c["head"]
-        sym = head.get("symbol") or next((g["symbol"] for g in group if g.get("symbol")), None)
+        # OPS-21 (audit 9 Dec 2026): the company and the red-flag type come from ONE headline of the cluster,
+        # never the symbol of one copy joined to the event word of another. Order: a copy that has both (the head
+        # first), else the copy that names the company (its own type, possibly none), else a type without a company
+        # (shown as a headline; it can veto nothing).
+        both = next((g for g in group if g.get("symbol") and g.get("redflag_type")), None)
+        named = both or next((g for g in group if g.get("symbol")), None)
+        sym = named["symbol"] if named else None
+        rf = (named.get("redflag_type") if named else
+              next((g["redflag_type"] for g in group if g.get("redflag_type")), None))
         syms = {g["symbol"] for g in group if g.get("symbol")}
         if len(syms) > 1:
             sym = None                                # copies disagree on the company: not mapped
-        rf = head.get("redflag_type") or next((g["redflag_type"] for g in group if g.get("redflag_type")), None)
         out.append({"source": head["source"], "sources": sorted({g["source"] for g in group}),
                     "feed_id": head["feed_id"], "feed_ids": sorted({g["feed_id"] for g in group}),
                     "title": head["title"], "link": head["link"], "published_ist": head["published_ist"],

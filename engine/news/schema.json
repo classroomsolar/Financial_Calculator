@@ -570,6 +570,17 @@
      "items": {
       "$ref": "#/$defs/ai_macro_figure"
      }
+    },
+    "verify": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/verify_record"
+      }
+     ],
+     "description": "Optional. The verify record of this part (never written by the reading sub-agent itself)."
     }
    },
    "description": "Everything found on the pages of this chunk. Empty lists when nothing of that kind is printed."
@@ -635,6 +646,7 @@
       "EXACT_SYMBOL",
       "EXACT_NAME",
       "ALIAS",
+      "SHORT_NAME",
       "FUZZY",
       "UNRESOLVED"
      ]
@@ -687,6 +699,7 @@
      "enum": [
       "MAPPED_EXACT",
       "MAPPED_SYNONYM",
+      "MAPPED_KEYWORD",
       "UNMAPPED"
      ]
     },
@@ -757,6 +770,23 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 2000
+    },
+    "unit": {
+     "type": "string",
+     "enum": [
+      "pdf_page",
+      "text_section"
+     ],
+     "description": "Optional (absent in files published before 10 Dec 2026). What `page` is: a page of the PDF, or a text section of a text-route file (OPS-08)."
+    },
+    "printed_page": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1,
+     "maximum": 2000,
+     "description": "Optional. Text route only: the page number found in the text - the PDF page from Drive's own page-marker line (the same number the PDF route cites), or a printed page header where a text carries one; null = not known (the site then shows sec.<page>)."
     }
    }
   },
@@ -1123,6 +1153,53 @@
      ],
      "minLength": 1,
      "maxLength": 300
+    },
+    "pages_unreadable": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Optional (absent in files published before 10 Dec 2026). Pages/sections reported UNREADABLE or whose text was lost; never part of pages_read (OPS-03)."
+    },
+    "verify": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/verify_record"
+      }
+     ],
+     "description": "Optional. The D31 verify record; null = not recorded (OPS-16)."
+    },
+    "partial_reasons": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "enum": [
+       "TEXT_ROUTE",
+       "FILE_NOT_READ",
+       "PAGES_NOT_REPORTED",
+       "PAGES_UNREADABLE"
+      ]
+     },
+     "description": "Optional. Why the status is not READ (codes)."
+    },
+    "uploaded_at_ist": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$",
+     "description": "Optional. Latest Drive upload time (createdTime) of the source's files, IST; null when not known from Drive (OPS-07)."
+    },
+    "unit": {
+     "type": "string",
+     "enum": [
+      "pages",
+      "text sections",
+      "pages + text sections"
+     ],
+     "description": "Optional. What pages_total / pages_read count."
     }
    }
   },
@@ -1373,9 +1450,91 @@
      "minLength": 1,
      "maxLength": 60,
      "description": "Display name made from the file name (dates, numbers and part words removed)."
+    },
+    "pages_unreadable": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "Optional (absent in files published before 10 Dec 2026). Pages/sections reported UNREADABLE or whose text was lost; never part of pages_read (OPS-03)."
+    },
+    "verify": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/verify_record"
+      }
+     ],
+     "description": "Optional. The D31 verify record; null = not recorded (OPS-16)."
+    },
+    "partial_reasons": {
+     "type": "array",
+     "maxItems": 4,
+     "items": {
+      "type": "string",
+      "enum": [
+       "TEXT_ROUTE",
+       "FILE_NOT_READ",
+       "PAGES_NOT_REPORTED",
+       "PAGES_UNREADABLE"
+      ]
+     },
+     "description": "Optional. Why the status is not READ (codes)."
+    },
+    "uploaded_at_ist": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+05:30$",
+     "description": "Optional. Latest Drive upload time (createdTime) of the source's files, IST; null when not known from Drive (OPS-07)."
+    },
+    "unit": {
+     "type": "string",
+     "enum": [
+      "pages",
+      "text sections",
+      "pages + text sections"
+     ],
+     "description": "Optional. What pages_total / pages_read count."
     }
    },
    "description": "Status of one extra source (a magazine or other PDF of the day that is not FE, ET, Mint or BS). Same status enum and page rules as a paper (contract C2)."
+  },
+  "verify_record": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "verified_by",
+    "checked",
+    "fixed",
+    "deleted"
+   ],
+   "description": "The verify step's record for one paper part (D31; audit 9 Dec 2026, OPS-16): who re-checked the items against the cited page/section text and how many were checked, corrected and removed. Written by `session_mode.py verify-record`.",
+   "properties": {
+    "verified_by": {
+     "type": "string",
+     "enum": [
+      "sub-agent",
+      "lead"
+     ]
+    },
+    "checked": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20000
+    },
+    "fixed": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20000
+    },
+    "deleted": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20000
+    }
+   }
   }
  }
 }

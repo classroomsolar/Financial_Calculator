@@ -139,7 +139,7 @@ def test_finalize_happy_path(tmp_path):
     assert validate.validate_def(doc, "facts_file") == []
     call = doc["items"]["stock_calls"][0]
     assert call["derived"]["resolution"]["nse_symbol"] == "SYNALPHA"
-    assert call["derived"]["target"]["value"] == 1250.0 and call["source"] == {"paper": "FE", "date": DATE, "page": 1}
+    assert call["derived"]["target"]["value"] == 1250.0 and call["source"] == {"paper": "FE", "date": DATE, "page": 1, "unit": "pdf_page", "printed_page": None}
     assert set(rep) == set(output.new_report(DATE, "claude_session", NOW))
     assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
     assert not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
@@ -160,6 +160,8 @@ def test_finalize_copy_check_trim_remove_and_scanned(tmp_path):
 
 
 def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
+    """Privacy rule 12.5 (Sir's rule): finalize deletes the papers even when the facts file fails validation.
+    `check` is the place to fix a file - it deletes nothing."""
     pdfs, _ = prepared(tmp_path)
     bad = item_call()
     bad["action"] = "STRONG_BUY"
@@ -169,6 +171,43 @@ def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
     assert not (tmp_path / "out" / f"facts_{DATE}.json").exists()
     assert (tmp_path / "out" / f"run_report_{DATE}.json").exists()
     assert rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
+    assert rep.get("papers_kept") is None
+
+
+def test_finalize_keep_for_fix_is_opt_in_keeps_papers_then_the_fixed_run_deletes(tmp_path):
+    """OPS-19 (audit 9 Dec 2026), only with keep_for_fix=True (off until Sir decides): a validation failure
+    publishes nothing and KEEPS the papers and the work folder under /tmp; the fixed run deletes them."""
+    pdfs, _ = prepared(tmp_path)
+    bad = item_call()
+    bad["action"] = "STRONG_BUY"
+    code, rep = session_mode.finalize(facts_in(tmp_path, {"stock_calls": [bad]}), tmp_path / "work", DATE,
+                                      tmp_path / "out", CFG, now=NOW, resolver=Resolver(SYNTHETIC_MASTER, []),
+                                      keep_for_fix=True)
+    assert code == 1 and rep["status"] == "FAILED"
+    assert not (tmp_path / "out" / f"facts_{DATE}.json").exists()
+    assert rep["pdfs_deleted"] is False and rep["temp_dir_removed"] is False and "validation" in rep["papers_kept"]
+    assert list(pdfs.glob("*.pdf")) and (tmp_path / "work" / "manifest.json").exists()
+    assert any("KEPT under /tmp" in e for e in rep["errors"])
+    code, rep = fin(tmp_path, facts_in(tmp_path))                     # the fixed file: published and cleaned up
+    assert code == 0 and rep["pdfs_deleted"] is True and not list(pdfs.glob("*.pdf")) and not (tmp_path / "work").exists()
+
+
+def test_prepare_again_swaps_the_work_folder_in_and_keeps_paths(tmp_path):
+    """A second prepare (more files arrived) builds beside the old folder and swaps it in: the manifest and every
+    page file point at the SAME work folder, nothing is left beside it, and the first run's part still checks."""
+    pdfs, m1 = prepared(tmp_path)
+    work = tmp_path / "work"
+    first = {x["text_file"] for e in m1["papers"] for x in e.get("pages", [])}
+    m2 = session_mode.prepare(pdfs, DATE, CFG, work, now=NOW)
+    assert m2["work_dir"] == str(work) == json.loads((work / "manifest.json").read_text())["work_dir"]
+    second = {x["text_file"] for e in m2["papers"] for x in e.get("pages", [])}
+    assert second == first and all(Path(f).exists() and str(work) + "/" in f for f in second)
+    assert ".rebuild" not in (work / "manifest.json").read_text()
+    assert not (tmp_path / "work.rebuild").exists() and not (tmp_path / "work.old").exists()
+    assert session_mode.main(["check", "--facts-in", str(facts_in(tmp_path)), "--work-dir", str(work)]) == 0
+    (tmp_path / "work.old").mkdir()                                  # a side folder left by a crash is removed
+    code, rep = fin(tmp_path, facts_in(tmp_path))
+    assert code == 0 and not work.exists() and not (tmp_path / "work.old").exists()
 
 
 def test_finalize_out_of_range_page_and_wrong_date_fail(tmp_path):
@@ -363,7 +402,7 @@ def test_two_parts_are_both_read_with_continuous_page_numbers(tmp_path):
     assert "Mint 07122026.pdf' p.1-2" in mint["note"] and "Mint supplement 07122026.pdf' p.3-3" in mint["note"]
     doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
     news = doc["items"]["company_news"][0]
-    assert news["id"] == "Mint-p3-news-1" and news["source"] == {"paper": "Mint", "date": DATE, "page": 3}
+    assert news["id"] == "Mint-p3-news-1" and news["source"] == {"paper": "Mint", "date": DATE, "page": 3, "unit": "pdf_page", "printed_page": None}
     assert rep["pdfs_downloaded"] == 2 and not list(pdfs.glob("*.pdf"))
 
 
@@ -459,7 +498,7 @@ def test_prepare_text_route_file_is_identified_numbered_and_planned(tmp_path):
     pdfs = text_day(tmp_path, {name + ".txt": text},
                     [{"name": name, "createdTime": "2026-12-07T03:40:00Z", "route": "text"}])
     m = session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
-    assert m["schema_version"] == "news-session-manifest-1.2" and m["pdf_files"] == 0 and m["text_files"] == 1
+    assert m["schema_version"] == "news-session-manifest-1.3" and m["pdf_files"] == 0 and m["text_files"] == 1
     bs = next(e for e in m["papers"] if e["paper"] == "BS")
     assert bs["status"] == "FOUND" and bs["pages_readable"] == 5 and bs["pages_total"] == 5
     part = bs["parts"][0]
@@ -540,7 +579,7 @@ def test_text_route_paper_is_partial_with_the_note_and_text_is_deleted(tmp_path)
     assert not list(pdfs.glob("*.pdf.txt")) and not (tmp_path / "work").exists()
     doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
     assert validate.validate_def(doc, "facts_file") == []
-    assert doc["items"]["company_news"][0]["source"] == {"paper": "BS", "date": DATE, "page": 5}
+    assert doc["items"]["company_news"][0]["source"] == {"paper": "BS", "date": DATE, "page": 5, "unit": "text_section", "printed_page": None}
 
 
 def test_text_route_unreported_sections_stay_unconfirmed(tmp_path):
@@ -554,13 +593,13 @@ def test_text_route_unreported_sections_stay_unconfirmed(tmp_path):
                                       resolver=Resolver(SYNTHETIC_MASTER, []))
     bs = next(p for p in rep["papers"] if p["paper"] == "BS")
     assert code == 0 and bs["status"] == "PARTIAL" and bs["pages_unconfirmed"] == [2, 3, 4, 5]
-    assert bs["note"].startswith(session_mode.TEXT_ROUTE_NOTE) and "4 page(s) not reported" in bs["note"]
+    assert bs["note"].startswith(session_mode.TEXT_ROUTE_NOTE) and "4 section(s) not reported" in bs["note"]
 
 
 def test_check_validates_pages_against_text_sections(tmp_path, capsys):
     pdfs = text_day(tmp_path, {"FE 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(4))})
     session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)                 # 2 text sections
-    ok = facts_in(tmp_path)                                                              # pages 1 and 2
+    ok = facts_in(tmp_path, {"stock_calls": []})                                         # pages 1 and 2
     assert session_mode.main(["check", "--facts-in", str(ok), "--work-dir", str(tmp_path / "work")]) == 0
     bad = facts_in(tmp_path, {"stock_calls": [item_call(page=3)]})
     assert session_mode.main(["check", "--facts-in", str(bad), "--work-dir", str(tmp_path / "work")]) == 1

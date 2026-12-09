@@ -350,6 +350,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                                  (rf_summary.get("archive") or {}).get("added_to_live", 0))
         archive_files[rel] = rep
     rf_rows = redfeed.rows_for_latest(rf_doc)
+    rf_unresolved, rf_unresolved_total = redfeed.unresolved_for_latest(rf_doc)
     # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
     # (bl.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
@@ -656,6 +657,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "actions_valid_from": valid,
         "algo": algo_sec,
         "red_flags": rf_rows,                      # cleaned once by redfeed.clean_doc (step 3)
+        # OPS-12 (additive in 2.1): newspaper flags with no NSE symbol in the universe - shown, never acted on
+        "red_flags_unresolved": rf_unresolved,
+        "red_flags_unresolved_total": rf_unresolved_total,
         "newspapers": latest21.sanitize(papers, latest21.TEXT_LIMITS),
         "newspaper_views": latest21.sanitize(views_today, latest21.TEXT_LIMITS),
         "sector_views": latest21.sanitize(sv, latest21.TEXT_LIMITS),
