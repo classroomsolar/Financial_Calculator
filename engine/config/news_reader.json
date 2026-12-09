@@ -8,6 +8,63 @@
     "pages_per_chunk": 4,
     "text_section_chars": 12000,
     "text_route_note": "Text route (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB, so the session saves such a file's plain text as '<Drive file name>.txt' (e.g. 'BS Delhi 09-12-2026.pdf.txt') in the same /tmp folder. prepare splits it at line boundaries into text sections of about text_section_chars characters, numbered like pages; page = text section, not the printed page; the paper is PARTIAL at best; finalize deletes the .pdf.txt files.",
+    "unreadable_text": {
+      "_note": "OPS-03 (audit 9 Dec 2026). A text section (text route) whose text is lost is UNREADABLE and never counts as read: more than max_replacement_share of its non-space characters are U+FFFD, or fewer than min_letter_share are letters while fewer than min_alnum_share are letters or digits (so a page of price tables, mostly digits, is not called unreadable). A PDF page with such a text layer is treated like a SCANNED page (read from its image). A paper is FAILED when more than failed_above_share of its pages/sections are unreadable, PARTIAL when some are.",
+      "max_replacement_share": 0.2,
+      "min_letter_share": 0.3,
+      "min_alnum_share": 0.5,
+      "min_chars": 40,
+      "failed_above_share": 0.5
+    },
+    "page_headers": {
+      "_note": "OPS-08 (audit 9 Dec 2026). Text route only: where the Drive text prints the paper's own page headers, text sections are cut at them and each section carries printed_page; the site then shows 'p.<printed page>', otherwise 'sec.<n>'. A header is a SHORT line (max_line_chars) with a page number at its very start or end that also carries a dated header (weekday or month with a 20xx year) or one of the paper's names; or a line 'Page N'; or a match of one of the paper's own `regex` entries (each with a named group `page`). Conservative on purpose: the numbers must form a non-decreasing run (jumps of max_jump or less) of at least min_headers lines that covers min_share of the candidate lines, else NO printed pages are used for that file (sections stay 'sec.<n>'). position: 'top' = the header starts its page (the text after it belongs to that page); 'bottom' = it ends it. The patterns were written from the audit's description of the 9 Dec text (page text is never stored, so they could not be replayed on it): prepare prints how many headers each file gave - tune names/regex here if a paper shows none. REPLAYED on the real Drive text of 9 Dec 2026 (rehearsal, 10 Dec): the generic rule found 0 header lines in all four papers, because the papers' own running headers do not carry the page number on the dated line in a usable way (ET: the number is a number-only line 2 lines above the dated line, and the header sits at the top, middle or bottom of its page's text; BS: the number is 2-4 lines below the dated line, with or without the section name, and the header ENDS its page; Mint: '**02** Wednesday, 9 December 2026' on even pages, the number on its own line '**03**' 4 lines below on odd pages, and the header STARTS its page; some pages have no header at all). What the Drive text does carry, at the START of every PDF page of ET (26), Mint (16) and BS (18), is Drive's own page-marker line '| [**Page N**]() |'. The `regex` entries below match that line only, so sections are cut at PDF pages and printed_page = the PDF PAGE NUMBER of the uploaded file - the same number the PDF route shows as 'p.N' - NOT the folio printed on the paper: with an advertisement jacket in front the printed folio is lower (9 Dec: ET PDF page - 6, Mint - 2, BS - 2). position stays 'top' for all papers. FE's text (86.8% U+FFFD) had no marker. If Drive changes its text format the marker is not found and the sections fall back to 'sec.<n>'.",
+      "enabled": true,
+      "max_line_chars": 100,
+      "name_only_max_chars": 60,
+      "min_headers": 3,
+      "min_share": 0.6,
+      "max_jump": 12,
+      "max_page": 200,
+      "position": "top",
+      "papers": {
+        "FE": {
+          "names": [
+            "financial express",
+            "financialexpress"
+          ],
+          "regex": [
+            "^\\|\\s*\\[\\*\\*Page (?P<page>\\d{1,3})\\*\\*\\]\\([^)]*\\)\\s*\\|$"
+          ]
+        },
+        "ET": {
+          "names": [
+            "economic times",
+            "economictimes"
+          ],
+          "regex": [
+            "^\\|\\s*\\[\\*\\*Page (?P<page>\\d{1,3})\\*\\*\\]\\([^)]*\\)\\s*\\|$"
+          ]
+        },
+        "Mint": {
+          "names": [
+            "mint",
+            "livemint"
+          ],
+          "regex": [
+            "^\\|\\s*\\[\\*\\*Page (?P<page>\\d{1,3})\\*\\*\\]\\([^)]*\\)\\s*\\|$"
+          ]
+        },
+        "BS": {
+          "names": [
+            "business standard",
+            "business-standard"
+          ],
+          "regex": [
+            "^\\|\\s*\\[\\*\\*Page (?P<page>\\d{1,3})\\*\\*\\]\\([^)]*\\)\\s*\\|$"
+          ]
+        }
+      }
+    },
     "scanned_min_chars": 200,
     "publish_branch": "news-facts",
     "push_retries": 6,

@@ -87,6 +87,11 @@
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tm(k) { return ' data-term="' + k + '"'; }
+  // A newspaper citation (audit 9 Dec 2026, OPS-08): the engine's page_label ("p.14" = a PDF page or the paper's
+  // own printed page; "sec.16" = a text section of a paper read from its Drive text, printed page not known).
+  // A file written before 10 Dec 2026 has no page_label: the page number is shown as before.
+  function pageLabel(v) { return v && typeof v.page_label === 'string' && /^(p|sec)\.\d{1,4}$/.test(v.page_label) ? v.page_label : (v && isNum(v.page) ? 'p.' + v.page : ''); }
+  function pageLabelHtml(v) { var l = pageLabel(v); return l ? ' <span' + tm('page_label') + '>' + esc(l) + '</span>' : ''; }
   function isNum(x) { return typeof x === 'number' && isFinite(x); }
   function inr(x, d) { if (!isNum(x)) return 'n/a'; d = d === undefined ? 0 : d; return (x < 0 ? '-' : '') + 'Rs ' + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   function nf(x, d) { if (!isNum(x)) return 'n/a'; d = d === undefined ? 2 : d; return x.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); }
@@ -330,7 +335,7 @@
     var sv = sec('sector_views'); setBadge('sectorBadge', sv.o);
     el('sectorViews').innerHTML = sectorHtml(sv.v, sv, sectorItemCount());
     var rf = sec('red_flags'); setBadge('flagsBadge', rf.o);
-    el('redFlags').innerHTML = flagsHtml(rf.v, rf);
+    el('redFlags').innerHTML = flagsHtml(rf.v, rf) + unresolvedFlagsHtml();
     setBadge('papersBadge', np.o);
     el('papers').innerHTML = papersHtml(np.v, np);
     setBadge('freshBadge', useReal() ? 'REAL' : 'SAMPLE');
@@ -390,12 +395,50 @@
     var txt = esc(e.source_kind) + ': ' + esc(e.source) + (where ? ' (' + esc(where) + ')' : '') + (e.title ? ' - ' + esc(e.title) : '') + (e.published_ist ? ', ' + esc(String(e.published_ist).slice(0, 10)) : '');
     return /^https:\/\//.test(e.link || '') ? '<a href="' + esc(e.link) + '" rel="noopener noreferrer" target="_blank">' + txt + '</a>' : txt;
   }
+  var PAPER_UNITS = { 'pages': 'pages', 'text sections': 'text sections', 'pages + text sections': 'pages + text sections' };
+  // The verify step's record (D31; OPS-16). Shown only for a file that carries the field (10 Dec 2026 on):
+  // an object = counts; null = the reader did not record the verify step.
+  function verifyHtml(p) {
+    if (!p || !('verify' in p) || ['READ', 'PARTIAL', 'FAILED'].indexOf(p.status) < 0) return '';
+    var v = p.verify;
+    if (v && isNum(v.checked)) return '<small' + tm('verify_record') + '>verified: ' + esc(v.checked) + ' checked, ' + esc(isNum(v.fixed) ? v.fixed : '?') + ' fixed, ' + esc(isNum(v.deleted) ? v.deleted : '?') + ' deleted</small>';
+    return '<small class="warntxt"' + tm('verify_record') + '>verify: not recorded</small>';
+  }
+  // Newspaper red flags about a company with no NSE symbol in the engine's list (OPS-12). Shown only; the engine
+  // acts on none of them. A loaded holding whose name or id matches the printed company name is pointed out.
+  function normName(x) { return String(x || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+(ltd|limited)$/, '').trim(); }
+  function heldByName(company) {
+    var c = normName(company);
+    if (c.length < 4) return null;
+    for (var i = 0; i < S.holdings.length; i++) {
+      var h = S.holdings[i], n = normName(h.name), id = normName(h.id);
+      if ((n && (n === c || n.indexOf(c + ' ') === 0 || c.indexOf(n + ' ') === 0)) || (id && id === c.replace(/ /g, ''))) return h;
+    }
+    return null;
+  }
+  function unresolvedFlagsHtml() {
+    var r = sec('red_flags_unresolved'), v = r.v;
+    if (!v || !v.length) return '';
+    var total = useReal() && isNum(S.real.red_flags_unresolved_total) ? S.real.red_flags_unresolved_total : v.length;
+    return '<h3 class="grouphead"><span' + tm('red_flags_unresolved') + '>Red flags on companies outside the engine\'s list</span></h3>' +
+      '<p class="hint">Reported by the papers about a company the engine could not match to an NSE symbol in its Nifty 500 list. The model does nothing with these. Check them if you hold the company.' + (total > v.length ? ' Showing ' + esc(v.length) + ' of ' + esc(total) + '.' : '') + '</p>' +
+      '<div class="tablewrap"><table class="data"><thead><tr><th>Company (as printed)</th><th>Event</th><th>Level if matched</th><th>Where</th><th>What the papers say</th></tr></thead><tbody>' +
+      v.map(function (f) {
+        var lv = f.would_be_level === 'CONFIRMED' ? 'CONFIRMED' : 'SUSPECTED', h = heldByName(f.company_text);
+        return '<tr><td><b>' + esc(f.company_text) + '</b>' + (h ? '<br><span class="pill flag-confirmed">matches your holding ' + esc(h.id || h.name) + '</span>' : '') + '</td>' +
+          '<td>' + esc(String(f.type || '').replace(/_/g, ' ')) + '</td>' +
+          '<td><span class="pill flag-' + lv.toLowerCase() + '"' + tm(FLAG_TERM[lv] || 'red_flag') + '>' + esc(lv) + '</span></td>' +
+          '<td><small>' + esc((f.refs || []).join('; ')) + '</small></td><td>' + esc(f.summary || 'No own-words summary stored.') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
   function papersHtml(v, r) {
     if (!v) return notAvailable(r, 'Newspaper status');
     return '<p class="hint">Edition ' + esc(v.date) + '</p><div class="papergrid">' + v.papers.map(function (p) {
       var words = PAPER_STATUS_WORDS[p.status] || ('Unknown status ' + p.status);
       return '<div class="paper st-' + esc(String(p.status).toLowerCase()) + '"><b' + tm(PAPER_TERM[p.paper] || 'papers_read') + '>' + esc(p.paper) + '</b><span class="pill"' + tm('paper_status') + '>' + esc(words) + '</span>' +
-        '<small' + tm('pages_read') + '>' + esc(isNum(p.pages_read) ? p.pages_read : '?') + ' / ' + esc(isNum(p.pages_total) ? p.pages_total : '?') + ' pages</small>' + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</div>';
+        '<small' + tm('pages_read') + '>' + esc(isNum(p.pages_read) ? p.pages_read : '?') + ' / ' + esc(isNum(p.pages_total) ? p.pages_total : '?') + ' ' + esc(PAPER_UNITS[p.unit] || 'pages') + ' read</small>' +
+        (isNum(p.pages_unreadable) && p.pages_unreadable > 0 ? '<small class="bad"' + tm('pages_unreadable') + '>' + esc(p.pages_unreadable) + ' unreadable</small>' : '') +
+        verifyHtml(p) + (p.note ? '<small>' + esc(p.note) + '</small>' : '') + '</div>';
     }).join('') + '</div>';
   }
   function freshnessHtml() {
@@ -738,7 +781,7 @@
         '<tr>' + td('<span' + tm('red_flag') + '>Red flags</span>', 'red_flag') + td(esc((ti.red_flags || []).join(', ') || 'none'), 'red_flag', 'num') + '</tr>']) + '</div>' +
       '<div class="card"><div class="section-title"><h2><span' + tm('action_card') + '>Actions, views and red flags</span></h2></div>' +
         (acts.length ? '<div class="cards">' + acts.map(function (a) { return actionCard(a, noNewBuys(), sec('actions').o); }).join('') + '</div>' : '<p class="hint">No action on this stock today.</p>') +
-        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
+        (views.length ? '<h3 class="grouphead"><span' + tm('stock_call') + '>Newspaper views</span></h3><ul class="evidence">' + views.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + pageLabelHtml(v) + '</b> ' + (v.kind === 'STOCK_CALL' ? callHtml(v) : esc(v.kind)) + ' - ' + esc(v.summary) + ' <small>' + esc(v.expert || '') + '</small></li>'; }).join('') + '</ul>' : '') +
         (flags.length ? flagsHtml(flags, null) : '') + '</div></div>' + algoStockHtml(w.symbol);
   }
   // Quality-lists rows for the Stock detail "Model parts" table (empty for a legacy or unscored row).
@@ -788,7 +831,7 @@
   }
   function viewItemHtml(v) {
     var who = whoHtml(v), by = [v.expert, v.firm].filter(Boolean).join(', ');
-    return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> ' + (who ? who + ' - ' : '') + esc(v.summary) + (by ? ' <small>' + esc(by) + (v.horizon ? ' · ' + esc(v.horizon) : '') + '</small>' : '') + '</li>';
+    return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + pageLabelHtml(v) + '</b> ' + (who ? who + ' - ' : '') + esc(v.summary) + (by ? ' <small>' + esc(by) + (v.horizon ? ' · ' + esc(v.horizon) : '') + '</small>' : '') + '</li>';
   }
   // One collapsible group per kind of item, so 300+ items are not one flat list under the wrong heading (WEB-11).
   var VIEW_GROUPS = [['COMPANY_NEWS', 'Company news', 'company_news'], ['SECTOR_VIEW', 'Sector items', 'sector_view'], ['MARKET_VIEW', 'Market views', 'market_outlook'], ['MACRO', 'Macro figures', 'macro_item']];
@@ -815,7 +858,7 @@
     el('calls').innerHTML = !nv.v ? notAvailable(nv, 'Newspaper views') : !calls.length ? empty('No stock calls in today\'s papers.') :
       table([['Paper', 'papers_read'], ['Company', 'stock_call'], ['Call', 'call_action'], ['Entry', 'entry_price', 'num'], ['Target', 'target_price', 'num'], ['Stop', 'call_stop', 'num'], ['Horizon', 'horizon'], ['Expert / firm', 'scorecard'], ['Summary (own words)', 'own_words'], ['Tracked from', 'tracked_from']],
         calls.map(function (v) {
-          return '<tr>' + td('<span' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + '</span> p.' + esc(v.page), 'papers_read') +
+          return '<tr>' + td('<span' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + '</span>' + pageLabelHtml(v), 'papers_read') +
             td(v.resolved && v.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(v.symbol) + '">' + esc(v.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(v.company_text) + '</small>', 'stock_call') +
             td(callHtml(v), 'call_action') + td(isNum(v.entry) ? nf(v.entry) : '-', 'entry_price', 'num') + td(isNum(v.target) ? nf(v.target) : '-', 'target_price', 'num') + td(isNum(v.stop_loss) ? nf(v.stop_loss) : '-', 'call_stop', 'num') +
             td(esc(v.horizon || '-'), 'horizon') + td(esc(v.expert || '-') + (v.firm ? '<br><small>' + esc(v.firm) + '</small>' : ''), 'scorecard') + td(esc(v.summary), 'own_words', 'wrap') + td(esc(v.tracked_from || 'not tracked'), 'tracked_from') + '</tr>';

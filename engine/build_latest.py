@@ -141,7 +141,7 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
         return {}, [], {"status": "failed", "error": f"unreadable red-flags file: {e}"[:200]}
     gen = doc.get("generated_at_ist")
     if not gen:
-        return {}, [], {"status": "disabled", "error": "red-flags file has never been written by the digest"}
+        return {}, [], {"status": "disabled", "error": "red-flags file has never been written (it came from the retired market digest; the daily run builds its own red flags)"}
     try:
         gen_t = dt.datetime.fromisoformat(gen)
         if gen_t.tzinfo is None:
@@ -176,7 +176,7 @@ def load_red_flags(path, now: dt.datetime, max_age_hours: float) -> tuple[dict, 
     state = "ok"
     if age_h > max_age_hours:
         state = "stale"
-        errs.insert(0, f"digest file is {age_h:.0f} h old (limit {max_age_hours:.0f} h); still applied as a veto")
+        errs.insert(0, f"red-flags file is {age_h:.0f} h old (limit {max_age_hours:.0f} h); still applied as a veto")
     return by_sym, news, {"status": state, "error": "; ".join(errs) or None, "asof": gen}
 
 

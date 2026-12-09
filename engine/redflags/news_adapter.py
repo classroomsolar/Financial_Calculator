@@ -37,8 +37,20 @@ def normalise_paper(code):
     return LEGACY_PAPERS.get(code.strip(), code.strip())
 
 
-def _ref(paper, date, page) -> str:
-    return f"{paper} {date} p.{page}"
+def _ref(paper, date, page, label=None) -> str:
+    return f"{paper} {date} {label or 'p.' + str(page)}"
+
+
+def page_label(src: dict, text_route: set) -> str:
+    """'p.14' for a PDF page or a known printed page, 'sec.16' for a text section whose printed page is not known
+    (audit 9 Dec 2026, OPS-08; same rule as engine/decision/newsfeed.page_label - the field paths are the
+    contract: source.unit, source.printed_page, and for older files the paper's text-route note)."""
+    page = src.get("page")
+    unit = src.get("unit") or ("text_section" if src.get("paper") in text_route else "pdf_page")
+    if unit == "text_section":
+        pp = src.get("printed_page")
+        return f"p.{pp}" if isinstance(pp, int) and not isinstance(pp, bool) else f"sec.{page}"
+    return f"p.{page}"
 
 
 def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
@@ -54,6 +66,9 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
     items = (doc.get("items") or {}).get("red_flags")
     if not isinstance(items, list):
         raise ValueError("facts_file has no items.red_flags list")
+    text_route = {x.get("paper") for x in list(doc.get("papers") or []) + list(doc.get("extra_sources") or [])
+                  if isinstance(x, dict) and ("TEXT_ROUTE" in (x.get("partial_reasons") or [])
+                                              or "text route" in str(x.get("note") or ""))}
     facts, ignored = [], []
     for it in items:
         src = it.get("source") if isinstance(it, dict) else None
@@ -65,7 +80,8 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
                             "reason": "MALFORMED: 2B red-flag item needs source, fact and derived objects"})
             continue
         paper = normalise_paper(src.get("paper"))
-        ref = _ref(paper, src.get("date"), src.get("page"))
+        label = page_label(src, text_route)
+        ref = _ref(paper, src.get("date"), src.get("page"), label)
         typ = fact.get("type")
         if typ == "other":
             ignored.append({"source": "newspaper", "source_kind": "newspaper", "id": ident, "paper": paper,
@@ -75,7 +91,8 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
         res = der.get("resolution") if isinstance(der.get("resolution"), dict) else {}
         flat = {"id": ident, "type": typ, "company": fact.get("company_text"), "symbol": res.get("nse_symbol"),
                 "hard_event": der.get("hard_event") is True, "paper": paper, "page": src.get("page"),
-                "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status")}
+                "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status"),
+                "page_label": label}
         if paper in extra_names:
             flat["source_name"] = extra_names[paper] or paper
         if not flat["symbol"]:

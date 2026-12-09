@@ -97,7 +97,7 @@ def load_theme_map(path=THEME_MAP, structure=None) -> dict:
             raise ThemeMapError(f"{tid}: name_sectors must be a list or null")
         if not (t.get("targets") or t.get("name_keywords") or t.get("symbols")):
             raise ThemeMapError(f"{tid}: maps to nothing")
-        for p in (t.get("keywords") or []) + (t.get("name_keywords") or []):
+        for p in (t.get("keywords") or []) + (t.get("name_keywords") or []) + (t.get("negative_keywords") or []):
             re.compile(p)
     return doc
 
@@ -117,8 +117,34 @@ def match_subject(text: str | None, theme_map: dict) -> list[str]:
     for t in theme_map["themes"]:
         rx = _word_re(t["keywords"])
         if rx and rx.search(text):
+            neg = _word_re(t.get("negative_keywords") or [])      # OPS-14: "trade defence", "gold loans" ...
+            if neg and neg.search(text):
+                continue
             out.append(t["id"])
     return out
+
+
+def targets_for(text: str | None, theme_map: dict) -> list[tuple[str, str]]:
+    """(level, name) NSE classification targets of every theme a subject names - the theme half of the SECTOR-view
+    keyword route (resolver.SectorMap, OPS-14). A theme without targets (name keywords only) gives nothing."""
+    by_id = {t["id"]: t for t in theme_map["themes"]}
+    out = []
+    for tid in match_subject(text, theme_map):
+        for g in by_id[tid].get("targets") or []:
+            if (g["level"], g["name"]) not in out:
+                out.append((g["level"], g["name"]))
+    return out
+
+
+def attach_router(sector_map, theme_map: dict | None = None):
+    """Give a resolver.SectorMap the theme keywords for its keyword route. A theme map that cannot be loaded
+    leaves the sector map as it is (synonym phrases only). -> the sector map."""
+    try:
+        tm = theme_map if theme_map is not None else load_theme_map()
+    except (OSError, ValueError, KeyError):
+        return sector_map
+    sector_map.theme_router = lambda text: targets_for(text, tm)
+    return sector_map
 
 
 def _stock_match(row: dict, target: dict, structure: dict) -> str | None:

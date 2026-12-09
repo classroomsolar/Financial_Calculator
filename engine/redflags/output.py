@@ -119,6 +119,8 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
         "items": items,
         "newspaper_only": paper_only,
         "unresolved": [_trim(u) for u in result["unresolved"][:MAX_LIST]],
+        # OPS-12: newspaper flags without an NSE symbol, grouped, with the level the same rules would give
+        "newspaper_unresolved": list(result.get("newspaper_unresolved") or [])[:MAX_LIST],
         "ignored": [_trim(i) for i in result["ignored"][:MAX_LIST]],
     }
     return doc
