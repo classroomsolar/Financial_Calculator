@@ -178,6 +178,22 @@ jobs:
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
         run: python engine/validate_latest_json.py --require 2.1 website/data/latest.json | tee -a run.txt
+      # ORDER (audit 9 Dec 2026, CODE-07): the paper ledger is pushed BEFORE latest.json is committed. If this push
+      # fails the run stops here (red) and the website keeps the previous file - it can never say "N paper orders
+      # recorded" for orders that are not on branch paper-ledger.
+      - name: Push paper ledger (evening, morning, weekly)
+        run: |
+          cd .data/paper-ledger
+          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
+          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
+          git add -A
+          if git diff --cached --quiet; then echo "paper ledger unchanged"; exit 0; fi
+          # CODE-08: the ledger's length and head hash (ledger_anchor.json, written by run_daily) go into the commit
+          # message too, so a shortened or rewritten ledger can be traced in the branch history.
+          anchor=$(python -c "import json; a=json.load(open('ledger_anchor.json')); print('events=%s head_sha=%s' % (a['events'], a['head_sha']))" 2>/dev/null || echo "no anchor")
+          git commit -q -m "paper ledger $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID $anchor"
+          for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
+          echo "::error::paper-ledger push failed"; exit 1
       - name: Commit latest.json only
         run: |
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
@@ -186,16 +202,6 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
-      - name: Push paper ledger (evening, morning, weekly)
-        run: |
-          cd .data/paper-ledger
-          # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
-          mkdir -p website && echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json
-          git add -A
-          if git diff --cached --quiet; then echo "paper ledger unchanged"; exit 0; fi
-          git commit -q -m "paper ledger $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
-          for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
-          echo "::error::paper-ledger push failed"; exit 1
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
         if: always() && env.MODE != 'weekly'
         continue-on-error: true
