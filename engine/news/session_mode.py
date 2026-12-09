@@ -7,7 +7,9 @@ reading:
 
   python engine/news/session_mode.py prepare  --pdf-dir /tmp/news_pdfs_D --date D [--work-dir DIR]
   python engine/news/session_mode.py print-rules [--paper CODE --date D]     # CODE = one sub-agent's paper
+  python engine/news/session_mode.py add-chunk --paper CODE --date D --chunk-file FILE --work-dir DIR   # after EACH chunk
   python engine/news/session_mode.py check    --facts-in FILE --work-dir DIR  # a part or the merged file
+  python engine/news/session_mode.py verify-record --part FILE --paper CODE --checked N --fixed N --deleted N
   python engine/news/session_mode.py merge-parts --parts-glob '/tmp/news_parts_D/*.json' --date D --out /tmp/facts_in_D.json
   python engine/news/session_mode.py finalize --facts-in /tmp/facts_in_D.json --work-dir DIR --date D --out /tmp/news_out_D
   python engine/news/session_mode.py publish  --out /tmp/news_out_D --date D
@@ -37,15 +39,30 @@ prepare   identifies FE / ET / Mint / BS (name patterns, date in the name, else 
           sequence like PDF pages (unit text_section, no page image). If the PDF itself is also there,
           the PDF is read and the text is ignored. A paper with a text-route file is never READ. The
           text route works the same for extra sources (MAG1..MAG9) and inside per-paper parts.
+          Audit 9 Dec 2026: a text section whose text is lost (mostly U+FFFD, or no letters) is marked
+          UNREADABLE in the manifest and the PAPER BLOCK (OPS-03); where the text prints the paper's own
+          page headers the sections are cut at them and carry printed_page (OPS-08; rule and settings in
+          news_reader.json session.page_headers). Manifest news-session-manifest-1.3.
 print-rules  prints the extraction rules and the JSON schema the session must write.
-check     validates a facts file (one sub-agent's part, or the merged file) without deleting anything.
+add-chunk checks ONE chunk's result (schema, pages, grounding) and merges it into the paper's part file, so a
+          reader writes after every chunk (OPS-24); a failing chunk adds nothing.
+check     validates a facts file (one sub-agent's part, or the merged file) without deleting anything,
+          and GROUNDS every item (OPS-08): the first distinctive word of the company and every number of
+          3+ digits must be printed on the cited page/section or its neighbour, else FAIL for that item.
+verify-record  writes the verify step's record (D31, OPS-16) into a finished part; finalize carries it to the
+          facts file and the READER SUMMARY ("verify: not recorded" when absent).
 merge-parts  joins the per-paper part files into one session_input.
 finalize  validates again (any invalid item = exit 1), runs the copy check against the extracted
           page text, resolves NSE symbols, lets code decide hard_event (D20), writes
           facts_<date>.json and run_report_<date>.json (engine/news/output.py) and, in a `finally`
           block, deletes every PDF, every `.pdf.txt` text file and the work folder (recorded in the
-          report). A paper is READ only when every file was read as a PDF and every page reported;
-          otherwise PARTIAL with a note naming the file(s) not read or read on the text route (C2).
+          report). A paper is READ only when every file was read as a PDF and every page reported READ or
+          NO_RELEVANT_CONTENT; otherwise PARTIAL with a note naming the file(s) not read or read on the text
+          route (C2). Pages reported UNREADABLE, or whose text is lost, are pages_unreadable and never
+          pages_read; more than half unreadable = FAILED (OPS-03). When the facts file fails validation the
+          papers and the work folder are KEPT for a fix and a second finalize (OPS-19; --delete-always
+          deletes them as before); nothing is published either way, and with no manifest finalize reports
+          "PDFs deleted: unknown", never True.
           It prints a short READER SUMMARY block (counts per paper and extra source, red flags, expert
           stocks, themes) for the task's reply; the full expert/theme table goes only into the run report.
 publish   commits ONLY those two files (+ runs.log and the fixed no-deploy marker website/vercel.json,
