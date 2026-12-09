@@ -4,6 +4,7 @@
   (value, effective_from, status, source) - the website never types a rate (same keys and rule as
   website/tests/make_sample_data.py tax_constants_for, checked by a test).
 * sell_rules: D21-D22 parameters from engine/config/model.json, so the browser applies the same rules.
+* market_outlook_reason(): the reason written next to a null market_outlook (the key is always present).
 * sanitize(): newspaper-derived text is public; a PAN-like code, e-mail or long digit run is replaced
   before publishing, so one odd summary can never make the validator refuse the whole file.
 """
@@ -63,6 +64,16 @@ def performance_block(tri_present: bool) -> dict:
     return {"status": "NOT_AVAILABLE", "asof": None,
             "reason": "Official Nifty 50 TRI file found, but the after-tax comparison is built in Step 4/6 "
                       "(backtest and rehearsal); the paper-ledger figures are kept on branch paper-ledger."}
+
+
+def market_outlook_reason(edition: str, facts_loaded: bool) -> str:
+    """Why market_outlook is null (audit 9 Dec 2026, WEB-05). latest.json 2.1 ALWAYS carries the key
+    market_outlook: the object when a paper gave a market view, else null with this reason in
+    market_outlook_reason, so the website shows "not available today" and never fills the gap with SAMPLE text."""
+    if not facts_loaded:
+        return (f"No newspaper facts for {edition}: the reader has not published them (see Newspapers read), "
+                "so there is no market outlook.")
+    return f"No market view in the papers of {edition}: the reader extracted no market view item."
 
 
 def _clean(s: str) -> str:

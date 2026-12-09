@@ -3,12 +3,13 @@ SYNTHETIC facts and feeds only; never market evidence."""
 import copy
 import datetime as dt
 import json
+import re
 
 import pytest
 
 from decision_helpers import ENGINE, NOW, RF_CFG, env
 import build_latest as bl
-from decision import newsfeed, redfeed, synthetic
+from decision import latest21, newsfeed, redfeed, synthetic
 from news import validate as news_validate
 
 
@@ -97,6 +98,36 @@ def test_market_outlook_rule(stances, expect):
     mo = newsfeed.market_outlook(doc)
     assert mo["stance"] == expect and len(mo["summary"].split()) <= 40 and mo["papers"] == ["FE"]
     assert newsfeed.market_outlook({"items": {"market_views": []}}) is None
+
+
+def test_market_outlook_summary_ends_at_a_sentence_end():
+    """Audit 9 Dec 2026 (WEB-14): with 13 long market views the old summary was cut at 40 words in the middle of its
+    closing sentence ("... on Sensex. Context"). It is now whole sentences within 40 words and 320 characters, the
+    views left out counted as "and N more"; latest21.sanitize therefore never clips it."""
+    doc = copy.deepcopy(synthetic.facts_doc("2026-12-07"))
+    tmpl = doc["items"]["market_views"][0]
+    texts = ["Indian equities - largecaps and midcaps versus smallcaps", "Indian equities (FII flows, large caps)",
+             "US stocks (S&P 500, Nasdaq)", "Sensex", "Nifty"] + [f"market number {i}" for i in range(8)]
+    doc["items"]["market_views"] = [dict(tmpl, fact=dict(tmpl["fact"], market_text=t)) for t in texts]
+    s = newsfeed.market_outlook(doc)["summary"]
+    assert s.startswith("13 market view(s) today: ") and s.endswith(". Context only (D19).")
+    assert len(s.split()) <= newsfeed.MAX_WORDS and len(s) <= newsfeed.OUTLOOK_SUMMARY_CHARS == latest21.TEXT_LIMITS["summary"]
+    assert re.search(r"; and \d+ more\. Context only \(D19\)\.$", s)             # the views left out are counted
+    assert latest21.sanitize({"summary": s}, latest21.TEXT_LIMITS)["summary"] == s   # not clipped again
+    # one very long phrase: the views are dropped rather than cut
+    doc["items"]["market_views"] = [dict(tmpl, fact=dict(tmpl["fact"], market_text="word " * 60))]
+    assert newsfeed.market_outlook(doc)["summary"] == "1 market view(s) today. Context only (D19)."
+    # a short list is unchanged in wording
+    doc["items"]["market_views"] = [dict(tmpl, fact=dict(tmpl["fact"], market_text="Sensex", stance="BULLISH"))]
+    assert newsfeed.market_outlook(doc)["summary"] == "1 market view(s) today: FE bullish on Sensex. Context only (D19)."
+
+
+def test_market_outlook_reason_says_why_there_is_none():
+    assert "the reader has not published them" in latest21.market_outlook_reason("2026-12-07", False)
+    assert latest21.market_outlook_reason("2026-12-07", True) == \
+        "No market view in the papers of 2026-12-07: the reader extracted no market view item."
+    for txt in (latest21.market_outlook_reason("2026-12-07", f) for f in (True, False)):
+        assert len(txt) <= 300 and latest21.sanitize(txt) == txt
 
 
 def test_sector_views_expire_after_60_sessions():
