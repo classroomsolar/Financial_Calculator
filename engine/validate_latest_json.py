@@ -9,6 +9,17 @@ against the website contract website/data/contract_latest_2_1.json (engine/jsons
 decision invariants: no BUY when paused / stale / no_new_buys / regime not RISK_ON / any red flag; a
 D22c SELL needs a CONFIRMED flag; no SELL/TRIM while paused; FE, ET, Mint, BS once each; own-words
 summaries of 40 words or fewer. The daily job runs it with --require 2.1.
+
+Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fails when
+  * the price store is not complete (pipeline_status.sources.market_data_store status not ok, or its coverage
+    below engine/config/model.json min_store_coverage) and a BUY action or BUY label is present;
+  * regime.state is RISK_ON while regime.asof differs from data_asof;
+  * a BUY action has no watchlist row with decision BUY; BUY actions on a day that is not the weekly check; more
+    BUY actions than the model's positions, or two for one stock; two watchlist rows share a rank; data_asof is
+    older than the expected session while is_stale is false; ranked_count is below min_universe_for_buy with a BUY.
+Privacy (all versions): besides the exact FORBIDDEN_KEYS, a key is refused when one of its words is a private
+word (FORBIDDEN_KEY_TOKENS: my_portfolio, Holdings, net_worth_inr, bank_balance, owner ...), and a text is refused
+for a spaced Indian mobile number, a spaced 12-digit Aadhaar-style number or a PAN in any letter case.
 """
 from __future__ import annotations
 
@@ -32,19 +43,49 @@ FORBIDDEN_KEYS = {
     "user_profile", "monthly_expense", "salary", "income", "access_token", "broker_token",
     "password", "article_body", "body", "content", "full_text",
 }
+# Private words inside a key (audit 9 Dec 2026): "my_portfolio", "Holdings", "net_worth_inr", "bankBalance",
+# "owner_name" ... A key is split into lower-case words at every non-letter/digit and at camelCase humps; it is
+# refused when one of these words (or word pairs) is among them. FORBIDDEN_KEYS above stays the exact-name list
+# shared with the website contract (x-privacy).
+FORBIDDEN_KEY_TOKENS = re.compile(
+    r"(?:^|_)(holdings?|portfolio|quantity|qty|shares|avg_cost|average_cost|buy_value|buy_price|net_worth|"
+    r"bank_balance|accounts?|owner|pan|aadhaar|aadhar|phone|mobile|email)(?:_|$)")
+# Public keys that contain such a word, by exact path (list indexes removed). The MODEL portfolio (paper ledger)
+# is public research, never Sir's holdings (contract performance.model_portfolio, D25).
+ALLOWED_KEY_PATHS = {".performance.model_portfolio"}
 PATTERNS = {
     "PAN-like": re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b"),
     "long digit run (account/folio/demat?)": re.compile(r"(?<![\d.])\d{9,18}(?![\d.])"),
     "NSDL demat-like": re.compile(r"\bIN\d{14}\b"),
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
+    # audit 9 Dec 2026: the same private numbers written another way (not checked inside links)
+    "PAN-like (any letter case)": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
+    "Indian mobile number (spaced)": re.compile(r"(?<![\d.])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]\d{5}(?![\d.])"),
+    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))"
+                                                        r"\d{4}[\s-]\d{4}[\s-]\d{4}(?![\d.])"),
 }
+_NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
 MAX_SUMMARY_WORDS = 60
+
+
+def _key_words(key) -> str:
+    """'netWorth-INR' -> 'net_worth_inr' (lower case, one underscore between words)."""
+    k = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(key))
+    return re.sub(r"[^a-z0-9]+", "_", k.lower()).strip("_")
+
+
+def _private_key(key, path: str) -> bool:
+    if str(key).lower() in FORBIDDEN_KEYS:
+        return True
+    if not FORBIDDEN_KEY_TOKENS.search(_key_words(key)):
+        return False
+    return re.sub(r"\[\d+\]", "", f"{path}.{key}") not in ALLOWED_KEY_PATHS
 
 
 def _walk(node, path, errors):
     if isinstance(node, dict):
         for k, v in node.items():
-            if str(k).lower() in FORBIDDEN_KEYS:
+            if _private_key(k, path):
                 errors.append(f"FAIL private key '{k}' at {path or '$'}")
             _walk(v, f"{path}.{k}", errors)
     elif isinstance(node, list):
@@ -53,9 +94,11 @@ def _walk(node, path, errors):
     elif isinstance(node, str):
         is_url = node.startswith(("https://", "http://"))
         for name, rx in PATTERNS.items():
-            if is_url and name.startswith(("long digit", "NSDL")):
-                continue  # article IDs in news URLs are long digit runs, not account numbers
+            if is_url and name.startswith(_NOT_IN_LINKS):
+                continue  # article IDs and slugs in news URLs are not account numbers
             if rx.search(node):
+                if name.startswith("PAN-like (any") and PATTERNS["PAN-like"].search(node):
+                    continue  # already reported once as PAN-like
                 errors.append(f"FAIL {name} value at {path}")
     elif node is True and path.endswith("real_trading_authorized"):
         errors.append(f"FAIL real_trading_authorized=true at {path}")
@@ -168,6 +211,7 @@ def validate_2_1(doc) -> list[str]:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY while paused or no_new_buys")
         if w.get("decision") == "BUY" and w.get("symbol") in flagged:
             errors.append(f"FAIL watchlist[{i}] {w.get('symbol')} BUY despite a red flag")
+    errors += _check_decision_gaps(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
@@ -179,6 +223,111 @@ def validate_2_1(doc) -> list[str]:
     for where, s in texts:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
+    return errors
+
+
+MODEL_FILE = Path(__file__).resolve().parent / "config" / "model.json"
+DEFAULT_MIN_STORE_COVERAGE = 0.97
+
+
+def _model_number(*keys, default):
+    """A number from engine/config/model.json (e.g. min_store_coverage); `default` when the file or key is missing."""
+    try:
+        node = json.loads(MODEL_FILE.read_text(encoding="utf-8"))
+        for k in keys:
+            node = node[k]
+        if isinstance(node, (int, float)) and not isinstance(node, bool):
+            return node
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return default
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def store_problem(store) -> str | None:
+    """Why the price store entry (pipeline_status.sources.market_data_store) does not allow a BUY, or None.
+    Not ok = status other than 'ok', or coverage (symbols with the data-date bar / universe symbols) below
+    engine/config/model.json min_store_coverage (audit 9 Dec 2026, CODE-01). A file without coverage numbers
+    (written before the audit) is judged by its status alone."""
+    if not isinstance(store, dict):
+        return None
+    if store.get("status") != "ok":
+        return f"status {store.get('status')!r}"
+    need = max(_model_number("min_store_coverage", default=DEFAULT_MIN_STORE_COVERAGE),
+               _num(store.get("min_coverage_share")) or 0)
+    n, total, share = _num(store.get("coverage_symbols")), _num(store.get("coverage_universe")), _num(store.get("coverage_share"))
+    if n is not None and total:
+        if n / total < need:
+            return f"coverage {n} of {total} symbols, below {need:g}"
+    if share is not None and share < need:
+        return f"coverage share {share:g}, below {need:g}"
+    return None
+
+
+def _check_decision_gaps(doc) -> list[str]:
+    """Cross-checks between sections (audit 9 Dec 2026: CODE-01, CODE-02, CODE-06). Every one is a state the engine
+    never writes; a file that has it was built or edited wrongly, so it is not published."""
+    errors = []
+    fr = doc.get("freshness") or {}
+    regime = doc.get("regime") or {}
+    model = doc.get("model") or {}
+    sources = (doc.get("pipeline_status") or {}).get("sources") or {}
+    actions = [a for a in doc.get("actions") or [] if isinstance(a, dict)]
+    watch = [w for w in doc.get("watchlist") or [] if isinstance(w, dict)]
+    buys = [a for a in actions if a.get("action") == "BUY"]
+    buy_rows = [w for w in watch if w.get("decision") == "BUY"]
+    asof = doc.get("data_asof")
+
+    # CODE-01: an incomplete price store never carries a BUY
+    why = store_problem(sources.get("market_data_store"))
+    if why and (buys or buy_rows):
+        errors.append(f"FAIL BUY published while the price store is not complete ({why}): {len(buys)} BUY action(s), "
+                      f"{len(buy_rows)} BUY label(s)")
+    # CODE-02: RISK_ON only on an index series that ends on the data date
+    if regime.get("state") == "RISK_ON" and regime.get("asof") != asof:
+        errors.append(f"FAIL regime RISK_ON with regime.asof {regime.get('asof')} != data_asof {asof} "
+                      "(a stale NIFTY 50 series must give UNKNOWN: no new buys)")
+    # CODE-06: BUY actions against the watchlist, the weekly check, the model's positions and the universe size
+    decision = {w.get("symbol"): w.get("decision") for w in watch}
+    seen = set()
+    for a in buys:
+        sym = a.get("symbol")
+        if decision.get(sym) != "BUY":
+            errors.append(f"FAIL actions BUY {sym}: its watchlist row is "
+                          f"{decision.get(sym) if sym in decision else 'absent'} (a BUY action needs a BUY label)")
+        if sym in seen:
+            errors.append(f"FAIL actions BUY {sym} appears more than once")
+        seen.add(sym)
+    weekly = (sources.get("engine_mode") or {}).get("weekly_check")
+    if buys and weekly is False:
+        errors.append(f"FAIL {len(buys)} BUY action(s) on a day that is not the weekly check (S5: buys only at the "
+                      "weekly check)")
+    positions = _num((doc.get("sell_rules") or {}).get("positions"))
+    if positions is None:
+        positions = _model_number("sell_rules", "positions", default=20)
+    if len(buys) > positions:
+        errors.append(f"FAIL {len(buys)} BUY actions, more than the model's {positions:g} positions (D21)")
+    ranked, min_u = _num(model.get("ranked_count")), _num(model.get("min_universe_for_buy"))
+    if ranked is not None and min_u is not None and ranked < min_u and (buys or buy_rows):
+        errors.append(f"FAIL BUY published with ranked_count {ranked:g} below min_universe_for_buy {min_u:g}")
+    ranks = {}
+    for w in watch:
+        r = w.get("rank")
+        if isinstance(r, int) and not isinstance(r, bool):
+            ranks.setdefault(r, []).append(w.get("symbol"))
+    for r, syms in sorted(ranks.items()):
+        if len(syms) > 1:
+            errors.append(f"FAIL rank {r} is shared by {len(syms)} watchlist rows ({', '.join(map(str, syms[:4]))})")
+    # freshness: closes older than the expected session are stale
+    expected = fr.get("expected_session")
+    if isinstance(asof, str) and isinstance(expected, str) and asof < expected and fr.get("is_stale") is not True:
+        errors.append(f"FAIL data_asof {asof} is older than the expected session {expected} but freshness.is_stale "
+                      "is not true")
+    if fr.get("data_asof") is not None and fr.get("data_asof") != asof:
+        errors.append(f"FAIL freshness.data_asof {fr.get('data_asof')} != data_asof {asof}")
     return errors
 
 

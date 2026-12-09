@@ -17,6 +17,12 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
   FE, ET, Mint, BS in evidence.paper).
 * A source that fails is a status, never a crash. If every official source failed AND no newspaper was
   read, the check is incomplete: the caller blocks new buys (fail closed).
+* clean_doc() (audit 9 Dec 2026, CODE-04 / CODE-05): the red-flag document is made public-safe and
+  contract-valid ONCE, right after it is built or read, and the pipeline uses only the cleaned rows (latest.json
+  red_flags, actions evidence, news, the veto). A row is never dropped for a bad field - a flagged stock must
+  stay flagged (no new buys): a PAN-like code, e-mail or long digit run in a title is redacted; an http:// link
+  becomes https://, any other non-https link is removed; a time without a zone is read as IST (the field is
+  published_ist), an unreadable time becomes null.
 """
 from __future__ import annotations
 
@@ -24,6 +30,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
+from decision import latest21
 from redflags import filings as rf_filings
 from redflags import news_adapter, output
 from redflags import run as rf_run
@@ -79,13 +86,78 @@ def write(doc: dict, path) -> None:
     output.write(doc, path)
 
 
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+
+def _https(link):
+    """https link as is; http:// upgraded; anything else -> None (the contract allows https links only)."""
+    if not isinstance(link, str):
+        return None
+    link = link.strip()
+    if link.lower().startswith("http://"):
+        link = "https://" + link[len("http://"):]
+    return link if link.startswith("https://") and len(link) > len("https://") else None
+
+
+def _ist(value):
+    """A published_ist value as an IST ISO time (+05:30). No zone -> read as IST (the field is *_ist);
+    another zone -> converted; unreadable -> None. Never a made-up time."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        t = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    t = t.replace(tzinfo=IST) if t.tzinfo is None else t.astimezone(IST)
+    return t.isoformat(timespec="seconds")
+
+
+def clean_doc(doc: dict) -> tuple[dict, dict]:
+    """-> (cleaned copy of a 2D red_flags document, {"links_fixed", "links_removed", "times_fixed",
+    "times_removed", "rows"}). See the module docstring. The input is not modified."""
+    counts = {"links_fixed": 0, "links_removed": 0, "times_fixed": 0, "times_removed": 0, "rows": 0}
+
+    def fix(obj: dict) -> dict:
+        obj = dict(obj)
+        if obj.get("link") is not None:
+            good = _https(obj["link"])
+            if good != obj["link"]:
+                counts["links_fixed" if good else "links_removed"] += 1
+                obj["link"] = good
+        if obj.get("published_ist") is not None:
+            good = _ist(obj["published_ist"])
+            if good != obj["published_ist"]:
+                counts["times_fixed" if good else "times_removed"] += 1
+                obj["published_ist"] = good
+        return obj
+
+    out = dict(doc)
+    for key in ("items", "newspaper_only", "unresolved", "ignored"):
+        rows = []
+        for r in doc.get(key) or []:
+            if not isinstance(r, dict):
+                continue
+            r = fix(r)
+            if isinstance(r.get("evidence"), list):
+                r["evidence"] = [fix(e) for e in r["evidence"] if isinstance(e, dict)]
+            rows.append(r)
+            counts["rows"] += key in ("items", "newspaper_only")
+        if key in doc:
+            out[key] = latest21.sanitize(rows, latest21.TEXT_LIMITS)
+    return out, counts
+
+
 def rows_for_latest(doc: dict) -> list[dict]:
     """2D items[] + newspaper_only[] -> latest.json 2.1 red_flags[] (field for field, contract C3)."""
     keep = ("symbol", "type", "level", "hard_event", "reasons", "summary", "evidence", "source_ref", "title",
             "link", "source", "published_ist")
     out = []
     for r in list(doc.get("items") or []) + list(doc.get("newspaper_only") or []):
+        if not isinstance(r, dict) or not r.get("symbol") or not r.get("type"):
+            continue                 # no stock or no event type: nothing it could veto (never built by this engine)
         row = {k: r[k] for k in keep if k in r}
+        if row.get("level") not in ("CONFIRMED", "SUSPECTED"):
+            row["level"] = "SUSPECTED"       # a row without a valid level blocks buys and never forces a sale
         if "evidence" in row:
             row["evidence"] = [_evidence_c1(e) for e in row["evidence"]]
         row["effect"] = ("SELL at the next open (D20, D22c)" if r.get("level") == "CONFIRMED"
