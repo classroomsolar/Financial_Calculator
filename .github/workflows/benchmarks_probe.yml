@@ -1,0 +1,107 @@
+# W3.3 benchmarks, Route 1 (9 Dec 2026): NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI
+# (from 01-Dec-2021) and NIFTY 50 price (from 01-Jan-2021) from niftyindices.com (NSE Indices Ltd) - the
+# only allowed benchmark source (CLAUDE.md). engine/benchmarks.py:
+#   1. discover - reads the site's own Historical Data page and its scripts and lists the page methods it
+#      calls (every URL tried and its HTTP result is logged; nothing is guessed silently);
+#   2. fetch    - one request per calendar year per series, only to discovered methods;
+#   3. validate - ascending dates, no duplicates, TRI >= price, and NIFTY 50 price vs the NSE MCP index
+#      history on branch market-data (index/Nifty%2050.csv.gz, read-only) within 0.01%.
+# Result: CSVs + manifest.json (sha256, source URL, request parameters, retrieved_at, rows, first/last date,
+# validation) + probe_log.json, committed to engine/config/benchmarks/ ON THE W3b BRANCH ONLY, so they
+# reach main only through a reviewed pull request. This job never writes to main or to a data branch.
+#
+# Triggers: by hand and a push to the W3b branch touching these files. NO schedule (one-off backfill; a
+# refresh for the backtest is a later decision, made by running it by hand).
+name: benchmarks-probe
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [w3b-benchmarks-members]
+    paths:
+      - "engine/benchmarks.py"
+      - ".github/workflows/benchmarks_probe.yml"
+permissions:
+  contents: write                # only to commit engine/config/benchmarks/ to the W3b branch (guarded below)
+concurrency:
+  group: benchmarks-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMMIT_OK: ${{ github.ref == 'refs/heads/w3b-benchmarks-members' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Discover the Historical Data endpoints (niftyindices.com)
+        run: |
+          rc=0; python engine/benchmarks.py discover --out /tmp/bm > discover.txt 2>&1 || rc=$?
+          cat discover.txt; echo "DISCOVER_RC=$rc" >> "$GITHUB_ENV"
+          echo "--- page methods with the code around them (first 12)"
+          python - <<'EOF' || true
+          import json
+          d = json.load(open("/tmp/bm/discovery.json"))
+          for r in d.get("requests", []):
+              print("REQUEST", json.dumps({k: r.get(k) for k in ("method", "url", "http", "bytes", "error", "head", "note")}))
+          seen = set()
+          for m in d.get("methods", []):
+              if m["method_path"] in seen:
+                  continue
+              seen.add(m["method_path"])
+              if len(seen) > 12:
+                  break
+              print("=" * 20, m["method_path"], "in", m["found_in"])
+              print(m["context"][:1400])
+          EOF
+      - name: Read-only copy of market-data (NSE MCP NIFTY 50 index history)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 --branch market-data "$URL" /tmp/md && git -C /tmp/md remote set-url --push origin PUSH-DISABLED \
+            || echo "::warning::market-data not readable; the MCP cross-check is skipped"
+      - name: Fetch and validate
+        run: |
+          frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json > fetch.txt 2>&1 || frc=$?
+          cat fetch.txt
+          echo "--- every fetch request (URL, HTTP, bytes)"
+          python -c "import json;[print(json.dumps({k:r.get(k) for k in ('method','url','note','http','bytes','error','head')})) for r in json.load(open('/tmp/bm/out/fetch_requests.json'))]" || true
+          vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index "/tmp/md/index/Nifty%2050.csv.gz" > validate.txt 2>&1 || vrc=$?
+          cat validate.txt
+          { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
+      - name: Commit to the W3b branch (never main)
+        if: always()
+        run: |
+          [ "$COMMIT_OK" = true ] || { echo "not the W3b branch (ref $GITHUB_REF): nothing committed"; exit 0; }
+          [ -f /tmp/bm/out/manifest.json ] || { echo "no manifest: nothing committed"; exit 0; }
+          python - <<'EOF'
+          import json
+          m = json.load(open("/tmp/bm/out/manifest.json"))
+          try:
+              m["validation"] = json.loads(open("validate.txt").read())
+          except Exception as e:
+              m["validation"] = {"ok": False, "error": f"validate output unreadable: {e}"}
+          m["github_run_id"] = __import__("os").environ["GITHUB_RUN_ID"]
+          json.dump(m, open("/tmp/bm/out/manifest.json", "w"), indent=1)
+          d = json.load(open("/tmp/bm/discovery.json"))
+          log = {"page": d.get("page"), "method_names": d.get("method_names"), "picked": d.get("picked"),
+                 "scripts": d.get("scripts"), "discovery_requests": d.get("requests"),
+                 "fetch_requests": json.load(open("/tmp/bm/out/fetch_requests.json"))}
+          json.dump(log, open("/tmp/bm/out/probe_log.json", "w"), indent=1)
+          EOF
+          mkdir -p engine/config/benchmarks
+          cp /tmp/bm/out/*.csv engine/config/benchmarks/ 2>/dev/null || true
+          cp /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
+          git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
+          git add engine/config/benchmarks
+          git commit -qm "W3.3 benchmarks from niftyindices.com (run $GITHUB_RUN_ID; fetch exit $FETCH_RC, validate exit $VALIDATE_RC)" || { echo "nothing changed"; exit 0; }
+          for i in 1 2 3; do git pull -q --rebase origin "${GITHUB_REF#refs/heads/}" && git push -q origin "HEAD:${GITHUB_REF}" && exit 0; sleep 10; done; exit 1
+      - name: Result
+        if: always()
+        run: |
+          echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run}"
+          { echo "### benchmarks probe"; echo '```'; cat discover.txt fetch.txt validate.txt 2>/dev/null | tail -120; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [ "${DISCOVER_RC:-1}" = 0 ] && [ "${FETCH_RC:-1}" = 0 ] && [ "${VALIDATE_RC:-1}" = 0 ]
