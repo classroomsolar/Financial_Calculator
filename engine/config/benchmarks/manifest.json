@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "source": "niftyindices.com (NSE Indices Ltd), Historical Data page backend",
+ "page": "https://www.niftyindices.com/reports/historical-data",
+ "retrieved_at_ist": "2026-12-09T09:13:48+05:30",
+ "user_agent": "Financial_Calculator-research/1.0 (private personal research)",
+ "retrieved_how": "GitHub Actions job benchmarks-probe (engine/benchmarks.py), plain HTTPS, no key",
+ "discovered_methods": [
+  "/BackPage.aspx/getReturnsNew"
+ ],
+ "files": {},
+ "failures": {
+  "nifty50_tri": "nifty50_tri: discovery found no tri method on https://www.niftyindices.com/reports/historical-data",
+  "nifty200_momentum30_tri": "nifty200_momentum30_tri: discovery found no tri method on https://www.niftyindices.com/reports/historical-data",
+  "nifty200_quality30_tri": "nifty200_quality30_tri: discovery found no tri method on https://www.niftyindices.com/reports/historical-data",
+  "nifty50_price": "nifty50_price: discovery found no price method on https://www.niftyindices.com/reports/historical-data"
+ },
+ "validation": {
+  "nifty50_tri": {
+   "ok": false,
+   "problems": [
+    "file missing"
+   ]
+  },
+  "nifty200_momentum30_tri": {
+   "ok": false,
+   "problems": [
+    "file missing"
+   ]
+  },
+  "nifty200_quality30_tri": {
+   "ok": false,
+   "problems": [
+    "file missing"
+   ]
+  },
+  "nifty50_price": {
+   "ok": false,
+   "problems": [
+    "file missing"
+   ]
+  },
+  "nifty50_price_vs_nse_mcp": {
+   "ok": false,
+   "problems": [
+    "MCP index file not found: /tmp/md/index/Nifty%2050.csv.gz"
+   ]
+  },
+  "ok": false
+ },
+ "github_run_id": "48223025617"
+}
