@@ -21,7 +21,11 @@
   //               adjusted for every split and bonus; never multiplied) | original (the lot as bought: BOTH
   //               quantity and cost are adjusted by the split/bonus factor and that pair is used everywhere).
   //   mf_kind:    equity (DEFAULT: taxed as an equity fund) | debt | liquid (slab-rate note; no equity LTCG).
-  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind'];
+  //   algo_strategy (audit batch 5): the id of the algo strategy you bought this stock on (e.g. donchian_55),
+  //               written by you. Blank (DEFAULT) = not an algo position: an algo exit on it is only a watch note.
+  //               With it, an ACTIVE algo exit or that strategy's closed signal gives SELL on Today's list.
+  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];
+  var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
   var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };
   // Sir's goal (PROJECT_MASTER section 11): 0.033% per calendar day. A monitor, never a promise.
@@ -156,6 +160,9 @@
       var mk = String(r.mf_kind || '').toLowerCase();
       row.cost_basis = row.type === 'STOCK' && cbv === 'original' ? 'original' : 'broker_adjusted';   // a fund has no split to adjust
       row.mf_kind = row.type === 'MF' ? (mk || 'equity') : null;                                      // ignored for a stock
+      var as = String(r.algo_strategy || '').toLowerCase().replace(/[\s-]+/g, '_');
+      row.algo_strategy = row.type === 'STOCK' && as ? as : null;                                    // ignored for a fund
+      if (row.type === 'STOCK' && as && !ALGO_STRATEGY_RE.test(as)) bad.push('algo_strategy');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
       if (row.type === 'MF' && mk && !MF_KINDS[mk]) bad.push('mf_kind');
       if (row.type !== 'STOCK' && row.type !== 'MF') bad.push('type');
@@ -844,6 +851,162 @@
       max_weight_pct: num(a.max_position_weight_pct) !== null && num(a.max_position_weight_pct) > 0 ? num(a.max_position_weight_pct) : num(s.max_position_weight_pct) };
   }
 
+  /* ---------- Today's list (W7, audit batch 5) ----------
+   * engine/decision/todays_list.py is the Python twin of the functions below; website/data/test_vectors.json
+   * (todays_confidence, news_signal, holding_verdict, algo_position_alerts, news_position_alerts) must give the
+   * same answers in both (AD4). Your holdings are worked out HERE, in this tab, and never leave it.
+   *
+   * Confidence is an AGREEMENT COUNT, not a probability of profit: layers that agree = QUANT + ALGO + NEWS
+   * POSITIVE; 2-3 -> HIGH, 1 -> MEDIUM, 0 -> LOW; one step down each (never below LOW) for DATA_STALE,
+   * NEWS_MISSING, NEWS_NEGATIVE and - only in a list built with rules.algo_only_avoid_is_watch false - QUANT_AVOID
+   * (an algo-only BUY row whose quant label is AVOID; with the rule true, the default, such a row is WATCH with the
+   * blocking code QUANT_AVOID and has no confidence label).
+   * News score: expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus
+   * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news. */
+  var CONF_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
+  function confDown(label, n) { return CONF_LEVELS[Math.max(0, CONF_LEVELS.indexOf(label) - n)]; }
+  var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
+  function newsScore(row) {
+    var r = row || {}, calls = r.expert_calls || [], bal = r.news_balance || {};
+    var buys = calls.filter(function (c) { return c && BUY_CALLS[c.call] && c.scorecard && c.scorecard.eligible_for_weight === true; }).length;
+    var shown = calls.filter(function (c) { return c && BUY_CALLS[c.call]; }).length;
+    var sells = calls.filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    var pos = Math.trunc(num(bal.POSITIVE) || 0), neg = Math.trunc(num(bal.NEGATIVE) || 0), neu = Math.trunc(num(bal.NEUTRAL) || 0);
+    return { score: buys - sells + pos - neg, expert_buy_counted: buys, expert_buy_shown: shown, expert_sell: sells,
+      positive: pos, negative: neg, neutral: neu, mentions: calls.length + pos + neg + neu };
+  }
+  // POSITIVE | NEGATIVE | NEUTRAL | MISSING. MISSING = no paper or magazine of the edition was read.
+  function newsSignal(row, overall) {
+    if (overall === 'MISSING') return 'MISSING';
+    var s = newsScore(row).score;
+    return s > 0 ? 'POSITIVE' : s < 0 ? 'NEGATIVE' : 'NEUTRAL';
+  }
+  function todaysConfidence(quant, algo, news, stale, quantAvoid) {
+    var agree = (quant ? 1 : 0) + (algo ? 1 : 0) + (news === 'POSITIVE' ? 1 : 0);
+    var base = agree >= 2 ? 'HIGH' : agree === 1 ? 'MEDIUM' : 'LOW', downs = [];
+    if (stale) downs.push('DATA_STALE');
+    if (news === 'MISSING') downs.push('NEWS_MISSING');
+    if (news === 'NEGATIVE') downs.push('NEWS_NEGATIVE');
+    if (quantAvoid && !quant) downs.push('QUANT_AVOID');
+    return { label: confDown(base, downs.length), base: base, layers_agree: agree, layers: { quant: !!quant, algo: !!algo, news: news }, downgrades: downs };
+  }
+
+  /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------
+   * SELL only for one of Sir's sell rules (section 10): a stop-loss (D22b: STOP_LOSS_ENTRY, STOP_LOSS_TRAIL), a
+   * CONFIRMED red flag (D22c), a rank exit that the weekly check has confirmed (D22a: RANK_EXIT - a pending one,
+   * RANK_EXIT_PENDING, is WATCH) - or an algo exit on a position YOU marked as an algo position (optional
+   * holdings.csv column algo_strategy). A weight above the trim level is TRIM (D22d), never SELL. A SUSPECTED red
+   * flag is WATCH ("check before deciding", no new buys). Everything in doubt is WATCH (fail closed): an alert that
+   * says SELL with any other code is not a sale. The alerts come from sellAlerts() above (the rules are not
+   * written twice), plus the three small alert makers below. */
+  var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };
+  var ALGO_SELL_CODES = { ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
+  var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1 };       // not applied across a demerger (CODE-03)
+  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1 };
+  var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
+  function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
+  // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
+  // a position marked as an algo position (and, for a tracked signal, signal_at <= buy_date <= since).
+  function algoPositionAlerts(position, algo, asof) {
+    var out = [], p = position || {};
+    if (!algo || algo.status !== 'OK') return out;
+    var marked = p.algo_strategy || null, buy = p.buy_date;
+    (algo.signals || []).filter(function (s) { return s && s.symbol === p.id && s.side === 'EXIT'; })
+      .sort(function (a, b) { return cmpStr(a.strategy, b.strategy); }).forEach(function (s) {
+        if (s.status === 'ACTIVE') out.push({ code: 'ALGO_EXIT', rule: 'W5', severity: marked ? 'SELL' : 'WATCH', algo_position: !!marked, strategy: s.strategy,
+          text: 'ACTIVE algo exit signal ' + s.strategy + ' at the close of ' + s.signal_at + (marked ? ': this row is marked as an algo position, so its exit applies (next open, or during the session at the live price).' : '. This row is not marked as an algo position: a watch note, not a sale.') });
+        else out.push({ code: 'ALGO_EXIT_INFO', rule: 'W5', severity: 'WATCH', algo_position: false, strategy: s.strategy,
+          text: 'Algo exit signal ' + s.strategy + ' of an INFORMATION_ONLY strategy (it did not pass the activation screen). A watch note, never a sale.' });
+      });
+    (algo.open_signals || []).filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
+      .sort(function (a, b) { return cmpStr(a.strategy, b.strategy) || cmpStr(a.since, b.since); }).forEach(function (o) {
+        var mine = !!marked && o.strategy === marked && typeof buy === 'string' && !!buy && String(o.signal_at || '') <= buy && buy <= String(o.since || '');
+        out.push({ code: 'ALGO_' + o.state, rule: 'W5', severity: mine ? 'SELL' : 'WATCH', algo_position: mine, strategy: o.strategy,
+          text: 'Algo ' + o.strategy + ' signal of ' + o.signal_at + ' is ' + o.state + ' since the close of ' + o.since + (mine ? ': you marked this row as bought on that strategy, so its exit rule applies.' : '. Not matched to a position you marked as bought on it: a watch note.') });
+      });
+    return out;
+  }
+  // Negative news on a held symbol: a WATCH note, never a sale by itself.
+  function newsPositionAlerts(symbol, stockNews) {
+    var r = stockNews && stockNews.symbols && stockNews.symbols[symbol];
+    if (!r) return [];
+    var neg = Math.trunc(num((r.news_balance || {}).NEGATIVE) || 0);
+    var sells = (r.expert_calls || []).filter(function (c) { return c && SELL_CALLS[c.call]; }).length;
+    if (!neg && !sells) return [];
+    var bits = [];
+    if (neg) bits.push(neg + ' negative company news item(s)');
+    if (sells) bits.push(sells + ' expert sell/reduce call(s)');
+    return [{ code: 'NEWS_NEGATIVE', rule: 'W6', severity: 'WATCH', text: 'Negative news in the last editions: ' + bits.join(', ') + '. A watch note, never a sale by itself.' }];
+  }
+  // An UNADJUSTED demerger after the buy date (the engine's row flag "DEMERGER_UNADJUSTED_REVIEW <ex-date>", W3a):
+  // the adjusted price falls on that date without any loss to the holder, so the stop-loss and the trim rule are
+  // not applied across it (the engine's own rule for the model portfolio, audit CODE-03: WATCH DATA "check the
+  // cost basis"). A CONFIRMED red flag and the weekly rank exit still apply. No buy date = cannot tell = alert.
+  function demergerAlert(holding, row) {
+    if (!holding || holding.type !== 'STOCK' || !row) return null;
+    var dates = [], bare = false;
+    (row.flags || []).concat(row.reasons || []).forEach(function (f) {
+      f = String(f);
+      if (f.indexOf('DEMERGER_UNADJUSTED_REVIEW') !== 0) return;
+      var d = f.split(/\s+/)[1];
+      if (isDate(d)) { if (dates.indexOf(d) < 0) dates.push(d); } else bare = true;
+    });
+    if (!dates.length && !bare) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null;
+    var after = dates.filter(function (d) { return !isDate(buy) || (d > buy && (!asof || d <= asof)); });
+    if (!after.length && !bare) return null;
+    return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', dates: after.sort(),
+      text: 'Unadjusted demerger' + (after.length ? ' on ' + after.join(', ') : '') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ': the price drop on that date is not a loss. The stop-loss and trim rules are not applied across it - check the cost basis your broker shows. A CONFIRMED red flag and the weekly rank exit still apply.' };
+  }
+  // Underwater triage (D14) as a review note: EXIT_HARVEST from step 2 or 3 is a question to look at, never a sale
+  // by itself (step 1 = a CONFIRMED red flag, which is already the D22c SELL alert).
+  function triageAlert(tri) {
+    if (!tri || tri.decision !== 'EXIT_HARVEST' || tri.step === 1) return null;
+    return { code: 'TRIAGE_REVIEW', rule: 'D14', severity: 'WATCH',
+      text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My Portfolio.' };
+  }
+  // ctx: { holdingType, ranked, stale, newsMissing, trailPartial }
+  function holdingVerdict(alerts, ctx) {
+    ctx = ctx || {};
+    alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
+    var codes = alerts.map(function (a) { return a.code; });
+    var demerger = codes.indexOf('DEMERGER_CHECK') >= 0;
+    var live = alerts.filter(function (a) { return !(demerger && PRICE_RULE_CODES[a.code]); });
+    var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
+    var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
+    var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });
+    var hasData = codes.some(function (c) { return DATA_CODES[c]; });
+    var verdict, base, basis;
+    if ((ctx.holdingType || 'STOCK') !== 'STOCK') { verdict = 'NOT_RATED'; base = 'LOW'; basis = []; }
+    else if (sell.length) { verdict = 'SELL'; basis = sell; base = sell.some(function (a) { return SELL_RULE_CODES[a.code]; }) ? 'HIGH' : 'MEDIUM'; }
+    else if (trim.length) { verdict = 'TRIM'; base = 'HIGH'; basis = trim; }
+    else if (watch.length || hasData) {
+      verdict = 'WATCH';
+      basis = watch.concat(alerts.filter(function (a) { return DATA_CODES[a.code] && watch.indexOf(a) < 0; }));
+      base = hasData ? 'LOW' : 'MEDIUM';
+    } else { verdict = 'HOLD'; base = ctx.ranked === false ? 'LOW' : 'HIGH'; basis = []; }
+    var downs = [];
+    if (ctx.stale) downs.push('DATA_STALE');
+    if (ctx.newsMissing && (verdict === 'HOLD' || verdict === 'WATCH')) downs.push('NEWS_MISSING');
+    if (ctx.trailPartial && verdict === 'HOLD') downs.push('TRAIL_PARTLY_CHECKED');
+    var rules = [];
+    basis.forEach(function (a) { if (a.rule && rules.indexOf(String(a.rule)) < 0) rules.push(String(a.rule)); });
+    rules.sort();
+    return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes,
+      confidence: { label: confDown(base, downs.length), base: base, downgrades: downs } };
+  }
+  // Position-size hint for a rank-model BUY row (D21: equal weight, sell_rules.position_weight_pct each at cost).
+  // stockModelAmount = the planner's stock-model bucket from YOUR profile (already under the planner cap); null
+  // when no profile is loaded - then only the rule is shown. Nothing here leaves the tab.
+  function positionSizeHint(rules, stockModelAmount) {
+    var r = rules || {}, w = num(r.position_weight_pct), n = num(r.positions), amt = num(stockModelAmount);
+    if (w === null || w <= 0) return { ok: false, reason: 'RULE_NOT_AVAILABLE' };
+    var out = { ok: true, weight_pct: w, positions: n, amount: null };
+    if (amt !== null && amt > 0) out.amount = round2(amt * w / 100);
+    return out;
+  }
+
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -851,6 +1014,9 @@
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
+    todaysConfidence: todaysConfidence, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
+    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
+    positionSizeHint: positionSizeHint,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;

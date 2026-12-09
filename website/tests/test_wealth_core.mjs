@@ -300,7 +300,8 @@ test('holdings.csv optional columns: cost_basis and mf_kind (blank = default; an
   // the old six-column file still parses, with the defaults
   const old = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYNTH_A,A,1,2,2025-03-10\nMF,1,F,1,2,2025-03-10\n');
   assert.deepEqual(old.rows.map(x => [x.cost_basis, x.mf_kind]), [['broker_adjusted', null], ['broker_adjusted', 'equity']]);
-  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind']);
+  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy']);
+  assert.deepEqual(old.rows.map(x => x.algo_strategy), [null, null]);        // blank = not an algo position
 });
 
 // WEB-17: a date must be a real calendar date
@@ -402,3 +403,113 @@ test('triage text takes the carry-forward years from the constants, never a type
   const core = readFileSync(join(here, '..', 'assets', 'wealth_core.js'), 'utf8');
   assert.ok(!/forward 8 years/.test(core), 'no typed carry-forward period in wealth_core.js');
 });
+
+/* ================= Today's list (W7, audit batch 5) ================= */
+// The same vectors run in Python (engine/tests/test_audit_b5_todays_list.py); the expected values were written by
+// hand from the rules (section 10: D20, D22), not produced by either implementation.
+for (const v of V.todays_confidence) {
+  test(`Today's list confidence ${v.id}`, () => {
+    const c = W.todaysConfidence(v.quant, v.algo, v.news, v.stale, v.quant_avoid);
+    assert.deepEqual({ label: c.label, base: c.base, layers_agree: c.layers_agree, downgrades: c.downgrades }, v.expect);
+  });
+}
+test('Today\'s list news status: POSITIVE / NEGATIVE / NEUTRAL / MISSING (NS1-NS12)', () => {
+  for (const v of V.news_signal) assert.equal(W.newsSignal(v.row, v.overall), v.expect, v.id);
+  // an expert BUY call counts only when its source has rank weight in the scorecard (D18); a SELL call always counts
+  const s = W.newsScore({ expert_calls: [{ call: 'BUY', scorecard: null }, { call: 'SELL' }], news_balance: { POSITIVE: 1 } });
+  assert.deepEqual([s.score, s.expert_buy_counted, s.expert_buy_shown, s.expert_sell, s.mentions], [0, 0, 1, 1, 3]);
+});
+for (const v of V.holding_verdict) {
+  test(`Holding verdict ${v.id}${v.note ? ': ' + v.note : ''}`, () => {
+    const r = W.holdingVerdict(v.alerts, { holdingType: v.holding_type, ranked: v.ranked, stale: v.stale, newsMissing: v.news_missing, trailPartial: v.trail_partial });
+    assert.deepEqual({ verdict: r.verdict, confidence: r.confidence.label, downgrades: r.confidence.downgrades, rules: r.rules, basis: r.basis }, v.expect);
+  });
+}
+test('Holding verdict: no alert that is not one of the sell rules can ever give SELL (fault 1 of the W7 branch)', () => {
+  const codes = ['TRIM', 'RANK_EXIT_PENDING', 'RED_FLAG_SUSPECTED', 'RANK_EXIT_DELAYED_FOR_LTCG', 'NEWS_NEGATIVE', 'TRIAGE_REVIEW', 'ALGO_EXIT', 'ALGO_STOPPED',
+    'ALGO_TARGET_HIT', 'PROFIT_ALERT', 'NEEDS_DATA', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'ANYTHING_ELSE'];
+  for (const code of codes) for (const severity of ['SELL', 'TRIM', 'WATCH', 'INFO']) {
+    assert.notEqual(W.holdingVerdict([{ code, rule: 'x', severity }]).verdict, 'SELL', `${code} ${severity}`);
+  }
+  // TRIM is TRIM (D22d) and never becomes SELL, even next to watch notes
+  assert.equal(W.holdingVerdict([{ code: 'TRIM', rule: 'D22d', severity: 'TRIM' }, { code: 'NEWS_NEGATIVE', rule: 'W6', severity: 'WATCH' }]).verdict, 'TRIM');
+  // garbage in: nothing throws, nothing sells
+  for (const bad of [null, undefined, [], [null, 7, 'x'], [{}]]) assert.notEqual(W.holdingVerdict(bad).verdict, 'SELL');
+});
+test('Holding verdict end to end from sellAlerts: the existing D22 alerts are used, not written twice', () => {
+  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 5, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
+  const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 100, buy_date: '2026-06-01', cost_basis: 'broker_adjusted' };
+  const row = (rank, decision) => ({ symbol: 'SYNTH_A', rank, decision, reasons: [], flags: [], asof: '2026-12-04', triage_inputs: { red_flags: [] } });
+  const run = (r, close, ctx) => W.holdingVerdict(W.sellAlerts(h, r, close, { today: '2026-12-07', rules, tax: { longTermMonths: 12 }, highest: { value: 110 }, redFlags: [], ...ctx }), { ranked: r && r.rank !== null });
+  assert.equal(run(row(12, 'BUY'), 105, {}).verdict, 'HOLD');
+  assert.deepEqual([run(row(12, 'BUY'), 81, {}).verdict, run(row(12, 'BUY'), 81, {}).rules], ['SELL', ['D22b']]);                 // 19% below entry
+  // rank worse than 40 on a daily file is WATCH; SELL only at the weekly check (batch 2, RANK_EXIT vs RANK_EXIT_PENDING)
+  assert.equal(run(row(60, 'AVOID'), 105, { weeklyCheck: false }).verdict, 'WATCH');
+  assert.equal(run(row(60, 'AVOID'), 105, {}).verdict, 'WATCH');                                                                  // a file that does not say = daily
+  assert.equal(run(row(60, 'AVOID'), 105, { weeklyCheck: true }).verdict, 'SELL');
+  // above the trim level: TRIM, never SELL
+  assert.deepEqual([run(row(12, 'BUY'), 105, { weightPct: 14 }).verdict, run(row(12, 'BUY'), 105, { weightPct: 14 }).rules], ['TRIM', ['D22d']]);
+  // red flags: SUSPECTED is WATCH ("check before deciding"), CONFIRMED is SELL (D22c)
+  const flag = level => [{ symbol: 'SYNTH_A', type: 'pledge_increase', level }];
+  assert.equal(run(row(12, 'HOLD'), 105, { redFlags: flag('SUSPECTED') }).verdict, 'WATCH');
+  assert.equal(run(row(12, 'HOLD'), 105, { redFlags: flag('CONFIRMED') }).verdict, 'SELL');
+  assert.equal(run(row(12, 'HOLD'), 105, { redFlags: [{ symbol: 'SYNTH_A', type: 'pledge_increase' }] }).verdict, 'WATCH');      // no level = SUSPECTED
+  // not in the data: WATCH with LOW confidence, never HOLD "all clear"
+  const none = W.holdingVerdict(W.sellAlerts(h, null, null, { today: '2026-12-07', rules }), { ranked: false });
+  assert.deepEqual([none.verdict, none.confidence.label], ['WATCH', 'LOW']);
+});
+test('Algo position alerts (AP1-AP14) and news alerts (NP1-NP5)', () => {
+  for (const v of V.algo_position_alerts) {
+    assert.deepEqual(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect, v.id);
+  }
+  for (const v of V.news_position_alerts) assert.deepEqual(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect, v.id);
+  // an algo exit on a row NOT marked as an algo position never sells; on a marked row it does
+  const algo = { status: 'OK', signals: [{ symbol: 'SYNTH_A', strategy: 'trend_break', side: 'EXIT', status: 'ACTIVE', signal_at: '2026-12-04' }], open_signals: [] };
+  const plain = W.algoPositionAlerts({ id: 'SYNTH_A', buy_date: '2026-06-01', algo_strategy: null }, algo, '2026-12-04');
+  const marked = W.algoPositionAlerts({ id: 'SYNTH_A', buy_date: '2026-06-01', algo_strategy: 'donchian_55' }, algo, '2026-12-04');
+  assert.equal(W.holdingVerdict(plain).verdict, 'WATCH');
+  assert.deepEqual([W.holdingVerdict(marked).verdict, W.holdingVerdict(marked).confidence.label], ['SELL', 'MEDIUM']);
+});
+test('holdings.csv optional column algo_strategy (blank = not an algo position)', () => {
+  const r = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date,cost_basis,mf_kind,algo_strategy\n' +
+    'STOCK,SYNTH_A,A,10,100,2026-11-23,,,donchian_55\nSTOCK,SYNTH_B,B,10,100,2026-11-23,,,\nSTOCK,SYNTH_C,C,10,100,2026-11-23,,,Donchian 55\n' +
+    'MF,120503,F,1,100,2026-06-01,,,donchian_55\nSTOCK,SYNTH_D,D,1,1,2026-11-23,,,9bad!\n');
+  assert.deepEqual(r.rows.map(x => [x.id, x.algo_strategy]), [['SYNTH_A', 'donchian_55'], ['SYNTH_B', null], ['SYNTH_C', 'donchian_55'], ['120503', null]]);
+  assert.deepEqual(r.errors, ['LINE_6_INVALID:algo_strategy']);
+});
+test('Demerger after the buy date: no stop-loss and no trim across it (CODE-03), red flag still sells', () => {
+  const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 100, buy_date: '2026-06-01' };
+  const row = flags => ({ symbol: 'SYNTH_A', rank: 12, decision: 'HOLD', reasons: [], flags, asof: '2026-12-04' });
+  assert.equal(W.demergerAlert(h, row([])), null);
+  assert.equal(W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW 2026-04-30'])), null);                  // before the buy date
+  assert.equal(W.demergerAlert({ ...h, type: 'MF' }, row(['DEMERGER_UNADJUSTED_REVIEW 2026-10-08'])), null);
+  const d = W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW 2026-10-08']));
+  assert.deepEqual([d.code, d.severity, d.rule, d.dates], ['DEMERGER_CHECK', 'WATCH', 'DATA', ['2026-10-08']]);
+  assert.equal(W.demergerAlert({ ...h, buy_date: null }, row(['DEMERGER_UNADJUSTED_REVIEW 2026-04-30'])).code, 'DEMERGER_CHECK');   // no buy date: cannot rule it out
+  assert.equal(W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW'])).code, 'DEMERGER_CHECK');           // no date in the flag
+  const stop = { code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL' }, trim = { code: 'TRIM', rule: 'D22d', severity: 'TRIM' };
+  assert.equal(W.holdingVerdict([stop, trim]).verdict, 'SELL');
+  assert.deepEqual([W.holdingVerdict([stop, trim, d]).verdict, W.holdingVerdict([stop, trim, d]).confidence.label], ['WATCH', 'LOW']);
+  assert.equal(W.holdingVerdict([d, { code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL' }]).verdict, 'SELL');
+});
+test('Triage is a review on Today\'s list, never a sale by itself (D14)', () => {
+  assert.equal(W.triageAlert(null), null);
+  assert.equal(W.triageAlert({ decision: 'TURNAROUND_HOLD', step: 3 }), null);
+  assert.equal(W.triageAlert({ decision: 'EXIT_HARVEST', step: 1 }), null);                                // step 1 = CONFIRMED flag = the D22c alert
+  const a = W.triageAlert({ decision: 'EXIT_HARVEST', step: 2, pnl_pct: -22.5, reasons: ['BROKEN_TREND_AND_RANK_180'] });
+  assert.deepEqual([a.code, a.severity, a.rule], ['TRIAGE_REVIEW', 'WATCH', 'D14']);
+  assert.equal(W.holdingVerdict([a]).verdict, 'WATCH');
+});
+test('Position-size hint: D21 weight x your stock-model amount; only the rule without a profile', () => {
+  const rules = { positions: 20, position_weight_pct: 5 };
+  assert.deepEqual(W.positionSizeHint(rules, 100000), { ok: true, weight_pct: 5, positions: 20, amount: 5000 });
+  assert.deepEqual(W.positionSizeHint(rules, null), { ok: true, weight_pct: 5, positions: 20, amount: null });
+  assert.equal(W.positionSizeHint({}, 100000).ok, false);
+});
+test('Privacy: wealth_core.js makes no network call and stores nothing (holdings verdicts stay in the tab)', () => {
+  const core = readFileSync(join(here, '..', 'assets', 'wealth_core.js'), 'utf8');
+  for (const bad of ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'WebSocket']) {
+    assert.ok(!core.includes(bad), bad);
+  }
+});
+

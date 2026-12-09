@@ -67,8 +67,20 @@
           <div>
             <div class="eyebrow" id="todayDate">Published about 10:40 IST on market days</div>
             <h1 id="h-today"><span data-term="today_page">Today</span></h1>
-            <p class="sub">Market light, what the model would do and why, and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
+            <p class="sub">Today's list first: which NSE stocks to consider buying, what to do with your own holdings, and why. Then the market light, the model's paper actions and which papers were read. Published about 10:40 IST on market days from the previous close: check the live price before ordering. Research labels only; you place any order yourself.</p>
           </div>
+        </div>
+        <div class="card todays" id="todaysList">
+          <div class="section-title"><h2><span data-term="todays_list">Today's list</span> <small>BUY candidates · WATCH · your holdings</small></h2><span id="tlBadge"></span></div>
+          <div id="tlMeta"></div>
+          <div id="tlNews"></div>
+          <h3 class="grouphead" id="tlBuyHead"><span data-term="todays_buy">BUY candidates</span> <small>passed every hard rule; you decide</small></h3>
+          <div id="tlBuy"></div>
+          <details class="tlwatch" id="tlWatchBox"><summary><span data-term="todays_watch">WATCH - candidates blocked today</span> (<span id="tlWatchN">0</span>)</summary><div id="tlWatch"></div></details>
+          <h3 class="grouphead" id="tlOwnHead"><span data-term="todays_your_stocks">Your holdings</span> <span class="badge private">PRIVATE · this tab only</span></h3>
+          <div id="tlOwn"></div>
+          <div id="tlHonesty"></div>
+          <p class="tiny" id="tlFoot"></p>
         </div>
         <div class="kpis" id="todayKpis"></div>
         <div class="card">
@@ -76,7 +88,7 @@
           <div id="outlook"></div>
         </div>
         <div class="card">
-          <div class="section-title"><h2><span data-term="action_card">Actions</span> <small>SELL · TRIM · BUY · WATCH</small></h2><span id="actionsBadge"></span></div>
+          <div class="section-title"><h2><span data-term="action_card">Actions</span> <small>the model's paper portfolio: SELL · TRIM · BUY · WATCH</small></h2><span id="actionsBadge"></span></div>
           <div id="actionsValid"></div>
           <div id="actions"></div>
         </div>
@@ -113,7 +125,7 @@
             <div class="eyebrow">Private · read in this browser tab only</div>
             <h1 id="h-portfolio"><span data-term="portfolio_page">My Portfolio</span></h1>
             <p class="sub">Your holdings.csv is read with FileReader. It is never uploaded, stored or sent anywhere; closing the tab forgets it.</p>
-            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund).</p>
+            <p class="sub">Columns: <code>type,id,name,quantity,avg_cost,buy_date</code>. Write quantity and average cost <b>as your broker shows them today</b>. Optional columns: <span data-term="cost_basis_convention"><code>cost_basis</code></span> (<code>original</code> for a lot written as you bought it, before a split or bonus) and <span data-term="mf_kind"><code>mf_kind</code></span> (<code>debt</code> or <code>liquid</code> for a fund that is not an equity fund) and <span data-term="algo_strategy_column"><code>algo_strategy</code></span> (the algo strategy id you bought the stock on, e.g. <code>donchian_55</code>; blank for every other stock).</p>
           </div>
         </div>
         <div class="card">
@@ -341,6 +353,14 @@
           <div id="headlines"></div>
         </div>
         <div class="card flat">
+          <div class="section-title pad"><h2><span data-term="experts_vs_engine">Expert calls next to the engine</span> <small>last editions</small></h2><span id="exEngineBadge"></span></div>
+          <div id="exEngine"></div>
+        </div>
+        <div class="card flat">
+          <div class="section-title pad"><h2><span data-term="theme_mention">Themes and the related NSE stocks</span> <small>reasons only</small></h2><span id="exThemesBadge"></span></div>
+          <div id="exThemes"></div>
+        </div>
+        <div class="card flat">
           <div class="section-title pad"><h2><span data-term="scorecard">Expert scorecard</span></h2><span id="scoreBadge"></span></div>
           <div id="scorecard"></div>
           <p class="footnote pad" id="scoreRules"></p>
@@ -386,6 +406,18 @@
               <li>Read the action cards. Each has a one-line reason; open "Evidence" to see the rank change, prices, newspaper items and the rule.</li>
               <li>Check which papers were read (FE, ET, Mint, BS; magazines you upload are read too). A paper that is missing or only partly read means today's views are incomplete.</li>
               <li>Decide yourself and place any order yourself. The site never trades.</li>
+            </ol>
+          </article>
+          <article class="card learn" id="learn-todays-list">
+            <h2><span data-term="todays_list">Today's list: one list from three layers</span></h2>
+            <ol>
+              <li><b>BUY candidates</b> come from two layers: the quant rank (the stock is a BUY inside the buy band, every gate passed) and the algo engine (an actionable BUY signal of an ACTIVE strategy). News is the third layer: it never adds or removes a row, it only moves the confidence label. The table shows the two kinds apart, because they are not one ranking: first the rank model candidates (a row with both layers says so), then any stock that has only an algo signal while the rank model labels it HOLD; for those the strategy's own entry, stop and exit rules apply.</li>
+              <li><b>Hard rules, fail closed.</b> A stock with a red flag (suspected or confirmed), a liquidity, price-gap or data gate, a demerger under review or an active algo exit signal is never a BUY. Neither is a stock whose only reason is an algo BUY signal while the rank model labels it AVOID (its rank is worse than the hold rank, where the rank model itself sells): the two layers contradict each other, so it is listed under WATCH with the code QUANT_AVOID, for information. Neither is anything on a day with stale data, an incomplete price store, a market regime that is not RISK_ON, or the kill switch on. Such rows are listed under WATCH with the codes that blocked them.</li>
+              <li><b>Confidence is an agreement count, not a chance of profit.</b> 2 or 3 layers agree = HIGH, 1 = MEDIUM, 0 = LOW; one step lower for each of stale data, missing news and negative news. A WATCH row has no confidence label.</li>
+              <li><b>What the labels do not claim.</b> The card shows the rank model's backtest verdict and says that an ACTIVE algo strategy has passed a screen, which is not proof of an edge. Read them before you rely on a row.</li>
+              <li><b>Your holdings</b> are worked out in this browser tab from your holdings.csv. SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked with <code>algo_strategy</code>. Above the trim level is TRIM, never SELL. A suspected red flag, a pending rank exit, negative news or missing data is WATCH. Nothing leaves the tab.</li>
+              <li><b>News MISSING.</b> If the newspaper reader did not run, the list still appears from the quant rank and the algo engine: every row says news MISSING and every confidence label is one step lower.</li>
+              <li>The list appears about 10:30-10:40 IST while the market is open. Its signals use the previous close; prices have moved since, so check the live price before ordering. You place every order yourself; the site places none.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-ranks">
@@ -483,7 +515,7 @@
             <h2><span data-term="algo_page">Algo signals: algo trading, you place the order</span></h2>
             <ol>
               <li>Each strategy is a fixed rule set used by algo traders: entry at the close, a stop-loss level, an exit (target, trailing stop, time or the opposite signal) and sizing by risk.</li>
-              <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Only strategies with a measured edge are ACTIVE; the rest are shown greyed for information.</li>
+              <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Only strategies that passed the backtest screen after costs are ACTIVE (passing the screen is not proof of an edge); the rest are shown greyed for information.</li>
               <li>An ACTIVE BUY is actionable only when the market regime is RISK_ON, there is no "no new buys" reason and the stock has no red flag.</li>
               <li>Put "algo": {"capital_inr": ...} in your user_profile.json to see a quantity; it is worked out only in this tab.</li>
               <li>Signals use the last close; the list appears during market hours, so check the live price. The site never places an order.</li>

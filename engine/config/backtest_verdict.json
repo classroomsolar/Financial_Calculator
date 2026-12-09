@@ -1,0 +1,28 @@
+{
+ "schema": "backtest-verdict-1.0",
+ "about": "The backtest verdict lines that Today's list shows where it explains itself (audit 9 Dec 2026, BT-02 / BT-03; Sir's rule: a label never claims more than the rule states). Dated data, not code: every number here is copied from the report or the audit named beside it, and is changed only together with PROJECT_MASTER section 10.5 (the single home of the backtest result). engine/decision/todays_list.py builds the sentences from these fields; a missing or unreadable file gives 'verdict not available', never a typed number.",
+ "reviewed_on": "2026-12-10",
+ "rank_model": {
+  "report": "backtest_2026-12-08_788d78dea7_a7476fdb.json",
+  "report_location": "branch backtest-log, commit eefc3e4",
+  "report_fields": "verdict.result, verdict.failed_criteria, variants.default_50q_50m.metrics.post_tax.cagr (0.0921674), benchmarks['NIFTY 50 TRI'].cagr (0.10445429), config.start / config.end",
+  "basis": "post-tax default_50q_50m, point-in-time quality lists, percentile ranks, weekly check, regime gate on",
+  "window_from": "2022-12-16",
+  "window_to": "2026-12-08",
+  "window_years": 3.98,
+  "verdict": "FAIL",
+  "failed_criteria": ["C1", "C2", "C3"],
+  "model_return_pct_per_year_after_tax": 9.22,
+  "benchmark": "NIFTY 50 TRI",
+  "benchmark_return_pct_per_year": 10.45,
+  "audit": "AUDIT_CONFIRMED",
+  "audit_source": "independent Step 5 audit, 9 Dec 2026 (PROJECT_MASTER section 7.1)",
+  "reading": "The test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way.",
+  "use": "A quality score to read, not a lock on your own decisions (D13)."
+ },
+ "algo": {
+  "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
+  "random_entry_pass_share_pct": [15, 55],
+  "label_note": "ACTIVE means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge."
+ }
+}

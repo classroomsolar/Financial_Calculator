@@ -101,7 +101,9 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
     ok = [k for k in enabled if status[k].get("status") == "ok"]
     summary = {"official_enabled": enabled, "official_ok": ok, "newspaper_files": len(facts_docs),
                "bad_facts_files": bad, "counts": doc["counts"], "filings": fstatus, "archive": astatus,
-               "archive_files": archive_files, "archive_root": archive_root}
+               "archive_files": archive_files, "archive_root": archive_root,
+               # the filings-facts checkout this run read (None = none): the per-stock news layer reads the same one
+               "filings_root": filings_root}
     return doc, summary
 
 

@@ -11,6 +11,17 @@ D22c SELL needs a CONFIRMED flag; no SELL/TRIM while paused; FE, ET, Mint, BS on
 summaries of 40 words or fewer; market_outlook always present (the object, or null with a non-empty
 market_outlook_reason; audit 9 Dec 2026, WEB-05). The daily job runs it with --require 2.1.
 
+Audit batch 5 (W7 / W9): Today's list (todays_list, additive; a file without it is valid) is RE-CHECKED from the
+raw sections, never trusted (_check_todays_list): a BUY row needs a watchlist row; no red flag of either level; no
+liquidity, price-gap, data or demerger gate; no global block (regime not RISK_ON, paused, any no-new-buys reason,
+stale data, the price store not complete, too few ranked stocks); a QUANT row is a watchlist BUY inside the buy
+band; an ALGO row has an actionable ACTIVE BUY signal; no ACTIVE algo EXIT signal on the stock; the list says in
+rules.algo_only_avoid_is_watch which rule it applied to an algo-only candidate the rank model labels AVOID, and
+with true no BUY row may have a watchlist label AVOID (such a row is WATCH with QUANT_AVOID); the order, the
+confidence label, the news status, the live-price line and the list hash are recomputed; every candidate of the
+raw sections is on the list (BUY or WATCH), none dropped. The batch 1 cross-checks (_check_decision_gaps) count
+the list's BUY rows like BUY actions and BUY labels.
+
 Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fails when
   * the price store is not complete (pipeline_status.sources.market_data_store status not ok, or its coverage
     below engine/config/model.json min_store_coverage) and a BUY action or BUY label is present;
@@ -223,6 +234,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_decision_gaps(doc)
     errors += _check_valid_from(doc)
     errors += _check_algo(doc, flagged, paused, nnb, state)
+    errors += _check_todays_list(doc, flagged, paused, nnb, state)
     errors += _check_batch3(doc)
     errors += _check_reader_quality(doc)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
@@ -231,6 +243,15 @@ def validate_2_1(doc) -> list[str]:
     texts = [(f"newspaper_views[{i}]", v.get("summary")) for i, v in enumerate(doc.get("newspaper_views") or [])]
     texts += [(f"sector_views[{i}]", v.get("summary")) for i, v in enumerate(doc.get("sector_views") or [])]
     texts += [("market_outlook", (doc.get("market_outlook") or {}).get("summary"))]
+    sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else {}
+    for sym, r in (sn.get("symbols") or {}).items():
+        for kind in ("expert_calls", "company_news", "filings"):
+            texts += [(f"stock_news.{sym}.{kind}[{i}]", x.get("summary"))
+                      for i, x in enumerate((r or {}).get(kind) or []) if isinstance(x, dict)]
+    et = doc.get("experts_themes") if isinstance(doc.get("experts_themes"), dict) else {}
+    for kind in ("experts", "themes"):
+        texts += [(f"experts_themes.{kind}[{i}]", x.get("summary"))
+                  for i, x in enumerate(et.get(kind) or []) if isinstance(x, dict)]
     for where, s in texts:
         if s and len(str(s).split()) > MAX_OWN_WORDS:
             errors.append(f"FAIL {where}.summary longer than {MAX_OWN_WORDS} words (AD7)")
@@ -346,16 +367,22 @@ def _check_decision_gaps(doc) -> list[str]:
     buys = [a for a in actions if a.get("action") == "BUY"]
     buy_rows = [w for w in watch if w.get("decision") == "BUY"]
     asof = doc.get("data_asof")
+    # audit batch 5: the BUY rows of Today's list are BUYs like any other (a list of the wrong shape is reported
+    # by the contract check; here it only must not hide a BUY row)
+    tl = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    list_buys = [r for r in (tl.get("buy") if isinstance(tl.get("buy"), list) else []) if isinstance(r, dict)]
 
     # CODE-01: an incomplete price store never carries a BUY
     why = store_problem(sources.get("market_data_store"))
-    if why and (buys or buy_rows):
+    if why and (buys or buy_rows or list_buys):
         errors.append(f"FAIL BUY published while the price store is not complete ({why}): {len(buys)} BUY action(s), "
-                      f"{len(buy_rows)} BUY label(s)")
+                      f"{len(buy_rows)} BUY label(s), {len(list_buys)} Today's-list BUY row(s)")
     # CODE-02: RISK_ON only on an index series that ends on the data date
     if regime.get("state") == "RISK_ON" and regime.get("asof") != asof:
         errors.append(f"FAIL regime RISK_ON with regime.asof {regime.get('asof')} != data_asof {asof} "
                       "(a stale NIFTY 50 series must give UNKNOWN: no new buys)")
+    if list_buys and regime.get("state") != "RISK_ON":
+        errors.append(f"FAIL {len(list_buys)} Today's-list BUY row(s) while regime is {regime.get('state')}")
     # CODE-06: BUY actions against the watchlist, the weekly check, the model's positions and the universe size
     decision = {w.get("symbol"): w.get("decision") for w in watch}
     seen = set()
@@ -377,8 +404,12 @@ def _check_decision_gaps(doc) -> list[str]:
     if len(buys) > positions:
         errors.append(f"FAIL {len(buys)} BUY actions, more than the model's {positions:g} positions (D21)")
     ranked, min_u = _num(model.get("ranked_count")), _num(model.get("min_universe_for_buy"))
-    if ranked is not None and min_u is not None and ranked < min_u and (buys or buy_rows):
+    if ranked is not None and min_u is not None and ranked < min_u and (buys or buy_rows or list_buys):
         errors.append(f"FAIL BUY published with ranked_count {ranked:g} below min_universe_for_buy {min_u:g}")
+    if list_buys and isinstance(asof, str) and isinstance(fr.get("expected_session"), str) \
+            and asof < fr["expected_session"]:
+        errors.append(f"FAIL {len(list_buys)} Today's-list BUY row(s) on data older than the expected session "
+                      f"({asof} < {fr['expected_session']})")
     ranks = {}
     for w in watch:
         r = w.get("rank")
@@ -447,6 +478,227 @@ def _check_algo(doc, flagged, paused, nnb, state) -> list[str]:
     for i, o in enumerate(a.get("open_signals") or []):
         if o.get("state") == "VALID" and o.get("symbol") in flagged and not o.get("blocked_by"):
             errors.append(f"FAIL algo.open_signals[{i}] {o.get('symbol')}: red flag without blocked_by")
+    return errors
+
+
+TL_HARD_REASONS = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING", "PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES",
+                   "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED", "LENDER_TYPE_UNRESOLVED",
+                   "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL", "COMPLETENESS_GATE",
+                   "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "DEMERGER_UNADJUSTED_REVIEW",
+                   "NEWS_VETO_REVIEW_REQUIRED")
+_PAGE_LABEL = re.compile(r"(p|sec)\.\d{1,4}")
+
+
+def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
+    """latest.json todays_list (additive 2.1; W7, audit batch 5). The list is re-checked from the raw sections -
+    watchlist, red_flags, algo, regime, freshness, pipeline_status - and never trusted (module docstring). A file
+    without the section is valid (the website says the list is not published); a section of the wrong type is
+    left to the contract check."""
+    t = doc.get("todays_list")
+    if not isinstance(t, dict):
+        return []
+    from decision import todays_list as tl
+    errors = []
+    asof = doc.get("data_asof")
+    fr = doc.get("freshness") or {}
+    sources = (doc.get("pipeline_status") or {}).get("sources") or {}
+    model = doc.get("model") or {}
+    buy = [r for r in (t.get("buy") if isinstance(t.get("buy"), list) else []) if isinstance(r, dict)]
+    watch = [r for r in (t.get("watch") if isinstance(t.get("watch"), list) else []) if isinstance(r, dict)]
+    if t.get("signal_close") != asof or t.get("asof") != asof:
+        errors.append(f"FAIL todays_list.signal_close/asof {t.get('signal_close')}/{t.get('asof')} != data_asof {asof}")
+    if t.get("live_price_note") != tl.LIVE_PRICE_NOTE.format(close=asof):
+        errors.append("FAIL todays_list.live_price_note must be: " + tl.LIVE_PRICE_NOTE.format(close=asof))
+    v = doc.get("actions_valid_from") or {}
+    if v and (t.get("valid_from") != v.get("session_date") or t.get("valid_reason") != v.get("reason")):
+        errors.append("FAIL todays_list.valid_from / valid_reason differ from actions_valid_from")
+    if (t.get("status") == "FINAL") != (t.get("built_by_mode") == "morning"):
+        errors.append(f"FAIL todays_list.status {t.get('status')} from a {t.get('built_by_mode')} run "
+                      "(FINAL only from the morning run)")
+    mode = (sources.get("engine_mode") or {}).get("mode")
+    if mode is not None and t.get("built_by_mode") != mode:
+        errors.append(f"FAIL todays_list.built_by_mode {t.get('built_by_mode')} != engine_mode.mode {mode}")
+    # ---- global blocks: any of them means an empty BUY list with the reasons
+    ranked, min_u = _num(model.get("ranked_count")), _num(model.get("min_universe_for_buy"))
+    why_blocked = []
+    if state != "RISK_ON":
+        why_blocked.append(f"regime {state}")
+    if paused:
+        why_blocked.append("paused")
+    if nnb:
+        why_blocked.append(f"no_new_buys {fr.get('no_new_buys_reasons')}")
+    if fr.get("is_stale") is True:
+        why_blocked.append("stale data")
+    if store_problem(sources.get("market_data_store")):
+        why_blocked.append("price store not complete")
+    if ranked is not None and min_u is not None and ranked < min_u:
+        why_blocked.append("too few ranked stocks")
+    reasons = t.get("buy_blocked_reasons") if isinstance(t.get("buy_blocked_reasons"), list) else []
+    if why_blocked and (buy or t.get("buy_status") != "BLOCKED" or not reasons):
+        errors.append(f"FAIL todays_list: {', '.join(why_blocked)} must give an empty buy list, buy_status BLOCKED "
+                      f"and buy_blocked_reasons (found {len(buy)} BUY row(s), {t.get('buy_status')})")
+    if (t.get("buy_status") == "BLOCKED") != bool(reasons):
+        errors.append("FAIL todays_list.buy_status BLOCKED must come with buy_blocked_reasons, OPEN with none")
+    if reasons and buy:
+        errors.append("FAIL todays_list: buy_blocked_reasons given but the buy list is not empty")
+    # ---- the raw sections
+    rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
+    top_n = model.get("top_n")
+    algo = doc.get("algo") if isinstance(doc.get("algo"), dict) else {}
+    algo_ok = algo.get("status") == "OK"
+    good_sig, active_sig, exit_sig = set(), set(), set()
+    for s in (algo.get("signals") or []) if algo_ok else []:
+        if not isinstance(s, dict):
+            continue
+        if s.get("side") == "BUY" and s.get("status") == "ACTIVE":
+            active_sig.add(s.get("symbol"))
+            if s.get("actionable") is True and not s.get("blocked_by"):
+                good_sig.add(s.get("symbol"))
+        elif s.get("side") == "EXIT" and s.get("status") == "ACTIVE":
+            exit_sig.add(s.get("symbol"))
+    ns = t.get("news_status") if isinstance(t.get("news_status"), dict) else {}
+    overall = ns.get("overall")
+    paper_state = {p.get("paper"): tl._paper_state(p.get("status"))
+                   for p in (doc.get("newspapers") or {}).get("papers") or [] if isinstance(p, dict)}
+    read_any = False
+    for s in ns.get("sources") or []:
+        if not isinstance(s, dict) or s.get("kind") not in ("paper", "magazine"):
+            continue
+        if s.get("kind") == "paper" and s.get("source") in paper_state and s.get("status") != paper_state[s.get("source")]:
+            errors.append(f"FAIL todays_list.news_status {s.get('source')} is {s.get('status')} but newspapers says "
+                          f"{paper_state[s.get('source')]} (a FAILED or unread paper is MISSING)")
+        read_any = read_any or s.get("status") in ("READ", "PARTIAL")
+    if overall not in ("READ", "PARTIAL", "MISSING") or (overall == "MISSING") == read_any:
+        errors.append(f"FAIL todays_list.news_status.overall {overall} does not match its sources "
+                      "(MISSING exactly when no paper or magazine was read)")
+    stale = fr.get("is_stale") is True
+    # the rule the list says it applied to an ALGO-only candidate the rank model labels AVOID (QUANT_AVOID)
+    avoid_rule = (t.get("rules") if isinstance(t.get("rules"), dict) else {}).get("algo_only_avoid_is_watch")
+    if not isinstance(avoid_rule, bool):
+        errors.append("FAIL todays_list.rules.algo_only_avoid_is_watch must be true or false (the rule the list "
+                      "applied to an algo-only candidate the rank model labels AVOID)")
+    if ns.get("layer") == "FAILED" and (sources.get("news_layer") or {}).get("status") != "failed":
+        errors.append("FAIL todays_list.news_status.layer FAILED without pipeline_status news_layer failed")
+    overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
+    sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
+    sn_syms = (sn or {}).get("symbols") or {}
+    seen, prev_rank, seen_algo_only, last_algo_key = set(), 0, False, None
+
+    def news_check(p, r):
+        n = r.get("news") if isinstance(r.get("news"), dict) else {}
+        st = n.get("status")
+        if (st == "MISSING") != (overall == "MISSING"):
+            errors.append(f"FAIL {p}: news status {st} while news overall is {overall}")
+        elif sn is not None and overall != "MISSING" and st != tl.news_signal(sn_syms.get(r.get("symbol")), overall):
+            errors.append(f"FAIL {p}: news status {st} != the rule on stock_news "
+                          f"({tl.news_signal(sn_syms.get(r.get('symbol')), overall)})")
+        for j, it in enumerate(n.get("items") or []):
+            if not isinstance(it, dict) or not it.get("paper") or not it.get("date") or \
+                    not _PAGE_LABEL.fullmatch(str(it.get("page_label") or "")):
+                errors.append(f"FAIL {p}: news item {j} needs paper, page label (p.N / sec.N) and date")
+        return st
+
+    for i, r in enumerate(buy):
+        sym = r.get("symbol")
+        p = f"todays_list.buy[{i}] {sym}"
+        w = rows.get(sym)
+        if sym in seen:
+            errors.append(f"FAIL {p}: listed more than once")
+        seen.add(sym)
+        if r.get("label") != "BUY":
+            errors.append(f"FAIL {p}: label {r.get('label')} in the buy list")
+        if sym in flagged:
+            errors.append(f"FAIL {p}: BUY despite a red flag (D20: SUSPECTED and CONFIRMED block buys)")
+        if w is None:
+            errors.append(f"FAIL {p}: not in the watchlist (universe)")
+        else:
+            bad = [x for x in TL_HARD_REASONS if x in (w.get("reasons") or [])]
+            bad += [str(f) for f in (w.get("flags") or []) if str(f).startswith(("DEMERGER_UNADJUSTED_REVIEW", "ADVERSE_EVENT:"))]
+            if (w.get("triage_inputs") or {}).get("red_flags"):
+                bad.append("triage_inputs.red_flags")
+            if w.get("decision") == "INSUFFICIENT_DATA" or w.get("missing"):
+                bad.append("INSUFFICIENT_DATA / missing inputs")
+            if bad:
+                errors.append(f"FAIL {p}: BUY despite a hard-rule gate {bad}")
+        if tl.BLOCK_ON_ACTIVE_ALGO_EXIT and sym in exit_sig:
+            errors.append(f"FAIL {p}: BUY despite an ACTIVE algo EXIT signal on the stock today")
+        if avoid_rule is True and w is not None and w.get("decision") == "AVOID":
+            errors.append(f"FAIL {p}: BUY although the rank model labels the stock AVOID (rank {w.get('rank')}) and "
+                          "the list says algo_only_avoid_is_watch: it must be a WATCH row with QUANT_AVOID")
+        if r.get("blocked_by"):
+            errors.append(f"FAIL {p}: BUY row with blocked_by {r.get('blocked_by')}")
+        src = r.get("sources") if isinstance(r.get("sources"), list) else []
+        if not src or any(x not in ("QUANT", "ALGO") for x in src):
+            errors.append(f"FAIL {p}: BUY row needs a QUANT or ALGO source, got {src}")
+        quant_ok = bool(w) and w.get("decision") == "BUY" and isinstance(w.get("rank"), int) \
+            and not isinstance(w.get("rank"), bool) and isinstance(top_n, int) and w["rank"] <= top_n
+        if ("QUANT" in src) != quant_ok:
+            errors.append(f"FAIL {p}: QUANT source is {'QUANT' in src} but the watchlist row "
+                          f"{'is' if quant_ok else 'is not'} a BUY inside the buy band")
+        if ("ALGO" in src) != (sym in good_sig):
+            errors.append(f"FAIL {p}: ALGO source is {'ALGO' in src} but an actionable ACTIVE BUY signal "
+                          f"{'exists' if sym in good_sig else 'does not exist'} in algo.signals")
+        if w is not None and r.get("rank") != w.get("rank"):
+            errors.append(f"FAIL {p}: rank {r.get('rank')} != watchlist rank {w.get('rank')}")
+        if r.get("position") != i + 1:
+            errors.append(f"FAIL {p}: position {r.get('position')} != {i + 1}")
+        rk = r.get("rank")
+        key = (rk is None, rk or 0, str(sym))
+        if "QUANT" in src:
+            if seen_algo_only or (rk or 0) < prev_rank:
+                errors.append(f"FAIL {p}: order (QUANT rows first, by rank)")
+            prev_rank = rk or 0
+        else:
+            if last_algo_key is not None and key < last_algo_key:
+                errors.append(f"FAIL {p}: order (ALGO-only rows by quant rank, unranked last, then symbol)")
+            seen_algo_only, last_algo_key = True, key
+        st = news_check(p, r)
+        c = r.get("confidence") if isinstance(r.get("confidence"), dict) else {}
+        exp = tl.confidence("QUANT" in src, "ALGO" in src, st, stale, quant_avoid=(w or {}).get("decision") == "AVOID")
+        if c.get("label") != exp["label"] or c.get("downgrades") != exp["downgrades"]:
+            errors.append(f"FAIL {p}: confidence {c.get('label')} {c.get('downgrades')} != rule {exp['label']} "
+                          f"{exp['downgrades']}")
+        why = r.get("reasons") if isinstance(r.get("reasons"), list) else []
+        if not why or any(not isinstance(x, dict) or not x.get("rule") or not x.get("text") or not x.get("source")
+                          or not x.get("asof") for x in why):
+            errors.append(f"FAIL {p}: every reason needs rule, text, source and date")
+    for i, r in enumerate(watch):
+        sym = r.get("symbol")
+        p = f"todays_list.watch[{i}] {sym}"
+        if sym in seen:
+            errors.append(f"FAIL {p}: listed more than once")
+        seen.add(sym)
+        if r.get("label") != "WATCH" or not r.get("blocked_by") or r.get("confidence") is not None:
+            errors.append(f"FAIL {p}: a WATCH row needs label WATCH, its blocking codes and no confidence label")
+        codes = r.get("blocked_by") if isinstance(r.get("blocked_by"), list) else []
+        w = rows.get(sym)
+        is_avoid = w is not None and w.get("decision") == "AVOID"
+        if "QUANT_AVOID" in codes and not (avoid_rule is True and is_avoid and sym in good_sig):
+            errors.append(f"FAIL {p}: QUANT_AVOID needs the list rule algo_only_avoid_is_watch, a watchlist label "
+                          "AVOID and an actionable ACTIVE algo BUY signal on the stock")
+        if avoid_rule is True and is_avoid and sym in good_sig and "QUANT_AVOID" not in codes \
+                and not t.get("buy_blocked_reasons"):
+            errors.append(f"FAIL {p}: an algo BUY signal on a stock the rank model labels AVOID must carry QUANT_AVOID")
+        news_check(p, r)
+    # ---- nothing dropped: every candidate of the raw sections is on the list
+    cands = {s for s, w in rows.items() if isinstance(w.get("rank"), int) and not isinstance(w.get("rank"), bool)
+             and isinstance(top_n, int) and w["rank"] <= top_n} | active_sig
+    missing = sorted(str(s) for s in cands - seen)
+    if missing:
+        errors.append(f"FAIL todays_list: {len(missing)} candidate(s) are on neither list ({', '.join(missing[:5])})")
+    c = t.get("counts") if isinstance(t.get("counts"), dict) else {}
+    if c.get("buy") != len(buy) or c.get("watch") != len(watch):
+        errors.append("FAIL todays_list.counts do not match the lists")
+    n_avoid = sum(1 for r in watch if "QUANT_AVOID" in (r.get("blocked_by") or []))
+    if c.get("watch_quant_avoid") != n_avoid:
+        errors.append(f"FAIL todays_list.counts.watch_quant_avoid {c.get('watch_quant_avoid')} != {n_avoid} WATCH "
+                      "row(s) with QUANT_AVOID")
+    ur = t.get("unresolved_red_flags")
+    if isinstance(ur, dict) and isinstance(doc.get("red_flags_unresolved"), list) \
+            and ur.get("shown") != len(doc["red_flags_unresolved"]):
+        errors.append("FAIL todays_list.unresolved_red_flags.shown != the red_flags_unresolved list")
+    if t.get("list_hash") != tl.recompute_hash(t):
+        errors.append("FAIL todays_list.list_hash does not match its content")
     return errors
 
 
@@ -586,6 +838,10 @@ def main(argv=None) -> int:
         return 1
     extra = (f", schema 2.1: {len(doc['actions'])} actions, {len(doc['red_flags'])} red flags, contract OK"
              if doc.get("schema_version") == "2.1" else "")
+    t = doc.get("todays_list")
+    if doc.get("schema_version") == "2.1":
+        extra += (f", todays_list {t['status']}: {len(t['buy'])} BUY, {len(t['watch'])} WATCH, news "
+                  f"{t['news_status']['overall']}" if isinstance(t, dict) else ", todays_list not in this file")
     print(f"PASS {argv[0]}: {len(doc['watchlist'])} watchlist, {len(doc['mf_navs'])} MF NAVs, "
           f"{len(doc['news'])} news clusters, regime {doc['regime']['state']}{extra}")
     return 0

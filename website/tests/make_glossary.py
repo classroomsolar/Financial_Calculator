@@ -1593,6 +1593,297 @@ t("algo_ticket_exposure", "Exposure of the BUY tickets", "algo", "learn-algo",
   "Buying every ticket would need three times the money; the page says so before you order.",
   formula="choose at most = min(tickets, floor(100 / max weight %), your own limit)")
 
+# ---------------- Today's list (W7, audit batch 5, 10 Dec 2026) ----------------
+TL = "learn-todays-list"
+t("todays_list", "Today's list", "today", TL,
+  "One list each market day: NSE stocks to consider buying, the ones that were blocked and why, and what to do with your own holdings.",
+  "latest.json todays_list, built by every engine run (FINAL from the morning run, PROVISIONAL from the evening or weekly run). BUY candidates come from the quant rank and from the algo engine; news is a third layer that only moves the confidence label. A candidate that fails any hard rule is listed under WATCH with its blocking codes and is never a BUY. Your own holdings are not in the file: their verdicts are worked out in this browser tab. The list is research; the site places no order.",
+  "Illustration: 12 BUY candidates, 5 under WATCH, and for your 8 holdings 1 TRIM, 1 WATCH and 6 HOLD.",
+  "One place to read each day instead of four pages.")
+t("todays_list_not_published", "Today's list not published yet", "today", TL,
+  "The engine's file on the site has no Today's list in it.",
+  "Either the file was written by an engine version from before the list existed, or the list could not be built in that run (the reason is shown). The site never fills the gap with SAMPLE rows. The rank table, the algo signals, the model's paper actions and the verdicts for your own holdings are still shown.",
+  "Illustration: the file was generated before the list was added -> this message, with the file's time.",
+  "A missing list must look missing, not empty and not made up.")
+t("todays_buy", "BUY candidate", "today", TL,
+  "A stock that passed one of the two buy paths and every hard rule. A candidate to consider, not an instruction.",
+  "A row is a BUY candidate when (QUANT) its quant label is BUY with a rank inside the buy band, or (ALGO) an ACTIVE algo strategy gave an actionable BUY signal at the last close - and no hard rule blocks it: market regime RISK_ON, kill switch off, no no-new-buys reason (stale data, incomplete price store, incomplete red-flag check ...), liquidity screen passed, no red flag of either level, no price-gap or data gate, no demerger under review, no active algo exit signal. A stock whose only path is the algo signal must also not be labelled AVOID by the rank model (QUANT_AVOID): such a row is WATCH. The table shows two separate groups, not one ranking: rank model candidates by rank, then algo-signal-only rows by rank.",
+  "Illustration: rank 4, quant BUY, no algo signal, news NEUTRAL -> a BUY candidate with confidence MEDIUM.",
+  "It tells you which stocks passed every rule today; you still decide and place the order yourself.")
+t("todays_watch", "WATCH - blocked candidate", "today", TL,
+  "A stock that would have been a candidate but failed a rule today. It is shown with the codes that blocked it.",
+  "todays_list.watch[]: rows whose rank is inside the buy band or that have an ACTIVE algo BUY signal, but which fail a hard rule (red flag, liquidity, data gate, demerger, active algo exit, or a day-wide block such as stale data) or whose own buy path did not pass (for example the stock is below its own 200-day average), and algo BUY signals on stocks the rank model labels AVOID (QUANT_AVOID, shown first, for information). Fail closed: when in doubt a row is WATCH. News never lifts a WATCH row into BUY.",
+  "Illustration: rank 6 with a suspected red flag -> WATCH, blocked by RED_FLAG_SUSPECTED.",
+  "You see what was left out and why, instead of a list with silent gaps.")
+t("todays_your_stocks", "Your holdings on Today's list", "today", TL,
+  "SELL, TRIM, WATCH or HOLD for each row of your holdings.csv, worked out in this tab only.",
+  "The verdict is worked out in your browser from your file and the public data; nothing about your holdings is sent anywhere or stored. SELL only when one of the sell rules fires: a stop-loss (D22b), a CONFIRMED red flag (D22c), a rank worse than {rule:hold_rank} at the weekly check (D22a), or an algo exit on a row you marked as an algo position. Above the trim level is TRIM (D22d), never SELL. A suspected red flag, a rank exit that is still pending, the LTCG delay, negative news, an underwater-triage review, a demerger or cost basis to check, or missing data is WATCH. Otherwise HOLD. A mutual fund is not rated by the stock rules.",
+  "Illustration: 8 rows -> 1 TRIM, 1 WATCH (suspected red flag), 6 HOLD.",
+  "The same rules the model portfolio follows, applied to what you actually hold.")
+t("todays_reason", "Why (the reason line)", "today", TL,
+  "One plain line that says why the row is on the list, built by rule from the row's own data.",
+  "The line names the layers that put the row there (quant rank, algo signal), the news status and, for a WATCH row, the blocking codes. It is assembled by code from the data; nobody writes it by hand. Open 'Rule, source and date' under it for each statement with its rule id, its source and its date.",
+  "Illustration: 'BUY candidate: quant rank 4 in the buy band; news NEUTRAL; every hard rule passed.'",
+  "Every recommendation must be traceable: source, date, number, rule.")
+t("todays_sources", "Rule, source and date", "today", TL,
+  "For each statement of the row: which rule it comes from, where the number comes from and its date.",
+  "todays_list rows carry reasons[]: layer (QUANT, ALGO or NEWS), the rule id from the decision register, the statement with its numbers, the source (for example the NSE price store, the algo statistics file, or the news-facts branch) and the date. News items carry their own paper, page and date.",
+  "Illustration: QUANT, rule AD11/D21, 'rank 4 of 434', source the NSE price store, dated the last close.",
+  "A number without a source and a date should not be trusted.")
+t("confidence_label", "Confidence (an agreement count)", "today", TL,
+  "HIGH, MEDIUM or LOW says how many of the three layers agree. It is not a chance of profit.",
+  "Layers that agree: QUANT (the quant label is BUY inside the buy band), ALGO (an actionable BUY signal of an ACTIVE strategy today), NEWS (the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step lower, never below LOW, for each of: DATA_STALE, NEWS_MISSING (no paper of the edition was read), NEWS_NEGATIVE. (QUANT_AVOID lowers an algo-only row that the quant model labels AVOID only in a list built with the rule algo_only_avoid_is_watch off; with the rule on, the default, such a row is WATCH and has no label.) For your own holdings the label says how the verdict was reached: HIGH for a price or official rule on complete data, MEDIUM for an algo signal, a suspected flag, a pending rule or news, LOW when data is missing.",
+  "Illustration: quant BUY + algo BUY + news NEUTRAL = 2 layers = HIGH; the same row on a day with news MISSING = MEDIUM.",
+  "It shows how much independent evidence points the same way, and says plainly that this is not a forecast.",
+  formula="HIGH if 2-3 layers agree, MEDIUM if 1, LOW if 0; minus one step per downgrade")
+t("confidence_high", "Confidence HIGH", "today", TL,
+  "Two or three layers agree and nothing lowered the label.",
+  "At least two of quant rank, algo signal and positive news agree, and none of the downgrades applies. It still is an agreement count: the rank model's own backtest verdict is shown under the list.",
+  "Illustration: quant BUY and an actionable algo BUY on the same stock.",
+  "More than one independent rule points the same way.")
+t("confidence_medium", "Confidence MEDIUM", "today", TL,
+  "One layer supports the row, or two did and something lowered the label by one step.",
+  "Exactly one of quant rank, algo signal and positive news supports the row, or two or three did and one downgrade applied (stale data, news missing, negative news, quant label AVOID).",
+  "Illustration: quant BUY only, news NEUTRAL.",
+  "Most rows are here: one rule says buy, the others are silent.")
+t("confidence_low", "Confidence LOW", "today", TL,
+  "The support is thin: one layer with a downgrade, or none.",
+  "One layer supports the row and a downgrade applied, or the downgrades took a higher label down to LOW. LOW is the floor.",
+  "Illustration: an algo-only BUY on a stock the quant model labels AVOID.",
+  "A row you should look at twice before acting.")
+t("layer_quant", "Layer: QUANT (the rank model)", "today", TL,
+  "The stock's quant label is BUY and its rank is inside the buy band.",
+  "The quant rank model (half NSE quality-list membership, half momentum, as percentile ranks) labels a stock BUY when its rank is in the top {rule:buy_top_n} and every rank gate passed (above its own 200-day average, liquidity, data). On a WATCH row 'candidate from QUANT' means the rank was inside the band but the row was blocked. The model portfolio itself buys only at the weekly check; the list shows candidates every day for your own decision.",
+  "Illustration: rank 4, quant label BUY -> the QUANT layer agrees.",
+  "The rank model is the core ranking of the whole system.")
+t("layer_algo", "Layer: ALGO (a strategy signal)", "today", TL,
+  "An ACTIVE algo strategy gave an actionable BUY signal on the stock at the last close.",
+  "The algo engine runs fixed, traditional strategies on daily bars. A strategy is ACTIVE when it passed the activation screen on the backtest window after costs. That is a screen, not proof of an edge. The signal carries its own entry rule, stop-loss and exit; you place the order yourself.",
+  "Illustration: a 55-day breakout strategy signals BUY with its stop-loss level.",
+  "A second, independent rule set next to the rank model.")
+t("news_status", "News status", "today", TL,
+  "Whether the day's newspapers were read, and what they say about the stock.",
+  "For the edition: READ (every paper and magazine read), PARTIAL (some read) or MISSING (none read - a paper that failed to read counts as not read). For one stock, over the last 5 editions: POSITIVE, NEGATIVE or NEUTRAL by a fixed score, or MISSING when no paper of the edition was read. The score = expert buy calls of sources that have earned rank weight in the scorecard, minus every expert sell call, plus positive minus negative company news. The filings, official and headline sources are shown next to the papers.",
+  "Illustration: ET PARTIAL, Mint READ, BS READ, FE MISSING -> news PARTIAL.",
+  "You know how complete the news check was before you read the news column.")
+t("news_positive", "News POSITIVE", "today", TL,
+  "The stock's news score over the last 5 editions is above zero.",
+  "More counted positive items than negative ones: positive company news and expert buy calls of sources with rank weight, against negative company news and every expert sell call. It adds one agreeing layer to the confidence label; it never makes a BUY by itself.",
+  "Illustration: one order-win item (positive), nothing negative -> POSITIVE.",
+  "News can support a row; it cannot create one.")
+t("news_negative", "News NEGATIVE", "today", TL,
+  "The stock's news score over the last 5 editions is below zero.",
+  "More negative items than counted positive ones. The confidence label is one step lower (NEWS_NEGATIVE). Negative news is not a red flag: a red flag is a separate, harder list that blocks a BUY outright.",
+  "Illustration: an expert sell call and no positive item -> NEGATIVE.",
+  "Bad news on a stock should make you slower to buy it.")
+t("news_neutral", "News NEUTRAL", "today", TL,
+  "The papers that were read carry nothing on the stock, or the positive and negative items cancel out.",
+  "The news score is zero. This includes 'no item on this stock in the editions read' (shown next to the label) and a buy call from a source that has no rank weight yet, which is shown but not counted (D18).",
+  "Illustration: the papers were read and do not mention the company -> NEUTRAL, no item.",
+  "Different from MISSING: here the papers were read.")
+t("news_missing", "News MISSING", "today", TL,
+  "No paper or magazine of the day's edition was read, so news could not be checked.",
+  "Shown when the newspaper reader did not publish for the edition, published late, or could read none of the papers. The list is still built from the quant rank and the algo engine; every row says news MISSING and every confidence label is one step lower (NEWS_MISSING). Items of earlier editions, if any, are still listed with their own dates. It never means 'no news'.",
+  "Illustration: the reader task did not run this morning -> 'News MISSING today' above the list.",
+  "The list must not look news-checked when it was not.")
+t("claude_free_mode", "Claude-free mode", "today", TL,
+  "The day's list was built without the newspaper reader: quant rank and algo engine only.",
+  "The engine, the ranks, the algo strategies, the sell rules and this site run on GitHub and Vercel without Claude. When neither the newspaper facts nor the NSE filing facts of the edition were published, the list says so: news MISSING, NSE filings MISSING, confidence one step lower. Official red flags (SEBI, RBI, IBBI) are still read by the engine itself.",
+  "Illustration: no reader run today -> the list still shows BUY candidates, each marked news MISSING.",
+  "The core must keep working when the reader does not.")
+t("news_citation", "Paper, page and date", "today", TL,
+  "Where and when the news item was printed.",
+  "Every news item on the list names its paper (FE, ET, Mint, BS, or a magazine code), the page label (p. = a page, sec. = a text section of a paper read from its plain text) and the edition date. An item without a full citation is not shown as a reason.",
+  "Illustration: 'ET p.16 2026-12-09'.",
+  "You can open the paper and check the item yourself.")
+t("news_not_counted", "Shown, not counted", "today", TL,
+  "The expert's buy call is listed for you to see but does not count towards the news score.",
+  "D18: an expert earns weight only through the tracked scorecard (enough resolved calls, a positive return over the index after costs, a shrunk hit rate above half). Until then a buy call is shown with its source and not counted. A sell call is always counted, because lowering confidence is the careful side.",
+  "Illustration: a broker's buy call with no track record yet -> shown, not counted.",
+  "An untested opinion should not raise the confidence of a row.")
+t("final_list", "FINAL list", "today", TL,
+  "Built by the morning run, with that morning's newspapers and red flags.",
+  "todays_list.status FINAL: the morning run (about 10:30-10:40 IST on market days) built the list on the previous close with the day's news facts and official red flags. It is the list of the day.",
+  "Illustration: FINAL, built by the morning run, published 10:36 IST.",
+  "You know the list includes the morning's news check.")
+t("provisional_list", "PROVISIONAL list", "today", TL,
+  "Built by the evening or weekly run, before the next newspapers are read.",
+  "todays_list.status PROVISIONAL: the evening run (after the close) or the Saturday run built the list on the latest close. The news is the edition already read; the next morning run replaces the list after reading the new papers.",
+  "Illustration: PROVISIONAL, built by the evening run at 20:10 IST.",
+  "An early look at tomorrow's list, clearly marked as not final.")
+t("live_price_note", "Check the live price", "today", TL,
+  "The signals use the last close. The market has moved since, so look at the live price before any order.",
+  "The list is published during market hours from the previous session's closing prices. Every level on it (rank, stop-loss, entry reference) was worked out on that close. The site has no live prices; your broker app does.",
+  "Illustration: 'Signals use the close of 2026-12-08; prices have moved since - check the live price before ordering.'",
+  "A level that was right at the close can be wrong by mid-morning.")
+t("buy_blocked", "No new buys today", "today", TL,
+  "A day-wide rule blocked every new buy, so the BUY list is empty and all candidates are under WATCH.",
+  "todays_list.buy_status BLOCKED with the reasons: the market regime is not RISK_ON, the kill switch is on, the data is stale, the price store is not complete for the data date, the red-flag check is incomplete, the paper ledger failed its check, the quality lists are stale or missing, or too few stocks could be ranked. Sell rules on your holdings still apply.",
+  "Illustration: the price store has the last bar for only 60% of the stocks -> no new buys, STORE_INCOMPLETE.",
+  "When the inputs cannot be trusted the honest list is an empty one.")
+t("entry_reference", "Entry reference", "today", TL,
+  "The last close and its date: the price the signals were worked out on, not a price you will get.",
+  "For a rank-model row the reference is the last adjusted close. An algo signal has its own entry rule (at the next open, or during the session at the live price). The site never quotes a live price and never places an order.",
+  "Illustration: last close 1,204.15 on the data date; you check the live price in your broker app.",
+  "Gives you the number to compare the live price with.")
+t("stop_reference", "Stop-loss reference (D22b)", "today", TL,
+  "What the stop-loss rule would be if you bought at the last close. Your own entry price decides.",
+  "Rule D22b: sell when the close is {rule:stop_loss_from_entry_pct}% or more below your entry, or {rule:stop_loss_from_high_pct}% or more below the highest close since entry. The number shown applies the first part to the last close, as a reference. An algo signal shows its own stop-loss level instead.",
+  "Illustration: last close 1,000 -> the reference is 1,000 less the stop percentage.",
+  "You know your exit level before you enter.",
+  formula="stop reference = last close x (1 - stop-loss from entry %)")
+t("position_size_hint", "Size hint (yours)", "today", TL,
+  "A rupee amount for one position, worked out in this tab from your own profile. A hint, not an order.",
+  "Rank model (D21): {rule:positions} positions at equal weight, {rule:position_weight_pct}% each. The site multiplies that weight by the stock-model amount the planner gives from your profile (already under the planner's cap) and shows about how many shares that is at the last close. An algo row is sized from algo.capital_inr in your profile by its risk per share. Without a profile only the rule is shown. Nothing about you is in the engine's file.",
+  "Illustration: a stock-model amount of Rs 60,000 -> about Rs 3,000 per position.",
+  "Keeps one stock from becoming too large a part of your money.",
+  formula="size hint = position weight % x your stock-model amount")
+t("list_hash", "List fingerprint", "today", TL,
+  "A short code that changes whenever the list changes.",
+  "sha256 of the list's close date, blocking reasons, BUY rows, WATCH rows and rules, written with letters only. The same inputs always give the same list and the same code, so two runs on the same data can be compared at a glance. The validator recomputes it before the file is published.",
+  "Illustration: two runs on the same close show the same code.",
+  "Proof that the list is a deterministic result of its inputs.")
+t("backtest_verdict_line", "Backtest verdict of the rank model", "today", "learn-performance",
+  "What the model's own backtest found. Read it before you rely on the list.",
+  "The line is built from engine/config/backtest_verdict.json, a dated copy of the backtest report's result: the verdict, the criteria it failed, the window, the model's yearly return after tax next to the index, the independent audit's result and how to read it. It is a quality score, not a lock on your decisions (D13). If the file is missing the line says 'not available' and no number is shown.",
+  "Illustration: 'Backtest verdict of the rank model: FAIL on criteria ... over ... years'.",
+  "A list should say how well its own method has tested, next to its recommendations.")
+t("algo_active_honest", "What ACTIVE means for an algo strategy", "today", "learn-algo",
+  "ACTIVE = the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge.",
+  "The screen: positive expectancy per trade after costs, a minimum profit factor, enough closed trades, a drawdown limit and a positive last 12 months. The audit found that strategies entering at random pass the same screen a meaningful share of the time (the share is quoted in the line, from the audit). So ACTIVE means 'passed the screen', and each signal still needs your own judgement.",
+  "Illustration: a strategy with 200 trades and a profit factor above the threshold is ACTIVE.",
+  "A label must not claim more than its rule states.")
+t("hard_rules_passed", "Hard rules checked", "today", TL,
+  "The day-wide checks behind every BUY row, with their numbers and date.",
+  "One line for the whole list: the market regime with the NIFTY 50 close and its 200-day average, the kill switch, the no-new-buys reasons, how many red-flag rows there are today, and that the per-stock gates (liquidity, price gaps, data, demerger, active algo exit) were checked, with the number of algo signals kept under WATCH because the rank model labels the stock AVOID. The validator re-checks all of it from the raw data before the file is published.",
+  "Illustration: 'regime RISK_ON (close above the 200-day average); kill switch off; no-new-buys reasons none'.",
+  "Shows the checks that every BUY row had to pass.")
+t("verdict_sell", "Verdict: SELL", "today", "learn-sells",
+  "One of the sell rules fired on your holding. A research label; you place the order.",
+  "SELL only for: a stop-loss (D22b), a CONFIRMED red flag (D22c), a rank worse than {rule:hold_rank} at the weekly check (D22a, unless the LTCG delay applies), or - on a row you marked with algo_strategy - an ACTIVE algo exit signal or that strategy's tracked signal closed by its stop, target or exit rule. Nothing else gives SELL: not a pending rank exit, not a suspected flag, not negative news, not the trim rule, not the triage review.",
+  "Illustration: the close is below the stop-loss from your entry -> SELL, rule D22b.",
+  "A sale should only ever come from a rule you decided in advance.")
+t("verdict_trim", "Verdict: TRIM", "today", "learn-sells",
+  "The holding has grown above the trim level: cut it back to the target weight. Never a full sale.",
+  "D22d: a weight above {rule:trim_above_weight_pct}% of the weight base is trimmed back to {rule:trim_to_weight_pct}%. TRIM is shown when no SELL rule fired. It is not applied across an unadjusted demerger, and not to a holding without a price.",
+  "Illustration: a holding at a weight above the trim level -> TRIM back to the target weight.",
+  "Keeps one winner from dominating the portfolio without selling it all.")
+t("verdict_watch", "Verdict: WATCH", "today", "learn-sells",
+  "Something needs your eye, but no sell or trim rule has fired.",
+  "WATCH for: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, the LTCG delay, an algo exit on a row not marked as an algo position, an underwater-triage review, negative news, an unadjusted demerger or a cost basis to check, or missing data. Fail closed: anything unclear is WATCH, never SELL.",
+  "Illustration: one paper reports a pledge increase -> WATCH, rule D20.",
+  "You are told early, without being pushed into a sale.")
+t("verdict_hold", "Verdict: HOLD", "today", "learn-sells",
+  "No sell, trim or watch rule fired on the holding today.",
+  "The stock is in the data and none of the rules fired. The row says so, with the rank and quant label. The label is lower when the stock is not ranked, the data is stale, news is missing, or the trailing stop could only be partly checked.",
+  "Illustration: rank 12, no red flag, price above both stops -> HOLD.",
+  "Most days the right action on most holdings is none.")
+t("verdict_not_rated", "Verdict: NOT RATED", "today", "learn-sells",
+  "A mutual fund row: the stock sell rules do not apply to it.",
+  "Ranks, stop-losses, red flags and algo signals are stock rules. A fund row is listed so the table is complete, with no verdict. See My Portfolio for its value and tax status.",
+  "Illustration: an index fund row -> NOT RATED.",
+  "The site does not pretend to rate what its rules do not cover.")
+t("algo_strategy_column", "Algo position (algo_strategy)", "portfolio", "learn-algo",
+  "An optional column in your holdings.csv: the algo strategy id you bought the stock on.",
+  "Blank (the default) = not an algo position: an algo exit signal on the stock is only a watch note. With a strategy id (for example donchian_55), an ACTIVE algo exit signal on the stock, or that strategy's tracked signal closed by its stop, target or exit rule on or after your buy date, gives SELL on Today's list. The id must be one of the strategy ids on the Algo signals page. The column stays in this tab like the rest of your file.",
+  "Illustration: STOCK,ABC,ABC Ltd,10,500,2026-11-23,,,donchian_55",
+  "Only you know which holdings you bought on an algo signal; the exit rule of a signal applies only to those.")
+code("code_quant_not_buy", "QUANT_NOT_BUY",
+     "The rank is inside the buy band, but the quant model's own label is not BUY.",
+     "The stock's rank qualifies, yet one of the rank model's gates kept its label from BUY and the engine gave no more specific code. More often the specific code is shown instead (for example BELOW_OWN_EMA200).",
+     "Illustration: rank 9 with a label HOLD -> listed under WATCH.",
+     "A rank alone is not a buy; the label must agree.", learn=TL, cat="today")
+code("code_algo_not_actionable", "ALGO_NOT_ACTIONABLE",
+     "An ACTIVE strategy signalled BUY on the stock, but the signal cannot be acted on today.",
+     "The algo engine marked the signal as blocked (its own blocked_by list says why: regime, a no-new-buys reason, a red flag, a demerger under review). The row is WATCH.",
+     "Illustration: a breakout signal on a stock with a suspected red flag -> not actionable.",
+     "A signal that its own engine has blocked must not appear as a buy.", learn=TL, cat="today")
+code("code_not_in_universe", "NOT_IN_UNIVERSE",
+     "The stock has a signal but is not in the engine's stock list, so no rule could be checked.",
+     "Every hard rule is checked against the stock's row in the data. Without a row nothing can be checked, so the row is WATCH.",
+     "Illustration: a signal on a symbol that left the Nifty 500 list.",
+     "Unchecked is treated as failed.", learn=TL, cat="today")
+code("code_algo_exit_active", "ALGO_EXIT_ACTIVE",
+     "An ACTIVE algo exit (avoid) signal fired on the stock at the last close, so it is not a BUY today.",
+     "The exit strategies (52-week-low breakdown, trend break, gap down that holds) mark stocks to avoid. A BUY candidate with such a signal on the same day is conflicting evidence, so the row is WATCH. This is a careful default of the build; Sir can change it.",
+     "Illustration: rank 15, quant BUY, and a trend-break exit signal today -> WATCH.",
+     "Two rules of the same engine should not say buy and avoid on one row.", learn=TL, cat="today")
+code("code_quant_avoid", "QUANT_AVOID",
+     "An ACTIVE algo strategy signalled BUY, but the rank model labels the stock AVOID. Shown for information, not a BUY candidate.",
+     "The quant label AVOID means the rank is worse than {rule:hold_rank} - the zone where the rank model itself sells a holding at the weekly check (D22a) - or the stock failed the model's liquidity screen. A BUY from one layer on a stock the other layer would sell is conflicting evidence, and an ACTIVE strategy is not proof of an edge, so the row is WATCH (fail closed). An algo-only signal on a stock labelled HOLD or BUY is not affected. This is a careful default of the build (todays_list.rules.algo_only_avoid_is_watch); Sir can change it.",
+     "Illustration: a moving-average BUY signal on a stock ranked 66 -> WATCH, blocked by QUANT_AVOID.",
+     "The page must not say BUY today for a stock its own core model would tell you to sell next week.", learn=TL, cat="today")
+t("todays_group_rank", "Rank model candidates", "today", TL,
+  "BUY candidates that come from the rank model: quant label BUY, rank inside the buy band. A row that also has an algo signal says so.",
+  "The first group of the BUY table: rows with QUANT in their sources, ordered by quant rank (1 = best). The rank model's stop-loss and sell rules apply to them. 'Both layers' on a row means an ACTIVE algo strategy also gave an actionable BUY signal on it today.",
+  "Illustration: rank 3, quant BUY, plus a breakout signal -> in this group, marked as both layers.",
+  "The rank model is the core ranking; its candidates are shown first and on their own.")
+t("todays_group_algo_only", "Algo signal only (rank model: HOLD)", "today", "learn-algo",
+  "BUY candidates that come only from an algo signal. The rank model labels the stock HOLD, not BUY.",
+  "The second group of the BUY table, shown only when it has rows: an ACTIVE algo strategy gave an actionable BUY signal, and the stock's rank is between the buy band and {rule:hold_rank}. These rows are not part of the rank model's ranking. The strategy's own entry, stop-loss and exit rules apply to them. ACTIVE means the strategy passed the activation screen on the backtest window; it is not proof of an edge.",
+  "Illustration: rank 31 (label HOLD) with a 55-day breakout signal -> in this group.",
+  "Two different kinds of candidate must not be read as one ranking.")
+t("todays_group_watch_avoid", "Algo signals on stocks the rank model labels AVOID (information only)", "today", TL,
+  "Algo BUY signals on stocks ranked worse than the hold rank. Listed for information; not BUY candidates.",
+  "The first rows of the WATCH box: rows whose only blocking code is QUANT_AVOID. The algo strategy signalled BUY, but the rank model labels the stock AVOID - the zone where it sells a holding. The two layers contradict each other, so the row is not a BUY candidate.",
+  "Illustration: a breakout BUY signal on a stock ranked 66 -> listed under this heading, blocked by QUANT_AVOID.",
+  "You still see every signal the engine produced, with a plain statement of why it is not a candidate.")
+t("conf_news_negative", "Lowered: NEWS_NEGATIVE", "today", TL,
+  "The stock's news is NEGATIVE, so the confidence label is one step lower.",
+  "The news score over the last 5 editions is below zero. The row can still be a BUY candidate (negative news is not a red flag), with a lower label.",
+  "Illustration: a HIGH row with an expert sell call -> MEDIUM.",
+  "Bad news should cost the row some confidence.")
+t("conf_quant_avoid", "Lowered: QUANT_AVOID", "today", TL,
+  "An algo-only BUY on a stock the quant model itself labels AVOID: one step lower. Used only when the list's rule algo_only_avoid_is_watch is off.",
+  "The quant label AVOID means the rank is worse than {rule:hold_rank} - where the rank model would sell a holding - or the stock failed the model's liquidity screen. With the rule algo_only_avoid_is_watch on (the default) such a row is not a BUY at all: it is WATCH with the blocking code QUANT_AVOID. Only a list built with that rule off shows it as a BUY, one confidence step lower. The file says which rule it applied (todays_list.rules.algo_only_avoid_is_watch).",
+  "Illustration: an algo BUY on a stock ranked 66 -> MEDIUM becomes LOW.",
+  "A row where the core ranking says avoid should not look the same as one where it is silent.")
+t("alert_algo_exit", "Algo exit signal (ACTIVE)", "today", "learn-algo",
+  "An ACTIVE algo exit strategy fired on a stock you hold.",
+  "On a row you marked as an algo position (column algo_strategy) the exit applies: SELL at the next open, or during the session at the live price. On any other row it is a watch note only - the stock's own sell rules decide.",
+  "Illustration: a trend-break exit on a holding you bought on an algo signal -> SELL.",
+  "An algo position is closed by algo rules; a long-term holding is not.")
+t("alert_algo_exit_info", "Algo exit signal (information only)", "today", "learn-algo",
+  "An exit signal from a strategy that did not pass the activation screen.",
+  "Shown for information. It never gives SELL, on any row.",
+  "Illustration: a gap-down signal of an information-only strategy -> a watch note.",
+  "A strategy that failed its screen should not move your holdings.")
+t("alert_algo_closed", "Tracked algo signal closed", "today", "learn-algo",
+  "A BUY signal the engine was tracking on this stock has hit its stop, its target or its exit rule.",
+  "The engine tracks each actionable signal until the close hits the stop (STOPPED), the target (TARGET_HIT), the opposite signal (EXITED) or the time limit (EXPIRED). If you marked the row with the same strategy and bought on or after the signal and before it closed, the exit applies to you: SELL. Otherwise it is a watch note.",
+  "Illustration: you bought on the signal three days after it fired; it is STOPPED today -> SELL.",
+  "The exit is part of the signal you acted on.")
+t("alert_news_negative", "Negative news on a holding", "today", TL,
+  "The papers of the last editions carry negative items on a stock you hold.",
+  "Negative company news or an expert sell or reduce call. It is a watch note and never a sale by itself; a red flag is the harder, separate list.",
+  "Illustration: one negative company-news item -> WATCH, rule W6.",
+  "You should know, and then decide yourself.")
+t("alert_demerger_check", "Demerger: check the cost basis", "today", "learn-sells",
+  "The stock had a demerger after you bought it that the price data could not adjust for.",
+  "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. A stop-loss or trim worked out across that date would be false, so neither is applied: the verdict is WATCH with this note. A CONFIRMED red flag and the weekly rank exit still apply. Check the cost your broker shows for the remaining share.",
+  "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
+  "Stops a false SELL on a holding that lost nothing.")
+t("alert_triage_review", "Triage review", "today", "learn-triage",
+  "The underwater triage suggests looking at an exit for a large loss. A review, not a sell rule.",
+  "D14: for a loss above the triage trigger the site checks trend, 12-month return and rank. When they say the stock would not be bought with fresh money, the triage result is 'exit and harvest'. On Today's list that is shown as WATCH; SELL comes only from the sell rules.",
+  "Illustration: down 22%, below its 200-day average, rank 180 -> WATCH, rule D14.",
+  "A large loss deserves a decision, but not an automatic one.")
+t("stock_news", "News on this stock", "stock", "learn-experts",
+  "What the papers of the last 5 editions printed about the stock, each item with paper, page and date.",
+  "latest.json stock_news: expert calls with the expert's scorecard record, company news with its class (POSITIVE, NEGATIVE, NEUTRAL) by a fixed rule table, and NSE filing facts. Evidence only: it changes no rank and creates no buy. If no paper of the day's edition was read the section says MISSING; earlier items keep their own dates.",
+  "Illustration: 'POSITIVE results: profit rose on better margins - ET p.6 2026-12-09'.",
+  "The evidence behind the news column, in one place per stock.")
+t("experts_vs_engine", "Expert calls next to the engine", "experts", "learn-experts",
+  "Every expert stock call of the last editions beside the engine's own view of the same stock.",
+  "latest.json experts_themes.experts: paper, page and date of the call, the expert and firm, and next to it the stock's quant rank and label, its quality and momentum percentiles, today's algo signals and the expert's scorecard record. Nothing is merged: you see where an expert and the model agree or differ.",
+  "Illustration: an expert says BUY; the model ranks the stock 140 and labels it AVOID.",
+  "An opinion is easier to weigh next to an independent measure.")
+t("theme_mention", "Theme", "experts", "learn-experts",
+  "A material, commodity or business theme a paper wrote about, with the NSE stocks related to it.",
+  "A view whose subject names a theme in the reviewed theme map (copper, gold, crude oil, cement ...) is linked to stocks through NSE's industry classification and a few named companies. Themes are reasons and context only (D19): they never create a buy and never count towards confidence.",
+  "Illustration: a bullish view on copper, with copper producers listed best ranked first.",
+  "Shows which stocks a broad view touches, without turning it into a signal.")
+
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
 print(len(G))
