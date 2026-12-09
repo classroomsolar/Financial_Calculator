@@ -17,6 +17,10 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
     sell rules mirror engine/decision/rules.py (tests prove both agree on the same inputs).
   * costs from costs_tax.trade_cost, FY tax from costs_tax.fy_tax (STCG/LTCG rates by date, exemption,
     set-off, carry-forward), paid from portfolio cash at each FY end (the last, partial FY at the end date).
+  * data windows (W3a, 9 Dec 2026): a session with no EQ bar is not tradable (a buy into it is cancelled; a
+    held stock is valued at its last close and listed); each unadjusted demerger is excluded from 20 sessions
+    before to 20 after its ex-date (backtest.json demerger_window); idle cash earns, and Sharpe deducts, the
+    dated RBI 91-day T-bill cut-off yield from costs_tax.json, 0 before the first sourced date (flagged).
   * every grid run is reported; the verdict basis is fixed: post-tax default_50q_50m, PIT quality,
     percentile ranks, weekly check, regime gate on, model.json sell rules.
   * benchmarks only from niftyindices.com files placed by Sir in engine/config/benchmarks/ with a manifest;
@@ -341,8 +345,21 @@ def load_benchmarks(folder: Path | None) -> dict:
 
 
 # =====================================================================================  metrics
-def curve_metrics(curve: list, rf: float) -> dict:
-    """Contract definitions: CAGR by 365.25 days, max drawdown (negative), population stdev x sqrt(252)."""
+def rf_scalar(curve: list, rf) -> float:
+    """The risk-free rate used in Sharpe for one curve: a number as given, or, for a point-in-time rate
+    (callable date -> annual decimal or None), the average over the curve's steps of the rate in force on
+    the step's start date (None = not sourced = 0). Contract 1.1 keeps Sharpe =
+    (mean daily return x 252 - risk_free_rate) / volatility with this one number."""
+    if not callable(rf):
+        return float(rf)
+    steps = [rf(a) or 0.0 for (a, _), _b in zip(curve, curve[1:])]
+    return round(statistics.fmean(steps), 8) if steps else 0.0
+
+
+def curve_metrics(curve: list, rf) -> dict:
+    """Contract definitions: CAGR by 365.25 days, max drawdown (negative), population stdev x sqrt(252).
+    rf: annual risk-free rate, or a point-in-time callable (see rf_scalar)."""
+    rf = rf_scalar(curve, rf)
     pts = [(dt.date.fromisoformat(a), float(b)) for a, b in curve]
     if len(pts) < 3 or any(v <= 0 for _, v in pts):
         return {"cagr": None, "max_drawdown": None, "volatility": None, "sharpe": None}
@@ -397,7 +414,8 @@ def _bucket(rank):
     return "top_100" if isinstance(rank, int) and rank <= 100 else "rank_101_200"
 
 
-def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None) -> list:
+def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None,
+           excluded=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
     view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
@@ -406,7 +424,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     at a rank check: rank exit (D22a) unless the tax-aware delay applies (D22f); trim above trim_above (D22d).
     Buys (D21, S5): only on a rank-check day (or every day with refill 'on_day'), regime RISK_ON, at least
     min_universe ranked, top-N with own close >= 200-EMA, no unadjusted demerger in the lookback, a free
-    slot of N, sector cap floor(sector_cap x N) counting held-after-sells and pending buys."""
+    slot of N, sector cap floor(sector_cap x N) counting held-after-sells and pending buys.
+    excluded(symbol, day) (backtest only, W3.4): True -> no buy (the fill day is inside a demerger window)."""
     n_pos = int(st["positions"])
     weight = 1.0 / n_pos
     hold = int(st["hold_rank"])
@@ -465,6 +484,8 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                 continue
             if not is_check and (today_ok is None or not today_ok(s)):
                 continue
+            if excluded is not None and excluded(s, nxt):
+                continue
             sec = sector_of(s)
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 continue
@@ -509,6 +530,48 @@ class Engine:
         self.regime_close = rc
         self.regime_source = ("niftyindices PRICE file + market-data store" if price else
                               "market-data store only (NSE MCP index history from 2024-10-07)")
+        # W3.5: idle-cash yield and risk-free rate (annual decimals) by date; None = not sourced (0 is used)
+        self.cash_rate = self._rate_fn(bcfg.get("cash_yield", 0.0))
+        self.rf_rate = self._rate_fn(bcfg.get("risk_free_rate", 0.0))
+        # W3.4: demerger windows (ex-date - N sessions .. ex-date + M sessions) excluded from the backtest
+        dw = bcfg.get("demerger_window") or {}
+        self.dem_before = int(dw.get("sessions_before", 20))
+        self.dem_after = int(dw.get("sessions_after", 20))
+        self.demerger_windows = {}
+        for sym in data.symbols:
+            for f in data.entry[sym].get("flags") or []:
+                parts = f.split()
+                if parts[0] != "DEMERGER_UNADJUSTED" or len(parts) < 2:
+                    continue
+                ex = parts[1]
+                k = bisect.bisect_left(self.cal, ex)           # first store session on/after the ex-date
+                if not self.cal:
+                    continue
+                lo = self.cal[max(0, k - self.dem_before)]
+                hi = self.cal[min(len(self.cal) - 1, k + self.dem_after)]
+                self.demerger_windows.setdefault(sym, []).append({"ex_date": ex, "from": lo, "to": hi})
+
+    def _rate_fn(self, spec):
+        """A number -> that constant rate. "costs_tax" -> the point-in-time value from costs_tax.json
+        (costs_tax.cash_yield_on: None before the first sourced entry)."""
+        if spec == "costs_tax":
+            cache = {}
+
+            def f(day):
+                if day not in cache:
+                    cache[day] = costs_tax.cash_yield_on(day, self.costs)[0]
+                return cache[day]
+            return f
+        v = float(spec)
+        return lambda day: v
+
+    def in_demerger_window(self, s: str, day: str | None) -> dict | None:
+        if day is None:
+            return None
+        for w in self.demerger_windows.get(s) or ():
+            if w["from"] <= day <= w["to"]:
+                return w
+        return None
 
     # ---------- regime ----------
     def regime(self, day: str, mode: str) -> str:
@@ -551,6 +614,9 @@ class Engine:
             last = self.d.last_bar_date(s, day)
             if last is None:
                 insuff[s] = "CORPORATE_ACTIONS_UNVERIFIED"
+                continue
+            if self.in_demerger_window(s, day):
+                insuff[s] = "DEMERGER_WINDOW_EXCLUDED"
                 continue
             if last < day:
                 insuff[s] = "STALE_PRICES"
@@ -622,6 +688,9 @@ class Engine:
         last_rows = None
         member_share, tax_shortfalls = [], []
         slip = float(st["slippage"])
+        interest = 0.0
+        gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
+        held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
 
         def mark(s, day):
             p = pos[s]
@@ -647,15 +716,30 @@ class Engine:
                 cash -= res["tax_inr"]
 
         for i, day in enumerate(days):
+            # 0. idle cash earns the sourced yield in force on the previous session (W3.5; 0 when not sourced)
+            if i and cash > 0:
+                y = self.cash_rate(days[i - 1]) or 0.0
+                if y:
+                    gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[i - 1])).days / 365.0
+                    cash += gain
+                    interest += gain
             # 1. fills at the open (sells first, then trims, then buys)
             keep = []
             for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
                 s = o["symbol"]
                 bar = d_.adj_by_date[s].get(day)
                 if bar is None or not bar[0]:
+                    if o["kind"] == "buy":
+                        # W3.1d: no entry into a window without an EQ bar - the buy is cancelled, never
+                        # carried across the gap to a later price
+                        buys_cancelled.append({"symbol": s, "signal_date": o["signal"], "fill_date": day})
+                        continue
                     o["waited"] += 1
                     if o["waited"] < int(self.bcfg.get("max_fill_wait_sessions", 5)):
                         keep.append(o)
+                    else:
+                        expired.append({"symbol": s, "kind": o["kind"], "reason": o["reason"],
+                                        "signal_date": o["signal"], "last_try": day})
                     continue
                 aopen = float(bar[0])
                 raw_open = d_.raw_open[s].get(day) or aopen
@@ -704,11 +788,19 @@ class Engine:
                     if o["kind"] == "sell" or p["fraction"] <= 1e-9:
                         del pos[s]
             pending = keep
-            # 2. marks at the close
+            # 2. marks at the close (a held stock with no bar today is valued at its last close: flagged)
             for s, p in pos.items():
                 bar = d_.adj_by_date[s].get(day)
                 if bar is not None and day >= p["entry_date"]:
                     p["high"] = bar[1] if p["high"] is None else max(p["high"], bar[1])
+                if bar is None and day > p["entry_date"]:
+                    ep = gap_open.setdefault(s, {"symbol": s, "from": day, "to": day, "sessions": 0,
+                                                 "valued_at_close_of": d_.last_bar_date(s, day)})
+                    ep["to"], ep["sessions"] = day, ep["sessions"] + 1
+                elif s in gap_open:
+                    held_gaps.append(gap_open.pop(s))
+            for s in [x for x in gap_open if x not in pos]:
+                held_gaps.append(gap_open.pop(s))
             total = nav(day)
             # 3. FY end: tax from cash (post-tax run) / ledger only (pre-tax run)
             nxt = days[i + 1] if i + 1 < len(days) else None
@@ -740,10 +832,25 @@ class Engine:
                 ff, _ = d_.features(sym, _day)
                 return ff is not None and ff["above_ema200"] and d_.adj_by_date[sym].get(_day) is not None
 
+            # W3.4: a stock held when its demerger window starts is sold at the window's first open (20 sessions
+            # before the ex-date, so the unadjusted ex-date drop never enters the result)
+            pend_sell = {o["symbol"] for o in pending if o["kind"] in ("sell", "trim")}
+            for sym in sorted(pos):
+                w = self.in_demerger_window(sym, nxt)
+                if w and sym not in pend_sell:
+                    pending = [o for o in pending if o["symbol"] != sym]
+                    pending.append({"kind": "sell", "symbol": sym, "signal": day, "reason": "demerger_window_exit",
+                                    "waited": 0, "bucket": _bucket(((rows or {}).get("liq") or {}).get(sym, {}).get("rank")),
+                                    "rank": ((rows or {}).get("rank") or {}).get(sym)})
+                    dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"]})
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
-                              today_ok=today_ok)
+                              today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None)
+        held_gaps += list(gap_open.values())
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
+                "cash_interest_inr": round(interest, 2), "held_across_gaps": held_gaps,
+                "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
+                "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
                 "member_share_series": member_share,
                 "tax_shortfalls": tax_shortfalls, "open_positions": len(pos)}
@@ -951,7 +1058,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs."""
     eng = engine or build_engine(store_dir, bench_dir, history_path=history_path)
     bcfg, model = eng.bcfg, eng.model
-    rf = float(bcfg["risk_free_rate"])
+    rf = eng.rf_rate                       # point-in-time callable (W3.5); Sharpe uses its window average
     start = first_signal_day(eng)
     end = end or eng.cal[-1]
     eng.set_window(start, end)
@@ -993,6 +1100,31 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     demergers = {s: [f for f in eng.d.entry[s].get("flags") or [] if f.startswith("DEMERGER")] for s in eng.d.symbols
                  if any(f.startswith("DEMERGER") for f in eng.d.entry[s].get("flags") or [])}
     dem_dates = {(sym, f.split()[1]) for sym, fl in demergers.items() for f in fl if len(f.split()) > 1}
+
+    # ---------- W3.1d / W3.4 / W3.5 data handling ----------
+    d_post = main_runs["default_50q_50m"]["post"]
+    if d_post["held_across_gaps"]:
+        flags.append(f"POSITIONS_VALUED_AT_LAST_CLOSE_ACROSS_GAP:{len(d_post['held_across_gaps'])}")
+    if d_post["buys_cancelled_no_bar"]:
+        flags.append(f"BUYS_CANCELLED_NO_EQ_BAR:{len(d_post['buys_cancelled_no_bar'])}")
+    if d_post["orders_expired_unfilled"]:
+        flags.append(f"ORDERS_EXPIRED_UNFILLED:{len(d_post['orders_expired_unfilled'])}")
+    dem_windows = {sym: ws for sym, ws in sorted(eng.demerger_windows.items())
+                   if any(w["to"] >= start and w["from"] <= end for w in ws)}
+    if dem_windows:
+        flags.append(f"DEMERGER_WINDOW_EXCLUDED:{sum(len(v) for v in dem_windows.values())}")
+    days_w = [x for x in eng.cal if start <= x <= end]
+    cy_first = next((x for x in days_w if eng.cash_rate(x) is not None), None)
+    rf_first = next((x for x in days_w if eng.rf_rate(x) is not None), None)
+    if cy_first is None:
+        flags.append("CASH_YIELD_ZERO")
+    elif cy_first > start:
+        flags.append(f"CASH_YIELD_ZERO_BEFORE:{cy_first}")
+    if rf_first is None:
+        flags.append("RISK_FREE_RATE_ASSUMPTION")
+    elif rf_first > start:
+        flags.append(f"RISK_FREE_RATE_ZERO_BEFORE:{rf_first}")
+    rf_main = rf_scalar(d_post["curve"], rf)
 
     def summarize(label, st, extra=None):
         res = run_pair(eng, st, rf, tri, record_trades=True)
@@ -1136,6 +1268,27 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "demerger_unadjusted": demergers,
               "corporate_actions_unverified": [s for s in eng.d.symbols
                                                if "CORPORATE_ACTIONS_UNVERIFIED" in (eng.d.entry[s].get("flags") or [])]}
+    review["source_gap_handling"] = {
+        "rule": "W3.1d: a session with no EQ bar is not tradable - a buy whose fill session has no bar is cancelled "
+                "(never carried across the gap); a held stock with no bar is valued at its last close and listed here; "
+                "a sell/trim waits up to max_fill_wait_sessions and is listed as expired if still unfilled.",
+        "default_50q_50m_post_tax": {k: d_post[k] for k in ("held_across_gaps", "buys_cancelled_no_bar",
+                                                             "orders_expired_unfilled")}}
+    review["demerger_windows"] = {
+        "rule": f"W3.4: no official demerger ratio / cost split from the NSE MCP get_corporate_actions (actionType OTHER, "
+                f"adjustmentFactor 1.0), so each demerger window ({eng.dem_before} sessions before to {eng.dem_after} "
+                "after the ex-date, engine/config/backtest.json demerger_window) is EXCLUDED: not ranked, not bought "
+                "(reason DEMERGER_WINDOW_EXCLUDED); a stock held when its window starts is sold at the window's first "
+                "open (exit_reason demerger_window_exit).",
+        "windows": dem_windows,
+        "default_50q_50m_post_tax_exits": d_post["demerger_window_exits"]}
+    review["cash_yield"] = {
+        "source": bcfg.get("cash_yield"), "first_sourced_session_in_window": cy_first,
+        "default_50q_50m_post_tax_interest_inr": d_post["cash_interest_inr"],
+        "risk_free_rate_window_average": rf_main, "risk_free_first_sourced_session_in_window": rf_first,
+        "note": "costs_tax.json risk_free_and_cash_yield (RBI 91-day T-bill cut-off yield, dated entries); a session "
+                "before the first sourced entry earns 0 and adds 0 to the risk-free average (never a later rate "
+                "applied to an earlier date). In-sample / OOS Sharpe use the average over their own sessions."}
     flags.append("ADJUSTED_SERIES_NOT_HUMAN_REVIEWED")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
@@ -1147,7 +1300,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if hit:
         flags.append(f"SELLS_ON_UNADJUSTED_DEMERGER_DATE:{len(hit)}")
 
-    flags += ["RED_FLAGS_NOT_BACKTESTED", "NEWS_VARIANT_NO_HISTORY", "CASH_YIELD_ZERO", "RISK_FREE_RATE_ASSUMPTION",
+
+    flags += ["RED_FLAGS_NOT_BACKTESTED", "NEWS_VARIANT_NO_HISTORY",
               "SLIPPAGE_IS_ASSUMPTION", "SLIPPAGE_BUCKET_201_500_USES_101_200",
               "APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
@@ -1185,7 +1339,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "pit_lag_days": {"annual": None, "quarterly": None,
                                     "note": "no fundamentals are used; quality = NSE quality-list membership in force on T"},
                    "costs_file": "engine/config/costs_tax.json", "slippage_multiplier": 1.0,
-                   "risk_free_rate": rf, "initial_capital": eng.start_value, "rank_method": base["method"],
+                   "risk_free_rate": rf_main, "risk_free_rate_basis": "average over the verdict curve's sessions of "
+                   "the point-in-time rate (costs_tax.json risk_free_and_cash_yield; 0 where not sourced)"
+                   if callable(rf) else "constant from engine/config/backtest.json",
+                   "initial_capital": eng.start_value, "rank_method": base["method"],
                    "quality_mode": "pit", "regime": "nifty50_ema200", "regime_source": eng.regime_source,
                    "cash_yield": bcfg["cash_yield"], "store_first_session": eng.cal[0],
                    "signal_window_years": round(years, 4),
