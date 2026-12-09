@@ -858,7 +858,9 @@
    *
    * Confidence is an AGREEMENT COUNT, not a probability of profit: layers that agree = QUANT + ALGO + NEWS
    * POSITIVE; 2-3 -> HIGH, 1 -> MEDIUM, 0 -> LOW; one step down each (never below LOW) for DATA_STALE,
-   * NEWS_MISSING, NEWS_NEGATIVE and QUANT_AVOID (an algo-only row whose quant label is AVOID).
+   * NEWS_MISSING, NEWS_NEGATIVE and - only in a list built with rules.algo_only_avoid_is_watch false - QUANT_AVOID
+   * (an algo-only BUY row whose quant label is AVOID; with the rule true, the default, such a row is WATCH with the
+   * blocking code QUANT_AVOID and has no confidence label).
    * News score: expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus
    * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news. */
   var CONF_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];

@@ -361,9 +361,67 @@ LIST_DOM_JS = """() => {
     forms: card.querySelectorAll('form, input, select, textarea').length,
     sampleBadges: Array.from(card.querySelectorAll('.badge.sample')).filter(e => e.getClientRects().length).length,
     notPublished: !!document.getElementById('tlNotPublished'),
+    groups: Object.fromEntries(['tlGroupRank', 'tlGroupAlgoOnly', 'tlGroupWatchAvoid', 'tlGroupWatchOther'].map(id => { const h = document.getElementById(id); if (!h) return [id, null];
+      const tbl = h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.nextElementSibling : h.nextElementSibling;
+      return [id, { text: h.innerText, term: (h.querySelector('[data-term]') || { dataset: {} }).dataset.term || '', help: !!h.querySelector('.ibtn, [data-term]'),
+        note: h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.innerText : '',
+        rows: tbl ? Array.from(tbl.querySelectorAll('tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '') : [] }]; })),
+    bothNotes: Array.from(document.querySelectorAll('#tlBuy tbody tr')).filter(tr => tr.querySelector('.tlboth')).map(tr => (tr.querySelector('a.sym') || {}).textContent || ''),
     newsBanner: !!document.getElementById('tlNewsBanner'), blocked: !!document.getElementById('tlBlocked'),
   };
 }"""
+GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupAlgoOnly": "todays_group_algo_only",
+               "tlGroupWatchAvoid": "todays_group_watch_avoid", "tlGroupWatchOther": "todays_watch"}
+
+
+def list_groups_expected(t: dict) -> dict:
+    """The groups the Today's list card must show for a list (lead's review of batch 5): rank model candidates,
+    then algo-signal-only rows; in the WATCH box the rows blocked only by QUANT_AVOID first. Row order inside a
+    group is the file's own."""
+    only_avoid = lambda r: r["blocked_by"] == ["QUANT_AVOID"]         # noqa: E731
+    wa = [r["symbol"] for r in t["watch"] if only_avoid(r)]
+    return {"tlGroupRank": [r["symbol"] for r in t["buy"] if "QUANT" in r["sources"]] if t["buy"] else None,
+            "tlGroupAlgoOnly": [r["symbol"] for r in t["buy"] if "QUANT" not in r["sources"]] or None,
+            "tlGroupWatchAvoid": wa or None,
+            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if not only_avoid(r)] or None) if wa else None}
+
+
+def list_group_problems(d: dict, t: dict) -> list[str]:
+    bad = []
+    want = list_groups_expected(t)
+    for gid, rows in want.items():
+        g = d["groups"].get(gid)
+        if rows is None:
+            if g is not None:
+                bad.append(f"group {gid} is shown although it has no row")
+            continue
+        if g is None:
+            bad.append(f"group {gid} is not shown ({len(rows)} row(s) in the file)")
+            continue
+        if g["rows"] != rows:
+            bad.append(f"group {gid}: rows on screen {g['rows'][:4]} differ from the file {rows[:4]}")
+        if g["term"] != GROUP_TERMS[gid] or f"({len(rows)})" not in g["text"]:
+            bad.append(f"group {gid}: heading '{g['text']}' needs its glossary term {GROUP_TERMS[gid]} and the row count")
+    g = d["groups"].get("tlGroupAlgoOnly")
+    if g is not None:
+        labels = []
+        for r in t["buy"]:
+            if "QUANT" not in r["sources"] and (r.get("decision") or "not labelled") not in labels:
+                labels.append(r.get("decision") or "not labelled")
+        line = ((t.get("honesty") or {}).get("algo") or {}).get("line") or ""
+        if f"Algo signal only (rank model: {', '.join(labels)})" not in g["text"]:
+            bad.append(f"algo-only heading '{g['text']}' does not name the rank model's label {labels}")
+        if "own entry, stop and exit rules apply" not in g["note"] or not line or line not in g["note"]:
+            bad.append("the algo-only group does not carry the strategy-rules line and the file's own honesty line")
+    g = d["groups"].get("tlGroupWatchAvoid")
+    if g is not None and "Algo signals on stocks the rank model labels AVOID (information only)" not in g["text"]:
+        bad.append(f"WATCH sub-heading wording: '{g['text']}'")
+    both = [r["symbol"] for r in t["buy"] if r["sources"] == ["QUANT", "ALGO"]]
+    if d["bothNotes"] != both:
+        bad.append(f"rows marked 'both layers' {d['bothNotes'][:4]} differ from the file {both[:4]}")
+    return bad
+
+
 ORDER_WORDS = re.compile(r"place order|buy now|sell now|order ticket|add to basket|kite|zerodha|groww|upstox|broker login", re.I)
 
 
@@ -393,8 +451,11 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
                 bad.append(f"{w}: BUY rows on screen {d['buy'][:5]} differ from the file {[r['symbol'] for r in t['buy']][:5]}")
             page.evaluate("document.getElementById('tlWatchBox').open = true")
             d2 = page.evaluate(LIST_DOM_JS)
-            if d2["watch"] != [r["symbol"] for r in t["watch"]] or d["watchN"] != str(len(t["watch"])):
-                bad.append(f"{w}: WATCH rows on screen differ from the file")
+            exp = list_groups_expected(t)
+            watch_order = (exp["tlGroupWatchAvoid"] or []) + (exp["tlGroupWatchOther"] or []) if exp["tlGroupWatchAvoid"] else [r["symbol"] for r in t["watch"]]
+            if d2["watch"] != watch_order or d["watchN"] != str(len(t["watch"])):
+                bad.append(f"{w}: WATCH rows on screen differ from the file (QUANT_AVOID-only rows first, then the rest, each in file order)")
+            bad += [f"{w}: {b}" for b in list_group_problems(d2, t)]
             want = LIST_TEXT + [LIVE_NOTE.format(close=base_doc["data_asof"])] if t["buy"] else LIST_TEXT[1:]
             lacking = [x for x in want if x not in d2["text"]]
             if lacking:
@@ -527,6 +588,46 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     ctx.close(); srv.shutdown()
     problems += [f"holdings-verdicts: {b}" for b in bad]
     out.append(f"holdings verdicts in the browser (marked algo exit SELL, unmarked WATCH, daily rank WATCH, trim TRIM): {'OK' if not bad else 'FAIL'}")
+
+    # (f2) the two kinds of BUY row are shown apart (lead's review of batch 5). A rendering test: one WATCH row that
+    #      is blocked only by QUANT_AVOID is rewritten as the engine writes an algo-only row whose rank-model label
+    #      is HOLD (the engine side of this is tested in engine/tests/test_audit_b5_todays_list.py).
+    doc = copy(base_doc)
+    tl = doc["todays_list"]
+    src = next((r for r in tl["watch"] if r["blocked_by"] == ["QUANT_AVOID"]), None) or \
+        next((r for r in tl["buy"] if r["sources"] == ["QUANT", "ALGO"]), None)
+    if src is None:
+        out.append("two kinds of BUY row: SKIPPED (the served file has no algo BUY signal on a listed stock)")
+    else:
+        if src in tl["watch"]:
+            tl["watch"].remove(src)
+        else:
+            tl["buy"].remove(src)
+        src.update(label="BUY", sources=["ALGO"], decision="HOLD", blocked_by=[], position=len(tl["buy"]) + 1,
+                   confidence={"label": "MEDIUM", "base": "MEDIUM", "layers_agree": 1, "downgrades": [],
+                               "layers": {"quant": False, "algo": True, "news": src["news"]["status"]}})
+        tl["buy"].append(src)
+        srv, base = served(doc)
+        bad = []
+        for (w, h) in VIEWPORTS:
+            ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today", w, h)
+            page.evaluate("document.getElementById('tlWatchBox').open = true")
+            d = page.evaluate(LIST_DOM_JS)
+            bad += [f"{w}: {b}" for b in list_group_problems(d, tl)]
+            if src["symbol"] not in ((d["groups"].get("tlGroupAlgoOnly") or {}).get("rows") or []) \
+                    or src["symbol"] in ((d["groups"].get("tlGroupRank") or {}).get("rows") or []):
+                bad.append(f"{w}: the algo-only row is not in its own group")
+            if d["buy"] != [r["symbol"] for r in tl["buy"]]:
+                bad.append(f"{w}: BUY rows on screen differ from the file order")
+            sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            if sw > cw or errors:
+                bad.append(f"{w}: sideways scroll {sw}/{cw} or console errors {errors[:2]}")
+            ctx.close()
+        srv.shutdown()
+        problems += [f"two-kinds: {b}" for b in bad]
+        exp = list_groups_expected(tl)
+        out.append(f"two kinds of BUY row shown apart ({len(exp['tlGroupRank'] or [])} rank model candidate(s), then {len(exp['tlGroupAlgoOnly'] or [])} "
+                   f"algo-only row(s); {len(exp['tlGroupWatchAvoid'] or [])} QUANT_AVOID row(s) first under WATCH): {'OK' if not bad else 'FAIL'}")
 
     # (g) Claude-free rendering: news MISSING banner, every row MISSING
     doc = copy(base_doc)

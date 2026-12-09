@@ -284,6 +284,7 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .srcpills{line-height:2.1;margin:6px 0}
 .tlwatch{margin:12px 0}.tlwatch summary{cursor:pointer;font-weight:700}
 .honesty{margin-top:12px}
+.tlgroup{margin:14px 0 4px;font-size:14px}.tlgroup small{font-weight:400;color:var(--muted)}.tlgroupnote{margin:0 0 6px}.tlboth{color:var(--blue)}
 .tljump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.tljump .btn{padding:5px 10px;font-size:12px}
 #tlBuyHead,#tlOwnHead,#tlWatchBox,#tlHonesty{scroll-margin-top:70px}
 /* on a phone each row of the list becomes a block with its column labels (no sideways scrolling) */
