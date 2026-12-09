@@ -8,6 +8,11 @@ Daily timeline (Sir, 9 Dec 2026; PROJECT_MASTER section 7 / master prompt sectio
            news-facts and official red flags -> the final list. It records ONLY red-flag exits (D22c SELL
            orders not already in the ledger); they fill at the next open after recording (normally tomorrow).
            It also saves the rank snapshot used for prev_rank.
+           CATCH-UP (audit 9 Dec 2026, CODE-07): when the close is the week's last session (weekly check) and no
+           evening run recorded on it - the ledger has no ORDER with that signal date and the anchor's run list
+           shows no evening run for it - the weekly BUYs and rank exits would never be recorded (the next evening
+           run is on another close, where the weekly check is false). The morning run then records every order
+           of its list, marked catch_up; they fill at the next open AFTER recording like every order (S9).
   weekly   Saturday: rank-exit list for Monday (signal = the week's last close), expert scorecard and ledger
            summary saved to branch paper-ledger (weekly/<date>.json); no ledger orders or fills (unchanged).
 actions_valid_from.reason says when the run finished relative to the planned session (the session after the
@@ -131,10 +136,12 @@ def actions_valid_from(finished: dt.datetime, planned_session: str, holidays: di
             "signal_close": signal_close, "note": note}
 
 
-def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict) -> list[dict]:
+def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetime, holidays: dict,
+                     catch_up: str | None = None) -> list[dict]:
     """Paper-ledger ORDER events this run records (Sir, 9 Dec 2026; S9; D24).
 
-    evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL).
+    evening: every new order (BUY / SELL / TRIM, any rule). morning: only red-flag exits (D22c SELL) - unless
+    catch_up (a text saying why; see missed_evening_run) is given: then every order, each marked with it.
     weekly: none. An order already in the ledger (same order_id = signal date + side + symbol, e.g. a re-run, or a
     morning red-flag exit the evening run had already recorded as a stop-loss SELL) is not recorded again.
     Each recorded order fills at the next NSE open AFTER the recording time (never at an open that has passed):
@@ -143,17 +150,37 @@ def orders_to_record(mode: str, orders: list[dict], ledger, finished: dt.datetim
     rules_ok = LEDGER_ORDER_RULES.get(mode, ())
     if rules_ok == ():
         return []
+    if catch_up and mode == "morning":
+        rules_ok = None
     finished = finished.astimezone(IST)
     fill_at = next_open_after(finished, holidays).isoformat()
     out = []
     for o in orders:
+        late = rules_ok is None and mode == "morning" and o["rule"] not in LEDGER_ORDER_RULES["morning"]
         if rules_ok is not None and o["rule"] not in rules_ok:
             continue
         if ledger.has_order(o["order_id"]):
             continue
         out.append({**o, "execute_date": max(o["execute_date"], fill_at),
-                    "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode})
+                    "recorded_ist": finished.isoformat(timespec="seconds"), "recorded_by": mode,
+                    **({"catch_up": catch_up} if late else {})})
     return out
+
+
+def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None:
+    """CODE-07 (audit 9 Dec 2026): the reason a MORNING run must also record the weekly orders, or None.
+
+    Only on the weekly check (the close is the week's last session), and only when nothing shows that an evening
+    run recorded on this close: no ORDER in the ledger carries signal_date == asof AND the anchor's run list (written
+    by every persisted run) has no evening run for it. A Friday evening run that ran and found nothing to order
+    leaves its line in the run list, so the Monday morning run does not second-guess it."""
+    if mode != "morning" or not weekly or ledger is None:
+        return None
+    if any(e["event"] == "ORDER" and e.get("signal_date") == asof for e in ledger.events):
+        return None
+    if led.evening_recorded(ledger.anchor, asof):
+        return None
+    return f"no evening run recorded on the {asof} close (weekly check)"
 
 
 def _prev_ranks(ledger_dir, asof: str) -> dict:
@@ -300,10 +327,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
     # (bl.load_red_flags) only feeds the rank model's news events and news[]; a row it skips is still a veto.
     flags_by = redfeed.levels_by_symbol(rf_rows)
-    tmp = Path(tempfile.mkdtemp()) / "red_flags.json"
-    tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
-    red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
-        tmp, now, float(model.get("red_flags_max_age_hours", 96)))
+    with tempfile.TemporaryDirectory(prefix="fc_rf_") as td:        # removed again (was left behind every run)
+        tmp = Path(td) / "red_flags.json"
+        tmp.write_text(json.dumps(rf_doc), encoding="utf-8")
+        red_events, red_news, status["red_flags_loader"] = bl.load_red_flags(
+            tmp, now, float(model.get("red_flags_max_age_hours", 96)))
     fixed = {k: v for k, v in rf_cleaned.items() if k != "rows" and v}
     if fixed:
         status["red_flags_loader"]["cleaned"] = fixed
@@ -377,12 +405,14 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
     try:
-        ledger = led.Ledger(ledger_dir) if ledger_dir is not None else None
+        ledger = led.Ledger(ledger_dir, allow_synthetic=synthetic) if ledger_dir is not None else None
         status["paper_ledger"] = {"status": "ok" if ledger else "disabled",
                                   "error": None if ledger else "no paper-ledger checkout", "events": len(ledger.events) if ledger else 0}
     except led.LedgerError as e:
+        # fail closed (S9): no ledger = no model-portfolio actions at all, sells included, and no new buys. The
+        # status text says so (CODE-08: a half-written last line used to make the sells vanish without a word).
         ledger = None
-        status["paper_ledger"] = {"status": "failed", "error": str(e)[:200]}
+        status["paper_ledger"] = {"status": "failed", "error": ("LEDGER_INVALID: " + str(e))[:400]}
         nnb.append("LEDGER_INVALID")
 
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
@@ -444,7 +474,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
-    actions, orders, fills, to_persist = [], [], [], []
+    actions, orders, fills, to_persist, catch_up = [], [], [], [], None
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     if ledger is not None:
@@ -471,7 +501,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "costs": costs, "label": label, "sector_views": sv, "calls": calls})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
-            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays)
+            catch_up = missed_evening_run(mode, weekly, ledger, asof)
+            to_persist = fills + orders_to_record(mode, orders, ledger, finished, holidays, catch_up=catch_up)
     else:
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         sv = []
@@ -484,7 +515,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         valid["paper_orders_note"] = (
             f"{len(new_orders)} paper order(s) recorded by this {mode} run at {finished:%Y-%m-%d %H:%M} IST; they fill "
             f"at the {' / '.join(fill_at)} open, the next open after recording (model portfolio, branch "
-            "paper-ledger; S9 never back-dated).")
+            "paper-ledger; S9 never back-dated)."
+            + (" Catch-up: no evening run recorded on this close." if any(e.get("catch_up") for e in new_orders)
+               else ""))
     else:
         valid["paper_orders_session"] = None
         why = ("not persisted" if not persist else
@@ -510,6 +543,23 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
 
     # ---------- 8. side files ----------
     side = dict(algo_side)
+    if ledger is not None:
+        # CODE-08: the ledger's length and head hash once this run's events are appended. Published in the status
+        # (hash in groups of 4: the public file refuses long digit runs) and, for a persisted run, written to
+        # ledger_anchor.json so the next run can see a shortened or rewritten ledger.
+        after = ledger.anchor_after(to_persist)
+        status["paper_ledger"].update(events=after["events"], head_sha=led.grouped(after["head_sha"]) or None,
+                                      anchor="checked" if ledger.anchor is not None else "none (first run)")
+        if persist:
+            runs = [r for r in (ledger.anchor or {}).get("runs") or [] if isinstance(r, dict)]
+            runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
+                         "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
+                         "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
+                         **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
+            side[led.ANCHOR] = {"schema": 1, **after, "written_ist": finished.isoformat(timespec="seconds"),
+                                "written_by": mode, "data_asof": asof, "runs": runs[-led.ANCHOR_RUNS_KEPT:],
+                                "note": "Paper ledger anchor (MODEL portfolio only): a ledger shorter than `events`, "
+                                        "or whose line `events` has another hash, is refused (LEDGER_INVALID)."}
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
     if mode == "weekly" and persist:
@@ -542,7 +592,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["nse_filings_rss"] = {"status": "disabled", "error": bl.BLOCKED_FROM_CI}
     status["engine_mode"] = {"status": "ok", "error": None, "mode": mode, "weekly_check": weekly,
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
-                             "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL"))}
+                             "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL")),
+                             "catch_up": catch_up if any(e.get("catch_up") for e in to_persist) else None}
     doc = {
         "schema_version": SCHEMA_VERSION,
         "model": {k: model[k] for k in ("name", "weights", "top_n", "hold_rank", "min_universe_for_buy", "universe",

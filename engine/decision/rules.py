@@ -10,7 +10,8 @@ Signals use the close of the signal session T (data_asof); every action executes
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
-  TRIM D22d  a holding above 10% of the model portfolio -> back to 5%            (daily)
+  TRIM D22d  a holding above 10% of the model portfolio -> back to 5%            (daily; not ordered again while
+             an earlier TRIM of the same stock is still waiting for its fill)
   BUY  D21   at the weekly check: watchlist decision BUY (top 20, every gate passed, no red flag of either
              level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
@@ -281,7 +282,10 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             continue
         if total is not None and total > 0:
             w = 100 * m["value"] / total
-            if w > sr["trim_above_weight_pct"]:
+            # a TRIM already ordered and not yet filled is not ordered again (audit 9 Dec 2026, CODE-14: a trim
+            # whose fill day had no open price was ordered a second time the next day). A pending TRIM never
+            # hides a SELL: the red-flag, stop-loss and rank-exit checks above have already run.
+            if w > sr["trim_above_weight_pct"] and (sym, "TRIM") not in pending:
                 frac = 1 - sr["trim_to_weight_pct"] / w
                 emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
                      f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
