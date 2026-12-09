@@ -60,6 +60,8 @@ PRICE_COLUMNS = ["date", "open", "high", "low", "close"]
 TRI_COLUMNS = ["date", "tri"]
 
 METHOD_RE = re.compile(r"""([A-Za-z0-9_/\-.]*?[A-Za-z0-9_\-]+\.aspx/[A-Za-z_][A-Za-z0-9_]*)""")
+KEYWORDS = ("aspx", "cinfo", "TotalReturn", "totalindex", "Historicaldata", "getHistor", "ajax", "url:", "url :",
+            "fetch(", "XMLHttpRequest", "submit_totalindexhistorical", "historytotalindex", "Indexdailyname")
 SCRIPT_RE = re.compile(r"""<script[^>]+src\s*=\s*["']([^"']+)["']""", re.I)
 
 
@@ -135,6 +137,22 @@ def find_methods(text: str, source: str, context: int = 700) -> list[dict]:
     return out
 
 
+def keyword_hits(text: str, source: str, per_kw: int = 6, context: int = 260) -> list[dict]:
+    """Where the page or a script mentions a request-related keyword (to read how the form posts)."""
+    out = []
+    low = text.lower()
+    for kw in KEYWORDS:
+        start, n = 0, 0
+        while n < per_kw:
+            i = low.find(kw.lower(), start)
+            if i < 0:
+                break
+            out.append({"keyword": kw, "found_in": source, "pos": i,
+                        "context": text[max(0, i - context): i + context]})
+            start, n = i + len(kw), n + 1
+    return out
+
+
 def method_url(path: str) -> str:
     p = path.lstrip("./")
     return urllib.parse.urljoin(SITE + "/", p)
@@ -164,6 +182,7 @@ def discover(http: Http, max_scripts: int = 40) -> dict:
     html = body.decode("utf-8", "replace")
     scripts = find_scripts(html)
     methods = find_methods(html, PAGE)
+    hits = keyword_hits(html, PAGE)
     script_log = []
     for u in scripts[:max_scripts]:
         try:
@@ -171,13 +190,14 @@ def discover(http: Http, max_scripts: int = 40) -> dict:
             text = js.decode("utf-8", "replace")
             found = find_methods(text, u)
             methods += found
+            hits += keyword_hits(text, u)
             script_log.append({"url": u, "http": st, "bytes": len(js), "methods_found": len(found)})
         except net.HttpError as e:
             script_log.append({"url": u, "error": str(e)[:200]})
     names = sorted({m["method_path"] for m in methods})
     forms = sorted(set(re.findall(r"""(?:id|name)\s*=\s*["']([A-Za-z0-9_\-]*(?:ndex|ate|ype|TRI|Tri|tri)[A-Za-z0-9_\-]*)["']""", html)))
     return {"page": PAGE, "page_http": status, "page_bytes": len(body), "page_sha256": sha256(body),
-            "scripts": script_log, "methods": methods, "method_names": names, "form_ids": forms,
+            "scripts": script_log, "methods": methods, "keyword_hits": hits, "method_names": names, "form_ids": forms,
             "picked": {"tri": pick(methods, "tri"), "price": pick(methods, "price")},
             "cookies": sorted(c.name for c in http.jar)}
 

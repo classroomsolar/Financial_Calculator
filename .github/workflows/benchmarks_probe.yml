@@ -55,6 +55,9 @@ jobs:
                   break
               print("=" * 20, m["method_path"], "in", m["found_in"])
               print(m["context"][:1400])
+          print("--- keyword hits (how the page posts its forms)")
+          for h in d.get("keyword_hits", []):
+              print("HIT", h["keyword"], "|", h["found_in"].rsplit("/", 1)[-1], "|", h["pos"], "|", h["context"].replace("\n", " ")[:520])
           EOF
       - name: Read-only copy of market-data (NSE MCP NIFTY 50 index history)
         env:
