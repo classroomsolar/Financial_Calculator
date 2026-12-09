@@ -537,10 +537,12 @@ def paper_block(m: dict, e: dict, parts_dir: str | None = None) -> str:
             lines.append(f"file {i} '{x['file_name']}' (TEXT ROUTE: Drive file over 10 MB, text only, no page "
                          f"images) = sections {x['first_page']}-{x['last_page']}: read ONLY the page_NNN.txt files "
                          f"(page_NNN.txt = text section NNN); no PDF Read - rule 11"
-                         + (f"; printed pages p.{hp['first']}-p.{hp['last']} found from {hp['accepted']} page "
-                            "header(s) (code adds the printed page; you still cite the SECTION number)"
+                         + (f"; pages p.{hp['first']}-p.{hp['last']} found from {hp['accepted']} page marker(s) "
+                            "or header(s) in the text (code adds the page number; you still cite the SECTION "
+                            "number)"
                             if hp.get("accepted") else
-                            f"; no printed page numbers ({hp.get('reason') or 'none found'}): items show as sec.N"))
+                            f"; no page numbers in the text ({hp.get('reason') or 'none found'}): items show as "
+                            "sec.N"))
         elif x["status"] == "OPENED":
             lines.append(f"file {i} '{x['file_name']}' = paper pages {x['first_page']}-{x['last_page']} "
                          f"(its own PDF pages 1-{x['pages']}): {x['pdf_path']}")
@@ -636,8 +638,9 @@ RULES = """NEWSPAPER READING RULES (claude_session mode) - follow exactly.
    its text file; there is no PDF and no page image to Read. Tables and stock prices come as plain lines:
    take numbers only where the line makes clear what they belong to, else leave them out (rule 3).
    Such a paper is PARTIAL at best (code sets it); report every section in page_notes as for pages.
-   Where the text prints the paper's own page headers, `prepare` has cut the sections at them and code adds the
-   printed page number itself: you still write the SECTION number, never a printed page number.
+   Where the text carries page markers (Drive writes a "Page N" line at the start of every PDF page) or the
+   paper's own page headers, `prepare` has cut the sections at them and code adds the page number itself: you
+   still write the SECTION number, never a page number.
 12. GROUNDING (code checks it; `check` FAILS otherwise): every item cites the page/section where its article is
    printed. The first distinctive word of company_text and every number of 3 or more digits in the item
    (prices, targets, levels, figures, numbers in the summary) must be printed on the cited page/section or the
