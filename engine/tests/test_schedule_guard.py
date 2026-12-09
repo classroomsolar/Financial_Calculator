@@ -1,0 +1,282 @@
+"""W2 reliable scheduling (Sir, 9 Dec 2026): trigger -> mode, the three "already ran" skip checks, and the
+workflow wiring that uses them (.github/workflows/daily_run.yml, market_data.yml). Offline: the GitHub Actions
+API answer and the market-data manifest are given as data."""
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ENGINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ENGINE))
+from ops import schedule_guard as g  # noqa: E402
+
+WF = ENGINE.parent / ".github" / "workflows"
+DAILY = (WF / "daily_run.yml").read_text(encoding="utf-8")
+MD = (WF / "market_data.yml").read_text(encoding="utf-8")
+CI = (WF / "ci.yml").read_text(encoding="utf-8")
+IST = g.IST
+
+
+def T(day, h, m=0):
+    return dt.datetime.combine(dt.date.fromisoformat(day), dt.time(h, m), IST)
+
+
+def utc(day, h, m=0):
+    """An Actions API timestamp ("...Z") for an IST wall-clock time."""
+    return T(day, h, m).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def run(i, mode, created, conclusion="success", started=None, event="workflow_dispatch"):
+    return {"id": i, "display_title": f"daily-run mode {mode}", "conclusion": conclusion, "event": event,
+            "created_at": created, "run_started_at": started or created}
+
+
+def crons(text):
+    return re.findall(r'^\s*- cron: "([^"]+)"', text, flags=re.M)
+
+
+# ---------------------------------------------------------------- 1. mode per trigger
+@pytest.mark.parametrize("event,schedule,inp,mode", [
+    ("workflow_run", "", "", "evening"),                 # market-data completed -> evening
+    ("schedule", "15 5 * * 1-5", "", "morning"),         # 10:45 IST backup
+    ("schedule", "30 3 * * 6", "", "weekly"),            # Saturday 09:00 IST
+    ("workflow_dispatch", "", "morning", "morning"),     # the 09:30 reader's dispatch
+    ("workflow_dispatch", "", "evening", "evening"),
+    ("workflow_dispatch", "", "weekly", "weekly"),
+])
+def test_mode_per_trigger(event, schedule, inp, mode):
+    assert g.resolve_mode(event, schedule, inp) == mode
+
+
+@pytest.mark.parametrize("event,schedule,inp", [
+    ("schedule", "0 2 * * 1-5", ""),                     # the removed 07:30 IST cron
+    ("schedule", "0 18 * * 1-5", ""),                    # the removed 23:30 IST cron
+    ("workflow_dispatch", "", ""), ("workflow_dispatch", "", "Morning"), ("push", "", ""),
+])
+def test_unknown_triggers_are_errors_never_a_guess(event, schedule, inp):
+    with pytest.raises(g.GuardError):
+        g.resolve_mode(event, schedule, inp)
+
+
+def test_every_daily_cron_in_the_workflow_has_a_mode_and_the_run_name_agrees():
+    assert sorted(crons(DAILY)) == sorted(g.DAILY_CRONS)
+    run_name = next(ln for ln in DAILY.splitlines() if ln.startswith("run-name:"))
+    for cron, mode in g.DAILY_CRONS.items():
+        assert f"github.event.schedule == '{cron}' && '{mode}'" in run_name
+    assert "github.event_name == 'workflow_dispatch' && inputs.mode" in run_name
+    assert "github.event_name == 'workflow_run' && 'evening'" in run_name
+    assert g.run_mode({"display_title": "daily-run mode morning"}) == "morning"
+    assert g.run_mode({"display_title": "daily-run"}) is None           # runs from before W2 never count
+
+
+def test_only_backup_slots_check_for_an_earlier_run():
+    assert g.skip_check_for("schedule", g.CRON_MORNING_BACKUP) == "morning"
+    assert g.skip_check_for("workflow_run") == "evening"
+    assert g.skip_check_for("schedule", g.CRON_WEEKLY) is None
+    assert g.skip_check_for("workflow_dispatch") is None                # the reader's / Sir's dispatch always runs
+
+
+# ---------------------------------------------------------------- 2. morning backup (10:45 IST)
+NOW = T("2026-12-10", 10, 46)
+
+
+def test_backup_skips_when_the_readers_morning_run_succeeded_today():
+    runs = [run(1, "morning", utc("2026-12-10", 10, 31)), run(2, "evening", utc("2026-12-09", 19, 40))]
+    gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, runs, "", NOW)
+    assert gate["mode"] == "morning" and gate["run"] is False and gate["reason"].startswith("SKIP")
+
+
+@pytest.mark.parametrize("runs,why", [
+    ([], "no runs"),
+    ([run(1, "morning", utc("2026-12-10", 10, 31), conclusion="failure")], "the reader's run failed"),
+    ([run(1, "morning", utc("2026-12-09", 10, 31))], "yesterday's morning run"),
+    ([run(1, "morning", utc("2026-12-10", 2, 5), event="schedule")], "a late slot delivered at 02:05 IST"),
+    ([run(1, "evening", utc("2026-12-10", 9, 40))], "an evening run"),
+    ([run(99, "morning", utc("2026-12-10", 10, 46), event="schedule")], "this run itself"),
+    ([{"id": 1, "display_title": "daily-run", "conclusion": "success", "created_at": utc("2026-12-10", 10, 0)}],
+     "a run without a mode in its name"),
+])
+def test_backup_runs_when_no_morning_run_succeeded_today(runs, why):
+    gate = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, runs, "", NOW)
+    assert gate["run"] is True and gate["reason"].startswith("RUN"), why
+
+
+def test_api_not_readable_fails_open():
+    assert g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, None, "", NOW)["run"] is True
+    assert g.daily_gate("workflow_run", "", "", 99, None, "2026-12-10T14:00:00Z", NOW)["run"] is True
+
+
+def test_dispatch_and_weekly_never_skip():
+    runs = [run(1, "morning", utc("2026-12-10", 10, 31))]
+    assert g.daily_gate("workflow_dispatch", "", "morning", 99, runs, "", NOW)["run"] is True
+    assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 99, runs, "", T("2026-12-12", 9, 5))["run"] is True
+
+
+# ---------------------------------------------------------------- 3. evening dedup (same store = same data_asof)
+STORE_HEAD = utc("2026-12-10", 19, 20)          # the 19:00 run's VERIFIED-OK push
+
+
+def test_second_evening_on_the_same_store_skips():
+    """19:00 market-data -> evening run 1 succeeds; the 22:00 slot finds nothing to do (no push) but still completes
+    with success -> evening run 2 must skip."""
+    runs = [run(1, "evening", utc("2026-12-10", 19, 25), event="workflow_run")]
+    gate = g.daily_gate("workflow_run", "", "", 2, runs, STORE_HEAD, T("2026-12-10", 22, 6))
+    assert gate["mode"] == "evening" and gate["run"] is False and gate["reason"].startswith("SKIP")
+
+
+@pytest.mark.parametrize("runs,why", [
+    ([run(1, "evening", utc("2026-12-09", 19, 25))], "the last evening run used yesterday's store"),
+    ([run(1, "evening", utc("2026-12-10", 19, 25), conclusion="failure")], "the first evening run failed"),
+    ([run(1, "morning", utc("2026-12-10", 19, 25))], "a morning run is not an evening run"),
+])
+def test_evening_runs_when_the_store_is_new_or_the_last_one_failed(runs, why):
+    gate = g.daily_gate("workflow_run", "", "", 2, runs, STORE_HEAD, T("2026-12-10", 22, 6))
+    assert gate["run"] is True, why
+
+
+def test_evening_unknown_store_head_runs():
+    runs = [run(1, "evening", utc("2026-12-10", 19, 25))]
+    assert g.daily_gate("workflow_run", "", "", 2, runs, "", T("2026-12-10", 22, 6))["run"] is True
+
+
+def test_a_rerun_evening_records_nothing_twice():
+    """Idempotence the dedup relies on when it fails open: test_step4a_pipeline::
+    test_evening_orders_fill_at_the_next_open_and_never_earlier re-runs an evening run on the same store and
+    asserts ledger_events == [] (order ids = signal date + side + symbol; fills only for pending orders)."""
+    src = (ENGINE / "tests" / "test_step4a_pipeline.py").read_text(encoding="utf-8")
+    assert 'again = run(e, now=T("2026-12-07", 21, 0), mode="evening", persist=True)' in src
+    assert 'assert again["ledger_events"] == []' in src
+
+
+# ---------------------------------------------------------------- 4. market-data 22:00 backup
+def man(target, pending=()):
+    return {"target_session": target, "pending": list(pending)}
+
+
+def test_expected_session_is_holiday_aware():
+    assert g.expected_session(T("2026-12-10", 22, 0)) == dt.date(2026, 12, 10)       # Thursday session
+    assert g.expected_session(T("2026-12-25", 22, 0)) == dt.date(2026, 12, 24)       # Christmas: NSE holiday
+    assert g.expected_session(T("2026-12-11", 2, 0)) == dt.date(2026, 12, 10)        # before data time: previous
+
+
+def test_md_backup_skips_when_today_is_published():
+    gate = g.market_data_gate("schedule", g.CRON_MD_BACKUP, man("2026-12-10"),
+                              "market data VERIFIED-OK run 123", T("2026-12-10", 22, 3))
+    assert gate["run"] is False and gate["expected_session"] == "2026-12-10"
+
+
+def test_md_backup_on_a_holiday_skips_because_the_previous_session_is_published():
+    gate = g.market_data_gate("schedule", g.CRON_MD_BACKUP, man("2026-12-24"),
+                              "market data VERIFIED-OK run 123", T("2026-12-25", 22, 3))
+    assert gate["run"] is False and gate["expected_session"] == "2026-12-24"
+
+
+@pytest.mark.parametrize("manifest,subject,why", [
+    (man("2026-12-09"), "market data VERIFIED-OK run 1", "the 19:00 run was missed: store still yesterday"),
+    (man("2026-12-10"), "market data VERIFY-FAILED exit 4 run 1", "verify failed"),
+    (man("2026-12-10"), "market data pass 3 run 1", "the 19:00 run stopped mid-way"),
+    (man("2026-12-10", ["NTPC", "PFC"]), "market data VERIFIED-OK run 1", "symbols still pending"),
+    (None, "market data VERIFIED-OK run 1", "manifest not readable"),
+    ({}, "", "no store at all"),
+])
+def test_md_backup_runs_unless_today_is_fully_published(manifest, subject, why):
+    gate = g.market_data_gate("schedule", g.CRON_MD_BACKUP, manifest, subject, T("2026-12-10", 22, 3))
+    assert gate["run"] is True and gate["reason"].startswith("RUN"), why
+
+
+@pytest.mark.parametrize("event,schedule", [("schedule", g.CRON_MD_MAIN), ("workflow_dispatch", ""),
+                                            ("pull_request", "")])
+def test_md_other_triggers_always_run(event, schedule):
+    gate = g.market_data_gate(event, schedule, man("2026-12-10"), "market data VERIFIED-OK", T("2026-12-10", 19, 5))
+    assert gate["run"] is True
+
+
+def test_cli_emits_github_output_lines(tmp_path, capsys):
+    p = tmp_path / "runs.json"
+    p.write_text(json.dumps({"workflow_runs": [run(1, "morning", utc("2026-12-10", 10, 31))]}))
+    assert g.main(["daily-gate", "--event", "schedule", "--schedule", g.CRON_MORNING_BACKUP, "--run-id", "9",
+                   "--runs", str(p), "--now", NOW.isoformat()]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert "mode=morning" in out and "run=false" in out and any(x.startswith("reason=SKIP") for x in out)
+    assert g.main(["daily-gate", "--event", "schedule", "--schedule", "0 2 * * 1-5"]) == 2      # red, never a guess
+    m = tmp_path / "manifest.json"
+    m.write_text(json.dumps(man("2026-12-10")))
+    assert g.main(["market-data-gate", "--event", "schedule", "--schedule", g.CRON_MD_BACKUP, "--manifest", str(m),
+                   "--head-subject", "market data VERIFIED-OK run 5", "--now", T("2026-12-10", 22, 1).isoformat()]) == 0
+    assert "run=false" in capsys.readouterr().out.splitlines()
+
+
+# ---------------------------------------------------------------- 5. workflow wiring
+def test_daily_run_triggers():
+    on = DAILY.split("\non:\n")[1].split("\npermissions:")[0]
+    assert "workflow_run:\n    workflows: [market-data]\n    types: [completed]\n    branches: [main]" in on
+    assert sorted(crons(on)) == ["15 5 * * 1-5", "30 3 * * 6"]          # 05:15 UTC = 10:45 IST weekdays; Saturday
+    assert "0 2 * * 1-5" not in crons(DAILY) and "0 18 * * 1-5" not in crons(DAILY)
+    assert "workflow_dispatch:" in on and "options: [morning, evening, weekly]" in on
+    assert "name: market-data\n" in MD                                    # the workflow_run target name exists
+
+
+def test_evening_only_after_a_successful_market_data_run_on_main():
+    gate = DAILY.split("\n  gate:\n")[1].split("\n    runs-on:")[0]
+    assert "github.event.workflow_run.conclusion == 'success'" in gate
+    assert "github.event.workflow_run.head_branch == 'main'" in gate
+    assert "github.event.workflow_run.event != 'pull_request'" in gate
+    assert "needs: gate\n    if: needs.gate.outputs.run == 'true'" in DAILY
+    assert "actions: read" in DAILY and 'actions/workflows/daily_run.yml/runs?status=success' in DAILY
+    assert "--run-id \"$GITHUB_RUN_ID\"" in DAILY
+
+
+def test_market_data_backup_cron_and_skip_job():
+    assert sorted(crons(MD)) == sorted([g.CRON_MD_MAIN, g.CRON_MD_BACKUP])  # 19:00 and 22:00 IST weekdays
+    gate = MD.split("\n  gate:\n")[1].split("\n  data:\n")[0]
+    assert 'python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED"' in gate
+    assert '[ "$SCHED" = "30 16 * * 1-5" ]' in gate and "--filter=blob:none" in gate
+    assert "git push" not in gate and "contents: read" in gate               # the gate never writes
+    assert "\n  data:\n    needs: gate\n    if: needs.gate.outputs.run == 'true'" in MD
+    # the Step 4A weekly quality-list refresh and the publish guards stay in the data job
+    data = MD.split("\n  data:\n")[1]
+    assert "- name: Quality lists weekly refresh" in data and "PUBLISH:" in data
+
+
+def test_skip_strings_in_the_workflows_match_the_guard():
+    assert f'[ "$SCHED" = "{g.CRON_MORNING_BACKUP}" ]' in DAILY
+    assert f'[ "$SCHED" = "{g.CRON_MD_BACKUP}" ]' in MD
+
+
+def test_failures_stay_red():
+    """No `|| true` on a real step: a failed run is red, so GitHub sends its failure notification."""
+    for text in (DAILY,):
+        for ln in text.splitlines():
+            if "|| true" in ln and not ln.lstrip().startswith("#"):
+                pytest.fail(f"|| true in daily_run.yml: {ln}")
+    for step in ("python -m pytest -q $SMOKE_TESTS", "python engine/run_daily.py --dry-run"):
+        i = DAILY.index(step)
+        assert 'test "${PIPESTATUS[0]}" -eq 0' in DAILY[i:i + 200], step
+    assert "exit $rc" in DAILY.split("- name: Build latest.json")[1].split("- name:")[0]
+    for wf in (DAILY, MD):                                                  # gate output via a file, not a pipe
+        assert "> /tmp/gate.txt" in wf and "| tee -a \"$GITHUB_OUTPUT\"" not in wf
+
+
+def test_daily_smoke_subset_exists_and_full_suite_stays_in_ci():
+    smoke = DAILY.split("SMOKE_TESTS: >-")[1].split("    steps:")[0].split()
+    assert smoke and all((ENGINE.parent / f).is_file() for f in smoke)
+    assert "engine/tests/test_schedule_guard.py" in smoke and "engine/tests/test_decision_latest21.py" in smoke
+    assert "python -m pytest -q > pytest.txt" in CI and "pull_request: {}" in CI and "branches: [main]" in CI
+
+
+def test_stale_morning_data_shows_the_no_new_buys_banner():
+    """Item 4 of W2: when the morning run did not run, latest.json is not from today -> the website's existing
+    "Stale data - no new buys" banner (website/assets/app.js freshness()). The engine side (a store behind the
+    expected session -> freshness.no_new_buys STALE_DATA) is test_decision_faults::test_stale_store_means_no_new_buys."""
+    js = (ENGINE.parent / "website" / "assets" / "app.js").read_text(encoding="utf-8")
+    fresh = js.split("function freshness()")[1].split("function noNewBuys()")[0]
+    assert "if (gen !== today) out.reasons.push('generated '" in fresh       # not generated today (IST)
+    assert "S.real.data_asof < ps.expected_session" in fresh                  # closes older than expected
+    assert "f && f.is_stale" in fresh                                         # engine says stale
+    assert "if (f.stale) r.push('STALE_DATA');" in js                          # no new buys
+    assert "Stale data - no new buys</b>" in js
+    faults = (ENGINE / "tests" / "test_decision_faults.py").read_text(encoding="utf-8")
+    assert "def test_stale_store_means_no_new_buys" in faults
