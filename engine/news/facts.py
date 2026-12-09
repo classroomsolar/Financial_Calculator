@@ -11,8 +11,12 @@ For each kept item: copy check (copycheck.py), then the derived fields:
   * red flags -> hard_event by the D20 rule (below).
 
 D20 hard events (one paper is enough for CONFIRMED in Step 3): auditor resignation, insolvency
-filing, SEBI/ED or other regulator action, default or downgrade below investment grade (only when
-the paper says so), regulator-alleged fraud (only when the paper says the regulator alleges it).
+filing, default or downgrade below investment grade (only when the paper says so), regulator-alleged
+fraud (only when the paper says the regulator alleges it). A regulator order is NOT hard by its type
+alone (audit 9 Dec 2026, OPS-02): most are small actions (show-cause notice, settlement, monetary
+penalty), which D20 keeps at SUSPECTED; engine/redflags/rules.py decides it from the summary's words
+(a strong action such as a debarment by SEBI/ED, with no small-action cue). This flag is the reader's
+proposal only: rules.newspaper_evidence never lets it make a hard event without those words (AD6).
 """
 from __future__ import annotations
 
@@ -63,7 +67,7 @@ def check_chunk(answer: dict, first: int, last: int) -> tuple[dict, list[str], s
 
 KIND_TAG = {"market_views": "market", "views": "view", "stock_calls": "call", "company_news": "news",
             "red_flags": "flag", "macro_figures": "macro"}
-ALWAYS_HARD = {"auditor_resignation", "insolvency_or_nclt", "sebi_or_regulator_order"}
+ALWAYS_HARD = {"auditor_resignation", "insolvency_or_nclt"}
 _NUM = r"[-−]?\d[\d,]*(?:\.\d+)?"
 
 
