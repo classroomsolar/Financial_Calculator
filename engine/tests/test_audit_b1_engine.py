@@ -508,7 +508,9 @@ PRIVACY = [
      ["'order_quantity'", "'demat_account_id'", "'aadhaar_no'", "'mobile_no'", "'email_id'", "'pan_number'"]),
     ("spaced mobile number", lambda d: d.update(disclaimer=d["disclaimer"] + " call +91 98765 43210"),
      ["Indian mobile number (spaced) value at .disclaimer"]),
-    ("spaced mobile number, no country code", lambda d: d.update(disclaimer=d["disclaimer"] + " call 98765-43210"),
+    ("spaced mobile number, no country code", lambda d: d.update(disclaimer=d["disclaimer"] + " call 98765 43210"),
+     ["Indian mobile number (spaced) value at .disclaimer"]),
+    ("hyphenated mobile number with country code", lambda d: d.update(disclaimer=d["disclaimer"] + " +91-98765-43210"),
      ["Indian mobile number (spaced) value at .disclaimer"]),
     ("spaced Aadhaar-style number", lambda d: d.update(disclaimer=d["disclaimer"] + " id 1234 5678 9012"),
      ["Aadhaar-like 12-digit number (spaced) value at .disclaimer"]),
@@ -536,7 +538,8 @@ def test_code06_public_fields_are_not_false_positives(base):
                         "index_fund": {"label": "Index", "return_pct_post_tax": 1.0}}
     d["watchlist"][0].setdefault("components", {})["risk_per_share"] = 12.5      # singular "share": a price, public
     d["tax_constants"]["note_test"] = "Held more than 12 months; years 2024 2025 2026; Rs 85000 crore; 98765 crore"
-    d["disclaimer"] += " Sensex 85,000.50, Nifty 25,900; turnover 123456 shares-free text; ISIN INE002A01018."
+    d["disclaimer"] += (" Sensex 85,000.50, Nifty 25,900; turnover 123456 shares-free text; ISIN INE002A01018; Sensex "
+                        "seen at 82000-85000; supports at 1200-1300-1400; FY 2024-2025-2026; Q2 FY2026.")
     assert V.validate(d, "2.1") == []
     for key in ("share_below_universe_pct", "long_term_if_held_more_than_months", "coverage_share", "sharpe"):
         assert V._private_key(key, "") is False, key

@@ -50,8 +50,9 @@ Audit of 9 Dec 2026 (OPS-01, OPS-02, OPS-04) - the code now does what D20 says f
     the hard test (is_hard) and no small-action cue (MINOR: settlement, monetary penalty, adjudication order,
     show-cause notice, compounding) is present without a strong cue - the same `minor` test as official items.
   * A seller who is not the promoter ("non-promoter investor ... sold", "funds, not promoters, sold") is not a
-    promoter exit; a planned maintenance closure is not a plant shutdown; "sets aside", "quashes", "has not
-    resigned", "clears the merger" are negations in every tense.
+    promoter exit; a planned maintenance closure is not a plant shutdown (unless the clause reports an accident);
+    "sets aside", "quashes", "has not resigned", "clears the merger", "rejects the insolvency petition" are
+    negations in every tense.
   * Cues in NEGATION_IF_NO_KEYWORD apply only when the type's keywords are absent from the text, so they can
     never hide an event the text does report ("auditor resigned ... the joint auditor continues").
   * Headlines only (classify(..., headline=True)): the looser cues in HEADLINE_NEGATION ("no impact",
@@ -131,8 +132,10 @@ KEYWORDS = {
         r"non[- ]investment grade", r"below investment grade", r"\bjunk\b", r"watch with negative"],
     "pledge_increase": [r"\bpledg", r"\bencumb", r"invocation of pledge"],
     "promoter_exit_or_large_sale": [
-        # "non-promoter" / "non promoter" is the opposite of a promoter: never the keyword (OPS-01, 9 Dec 2026)
-        r"(?<!non-)(?<!non )(?<!non)\bpromoters?\b[^.;]{0,40}\b(?:sell|sells|sold|offload\w*|exit\w*|stake sale|block deal|trim\w*|dilut\w*)",
+        # "non-promoter" / "non promoter" / "not (the) promoters" is the opposite of a promoter: never the keyword
+        # (OPS-01, 9 Dec 2026)
+        r"(?<!non-)(?<!non )(?<!non)(?<!not )(?<!not the )(?<!not a )\bpromoters?\b[^.;]{0,40}"
+        r"\b(?:sell|sells|sold|offload\w*|exit\w*|stake sale|block deal|trim\w*|dilut\w*)",
         r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?(?<!non-)(?<!non )promoters?"],
     "insolvency_or_nclt": [
         r"insolven", r"\bnclt\b", r"\bcirp\b", r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
@@ -157,7 +160,7 @@ NEGATION_GENERAL = [
     r"\bwithdr[ae]wn?\b", r"\bwithdraws?\b", r"\bstay(?:ed|s)? by (?:the )?sat\b", r"\bsat stays\b", r"\bstayed\b",
     r"\b(?:set|sets|setting) aside\b", r"\bquash\w*", r"\brevok\w*", r"\brevocation\b", r"\bexemption order\b", r"\brelease order\b",
     r"completion of recovery", r"\bfalse (?:report|news|claim)",
-    r"\b(?:dismiss|reject)\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
+    r"\bdismiss\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
     r"\bnot (?:been )?(?:found )?guilty\b", r"\bacquitt\w*",
 ]
 # Headlines only (D32; classify(..., headline=True)): looser cues. A headline is SUSPECTED-only evidence, and a
@@ -174,34 +177,37 @@ NEGATION_BY_TYPE = {
     "pledge_increase": [r"release of (?:the )?pledge", r"pledge (?:released|revoked|reduced)", r"\brevocation of",
                         r"reduc\w* (?:the )?pledge", r"zero pledge", r"pledge[- ]free", r"\bno pledge"],
     "promoter_exit_or_large_sale": [r"(?<!non-)(?<!non )(?<!non)\bpromoters?\b[^.;]{0,30}\b(?:buy\w*|bought|rais\w*|increas\w*|hik\w*|acquir\w*)",
-                                    r"no plans? to sell", r"not selling",
-                                    # the seller is not the promoter (OPS-01, 9 Dec 2026)
-                                    r"\bnon[- ]?promoters?\b", r"\bnot (?:a |an |the |by (?:the )?)?promoters?\b"],
+                                    r"no plans? to sell", r"not selling"],
     "insolvency_or_nclt": [r"voluntary liquidation", r"nclt\b[^.;]{0,30}\b(?:approv\w*|sanction\w*|clear\w*)\b[^.;]{0,30}"
                            r"\b(?:merger|amalgamation|scheme|demerger|arrangement)", r"settle\w* with (?:the )?(?:operational |financial )?creditors?",
-                           r"\bclear(?:s|ed) (?:the |a |its )?(?:merger|scheme|demerger|amalgamation)"],
+                           r"\bclear(?:s|ed) (?:the |a |its )?(?:merger|scheme|demerger|amalgamation)",
+                           # the insolvency petition itself was turned down (not: a plea against it was rejected)
+                           r"\breject\w*\b[^.;]{0,20}\b(?:insolvency|bankruptcy|cirp) (?:petition|plea|application)"],
     "plant_shutdown_or_major_accident": [r"\bresum\w*", r"\brestart\w*", r"\breopen\w*", r"(?:planned|maintenance|annual) shut ?down",
                                          r"no (?:major )?impact",
-                                         r"\bno (?:\w+ ){0,2}?(?:shut ?downs?|closures?)\b",
-                                         # planned upkeep is not a shutdown event - unless the clause also reports an
-                                         # accident (PLANNED_UPKEEP_UNLESS)
+                                         # "no plant shutdown", and planned upkeep, are not a shutdown event - unless
+                                         # the clause also reports an accident (UNLESS["ACCIDENT"])
+                                         (r"\bno (?:\w+ ){0,2}?(?:shut ?downs?|closures?)\b", "ACCIDENT"),
                                          (r"\b(?:planned|scheduled|annual|yearly|routine|periodic|regular)\s+(?:\w+ )?"
                                           r"(?:maintenance|upkeep|servicing|overhaul|turnaround|shut ?down|closure)\b",
-                                          "PLANNED_UPKEEP_UNLESS"),
-                                         (r"\bfor (?:\w+ ){0,2}?(?:maintenance|upkeep|servicing)\b", "PLANNED_UPKEEP_UNLESS"),
-                                         (r"\bmaintenance (?:shut ?down|closure|break)\b", "PLANNED_UPKEEP_UNLESS")],
+                                          "ACCIDENT"),
+                                         (r"\bfor (?:\w+ ){0,2}?(?:maintenance|upkeep|servicing)\b", "ACCIDENT"),
+                                         (r"\bmaintenance (?:shut ?down|closure|break)\b", "ACCIDENT")],
     "guidance_cut": [r"(?:rais\w*|maintain\w*|reiterat\w*|retain\w*)\b[^.;]{0,20}\bguidance",
                      r"guidance\b[^.;]{0,15}\b(?:raised|maintained|unchanged|retained)"],
     "sebi_or_regulator_order": [r"\bexemption\b"],
 }
 # A type-specific cue written as (pattern, UNLESS name) does not cancel when the clause also matches UNLESS[name].
-UNLESS = {"PLANNED_UPKEEP_UNLESS": r"\b(?:fire|explosion|blast|leak\w*|accident\w*|fatal\w*|deaths?|died|dead|killed|injur\w*|mishap)\b"}
+UNLESS = {"ACCIDENT": r"\b(?:fire|explosion|blast|leak\w*|accident\w*|fatal\w*|deaths?|died|dead|killed|injur\w*|mishap)\b"}
 # Cues used ONLY when none of the type's keywords is in the text (a newspaper or filing item whose stated type the
 # words do not show). The text then says who or what it really is about; because the keywords are absent these
 # cues can never hide an event the text does report.
 NEGATION_IF_NO_KEYWORD = {
     "promoter_exit_or_large_sale": [
-        # the seller is an investor / fund, not the promoter
+        # the seller is not the promoter (OPS-01, 9 Dec 2026). Only here: in "Promoters sold 3% to non-promoter
+        # investors" the keyword is present, so these cues are not even looked at.
+        r"\bnon[- ]?promoters?\b", r"\bnot (?:a |an |the |by (?:the )?)?promoters?\b",
+        # ... but an investor / a fund
         r"\b(?:investors?|funds?|private[- ]equity|pe (?:firm|fund|investor)s?|fpis?|fiis?|institutions?|"
         r"venture capital\w*|partners)\b[^.;]{0,40}\b(?:sold|sells?|selling|offload\w*|exit\w*|pared?|trimm?\w*)"],
     "auditor_resignation": [

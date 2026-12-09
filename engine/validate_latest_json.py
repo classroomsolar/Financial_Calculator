@@ -60,9 +60,13 @@ PATTERNS = {
     "email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
     # audit 9 Dec 2026: the same private numbers written another way (not checked inside links)
     "PAN-like (any letter case)": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])"),
-    "Indian mobile number (spaced)": re.compile(r"(?<![\d.])(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]\d{5}(?![\d.])"),
-    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))"
-                                                        r"\d{4}[\s-]\d{4}[\s-]\d{4}(?![\d.])"),
+    # 5 + 5 digits with a space, or with a country / trunk prefix (+91, 91, 0) and a space or hyphen. A bare
+    # hyphen pair is NOT matched: "Sensex seen at 82000-85000" is an index range, not a phone number.
+    "Indian mobile number (spaced)": re.compile(r"(?<![\d.])(?:(?:\+91|91|0)[\s-]?[6-9]\d{4}[\s-]\d{5}|"
+                                                r"[6-9]\d{4}\s\d{5})(?![\d.])"),
+    # 4 + 4 + 4 digits with spaces (how an Aadhaar number is printed); three years in a row are not one
+    "Aadhaar-like 12-digit number (spaced)": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d\s?){3}(?![\d.]))"
+                                                        r"\d{4}\s\d{4}\s\d{4}(?![\d.])"),
 }
 _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
 MAX_SUMMARY_WORDS = 60
