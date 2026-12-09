@@ -11,9 +11,6 @@
 name: intraday-probe
 on:
   workflow_dispatch: {}
-    paths:
-      - "engine/intraday_probe.py"
-      - ".github/workflows/intraday_probe.yml"
 permissions:
   contents: read
 concurrency:
