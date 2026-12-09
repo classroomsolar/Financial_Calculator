@@ -31,7 +31,9 @@ Hard rules:
   reader (`claude_session`) on branch `news-facts`, official red-flag sources proven
   reachable by a probe (SEBI RSS, RBI press releases RSS, IBBI public announcements), and the
   RBI List of Scheduled Commercial Banks page (probed; lender-type re-check in the
-  fundamentals probe). NSE archive files, NSE filings RSS and Business Standard RSS are
+  fundamentals probe), and the news headline RSS feeds listed in `engine/config/news_feeds.json`
+  (proven by probe run 48233071849, 9 Dec 2026; titles and links only; BS and FE only via
+  Google News site search; headlines are SUSPECTED-only red flags, D31). NSE archive files, NSE filings RSS and Business Standard RSS are
   BLOCKED from GitHub; no free official fundamentals or pledge source reaches GitHub (8 Dec
   2026 probe). No BSE. No yfinance, bfinance, financeindia, nsepython, live
   `www.nseindia.com/api/` calls, browser impersonation or proxies.
@@ -65,7 +67,7 @@ Hard rules:
 - `website/data/latest.json` stays public-safe. Holdings and profile are read in the browser
   only. Never commit personal data. Every push to `main` deploys `website/` on Vercel
   (Root Directory = `website`; only `main` deploys). Data and log branches (`market-data`,
-  `news-facts`, `paper-ledger`, `fundamentals-probe-log`, `*-log`) never deploy.
+  `news-facts`, `news-feeds`, `paper-ledger`, `fundamentals-probe-log`, `*-log`) never deploy.
 - The paper ledger (branch `paper-ledger`) is the MODEL portfolio only, never Sir's holdings.
 - No order execution by the tool, ever. Research labels and order tickets only; Sir places
   every order himself in his broker app. Never ask for broker logins or API keys for orders.

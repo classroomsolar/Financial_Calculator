@@ -24,8 +24,9 @@ LINK_MODE = "nse_quote"
 
 
 def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], http=None,
-          read_official=True) -> tuple[dict, dict]:
-    """-> (2D red_flags document, status summary)."""
+          read_official=True, headline_items=()) -> tuple[dict, dict]:
+    """-> (2D red_flags document, status summary). headline_items: engine/news/feeds.redflag_items (daily headline
+    feeds, 9 Dec 2026) - SUSPECTED-only evidence, never CONFIRMED."""
     cfg = {**cfg, "newspaper_link_mode": LINK_MODE}
     facts, pre_ignored, bad = [], [], []
     for doc in facts_docs:
@@ -42,7 +43,8 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
         items, status = [], {s["id"]: {"status": "disabled", "error": "not read in this run mode", "items": 0}
                              for s in cfg.get("sources", [])}
     doc = rf_run.build(cfg, now=now, official_items=items, source_status=status, newspaper_facts=facts,
-                       universe=universe, universe_info=uinfo, pre_ignored=pre_ignored)
+                       universe=universe, universe_info=uinfo, pre_ignored=pre_ignored,
+                       headline_items=headline_items)
     enabled = [k for k, v in status.items() if v.get("status") != "disabled"]
     ok = [k for k in enabled if status[k].get("status") == "ok"]
     summary = {"official_enabled": enabled, "official_ok": ok, "newspaper_files": len(facts_docs),

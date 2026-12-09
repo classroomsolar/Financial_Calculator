@@ -6,7 +6,9 @@
                     plus fields load_red_flags ignores: level (SUSPECTED | CONFIRMED), hard_event,
                     reasons[], evidence[], source_ref
   Rows follow the shared Step 2 contract C3: the evidence field is `evidence` (never `sources`); every
-  evidence item has source_kind ("official" | "newspaper") and source (publisher or paper name).
+  evidence item has source_kind ("official" | "newspaper" | "headline") and source (publisher or paper name).
+  Headline-only flags (engine/news/feeds.py, 9 Dec 2026) are always SUSPECTED and carry the newest headline's
+  https link, so they are in items[].
   newspaper_only[]  flags whose only evidence is newspapers. They have no https link (no `link` key), so they are kept
                     OUT of items[] while newspaper_link_mode is "off" (load_red_flags would drop them).
                     newspaper_link() is the Step 3 switch ("nse_quote").
@@ -56,7 +58,7 @@ def _summary(group: dict) -> str:
 
 def _evidence_out(e: dict) -> dict:
     keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
-            "minor", "person_level", "hard", "resolved_by", "keyword")
+            "minor", "person_level", "hard", "resolved_by", "keyword", "feed_id")
     out = {k: e[k] for k in keep if k in e and e[k] is not None}
     if e["source_kind"] == "official" and e.get("source_name"):
         out["source"] = e["source_name"]          # C3: publisher name (the row's source uses the same name)
@@ -80,7 +82,16 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
                         "source": lead.get("source_name") or lead["source"], "published_ist": lead["published_ist"]})
             items.append(row)
             continue
-        papers = sorted({e["paper"] for e in g["evidence"]})
+        papers = sorted({e["paper"] for e in g["evidence"] if e["source_kind"] == "newspaper"})
+        if not papers:
+            # headline-only flag (engine/news/feeds.py): SUSPECTED by rule; title/link of the newest headline
+            heads = [e for e in g["evidence"] if e["source_kind"] == "headline"]
+            lead = heads[0]
+            row.update({"title": lead["title"], "link": lead["link"],
+                        "source": "Headlines (" + ", ".join(sorted({e["source"] for e in heads})[:4]) + ")",
+                        "published_ist": lead["published_ist"]})
+            items.append(row)
+            continue
         row.update({"title": f"{g['symbol']}: {LABELS[g['type']]} reported in {', '.join(refs[:4])}",
                     "source": "Newspapers (" + ", ".join(PAPERS[p] for p in papers) + ")",
                     "published_ist": g["evidence"][0]["published_ist"]})

@@ -1098,8 +1098,10 @@
          "type": "string",
          "enum": [
           "official",
-          "newspaper"
-         ]
+          "newspaper",
+          "headline"
+         ],
+         "description": "headline (additive, 9 Dec 2026): a daily RSS headline from engine/news/feeds.py; it can only make a flag SUSPECTED, never CONFIRMED."
         },
         "source": {
          "type": "string",
@@ -2893,7 +2895,8 @@
    }
   },
   "news": {
-   "type": "array"
+   "type": "array",
+   "description": "Clusters from official red-flag items, plus (additive, 9 Dec 2026) rows with kind 'headline' from the daily headline feeds (engine/news/feeds.py, branch news-feeds): title (as published, max 200 characters), link, source, published_ist (IST), symbol or null, type (red-flag type, only with a symbol) with redflag_level SUSPECTED, also_reported_by, feed_ids. Never article text."
   },
   "pipeline_status": {
    "type": "object",

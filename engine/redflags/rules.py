@@ -37,6 +37,9 @@ Decisions taken in Step 2D (see the pull request):
   * Two papers confirm only the SAME event type for the same symbol.
   * AI proposes, code decides (AD6): the newspaper reader's hard_event flag is used only where the
     event type can be hard and no text is available to check it.
+  * Headlines (9 Dec 2026, engine/news/feeds.py; source_kind "headline"): an RSS headline from the daily feeds
+    with an NSE symbol and a red-flag type is evidence that can only make a flag SUSPECTED (no new buys, check
+    before deciding). It never counts towards CONFIRMED and is never a hard event, however many feeds carry it.
 """
 from __future__ import annotations
 
@@ -375,10 +378,31 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
              "hard": hard, "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
+def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
+    """One headline red flag from engine/news/feeds.redflag_items -> (evidence, unresolved, ignored).
+    The type is re-checked on the headline here (code decides, AD6); SUSPECTED only (see level_for)."""
+    base = {"source": item.get("source") or "headline", "source_kind": "headline", "title": item.get("title"),
+            "link": item.get("link"), "published_ist": item.get("published_ist"), "feed_id": item.get("feed_id")}
+    typ = item.get("type")
+    found = classify(item.get("title") or "")
+    if typ not in ADVERSE_EVENT_TYPES or typ not in found or found[typ]["negated"]:
+        return [], [], [{**base, "reason": f"headline does not carry an un-negated '{typ}' event"}]
+    if not str(item.get("link") or "").startswith("https://") or not item.get("published_ist"):
+        return [], [], [{**base, "reason": "headline without an https link or a time"}]
+    m = resolve(symbol=item.get("symbol"))
+    if m["status"] != "resolved":
+        return [], [{**base, "types": [typ], "reason": m["how"]}], []
+    return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"], "minor": False,
+             "person_level": False, "unverified": True, "hard": False, "resolved_by": "headline feed symbol"}
+            for s in m["symbols"]], [], []
+
+
 # ---------- levels ----------
 def _evidence_key(e):
     if e["source_kind"] == "official":
         return ("official", e["link"].lower(), e["symbol"], e["type"])
+    if e["source_kind"] == "headline":
+        return ("headline", e["link"].lower(), e["symbol"], e["type"])
     return ("newspaper", e["paper"], e["edition_date"], e["page"], e["symbol"], e["type"])
 
 
@@ -415,7 +439,8 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
         reasons.append("hard event reported by " + ", ".join(sorted({e["paper"] for e in paper_hard})))
     if reasons:
         return CONFIRMED, hard, reasons
-    if any(e.get("unverified") for e in evs):
+    heads = [e for e in evs if e["source_kind"] == "headline"]
+    if any(e.get("unverified") for e in evs if e["source_kind"] != "headline"):
         reasons.append("unverified report (clarification sought or given): blocks buys, no forced sale")
     if [e for e in official if not e.get("unverified")]:
         why = ("minor regulatory step, D20 (amended 8 Dec 2026)" if any(e["minor"] for e in official)
@@ -423,13 +448,19 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
     if papers:
         reasons.append("one paper only (" + papers[0] + "): blocks buys until confirmed")
+    if heads:
+        srcs = sorted({e["source"] for e in heads})
+        reasons.append("headline only (" + ", ".join(srcs[:4]) + "): SUSPECTED - check before deciding, no new "
+                       "buys; a headline never confirms (9 Dec 2026)")
     return SUSPECTED, hard, reasons
 
 
 def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *, now: dt.datetime,
-             lookback_days: float = 30, future_hours: float = 2, pre_ignored=()) -> dict:
+             lookback_days: float = 30, future_hours: float = 2, pre_ignored=(), headline_items=()) -> dict:
     """All inputs -> {"groups": [...], "unresolved": [...], "ignored": [...], "counts": {...}}.
-    pre_ignored: items already set aside upstream (e.g. by news_adapter, reason OTHER_TYPE)."""
+    pre_ignored: items already set aside upstream (e.g. by news_adapter, reason OTHER_TYPE).
+    headline_items: engine/news/feeds.redflag_items - SUSPECTED-only evidence (its shorter lookback is applied
+    upstream, engine/config/news_feeds.json headline_redflag_lookback_days)."""
     evidence, unresolved, ignored = [], [], list(pre_ignored)
     not_adverse = 0
     for it in official_items:
@@ -441,6 +472,11 @@ def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *
         ignored += ig
     for f in newspaper_facts:
         ev, un, ig = newspaper_evidence(f, resolve)
+        evidence += ev
+        unresolved += un
+        ignored += ig
+    for h in headline_items:
+        ev, un, ig = headline_evidence(h, resolve)
         evidence += ev
         unresolved += un
         ignored += ig
@@ -464,6 +500,7 @@ def evaluate(official_items: list[dict], newspaper_facts: list[dict], resolve, *
         out.append({"symbol": sym, "type": typ, "level": level, "hard_event": hard, "reasons": reasons, "evidence": evs})
     return {"groups": out, "unresolved": unresolved, "ignored": ignored,
             "counts": {"official_items": len(official_items), "newspaper_facts": len(newspaper_facts),
+                       "headlines": len(headline_items),
                        "not_adverse": not_adverse, "evidence": len(dedup), "duplicates_merged": dups,
                        "flags": len(out), "confirmed": sum(g["level"] == CONFIRMED for g in out),
                        "suspected": sum(g["level"] == SUSPECTED for g in out),
