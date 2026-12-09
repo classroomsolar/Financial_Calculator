@@ -113,7 +113,7 @@ class Http:
                 last = f"HTTP {e.code}"
                 if e.code != 429 and e.code < 500:
                     raise net.HttpError(f"{url}: {last}") from e
-            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            except net.TRANSIENT as e:             # incl. a body cut off part-way (IncompleteRead), CODE-10
                 entry.update(http=None, error=f"{type(e).__name__}: {str(e)[:200]}")
                 self.log.append(entry)
                 last = entry["error"]

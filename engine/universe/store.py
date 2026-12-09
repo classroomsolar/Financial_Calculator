@@ -24,6 +24,7 @@ import io
 import json
 import os
 import urllib.parse
+import zlib
 from pathlib import Path
 
 RAW_COLUMNS = ["date", "series", "open", "high", "low", "close", "prev_close", "volume", "traded_value"]
@@ -129,6 +130,25 @@ def read_bars(path: Path) -> list[dict]:
         for r in rd:
             out.append({k: (v if k in ("date", "series") else _num(v)) for k, v in r.items()})
         return out
+
+
+# What a damaged store file raises when it is read: a gzip cut off part-way (EOFError), not a gzip at all
+# (gzip.BadGzipFile, an OSError), a broken deflate stream (zlib.error), bytes that are not UTF-8, a broken CSV.
+READ_ERRORS = (OSError, EOFError, zlib.error, UnicodeDecodeError, csv.Error, KeyError, TypeError)
+
+
+def read_bars_checked(path: Path) -> tuple[list[dict], str | None]:
+    """read_bars that never raises for a damaged file (audit 9 Dec 2026, CODE-10): -> (bars, None), or
+    ([], "ErrorType: text") when the file exists but cannot be read, or holds a row without a date. Used by the
+    daily engine, where one bad file must cost one symbol, not the whole run. The market_data job keeps the
+    raising read_bars: there a damaged file must be loud."""
+    try:
+        bars = read_bars(path)
+        if any(not b.get("date") for b in bars):
+            raise KeyError("a row without a date")
+        return bars, None
+    except READ_ERRORS as e:
+        return [], f"{type(e).__name__}: {str(e)[:80]}"
 
 
 def sha256(data: bytes) -> str:
@@ -259,15 +279,16 @@ def jumps(bars: list[dict], limit: float = JUMP_LIMIT) -> list[dict]:
     return out
 
 
-def trading_calendar(st: Path, symbols: list[str], min_share: float = 0.5) -> list[str]:
+def trading_calendar(st: Path, symbols: list[str], min_share: float = 0.5, raw=None) -> list[str]:
     """NSE trading days seen in the store itself: a date is a session when at least `min_share` of the
     symbols whose stored range covers that date have a bar on it. (NSE's MCP index history starts only
     on 2024-10-07, so the NIFTY 50 file cannot serve as a 5-year calendar.) A market holiday has no
-    bars at all, so it never qualifies; one suspended stock cannot create or remove a session."""
+    bars at all, so it never qualifies; one suspended stock cannot create or remove a session.
+    raw: optional reader symbol -> RAW bars (the daily engine passes its cached, damage-tolerant reader)."""
     counts: dict[str, int] = {}
     spans = []
     for sym in symbols:
-        bars = read_bars(raw_path(st, sym))
+        bars = raw(sym) if raw is not None else read_bars(raw_path(st, sym))
         if not bars:
             continue
         spans.append((bars[0]["date"], bars[-1]["date"]))

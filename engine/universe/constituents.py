@@ -59,7 +59,11 @@ def parse(data: bytes | str) -> list[dict]:
 
     Raises ConstituentError when the header is not exactly the expected one (a changed format
     must be looked at by a person, not silently remapped)."""
-    text = data.decode("utf-8-sig") if isinstance(data, bytes) else data.lstrip("﻿")
+    try:
+        text = data.decode("utf-8-sig") if isinstance(data, bytes) else data.lstrip("\ufeff")
+    except UnicodeDecodeError as e:
+        # a file that is not UTF-8 text is a bad list (FETCH_FAILED, old snapshot kept), never a crash (CODE-10)
+        raise ConstituentError(f"not UTF-8 text (byte {e.start}: {e.reason}); the file is not used") from e
     if text.lstrip().lower().startswith(("<!doctype", "<html")):
         raise ConstituentError("got an HTML page, not a CSV (blocked or moved?)")
     rows = list(csv.reader(io.StringIO(text)))
@@ -140,8 +144,8 @@ def get_bytes(url: str, timeout: float = 60.0, retries: int = 3, backoff: float 
             last = f"HTTP {e.code}"
             if e.code != 429 and e.code < 500:
                 raise net.HttpError(f"{url}: {last}") from e
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
-            last = f"{type(e).__name__}: {e}"
+        except net.TRANSIENT as e:                 # incl. a body cut off part-way (IncompleteRead), CODE-10
+            last = f"{type(e).__name__}: {str(e)[:200]}"
         if attempt < retries:
             sleep(backoff * (2 ** attempt))
     raise net.HttpError(f"{url}: failed after {retries + 1} attempts ({last})")
