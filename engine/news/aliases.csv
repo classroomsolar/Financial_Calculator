@@ -36,3 +36,4 @@ alias,symbol,source,note
 "PB Fintech",POLICYBZR,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
 "Policybazaar",POLICYBZR,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
 "Hero Moto",HEROMOTOCO,NSE symbol seen trading (EQ) on the NSE MCP connectors 7 Dec 2026 (nse_lookup_symbol / get_bulk_quote / cm_get_stock_quote),curated common short name used in Indian business papers
+"Nuvama Asset Management",NUVAMA,"nifty500.csv row NUVAMA = Nuvama Wealth Management Ltd. (audit batch 4, 9 Dec 2026; name printed in Mint 9 Dec 2026)",the asset-management business of the listed Nuvama Wealth Management group; no separately listed company of this name in the master - REVIEW: lead/Sir to confirm

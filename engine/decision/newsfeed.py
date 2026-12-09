@@ -50,6 +50,101 @@ def _words(s: str | None, n: int = MAX_WORDS) -> str | None:
     return " ".join(w[:n])
 
 
+TEXT_ROUTE_PREFIX = "text route"           # session_mode.TEXT_ROUTE_NOTE starts with it (files before 10 Dec 2026)
+
+
+def text_route_papers(doc: dict | None) -> set:
+    """Paper / extra-source codes read on the text route in this facts file (their `page` is a text section)."""
+    out = set()
+    for p in list((doc or {}).get("papers") or []) + list((doc or {}).get("extra_sources") or []):
+        if not isinstance(p, dict):
+            continue
+        if "TEXT_ROUTE" in (p.get("partial_reasons") or []) or TEXT_ROUTE_PREFIX in str(p.get("note") or ""):
+            out.add(p.get("paper"))
+    return out
+
+
+def page_label(source: dict | None, text_route: set | frozenset = frozenset()) -> str:
+    """How a citation is shown (audit 9 Dec 2026, OPS-08): 'p.14' for a PDF page, and for a text-route item only
+    when the paper's own printed page number is known (source.printed_page); otherwise 'sec.16' - a text section
+    is a slice of the Drive text, not a printed page. A file written before the audit has no source.unit: its
+    paper's text-route note decides."""
+    s = source or {}
+    page = s.get("page")
+    unit = s.get("unit") or ("text_section" if s.get("paper") in text_route else "pdf_page")
+    if unit == "text_section":
+        if isinstance(s.get("printed_page"), int) and not isinstance(s.get("printed_page"), bool):
+            return f"p.{s['printed_page']}"
+        return f"sec.{page}"
+    return f"p.{page}"
+
+
+_UPGRADE = {}
+
+
+def _upgraders():
+    """The engine's own resolver and sector map (today's code and lists), built once per process."""
+    if not _UPGRADE:
+        import sys
+        eng = Path(__file__).resolve().parents[1]
+        if str(eng) not in sys.path:
+            sys.path.insert(0, str(eng))
+        from news import output as news_output, session_mode, themes
+        from news.resolver import SectorMap
+        cfg = news_output.load_config(eng / "config" / "news_reader.json")
+        _UPGRADE["resolver"] = session_mode.make_resolver(cfg)
+        _UPGRADE["sectors"] = themes.attach_router(SectorMap.from_file(eng.parent / cfg["sector_map"]))
+    return _UPGRADE["resolver"], _UPGRADE["sectors"]
+
+
+def upgrade_doc(doc: dict, resolver=None, sectors=None) -> dict:
+    """Re-derive, with TODAY's resolver and sector map, only what the reader's run left open (audit 9 Dec 2026,
+    OPS-13 / OPS-14): a company mention with no NSE symbol is resolved again; a SECTOR view left UNMAPPED is mapped
+    again. A symbol or a mapping the facts file already has is never changed, and nothing is guessed (the same
+    strict rules as the reader's finalize). A facts file stays useful for its whole 30-day life when the alias
+    list or the sector words improve. -> {"resolved": n, "still_unresolved": n, "sector_mapped": n,
+    "sector_unmapped": n}; also stored in doc["_engine_upgrade"]. SYNTHETIC files are left alone."""
+    counts = {"resolved": 0, "still_unresolved": 0, "sector_mapped": 0, "sector_unmapped": 0}
+    if not isinstance(doc, dict) or doc.get("synthetic") or "_engine_upgrade" in doc:
+        return doc.get("_engine_upgrade", counts) if isinstance(doc, dict) else counts
+    try:
+        if resolver is None or sectors is None:
+            r0, s0 = _upgraders()
+            resolver, sectors = resolver or r0, sectors or s0
+    except Exception as e:  # noqa: BLE001 - the upgrade is a bonus; a broken list must never stop the run
+        doc["_engine_upgrade"] = {**counts, "error": f"{type(e).__name__}: {e}"[:160]}
+        return doc["_engine_upgrade"]
+    items = doc.get("items") or {}
+    for k in ("stock_calls", "company_news", "red_flags"):
+        for it in items.get(k) or []:
+            d, f = (it or {}).get("derived"), (it or {}).get("fact") or {}
+            if not isinstance(d, dict) or not isinstance(d.get("resolution"), dict) or d["resolution"].get("nse_symbol"):
+                continue
+            new = resolver.resolve(f.get("company_text") or "", f.get("ticker_text"))
+            if new.get("nse_symbol"):
+                new["detail"] = ("re-resolved by the engine (the reader's run left it unresolved)"
+                                 + (f": {new['detail']}" if new.get("detail") else ""))[:200]
+                d["resolution"] = new
+                counts["resolved"] += 1
+            else:
+                counts["still_unresolved"] += 1
+    for it in items.get("views") or []:
+        d, f = (it or {}).get("derived"), (it or {}).get("fact") or {}
+        if f.get("kind") != "SECTOR" or not isinstance(d, dict):
+            continue
+        cur = d.get("nse_industry")
+        if isinstance(cur, dict) and cur.get("path"):
+            continue
+        new = sectors.map(f.get("subject_text") or "")
+        if new.get("path"):
+            d["nse_industry"] = new
+            counts["sector_mapped"] += 1
+        else:
+            counts["sector_unmapped"] += 1
+    doc["_engine_upgrade"] = counts
+    return counts
+
+
 def facts_path(root, day: str) -> Path:
     return Path(root) / day / f"facts_{day}.json"
 
@@ -58,8 +153,9 @@ def report_path(root, day: str) -> Path:
     return Path(root) / day / f"run_report_{day}.json"
 
 
-def load_day(root, day: str) -> tuple[dict | None, dict | None, str | None]:
-    """-> (facts doc or None, run report or None, error)."""
+def load_day(root, day: str, *, upgrade: bool = True) -> tuple[dict | None, dict | None, str | None]:
+    """-> (facts doc or None, run report or None, error). upgrade=True: upgrade_doc() is applied (unresolved
+    names and unmapped sector views get today's resolver and sector map; nothing already resolved changes)."""
     if root is None:
         return None, None, "news-facts branch not available to this run"
     fp, rp = facts_path(root, day), report_path(root, day)
@@ -79,6 +175,8 @@ def load_day(root, day: str) -> tuple[dict | None, dict | None, str | None]:
         return None, rep, f"{fp.name} is not a news-facts-1.0 facts file (nor news-facts-1.1) for {day}"
     if not isinstance(doc.get("items"), dict) or not isinstance(doc.get("papers"), list):
         return None, rep, f"{fp.name} has no items/papers"
+    if upgrade:
+        upgrade_doc(doc)
     return doc, rep, None
 
 
@@ -115,20 +213,54 @@ def newspapers_section(day: str, doc: dict | None, rep: dict | None, err: str | 
                "items_extracted": counts[p] if doc else 0, "note": r.get("note")}
         if r.get("pages_unconfirmed"):
             row["pages_unconfirmed"] = list(r["pages_unconfirmed"])
+        # additive (audit 9 Dec 2026): present only when the reader's file has them (files from 10 Dec 2026 on)
+        if "pages_unreadable" in r:
+            row["pages_unreadable"] = int(r.get("pages_unreadable") or 0)
+            v = r.get("verify")
+            row["verify"] = ({k: v.get(k) for k in ("verified_by", "checked", "fixed", "deleted")}
+                             if isinstance(v, dict) else None)
+            row["unit"] = r.get("unit") or "pages"
+            row["uploaded_at_ist"] = r.get("uploaded_at_ist")
+        elif TEXT_ROUTE_PREFIX in str(r.get("note") or ""):
+            row["unit"] = "text sections"
         if doc is None and row["status"] == "READ":
             row["status"], row["note"] = "FAILED", (err or "facts file missing")
         out.append(row)
     return {"date": day, "papers": out}
 
 
+def only_text_route(p: dict) -> bool:
+    """A PARTIAL paper whose ONLY reason is the text route (every section read, nothing unreadable, no file
+    missing): the normal state for a paper over 10 MB (D33), not a fault (audit 9 Dec 2026, OPS-23)."""
+    if (p or {}).get("status") != "PARTIAL":
+        return False
+    if "partial_reasons" in p:
+        return list(p.get("partial_reasons") or []) == ["TEXT_ROUTE"]
+    note = str(p.get("note") or "")
+    return (note.startswith(TEXT_ROUTE_PREFIX) and "file(s) not read" not in note and "NOT READ" not in note
+            and "not reported" not in note and "UNREADABLE" not in note and not p.get("pages_unconfirmed"))
+
+
 def status_entry(day: str, doc, rep, err) -> dict:
-    """ok = every paper READ; stale = some READ/PARTIAL; failed = no facts file or no paper read."""
+    """ok = every paper READ, or PARTIAL only because of the text route (then `detail` says so); stale = some
+    paper READ/PARTIAL for another reason; failed = no facts file or no paper read. The engine's own re-resolve
+    counts (upgrade_doc) are added when it changed anything."""
     if doc is not None:
-        sts = [(p or {}).get("status") for p in doc.get("papers") or []]
+        papers = [p or {} for p in doc.get("papers") or []]
+        sts = [p.get("status") for p in papers]
+        up = doc.get("_engine_upgrade") or {}
+        extra = ({"re_resolved": up.get("resolved", 0), "sector_views_mapped": up.get("sector_mapped", 0)}
+                 if (up.get("resolved") or up.get("sector_mapped")) else {})
         if sts and all(s == "READ" for s in sts):
-            return {"status": "ok", "error": None, "asof": day}
+            return {"status": "ok", "error": None, "asof": day, **extra}
+        if sts and all(s == "READ" or only_text_route(p) for s, p in zip(sts, papers)):
+            n = sum(1 for p in papers if only_text_route(p))
+            return {"status": "ok", "error": None, "asof": day, **extra,
+                    "detail": f"text route: {n} paper(s) over 10 MB read from the Drive text, every section read "
+                              "(pictures and charts not read); reader status PARTIAL for that reason only"}
         if any(s in ("READ", "PARTIAL") for s in sts):
-            return {"status": "stale", "error": f"reader status {doc.get('status')} (see newspapers)", "asof": day}
+            return {"status": "stale", "error": f"reader status {doc.get('status')} (see newspapers)", "asof": day,
+                    **extra}
         return {"status": "failed", "error": f"facts file for {day} has no paper read (reader status "
                                              f"{doc.get('status')})", "asof": day}
     return {"status": "failed", "error": err, "asof": None}
@@ -168,17 +300,22 @@ def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
     if not doc:
         return []
     items = {k: [it for it in (v or []) if _c1(it)] for k, v in doc["items"].items()}
+    tr = text_route_papers(doc)
+
+    def lab(src):
+        return page_label(src, tr)
     out = []
     for it in items.get("stock_calls") or []:
         f, d, s = it["fact"], it.get("derived") or {}, it["source"]
         sym = ((d.get("resolution") or {}).get("nse_symbol")) or None
         call = CALL_MAP.get(f.get("action"))
-        row = {"id": it["id"], "paper": s["paper"], "page": s.get("page"), "kind": "STOCK_CALL", "symbol": sym,
+        row = {"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+               "kind": "STOCK_CALL", "symbol": sym,
                "resolved": sym is not None, "company_text": f.get("company_text"), "call": call,
                "entry": _num(d.get("entry")), "target": _num(d.get("target")), "stop_loss": _num(d.get("stop_loss")),
                "horizon": f.get("horizon_text"), "expert": f.get("expert_name"), "firm": f.get("firm"),
                "source_id": source_id(f.get("expert_name"), f.get("firm"), s["paper"]),
-               "summary": _summary(it, f"{s['paper']} p.{s.get('page')}: {f.get('action')} call on "
+               "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('action')} call on "
                                        f"{f.get('company_text')} (summary removed by the copy check)."),
                "tracked_from": (f"next open {next_open}" if sym and DIRECTION.get(f.get("action")) and next_open
                                 else None)}
@@ -188,23 +325,26 @@ def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
     for kind, key, subj in (("MARKET_VIEW", "market_views", "market_text"), ("SECTOR_VIEW", "views", "subject_text")):
         for it in items.get(key) or []:
             f, s = it["fact"], it["source"]
-            out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "kind": kind, "symbol": None,
+            out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+                        "kind": kind, "symbol": None,
                         "resolved": False, "company_text": None, "expert": f.get("expert_name"),
                         "firm": f.get("firm"), "horizon": f.get("horizon_text"),
-                        "summary": _summary(it, f"{s['paper']} p.{s.get('page')}: {f.get('stance')} view on "
+                        "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('stance')} view on "
                                                 f"{f.get(subj)}.")})
     for it in items.get("company_news") or []:
         f, d, s = it["fact"], it.get("derived") or {}, it["source"]
         sym = ((d.get("resolution") or {}).get("nse_symbol")) or None
-        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "kind": "COMPANY_NEWS", "symbol": sym,
+        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+                    "kind": "COMPANY_NEWS", "symbol": sym,
                     "resolved": sym is not None, "company_text": f.get("company_text"),
-                    "summary": _summary(it, f"{s['paper']} p.{s.get('page')}: {f.get('category')} news "
+                    "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('category')} news "
                                             f"({str(f.get('sentiment')).lower()}) about {f.get('company_text')}.")})
     for it in items.get("macro_figures") or []:
         f, s = it["fact"], it["source"]
-        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "kind": "MACRO", "symbol": None,
+        out.append({"id": it["id"], "paper": s["paper"], "page": s.get("page"), "page_label": lab(s),
+                    "kind": "MACRO", "symbol": None,
                     "resolved": False, "company_text": None,
-                    "summary": _summary(it, f"{s['paper']} p.{s.get('page')}: {f.get('name')} "
+                    "summary": _summary(it, f"{s['paper']} {lab(s)}: {f.get('name')} "
                                             f"{f.get('value_text')} {f.get('period_text') or ''}".strip() + ".")})
     return out
 
@@ -253,6 +393,7 @@ def sector_views(days: list[tuple[str, dict]], expiry_sessions: int, sessions_si
         left = expiry_sessions - sessions_since(day)
         if left <= 0:
             continue
+        tr = text_route_papers(doc)
         for it in (doc.get("items") or {}).get("views") or []:
             if not _c1(it):
                 continue
@@ -271,7 +412,7 @@ def sector_views(days: list[tuple[str, dict]], expiry_sessions: int, sessions_si
                         "summary": _summary(it, f"{it['source']['paper']} {day}: {str(f.get('stance')).lower()} view "
                                                 f"on {f.get('subject_text')}."),
                         "papers": [it["source"]["paper"]], "expires_after_sessions": left,
-                        "edition_date": day, "source_ref": f"{it['source']['paper']} {day} p.{it['source'].get('page')}"})
+                        "edition_date": day, "source_ref": f"{it['source']['paper']} {day} {page_label(it['source'], tr)}"})
     return out
 
 

@@ -8,6 +8,55 @@
     "pages_per_chunk": 4,
     "text_section_chars": 12000,
     "text_route_note": "Text route (Sir's direction, 9 Dec 2026): the Drive connector refuses downloads over 10 MB, so the session saves such a file's plain text as '<Drive file name>.txt' (e.g. 'BS Delhi 09-12-2026.pdf.txt') in the same /tmp folder. prepare splits it at line boundaries into text sections of about text_section_chars characters, numbered like pages; page = text section, not the printed page; the paper is PARTIAL at best; finalize deletes the .pdf.txt files.",
+    "unreadable_text": {
+      "_note": "OPS-03 (audit 9 Dec 2026). A text section (text route) whose text is lost is UNREADABLE and never counts as read: more than max_replacement_share of its non-space characters are U+FFFD, or fewer than min_letter_share are letters while fewer than min_alnum_share are letters or digits (so a page of price tables, mostly digits, is not called unreadable). A PDF page with such a text layer is treated like a SCANNED page (read from its image). A paper is FAILED when more than failed_above_share of its pages/sections are unreadable, PARTIAL when some are.",
+      "max_replacement_share": 0.2,
+      "min_letter_share": 0.3,
+      "min_alnum_share": 0.5,
+      "min_chars": 40,
+      "failed_above_share": 0.5
+    },
+    "page_headers": {
+      "_note": "OPS-08 (audit 9 Dec 2026). Text route only: where the Drive text prints the paper's own page headers, text sections are cut at them and each section carries printed_page; the site then shows 'p.<printed page>', otherwise 'sec.<n>'. A header is a SHORT line (max_line_chars) with a page number at its very start or end that also carries a dated header (weekday or month with a 20xx year) or one of the paper's names; or a line 'Page N'; or a match of one of the paper's own `regex` entries (each with a named group `page`). Conservative on purpose: the numbers must form a non-decreasing run (jumps of max_jump or less) of at least min_headers lines that covers min_share of the candidate lines, else NO printed pages are used for that file (sections stay 'sec.<n>'). position: 'top' = the header starts its page (the text after it belongs to that page); 'bottom' = it ends it. The patterns were written from the audit's description of the 9 Dec text (page text is never stored, so they could not be replayed on it): prepare prints how many headers each file gave - tune names/regex here if a paper shows none.",
+      "enabled": true,
+      "max_line_chars": 100,
+      "name_only_max_chars": 60,
+      "min_headers": 3,
+      "min_share": 0.6,
+      "max_jump": 12,
+      "max_page": 200,
+      "position": "top",
+      "papers": {
+        "FE": {
+          "names": [
+            "financial express",
+            "financialexpress"
+          ],
+          "regex": []
+        },
+        "ET": {
+          "names": [
+            "economic times",
+            "economictimes"
+          ],
+          "regex": []
+        },
+        "Mint": {
+          "names": [
+            "mint",
+            "livemint"
+          ],
+          "regex": []
+        },
+        "BS": {
+          "names": [
+            "business standard",
+            "business-standard"
+          ],
+          "regex": []
+        }
+      }
+    },
     "scanned_min_chars": 200,
     "publish_branch": "news-facts",
     "push_retries": 6,

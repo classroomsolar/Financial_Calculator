@@ -47,7 +47,7 @@ def new_report(date: str, mode: str, now: dt.datetime) -> dict:
     return {"schema_version": "news-run-report-1.0", "date": date,
             "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode,
             "synthetic": mode == "dry_run", "status": None, "papers": [], "extra_sources": [], "ignored_files": [],
-            "pages_read": 0, "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
+            "pages_read": 0, "pages_unreadable": 0, "files": [], "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
             "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": [],
             "reader_summary": None, "expert_theme_table": None}
 
@@ -56,11 +56,23 @@ def empty_items() -> dict:
     return {k: [] for k in LISTS}
 
 
-def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=None, name=None) -> dict:
+def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=None, name=None, *,
+              pages_unreadable=None, verify=None, partial_reasons=None, uploaded_at_ist=None, unit=None) -> dict:
+    """One paper's (or extra source's) status row. pages_read counts READ + NO_RELEVANT_CONTENT pages only;
+    pages_unreadable the pages reported UNREADABLE or whose text was lost (OPS-03). The fields after `note` are
+    optional in the schema (files published before 10 Dec 2026 do not have them): pages_unreadable, verify (the
+    D31 verify record or null = not recorded, OPS-16), partial_reasons (codes), uploaded_at_ist (latest Drive
+    upload time of its files, OPS-07) and unit ("pages" | "text sections" | "pages + text sections")."""
     rec = {"paper": p, "status": status, "pages_total": pages_total, "pages_read": pages_read,
            "pages_unconfirmed": unconfirmed or [], "note": (note or None) and str(note)[:300]}
     if is_extra_code(p):
         rec["name"] = (name or p)[:60]
+    if pages_unreadable is not None:
+        rec["pages_unreadable"] = int(pages_unreadable)
+        rec["verify"] = dict(verify) if isinstance(verify, dict) else None
+        rec["partial_reasons"] = list(partial_reasons or [])
+        rec["uploaded_at_ist"] = uploaded_at_ist
+        rec["unit"] = unit or "pages"
     return rec
 
 
