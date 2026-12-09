@@ -14,6 +14,12 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
     lookback_sessions -> INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK.
   * a stock whose last bar is before the data date -> INSUFFICIENT_DATA, STALE_PRICES.
+  * store coverage (audit 9 Dec 2026, CODE-01): store_coverage() counts the universe symbols that have a RAW bar
+    on the data date; the pipeline marks the data stale (STORE_INCOMPLETE, no new buys) when the share is below
+    model.json min_store_coverage. The store calendar alone calls a date a session when half the symbols have it.
+  * regime (CODE-02): the NIFTY 50 series must end on the data date and may miss at most
+    max_price_gap_sessions_12m of the store's last lookback_sessions sessions (the S4 limit), else UNKNOWN
+    (no new buys) with a reason - never RISK_ON on an index series that is stale or has a hole.
   * financial_type empty for a Financial Services stock (lender type unresolved by 2A) ->
     INSUFFICIENT_DATA, LENDER_TYPE_UNRESOLVED (section 7: until an official regulator list fixes it).
 Nothing here fetches anything or invents a number.
@@ -104,6 +110,13 @@ def _demergers(entry: dict) -> list[str]:
     return [f.split()[1] for f in entry.get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1]
 
 
+def demerger_dates(entry: dict) -> list[str]:
+    """Ex-dates of demergers the store could NOT adjust for (manifest flag 'DEMERGER_UNADJUSTED <date>': NSE's
+    MCP gives factor 1.0 and no ratio, W3a). The adjusted series drops on such a date without any loss to the
+    holder, so a price comparison across it (stop-loss, weight) is not valid (engine/decision/rules.py)."""
+    return sorted(_demergers(entry or {}))
+
+
 def corporate_actions_block(entry: dict) -> dict | None:
     """latest.json 2.1 watchlist[].corporate_actions from the store manifest (the get_corporate_actions call
     the market-data job made). Omitted unless that lookup was ok: a contradicted or missing factor must not
@@ -171,14 +184,55 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     return out
 
 
-def regime(ps: PriceStore, asof: str, ema_span: int, label: str) -> dict:
+def store_coverage(ps: PriceStore, symbols: list[str], asof: str) -> dict:
+    """How many universe symbols have a RAW bar dated `asof` (audit 9 Dec 2026, CODE-01).
+    -> {"with_bar": n, "universe": N, "share": n / N}. A symbol with no file, or whose last bar on or before
+    `asof` is older, does not count. N = every symbol of the universe file (never only the ones in the store)."""
+    n = 0
+    for sym in symbols:
+        for b in reversed(ps.raw(sym)):
+            if b["date"] <= asof:
+                n += b["date"] == asof
+                break
+    total = len(symbols)
+    return {"with_bar": n, "universe": total, "share": (n / total) if total else 0.0}
+
+
+def regime(ps: PriceStore, asof: str, ema_span: int, label: str, calendar: list[str] | None = None,
+           cfg: dict | None = None) -> dict:
+    """NIFTY 50 close vs its 200-EMA on the data date `asof` (no bar after it is read).
+
+    Fail closed (audit 9 Dec 2026, CODE-02; spec: no new BUY when the index data is missing): the state is UNKNOWN,
+    with a `reason`, when the index series has no bar, does not end on `asof`, or - when the store calendar is
+    given - misses more than cfg max_price_gap_sessions_12m (default 5, the S4 limit) of the store's last
+    cfg lookback_sessions (default 253) sessions up to `asof`. close / ema200 / asof still describe the last index
+    bar read, so the page can show what the stale figure was."""
     bars = [b for b in ps.index(REGIME_INDEX_FILE) if b["date"] <= asof and b.get("close")]
     if not bars:
         return {"state": "UNKNOWN", "close": None, "ema200": None, "index": "Nifty 50", "asof": None,
-                "sessions": 0, "source": f"{label} index/{REGIME_INDEX_FILE} (missing)"}
+                "sessions": 0, "source": f"{label} index/{REGIME_INDEX_FILE} (missing)",
+                "reason": f"no NIFTY 50 bar on or before {asof} in the store"}
     r = regime_state([b["close"] for b in bars], ema_span)
     r.update(index="Nifty 50", source=f"{label} get_index_history (market-data store)",
              asof=bars[-1]["date"], sessions=len(bars))
+    why = None
+    if bars[-1]["date"] != asof:
+        why = f"NIFTY 50 series ends {bars[-1]['date']}, before the data date {asof}"
+    elif calendar is not None:
+        cfg = cfg or {}
+        n = int(cfg.get("lookback_sessions", 253))
+        limit = int(cfg.get("max_price_gap_sessions_12m", 5))
+        window = [d for d in calendar if d <= asof][-n:]
+        have = {b["date"] for b in bars}
+        missing = [d for d in window if d not in have]
+        r["gaps"] = len(missing)
+        if len(missing) > limit:
+            why = (f"NIFTY 50 series misses {len(missing)} of the store's last {len(window)} sessions "
+                   f"(limit {limit}); first missing {missing[0]}, last missing {missing[-1]}")
+    if why:
+        r.update(state="UNKNOWN", reason=why)
+    elif r["state"] == "UNKNOWN":
+        r["reason"] = f"NIFTY 50 history too short for a {ema_span}-EMA ({len(bars)} sessions)"
     return r
 
 
