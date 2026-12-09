@@ -582,7 +582,7 @@ updates the two master docs in the same PR (W14).
 | W4 | Backtest re-run on merged main with benchmarks, past members and the T+1 VWAP variant -> `backtest-log` (verdict basis run, all 54 grid runs, percentile vs zscore, member-ceiling study, regime from the real NIFTY 50 history); then the **Step 5 audit** in a fresh chat (india-backtest-auditor), shown on the Performance page as a quality score; a better default is proposed with numbers and changes the live model only after the PIT, regime-on, benchmark-complete run confirms it and Sir says yes | Report published; audit result on the Performance page | **Re-run done 9 Dec 2026** (code merged; report on `backtest-log` eefc3e4; FAIL C1-C3; no rule change proposed); Step 5 audit next (Sir, fresh chat) |
 | W5 | Algo trading engine `engine/algo/` (stdlib, evening run, daily bars): strategy library (trend following, momentum/relative strength, breakout, mean reversion, pullback, volatility squeeze, volume surge, gaps, sector rotation, 52-week-low / trend-break exits) with full rules (entry, entry price, stop, exit, sizing, max positions, costs); each strategy backtested as a strategy -> `engine/config/algo_stats.json`; only a measured edge gives ACTIVE signals, others "information only"; latest.json additive section `algo`; website Today's list, Stock detail, "Algo signals" | Look-ahead, worked-example, determinism, sizing and stop tests pass; stats stored with run date | **Merged 9 Dec 2026** (7 of 17 strategies ACTIVE; Algo signals page; ledger sub-portfolios follow in W11) |
 | W6 | News engine: (0) reader full read, parallel per paper, no time box, magazines as extra sources (session_mode, tests, task prompt); per-stock news layer over 5 sessions; expert and theme analysis (every expert stock and every theme mapped to NSE stocks, checked against rank, quality, momentum, algo); the 09:30 reader task's filings step publishes filing red flags to `filings-facts` (was: the 10:30 digest, retired 9 Dec 2026) | Reader tests pass; one real day read fully; facts on Today's list and Experts & Market with paper and page | W6.0 text route (Drive files over 10 MB read as plain text, paper PARTIAL, page = text section) **merged 9 Dec 2026** (PR #20; task prompt step 2 uses `read_file_content` for such files). **Merged 9 Dec 2026** (code: reader parts + magazines, stock layer, themes, filings facts; text route works for extra sources and per-paper parts; latest.json wiring in W7; reader task prompt updated 9 Dec 2026 to the single task with the filings and verify steps, section 6) W6.1 daily headline feeds (D32: ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT; BS/FE via Google News) built 9 Dec 2026 on branch `probe-news-feeds` (draft PR #22): `engine/news/feeds.py`, news[] headline rows, SUSPECTED-only headline red flags, branch `news-feeds`, Experts & Market "Today's headlines"; real-run proof = the first GitHub morning run after merge |
-| W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list | Planned |
+| W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list | **In progress, STOPPED by Sir 9 Dec 2026 ~11:20 IST:** unfinished work on branch `w7-todays-list` (head 5dca272, unreviewed, not merged); restart from it |
 | W8 | Order tickets in the browser only (quantity, order type, limit/trigger, validity, estimated cost; GTT stop and target levels for holdings; "copy list"); nothing sent anywhere, no broker API | Ticket arithmetic tests; privacy checklist passes | Planned |
 | W9 | Claude-free mode: no reader task -> Today's list from quant + algo with news and NSE-filing facts MISSING; runbook in section 5 | Fault test passes; runbook written | Planned |
 | W10 | **Step 6** dress rehearsal: one real weekday (evening run -> reader -> morning run -> Today's list); reader checked against the PDFs; audits A2, A3/A4 (incl. algo sizing and stops), A5 | All audits pass or are fixed | Planned (= old Step 6) |
@@ -673,6 +673,52 @@ missing benchmarks (section 1); re-run in W4.**
 
 Not in scope: broker order execution by the tool (never), BSE, paid data. Intraday prices only
 if W3.6 proves a free, allowed source (D2).
+
+### 7.1 Handover status report (9 Dec 2026, ~11:20 IST; read this first in a new chat)
+
+Work runs in BATCHES (Sir, 9 Dec 2026): one batch = a few workstreams, then STOP and report to Sir; start the
+next batch only when Sir says so. One coding session at a time on this repo.
+
+**Done and merged on `main` (each: fresh-clone pytest + dry run PASS schema 2.1, GitHub checks green):**
+
+| Work | PR | Result |
+|---|---|---|
+| W0 housekeeping | #15 | Docs to the 9 Dec timeline and decisions; advisor + digest skills updated (.skill files given to Sir); Project Instructions text given (Sir pasted it); reference-repo answer (TradingAgents, ai-hedge-fund, FinRobot: ideas only; FINSABER: next-open rule; no code copied); 9 Dec run report given |
+| W1 Step 4A | #16 | `actions_valid_from` PRE_OPEN / MARKET_HOURS / AFTER_CLOSE; evening run records paper orders, morning run only red-flag exits; weekly quality-list refresh |
+| W2 scheduling | #17 | Evening run on `workflow_run` after market-data; morning by the reader's dispatch + 10:45 backup; 22:00 market-data retry; ~537 Actions min/month |
+| W3a data | #18 | Price-gap cause (NSE MCP returns bond/T0 rows; not re-fetchable); coverage check; 10 demergers excluded; RBI 91-day T-bill 5.5199% (30 Sep 2026) point-in-time |
+| W3b data | #19 | TRI + NIFTY 50 price files from niftyindices; 184 past members on `market-data` (169 OK, 15 PARTIAL); intraday cm-market MCP reachable from GitHub |
+| W5 algo engine | #23 | 17 strategies backtested (past members, regime, costs, tax, vs NIFTY 50 TRI); 7 ACTIVE (BUY: sector_rotation, ema200_rising, donchian_55, ma_cross_20_50; EXIT: trend_break, low52_breakdown, gap_down_hold); Algo signals page |
+| W6 news engine | #21 (+#20 text route, other session) | Magazines as extra sources, parallel per-paper parts, text route for Drive files > 10 MB, per-stock news layer, expert/theme analysis, filings facts |
+| W4 backtest re-run | #26 | Verdict **FAIL C1-C3**: model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%; 0 of 54 regime-on grid cells pass; no rule change proposed |
+| Other session (Sir's) | #20, #25 | Text route; ONE Claude task "09:30 reader + filings scan" (10:30 digest retired), quality rule D31 |
+
+**Partly done / remaining (in plan order):**
+1. **W7 Today's list** - partly built on branch `w7-todays-list` (stopped; review, finish, test, merge). Includes wiring
+   W6 `stock_news` / `experts_themes` into latest.json and the W9 Claude-free tests.
+2. **W8 order tickets** (browser only) - not started.
+3. **W9 Claude-free mode** - fault tests partly in W7 branch; runbook text for section 5 still to write.
+4. **Step 5 audit** - Sir runs it in a fresh chat ("Step5 audit prompt.md", india-backtest-auditor) on the W4 report
+   (`backtest-log` eefc3e4, `backtest_2026-12-08_788d78dea7_a7476fdb.json`); result shown on the Performance page.
+5. **W10 dress rehearsal + audits A2, A3/A4, A5**, **W11 live** (incl. per-strategy paper sub-portfolios),
+   **W12 skills** (india-quant-engine, india-wealth-dashboard, auditor contract; dashboard profile `algo` block),
+   **W13** later (Sir's PC), **W14** standing rule.
+6. Follow-ups: renamed-symbol history (ICICILIFE, TMPV, ETERNAL, LTM, HEGAM), HDFC (MCP series W3), INFIBEAM
+   2022-03-14, TVSMOTOR adjusted series; first real proof of the W2 triggers (19:00 market-data -> evening run;
+   22:00 and 10:45 gates SKIP); the 9 Dec 10:04 morning run failed only on the daily-log push (latest.json fine).
+
+**Sir's own open items:** choose ONE session as lead; set the one-task reader prompt (from PR #25's session; the
+separate v2 reader/digest prompt files from the W0 chat are superseded - do not use them) and delete the 10:30
+digest task; remove unused connectors from the task; decide PR #22 (news-feed probe); run the Step 5 audit; confirm
+the 12 NBFC VERIFY rows; optional: upload papers in parts under 10 MB if charts matter (else text route, PARTIAL).
+Merged branches to delete in GitHub (Branches page; the session proxy cannot delete): docs-9dec, docs-amend-step2,
+docs-step3, fix-main-validator-test, step2a-data, step2b-news-reader, step2c-website-v4, step2d-red-flags,
+step3a-fundamentals, step3b-decision-engine, step3c-website-codes, step4a-ops-fixes, step4b-backtest, w2-scheduling,
+w3a-data-fixes, w3b-benchmarks-members, w4-backtest-rerun, w5-algo-engine, w6-news-engine. Old unmerged branches
+superseded by later work (delete after a glance): claude/project-thread-wigusk, docs/plan-7dec,
+phase1/wp17-fundamentals-bank-model, docs-one-claude-task (PR #24 closed). Keep: data/log branches (market-data,
+market-data-prev, market-data-log, news-facts, filings-facts, paper-ledger, backtest-log, daily-log, ci-log,
+probe-results, redflag-probe-log, fundamentals-probe-log, samples, news-feeds) and `w7-todays-list`.
 
 ## 8. Verification and audits
 
