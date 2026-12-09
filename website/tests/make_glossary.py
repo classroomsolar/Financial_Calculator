@@ -1308,6 +1308,183 @@ t("no_new_buys_reasons", "Why no new buys today", "today", "learn-today",
   "Illustration: RED_FLAG_CHECK_INCOMPLETE -> the red-flag sources and the papers were all unavailable this morning.",
   "One place to see why the BUY list is empty.")
 
+
+# ---------------- W5 algo trading engine (manual execution) ----------------
+t("algo_page", "Algo signals", "algo", "learn-algo",
+  "Today's signals from traditional algorithmic trading strategies, each with entry, stop-loss, target or trailing exit and a backtest record.",
+  "The algo engine (engine/algo/) runs each strategy of engine/config/algo.json on the daily NSE closes after the market_data job. A signal is an order ticket for you: the tool never places an order. ACTIVE strategies passed the backtest rule; INFORMATION_ONLY ones are shown greyed for context.",
+  "Illustration: SMPL_ALPHA, 'Donchian 55-day breakout', BUY at next open, stop 912.40, risk per share 37.60.",
+  "Algo trading rules, but you decide and place every order yourself.")
+t("algo_strategy", "Algo strategy", "algo", "learn-algo",
+  "A fixed set of trading rules: when to enter, where the stop-loss is, when to exit and how much to buy.",
+  "Each strategy has an entry condition at the close, an entry price rule (next open), an initial stop (ATR-based or a swing low), an exit (target, trailing stop, time exit or signal reversal), position sizing (risk per trade as % of capital) and a maximum number of positions. Costs come from engine/config/costs_tax.json.",
+  "Illustration: 'RSI(2) oversold in an uptrend': buy when RSI(2) < 10 above the 200-day average; sell when the close is above the 5-day average or after 10 sessions.",
+  "Rules written down in advance remove guesswork and can be tested on the past.")
+t("algo_status_active", "ACTIVE strategy", "algo", "learn-algo",
+  "A strategy whose backtest showed a measured edge after costs; its signals can be acted on (if no hard rule blocks them).",
+  "Design choice 9 Dec 2026 (W5), on the next-open variant after costs: expectancy per trade above 0, profit factor at least 1.2, at least 60 trades, maximum drawdown no worse than 35%, and the last 12 months positive. An exit/avoid strategy is ACTIVE when stocks did worse than the eligible universe in the 20 sessions after its signal, over at least 60 events and in the last 12 months.",
+  "Illustration: 244 trades, profit factor 1.33, expectancy Rs 1,571 per trade, drawdown -19.9%, last 12 months +4.8% -> ACTIVE.",
+  "Only strategies that worked on our own data, after costs, get an actionable signal.",
+  formula="ACTIVE = expectancy > 0 AND profit factor >= 1.2 AND trades >= 60 AND max drawdown >= -35% AND last-12-months return > 0")
+t("algo_status_info", "INFORMATION_ONLY strategy", "algo", "learn-algo",
+  "A strategy that did not pass the backtest rule: its signals are shown greyed, for context only.",
+  "Any failed criterion makes a strategy INFORMATION_ONLY; the failed criteria are listed (for example PROFIT_FACTOR_BELOW_1.2 or LAST_12M_NOT_POSITIVE). The status is recomputed whenever engine/config/algo_stats.json is re-run.",
+  "Illustration: profit factor 0.96 and a negative expectancy -> INFORMATION_ONLY.",
+  "A popular rule is not automatically a profitable one on NSE data.")
+t("algo_actionable", "Actionable", "algo", "learn-algo",
+  "This BUY signal comes from an ACTIVE strategy and no hard rule blocks it today.",
+  "A BUY is actionable only when its strategy is ACTIVE, the NIFTY 50 regime is RISK_ON, there is no 'no new buys' reason, the model is not paused and the stock has no red flag (SUSPECTED or CONFIRMED). The validator refuses a file that breaks this.",
+  "Illustration: ACTIVE strategy, RISK_ON, no flag -> actionable; the same signal on a stock with a SUSPECTED red flag -> blocked.",
+  "Algo evidence never pushes a stock past a hard rule.")
+t("algo_blocked_by", "Blocked by", "algo", "learn-algo",
+  "The hard rules that stop this signal from being actionable today.",
+  "Codes: REGIME_RISK_OFF / REGIME_UNKNOWN (NIFTY 50 not above its 200-EMA), NO_NEW_BUYS (stale data, red-flag check incomplete and the other no-new-buy reasons), PAUSED (kill switch), RED_FLAG_SUSPECTED / RED_FLAG_CONFIRMED (D20), DEMERGER_UNADJUSTED_REVIEW (S12). The signal keeps its strategy status.",
+  "Illustration: blocked_by RED_FLAG_SUSPECTED -> check the flag before deciding; no new buy.",
+  "You see the signal and exactly why it is not a buy today.")
+t("algo_no_new_buys", "NO_NEW_BUYS", "algo", "learn-algo",
+  "Today's no-new-buy reasons also block every algo BUY.",
+  "Set when freshness.no_new_buys is true in latest.json (stale data, regime not RISK_ON, red-flag check incomplete, quality lists stale or missing, ledger invalid, paused).",
+  "Illustration: yesterday's close is missing -> STALE_DATA -> every algo BUY shows blocked_by NO_NEW_BUYS.",
+  "The same safety brake as for the rank model.")
+t("algo_entry_rule", "Entry rule", "algo", "learn-algo",
+  "When and at what price the strategy enters: here always 'at next open' after the signal close.",
+  "Signals use the close of the data date (D24). The backtest buys at the next session's open (default) and, as a second variant, at the next session's VWAP (traded value / volume). Because the list is published during market hours, check the live price before ordering; entry_price is empty when the rule is 'at next open'.",
+  "Illustration: signal at the close of Monday -> the ticket says 'at next open' for Tuesday.",
+  "No look-ahead: the signal only uses prices up to the close.")
+t("algo_stop_loss", "Algo stop-loss", "algo", "learn-algo",
+  "The price at which the strategy's trade is wrong and is closed: a stated level for a stop-loss order.",
+  "Set at the signal close by the strategy: ATR-based (close - k x ATR(14), Wilder), a swing low (lowest low of the last few sessions), the signal day's low, or the close before a gap. In the backtest a close at or below the stop sells at the next open.",
+  "Illustration: close 500, ATR(14) 12.5, rule 2 x ATR -> stop 475.",
+  "Defines the risk before you buy, so the quantity can be sized.",
+  formula="ATR stop = close - k x ATR(14)")
+t("algo_target", "Target", "algo", "learn-algo",
+  "A profit level where the strategy sells; only some strategies use one.",
+  "A target is a multiple of the risk per share: target = close + r x (close - stop). Strategies without a target use a trailing stop, a signal reversal or a time exit.",
+  "Illustration: close 200, stop 190, r = 2 -> target 220.",
+  "Locks in a planned reward for pullback trades.",
+  formula="target = close + r x (close - stop)")
+t("algo_trailing_rule", "Trailing / exit rule", "algo", "learn-algo",
+  "How the trade ends if neither stop nor target is hit: a trailing stop, a time limit or the opposite signal.",
+  "Trailing stop = highest close since entry - k x ATR(14), never below the initial stop; time exit after N sessions; signal reversal (for example the 20-day average closing back below the 50-day). All are checked on the close and executed at the next open.",
+  "Illustration: highest close 640, ATR 15, k = 3 -> trailing stop 595.",
+  "Lets winners run while limiting give-back.",
+  formula="trailing stop = max(initial stop, highest close - k x ATR(14))")
+t("algo_risk_per_share", "Risk per share", "algo", "learn-algo",
+  "How much you lose per share if the stop is hit: signal close minus stop.",
+  "risk_per_share = reference close - stop_loss (rupees). It drives the quantity: a wide stop means fewer shares for the same rupee risk.",
+  "Illustration: close 500, stop 475 -> risk 25 per share (5% of the close).",
+  "Sizing by risk keeps every trade's possible loss about the same.",
+  formula="risk per share = close - stop")
+t("algo_quantity", "Suggested quantity (your browser)", "algo", "learn-algo",
+  "Shares to buy so that hitting the stop loses about your chosen % of capital, capped by the maximum position weight.",
+  "Worked out only in this browser tab from your private profile (algo.capital_inr): quantity = min(floor(capital x risk% / risk per share), floor(capital x max weight% / price)), whole shares rounded down. latest.json never contains a quantity. The price used for the cap is the signal close; the real fill is the live price.",
+  "Illustration: capital 10,00,000, risk 1%, risk per share 20 -> 500 shares by risk; 10% cap at price 400 -> 250 shares; ticket 250.",
+  "The same rule as the backtest, applied to your own capital without it ever leaving your device.",
+  formula="quantity = min(floor(capital x risk% / 100 / risk per share), floor(capital x max weight% / 100 / price))")
+t("algo_capital", "Algo capital (profile)", "algo", "learn-algo",
+  "The rupee amount you assign to algo trades, from your user_profile.json (algo.capital_inr).",
+  "Optional profile block: \"algo\": {\"capital_inr\": 500000, \"risk_per_trade_pct\": 1, \"max_position_weight_pct\": 10}. Without it the page says 'set your capital in Profile' and shows no quantity. Risk % and weight default to latest.json algo.sizing.",
+  "Illustration: capital_inr 5,00,000 with the default 1% -> about Rs 5,000 at risk per trade.",
+  "You decide your own amounts (D13); nothing is assumed.")
+t("algo_win_rate", "Win rate", "algo", "learn-algo",
+  "Share of closed backtest trades that made money after costs.",
+  "Closed trades with net profit above 0 / all closed trades, after buy and sell costs from costs_tax.json.",
+  "Illustration: 76 winners out of 244 trades -> 31.1%.",
+  "Trend strategies often win less than half the time but win big; read it with the average win and loss.")
+t("algo_profit_factor", "Profit factor", "algo", "learn-algo",
+  "Rupees won on winning trades divided by rupees lost on losing trades, after costs.",
+  "Sum of net profits of winners / sum of net losses of losers. Above 1 = the strategy made money overall; the ACTIVE rule needs 1.2 or more.",
+  "Illustration: winners Rs 6,00,000, losers Rs 4,50,000 -> 1.33.",
+  "One number for 'do the wins pay for the losses'.",
+  formula="profit factor = gross net wins / gross net losses")
+t("algo_expectancy", "Expectancy per trade", "algo", "learn-algo",
+  "The average rupee result of one trade after costs on the Rs 10 lakh test account.",
+  "Mean of every closed trade's net profit or loss (after costs, before tax), with positions sized at 1% risk on the notional account. Must be above 0 for ACTIVE.",
+  "Illustration: Rs 1,571 per trade on average.",
+  "Positive expectancy is what makes a rule worth following.",
+  formula="expectancy = total net profit / number of trades")
+t("algo_avg_win_loss", "Average win / average loss", "algo", "learn-algo",
+  "The average % gain of winning trades and the average % loss of losing trades, after costs.",
+  "Per trade: net profit / money put in (incl. buy costs), averaged separately over winners and losers.",
+  "Illustration: average win +17.9%, average loss -5.8%.",
+  "Shows whether the strategy wins often or wins big.")
+t("algo_cagr", "CAGR (strategy)", "algo", "learn-algo",
+  "Yearly growth rate of the test account over the backtest window, before and after capital-gains tax.",
+  "Compound annual growth of the account value (365.25-day years). Post-tax pays each financial year's STCG/LTCG from cash at the year end (costs_tax.fy_tax, rates from costs_tax.json). Idle cash earns nothing in these tests.",
+  "Illustration: 10 lakh -> 15.1 lakh in 4 years -> about 10.9% a year.",
+  "Comparable with an index fund's yearly return.")
+t("algo_max_drawdown", "Max drawdown (strategy)", "algo", "learn-algo",
+  "The worst fall of the test account from a peak to a later low.",
+  "Lowest value / previous highest value - 1 on the post-tax account curve. The ACTIVE rule allows no worse than -35%.",
+  "Illustration: peak 13.2 lakh, later low 10.7 lakh -> -18.9%.",
+  "Tells you how painful the strategy can get.")
+t("algo_last_12m", "Last 12 months", "algo", "learn-algo",
+  "The account's return over the last 12 months of the backtest, after costs.",
+  "Pre-tax account value at the end / value 12 months earlier - 1. Must be positive for ACTIVE (a strategy that stopped working recently is shown only for information).",
+  "Illustration: +4.8% over Dec 2025 - Dec 2026.",
+  "An edge that faded recently should not drive new orders.")
+t("algo_trades_per_year", "Trades per year", "algo", "learn-algo",
+  "How many trades the strategy closed per year in the backtest.",
+  "Closed trades / years in the window. More trades means more costs and more of your time.",
+  "Illustration: 244 trades in 3.96 years -> about 62 a year.",
+  "Helps you judge whether you can follow it by hand.")
+t("algo_exposure", "Exposure", "algo", "learn-algo",
+  "How much of the time, on average, the account money was invested.",
+  "Average over the sessions of (value of open positions / account value), in %.",
+  "Illustration: 60% -> on average 40% of the money sat in cash.",
+  "Low exposure with good returns means money free for other uses.")
+t("algo_vs_benchmark", "vs benchmark (NIFTY 50 TRI)", "algo", "learn-algo",
+  "The strategy's return next to the NIFTY 50 Total Return Index over the same dates (excess = the difference).",
+  "Main benchmark: NIFTY 50 TRI (dividends reinvested) from niftyindices.com, engine/config/benchmarks/ (W3.3), on store sessions only. The stats also keep the Nifty 500 price index from the market-data store (from 2024-10-07, dividends not included). Without the TRI file the Nifty 500 price index is used and labelled.",
+  "Illustration: strategy +42.7%, NIFTY 50 TRI +49.6% over 2022-12-22 to 2026-12-08 -> excess -6.9 points.",
+  "A strategy should beat simply holding an index fund.")
+t("algo_fill_vwap", "Next-open vs VWAP fill", "algo", "learn-algo",
+  "Two ways the backtest buys and sells: at the next day's open, or at the next day's average traded price.",
+  "Next open = the default (D24). VWAP = traded value / volume of the next session from the raw store (Sir, 9 Dec 2026), modelling orders placed during the day from the ~10:40 list. The ACTIVE rule uses the next-open variant.",
+  "Illustration: profit factor 1.33 at the open, 1.38 at VWAP.",
+  "Shows how sensitive the edge is to when in the day you buy.",
+  formula="VWAP = traded value / traded volume")
+t("algo_open_signals", "Open signals", "algo", "learn-algo",
+  "Earlier actionable BUY signals still being tracked until they exit.",
+  "The evening run tracks each actionable BUY of an ACTIVE strategy in branch paper-ledger algo/open_signals.json from the next open after the signal: VALID until the close hits the stop (STOPPED), the target (TARGET_HIT), the strategy's exit signal (EXITED) or its time limit (EXPIRED). Never your holdings.",
+  "Illustration: a signal from 2 Dec is VALID on 8 Dec with trailing stop 595; it becomes STOPPED when a close is at or below 595.",
+  "If you followed a signal, you see when the strategy would get out.")
+t("algo_state", "Signal state", "algo", "learn-algo",
+  "VALID, STOPPED, TARGET_HIT, EXITED or EXPIRED.",
+  "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. Each state is checked on the close; the exit would be at the next open.",
+  "Illustration: EXPIRED after 20 sessions for 'Volume surge on an up day'.",
+  "Tells you what the strategy would do now with a trade you took.")
+t("algo_side_exit", "EXIT signal", "algo", "learn-algo",
+  "An exit / avoid signal: if you hold the stock, the strategy would sell at the next open; do not buy it.",
+  "From the exit/avoid strategies (52-week-low breakdown, trend break, gap down that holds). They never create a sale of the model portfolio by themselves; on My Portfolio they are a reason to review a holding.",
+  "Illustration: close below a falling 200-EMA -> EXIT signal on SMPL_DELTA.",
+  "Classic warning signs from algo trading, shown with how well they worked here.")
+t("algo_stats_labels", "Backtest labels", "algo", "learn-algo",
+  "Warnings about what the strategy backtest could not include.",
+  "SURVIVORSHIP_BIASED until market-data past_members/ exists (W3.2: stocks that left the Nifty 500 are missing, so results look better than reality); BENCHMARK (price index until the TRI files arrive, W3.3); REGIME_GATE_NOT_APPLIED (the NIFTY 50 history in the store starts 2024-10-07); CASH_EARNS_NOTHING.",
+  "Illustration: 'SURVIVORSHIP_BIASED' -> treat the CAGR as an upper estimate.",
+  "Every number comes with its limits.")
+for _k, _title, _plain, _defn, _ex, _f in [
+    ("ma_cross_20_50", "MA crossover 20/50", "Buy when the 20-day average crosses above the 50-day average.", "Entry: SMA20 crosses above SMA50 at the close. Stop: close - 2 x ATR(14). Exit: SMA20 closes below SMA50, or the stop. Trend following (Murphy 1999; Brock, Lakonishok & LeBaron 1992).", "Illustration: SMA20 232.40 vs SMA50 232.29 today, 231.9 vs 232.3 yesterday -> BUY.", "SMA20 > SMA50 today and SMA20 <= SMA50 yesterday"),
+    ("ma_cross_50_200", "Golden cross 50/200", "Buy when the 50-day average crosses above the 200-day average.", "Entry: SMA50 crosses above SMA200. Stop: close - 3 x ATR(14). Exit: the death cross (SMA50 below SMA200), or the stop.", "Illustration: SMA50 1,020 crosses SMA200 1,018 -> BUY.", "SMA50 > SMA200 today and <= yesterday"),
+    ("ema200_rising", "Price above a rising 200-EMA", "Buy when the price climbs back above a rising 200-day EMA.", "Entry: close crosses above the 200-EMA while the 200-EMA is higher than 20 sessions ago. Stop: close - 3 x ATR(14). Exit: close below the 200-EMA, or the stop.", "Illustration: close 410 vs EMA 405 (yesterday 399 vs 404); EMA 20 sessions ago 396 -> BUY.", None),
+    ("rs_momentum", "Relative strength vs Nifty 500", "Buy stocks whose 3, 6 and 12-month returns all beat the Nifty 500.", "Checked on the first session of each month: 63-, 126- and 252-session returns all above the Nifty 500 price index (or, where the index history is too short, the median of the eligible universe, labelled). Strongest average excess first. Stop 3 x ATR; trailing stop highest close - 4 x ATR; exit when any of the three no longer beats the index at a monthly check (Jegadeesh & Titman 1993).", "Illustration: +12 / +20 / +35 points over the index -> BUY.", "excess_k = stock return_k - index return_k, k = 63, 126, 252 sessions"),
+    ("breakout_52w", "52-week-high breakout", "Buy a close above the highest close of the past year on strong volume.", "Entry: close above the highest close of the previous 252 sessions and volume above its 50-day average. Stop 2 x ATR; trailing stop highest close - 3 x ATR (George & Hwang 2004).", "Illustration: close 1,250 vs 52-week high 1,238, volume 1.8 x average -> BUY.", None),
+    ("donchian_55", "Donchian 55-day breakout (Turtle)", "Buy a close above the highest high of the last 55 days; sell below the 20-day low.", "Entry: close above the highest high of the previous 55 sessions with volume above its 50-day average. Stop 2N (2 x ATR(14)); exit: close below the lowest low of the previous 20 sessions (Turtle rules, Faith 2007).", "Illustration: 55-day high 880, close 892 -> BUY; later close 845 below the 20-day low 850 -> exit.", None),
+    ("rsi2_pullback", "RSI(2) pullback (Connors)", "Buy a sharp 2-day dip in a stock that is above its 200-day average.", "Entry: close above SMA200 and RSI(2) below 10. Exit: close above SMA5, or 10 sessions; stop 3 x ATR (Connors & Alvarez 2008).", "Illustration: RSI(2) 6.3 with the close above SMA200 -> BUY.", "RSI = 100 - 100 / (1 + average gain / average loss), Wilder smoothing"),
+    ("rsi14_oversold", "RSI(14) back above 30", "Buy when RSI(14) rises back through 30 in an uptrend.", "Entry: close above SMA200 and RSI(14) moves from below 30 to 30 or more. Exit: RSI(14) above 70, or 20 sessions; stop 2 x ATR (Wilder 1978).", "Illustration: RSI 27.8 -> 31.2 -> BUY.", None),
+    ("bollinger_reentry", "Bollinger band re-entry", "Buy when the price closes back inside the lower Bollinger band in an uptrend.", "Entry: close above SMA200; yesterday's close below the lower band (SMA20 - 2 standard deviations), today's close above it. Exit: close at the middle band, or 15 sessions; stop: lowest low of the last 5 sessions (Bollinger 2001).", "Illustration: 96.8 below the band 97.2, then 98.1 above 97.4 -> BUY.", "bands = SMA20 +/- 2 x population standard deviation of 20 closes"),
+    ("pullback_ema50", "Pullback to the 50-EMA", "Buy a dip to the 50-day EMA while the trend is up.", "Entry: EMA50 above EMA200 and close above EMA200; today's low touches the EMA50 and the close is above it; the close 5 sessions ago was above its EMA50. Stop: lowest low of 5 sessions; target 2 x risk; time exit 30 sessions.", "Illustration: low 498 touches EMA50 500, close 506 -> BUY, stop 495, target 528.", None),
+    ("squeeze_breakout", "Bollinger squeeze breakout", "Buy when quiet trading (narrow bands) ends with a close above the upper band.", "Entry: yesterday's Bollinger BandWidth was the lowest of 126 sessions and today's close is above the upper band. Stop 2 x ATR; trailing stop highest close - 3 x ATR.", "Illustration: BandWidth 0.031 (6-month low), close 342 above the band 339 -> BUY.", "BandWidth = (upper - lower) / middle"),
+    ("volume_surge", "Volume surge on an up day", "Buy when volume is 5 times its 20-day average on an up day.", "Entry: volume at least 5 x the average of the previous 20 sessions and the close above the previous close. Stop: that day's low; trailing stop highest close - 3 x ATR; time exit 20 sessions.", "Illustration: 6.2 x average volume, close up 3% -> BUY, stop at the day's low.", None),
+    ("gap_up_hold", "Gap up that holds", "Buy after a 4%+ gap up that is not filled for 3 sessions.", "Entry: open at least 4% above the previous close, and every low of that day and the next 2 sessions above that previous close; signal at the third close. Stop: the pre-gap close (gap filled); trailing stop highest close - 3 x ATR; time exit 20 sessions (Bulkowski 2005).", "Illustration: close 100, next open 105, lows 104 / 103 / 101 -> BUY, stop 100.", None),
+    ("sector_rotation", "Sector rotation", "Buy the leaders of sectors that are rising fast in the sector rankings.", "Weekly (first session of each week): sectors ranked by the median 63-session return of their eligible stocks; a sector now in the top 3 that improved at least 3 places vs 4 weeks ago -> its 2 strongest stocks above their 50-day SMA. Exit: the sector falls into the bottom half; stop 3 x ATR (Moskowitz & Grinblatt 1999).", "Illustration: Capital Goods from rank 7 to rank 2 -> buy its two strongest stocks.", None),
+    ("low52_breakdown", "52-week-low breakdown (exit)", "Exit / avoid a stock that closes below its lowest close of the past year.", "EXIT signal: close below the lowest close of the previous 252 sessions.", "Illustration: close 212 vs 52-week low 215 -> EXIT.", None),
+    ("trend_break", "Trend break (exit)", "Exit / avoid a stock whose long-term trend has turned down.", "EXIT signal: the close falls below a falling 200-EMA (lower than 20 sessions ago), or the 50-day SMA crosses below the 200-day SMA (death cross).", "Illustration: close 388 below a falling EMA 392 -> EXIT.", None),
+    ("gap_down_hold", "Gap down that holds (exit)", "Exit / avoid after a 4%+ gap down that is not filled for 3 sessions.", "EXIT signal: open at least 4% below the previous close, and every high of that day and the next 2 sessions below that previous close.", "Illustration: close 200, next open 190, highs 194 / 196 / 197 -> EXIT.", None)]:
+    t("algo_s_" + _k, _title, "algo", "learn-algo", _plain, _defn, _ex,
+      "A standard algo-trading rule, shown with its own backtest on our data.", formula=_f)
+
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
 print(len(G))

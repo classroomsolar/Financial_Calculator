@@ -337,6 +337,12 @@ start with 25% of the amount he assigns, the rest in a Nifty 50 index fund, add 
 while live results stay inside the backtest range. Was (7 Dec): real money only after an
 auditor-confirmed PASS and one clean live rehearsal.
 
+**Algo strategies (W5, 9 Dec 2026):** each of 17 traditional strategies is backtested as a strategy on the
+5-year store, point-in-time with past members, regime gate on, next-open and T+1 VWAP fills, costs and tax, cash yield,
+vs NIFTY 50 TRI (`engine/algo/algo_backtest.py`, results `engine/config/algo_stats.json`). Only strategies passing the
+fixed activation rule (PROJECT_MASTER section 10, W5 choices) give ACTIVE signals; five years is about one cycle, so
+ACTIVE means "no obvious flaw after costs", not proof.
+
 ## 5. Tax, FY 2026-27 (tax year 2026-27 under the Income-tax Act, 2025)
 
 | Item | Rule | Tag |
