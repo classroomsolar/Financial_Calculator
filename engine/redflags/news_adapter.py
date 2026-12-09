@@ -11,12 +11,16 @@ For each item in items.red_flags[]:
     edition_date = source.date
     summary      = fact.summary
     id           = id
+    source_name  = the paper's display name, or for an extra source (news-facts-1.1, W6: a magazine or
+                   other file, code MAG1..MAG9) its name from facts_file.extra_sources[] (key absent for papers)
 Only this adapter accepts the legacy "MINT" code; everywhere else the codes are FE, ET, Mint, BS
-(rules.PAPERS). 2B code is not imported: the field paths above are the contract.
+(rules.PAPERS) plus the extra-source codes MAG1..MAG9 (rules.EXTRA_CODE). 2B code is not imported: the
+field paths above are the contract. Both news-facts-1.0 and news-facts-1.1 files are read.
 """
 from __future__ import annotations
 
 SCHEMA_VERSION = "news-facts-1.0"
+SCHEMA_VERSIONS = ("news-facts-1.0", "news-facts-1.1")
 KIND = "newspaper_facts"
 LEGACY_PAPERS = {"MINT": "Mint"}
 
@@ -39,12 +43,14 @@ def _ref(paper, date, page) -> str:
 
 def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
     """2B facts_file -> (flat facts for rules.evaluate, ignored items with a reason).
-    Raises ValueError when the document is not a news-facts-1.0 facts_file."""
+    Raises ValueError when the document is not a news-facts-1.0 / 1.1 facts_file."""
     if not is_facts_file(doc):
         raise ValueError(f"not a Step 2B facts_file (kind must be {KIND!r})")
-    if doc.get("schema_version") != SCHEMA_VERSION:
+    if doc.get("schema_version") not in SCHEMA_VERSIONS:
         raise ValueError(f"unsupported facts_file schema_version {doc.get('schema_version')!r} "
-                         f"(this adapter reads {SCHEMA_VERSION!r})")
+                         f"(this adapter reads {' and '.join(repr(v) for v in SCHEMA_VERSIONS)})")
+    extra_names = {x.get("paper"): x.get("name") for x in doc.get("extra_sources") or []
+                   if isinstance(x, dict) and x.get("paper")}
     items = (doc.get("items") or {}).get("red_flags")
     if not isinstance(items, list):
         raise ValueError("facts_file has no items.red_flags list")
@@ -70,6 +76,8 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
         flat = {"id": ident, "type": typ, "company": fact.get("company_text"), "symbol": res.get("nse_symbol"),
                 "hard_event": der.get("hard_event") is True, "paper": paper, "page": src.get("page"),
                 "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status")}
+        if paper in extra_names:
+            flat["source_name"] = extra_names[paper] or paper
         if not flat["symbol"]:
             detail = res.get("detail")
             flat["unresolved_reason"] = ("2B resolver: " + str(res.get("status") or "UNRESOLVED")

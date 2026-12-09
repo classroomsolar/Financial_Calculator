@@ -48,7 +48,8 @@ def new_report(date: str, mode: str, now: dt.datetime) -> dict:
             "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode,
             "synthetic": mode == "dry_run", "status": None, "papers": [], "extra_sources": [], "ignored_files": [],
             "pages_read": 0, "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
-            "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": []}
+            "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": [],
+            "reader_summary": None, "expert_theme_table": None}
 
 
 def empty_items() -> dict:

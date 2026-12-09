@@ -55,7 +55,7 @@ def _summary(group: dict) -> str:
 
 
 def _evidence_out(e: dict) -> dict:
-    keep = ("source", "source_kind", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
+    keep = ("source", "source_kind", "filing", "title", "link", "published_ist", "paper", "page", "edition_date", "source_ref",
             "minor", "person_level", "hard", "resolved_by", "keyword")
     out = {k: e[k] for k in keep if k in e and e[k] is not None}
     if e["source_kind"] == "official" and e.get("source_name"):
@@ -80,9 +80,12 @@ def build_document(result: dict, *, now: dt.datetime, cfg: dict, source_status: 
                         "source": lead.get("source_name") or lead["source"], "published_ist": lead["published_ist"]})
             items.append(row)
             continue
-        papers = sorted({e["paper"] for e in g["evidence"]})
+        names = {}
+        for e in g["evidence"]:
+            names.setdefault(e["paper"], PAPERS.get(e["paper"]) or e.get("source") or e["paper"])
+        papers = sorted(names)
         row.update({"title": f"{g['symbol']}: {LABELS[g['type']]} reported in {', '.join(refs[:4])}",
-                    "source": "Newspapers (" + ", ".join(PAPERS[p] for p in papers) + ")",
+                    "source": "Newspapers (" + ", ".join(names[p] for p in papers) + ")",
                     "published_ist": g["evidence"][0]["published_ist"]})
         link = newspaper_link(g["symbol"], cfg)
         if link:

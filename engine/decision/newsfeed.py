@@ -12,6 +12,10 @@ Mappings (contract website/data/contract_latest_2_1.json, newspaper_views descri
   views[]         -> SECTOR_VIEW, and the ones mapped to an NSE sector/industry -> sector_views (D19)
   company_news[]  -> COMPANY_NEWS      macro_figures[] -> MACRO
   red_flags[]     -> NOT here: they go through engine/redflags (contract C4) into red_flags.
+Extra sources (W6, news-facts-1.1: magazines and other files, codes MAG1..MAG9) are NOT shown in
+newspaper_views, market_outlook or sector_views (the latest.json 2.1 contract allows only FE, ET, Mint, BS
+there, C1); they reach the engine through the scorecard (calls_from keeps every source), the red-flag
+adapter (C4) and the W6 outputs engine/news/stock_layer.py and engine/news/themes.py.
 Summaries are the reader's own-words summaries (already copy-checked, 40 words or fewer); items whose
 summary was removed by the copy check get a fixed template sentence instead (never paper text).
 """
@@ -25,7 +29,8 @@ from pathlib import Path
 PAPERS = ("FE", "ET", "Mint", "BS")
 PAPER_NAMES = {"FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
 KIND = "newspaper_facts"
-SCHEMA = "news-facts-1.0"
+SCHEMA = "news-facts-1.1"
+SCHEMAS = ("news-facts-1.0", "news-facts-1.1")     # 1.1 (W6) adds extra sources; both are read
 
 # fact.action (2B schema) -> contract call enum; the original is kept in call_text when it differs.
 CALL_MAP = {"BUY": "BUY", "SELL": "SELL", "HOLD": "HOLD", "ACCUMULATE": "ACCUMULATE", "REDUCE": "REDUCE",
@@ -70,8 +75,8 @@ def load_day(root, day: str) -> tuple[dict | None, dict | None, str | None]:
         doc = json.loads(fp.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as e:
         return None, rep, f"unreadable facts file {fp.name}: {e}"[:200]
-    if doc.get("kind") != KIND or doc.get("schema_version") != SCHEMA or doc.get("date") != day:
-        return None, rep, f"{fp.name} is not a {SCHEMA} facts file for {day}"
+    if doc.get("kind") != KIND or doc.get("schema_version") not in SCHEMAS or doc.get("date") != day:
+        return None, rep, f"{fp.name} is not a news-facts-1.0 facts file (nor news-facts-1.1) for {day}"
     if not isinstance(doc.get("items"), dict) or not isinstance(doc.get("papers"), list):
         return None, rep, f"{fp.name} has no items/papers"
     return doc, rep, None
@@ -133,6 +138,11 @@ def any_paper_read(section: dict) -> bool:
     return any(p["status"] in ("READ", "PARTIAL") for p in section["papers"])
 
 
+def _c1(it) -> bool:
+    """True for an item from one of the four newspapers (contract C1); False for an extra source (MAG<n>)."""
+    return ((it or {}).get("source") or {}).get("paper") in PAPERS
+
+
 def _num(parsed) -> float | None:
     if isinstance(parsed, dict) and parsed.get("parse") == "SINGLE" and isinstance(parsed.get("value"), (int, float)):
         return float(parsed["value"])
@@ -157,7 +167,8 @@ def views_for_day(doc: dict | None, next_open: str | None) -> list[dict]:
     """newspaper_views[] for one facts file (today's)."""
     if not doc:
         return []
-    items, out = doc["items"], []
+    items = {k: [it for it in (v or []) if _c1(it)] for k, v in doc["items"].items()}
+    out = []
     for it in items.get("stock_calls") or []:
         f, d, s = it["fact"], it.get("derived") or {}, it["source"]
         sym = ((d.get("resolution") or {}).get("nse_symbol")) or None
@@ -202,7 +213,7 @@ def market_outlook(doc: dict | None) -> dict | None:
     """D19: combine today's market views into one stance (deterministic, code decides):
     only bullish -> POSITIVE, only bearish -> NEGATIVE, both bullish and bearish (or MIXED) -> CAUTIOUS,
     otherwise NEUTRAL. None when no paper gave a market view."""
-    views = ((doc or {}).get("items") or {}).get("market_views") or []
+    views = [v for v in ((doc or {}).get("items") or {}).get("market_views") or [] if _c1(v)]
     if not views:
         return None
     st = [v["fact"].get("stance") for v in views]
@@ -225,6 +236,8 @@ def sector_views(days: list[tuple[str, dict]], expiry_sessions: int, sessions_si
         if left <= 0:
             continue
         for it in (doc.get("items") or {}).get("views") or []:
+            if not _c1(it):
+                continue
             m = (it.get("derived") or {}).get("nse_industry")
             if not isinstance(m, dict) or not m.get("path"):
                 continue

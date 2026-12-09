@@ -73,7 +73,7 @@ def test_prepare_manifest_scanned_flag_and_missing_papers(tmp_path):
                                                               "BS": "MISSING"}
     assert (tmp_path / "work" / "manifest.json").exists()
     plan = session_mode.plan_text(m)
-    assert "SCANNED pages [2]" in plan and "ET: MISSING" in plan
+    assert "SCANNED pages [2]" in plan and "ET (Economic Times): MISSING" in plan
 
 
 def test_prepare_with_no_papers_is_a_status_not_a_crash(tmp_path):
