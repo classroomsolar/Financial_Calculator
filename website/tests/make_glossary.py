@@ -16,8 +16,8 @@ def t(key, title, cat, learn, plain, definition, example, why, formula=None, ind
 # ---------------- site / data ----------------
 t("sample_data", "SAMPLE DATA - not real", "data", "learn-data",
   "Made-up numbers that show how the page will look. They are not market data.",
-  "The engine writes latest.json schema 2.1 since Step 3. Any section the real file does not have (for example an older 2.0 file, or a section the engine skipped) is filled from website/data/sample_latest_2_1.json and carries a SAMPLE badge. When the real file has a section, no SAMPLE badge is shown for it.",
-  "Illustration: the Today page shows a BUY card for SMPL_GAMMA. SMPL_ means a fictional company, so nothing here should ever be acted on.",
+  "The engine writes latest.json schema 2.1. In Auto mode every section comes from that real file; a section it does not have says 'not available today' with the reason and is never filled from SAMPLE data. SAMPLE data (website/data/sample_latest_2_1.json, fictional SMPL_ companies) is shown only in Sample only mode, when the real file did not load at all, or for the fictional holdings of the 'Load SAMPLE files' button. It always carries a SAMPLE badge.",
+  "Illustration: in Sample only mode the Today page shows a BUY card for SMPL_GAMMA. SMPL_ means a fictional company, so nothing here should ever be acted on.",
   "You must never mistake a layout example for a real signal.")
 t("real_data", "Real data", "data", "learn-data",
   "Numbers from the engine's daily run (latest.json), not samples.",
@@ -25,38 +25,38 @@ t("real_data", "Real data", "data", "learn-data",
   "Illustration: the Nifty 50 regime light is REAL when latest.json has a regime block with a source and date.",
   "Only REAL sections describe today's market.")
 t("data_mode", "Data mode", "data", "learn-data",
-  "Choose whether pages mix real and sample data, or show sample data only.",
-  "Auto shows each section from the real latest.json when it exists and from the SAMPLE file otherwise. Sample only shows the SAMPLE file everywhere, to preview what Step 3 will fill in.",
-  "Illustration: in Auto mode the Rankings page shows the real 6-stock list; in Sample only mode it shows 30 fictional companies.",
+  "Choose the real data, or sample data only.",
+  "Auto shows the real latest.json everywhere; a section it lacks says 'not available today'. If the real file does not load at all, the SAMPLE file is shown with a banner that says so. Sample only shows the SAMPLE file everywhere, to see the full design.",
+  "Illustration: in Auto mode the Rankings page shows the real ranked universe; in Sample only mode it shows 30 fictional companies.",
   "Lets you see the finished design without confusing it with today's real data.")
-t("data_mode_auto", "Auto (real where available)", "data", "learn-data",
-  "Real data first; sample data only where the real file has nothing yet.",
-  "For every section the site checks the real latest.json first and falls back to the SAMPLE file, labelled.",
-  "Illustration: real regime + sample newspaper views on the same page, each with its own badge.",
-  "The honest default: real wherever it exists.")
+t("data_mode_auto", "Auto (real data)", "data", "learn-data",
+  "The real file everywhere; what it lacks is shown as not available.",
+  "The site shows the real latest.json. A missing section says 'not available today' with the reason; it is never replaced by SAMPLE text. Only when the real file fails to load does the site show the SAMPLE file, under a banner that says so.",
+  "Illustration: no paper gave a market view today -> the Market outlook card says 'not available today' and gives that reason.",
+  "The honest default: real data, and a plain 'not available' where there is none.")
 t("data_mode_sample", "Sample only", "data", "learn-data",
   "Show only the made-up SAMPLE file on every page.",
   "Ignores the real latest.json and shows sample_latest_2_1.json everywhere, labelled SAMPLE.",
   "Illustration: useful to see what a full Rankings table with 30 rows looks like.",
   "A preview of the finished site, never a signal.")
 t("data_freshness", "Data freshness", "data", "learn-today",
-  "How new the data is, and whether it is today's.",
-  "The site compares generated_at_ist with today's date in IST and reads freshness.is_stale from the engine. Each source and each newspaper shows its own date and status.",
-  "Illustration: generated today at 07:42 IST with closes as of the previous trading day = fresh.",
+  "How new the data is, and whether it is still good for today.",
+  "The site reads freshness.is_stale and the dates in the file. A file is fresh when it was generated today, or its actions are valid for today's or a later session (an evening file read the next morning; a Saturday file read on Monday), or its closes are those of the last completed session. Each source and each newspaper shows its own date and status.",
+  "Illustration: generated yesterday at 20:05 IST with yesterday's closes and valid for today's session = fresh.",
   "Old data can make a sell late or a buy wrong, so stale data blocks new buys.")
 t("stale_data", "Stale data - no new buys", "data", "learn-today",
-  "The data is not today's, so the site blocks every new BUY.",
-  "Shown when latest.json was not generated today (IST), when the engine marks freshness.is_stale, or when the closes are older than the expected session. Holdings are kept; only new buys stop (D26).",
-  "Illustration: the 07:30 job failed, so the page still shows yesterday's file: the banner appears and BUY cards are greyed out.",
+  "The data is behind, so the site blocks every new BUY.",
+  "Shown when the engine marks freshness.is_stale, when the closes are older than the engine's expected session, when the file is at least one session behind (its closes are older than the last completed session and it is not valid for today's session), or when no file loaded. A file that was simply generated yesterday evening, or on Saturday for Monday, is NOT stale. Holdings are kept; only new buys stop (D26).",
+  "Illustration: Monday's evening run failed, so on Tuesday the page still shows Friday's closes: the banner appears and BUY cards are greyed out.",
   "A failed job must never look like a quiet day.")
 t("generated_at", "Generated at (IST)", "data", "learn-data",
   "When the engine wrote this file, in Indian time.",
   "generated_at_ist in latest.json, with the +05:30 offset.",
-  "Illustration: 2026-12-07T07:42:00+05:30 = 7:42 AM IST on 7 Dec 2026.",
-  "If this is not today, the data is stale.")
+  "Illustration: 2026-12-07T10:36:00+05:30 = 10:36 AM IST on 7 Dec 2026.",
+  "Together with the data date it tells you how old the file is.")
 t("data_asof", "Data as of", "data", "learn-data",
   "The trading day the prices belong to.",
-  "data_asof is the NSE session whose closing prices were used. Before the 9:15 AM open it is normally the previous trading day.",
+  "data_asof is the NSE session whose closing prices were used. The list is published about 10:40 IST while the market is open, so it is normally the previous trading day.",
   "Illustration: on Monday morning, closes are as of Friday.",
   "Every number has a date; prices are never 'live' here (D2: end-of-day data only).",
   india="NSE trades 09:15-15:30 IST on weekdays except NSE holidays.")
@@ -94,10 +94,10 @@ t("synthetic_banner", "SYNTHETIC test data", "data", "learn-data",
 
 # ---------------- Today ----------------
 t("today_page", "Today", "today", "learn-today",
-  "The morning page: market mood, what the model would do, and why.",
-  "Before the 9:15 AM open it shows the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
+  "The daily page: market mood, what the model would do, and why.",
+  "Published about 10:30-10:40 IST on market days from the previous close. It shows the regime, the market outlook from the papers, SELL / BUY / TRIM / WATCH cards with reasons, sector views, red flags, which papers were read and data freshness.",
   "Illustration: two SELLs, one TRIM, two BUYs, two WATCH cards; BS was not uploaded.",
-  "One screen with everything needed before the open, in under 5 minutes.")
+  "One screen with the day's list. Prices have moved since the close, so check the live price before ordering.")
 t("regime", "Market regime (NIFTY 50 vs 200-day EMA)", "today", "learn-ranks",
   "A traffic light for the whole market: green when NIFTY 50 is above its 200-day average.",
   "RISK_ON when the NIFTY 50 close is above its 200-day exponential moving average; RISK_OFF below it; UNKNOWN when data is missing. RISK_OFF or UNKNOWN = no new buys; existing holdings are not force-sold (AD11).",
@@ -147,7 +147,7 @@ t("action_sell", "SELL (research label)", "today", "learn-sells",
   "Clear exits are where most investors fail; the rules decide in advance.")
 t("action_buy", "BUY (research label)", "today", "learn-ranks",
   "The model portfolio would buy this at the next open.",
-  "A stock in the top 20 that passes every gate: data complete, above its own 200-EMA, no pledge, no red flag, regime RISK_ON, data fresh, not paused, sector under 25%, a free slot of 20 (D21).",
+  "A stock in the top 20 at the weekly check that passes every gate: enough price data, liquid enough, above its own 200-EMA, no red flag of either level (a reported promoter pledge increase is one kind), regime RISK_ON, data fresh, not paused, sector under 25%, a free slot of 20 (D21). The quality half of its rank comes from NSE Indices' quality lists.",
   "Illustration: SMPL_GAMMA moved from rank 24 to 3 and every gate passes.",
   "Buys need every check to pass; one failure blocks them.")
 t("action_trim", "TRIM (research label)", "today", "learn-sells",
@@ -226,9 +226,9 @@ t("red_flag_confirmed", "CONFIRMED red flag", "today", "learn-sells",
   "Illustration: an exchange filing confirms the auditor resigned.",
   "Hard events are not worth waiting out.")
 t("papers_read", "Newspapers read today", "today", "learn-experts",
-  "Which of the four papers (FE, ET, Mint, BS) the reader processed this morning.",
-  "Each paper shows one of six statuses (Read, Partly read, Not uploaded, File name unclear, Reading failed, Reader did not run), pages read of total and items extracted. Only Read and Partly read count as read. PDFs are deleted after the run (AD7).",
-  "Illustration: BS MISSING - not uploaded by 07:30.",
+  "Which papers (FE, ET, Mint, BS) the reader finished this morning; magazines you upload are read too.",
+  "Each paper shows one of six statuses (Read, Partly read, Not uploaded, File name unclear, Reading failed, Reader did not run), pages read of total and items extracted. A paper counts as read only with the status Read; a partly read paper is shown as 'partly read', never as read. PDFs are deleted after the run (AD7).",
+  "Illustration: BS MISSING - not uploaded before the 09:30 reader started.",
   "Tells you whether today's views are complete.")
 t("paper_status", "Paper status", "today", "learn-experts",
   "Read = every page read. Partly read = some pages or files not read. Not uploaded = no file for today. File name unclear = a file name matched two papers, so it was not read (rename it). Reading failed = the reader hit an error. Reader did not run = the morning reader has not run.",
@@ -396,10 +396,10 @@ t("missing_inputs", "Missing inputs", "rankings", "learn-data",
   "watchlist[].missing lists the field names, e.g. roce_pct or crar_pct.",
   "Illustration: missing roce_pct, ocf_to_pat.",
   "Tells you exactly what to fill in the fundamentals import.")
-t("pledge_gate", "Promoter pledge gate", "rankings", "learn-ranks",
-  "Any promoter pledge blocks a buy.",
-  "Sir's rule: 0% promoter pledge (NSE's own index uses 20%). Any pledge -> AVOID; unknown pledge -> INSUFFICIENT_DATA.",
-  "Illustration: promoters have pledged 3% of their shares -> AVOID.",
+t("pledge_gate", "Promoter pledge (old gate code)", "rankings", "learn-ranks",
+  "A reported promoter pledge increase is a red flag that blocks new buys; pledge is no longer a separate gate.",
+  "D12 as amended on 8 Dec 2026: a known pledge figure is not a required input, because no free official pledge source reaches the engine. A reported pledge creation or increase is the red flag pledge_increase (SUSPECTED blocks new buys, D20). The code PLEDGE_GATE appears only when a pledge number is supplied and is above the limit in the model file: that stock is AVOID.",
+  "Illustration: a paper reports that promoters pledged more shares -> red flag pledge_increase, SUSPECTED: no new buys until it is checked.",
   "Pledged shares can be sold by lenders in a fall, making it worse.")
 t("flags", "Flags", "rankings", "learn-ranks",
   "Short codes for notable conditions on a stock.",
@@ -462,7 +462,7 @@ t("portfolio_page", "My Portfolio", "portfolio", "learn-portfolio",
   "Private data never leaves your device (AD3).")
 t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "A small file on your device listing what you own.",
-  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ.",
+  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) and mf_kind (equity, the default, or debt or liquid). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
   "Illustration: STOCK,SMPL_ALPHA,Sample Alpha,120,1210,2025-05-12",
   "The site reads it in this tab only; closing the tab forgets it.")
 t("profile_file", "user_profile.json", "planner", "learn-privacy",
@@ -487,7 +487,7 @@ t("quantity", "Quantity", "portfolio", "learn-portfolio",
   "Value = quantity x price.")
 t("avg_cost", "Average cost (entry)", "portfolio", "learn-portfolio",
   "What you paid per share on average.",
-  "avg_cost from holdings.csv; used as the entry price for the 18% stop-loss.",
+  "avg_cost from holdings.csv, read as your broker shows it today (already adjusted for splits and bonuses) unless the row says cost_basis=original. It is the entry price for the stop-loss from entry ({rule:stop_loss_from_entry_pct}%) and the base for P&L. The Cost tile is the total paid for all holdings.",
   "Illustration: bought 100 at 1,000 and 100 at 1,200 -> 1,100 average.",
   "The base for P&L, tax and the entry stop.",
   formula="avg cost = total paid / total shares")
@@ -510,16 +510,16 @@ t("pnl_pct", "P&L %", "portfolio", "learn-portfolio",
   "Used for the triage trigger (loss more than 15%).",
   formula="P&L % = (value / cost - 1) x 100")
 t("weight", "Weight", "portfolio", "learn-sells",
-  "Share of your total portfolio value in this holding.",
-  "holding value / total value of all priced holdings x 100.",
+  "Share of your stocks and equity funds that sits in this holding.",
+  "holding value / weight base x 100. The weight base is stocks + equity funds; a holding without a price counts at cost and is flagged; debt and liquid funds and cash are not in it.",
   "Illustration: 2,20,800 / 9,70,000 = 22.8%.",
-  "Above 10% triggers the trim rule; above 25% a concentration warning.",
-  formula="weight = value / portfolio value x 100")
+  "Above {rule:trim_above_weight_pct}% triggers the trim rule; above 25% a concentration warning.",
+  formula="weight = value / (stocks + equity funds) x 100")
 t("portfolio_total", "Portfolio value", "portfolio", "learn-portfolio",
-  "Total market value of every holding that has a price.",
-  "Sum of values; holdings without a price are listed as NEEDS_DATA and excluded.",
-  "Illustration: Rs 9,70,000 across 7 priced holdings.",
-  "The base for weights.")
+  "Total value of your holdings.",
+  "Sum of market values. A holding without a usable price or cost basis is counted at cost and flagged, because its P&L is not known. P&L and P&L % are worked out on the priced holdings only.",
+  "Illustration: Rs 9,70,000 from 7 priced holdings plus Rs 5,000 at cost for one without a price.",
+  "The headline number for your holdings; the weight base is shown under the table.")
 t("tax_term", "Tax status (STCG / LTCG)", "portfolio", "learn-tax",
   "Whether a sale today would be short-term or long-term for tax.",
   "Listed shares and equity funds are long-term only if sold AFTER buy date + {tax:long_term_if_held_more_than_months} calendar months; otherwise short-term. Exactly 12 months is still short-term.",
@@ -542,9 +542,9 @@ t("ltcg", "LTCG (long-term capital gain)", "portfolio", "learn-tax",
   india="Section 198 of the Income-tax Act 2025 (old 112A).")
 t("ltcg_exemption", "LTCG exemption", "portfolio", "learn-tax",
   "The first slice of long-term gains each financial year that is tax-free.",
-  "Value from engine constants: {tax:ltcg_annual_exemption_inr} rupees per FY for listed equity and equity funds.",
-  "Illustration: if Rs 40,000 of the exemption is already used this FY, only the rest remains.",
-  "Your profile can say how much remains; the after-cost check uses it.")
+  "Value from engine constants: {tax:ltcg_annual_exemption_inr} rupees per FY for listed equity and equity funds. Your profile says how much is left this FY; the site uses that amount once for the whole portfolio, in the order of your file, never the full amount for every holding. With no figure in the profile none is assumed.",
+  "Illustration: if Rs 40,000 of the exemption is already used this FY, only the rest remains, and the first long-term gain in your file uses it first.",
+  "Counting the same exemption on every holding would understate the tax.")
 t("cess", "Health and education cess", "portfolio", "learn-tax",
   "An extra charge on top of income tax.",
   "{tax:health_education_cess} of the tax (and surcharge), from engine constants.",
@@ -569,16 +569,16 @@ t("stop_loss_entry", "Stop-loss from entry (18%)", "portfolio", "learn-sells",
   formula="stop = entry x (1 - 18/100)")
 t("stop_loss_trailing", "Trailing stop (20% from high)", "portfolio", "learn-sells",
   "Sell if the close falls 20% or more below the highest close since you bought.",
-  "Stop price = highest close since entry x (1 - {rule:stop_loss_from_high_pct}%) (D22b). Needs price history since your buy date; if history is shorter, the high shown is 'at least'.",
+  "Stop price = highest close since entry x (1 - {rule:stop_loss_from_high_pct}%) (D22b). It needs the price history since your buy date. latest.json carries about one year of closes, so for an older holding the high shown is 'at least' and the row says the trailing stop is only partly checked.",
   "Illustration: highest close 399.35 since entry -> stop 319.48; close 328 is 17.9% below the high.",
   "Protects profits as well as capital; cut momentum-crash losses sharply in US data.",
   formula="trail stop = highest close since entry x (1 - 20/100)")
 t("cost_basis_check", "Check cost basis", "portfolio", "learn-sells",
-  "A split or bonus may have happened after you bought, so your average cost and today's price may not be on the same basis.",
-  "The stop-loss from entry compares today's split/bonus-adjusted close with your broker's average cost. When latest.json shows a split or bonus after your buy date with no adjustment factor, or cannot show that the dates since your purchase were checked, the entry stop is not checked (and with an unknown factor the trailing stop is not checked either). Information only: compare your broker's average cost with the adjusted price, or wait for the engine data to cover your buy date.",
-  "Illustration: you paid 1,000 a share; after a 1:1 bonus the share trades near 520. Unadjusted, that looks like a 48% fall; adjusted (1,000 x 0.5 = 500) it is a 4% gain.",
-  "Stops a false 'sell' caused by a bonus or split, not by a real fall.",
-  formula="adjusted entry = average cost x product of split/bonus factors after the buy date")
+  "This row is marked as an original lot, and the data cannot show which splits or bonuses came after you bought it.",
+  "Only for a row with cost_basis=original. The site adjusts an original lot (quantity / factor, cost x factor) only when latest.json proves that every date since your purchase was checked for splits and bonuses and gives each factor. When it cannot (the buy date is before the checked window, there is no buy date, or a factor is not published) nothing is worked out for the row: no value, P&L, weight or stop-loss, and it counts at cost. Fix: enter the quantity and average cost your broker shows today and leave cost_basis blank.",
+  "Illustration: an original lot bought in 2019, while the engine's corporate-action check starts in 2021 -> 'check cost basis'.",
+  "Stops a false loss or a false 'sell' caused by a bonus or split, not by a real fall.",
+  formula="original lot: quantity / product of factors, cost x product of factors (total cost unchanged)")
 t("stop_room", "Room to stop", "portfolio", "learn-sells",
   "How far the price can still fall before the stop is hit.",
   "(close - stop) / close x 100. Negative or zero = stop hit.",
@@ -597,9 +597,9 @@ t("sell_alert", "Sell alert (your holding)", "portfolio", "learn-sells",
   "The same rules as the model portfolio, applied privately to your own holdings.")
 t("rank_exit", "Rank exit (D22a)", "portfolio", "learn-sells",
   "The stock fell out of the top 40 at the weekly check.",
-  "Rank worse than 40 on the Saturday list -> SELL at Monday's open. A null rank with AVOID (a gate failed) counts as worse.",
+  "Rank worse than {rule:hold_rank} at the weekly check (the week's last close, Saturday list) -> SELL at Monday's open. A null rank with AVOID (a gate failed) counts as worse. The rule is weekly: on any other day a weak rank on your holding is only a WATCH (see Rank exit pending).",
   "Illustration: rank 52 at the weekly check.",
-  "Keeps the portfolio in the strongest names.")
+  "Keeps the portfolio in the strongest names without selling on one day's rank.")
 t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
   "A rank exit can wait a few days to become long-term.",
   "Only for a rank exit, only for ranks 41-50, only within 30 days of the 12-month mark. Never for a stop-loss or red flag.",
@@ -607,7 +607,7 @@ t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
   "Saves tax when the signal is mild.")
 t("trim_rule", "Trim rule (D22d)", "portfolio", "learn-sells",
   "A holding above 10% of the portfolio is cut back to 5%.",
-  "sell_rules.trim_above_weight_pct and trim_to_weight_pct.",
+  "sell_rules.trim_above_weight_pct and trim_to_weight_pct, measured on the weight base: stocks + equity funds, a holding without a price at cost, cash not counted. The rule is not checked on a holding that has no price.",
   "Illustration: weight 22.8% -> trim to 5%.",
   "Concentration risk control.")
 t("profit_alert", "Profit alert (D22e)", "portfolio", "learn-goal",
@@ -662,7 +662,7 @@ t("triage_step", "Triage step", "portfolio", "learn-triage",
   "Lets you trace the decision.")
 t("harvest_value", "Harvest value", "portfolio", "learn-tax",
   "Tax you could save this year by booking the loss against gains.",
-  "loss x rate x (1 + cess): against STCG uses {tax:stcg_rate}; against LTCG above the exemption uses {tax:ltcg_rate}. Rs 0 if there are no gains to offset; a long-term loss can never offset STCG.",
+  "loss x rate x (1 + cess): against STCG uses {tax:stcg_rate}; against LTCG above the exemption uses {tax:ltcg_rate}. Rs 0 if there are no gains to offset; a long-term loss can never offset STCG. A loss not used this year carries forward for {tax:loss_carry_forward_years} when the return is filed on time.",
   "Illustration: Rs 1,00,000 short-term loss against STCG -> loss x STCG rate x (1 + cess); the page shows the rupee result from the constants.",
   "Turns a loss into a real tax saving when gains exist.",
   formula="harvest = loss x rate x (1 + cess)")
@@ -768,7 +768,7 @@ t("position_size_5", "Equal weight 5%", "portfolio", "learn-sells",
 # ---------------- Planner ----------------
 t("planner_page", "Planner", "planner", "learn-planner",
   "Where idle cash should go, step by step, after tax.",
-  "A fixed waterfall from your private profile: emergency fund, known short-term need, PPF room, NPS, then equity (index + flexi, satellite only after a backtest PASS).",
+  "A fixed waterfall from your private profile: emergency fund, known short-term need, PPF room, NPS, then equity by your own split (index, flexi-cap and the stock model).",
   "Illustration: Rs 10 lakh -> 2 lakh emergency, 2 lakh short-term, 1 lakh PPF, 50,000 NPS, rest equity.",
   "Puts safety first and shows the arithmetic for every rupee.")
 t("waterfall", "Cash waterfall", "planner", "learn-planner",
@@ -844,15 +844,15 @@ t("flexi_cap", "Flexi-cap fund", "planner", "learn-planner",
   "Illustration: 20% of the equity remainder.",
   "Adds diversification beyond the index.")
 t("satellite", "Satellite (stock model)", "planner", "learn-planner",
-  "The small part of equity that may follow the stock model - only after it proves itself.",
-  "Blocked unless the backtest PASSED (satellite_backtest_pass: true) and capped at 20% of equity; blocked money goes to the index fund (D13).",
-  "Illustration: 10% satellite with no PASS -> moved to the index fund.",
-  "Real money follows evidence, not hope.")
-t("backtest_pass", "Backtest PASS", "planner", "learn-performance",
-  "The stock model beat the benchmarks after costs and tax in a fair historical test, confirmed by an independent audit.",
-  "Five pass criteria (spec section 4), auditor CONFIRMED, one clean live rehearsal (D13). Not done yet (Steps 4-6).",
-  "Illustration: CAGR at least Nifty 50 TRI + 2 points after tax.",
-  "Until then, no real money goes to the stock model.")
+  "The part of equity you choose to put in the stock model.",
+  "Your own equity split sets the amount (D13 as reworded on 9 Dec 2026: you decide your real-money amounts). The planner's default cap is 20% of equity unless your profile sets another cap (allocation.satellite_cap_pct); anything above the cap goes to the index fund. The backtest verdict and the audit are a quality score on the Performance page, not a lock.",
+  "Illustration: a 10% satellite on Rs 5,00,000 of equity is Rs 50,000.",
+  "You decide; the evidence is shown so that you can judge it.")
+t("backtest_pass", "Backtest verdict (a quality score)", "planner", "learn-performance",
+  "Whether the stock model beat the benchmarks after costs and tax in a fair historical test, re-checked by an independent audit.",
+  "Five pass criteria (spec section 4), the independent audit and the live rehearsal. D13 as reworded on 9 Dec 2026: the verdict is a quality score you read on the Performance page; it does not lock or unlock anything on this site.",
+  "Illustration: a criterion such as 'CAGR at least Nifty 50 TRI + 2 points after tax' is shown as met or not met.",
+  "It tells you how much to trust the model; the amount you invest stays your decision.")
 t("short_term_need", "Known short-term need", "planner", "learn-planner",
   "Money you will need within a set number of months.",
   "allocation.short_term_need {amount, months}. Placed in FD or arbitrage, whichever is better after tax for that horizon.",
@@ -1304,7 +1304,7 @@ t("avoid_new_buys_effect", "Avoid new buys; sell if you hold it", "today", "lear
   "A SELL label on a stock you do not own would be confusing.")
 t("no_new_buys_reasons", "Why no new buys today", "today", "learn-today",
   "The engine's own list of reasons that block every new BUY today.",
-  "freshness.no_new_buys_reasons: PAUSED (kill switch), STALE_DATA, REGIME_RISK_OFF / REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING, LEDGER_INVALID. Sell rules still apply.",
+  "freshness.no_new_buys_reasons: PAUSED (kill switch), STALE_DATA, STORE_INCOMPLETE (too few stocks have the day's price bar), REGIME_RISK_OFF / REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE / QUALITY_LISTS_MISSING, LEDGER_INVALID. Sell rules still apply.",
   "Illustration: RED_FLAG_CHECK_INCOMPLETE -> the red-flag sources and the papers were all unavailable this morning.",
   "One place to see why the BUY list is empty.")
 
@@ -1327,7 +1327,7 @@ t("algo_status_active", "ACTIVE strategy", "algo", "learn-algo",
   "Only strategies that worked on our own data, after costs, get an actionable signal.",
   formula="ACTIVE = expectancy > 0 AND profit factor >= 1.2 AND trades >= 60 AND max drawdown >= -35% AND last-12-months return > 0")
 t("algo_status_info", "INFORMATION_ONLY strategy", "algo", "learn-algo",
-  "A strategy that did not pass the backtest rule: its signals are shown greyed, for context only.",
+  "A strategy that did not pass the backtest rule: its signals are shown on a grey row, for context only.",
   "Any failed criterion makes a strategy INFORMATION_ONLY; the failed criteria are listed (for example PROFIT_FACTOR_BELOW_1.2 or LAST_12M_NOT_POSITIVE). The status is recomputed whenever engine/config/algo_stats.json is re-run.",
   "Illustration: profit factor 0.96 and a negative expectancy -> INFORMATION_ONLY.",
   "A popular rule is not automatically a profitable one on NSE data.")
@@ -1484,6 +1484,76 @@ for _k, _title, _plain, _defn, _ex, _f in [
     ("gap_down_hold", "Gap down that holds (exit)", "Exit / avoid after a 4%+ gap down that is not filled for 3 sessions.", "EXIT signal: open at least 4% below the previous close, and every high of that day and the next 2 sessions below that previous close.", "Illustration: close 200, next open 190, highs 194 / 196 / 197 -> EXIT.", None)]:
     t("algo_s_" + _k, _title, "algo", "learn-algo", _plain, _defn, _ex,
       "A standard algo-trading rule, shown with its own backtest on our data.", formula=_f)
+
+# ---------------- batch 2 (audit of 9 Dec 2026): website correctness ----------------
+t("not_available_today", "Not available today", "data", "learn-data",
+  "The day's file does not have this section, so nothing is shown for it.",
+  "In Auto mode every section comes from the real latest.json. When a section is missing or empty by design (for example no paper gave a market view), the card says 'not available today' with the engine's reason. It is never filled with SAMPLE text.",
+  "Illustration: Market outlook: not available today. No market view in today's papers.",
+  "Missing data must look missing, never like a quiet or a made-up day.")
+t("regime_reason", "Why the market light is not green", "today", "learn-ranks",
+  "The engine's own reason when the regime is UNKNOWN.",
+  "regime.reason in latest.json. The engine fails closed: when the NIFTY 50 series has no bar, ends before the data date, has too many missing sessions or is too short for the 200-day average, the state is UNKNOWN with this reason and there are no new buys. The close and average shown are then the last ones read, not today's.",
+  "Illustration: 'NIFTY 50 series ends 2026-12-04, before the data date 2026-12-08' -> UNKNOWN, no new buys.",
+  "A stale index must never keep the light green.")
+code("code_store_incomplete", "STORE_INCOMPLETE",
+     "Too few stocks have the day's price bar, so the data is treated as stale and there are no new buys.",
+     "The engine counts how many universe stocks have a price bar on the data date. Below the minimum share in the model file (min_store_coverage) the nightly download was not complete: the run is marked stale, every BUY is blocked and the freshness line says how many stocks have the bar. Sell rules still apply.",
+     "Illustration: 250 of 450 symbols have the day's bar -> STORE_INCOMPLETE: hold what you have, no new buys.",
+     "Ranking half a universe would give wrong ranks and wrong buys.", learn="learn-today", cat="today")
+t("cost_basis_convention", "Cost convention (cost_basis)", "portfolio", "learn-portfolio",
+  "How the site reads the quantity and average cost of a row: as your broker shows them today, unless you say the row is the original lot.",
+  "Optional holdings.csv column cost_basis. broker_adjusted (the default, also when the column is blank or absent): quantity and avg_cost are what your broker shows today, already adjusted for every split and bonus; they are used as given and never multiplied. original: the lot as you bought it; the site divides the quantity and multiplies the cost by the split/bonus factors after your buy date (the total cost does not change). One pair of numbers is then used everywhere: value, P&L, weight, both stops, triage and the after-cost check. When a split or bonus came after the buy date of a default row, the page reminds you which reading is used. This is the default since 9 Dec 2026 (audit decision 1: the broker's current average, with the optional column for original lots); it is your choice and can be changed.",
+  "Illustration: 100 shares bought at 520 before a 1-to-5 split are 500 shares at 104 today. Enter 500 and 104 (default), or 100, 520 and cost_basis=original; both give the same P&L and the same stop.",
+  "Mixing the two readings once showed a gain as a 64% loss, and a stop five times too low.",
+  formula="original lot: quantity / factor and cost x factor; broker_adjusted: as given")
+t("weight_base", "Weight base", "portfolio", "learn-portfolio",
+  "The total that every weight and the trim rule are measured against.",
+  "Stocks + equity funds. A holding without a usable price counts at cost and is flagged; debt and liquid funds and cash are not counted. This is the default since 9 Dec 2026 (audit decision 2: stocks plus equity funds, unpriced at cost, cash excluded); it is your choice and can be changed.",
+  "Illustration: Rs 10,00,000 of priced stocks and equity funds plus Rs 2,00,000 at cost for a stock without a price = a base of Rs 12,00,000.",
+  "With priced holdings only, one missing price pushes every other weight up and can raise a false trim alert.",
+  formula="weight base = value of stocks and equity funds (at cost where there is no price)")
+t("trail_partial", "Trailing stop only partly checked", "portfolio", "learn-sells",
+  "You bought before the first date in the published price history, so the true highest close may be higher than the one shown.",
+  "latest.json price_history holds about 260 sessions. For a holding bought earlier, the highest close since entry is known only from the first history date; the trailing stop is checked against that 'at least' high, so a stop that depends on an older, higher close cannot be seen here.",
+  "Illustration: bought in 2023, history from 2025-11-18 -> 'trailing stop only partly checked (history from 2025-11-18)'.",
+  "Tells you where a check is weaker instead of hiding it.")
+t("mf_kind", "Fund kind (mf_kind)", "portfolio", "learn-tax",
+  "Whether a fund row is an equity fund (the default) or a debt or liquid fund.",
+  "Optional holdings.csv column for MF rows: equity (default), debt or liquid. An equity fund gets the equity short-term / long-term treatment from the engine's constants. A debt or liquid fund is taxed at your slab rate, so the site shows no equity tax status, uses no LTCG exemption on it and does not work out an after-cost check for it; it is also outside the weight base. Confirm the tax with a CA.",
+  "Illustration: MF,123456,Some liquid fund,100,1000,2026-01-10,,liquid",
+  "Stops a debt fund from being taxed on screen as if it were an equity fund.")
+t("rank_exit_pending", "Rank exit pending (weekly rule)", "portfolio", "learn-sells",
+  "Today's rank is worse than the hold rank, but the rank exit is decided only at the weekly check.",
+  "D22a is a weekly rule: rank worse than {rule:hold_rank} on the Saturday list (the week's last close) -> sell at Monday's open. On any other day the site shows WATCH, not SELL. The file says whether it is the weekly check (pipeline_status.sources.engine_mode.weekly_check); a file that does not say is treated as a daily file.",
+  "Illustration: rank 52 on Wednesday -> WATCH; still 52 at Friday's close -> SELL on the Saturday list for Monday's open.",
+  "A rank can dip for a day; the rule Sir decided acts only on the weekly list.")
+t("company_news", "Company news", "experts", "learn-experts",
+  "News items about one company from today's papers, in the reader's own words.",
+  "newspaper_views rows of kind COMPANY_NEWS. Each shows the paper and page, the NSE symbol when the reader could match the company (a link to its Stock detail), otherwise the company name as printed, and a summary of 40 words or fewer. Items matched to an NSE symbol are listed first. News never creates a buy by itself.",
+  "Illustration: FE p.20 Sample Alpha Ltd (not matched to an NSE symbol) - notice of its annual meeting.",
+  "Shows what was written about a company and whether it is one the model ranks.")
+t("newspaper_items", "Other items from today's papers", "experts", "learn-experts",
+  "Everything the reader took from the papers apart from stock calls, grouped by kind.",
+  "Four groups: company news, sector items (sector views of the day, including those not matched to an NSE sector), market views and macro figures. Each group opens when pressed and shows its count. All are context only (D19).",
+  "Illustration: company news 111 (80 matched to an NSE symbol), sector items 97, market views 13, macro figures 109.",
+  "Keeps a few hundred items readable instead of one long list under the wrong heading.")
+t("headline_feeds", "Today's headlines", "experts", "learn-experts",
+  "Headline titles and links from public news feeds, fetched by the engine.",
+  "Titles and links only (D32), from the feeds in engine/config/news_feeds.json, since the previous close. By default the list shows only headlines that name exactly one NSE stock; 'All headlines' shows the rest. A headline can raise a SUSPECTED red flag only (check before deciding, no new buys); it is never a confirmed flag and never a buy.",
+  "Illustration: 57 of 443 headlines name one NSE stock; the list shows those 57 until you choose all.",
+  "The useful few are not buried under hundreds of general headlines.")
+t("staged_plan", "Staged plan (a suggestion)", "planner", "learn-planner",
+  "A suggested way to start the stock model in steps; you decide the amount.",
+  "D13: start with 25% of the amount you assign to the stock model, keep the rest in a Nifty 50 index fund, and add 25% a quarter while live results stay inside the backtest range. The planner shows the rupee amounts; it never blocks or moves your money because of a backtest verdict.",
+  "Illustration: Rs 50,000 assigned -> start with Rs 12,500; keep Rs 37,500 in the index fund for now.",
+  "A careful start limits the damage if live results differ from the backtest.")
+t("algo_ticket_exposure", "Exposure of the BUY tickets", "algo", "learn-algo",
+  "How much of your capital the BUY tickets on screen would use together, and how many you can take.",
+  "Each quantity is sized on your full capital (up to the maximum position weight), so many tickets add up to more than 100% of it. The line shows tickets x maximum weight, the rupee total of the quantities shown, and how many full-size positions the capital holds = floor(100 / maximum weight %). The optional box 'Most positions you would hold' lowers that number; it stays in this tab and is never stored.",
+  "Illustration: 30 BUY tickets x up to 10% each = up to 300% of capital: choose at most 10.",
+  "Buying every ticket would need three times the money; the page says so before you order.",
+  formula="choose at most = min(tickets, floor(100 / max weight %), your own limit)")
 
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)

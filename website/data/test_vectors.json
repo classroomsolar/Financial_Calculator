@@ -1,5 +1,5 @@
 {
- "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note. algo_sizing AS1-AS9 (W5 order-ticket quantity = min(floor(capital x risk% / risk_per_share), floor(capital x max weight% / price)), whole shares rounded down) run in JS (wealth_core.algoQuantity) and Python (engine/algo/sizing.py, engine/tests/test_algo.py).",
+ "_about": "Shared test vectors (AD4). JS: website/assets/wealth_core.js (checked by website/tests/test_wealth_core.mjs and the Playwright run). Python: engine/costs_tax.py (checked by engine/tests/test_website_v4.py) for tax_term, trade_cost, harvest_value and goal; triage TV1-TV10 are the shared rule table of the india-wealth-dashboard / india-quant-engine skills (engine/triage.py is a Step 3+ target, so Python checks only their shape today). All inputs SYNTHETIC. sell_alerts RF1-RF7 (red-flag levels, D20/D22c/D22f) and CA1-CA7 (stop-loss vs split/bonus) and cost_basis CB1-CB7 run in JS; engine/tests/test_website_v4.py re-checks cost_basis and the stop boundaries with an independent Python calculation. Triage TV2 aligned with amended D20 (8 Dec 2026): TV2 = CONFIRMED flag -> EXIT step 1; TV2b (2.0 unlevelled flag) and TV2c (SUSPECTED 2.1 row) continue to steps 2-3 with flag_note. algo_sizing AS1-AS9 (W5 order-ticket quantity = min(floor(capital x risk% / risk_per_share), floor(capital x max weight% / price)), whole shares rounded down) run in JS (wealth_core.algoQuantity) and Python (engine/algo/sizing.py, engine/tests/test_algo.py). Batch 2 (audit 9 Dec 2026): cost_basis CB8-CB11, sell_alerts CA8-CA10 and cost_convention CC1-CC7 cover the two holdings.csv cost conventions (broker_adjusted default, original; WEB-01); RX1-RX4 the weekly rank exit (WEB-07); freshness FV1-FV10 the stale banner (WEB-02); portfolio_totals the weight base (WEB-08); ltcg_exemption the one yearly exemption (WEB-13); algo_exposure (WEB-10); dates (WEB-17); papers_summary and sentence_end (WEB-14). The older CB1-CB7, RF1-RF7 and CA1-CA7 rows are ORIGINAL lots (cost_basis original) checked at the weekly check. engine/tests/test_website_v4.py re-checks every new group with an independent Python calculation.",
  "triage": [
   {
    "id": "TV1",
@@ -36,7 +36,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -81,7 +82,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      },
      "redFlags": [
       {
@@ -144,7 +146,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -192,7 +195,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      },
      "redFlags": [
       {
@@ -255,7 +259,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -299,7 +304,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -347,7 +353,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -391,7 +398,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -438,7 +446,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -483,7 +492,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -532,7 +542,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -579,7 +590,8 @@
       "cessPct": 4,
       "longTermMonths": 12,
       "source": "TEST_INPUT",
-      "asof": "2026-12-06"
+      "asof": "2026-12-06",
+      "lossCarryForwardYears": 8
      }
     }
    },
@@ -1094,7 +1106,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "triage_inputs": {
@@ -1125,7 +1138,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1155,7 +1169,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1206,7 +1221,8 @@
        }
       ]
      }
-    ]
+    ],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1231,7 +1247,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1284,7 +1301,8 @@
        }
       ]
      }
-    ]
+    ],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1307,7 +1325,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1358,7 +1377,8 @@
        }
       ]
      }
-    ]
+    ],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_exclude": [
@@ -1376,7 +1396,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1429,7 +1450,8 @@
        }
       ]
      }
-    ]
+    ],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1448,7 +1470,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1489,7 +1512,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1510,7 +1534,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1561,7 +1586,8 @@
        }
       ]
      }
-    ]
+    ],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1581,7 +1607,8 @@
     "type": "STOCK",
     "quantity": 10,
     "avg_cost": 1000,
-    "buy_date": "2026-01-15"
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_B",
@@ -1626,7 +1653,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1653,7 +1681,8 @@
     "type": "STOCK",
     "quantity": 10,
     "avg_cost": 1000,
-    "buy_date": "2026-01-15"
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_B",
@@ -1698,7 +1727,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_exclude": [
@@ -1717,7 +1747,8 @@
     "type": "STOCK",
     "quantity": 10,
     "avg_cost": 1000,
-    "buy_date": "2026-01-15"
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_B",
@@ -1762,7 +1793,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1788,7 +1820,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1827,7 +1860,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1846,7 +1880,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1881,7 +1916,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1901,7 +1937,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -1946,7 +1983,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -1965,7 +2003,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2004,7 +2043,8 @@
     "tax": {
      "longTermMonths": 12
     },
-    "redFlags": []
+    "redFlags": [],
+    "weeklyCheck": true
    },
    "expect": {
     "codes_include": [
@@ -2013,6 +2053,473 @@
     "codes_exclude": [
      "STOP_LOSS_ENTRY"
     ]
+   }
+  },
+  {
+   "id": "CA8",
+   "note": "broker_adjusted 500 @ 104 after the split: stop 104 x 0.82 = 85.28 (not 17.06); close 186.94 is far above; INFO note only",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 500,
+    "avg_cost": 104,
+    "buy_date": "2025-03-10"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 5,
+     "below_200dma": false,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 200
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": false
+   },
+   "expect": {
+    "codes_include": [
+     "COST_BASIS_AS_BROKER"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "COST_BASIS_CHECK"
+    ],
+    "no_sell": true,
+    "severity": {
+     "COST_BASIS_AS_BROKER": "INFO"
+    },
+    "text_includes": {
+     "COST_BASIS_AS_BROKER": "cost_basis=original"
+    }
+   }
+  },
+  {
+   "id": "CA9",
+   "note": "original lot 100 @ 520, same split: entry 104, stop 85.28; no stop-loss at 186.94 and no cost-basis warning",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2025-03-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 5,
+     "below_200dma": false,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 200
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": false
+   },
+   "expect": {
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "COST_BASIS_CHECK",
+     "COST_BASIS_AS_BROKER"
+    ],
+    "no_sell": true
+   }
+  },
+  {
+   "id": "CA10",
+   "note": "original lot written WITHOUT the column (read as the broker shows it): the stop-loss fires on 520 and its text says how to fix the row",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2025-03-10"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 5,
+     "below_200dma": false,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 200
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": false
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "COST_BASIS_AS_BROKER"
+    ],
+    "codes_exclude": [
+     "COST_BASIS_CHECK"
+    ],
+    "text_includes": {
+     "STOP_LOSS_ENTRY": "cost_basis=original"
+    }
+   }
+  },
+  {
+   "id": "RX1",
+   "note": "WEB-07: rank 52 on a daily file (weekly_check false) is WATCH, never SELL",
+   "holding": {
+    "id": "SYNTH_R",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNTH_R",
+    "rank": 52,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 52,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": []
+    }
+   },
+   "close": 110,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 112
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": false
+   },
+   "expect": {
+    "codes_include": [
+     "RANK_EXIT_PENDING"
+    ],
+    "codes_exclude": [
+     "RANK_EXIT",
+     "RANK_EXIT_DELAYED_FOR_LTCG"
+    ],
+    "no_sell": true,
+    "severity": {
+     "RANK_EXIT_PENDING": "WATCH"
+    },
+    "rule": {
+     "RANK_EXIT_PENDING": "D22a"
+    },
+    "text_includes": {
+     "RANK_EXIT_PENDING": "weekly check"
+    }
+   }
+  },
+  {
+   "id": "RX2",
+   "note": "WEB-07: the same rank at the weekly check (weekly_check true) is the D22a SELL",
+   "holding": {
+    "id": "SYNTH_R",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNTH_R",
+    "rank": 52,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 52,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": []
+    }
+   },
+   "close": 110,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 112
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_include": [
+     "RANK_EXIT"
+    ],
+    "codes_exclude": [
+     "RANK_EXIT_PENDING"
+    ],
+    "severity": {
+     "RANK_EXIT": "SELL"
+    },
+    "rule": {
+     "RANK_EXIT": "D22a"
+    }
+   }
+  },
+  {
+   "id": "RX3",
+   "note": "WEB-07: a file that does not say whether it is the weekly check is treated as daily (WATCH)",
+   "holding": {
+    "id": "SYNTH_R",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNTH_R",
+    "rank": 52,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 52,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": []
+    }
+   },
+   "close": 110,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 112
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "codes_include": [
+     "RANK_EXIT_PENDING"
+    ],
+    "codes_exclude": [
+     "RANK_EXIT"
+    ],
+    "no_sell": true
+   }
+  },
+  {
+   "id": "RX4",
+   "note": "WEB-07: rank 40 or better never raises a rank alert, weekly or not",
+   "holding": {
+    "id": "SYNTH_R",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2025-01-10"
+   },
+   "row": {
+    "symbol": "SYNTH_R",
+    "rank": 40,
+    "decision": "HOLD",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 40,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": []
+    }
+   },
+   "close": 110,
+   "ctx": {
+    "today": "2026-12-09",
+    "weightPct": 3,
+    "highest": {
+     "value": 112
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5,
+     "ltcg_delay_rank_band": [
+      41,
+      50
+     ],
+     "ltcg_delay_days": 30
+    },
+    "tax": {
+     "longTermMonths": 12
+    },
+    "redFlags": [],
+    "weeklyCheck": true
+   },
+   "expect": {
+    "codes_exclude": [
+     "RANK_EXIT",
+     "RANK_EXIT_PENDING",
+     "RANK_EXIT_DELAYED_FOR_LTCG"
+    ],
+    "no_sell": true
    }
   }
  ],
@@ -2025,7 +2532,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2056,7 +2564,8 @@
     "type": "STOCK",
     "quantity": 10,
     "avg_cost": 1000,
-    "buy_date": "2026-01-15"
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_B",
@@ -2098,7 +2607,8 @@
     "type": "STOCK",
     "quantity": 10,
     "avg_cost": 1000,
-    "buy_date": "2026-01-15"
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_B",
@@ -2134,7 +2644,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2154,7 +2665,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": null
+    "buy_date": null,
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2184,7 +2696,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2214,7 +2727,8 @@
     "type": "STOCK",
     "quantity": 1,
     "avg_cost": 100,
-    "buy_date": "2025-12-27"
+    "buy_date": "2025-12-27",
+    "cost_basis": "original"
    },
    "row": {
     "symbol": "SYNTH_S",
@@ -2246,6 +2760,162 @@
     "status": "NONE",
     "factor": 1,
     "entry": 100
+   }
+  },
+  {
+   "id": "CB8",
+   "note": "broker_adjusted (default, no column): 500 @ 104 after a 1->5 split is used as given, never multiplied",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 500,
+    "avg_cost": 104,
+    "buy_date": "2025-03-10"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "AS_GIVEN",
+    "factor": 1,
+    "entry": 104,
+    "quantity": 500,
+    "later_events": 1
+   }
+  },
+  {
+   "id": "CB9",
+   "note": "broker_adjusted written out, 2.0 row without corporate actions: still usable as given",
+   "holding": {
+    "id": "SYNTH_S",
+    "type": "STOCK",
+    "quantity": 1,
+    "avg_cost": 100,
+    "buy_date": "2025-12-27",
+    "cost_basis": "broker_adjusted"
+   },
+   "row": {
+    "symbol": "SYNTH_S",
+    "asof": "2026-12-04",
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "expect": {
+    "status": "AS_GIVEN",
+    "factor": 1,
+    "entry": 100,
+    "quantity": 1,
+    "later_events": 0
+   }
+  },
+  {
+   "id": "CB10",
+   "note": "original lot 100 @ 520 before a 1->5 split (0.2): BOTH adjusted -> 500 @ 104, total cost unchanged",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2025-03-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "ADJUSTED",
+    "factor": 0.2,
+    "entry": 104,
+    "quantity": 500,
+    "later_events": 0
+   }
+  },
+  {
+   "id": "CB11",
+   "note": "original lot, rounded factors 0.6667 x 0.5: 10 / 0.33335 = 29.9985 is 30 shares; cost 30,000 / 30 = 1,000",
+   "holding": {
+    "id": "SYNTH_BONUS",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 3000,
+    "buy_date": "2022-01-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_BONUS",
+    "rank": 44,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 44,
+     "below_200dma": true,
+     "return_12m_pct": -28.71,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2022-09-21",
+       "kind": "BONUS",
+       "factor": 0.6667
+      },
+      {
+       "ex_date": "2026-03-13",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "expect": {
+    "status": "ADJUSTED",
+    "factor": 0.33335,
+    "entry": 1000,
+    "quantity": 30,
+    "later_events": 0
    }
   }
  ],
@@ -2374,6 +3044,1291 @@
    "max_weight_pct": 10.0,
    "price": 400.0,
    "expect": null
+  }
+ ],
+ "cost_convention": [
+  {
+   "id": "CC1",
+   "note": "original lot 100 @ 520, 1->5 split after the buy, close 186.94: 500 x 186.94 = 93,470 vs 52,000 = +79.75%; stop 104 x 0.82 = 85.28",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2025-03-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "ADJUSTED",
+    "quantity": 500,
+    "avg_cost": 104,
+    "cost": 52000,
+    "value": 93470,
+    "pnl": 41470,
+    "pnl_pct": 79.75,
+    "entry_stop": 85.28,
+    "entry_hit": false,
+    "triage": "NOT_TRIGGERED",
+    "label": "original lot, adjusted x0.2"
+   }
+  },
+  {
+   "id": "CC2",
+   "note": "the same position as the broker shows it, 500 @ 104 (default): identical P&L and the same 85.28 stop",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 500,
+    "avg_cost": 104,
+    "buy_date": "2025-03-10"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "AS_GIVEN",
+    "quantity": 500,
+    "avg_cost": 104,
+    "cost": 52000,
+    "value": 93470,
+    "pnl": 41470,
+    "pnl_pct": 79.75,
+    "entry_stop": 85.28,
+    "entry_hit": false,
+    "triage": "NOT_TRIGGERED",
+    "label": "cost as your broker shows it"
+   }
+  },
+  {
+   "id": "CC3",
+   "note": "original lot 10 @ 3,000 before a 1:1 bonus (an older bonus before the buy is ignored), close 1,600.70: 20 x 1,600.70 = 32,014 vs 30,000 = +6.71%",
+   "holding": {
+    "id": "SYNTH_BONUS",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 3000,
+    "buy_date": "2026-02-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_BONUS",
+    "rank": 44,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 44,
+     "below_200dma": true,
+     "return_12m_pct": -28.71,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2022-09-21",
+       "kind": "BONUS",
+       "factor": 0.6667
+      },
+      {
+       "ex_date": "2026-03-13",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 1600.7,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "ADJUSTED",
+    "quantity": 20,
+    "avg_cost": 1500,
+    "cost": 30000,
+    "value": 32014,
+    "pnl": 2014,
+    "pnl_pct": 6.71,
+    "entry_stop": 1230,
+    "entry_hit": false,
+    "triage": "NOT_TRIGGERED",
+    "label": "original lot, adjusted x0.5"
+   }
+  },
+  {
+   "id": "CC4",
+   "note": "the audit's wrong reading, kept as a guard: the original lot WITHOUT the column is read as given (-64.05%) and the row says so",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2025-03-10"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "AS_GIVEN",
+    "quantity": 100,
+    "avg_cost": 520,
+    "cost": 52000,
+    "value": 18694,
+    "pnl": -33306,
+    "pnl_pct": -64.05,
+    "entry_stop": 426.4,
+    "entry_hit": true,
+    "triage": "EXIT_HARVEST",
+    "label": "cost as your broker shows it",
+    "triage_reasons_include": [
+     "SPLIT_OR_BONUS_AFTER_BUY_READ_AS_BROKER_SHOWS"
+    ]
+   }
+  },
+  {
+   "id": "CC5",
+   "note": "original lot bought before the checked window: nothing is computed, the row shows 'check cost basis'",
+   "holding": {
+    "id": "SYNTH_SPLIT",
+    "type": "STOCK",
+    "quantity": 100,
+    "avg_cost": 520,
+    "buy_date": "2021-06-01",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_SPLIT",
+    "rank": 300,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 300,
+     "below_200dma": true,
+     "return_12m_pct": 26.2,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2025-09-22",
+       "kind": "SPLIT",
+       "factor": 0.2
+      }
+     ]
+    }
+   },
+   "close": 186.94,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": false,
+    "status": "CANNOT_TELL",
+    "quantity": null,
+    "avg_cost": null,
+    "cost": 52000,
+    "value": null,
+    "triage": "NEEDS_DATA",
+    "triage_reasons_include": [
+     "COST_BASIS_CHECK:CHECKED_ONLY_FROM_2021-12-07"
+    ]
+   }
+  },
+  {
+   "id": "CC6",
+   "note": "original lot, two bonuses with rounded factors (0.6667 x 0.5): 30 shares @ 1,000; 30 x 1,600.70 = 48,021 vs 30,000 = +60.07%",
+   "holding": {
+    "id": "SYNTH_BONUS",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 3000,
+    "buy_date": "2022-01-10",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_BONUS",
+    "rank": 44,
+    "decision": "AVOID",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 44,
+     "below_200dma": true,
+     "return_12m_pct": -28.71,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2022-09-21",
+       "kind": "BONUS",
+       "factor": 0.6667
+      },
+      {
+       "ex_date": "2026-03-13",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 1600.7,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "ADJUSTED",
+    "quantity": 30,
+    "avg_cost": 1000,
+    "cost": 30000,
+    "value": 48021,
+    "pnl": 18021,
+    "pnl_pct": 60.07,
+    "entry_stop": 820,
+    "entry_hit": false,
+    "triage": "NOT_TRIGGERED",
+    "label": "original lot, adjusted x0.3334"
+   }
+  },
+  {
+   "id": "CC7",
+   "note": "original lot 10 @ 1,000, 1:1 bonus, close 400: 20 @ 500, value 8,000 vs 10,000 = -20%; stop 410 is hit; triage runs on the adjusted pair",
+   "holding": {
+    "id": "SYNTH_B",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 1000,
+    "buy_date": "2026-01-15",
+    "cost_basis": "original"
+   },
+   "row": {
+    "symbol": "SYNTH_B",
+    "rank": 5,
+    "decision": "HOLD",
+    "asof": "2026-12-08",
+    "triage_inputs": {
+     "rank": 5,
+     "below_200dma": false,
+     "return_12m_pct": 4.0,
+     "red_flags": []
+    },
+    "corporate_actions": {
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-08",
+     "events": [
+      {
+       "ex_date": "2026-08-14",
+       "kind": "BONUS",
+       "factor": 0.5
+      }
+     ]
+    }
+   },
+   "close": 400,
+   "today": "2026-12-09",
+   "rules": {
+    "hold_rank": 40,
+    "stop_loss_from_entry_pct": 18,
+    "stop_loss_from_high_pct": 20,
+    "trim_above_weight_pct": 10,
+    "trim_to_weight_pct": 5,
+    "ltcg_delay_rank_band": [
+     41,
+     50
+    ],
+    "ltcg_delay_days": 30
+   },
+   "triage_opts": {
+    "holdRank": 40,
+    "gainsAvailable": null,
+    "tax": {
+     "stcgRatePct": 20,
+     "ltcgRatePct": 12.5,
+     "cessPct": 4,
+     "longTermMonths": 12,
+     "lossCarryForwardYears": 8,
+     "source": "TEST_INPUT",
+     "asof": "2026-12-06"
+    },
+    "redFlags": []
+   },
+   "expect": {
+    "ok": true,
+    "status": "ADJUSTED",
+    "quantity": 20,
+    "avg_cost": 500,
+    "cost": 10000,
+    "value": 8000,
+    "pnl": -2000,
+    "pnl_pct": -20,
+    "entry_stop": 410,
+    "entry_hit": true,
+    "triage": "TURNAROUND_HOLD",
+    "label": "original lot, adjusted x0.5"
+   }
+  }
+ ],
+ "freshness": [
+  {
+   "id": "FV1",
+   "note": "evening file read the next morning: not stale",
+   "latest": {
+    "generated_at_ist": "2026-12-08T20:05:00+05:30",
+    "data_asof": "2026-12-08",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-08"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-09",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": false,
+    "fresh_because": "VALID_FOR_SESSION",
+    "awaiting_morning_run": true
+   }
+  },
+  {
+   "id": "FV2",
+   "note": "Saturday weekly file read on Monday: not stale",
+   "latest": {
+    "generated_at_ist": "2026-12-05T08:00:00+05:30",
+    "data_asof": "2026-12-04",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-04"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-07",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-07",
+   "expect": {
+    "stale": false,
+    "fresh_because": "VALID_FOR_SESSION",
+    "awaiting_morning_run": true
+   }
+  },
+  {
+   "id": "FV2b",
+   "note": "the same weekly file on Sunday: not stale",
+   "latest": {
+    "generated_at_ist": "2026-12-05T08:00:00+05:30",
+    "data_asof": "2026-12-04",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-04"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-07",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-06",
+   "expect": {
+    "stale": false,
+    "fresh_because": "VALID_FOR_SESSION",
+    "awaiting_morning_run": false
+   }
+  },
+  {
+   "id": "FV3",
+   "note": "file two sessions old (Friday evening file read on Wednesday): stale",
+   "latest": {
+    "generated_at_ist": "2026-12-04T20:05:00+05:30",
+    "data_asof": "2026-12-04",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-04"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-07",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": true,
+    "fresh_because": null,
+    "expected_close": "2026-12-08",
+    "reason_includes": "older than the last completed session 2026-12-08"
+   }
+  },
+  {
+   "id": "FV3b",
+   "note": "Friday evening file read on Tuesday (Monday's close is missing): stale",
+   "latest": {
+    "generated_at_ist": "2026-12-04T20:05:00+05:30",
+    "data_asof": "2026-12-04",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-04"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-07",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-08",
+   "expect": {
+    "stale": true,
+    "fresh_because": null,
+    "expected_close": "2026-12-07"
+   }
+  },
+  {
+   "id": "FV4",
+   "note": "missing file: stale",
+   "latest": null,
+   "now": "2026-12-09",
+   "expect": {
+    "stale": true,
+    "fresh_because": null,
+    "reason_includes": "latest.json not available"
+   }
+  },
+  {
+   "id": "FV5",
+   "note": "normal morning run read the same day: fresh",
+   "latest": {
+    "generated_at_ist": "2026-12-09T10:36:00+05:30",
+    "data_asof": "2026-12-08",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-08"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-09",
+     "reason": "MARKET_HOURS"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": false,
+    "fresh_because": "GENERATED_TODAY",
+    "awaiting_morning_run": false
+   }
+  },
+  {
+   "id": "FV6",
+   "note": "generated today but the engine marked it stale: stale, with the engine's reason",
+   "latest": {
+    "generated_at_ist": "2026-12-09T10:36:00+05:30",
+    "data_asof": "2026-12-04",
+    "freshness": {
+     "is_stale": true,
+     "stale_reasons": [
+      "STALE_DATA: store ends 2026-12-04"
+     ]
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-08"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-09",
+     "reason": "MARKET_HOURS"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": true,
+    "reason_includes": "STALE_DATA: store ends 2026-12-04"
+   }
+  },
+  {
+   "id": "FV7",
+   "note": "older file without actions_valid_from, yesterday's close: fresh by the last completed session",
+   "latest": {
+    "generated_at_ist": "2026-12-08T20:05:00+05:30",
+    "data_asof": "2026-12-08",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-08"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": false,
+    "fresh_because": "LAST_SESSION_CLOSE",
+    "expected_close": "2026-12-08",
+    "awaiting_morning_run": false
+   }
+  },
+  {
+   "id": "FV8",
+   "note": "yesterday's morning file and no evening run since: stale",
+   "latest": {
+    "generated_at_ist": "2026-12-08T10:36:00+05:30",
+    "data_asof": "2026-12-07",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-07"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-08",
+     "reason": "MARKET_HOURS"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": true,
+    "fresh_because": null,
+    "expected_close": "2026-12-08"
+   }
+  },
+  {
+   "id": "FV9",
+   "note": "Thursday evening file before a Friday market holiday, read on the holiday: fresh (the engine's calendar set the next session)",
+   "latest": {
+    "generated_at_ist": "2026-12-24T20:05:00+05:30",
+    "data_asof": "2026-12-24",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-24"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-28",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-25",
+   "expect": {
+    "stale": false,
+    "fresh_because": "VALID_FOR_SESSION",
+    "awaiting_morning_run": false
+   }
+  },
+  {
+   "id": "FV9b",
+   "note": "the same file one session after its valid-from session with nothing newer: stale",
+   "latest": {
+    "generated_at_ist": "2026-12-24T20:05:00+05:30",
+    "data_asof": "2026-12-24",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-24"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-28",
+     "reason": "PRE_OPEN"
+    }
+   },
+   "now": "2026-12-29",
+   "expect": {
+    "stale": true,
+    "fresh_because": null,
+    "expected_close": "2026-12-28"
+   }
+  },
+  {
+   "id": "FV10",
+   "note": "generated today but the closes are older than the engine's own expected session: stale",
+   "latest": {
+    "generated_at_ist": "2026-12-09T10:36:00+05:30",
+    "data_asof": "2026-12-07",
+    "freshness": {
+     "is_stale": false,
+     "stale_reasons": []
+    },
+    "pipeline_status": {
+     "expected_session": "2026-12-08"
+    },
+    "actions_valid_from": {
+     "session_date": "2026-12-09",
+     "reason": "MARKET_HOURS"
+    }
+   },
+   "now": "2026-12-09",
+   "expect": {
+    "stale": true,
+    "reason_includes": "older than the expected session 2026-12-08"
+   }
+  }
+ ],
+ "portfolio_totals": [
+  {
+   "id": "PT1",
+   "note": "one holding has no price: it counts at cost, so 1,00,200 is 8.35% of 12,00,000 (priced-only gave a false 10.02% TRIM)",
+   "rows": [
+    {
+     "type": "STOCK",
+     "cost": 90000,
+     "value": 100200
+    },
+    {
+     "type": "STOCK",
+     "cost": 700000,
+     "value": 899800
+    },
+    {
+     "type": "STOCK",
+     "cost": 200000,
+     "value": null
+    }
+   ],
+   "expect": {
+    "total": 1200000,
+    "cost": 990000,
+    "weight_base": 1200000,
+    "outside_base": 0,
+    "unpriced_count": 1,
+    "unpriced_cost": 200000,
+    "pnl": 210000,
+    "pnl_pct": 26.5823,
+    "weights": [
+     8.35,
+     74.9833,
+     16.6667
+    ]
+   }
+  },
+  {
+   "id": "PT2",
+   "note": "weight base = stocks + equity funds; a debt fund is outside it",
+   "rows": [
+    {
+     "type": "STOCK",
+     "cost": 100000,
+     "value": 120000
+    },
+    {
+     "type": "MF",
+     "mf_kind": "equity",
+     "cost": 300000,
+     "value": 330000
+    },
+    {
+     "type": "MF",
+     "mf_kind": "debt",
+     "cost": 500000,
+     "value": 520000
+    }
+   ],
+   "expect": {
+    "total": 970000,
+    "cost": 900000,
+    "weight_base": 450000,
+    "outside_base": 520000,
+    "unpriced_count": 0,
+    "unpriced_cost": 0,
+    "pnl": 70000,
+    "pnl_pct": 7.7778,
+    "weights": [
+     26.6667,
+     73.3333,
+     null
+    ]
+   }
+  }
+ ],
+ "ltcg_exemption": [
+  {
+   "id": "LE1",
+   "note": "Rs 1,25,000 left is shared out once, in file order, to long-term gains only",
+   "rows": [
+    {
+     "term": "LONG_TERM",
+     "gain": 80000
+    },
+    {
+     "term": "SHORT_TERM",
+     "gain": 50000
+    },
+    {
+     "term": "LONG_TERM",
+     "gain": -10000
+    },
+    {
+     "term": "LONG_TERM",
+     "gain": 100000
+    },
+    {
+     "term": "LONG_TERM",
+     "gain": 30000
+    }
+   ],
+   "exemption_left": 125000,
+   "expect": {
+    "shares": [
+     80000,
+     0,
+     0,
+     45000,
+     0
+    ],
+    "available": 125000,
+    "used": 125000,
+    "unused": 0
+   }
+  },
+  {
+   "id": "LE2",
+   "note": "no figure in the profile: none is assumed",
+   "rows": [
+    {
+     "term": "LONG_TERM",
+     "gain": 80000
+    }
+   ],
+   "exemption_left": null,
+   "expect": {
+    "shares": [
+     0
+    ],
+    "available": 0,
+    "used": 0,
+    "unused": 0
+   }
+  },
+  {
+   "id": "LE3",
+   "note": "a small gain leaves the rest unused",
+   "rows": [
+    {
+     "term": "LONG_TERM",
+     "gain": 20000
+    }
+   ],
+   "exemption_left": 125000,
+   "expect": {
+    "shares": [
+     20000
+    ],
+    "available": 125000,
+    "used": 20000,
+    "unused": 105000
+   }
+  }
+ ],
+ "algo_exposure": [
+  {
+   "id": "AE1",
+   "note": "30 BUY tickets of up to 10% each = 300% of the capital: choose at most 10",
+   "signals": 30,
+   "max_weight_pct": 10,
+   "max_positions": null,
+   "expect": {
+    "total_pct": 300,
+    "fits": 10,
+    "choose_at_most": 10,
+    "chosen_pct": 100,
+    "over_capital": true,
+    "limited_by": "CAPITAL"
+   }
+  },
+  {
+   "id": "AE2",
+   "note": "Sir's own limit of 5 positions",
+   "signals": 30,
+   "max_weight_pct": 10,
+   "max_positions": 5,
+   "expect": {
+    "total_pct": 300,
+    "fits": 10,
+    "choose_at_most": 5,
+    "chosen_pct": 50,
+    "over_capital": true,
+    "limited_by": "YOUR_LIMIT"
+   }
+  },
+  {
+   "id": "AE3",
+   "note": "3 tickets fit",
+   "signals": 3,
+   "max_weight_pct": 10,
+   "max_positions": null,
+   "expect": {
+    "total_pct": 30,
+    "fits": 10,
+    "choose_at_most": 3,
+    "chosen_pct": 30,
+    "over_capital": false,
+    "limited_by": "CAPITAL"
+   }
+  },
+  {
+   "id": "AE4",
+   "note": "15% cap: 6 full positions fit; a limit above that does not help",
+   "signals": 7,
+   "max_weight_pct": 15,
+   "max_positions": 20,
+   "expect": {
+    "total_pct": 105,
+    "fits": 6,
+    "choose_at_most": 6,
+    "chosen_pct": 90,
+    "over_capital": true,
+    "limited_by": "CAPITAL"
+   }
+  },
+  {
+   "id": "AE5",
+   "note": "no weight cap in the data: nothing is guessed",
+   "signals": 5,
+   "max_weight_pct": null,
+   "max_positions": null,
+   "expect": null
+  }
+ ],
+ "dates": [
+  {
+   "s": "2026-02-30",
+   "valid": false
+  },
+  {
+   "s": "2026-02-28",
+   "valid": true
+  },
+  {
+   "s": "2024-02-29",
+   "valid": true
+  },
+  {
+   "s": "2025-02-29",
+   "valid": false
+  },
+  {
+   "s": "2026-13-01",
+   "valid": false
+  },
+  {
+   "s": "2026-04-31",
+   "valid": false
+  },
+  {
+   "s": "2026-4-01",
+   "valid": false
+  },
+  {
+   "s": "2026-12-31",
+   "valid": true
+  },
+  {
+   "s": "2026-00-10",
+   "valid": false
+  },
+  {
+   "s": "",
+   "valid": false
+  }
+ ],
+ "papers_summary": [
+  {
+   "papers": [
+    {
+     "paper": "FE",
+     "status": "PARTIAL"
+    },
+    {
+     "paper": "ET",
+     "status": "PARTIAL"
+    },
+    {
+     "paper": "Mint",
+     "status": "PARTIAL"
+    },
+    {
+     "paper": "BS",
+     "status": "PARTIAL"
+    }
+   ],
+   "expect": {
+    "headline": "4 partly read",
+    "detail": "",
+    "all_read": false
+   }
+  },
+  {
+   "papers": [
+    {
+     "paper": "FE",
+     "status": "READ"
+    },
+    {
+     "paper": "ET",
+     "status": "READ"
+    },
+    {
+     "paper": "Mint",
+     "status": "READ"
+    },
+    {
+     "paper": "BS",
+     "status": "READ"
+    }
+   ],
+   "expect": {
+    "headline": "4 of 4",
+    "detail": "",
+    "all_read": true
+   }
+  },
+  {
+   "papers": [
+    {
+     "paper": "FE",
+     "status": "READ"
+    },
+    {
+     "paper": "ET",
+     "status": "READ"
+    },
+    {
+     "paper": "Mint",
+     "status": "PARTIAL"
+    },
+    {
+     "paper": "BS",
+     "status": "MISSING"
+    }
+   ],
+   "expect": {
+    "headline": "2 of 4 read",
+    "detail": "1 partly read \u00b7 1 not read",
+    "all_read": false
+   }
+  },
+  {
+   "papers": [
+    {
+     "paper": "FE",
+     "status": "READ"
+    },
+    {
+     "paper": "ET",
+     "status": "READ"
+    },
+    {
+     "paper": "Mint",
+     "status": "READ"
+    },
+    {
+     "paper": "BS",
+     "status": "NOT_RUN"
+    }
+   ],
+   "expect": {
+    "headline": "3 of 4 read",
+    "detail": "1 not read",
+    "all_read": false
+   }
+  },
+  {
+   "papers": [
+    {
+     "paper": "FE",
+     "status": "PARTIAL"
+    },
+    {
+     "paper": "ET",
+     "status": "MISSING"
+    },
+    {
+     "paper": "Mint",
+     "status": "FAILED"
+    },
+    {
+     "paper": "BS",
+     "status": "AMBIGUOUS"
+    }
+   ],
+   "expect": {
+    "headline": "1 partly read",
+    "detail": "3 not read",
+    "all_read": false
+   }
+  },
+  {
+   "papers": [],
+   "expect": {
+    "headline": "n/a",
+    "detail": "",
+    "all_read": false
+   }
+  }
+ ],
+ "sentence_end": [
+  {
+   "text": "3 market view(s) today: ET bullish on Indian equities; BS not stated on Sensex. Context",
+   "expect": "3 market view(s) today: ET bullish on Indian equities; BS not stated on Sensex."
+  },
+  {
+   "text": "Nasdaq fell 1.5% on Monday and",
+   "expect": "Nasdaq fell 1.5% on Monday and ..."
+  },
+  {
+   "text": "A whole sentence.",
+   "expect": "A whole sentence."
+  },
+  {
+   "text": "First one. Second one is whole (sample, own words).",
+   "expect": "First one. Second one is whole (sample, own words)."
+  },
+  {
+   "text": "",
+   "expect": ""
   }
  ]
 }

@@ -14,8 +14,12 @@ What they prove (PROJECT_MASTER section 7, Step 2C "done when"):
 * review fixes (PR #8): red-flag levels (only CONFIRMED sells), split/bonus cost basis and the
   unrounded stop test are re-checked by an independent Python calculation; contract C1-C3,
   optional performance, the engine mapping and vercel.json's main-only deploy rule
-The browser half (390/1440 px overflow, console errors, network, JS vectors) is
-website/tests/playwright_check.py, run outside CI.
+The browser half (390/1440 px overflow, console errors, network, JS vectors, rendered numbers) is
+website/tests/playwright_check.py; since the audit of 9 Dec 2026 (WEB-04) CI job "website" runs it and the node
+tests whenever website/ or the 2.1 writer changes.
+
+Batch 2 of that audit (WEB-01, 02, 05, 07 to 15, 17 to 21) adds vector groups to website/data/test_vectors.json;
+the tests at the end of this file re-check each of them with an independent Python calculation.
 """
 from __future__ import annotations
 
@@ -400,27 +404,39 @@ def test_vercel_builds_only_main():
 
 
 # Independent Python re-statement of the browser rules (AD4 second implementation).
+# Audit 9 Dec 2026 (WEB-01): ONE cost convention per row. broker_adjusted (the default, also without the column):
+# quantity and avg_cost as the broker shows them today, never multiplied. original: the lot as bought, BOTH
+# adjusted (quantity / factor, cost x factor; total cost unchanged), only when the data proves the window.
 def _py_cost_basis(h, row):
-    cost, buy = h.get("avg_cost"), h.get("buy_date")
+    """-> (status, factor, cost per share, quantity)"""
+    cost, qty, buy = h.get("avg_cost"), h.get("quantity"), h.get("buy_date")
+    if h.get("cost_basis") != "original":
+        return "AS_GIVEN", 1, cost, qty
     ca, close_date = (row or {}).get("corporate_actions"), (row or {}).get("asof")
     if not buy or not ca or not close_date or ca["checked_from"] > buy or ca["checked_to"] < close_date:
-        return "CANNOT_TELL", None, None
+        return "CANNOT_TELL", None, None, None
     evs = [e for e in ca["events"] if e["kind"] in ("SPLIT", "BONUS") and buy < e["ex_date"] <= close_date]
     if any(e["factor"] is None for e in evs):
-        return "UNKNOWN_FACTOR", None, None
+        return "UNKNOWN_FACTOR", None, None, None
     f = math.prod(e["factor"] for e in evs)
-    return ("ADJUSTED" if evs and f != 1 else "NONE"), f, cost * f
+    q = qty / f
+    if abs(q - round(q)) <= 0.001 * q:          # published factors are rounded to 4 decimals
+        q = round(q)
+    return ("ADJUSTED" if evs and f != 1 else "NONE"), f, qty * cost / q, q
 
 
 def test_cost_basis_vectors_match_python():
-    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 8)]
+    assert [v["id"] for v in V["cost_basis"]] == [f"CB{i}" for i in range(1, 12)]
+    assert all(v["holding"]["cost_basis"] == "original" for v in V["cost_basis"][:7])      # the corporate-action rules
     for v in V["cost_basis"]:
-        status, f, entry = _py_cost_basis(v["holding"], v["row"])
+        status, f, entry, qty = _py_cost_basis(v["holding"], v["row"])
         e = v["expect"]
         assert status == e["status"], v["id"]
         if "factor" in e:
             assert math.isclose(f, e["factor"], abs_tol=1e-12), v["id"]
         assert (entry is None) if e["entry"] is None else math.isclose(entry, e["entry"], abs_tol=1e-9), v["id"]
+        if "quantity" in e:
+            assert qty == e["quantity"], v["id"]
 
 
 def test_stop_boundary_vectors_use_the_unrounded_stop():
@@ -441,7 +457,7 @@ def test_stop_boundary_vectors_use_the_unrounded_stop():
 
 def test_sell_alert_vectors_follow_d20_d22():
     ids = [v["id"] for v in V["sell_alerts"]]
-    assert ids == [f"RF{i}" for i in range(1, 8)] + [f"CA{i}" for i in range(1, 8)]
+    assert ids == [f"RF{i}" for i in range(1, 8)] + [f"CA{i}" for i in range(1, 11)] + [f"RX{i}" for i in range(1, 5)]
     rf1 = V["sell_alerts"][0]
     assert rf1["row"] == {"triage_inputs": {"red_flags": ["pledge_increase"]}}     # the reviewer's repro, unchanged
     for v in V["sell_alerts"]:
@@ -453,11 +469,18 @@ def test_sell_alert_vectors_follow_d20_d22():
         if not conf and (v["row"].get("triage_inputs") or {}).get("red_flags"):
             assert "RED_FLAG_CONFIRMED" in e["codes_exclude"] or "RED_FLAG_SUSPECTED" in e["codes_include"], v["id"]
         # Stop-loss from entry only where the Python cost basis is usable, at the adjusted entry.
-        status, _, entry = _py_cost_basis(v["holding"], v["row"])
+        status, _, entry, _qty = _py_cost_basis(v["holding"], v["row"])
         expect_entry_hit = entry is not None and v["close"] <= entry * (1 - v["ctx"]["rules"]["stop_loss_from_entry_pct"] / 100) + 1e-9
         assert ("STOP_LOSS_ENTRY" in e.get("codes_include", [])) is expect_entry_hit, v["id"]
         if status in ("CANNOT_TELL", "UNKNOWN_FACTOR"):
             assert "COST_BASIS_CHECK" in e.get("codes_include", []), v["id"]
+        # WEB-07: the rank exit is a SELL only at the weekly check; a daily rank worse than hold_rank is WATCH
+        rank, hold = (v["row"] or {}).get("rank"), v["ctx"]["rules"]["hold_rank"]
+        worse = rank is not None and rank > hold
+        if worse and v["ctx"].get("weeklyCheck") is not True:
+            assert "RANK_EXIT" in e["codes_exclude"] and "RANK_EXIT_PENDING" in e["codes_include"] and e.get("no_sell"), v["id"]
+        if "RANK_EXIT" in e.get("codes_include", []):
+            assert worse and v["ctx"]["weeklyCheck"] is True, v["id"]
 
 
 def test_triage_step1_follows_amended_d20():
@@ -685,12 +708,28 @@ def test_sample_file_uses_only_engine_codes_and_shapes():
     assert s["model"]["rank_method"] == "percentile" and s["model"]["quality_source"] == "nse_quality_lists"
 
 
-def test_sample_badge_only_where_the_real_section_is_missing():
-    # sec() takes a section from the real file whenever it has it; the strip badge hides when nothing is SAMPLE.
-    assert "var useReal = S.mode !== 'sample' && S.real && S.real[name] !== undefined;" in APP
+def test_no_sample_fallback_once_the_real_file_is_loaded():
+    """Audit 9 Dec 2026, WEB-05: in Auto mode with a real file a missing section is "not available today" with the
+    reason, NEVER the SAMPLE section (a real day once showed the fictional SAMPLE outlook). SAMPLE only in Sample
+    only mode or when no real file loads. The browser proof is playwright_check.py extra_scenarios (a)."""
+    sec = APP.split("function sec(name) {")[1].split("function sampleRowsAllowed()")[0]
+    real_branch = sec.split("if (S.sample")[0]
+    assert "if (useReal()) {" in real_branch and "S.sample" not in real_branch          # the real branch never reads SAMPLE
+    assert "return { v: undefined, o: 'NONE', why:" in real_branch and "S.real[name + '_reason']" in real_branch
+    assert "if (v !== undefined && v !== null) return { v: v, o: 'REAL' };" in real_branch   # null = not available
+    assert "function useReal() { return S.mode !== 'sample' && !!S.real; }" in APP
+    assert "S.real[name] !== undefined;" not in APP, "the old per-section fallback is back"
+    # the strip's SAMPLE badge only while SAMPLE data is on screen
+    assert "var anySample = S.mode === 'sample' || !S.real;" in APP
     assert "if (sb) sb.hidden = !anySample;" in APP and ".badge[hidden]{display:none}" in (SITE / "assets" / "app.css").read_text()
-    # a real symbol never borrows a SAMPLE chart, and the Stock picker lists SAMPLE symbols only without a real watchlist
-    assert "if (S.mode !== 'sample' && S.real && S.real.price_history && !/^SMPL_/.test(sym)) return { h: null, o: 'NONE' };" in APP
+    assert "function notAvailable(r, what)" in APP and "tm('not_available_today')" in APP and "not_available_today" in GLOSSARY
+    for call in ("notAvailable(mo, 'Market outlook')", "notAvailable(acts, 'Action list')", "notAvailable(A, 'Algo signals')",
+                 "notAvailable(sc, 'Expert scorecard')", "notAvailable(nv, 'Newspaper views')"):
+        assert call in APP, call
+    # SAMPLE rows for a holding, a fund NAV, a chart or a stock link: only for the SAMPLE button's own holdings
+    assert "function sampleRowsAllowed() { return !useReal() || S.filesOrigin === 'SAMPLE'; }" in APP
+    assert "var b = sampleRowsAllowed() && S.sample &&" in APP and "if (S.sample && sampleRowsAllowed()) lists.push([S.sample.mf_navs || [], 'SAMPLE']);" in APP
+    assert "if (useReal() && !(sampleRowsAllowed() && /^SMPL_/.test(sym))) return { h: null, o: 'NONE' };" in APP
     assert "add(realList ? S.sample.watchlist.filter(function (w) { return w.symbol === S.stock; }) : S.sample.watchlist, 'SAMPLE')" in APP
     # every section the strip checks is one the contract lets the website read
     reads = {k.split("[")[0].split(".")[0] for v in CONTRACT["x-website-reads"].values() for k in v}
@@ -725,3 +764,292 @@ def test_today_shows_actions_valid_from_by_reason():
     assert vf["properties"]["reason"]["enum"] == ["PRE_OPEN", "MARKET_HOURS", "AFTER_CLOSE"]
     assert {"signal_close", "note"} <= set(vf["required"])
     assert "actions_valid_from" not in CONTRACT["required"]                       # additive: 2.1 stays 2.1
+
+
+# ---------------- batch 2 of the audit of 9 Dec 2026 (website correctness and its safety net) ----------------
+import datetime as _dt
+
+INDEX_HTML = (SITE / "index.html").read_text(encoding="utf-8")
+CI_YML = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+PW_CHECK = (SITE / "tests" / "playwright_check.py").read_text(encoding="utf-8")
+
+
+def test_cost_convention_vectors_match_an_independent_python_calculation():
+    """WEB-01: P&L, value and the entry stop all come from ONE pair. Hand values from the findings file:
+    100 @ 520 before a 1->5 split, close 186.94 = 500 x 186.94 vs Rs 52,000 = +79.75%, stop 104 x 0.82 = 85.28
+    (the page showed -64.05% and, for the broker's 500 @ 104, a stop of 17.06)."""
+    by = {v["id"]: v for v in V["cost_convention"]}
+    assert list(by) == [f"CC{i}" for i in range(1, 8)]
+    for v in V["cost_convention"]:
+        h, e = v["holding"], v["expect"]
+        status, _f, entry, qty = _py_cost_basis(h, v["row"])
+        assert status == e["status"] and (entry is not None) is e["ok"], v["id"]
+        assert h["quantity"] * h["avg_cost"] == e["cost"], v["id"]                # total paid never changes
+        if not e["ok"]:
+            assert e["quantity"] is None and e["value"] is None and e["triage"] == "NEEDS_DATA", v["id"]
+            continue
+        assert qty == e["quantity"] and math.isclose(entry, e["avg_cost"], abs_tol=1e-9), v["id"]
+        assert math.isclose(qty * entry, e["cost"], abs_tol=1e-6), v["id"]         # the adjusted pair keeps the total
+        value = qty * v["close"]
+        assert math.isclose(value, e["value"], abs_tol=0.01) and math.isclose(value - e["cost"], e["pnl"], abs_tol=0.01), v["id"]
+        assert math.isclose((value / e["cost"] - 1) * 100, e["pnl_pct"], abs_tol=0.005), v["id"]
+        stop = entry * (1 - v["rules"]["stop_loss_from_entry_pct"] / 100)
+        assert round(stop, 2) == e["entry_stop"] and (v["close"] <= stop + 1e-9) is e["entry_hit"], v["id"]
+    # the two ways of writing the same position give the same numbers
+    for k in ("quantity", "avg_cost", "cost", "value", "pnl", "pnl_pct", "entry_stop", "entry_hit", "triage"):
+        assert by["CC1"]["expect"][k] == by["CC2"]["expect"][k], k
+    assert (by["CC1"]["expect"]["pnl_pct"], by["CC1"]["expect"]["entry_stop"]) == (79.75, 85.28)
+    assert (by["CC3"]["expect"]["quantity"], by["CC3"]["expect"]["value"], by["CC3"]["expect"]["pnl_pct"]) == (20, 32014, 6.71)
+    assert by["CC4"]["expect"]["pnl_pct"] == -64.05 and "cost_basis" not in by["CC4"]["holding"]   # the wrong reading, flagged
+    # one helper is the only place the pair is made, and every calculation goes through it
+    assert CORE.count("function position(holding, row)") == 1
+    assert "var pos = position(holding, row);" in CORE and "var pos = position(holding, opts.row);" in CORE
+    assert "it.pos = W.position(h, it.row);" in APP and "it.pos.quantity * it.close" in APP
+    assert "h.quantity * it.close" not in APP, "a value computed from the raw file quantity is back"
+
+
+def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glossary():
+    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind'];" in CORE
+    assert "var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };" in CORE and "var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };" in CORE
+    for term in ("cost_basis_convention", "weight_base", "mf_kind", "trail_partial", "rank_exit_pending"):
+        assert term in GLOSSARY, term
+    g = GLOSSARY["cost_basis_convention"]["definition"]
+    assert "broker_adjusted (the default" in g and "never multiplied" in g and "original" in g
+    assert "as your broker shows them today" in INDEX_HTML and "<code>cost_basis</code>" in INDEX_HTML and "<code>mf_kind</code>" in INDEX_HTML
+    assert "tm('cost_basis_convention')" in APP and "tm('weight_base')" in APP and 'id="pfConventions"' in INDEX_HTML
+    assert "stocks + equity funds" in GLOSSARY["weight_base"]["definition"].lower() and "at cost" in GLOSSARY["weight_base"]["definition"]
+
+
+def _py_freshness(latest, today):
+    """Independent restatement of wealth_core.js freshnessView (WEB-02). -> (stale, fresh_because, expected_close)"""
+    if latest is None:
+        return True, None, None
+    d = _dt.date.fromisoformat(today)
+    prev = d - _dt.timedelta(days=1)
+    while prev.weekday() >= 5:
+        prev -= _dt.timedelta(days=1)
+    asof, stale = latest["data_asof"], False
+    if latest["freshness"]["is_stale"] or asof < latest["pipeline_status"]["expected_session"]:
+        stale = True
+    vf = latest.get("actions_valid_from")
+    if latest["generated_at_ist"][:10] == today:
+        because = "GENERATED_TODAY"
+    elif vf and vf["session_date"] >= today:
+        because = "VALID_FOR_SESSION"
+    elif asof >= prev.isoformat():
+        because = "LAST_SESSION_CLOSE"
+    else:
+        because, stale = None, True
+    return stale, because, prev.isoformat()
+
+
+def test_freshness_vectors_match_python_and_the_page_uses_the_pure_function():
+    ids = [v["id"] for v in V["freshness"]]
+    assert {"FV1", "FV2", "FV3", "FV4"} <= set(ids)          # evening->morning, weekly->Monday, two sessions old, missing
+    for v in V["freshness"]:
+        stale, because, expected = _py_freshness(v["latest"], v["now"])
+        e = v["expect"]
+        assert stale is e["stale"], v["id"]
+        if "fresh_because" in e:
+            assert because == e["fresh_because"], v["id"]
+        if "expected_close" in e:
+            assert expected == e["expected_close"], v["id"]
+    by = {v["id"]: v["expect"] for v in V["freshness"]}
+    assert by["FV1"]["stale"] is False and by["FV2"]["stale"] is False and by["FV3"]["stale"] is True and by["FV4"]["stale"] is True
+    fresh = APP.split("function freshness()")[1].split("function weeklyCheck()")[0]
+    assert "W.freshnessView(S.real, todayIst(), { loadError: S.realErr })" in fresh
+    assert "gen !== today" not in APP, "the old 'not generated today = stale' rule is back"
+    assert "function freshnessView(latest, nowIst, opts)" in CORE and "freshnessView: freshnessView" in CORE
+
+
+def test_today_test_hook_is_local_only():
+    """WEB-15: ?today=YYYY-MM-DD is honoured only on localhost / 127.0.0.1 / file:, never on the deployed site."""
+    assert "var TEST_HOOK = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';" in APP
+    assert "var q = TEST_HOOK ? /[?&]today=(\\d{4}-\\d{2}-\\d{2})/.exec(location.search) : null;" in APP
+    assert APP.count("today=(") == 1 and "if (q && W.isDate(q[1])) return q[1];" in APP
+    assert 'host="127.0.0.2"' in PW_CHECK and "?today= test hook honoured" in PW_CHECK
+
+
+def test_dates_vectors_match_python():
+    for d in V["dates"]:
+        try:
+            ok = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", d["s"])) and _dt.date.fromisoformat(d["s"]) is not None
+        except ValueError:
+            ok = False
+        assert ok is d["valid"], d["s"]
+    assert {"s": "2026-02-30", "valid": False} in V["dates"]
+
+
+def test_weight_base_exemption_and_exposure_vectors_match_python():
+    for v in V["portfolio_totals"]:                         # WEB-08
+        e = v["expect"]
+        in_base = [r["type"] == "STOCK" or (r["type"] == "MF" and r.get("mf_kind") not in ("debt", "liquid")) for r in v["rows"]]
+        counted = [r["value"] if r["value"] is not None else r["cost"] for r in v["rows"]]
+        base = sum(c for c, b in zip(counted, in_base) if b)
+        assert sum(counted) == e["total"] and base == e["weight_base"] and sum(counted) - base == e["outside_base"], v["id"]
+        assert sum(r["cost"] for r in v["rows"]) == e["cost"], v["id"]
+        priced = [r for r in v["rows"] if r["value"] is not None]
+        pnl = sum(r["value"] - r["cost"] for r in priced)
+        assert pnl == e["pnl"] and math.isclose(pnl / sum(r["cost"] for r in priced) * 100, e["pnl_pct"], abs_tol=1e-4), v["id"]
+        assert (len(v["rows"]) - len(priced), sum(r["cost"] for r in v["rows"] if r["value"] is None)) == (e["unpriced_count"], e["unpriced_cost"])
+        for c, b, w in zip(counted, in_base, e["weights"]):
+            assert (w is None) if not b else math.isclose(c / base * 100, w, abs_tol=1e-4), v["id"]
+    pt1 = V["portfolio_totals"][0]
+    assert math.isclose(100200 / (100200 + 899800) * 100, 10.02) and pt1["expect"]["weights"][0] == 8.35   # the false TRIM
+    for v in V["ltcg_exemption"]:                           # WEB-13
+        left, shares = max(0, v["exemption_left"] or 0), []
+        start = left
+        for r in v["rows"]:
+            take = min(left, r["gain"]) if r["term"] == "LONG_TERM" and r["gain"] > 0 else 0
+            left -= take
+            shares.append(take)
+        assert v["expect"] == {"shares": shares, "available": start, "used": start - left, "unused": left}, v["id"]
+        assert sum(v["expect"]["shares"]) <= start                                  # never the full amount to every holding
+    for v in V["algo_exposure"]:                            # WEB-10
+        if v["expect"] is None:
+            assert not v["max_weight_pct"]
+            continue
+        n, w, m = v["signals"], v["max_weight_pct"], v["max_positions"]
+        fits = math.floor(100 / w + 1e-9)
+        k = min(n, min(m, fits) if m else fits)
+        assert v["expect"] == {"total_pct": n * w, "fits": fits, "choose_at_most": k, "chosen_pct": k * w,
+                               "over_capital": n * w > 100, "limited_by": "YOUR_LIMIT" if m and m < fits else "CAPITAL"}, v["id"]
+    assert "W.portfolioTotals(items.map(" in APP and "W.allocateLtcgExemption(items.map(" in APP and "W.algoExposure(tickets.length" in APP
+    assert "ltcgExemptionRemaining: exempt }" not in APP, "the full exemption is passed to every holding again"
+
+
+def test_rank_exit_is_weekly_on_the_page():
+    """WEB-07: D22a is a weekly rule (engine/decision/rules.py). The page reads the file's weekly_check."""
+    assert "st.engine_mode ? st.engine_mode.weekly_check === true : null" in APP and "weeklyCheck: weekly" in APP
+    assert "if (worse && ctx.weeklyCheck !== true) {" in CORE and "code: 'RANK_EXIT_PENDING', rule: 'D22a', severity: 'WATCH'" in CORE
+    assert "RANK_EXIT_PENDING: 'rank_exit_pending'" in APP
+    pipe = (ROOT / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    assert '"weekly_check": weekly' in pipe and "weekly = cal.is_week_end_session(asof, holidays)" in pipe
+    assert "weekly_check" in CONTRACT["properties"]["pipeline_status"]["properties"]["sources"]["description"]
+    assert "pipeline_status.sources.engine_mode.weekly_check" in CONTRACT["x-website-reads"]["My Portfolio"]
+
+
+def test_papers_and_sentence_vectors_and_the_today_tile():
+    for v in V["papers_summary"]:                            # WEB-14
+        st = [p["status"] for p in v["papers"]]
+        read, partial = st.count("READ"), st.count("PARTIAL")
+        assert v["expect"]["all_read"] is (bool(st) and read == len(st))
+        if st and partial and not read:
+            assert v["expect"]["headline"] == f"{partial} partly read"
+        if st and read == len(st):
+            assert v["expect"]["headline"] == f"{read} of {len(st)}"
+    assert V["papers_summary"][0]["expect"]["headline"] == "4 partly read"          # never "4 of 4" for four PARTIAL papers
+    assert "W.papersSummary(np.v.papers)" in APP and "read + ' of 4'" not in APP
+    for v in V["sentence_end"]:
+        t = v["text"].strip()
+        if t and t[-1] in ".!?)":
+            assert v["expect"] == t
+        elif t:
+            assert v["expect"].endswith((".", " ...")) and v["expect"].rstrip(" .").rstrip() in t
+    assert "esc(W.sentenceEnd(v.summary))" in APP
+    # red-flag rows render their own https link; a row without a level cannot crash the list (WEB-14, WEB-21)
+    assert "var verify = /^https:\\/\\//.test(f.link || '')" in APP and "f.level.toLowerCase()" not in APP
+    assert "try { S.stock = decodeURIComponent(h[1]); } catch (e) { S.stock = h[1]; }" in APP
+
+
+def test_no_typed_carry_forward_years_and_planner_words():
+    """WEB-19: the carry-forward period comes from tax_constants; planner warnings are shown in plain words."""
+    assert "forward 8 years" not in CORE and "lossCarryForwardYears: num(tcv(tc, 'loss_carry_forward_years'))" in CORE
+    assert "lossCarryForwardYears: T.tax.lossCarryForwardYears" in APP
+    tv8 = next(t for t in V["triage"] if t["id"] == "TV8")
+    years = V["constants"]["2026-12-04"]["values"]["loss_carry_forward_years"]["value"]
+    assert tv8["args"]["opts"]["tax"]["lossCarryForwardYears"] == years
+    assert tv8["expect"]["harvest_math_includes"] == f"carries forward {years} years"
+    assert "{tax:loss_carry_forward_years}" in GLOSSARY["harvest_value"]["definition"]
+    assert "function planWarning(code)" in APP and "esc(a.warnings.join(', '))" not in APP
+    for code in re.findall(r"warnings\.push\('([A-Z_]+)'\)", CORE):
+        assert f"{code}:" in APP.split("var PLAN_WARNING_WORDS = {")[1].split("function planWarning")[0], f"{code}: no plain words"
+
+
+def test_d13_wording_the_backtest_is_a_quality_score_not_a_lock():
+    """WEB-12 with D13 as reworded on 9 Dec 2026: Sir decides his own real-money amounts; nothing on the site
+    says or enforces "real money only after a backtest PASS"."""
+    assert "satellite_backtest_pass" not in CORE and "SATELLITE_BLOCKED_NO_BACKTEST_PASS" not in CORE + APP
+    assert "satellite_backtest_pass" not in (DATA / "sample_profile_SYNTHETIC.json").read_text(encoding="utf-8")
+    for text in (INDEX_HTML, json.dumps(GLOSSARY)):
+        assert not re.search(r"only after a backtest PASS|Blocked unless the backtest|no real money goes to the stock model", text)
+    assert "not a lock" in INDEX_HTML and "not a lock" in GLOSSARY["satellite"]["definition"] and "not a lock" in APP
+    assert "staged_plan" in GLOSSARY and "tm('staged_plan')" in APP and "var SATELLITE_STAGE_PCT = 25;" in CORE
+    assert "var SATELLITE_DEFAULT_CAP_PCT = 20;" in CORE and "satellite_cap_pct" in GLOSSARY["satellite"]["definition"]
+
+
+def test_stale_wording_is_gone():
+    """WEB-12: lists are published about 10:40 IST in market hours; quality = NSE Indices quality lists; pledge is a
+    red flag, not a gate; magazines are read too."""
+    site_text = INDEX_HTML + APP + json.dumps(GLOSSARY)
+    for old in ("before the 9:15 AM NSE open", "Before the 9:15 AM", "before 9:15 AM", "Before the 9:15 AM open", "by 07:30", "07:30 job",
+                "cash conversion", "no promoter pledge", "Any promoter pledge blocks a buy", "all four papers every morning",
+                "the four papers you upload", "generated today (IST).", "real 6-stock list", "preview what Step 3 will fill in"):
+        assert old not in site_text, old
+    assert "about 10:40 IST" in INDEX_HTML and "about 10:40 IST" in GLOSSARY["data_asof"]["definition"]
+    assert "NSE Indices' quality lists" in INDEX_HTML and "magazine" in INDEX_HTML
+    assert "pledge_increase" in GLOSSARY["pledge_gate"]["definition"] and "not a required input" in GLOSSARY["pledge_gate"]["definition"]
+    assert "generated today" not in GLOSSARY["stale_data"]["definition"].replace("NOT stale", "")
+    assert "A file that was simply generated yesterday evening" in GLOSSARY["stale_data"]["definition"]
+
+
+def test_store_incomplete_and_regime_reason_have_labels():
+    """Batch 1 added the no-new-buys reason STORE_INCOMPLETE and regime.reason; the site explains both."""
+    assert _code_term("STORE_INCOMPLETE") == "code_store_incomplete" and "code_store_incomplete" in GLOSSARY
+    assert GLOSSARY["code_store_incomplete"]["title"] == "STORE_INCOMPLETE"
+    assert '"STORE_INCOMPLETE"' in (ROOT / "engine" / "decision" / "pipeline.py").read_text(encoding="utf-8")
+    assert "STORE_INCOMPLETE" in GLOSSARY["no_new_buys_reasons"]["definition"]
+    assert "regime_reason" in GLOSSARY and APP.count("tm('regime_reason')") >= 2 and "esc(gv.reason)" in APP
+    assert "reason" in CONTRACT["properties"]["regime"]["properties"]
+    assert "STORE_INCOMPLETE" in CONTRACT["properties"]["freshness"]["properties"]["no_new_buys_reasons"]["description"]
+
+
+def test_market_outlook_is_always_in_the_contract_and_the_dry_run(tmp_path):
+    """WEB-05 engine side: the key is always written - the object, or null with a reason."""
+    assert "market_outlook" in CONTRACT["required"] and CONTRACT["properties"]["market_outlook"]["type"] == ["object", "null"]
+    assert CONTRACT["properties"]["market_outlook_reason"]["type"] == ["string", "null"]
+    assert "market_outlook" in vlj.REQUIRED_2_1
+    doc, _ = _dry_run(tmp_path, now="2026-12-07T07:30:00+05:30")
+    assert "market_outlook" in doc and "market_outlook_reason" in doc
+    assert (doc["market_outlook"] is None) != (doc["market_outlook_reason"] is None)
+    # a file with a null outlook and its reason is valid; without the reason, or without the key, it is not
+    none = dict(doc, market_outlook=None, market_outlook_reason="No market view in the papers of 2026-12-07 (test).")
+    assert _contract_errors(none) == [] and vlj.validate(none, require_version="2.1") == []
+    assert any("market_outlook_reason" in e for e in vlj.validate(dict(none, market_outlook_reason=None), require_version="2.1"))
+    missing = {k: v for k, v in doc.items() if k != "market_outlook"}
+    assert any("market_outlook" in e for e in vlj.validate(missing, require_version="2.1"))
+    s = _load("sample_latest_2_1.json")
+    assert s["market_outlook"] and s["market_outlook_reason"] is None
+
+
+def test_phone_and_accessibility_fixes():
+    """WEB-18: Help reachable on the phone, Algo in the bottom navigation, 24 px+ tap area for "i", no faded rows."""
+    css = (SITE / "assets" / "app.css").read_text(encoding="utf-8")
+    assert "#drawerOpen{display:none}" not in css.replace(" ", "") and ",#drawerOpen{display:none}" not in css
+    assert "#drawerOpen .helpq{display:inline}" in css
+    nav = INDEX_HTML.split('<nav class="mobile-nav"')[1].split("</nav>")[0]
+    assert 'data-go="algo"' in nav
+    assert ".ibtn:after{content:'';position:absolute;left:-4px;top:-4px;right:-4px;bottom:-4px" in css      # 18 + 2 x 4 = 26 px
+    assert ".algo-info{opacity" not in css and ".algo-info td{background:" in css
+
+
+def test_ci_runs_the_website_safety_net():
+    """WEB-04: CI runs the node tests and the browser check, with a pinned Playwright, only when the website, its
+    contract or the 2.1 writer changed; the browser check asserts rendered numbers."""
+    job = CI_YML.split("\n  website:\n")[1].split("\n  live-check:\n")[0]
+    assert "node --test website/tests/test_wealth_core.mjs" in job
+    assert "python engine/run_daily.py --dry-run" in job
+    assert "python website/tests/playwright_check.py --latest engine/reports/latest_dry_run.json" in job
+    assert re.search(r"pip install -q playwright==\d+\.\d+\.\d+\n", job), "Playwright must be pinned"
+    assert "python -m playwright install --with-deps --only-shell chromium" in job
+    assert r"'^(website/|engine/decision/latest21\.py$|\.github/workflows/ci\.yml$)'" in job
+    assert job.count("if: steps.changed.outputs.run == 'true'") == 5
+    uses = set(re.findall(r"uses: (\S+)", CI_YML))
+    assert uses == {"actions/checkout@v7", "actions/setup-python@v7"}, "no new third-party action"
+    assert "contents: read" in job and "secrets." not in job
+    # the browser check: rendered numbers, scenarios, and every vector group inside the page
+    assert "def expected_sample_tiles()" in PW_CHECK and "rendered numbers: My Portfolio tiles" in PW_CHECK
+    assert "def extra_scenarios(" in PW_CHECK and "BAD_TEXT" in PW_CHECK
+    for group in ("algo_sizing", "cost_convention", "freshness", "portfolio_totals", "ltcg_exemption", "algo_exposure", "dates"):
+        assert f"V.{group}" in PW_CHECK, group
+        assert group in V, group

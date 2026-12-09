@@ -1,7 +1,8 @@
-"""Headless browser check for website v4 (Step 2C acceptance).
+"""Headless browser check for website v4 (Step 2C acceptance; run by CI job "website" since the audit of
+9 Dec 2026, WEB-04: .github/workflows/ci.yml pins the Playwright version, which pins the Chromium build).
 
 Usage (from the repo root):
-    pip install playwright && python -m playwright install chromium   (or pass --chrome PATH)
+    pip install playwright==<the version pinned in ci.yml> && python -m playwright install chromium   (or pass --chrome PATH)
     python website/tests/playwright_check.py [--chrome /usr/bin/google-chrome] [--shots /tmp/shots]
         [--latest engine/reports/latest_dry_run.json] [--pad-history 500]
 
@@ -11,8 +12,9 @@ committed one; --pad-history N adds SYNTHETIC copies to its price_history until 
 has every section, Auto mode must show no SAMPLE badge outside My Portfolio (SAMPLE holdings).
 
 For each viewport (390x844 and 1440x900), each data mode (Auto, Sample only) and each of the
-8 pages it checks:
+9 pages it checks:
   * no horizontal overflow: document scrollWidth <= clientWidth
+  * no "undefined", "NaN", "[object Object]" or bare "null" in the page text (Learn's glossary text excepted)
   * zero console errors and zero page errors (CSP violations show up as console errors)
   * zero requests to any host other than the local test server
   * every data-term in the rendered page has a glossary entry, and every data-term element is
@@ -22,13 +24,26 @@ It also runs the shared vectors (website/data/test_vectors.json) through the pag
 window.WealthCore, checks the "i" popover (opens, focus inside, Tab trapped, Esc closes and
 returns focus), and loads the SAMPLE files through the page's own button. Screenshots go to
 --shots (local only, never committed). Uses SYNTHETIC/SAMPLE data only.
+
+Added by the audit of 9 Dec 2026 (batch 2):
+  * RENDERED NUMBERS: in Sample only mode with the SAMPLE holdings, the four My Portfolio tiles must show
+    exactly the rupee texts this script works out by itself from sample_holdings_SYNTHETIC.csv and
+    sample_latest_2_1.json (catches a wrong number that still renders, e.g. every rupee x 10).
+  * MISSING SECTIONS (WEB-05): the same file served with market_outlook null and algo removed must say
+    "not available today" and show no SAMPLE badge and no SAMPLE text on Today, Algo signals and Experts.
+  * FRESHNESS (WEB-02): an evening file read the next morning and a Saturday weekly file read on Monday show
+    no stale banner; a file two sessions old does.
+  * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
+  * the in-page vector run now includes algo_sizing and every batch-2 vector group.
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import functools
 import http.server
 import json
+import re
 import sys
 import threading
 from pathlib import Path
@@ -50,7 +65,53 @@ EXPECT_TEXT = {
     "auto21": {"today": [AVOID_EFFECT], "rankings": [" lists", "LIQUIDITY_BOTTOM_10PCT", "Codes in this list"],
                "stock": ["Quality percentile", "Momentum percentile", " lists"]},
 }
-NO_SAMPLE_PAGES = ["today", "planner", "rankings", "stock", "experts", "performance"]
+NO_SAMPLE_PAGES = ["today", "planner", "rankings", "algo", "stock", "experts", "performance"]
+# Text that must never reach the screen. Learn is excepted for the word "null" (the glossary explains "a null rank").
+BAD_TEXT = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b")
+BAD_TEXT_LEARN = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]")
+
+
+def inr(x: float) -> str:
+    """Rupees as the page prints them: 'Rs 12,34,567' (Indian digit grouping, no decimals, half away from zero)."""
+    n = int(abs(x) + 0.5)
+    s = str(n)
+    if len(s) > 3:
+        head, tail = s[:-3], s[-3:]
+        parts = []
+        while len(head) > 2:
+            parts.insert(0, head[-2:])
+            head = head[:-2]
+        s = ",".join(([head] if head else []) + parts + [tail])
+    return ("-" if x < 0 and n else "") + "Rs " + s
+
+
+def expected_sample_tiles() -> dict:
+    """The My Portfolio tiles for the SAMPLE holdings in Sample only mode, worked out here (not by the page):
+    value = priced holdings at the SAMPLE close / NAV + unpriced holdings at cost; cost = everything paid;
+    P&L and P&L % on the priced holdings only (wealth_core.js portfolioTotals)."""
+    sample = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    close = {w["symbol"]: ((w.get("components") or {}).get("price") or {}).get("close") for w in sample["watchlist"]}
+    nav = {str(n["scheme_code"]): n["nav"] for n in sample.get("mf_navs") or []}
+    total = cost = priced_value = priced_cost = 0.0
+    with open(SITE / "data" / "sample_holdings_SYNTHETIC.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            q, c = float(r["quantity"]), float(r["avg_cost"])
+            px = close.get(r["id"]) if r["type"] == "STOCK" else nav.get(r["id"])
+            cost += q * c
+            if isinstance(px, (int, float)):
+                total += q * px
+                priced_value += q * px
+                priced_cost += q * c
+            else:
+                total += q * c
+    pnl = priced_value - priced_cost
+    pct = pnl / priced_cost * 100
+    return {"Portfolio value": inr(total), "Cost": inr(cost), "Unrealised P&L": inr(pnl),
+            "P&L %": f"{pct:,.2f}%"}
+
+
+TILES_JS = """() => Object.fromEntries(Array.from(document.querySelectorAll('#pfKpis .metric')).map(m =>
+  [m.querySelector('.lab').childNodes[0].textContent.trim(), m.querySelector('strong').textContent.trim()]))"""
 
 VECTOR_JS = """async () => {
   const W = window.WealthCore, V = await (await fetch('data/test_vectors.json')).json();
@@ -78,8 +139,23 @@ VECTOR_JS = """async () => {
     for (const [c, sev] of Object.entries(e.severity || {})) if (!by[c] || by[c].severity !== sev) bad.push(v.id + ' severity ' + c);
     for (const [c, t] of Object.entries(e.text_includes || {})) if (!by[c] || !by[c].text.includes(t)) bad.push(v.id + ' text ' + c);
   }
-  for (const v of V.cost_basis) { const r = W.costBasis(v.holding, v.row); if (r.status !== v.expect.status || (v.expect.entry === null ? r.entry !== null : !close(r.entry, v.expect.entry, 1e-9))) bad.push(v.id + ' ' + r.status); }
-  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length;
+  for (const v of V.cost_basis) { const r = W.costBasis(v.holding, v.row); if (r.status !== v.expect.status || (v.expect.entry === null ? r.entry !== null : !close(r.entry, v.expect.entry, 1e-9)) || ('quantity' in v.expect && r.quantity !== v.expect.quantity)) bad.push(v.id + ' ' + r.status); }
+  for (const v of V.algo_sizing) { const q = W.algoQuantity(v.capital, v.risk_pct, v.risk_per_share, v.max_weight_pct, v.price); if (v.expect === null ? q !== null : !q || Object.entries(v.expect).some(([k, x]) => q[k] !== x)) bad.push(v.id + ' sizing'); }
+  for (const v of V.cost_convention) {
+    const e = v.expect, pos = W.position(v.holding, v.row), tri = W.triage(v.holding, {value: v.close, source: 'TEST', asof: v.row.asof}, v.row, v.today, 1000000, v.triage_opts);
+    if (pos.ok !== e.ok || pos.cb.status !== e.status || pos.quantity !== e.quantity || tri.decision !== e.triage) bad.push(v.id + ' position/triage');
+    if (e.ok) { const value = pos.quantity * v.close, st = W.stopDistance(pos.cb.entry, v.close, null, v.rules);
+      if (!close(value, e.value) || !close((value / pos.cost - 1) * 100, e.pnl_pct, 0.005) || !close(tri.pnl_pct, e.pnl_pct, 0.005) || !close(st.entry_stop, e.entry_stop) || st.entry_hit !== e.entry_hit) bad.push(v.id + ' numbers'); }
+  }
+  for (const v of V.freshness) { const f = W.freshnessView(v.latest, v.now); if (f.stale !== v.expect.stale || ('fresh_because' in v.expect && f.fresh_because !== v.expect.fresh_because)) bad.push(v.id + ' freshness'); }
+  for (const v of V.portfolio_totals) { const t = W.portfolioTotals(v.rows); if (!close(t.total, v.expect.total) || !close(t.weight_base, v.expect.weight_base) || v.expect.weights.some((w, i) => w === null ? t.weights[i] !== null : !close(t.weights[i], w, 0.0001))) bad.push(v.id + ' totals'); }
+  for (const v of V.ltcg_exemption) if (JSON.stringify(W.allocateLtcgExemption(v.rows, v.exemption_left)) !== JSON.stringify(v.expect)) bad.push(v.id + ' exemption');
+  for (const v of V.algo_exposure) { const x = W.algoExposure(v.signals, v.max_weight_pct, v.max_positions); if (v.expect === null ? x !== null : !x || Object.entries(v.expect).some(([k, y]) => x[k] !== y)) bad.push(v.id + ' exposure'); }
+  for (const v of V.dates) if (W.isDate(v.s) !== v.valid) bad.push('date ' + v.s);
+  for (const v of V.papers_summary) { const p = W.papersSummary(v.papers); if (p.headline !== v.expect.headline || p.detail !== v.expect.detail) bad.push('papers ' + p.headline); }
+  for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
+  const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length
+    + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length;
   return {checked: n, failures: bad};
 }"""
 
@@ -121,7 +197,7 @@ def padded(doc: dict, n: int) -> dict:
     return doc
 
 
-def serve(latest: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
+def serve(latest: bytes | None = None, host: str = "127.0.0.1") -> tuple[http.server.ThreadingHTTPServer, str]:
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -139,9 +215,102 @@ def serve(latest: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer,
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")
             super().end_headers()
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(SITE)))
+    srv = http.server.ThreadingHTTPServer((host, 0), functools.partial(Quiet, directory=str(SITE)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+    return srv, f"http://{host}:{srv.server_address[1]}"
+
+
+def open_page(browser, url: str, w: int = 390, h: int = 844):
+    """A fresh context and page on `url`, ready; returns (context, page, errors list)."""
+    ctx = browser.new_context(viewport={"width": w, "height": h})
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
+    page.goto(url)
+    page.wait_for_selector("body[data-ready='1']", timeout=15000)
+    return ctx, page, errors
+
+
+def show(page, name: str) -> str:
+    page.evaluate(f"location.hash = '#/{name}'")
+    page.wait_for_function(f"() => document.querySelector('#page-{name}').classList.contains('active')")
+    page.wait_for_timeout(150)
+    return page.evaluate(f"document.querySelector('#banners').innerText + ' || ' + document.querySelector('#sampleStrip').innerText + ' || ' + document.querySelector('#page-{name}').innerText")
+
+
+def visible_sample_badges(page, name: str) -> int:
+    return page.evaluate(f"Array.from(document.querySelectorAll('#page-{name} .badge.sample, #banners .badge.sample, #sampleStrip .badge.sample')).filter(e => e.getClientRects().length).length")
+
+
+def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """Batch-2 regression scenarios (one phone-size page each). Returns one summary line per scenario."""
+    out = []
+
+    def variant(mut):
+        d = json.loads(json.dumps(base_doc))
+        mut(d)
+        return serve(json.dumps(d).encode("utf-8"))
+
+    # (a) WEB-05: sections missing from the real file are "not available today", never SAMPLE
+    def drop(d):
+        d["market_outlook"] = None
+        d["market_outlook_reason"] = "No market view in the papers of the day (test)."
+        d.pop("algo", None)
+    srv, base = variant(drop)
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
+    bad = []
+    for name, must in (("today", "Market outlook: not available today"), ("experts", "Market outlook: not available today"), ("algo", "Algo signals: not available today")):
+        text = show(page, name)
+        if must not in text:
+            bad.append(f"{name}: '{must}' not shown")
+        if visible_sample_badges(page, name) or re.search(r"\(sample|SMPL_|SAMPLE DATA", text):
+            bad.append(f"{name}: SAMPLE badge or text shown for a missing section")
+    if "No market view in the papers of the day (test)." not in show(page, "today"):
+        bad.append("today: the engine's reason for the missing outlook is not shown")
+    if errors:
+        bad.append(f"console errors {errors[:3]}")
+    ctx.close(); srv.shutdown()
+    problems += [f"missing-section: {b}" for b in bad]
+    out.append(f"missing sections (market_outlook null, algo removed): {'OK' if not bad else 'FAIL'}")
+
+    # (b) WEB-02: no false stale banner for an evening file next morning / a weekly file on Monday; a real one when two sessions old
+    def stamp(gen, asof, session, reason):
+        def f(d):
+            d["generated_at_ist"] = gen
+            d["data_asof"] = asof
+            d["freshness"] = dict(d.get("freshness") or {}, expected_session=asof, data_asof=asof, is_stale=False, stale_reasons=[], no_new_buys=False, no_new_buys_reasons=[])
+            d.setdefault("pipeline_status", {})["expected_session"] = asof
+            d["actions_valid_from"] = dict(d.get("actions_valid_from") or {}, session_date=session, reason=reason, signal_close=asof)
+        return f
+    for label, mut, today, want_stale in (
+            ("evening file read the next morning", stamp("2026-12-08T20:05:00+05:30", "2026-12-08", "2026-12-09", "PRE_OPEN"), "2026-12-09", False),
+            ("Saturday weekly file read on Monday", stamp("2026-12-05T08:00:00+05:30", "2026-12-04", "2026-12-07", "PRE_OPEN"), "2026-12-07", False),
+            ("file two sessions old", stamp("2026-12-04T20:05:00+05:30", "2026-12-04", "2026-12-07", "PRE_OPEN"), "2026-12-09", True)):
+        srv, base = variant(mut)
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={today}#/today")
+        text = show(page, "today")
+        stale = "Stale data - no new buys" in text
+        ok = stale is want_stale and not errors
+        if not ok:
+            problems.append(f"freshness: {label}: stale banner {stale}, expected {want_stale}; errors {errors[:2]}")
+        ctx.close(); srv.shutdown()
+        out.append(f"freshness - {label}: stale banner {'shown' if stale else 'not shown'} {'OK' if ok else 'FAIL'}")
+
+    # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
+    try:
+        srv, base = serve(json.dumps(base_doc).encode("utf-8"), host="127.0.0.2")
+    except OSError as e:
+        out.append(f"?today= hook on another host: SKIPPED (cannot bind 127.0.0.2: {e})")
+        return out
+    ctx, page, errors = open_page(browser, f"{base}/index.html?today=2001-01-03#/today")
+    shown = page.evaluate("document.getElementById('todayDate').textContent")
+    ok = "2001" not in shown and not errors
+    if not ok:
+        problems.append(f"?today= test hook honoured on host 127.0.0.2 (shown: {shown!r}); errors {errors[:2]}")
+    ctx.close(); srv.shutdown()
+    out.append(f"?today= hook on another host name: {'ignored OK' if ok else 'FAIL'}")
+    return out
 
 
 def main() -> int:
@@ -164,7 +333,7 @@ def main() -> int:
     shots = Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
-    results, problems = [], []
+    results, problems, rendered_ok, scenario_lines = [], [], [], []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
         for (w, h) in VIEWPORTS:
@@ -196,6 +365,17 @@ def main() -> int:
                     if lacking:
                         ok = False
                         problems.append(f"{w}x{h} {mode} {name}: text not shown {lacking}")
+                    junk = sorted(set((BAD_TEXT_LEARN if name == "learn" else BAD_TEXT).findall(text)))
+                    if junk:
+                        ok = False
+                        problems.append(f"{w}x{h} {mode} {name}: bad text on screen {junk}")
+                    if mode == "sample" and name == "portfolio":
+                        tiles, want_tiles = page.evaluate(TILES_JS), expected_sample_tiles()
+                        if tiles != want_tiles:
+                            ok = False
+                            problems.append(f"{w}x{h} rendered numbers: My Portfolio tiles {tiles}, expected {want_tiles}")
+                        else:
+                            rendered_ok.append(f"{w}x{h} {want_tiles}")
                     if mode == "auto" and full_21 and name in NO_SAMPLE_PAGES:
                         n_sample = page.evaluate(f"Array.from(document.querySelectorAll('#page-{name} .badge.sample, #banners .badge.sample, #sampleStrip .badge.sample')).filter(e => e.getClientRects().length).length")
                         if n_sample:
@@ -247,11 +427,18 @@ def main() -> int:
                   f"JS vectors {vec['checked'] - len(vec['failures'])}/{vec['checked']} pass")
             print(f"  requests: {local}")
             ctx.close()
+        scenario_lines = extra_scenarios(browser, latest_doc, problems)
         browser.close()
     srv.shutdown()
     for r in results:
         print(f"  {r['viewport']:>9} {r['mode']:<6} {r['page']:<11} scroll {r['scrollWidth']}/{r['clientWidth']} "
               f"data-terms {r['terms']:>4} missing-glossary {len(r['missing_glossary'])} uncovered {r['uncovered']} {'OK' if r['ok'] else 'FAIL'}")
+    if len(rendered_ok) != len(VIEWPORTS):
+        problems.append(f"rendered-number assertion ran {len(rendered_ok)} time(s), expected {len(VIEWPORTS)}")
+    for line in rendered_ok:
+        print(f"  rendered numbers OK (SAMPLE holdings, Sample only mode): {line}")
+    for line in scenario_lines:
+        print(f"  scenario: {line}")
     print("RESULT", "PASS" if not problems else "FAIL", f"| {len(results)} page views | problems: {problems}")
     return 0 if not problems else 1
 

@@ -17,7 +17,6 @@
    "flexi_pct": 20,
    "satellite_pct": 10
   },
-  "satellite_backtest_pass": false,
   "gains_available_this_fy": "STCG",
   "tax_regime": "new"
  },
