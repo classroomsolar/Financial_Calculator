@@ -40,6 +40,23 @@ Decisions taken in Step 2D (see the pull request):
   * Headlines (9 Dec 2026, engine/news/feeds.py; source_kind "headline"): an RSS headline from the daily feeds
     with an NSE symbol and a red-flag type is evidence that can only make a flag SUSPECTED (no new buys, check
     before deciding). It never counts towards CONFIRMED and is never a hard event, however many feeds carry it.
+
+Audit of 9 Dec 2026 (OPS-01, OPS-02, OPS-04) - the code now does what D20 says for newspapers too:
+  * A newspaper fact is checked like an official item (AI proposes, code decides, AD6). The reader's type must
+    be found by the keyword rules in the summary; when it is not, or when there is no summary (not given, or
+    removed by the copy check), the evidence is UNVERIFIED: SUSPECTED only, and it does not count towards
+    "two papers". The reader's hard_event flag alone never makes a hard event.
+  * One paper = a hard event (CONFIRMED) only when the type's own keywords are in the summary, the text meets
+    the hard test (is_hard) and no small-action cue (MINOR: settlement, monetary penalty, adjudication order,
+    show-cause notice, compounding) is present without a strong cue - the same `minor` test as official items.
+  * A seller who is not the promoter ("non-promoter investor ... sold", "funds, not promoters, sold") is not a
+    promoter exit; a planned maintenance closure is not a plant shutdown; "sets aside", "quashes", "has not
+    resigned", "clears the merger" are negations in every tense.
+  * Cues in NEGATION_IF_NO_KEYWORD apply only when the type's keywords are absent from the text, so they can
+    never hide an event the text does report ("auditor resigned ... the joint auditor continues").
+  * Headlines only (classify(..., headline=True)): the looser cues in HEADLINE_NEGATION ("no impact",
+    "unlikely to", "clears the air") and the credit-rating test for debt_default_or_downgrade
+    (headline_credit_event): a broker's stock rating ("downgrade from <broker>") is not a credit event.
 """
 from __future__ import annotations
 
@@ -114,8 +131,9 @@ KEYWORDS = {
         r"non[- ]investment grade", r"below investment grade", r"\bjunk\b", r"watch with negative"],
     "pledge_increase": [r"\bpledg", r"\bencumb", r"invocation of pledge"],
     "promoter_exit_or_large_sale": [
-        r"promoters?\b[^.;]{0,40}\b(?:sell|sells|sold|offload\w*|exit\w*|stake sale|block deal|trim\w*|dilut\w*)",
-        r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?promoters?"],
+        # "non-promoter" / "non promoter" is the opposite of a promoter: never the keyword (OPS-01, 9 Dec 2026)
+        r"(?<!non-)(?<!non )(?<!non)\bpromoters?\b[^.;]{0,40}\b(?:sell|sells|sold|offload\w*|exit\w*|stake sale|block deal|trim\w*|dilut\w*)",
+        r"(?:stake sale|block deal|offer for sale|\bofs\b) by (?:the )?(?<!non-)(?<!non )promoters?"],
     "insolvency_or_nclt": [
         r"insolven", r"\bnclt\b", r"\bcirp\b", r"corporate insolvency", r"\bibc\b", r"bankrupt", r"liquidation",
         r"pre[- ]pack"],
@@ -133,28 +151,65 @@ KEYWORDS = {
 NEGATION_WINDOW_WORDS = 6
 NEGATION_GENERAL = [
     r"\bno (?:such )?(?:default|downgrade|fraud|resignation|pledge|irregularit\w*|wrongdoing|shutdown)",
-    r"\b(?:has|have|had|did|does|is|was) not (?:resigned|defaulted|been involved|committed)",
-    r"\bnot (?:resigned|defaulted)", r"\bden(?:y|ies|ied)\b[^.;]{0,25}\b(?:report|allegation|charge|claim|wrongdoing|fraud|rumou?r)",
+    r"\b(?:has|have|had|did|does|is|was|will) not (?:resign\w*|quit\w*|stepped down|step down|default\w*|been involved|committed)",
+    r"\bnot (?:resign\w*|default\w*)", r"\bden(?:y|ies|ied|ying)\b[^.;]{0,25}\b(?:report|allegation|charge|claim|wrongdoing|fraud|rumou?r)",
     r"\brefut\w*", r"\breject\w*\b[^.;]{0,15}\b(?:reports?|allegations?|claims?|rumou?rs?)", r"\bbaseless\b",
     r"\bwithdr[ae]wn?\b", r"\bwithdraws?\b", r"\bstay(?:ed|s)? by (?:the )?sat\b", r"\bsat stays\b", r"\bstayed\b",
-    r"\bset aside\b", r"\bquash\w*", r"\brevok\w*", r"\brevocation\b", r"\bexemption order\b", r"\brelease order\b",
+    r"\b(?:set|sets|setting) aside\b", r"\bquash\w*", r"\brevok\w*", r"\brevocation\b", r"\bexemption order\b", r"\brelease order\b",
     r"completion of recovery", r"\bfalse (?:report|news|claim)",
-    r"\bdismiss\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
+    r"\b(?:dismiss|reject)\w*\b[^.;]{0,30}\b(?:petition|plea|application)", r"\bexonerat\w*", r"\bdisposed of\b",
+    r"\bnot (?:been )?(?:found )?guilty\b", r"\bacquitt\w*",
+]
+# Headlines only (D32; classify(..., headline=True)): looser cues. A headline is SUSPECTED-only evidence, and a
+# wrong headline flag blocks buys of a stock for a week, so "no impact", "unlikely to" and "clears the air" cancel
+# an event within NEGATION_WINDOW_WORDS words of its keyword. They are NOT used for official items, exchange
+# filings or newspaper facts ("penalty ... no material impact" is how a company reports a real penalty).
+HEADLINE_NEGATION = [
+    r"\bno (?:material |major |significant |financial )?impact\b", r"\bunlikely to\b", r"\bclears? the air\b",
+    r"\bcleared the air\b", r"\brules? out\b", r"\bruled out\b",
 ]
 NEGATION_BY_TYPE = {
     "debt_default_or_downgrade": [r"\bupgrad\w*", r"\breaffirm\w*", r"outlook (?:revised|changed) to (?:positive|stable)",
                                   r"no (?:delay|default)"],
     "pledge_increase": [r"release of (?:the )?pledge", r"pledge (?:released|revoked|reduced)", r"\brevocation of",
                         r"reduc\w* (?:the )?pledge", r"zero pledge", r"pledge[- ]free", r"\bno pledge"],
-    "promoter_exit_or_large_sale": [r"promoters?\b[^.;]{0,30}\b(?:buy\w*|bought|rais\w*|increas\w*|hik\w*|acquir\w*)",
-                                    r"no plans? to sell", r"not selling"],
-    "insolvency_or_nclt": [r"voluntary liquidation", r"nclt\b[^.;]{0,30}\b(?:approv\w*|sanction\w*)\b[^.;]{0,30}"
-                           r"\b(?:merger|amalgamation|scheme|demerger|arrangement)", r"settle\w* with (?:the )?(?:operational |financial )?creditors?"],
+    "promoter_exit_or_large_sale": [r"(?<!non-)(?<!non )(?<!non)\bpromoters?\b[^.;]{0,30}\b(?:buy\w*|bought|rais\w*|increas\w*|hik\w*|acquir\w*)",
+                                    r"no plans? to sell", r"not selling",
+                                    # the seller is not the promoter (OPS-01, 9 Dec 2026)
+                                    r"\bnon[- ]?promoters?\b", r"\bnot (?:a |an |the |by (?:the )?)?promoters?\b"],
+    "insolvency_or_nclt": [r"voluntary liquidation", r"nclt\b[^.;]{0,30}\b(?:approv\w*|sanction\w*|clear\w*)\b[^.;]{0,30}"
+                           r"\b(?:merger|amalgamation|scheme|demerger|arrangement)", r"settle\w* with (?:the )?(?:operational |financial )?creditors?",
+                           r"\bclear(?:s|ed) (?:the |a |its )?(?:merger|scheme|demerger|amalgamation)"],
     "plant_shutdown_or_major_accident": [r"\bresum\w*", r"\brestart\w*", r"\breopen\w*", r"(?:planned|maintenance|annual) shut ?down",
-                                         r"no (?:major )?impact"],
+                                         r"no (?:major )?impact",
+                                         r"\bno (?:\w+ ){0,2}?(?:shut ?downs?|closures?)\b",
+                                         # planned upkeep is not a shutdown event - unless the clause also reports an
+                                         # accident (PLANNED_UPKEEP_UNLESS)
+                                         (r"\b(?:planned|scheduled|annual|yearly|routine|periodic|regular)\s+(?:\w+ )?"
+                                          r"(?:maintenance|upkeep|servicing|overhaul|turnaround|shut ?down|closure)\b",
+                                          "PLANNED_UPKEEP_UNLESS"),
+                                         (r"\bfor (?:\w+ ){0,2}?(?:maintenance|upkeep|servicing)\b", "PLANNED_UPKEEP_UNLESS"),
+                                         (r"\bmaintenance (?:shut ?down|closure|break)\b", "PLANNED_UPKEEP_UNLESS")],
     "guidance_cut": [r"(?:rais\w*|maintain\w*|reiterat\w*|retain\w*)\b[^.;]{0,20}\bguidance",
                      r"guidance\b[^.;]{0,15}\b(?:raised|maintained|unchanged|retained)"],
     "sebi_or_regulator_order": [r"\bexemption\b"],
+}
+# A type-specific cue written as (pattern, UNLESS name) does not cancel when the clause also matches UNLESS[name].
+UNLESS = {"PLANNED_UPKEEP_UNLESS": r"\b(?:fire|explosion|blast|leak\w*|accident\w*|fatal\w*|deaths?|died|dead|killed|injur\w*|mishap)\b"}
+# Cues used ONLY when none of the type's keywords is in the text (a newspaper or filing item whose stated type the
+# words do not show). The text then says who or what it really is about; because the keywords are absent these
+# cues can never hide an event the text does report.
+NEGATION_IF_NO_KEYWORD = {
+    "promoter_exit_or_large_sale": [
+        # the seller is an investor / fund, not the promoter
+        r"\b(?:investors?|funds?|private[- ]equity|pe (?:firm|fund|investor)s?|fpis?|fiis?|institutions?|"
+        r"venture capital\w*|partners)\b[^.;]{0,40}\b(?:sold|sells?|selling|offload\w*|exit\w*|pared?|trimm?\w*)"],
+    "auditor_resignation": [
+        r"\bcontinu\w* as (?:the |its )?(?:statutory |joint |internal )?auditors?\b",
+        r"\bauditors?\b[^.;]{0,25}\b(?:continu\w*|remains?|stays? on)\b"],
+    "insolvency_or_nclt": [
+        r"\b(?:clear\w*|approv\w*|sanction\w*)\b[^.;]{0,40}\b(?:merger|amalgamation|demerger|spin[- ]off|"
+        r"scheme of (?:arrangement|amalgamation|merger))"],
 }
 # A general cue whose own text names one of these events applies to that event only.
 CUE_NAMES = {
@@ -175,13 +230,63 @@ CONTRAST_SPLIT = re.compile(r",?\s+(?=(?:but|while|however|although|whereas|yet(
 # D20 (amended 8 Dec 2026): small official actions = SUSPECTED (block buys only), unless a strong cue
 # is also present. Minor steps cap an official item at SUSPECTED.
 MINOR = [r"\bsettlement order", r"\bsettled\b", r"\bconsent order", r"monetary penalty", r"\bcompounding\b",
-         r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice"]
+         r"\badjudication order", r"\bpenalty\b", r"show[- ]cause notice",
+         r"\bfined\b", r"\bfines\b", r"\bfine of\b"]            # a fine is a monetary penalty (audit 9 Dec 2026)
 STRONG = [r"\bdebar", r"\brestrain\w* from", r"barred from", r"\bimpound", r"\b(?:interim|ad[- ]interim|confirmatory) order",
           r"search and seizure", r"enforcement directorate", r"section 35 ?a\b", r"business restrictions",
           r"cancel\w* (?:the |its )?(?:banking )?(?:licen[cs]e|certificate of registration)", r"supersed\w* (?:the )?board",
           r"attach\w* (?:of )?(?:the )?(?:assets|properties)", r"\bfraud", r"\bconviction\b"]
 PERSON_LEVEL = r"\border in respect of (?:mr|ms|mrs|shri|smt|dr)\.? "
-SCRIP_OF = r"\bin the scrips? of\b"
+SCRIP_OF = r"\bin (?:the )?scrips? of\b"
+
+# ---- headlines: a credit event or a broker's stock rating? (audit 9 Dec 2026, OPS-04) ----
+# "Dixon Tech shares get a 'double downgrade' from JM Financial" is a broker's rating of Dixon's SHARES: not a
+# debt downgrade, and JM Financial is the actor, not the subject. A headline is accepted as
+# debt_default_or_downgrade only with a rating-agency name, or a default-type word, or the word "rating(s)"
+# with no broker / stock-rating cue (headline_credit_event).
+RATING_AGENCY = (r"\b(?:crisil|icra|care ?edge|care ratings|india ratings|ind[- ]ra|acuit[e\u00e9]|brickwork|infomerics|"
+                 r"moody'?s|s&p|standard (?:&|and) poor'?s|fitch)\b")
+RATING_AGENCY_CASED = r"\bCARE\b"
+CREDIT_DEFAULT_WORDS = (r"\bdefault\w*|missed (?:an? )?(?:interest|coupon|principal|loan|debt) (?:payment|repayment)|"
+                        r"delay\w* in (?:debt |interest |loan )?(?:servicing|repayment)|investment grade|\bjunk\b|"
+                        r"watch with negative")
+# Brokers and research houses that rate SHARES (listed ones included: they are then the actor of the headline).
+BROKER_ACTORS = (r"\b(?:jm financial|motilal oswal|mofsl|kotak institutional equities|kotak securities|kie|"
+                 r"icici securities|icici direct|hdfc securities|axis securities|axis capital|sbi securities|sbicap|"
+                 r"nuvama|emkay|anand rathi|prabhudas lilladher|sharekhan|geojit|iifl (?:securities|capital)|angel one|"
+                 r"nirmal bang|centrum|elara|antique|ambit|equirus|incred|investec|systematix|choice (?:broking|equity)|"
+                 r"yes securities|dam capital|phillip ?capital|bob capital|mirae|jefferies|nomura|clsa|ubs|citi|"
+                 r"citigroup|morgan stanley|goldman sachs|jp ?morgan|macquarie|hsbc|bernstein|bofa|bank of america|"
+                 r"barclays|deutsche bank|daiwa|bnp paribas|avendus|haitong|dolat|ventura|lkp securities|"
+                 r"arihant capital|kr choksey|stoxbox|religare broking|edelweiss)\b")
+STOCK_RATING_CUE = (r"\b(?:brokerages?|brokers?|analysts?|target price|price target|double downgrade|double upgrade|"
+                    r"overweight|underweight|outperform|underperform|equal[- ]weight|stock rating|"
+                    r"(?:to|from) ['\"\u2018\u201c]?(?:buy|sell|hold|neutral|reduce|add|accumulate)\b)")
+# words right after a broker's name that make it the actor ("JM Financial downgrades X", "Jefferies sees ...")
+ANALYST_VERBS = (r"\b(?:downgrad\w*|upgrad\w*|cuts?|raises?|initiat\w*|maintains?|reiterat\w*|retains?|sees?|expects?|"
+                 r"says?|recommends?|picks?|bets?|bullish|bearish|remains?|stays?|turns?|flags?|warns?|pegs?|values?|"
+                 r"analysts?|report|note)\b")
+
+
+def headline_credit_event(title: str) -> bool:
+    """True when a headline's default/downgrade words are about DEBT (a credit rating or a default), not about a
+    broker's or analyst's rating of the shares."""
+    t = title or ""
+    if re.search(RATING_AGENCY, t, _I) or re.search(RATING_AGENCY_CASED, t) or re.search(CREDIT_DEFAULT_WORDS, t, _I):
+        return True
+    if re.search(BROKER_ACTORS, t, _I) or re.search(STOCK_RATING_CUE, t, _I):
+        return False
+    return bool(re.search(r"\bratings?\b", t, _I))
+
+
+def headline_types(title: str) -> dict:
+    """classify() for a daily RSS headline (D32): the headline-only negation cues apply, and a
+    debt_default_or_downgrade that is not a credit event (headline_credit_event) is dropped."""
+    found = classify(title or "", headline=True)
+    if "debt_default_or_downgrade" in found and not found["debt_default_or_downgrade"]["negated"] \
+            and not headline_credit_event(title or ""):
+        found = {t: f for t, f in found.items() if t != "debt_default_or_downgrade"}
+    return found
 
 _GRADE = r"(?:bb[+-]?|b[+-]?|c{1,3}[+-]?|d)(?![a-z0-9+-])"   # below investment grade (BB+ or lower) or D
 HARD_TEXT = {
@@ -246,11 +351,23 @@ def _names(cue_text: str) -> set:
     return named
 
 
-def _negation_in_clause(typ: str, cl: str, kw_spans: list) -> str | None:
-    """The cue that cancels every keyword of `typ` in this clause, or None. General cues are tried first,
-    then the type-specific cues (NEGATION_BY_TYPE), which apply to the whole clause."""
+def _type_cue(entries, cl: str) -> str | None:
+    """First type-specific cue found in the clause. An entry is a pattern, or (pattern, UNLESS name): that cue
+    does not count when the clause also matches UNLESS[name]."""
+    for entry in entries:
+        pat, unless = entry if isinstance(entry, tuple) else (entry, None)
+        m = re.search(pat, cl, _I)
+        if m and not (unless and re.search(UNLESS[unless], cl, _I)):
+            return m.group(0)
+    return None
+
+
+def _negation_in_clause(typ: str, cl: str, kw_spans: list, headline: bool = False) -> str | None:
+    """The cue that cancels every keyword of `typ` in this clause, or None. General cues are tried first
+    (plus HEADLINE_NEGATION for a headline), then the type-specific cues (NEGATION_BY_TYPE), which apply to the
+    whole clause."""
     hard_grade = typ == "debt_default_or_downgrade" and _any(HARD_TEXT[typ], cl)
-    for p in NEGATION_GENERAL:
+    for p in NEGATION_GENERAL + (HEADLINE_NEGATION if headline else []):
         for m in re.finditer(p, cl, _I):
             text = m.group(0)
             if hard_grade and re.search(WITHDRAW_CUE, text, _I):
@@ -262,13 +379,31 @@ def _negation_in_clause(typ: str, cl: str, kw_spans: list) -> str | None:
                 continue                               # it names another event only
             if all(_words_between(cl, m.span(), k) <= NEGATION_WINDOW_WORDS for k in kw_spans):
                 return text
-    return _any(NEGATION_BY_TYPE.get(typ, []), cl)
+    return _type_cue(NEGATION_BY_TYPE.get(typ, []), cl)
 
 
-def classify(text: str) -> dict:
+def negation_without_keyword(typ: str, text: str) -> str | None:
+    """For a text in which NONE of `typ`'s keywords was found (a newspaper or filing item whose stated type the
+    words do not show): the cue that says the text is not that event, or None.
+    Used: the type's own cues (NEGATION_BY_TYPE, NEGATION_IF_NO_KEYWORD) and a general cue whose words name this
+    very event ("has not resigned", "no default"). A general cue that names no event ("denies", "baseless") is
+    NOT used here: with no keyword there is nothing to tie it to, so the item stays (unverified, SUSPECTED)."""
+    for cl in clauses(text or ""):
+        cue = _type_cue(NEGATION_BY_TYPE.get(typ, []), cl) or _type_cue(NEGATION_IF_NO_KEYWORD.get(typ, []), cl)
+        if cue:
+            return cue
+        for p in NEGATION_GENERAL:
+            for m in re.finditer(p, cl, _I):
+                if typ in _names(m.group(0)):
+                    return m.group(0)
+    return None
+
+
+def classify(text: str, *, headline: bool = False) -> dict:
     """-> {event type: {"negated": bool, "unverified": bool, "keyword": str, "cue": str | None}} for every
     type found. A type is negated only if it is negated in every clause where it appears; it is unverified
-    only if every clause where it appears un-negated is an unverified report."""
+    only if every clause where it appears un-negated is an unverified report.
+    headline=True (daily RSS headlines only, D32): the looser HEADLINE_NEGATION cues apply as well."""
     found = {}
     for cl in clauses(text):
         unverified_clause = bool(_any(UNVERIFIED, cl))
@@ -277,7 +412,7 @@ def classify(text: str) -> dict:
             if not kw_spans:
                 continue
             kw = cl[kw_spans[0][0]:kw_spans[0][1]]
-            cue = _negation_in_clause(typ, cl, kw_spans)
+            cue = _negation_in_clause(typ, cl, kw_spans, headline)
             cur = {"negated": bool(cue), "unverified": unverified_clause and not cue, "keyword": kw, "cue": cue}
             prev = found.get(typ)
             if prev is None or (prev["negated"] and not cue):
@@ -289,6 +424,9 @@ def classify(text: str) -> dict:
 
 
 def is_hard(typ: str, text: str | None, reader_flag: bool = False) -> bool:
+    """Hard-event test on a text. Callers decide whether the text may be trusted: newspaper_evidence calls it
+    only when the type's keywords are in the summary and no small-action cue is present, and never passes the
+    reader's flag (audit 9 Dec 2026); reader_flag is kept for callers that have no text at all."""
     if typ in HARD_ALWAYS:
         return True
     if typ not in HARD_CONDITIONAL:
@@ -381,15 +519,32 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         typ = adverse[0]
     elif typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the summary: '{found[typ]['cue']}'"}]
+    elif summary and typ not in found:
+        cue = negation_without_keyword(typ, summary)
+        if cue:
+            return [], [], [{**base, "reason": f"negated in the summary: '{cue}' (the summary does not report "
+                                               f"a {LABELS[typ]})"}]
     if fact.get("unresolved_reason"):      # the 2B resolver found no NSE symbol (contract C4): stays unresolved
         m = {"status": "unresolved", "how": str(fact["unresolved_reason"])}
     else:
         m = resolve(symbol=fact.get("symbol"), company=fact.get("company"))
     if m["status"] != "resolved":
         return [], [{**base, "types": [typ], "reason": m["how"]}], []
-    unverified = found[typ]["unverified"] if typ in found else bool(summary and _any(UNVERIFIED, summary))
-    hard = is_hard(typ, summary or None, bool(fact.get("hard_event"))) and not unverified
-    return [{**base, "symbol": s, "type": typ, "minor": False, "person_level": False, "unverified": unverified,
+    # AI proposes, code decides (AD6; audit 9 Dec 2026, OPS-02): the reader's type and hard_event flag count only
+    # when the summary's own words show the event. No summary, or a summary without the type's keywords ->
+    # UNVERIFIED (SUSPECTED only; does not count towards "two papers"); never a hard event.
+    why = None
+    if not summary:
+        why = "no summary to check (not given, or removed by the copy check)"
+    elif typ not in found:
+        why = "the summary's words do not show the stated event type"
+    elif found[typ]["unverified"]:
+        why = "clarification sought or given"
+    unverified = why is not None
+    minor = bool(summary) and bool(_any(MINOR, summary)) and not _any(STRONG, summary)   # as for official items
+    hard = (not unverified) and (not minor) and is_hard(typ, summary)
+    return [{**base, "symbol": s, "type": typ, "keyword": found[typ]["keyword"] if typ in found else None,
+             "minor": minor, "person_level": False, "unverified": unverified, "unverified_why": why,
              "hard": hard, "resolved_by": m["how"]} for s in m["symbols"]], [], []
 
 
@@ -399,9 +554,15 @@ def headline_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list
     base = {"source": item.get("source") or "headline", "source_kind": "headline", "title": item.get("title"),
             "link": item.get("link"), "published_ist": item.get("published_ist"), "feed_id": item.get("feed_id")}
     typ = item.get("type")
-    found = classify(item.get("title") or "")
+    title = item.get("title") or ""
+    if re.search(SCRIP_OF, title, _I):
+        return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
+    found = headline_types(title)
     if typ not in ADVERSE_EVENT_TYPES or typ not in found or found[typ]["negated"]:
-        return [], [], [{**base, "reason": f"headline does not carry an un-negated '{typ}' event"}]
+        why = ""
+        if typ == "debt_default_or_downgrade" and not headline_credit_event(title):
+            why = " (a rating of the shares by a broker or analyst, or no credit-rating word: not a credit event)"
+        return [], [], [{**base, "reason": f"headline does not carry an un-negated '{typ}' event{why}"}]
     if not str(item.get("link") or "").startswith("https://") or not item.get("published_ist"):
         return [], [], [{**base, "reason": "headline without an https link or a time"}]
     m = resolve(symbol=item.get("symbol"))
@@ -433,6 +594,11 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
     found = classify(text)
     if typ in found and found[typ]["negated"]:
         return [], [], [{**base, "reason": f"negated in the filing text: '{found[typ]['cue']}'"}]
+    if typ not in found:
+        cue = negation_without_keyword(typ, text)
+        if cue:
+            return [], [], [{**base, "reason": f"negated in the filing text: '{cue}' (the text does not report "
+                                               f"a {LABELS[typ]})"}]
     if re.search(SCRIP_OF, text, _I):
         return [], [], [{**base, "reason": "trading in the company's shares by other people, not a red flag about the company"}]
     m = resolve(symbol=item.get("symbol"), company=item.get("company"))
@@ -482,7 +648,7 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
               and (not e.get("filing") or e.get("hard") or e.get("strong_cue"))]
     news = [e for e in evs if e["source_kind"] == "newspaper"]
     papers = sorted({e["paper"] for e in news if not e.get("unverified")})
-    paper_hard = [e for e in news if e["hard"] and not e.get("unverified")]
+    paper_hard = [e for e in news if e["hard"] and not e.get("unverified") and not e.get("minor")]
     hard = any(e["hard"] for e in evs if e["source_kind"] != "headline")   # a headline is never hard
     reasons = []
     if strong:
@@ -494,8 +660,10 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
     if reasons:
         return CONFIRMED, hard, reasons
     heads = [e for e in evs if e["source_kind"] == "headline"]
-    if any(e.get("unverified") for e in evs if e["source_kind"] != "headline"):
-        reasons.append("unverified report (clarification sought or given): blocks buys, no forced sale")
+    unv = [e for e in evs if e["source_kind"] != "headline" and e.get("unverified")]
+    if unv:
+        whys = sorted({e.get("unverified_why") or "clarification sought or given" for e in unv})
+        reasons.append("unverified report (" + "; ".join(whys) + "): blocks buys, no forced sale")
     if [e for e in official if not e.get("unverified")]:
         if any(e["minor"] for e in official):
             why = "minor regulatory step, D20 (amended 8 Dec 2026)"
@@ -505,7 +673,9 @@ def level_for(evs: list[dict]) -> tuple[str, bool, list[str]]:
             why = "order against a person in the company's matter, D20 (amended 8 Dec 2026)"
         reasons.append(f"official item, {why}: blocks buys, no forced sale")
     if papers:
-        reasons.append("one paper only (" + papers[0] + "): blocks buys until confirmed")
+        small = any(e.get("minor") for e in news if not e.get("unverified"))
+        reasons.append("one paper only (" + papers[0] + ")" + (", a small regulatory step" if small else "")
+                       + ": blocks buys until confirmed")
     if heads:
         srcs = sorted({e["source"] for e in heads})
         reasons.append("headline only (" + ", ".join(srcs[:4]) + "): SUSPECTED - check before deciding, no new "

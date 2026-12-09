@@ -143,10 +143,13 @@ def test_regulator_alleged_fraud_is_hard_but_lender_audit_is_not():
     assert not g["hard_event"] and g["level"] == rules.SUSPECTED
 
 
-def test_reader_hard_flag_used_only_without_text():
+def test_reader_hard_flag_alone_never_makes_a_hard_event():
+    # audit 9 Dec 2026 (OPS-02): with no summary to check, the reader's flag is only a proposal -> unverified,
+    # SUSPECTED (was CONFIRMED: one paper's regulator item with a removed summary forced a sale)
     f = paper("sebi_or_regulator_order", "", hard=True)
     g = only(run(facts=[f]))
-    assert g["hard_event"] and g["level"] == rules.CONFIRMED
+    assert not g["hard_event"] and g["level"] == rules.SUSPECTED
+    assert any("no summary to check" in x for x in g["reasons"])
     g = only(run(facts=[paper("guidance_cut", "", hard=True)]))     # guidance cut can never be hard
     assert not g["hard_event"] and g["level"] == rules.SUSPECTED
     g = only(run(facts=[paper("debt_default_or_downgrade", "Rating cut to CRISIL A", hard=True)]))
