@@ -259,6 +259,7 @@ volume from the raw store. It models Sir placing his orders during the day from 
   before and after. **Done 9 Dec 2026 (W3a):** cause = MCP series collision (bond/NCD or T0 row
   instead of EQ); not re-fetchable; coverage check built; gate excludes 2 (IDEA, M&MFIN) before and
   after.
+* (Done 9 Dec 2026, W3b: 184 past members fetched - OK 169, PARTIAL 15, NOT_IN_MCP 0; benchmarks TRI + NIFTY 50 price from niftyindices.com in engine/config/benchmarks/; intraday cm-market MCP reachable from GitHub in market hours.)
 * W3.2 survivorship: fetch history for the 184 past Nifty 500 members listed in the report
   (`survivorship.fetch_list_for_follow_up_job`) with the NSE MCP `get_stock_history` into
   `market-data` `past_members/`; record which ones NSE MCP lacks.

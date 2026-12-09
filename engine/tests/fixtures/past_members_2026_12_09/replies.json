@@ -1,0 +1,131 @@
+{
+ "_note": "Trimmed replies of NSE MCP get_stock_history recorded 9 Dec 2026 (nse-bhavcopy connector): HDFC today -> error; HDFC 2023-06-30 window -> only W3 rows; TATACOFFEE 2023-12-31 window -> EQ rows (3 of 60 kept).",
+ "hdfc_today": {
+  "hint": "Use search_symbols tool to find valid symbols",
+  "error": "Symbol not found: HDFC"
+ },
+ "hdfc_2023_06_30": {
+  "symbol": "HDFC",
+  "from_date": "2023-03-31",
+  "to_date": "2023-06-30",
+  "trading_days": 61,
+  "source": "in-memory-cache",
+  "data": [
+   {
+    "symbol": "HDFC",
+    "series": "W3",
+    "ltp": 537.25,
+    "open": 535.0,
+    "high": 539.9,
+    "low": 524.1,
+    "close": 537.25,
+    "prevClose": 524.25,
+    "volume": 20400,
+    "totalTradedValue": 10846740.0,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-03-31"
+   },
+   {
+    "symbol": "HDFC",
+    "series": "W3",
+    "ltp": 534.5,
+    "open": 535.0,
+    "high": 537.0,
+    "low": 531.0,
+    "close": 534.5,
+    "prevClose": 537.25,
+    "volume": 42000,
+    "totalTradedValue": 22474020.0,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-04-03"
+   },
+   {
+    "symbol": "HDFC",
+    "series": "W3",
+    "ltp": 637.55,
+    "open": 600.0,
+    "high": 647.0,
+    "low": 600.0,
+    "close": 637.55,
+    "prevClose": 594.2,
+    "volume": 209400,
+    "totalTradedValue": 131945010.0,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-06-30"
+   }
+  ],
+  "chunk_months": 3,
+  "next_end_date": "2023-03-29"
+ },
+ "tatacoffee_2023_12_31": {
+  "symbol": "TATACOFFEE",
+  "from_date": "2023-10-03",
+  "to_date": "2023-12-29",
+  "trading_days": 60,
+  "source": "in-memory-cache",
+  "data": [
+   {
+    "symbol": "TATACOFFEE",
+    "series": "EQ",
+    "ltp": 254.9,
+    "open": 256.0,
+    "high": 257.2,
+    "low": 253.1,
+    "close": 254.9,
+    "prevClose": 257.05,
+    "volume": 295316,
+    "totalTradedValue": 75343577.9,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-10-03"
+   },
+   {
+    "symbol": "TATACOFFEE",
+    "series": "EQ",
+    "ltp": 253.0,
+    "open": 255.0,
+    "high": 255.05,
+    "low": 250.05,
+    "close": 253.0,
+    "prevClose": 254.9,
+    "volume": 358582,
+    "totalTradedValue": 90526959.05,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-10-04"
+   },
+   {
+    "symbol": "TATACOFFEE",
+    "series": "EQ",
+    "ltp": 320.8,
+    "open": 312.0,
+    "high": 322.45,
+    "low": 311.0,
+    "close": 320.8,
+    "prevClose": 308.4,
+    "volume": 3240966,
+    "totalTradedValue": 1035627958.7,
+    "ch52WeekHigh": 0.0,
+    "ch52WeekLow": 0.0,
+    "mktType": "N",
+    "deliveryQty": 0,
+    "date": "2023-12-29"
+   }
+  ],
+  "chunk_months": 3,
+  "next_end_date": "2023-09-29"
+ }
+}
