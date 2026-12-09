@@ -380,6 +380,7 @@ def build() -> dict:
              "effect": "No new buys until confirmed or cleared (D20)"},
         ],
         "actions": actions,
+        "algo": algo_sample(),
         "newspapers": newspapers,
         "newspaper_views": views,
         "scorecard": scorecard,
@@ -399,6 +400,90 @@ def build() -> dict:
             "red_flags_official": {"status": "ok", "error": None, "asof": ASOF}}},
         "disclaimer": SAMPLE_LABEL + ". Fictional companies and numbers for layout only. Research output only; no orders are placed.",
     }
+
+
+def algo_sample() -> dict:
+    """SAMPLE latest.json `algo` (W5) for the layout: fictional SMPL_ symbols and made-up backtest figures, labelled.
+    Rules come from engine/config/algo.json (engine/algo/live.rules_summary); nothing here is a real result."""
+    import sys
+    eng = Path(__file__).resolve().parents[2] / "engine"
+    if str(eng) not in sys.path:
+        sys.path.insert(0, str(eng))
+    from algo import live as L
+    cfg = json.loads((eng / "config" / "algo.json").read_text(encoding="utf-8"))
+    active = {"ma_cross_20_50", "gap_up_hold", "trend_break", "gap_down_hold"}
+    strategies = []
+    for i, st in enumerate(cfg["strategies"]):
+        buy = st["side"] == "BUY"
+        on = st["id"] in active
+        if buy:
+            stats = {"trades": 100 + 20 * i, "win_rate_pct": 40.0 + i, "avg_win_pct": 9.0, "avg_loss_pct": -5.0,
+                     "profit_factor": 1.3 if on else 0.95, "expectancy_inr": 1200.0 if on else -150.0,
+                     "expectancy_pct": 1.2 if on else -0.15, "trades_per_year": 25.0 + i, "exposure_pct": 60.0,
+                     "cagr_pct_pre_tax": 10.0 if on else -1.0, "cagr_pct_post_tax": 8.5 if on else -1.5,
+                     "max_drawdown_pct_post_tax": -20.0 if on else -38.0, "tax_paid_inr": 50000.0 if on else 0.0,
+                     "last_12m_return_pct": 5.0 if on else -3.0,
+                     "vs_benchmark": {"index": "Nifty 500", "kind": "PRICE", "from": "2024-10-07", "to": ASOF,
+                                      "strategy_return_pct": 9.0, "index_return_pct": 5.0, "excess_return_pct": 4.0}}
+        else:
+            stats = {"events": 800 + i, "mean_fwd_return_pct": 0.2, "mean_universe_pct": 0.8,
+                     "mean_excess_pct": -0.6 if on else 0.1, "share_below_universe_pct": 55.0, "horizon_sessions": 20,
+                     "last_12m_mean_excess_pct": -0.5 if on else 0.2}
+        strategies.append({"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
+                           "status": "ACTIVE" if on else "INFORMATION_ONLY",
+                           "status_reasons": [] if on else (["PROFIT_FACTOR_BELOW_1.2", "LAST_12M_NOT_POSITIVE"] if buy
+                                                            else ["NO_UNDERPERFORMANCE_AFTER_SIGNAL"]),
+                           "rules_summary": L.rules_summary(st), "stats": stats, "stats_vwap": stats})
+    name = {s["id"]: s["name"] for s in cfg["strategies"]}
+    src = "SAMPLE (fictional numbers) market-data store, split/bonus-adjusted close of " + ASOF
+    ref = "engine/config/algo_stats.json strategies.{}.next_open (run SAMPLE)"
+
+    def buy(sym, sid, close, stop, status, blocked, reasons, target=None, trailing=None):
+        return {"symbol": sym, "strategy": sid, "strategy_name": name[sid], "side": "BUY", "status": status,
+                "signal_at": ASOF, "reference_close": close, "entry_rule": "at next open", "entry_price": None,
+                "reasons": reasons, "stats_ref": ref.format(sid), "source": src, "real_trading_authorized": False,
+                "stop_loss": stop, "target": target, "trailing_rule": trailing, "risk_per_share": round(close - stop, 2),
+                "risk_pct_of_close": round(100 * (close - stop) / close, 3),
+                "sizing_rule": "quantity = floor(capital x risk % / risk_per_share), capped at max position weight; computed in your browser from your private profile",
+                "regime_ok": True, "red_flag_block": any(b.startswith("RED_FLAG_") for b in blocked),
+                "blocked_by": blocked, "actionable": status == "ACTIVE" and not blocked}
+
+    def exit_(sym, sid, close, status, reasons):
+        return {"symbol": sym, "strategy": sid, "strategy_name": name[sid], "side": "EXIT", "status": status,
+                "signal_at": ASOF, "reference_close": close, "entry_rule": "at next open", "entry_price": None,
+                "reasons": reasons, "stats_ref": ref.format(sid), "source": src, "real_trading_authorized": False,
+                "stop_loss": None, "target": None, "trailing_rule": None, "risk_per_share": None, "risk_pct_of_close": None,
+                "sizing_rule": None, "regime_ok": None, "red_flag_block": False, "blocked_by": [], "actionable": status == "ACTIVE"}
+    signals = [
+        buy("SMPL_ALPHA", "ma_cross_20_50", 1480.0, 1420.5, "ACTIVE", [], ["SMA20 1,452.10 crossed above SMA50 1,449.80 (sample)"],
+            trailing="exit: 20-day SMA closes below the 50-day SMA (signal reversal) or the close hits the stop"),
+        buy("SMPL_GAMMA", "gap_up_hold", 960.0, 905.0, "ACTIVE", [], ["gap up 4.6% (sample)", "not filled for 3 sessions (sample)"],
+            trailing="trailing stop = highest close since entry - 3.0 x ATR(14); time exit after 20 sessions"),
+        buy("SMPL_THETA", "gap_up_hold", 330.0, 312.0, "ACTIVE", ["RED_FLAG_SUSPECTED"], ["gap up 5.1% (sample)"],
+            trailing="trailing stop = highest close since entry - 3.0 x ATR(14); time exit after 20 sessions"),
+        buy("SMPL_BETA", "rsi2_pullback", 610.0, 571.0, "INFORMATION_ONLY", [], ["RSI(2) 6.1 below 10 (sample)"],
+            trailing="time exit after 10 sessions; exit: close above the 5-day SMA, or 10 sessions, or the stop"),
+        exit_("SMPL_DELTA", "trend_break", 328.0, "ACTIVE", ["close 328.00 fell below a falling 200-EMA 341.20 (sample)"]),
+    ]
+    open_signals = [{"symbol": "SMPL_RHO", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "since": "2026-11-27",
+                     "signal_at": "2026-11-27", "entry_ref": 860.0, "entry_date": "2026-11-30", "stop_loss": 820.0,
+                     "effective_stop": 820.0, "target": None, "last_close": 905.0, "last_date": ASOF, "sessions": 6,
+                     "state_reason": "signal at the close; reference entry = next open", "red_flag_block": False, "blocked_by": []},
+                    {"symbol": "SMPL_TAU", "strategy": "gap_up_hold", "side": "BUY", "state": "STOPPED", "since": "2026-12-03",
+                     "signal_at": "2026-11-24", "entry_ref": 150.0, "entry_date": "2026-11-25", "stop_loss": 141.0,
+                     "effective_stop": 141.0, "target": None, "last_close": 139.5, "last_date": "2026-12-03", "sessions": 7,
+                     "state_reason": "close 139.50 at or below the initial stop 141.00 (sample)", "red_flag_block": False, "blocked_by": []}]
+    return {"status": "OK", "reason": None, "asof": ASOF, "stats_run_date": ASOF,
+            "stats_window": {"from": "2022-12-22", "to": ASOF},
+            "stats_labels": ["SAMPLE: fictional backtest figures for the layout", "SURVIVORSHIP_BIASED (sample label)"],
+            "stats_source": "engine/config/algo_stats.json (engine/algo/algo_backtest.py)",
+            "sizing": {k: cfg["sizing"][k] for k in ("risk_per_trade_pct", "max_position_weight_pct", "rule")},
+            "activation_rule": cfg["activation"]["rule"], "fill_variants": cfg["execution"]["fill_variants"],
+            "strategies": strategies, "signals": signals, "open_signals": open_signals,
+            "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
+            "counts": {"signals": len(signals), "buy": 4, "exit": 1, "actionable_buy": 2,
+                       "active_strategies": len(active), "open_valid": 1},
+            "note": "SAMPLE. Signals use the close of " + ASOF + ". The tool never places an order."}
 
 
 def holdings_csv() -> str:
@@ -430,6 +515,8 @@ def profile() -> dict:
                   "PPF": {"value": 7.1, "source": ex + " (quarterly small-savings notification)", "asof": "2026-10-01"}},
         "tax": {"slabRatePct": 30, "ltcgExemptionRemaining": 125000, "ppfAnnualCap": 150000,
                 "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption", "asof": "2026-12-01"},
+        "algo": {"capital_inr": 500000, "risk_per_trade_pct": 1.0, "max_position_weight_pct": 10.0,
+                 "_note": "EXAMPLE ONLY - the rupee amount you assign to algo trades; the site sizes order tickets from it in this tab only"},
     }
 
 

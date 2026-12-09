@@ -1,0 +1,461 @@
+"""W5 algo trading engine tests (engine/algo/). SYNTHETIC data only - never real prices or performance.
+
+Covers: indicator worked examples against hand calculations (SMA, EMA, Wilder RSI and ATR, Bollinger 20/2,
+Donchian), strategy entry rules, stop / target / trailing arithmetic, the shared sizing vectors (same as the
+browser), look-ahead (changing data after T leaves every signal up to T unchanged), determinism (same inputs ->
+same stats hash), the W3a gap rules and demerger windows, the hard rules on latest.json `algo` (regime, no new
+buys, paused, red flags), the validator, and the fault path (no stats file -> NOT_AVAILABLE, run still PASS).
+"""
+import copy
+import datetime as dt
+import json
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import backtest_fixtures as bf  # noqa: E402
+import validate_latest_json as v  # noqa: E402
+from algo import algo_backtest as ab  # noqa: E402
+from algo import indicators as I  # noqa: E402
+from algo import live  # noqa: E402
+from algo import strategies as S  # noqa: E402
+from algo.data import AlgoData, Series, trading_calendar  # noqa: E402
+from algo.signals import SignalEngine  # noqa: E402
+from algo.sizing import quantity  # noqa: E402
+from universe import store  # noqa: E402
+
+import decision_helpers as H  # noqa: E402
+
+CFG = ab.load_cfg()
+MODEL = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+BCFG = json.loads((ENGINE / "config" / "backtest.json").read_text(encoding="utf-8"))
+VECTORS = json.loads((ENGINE.parent / "website" / "data" / "test_vectors.json").read_text(encoding="utf-8"))
+
+
+def approx(a, b, tol=1e-9):
+    return a is not None and abs(a - b) <= tol
+
+
+# ============================================================================ indicators: hand-worked examples
+def test_sma_and_ema_worked_example():
+    v = [1, 2, 3, 4, 5]
+    assert I.sma(v, 3) == [None, None, 2.0, 3.0, 4.0]
+    # EMA(3): seed = SMA of the first 3 = 2 at index 2; k = 2/(3+1) = 0.5; 4 -> (4-2)x0.5+2 = 3; 5 -> 4
+    assert I.ema(v, 3) == [None, None, 2.0, 3.0, 4.0]
+    e = I.ema([10, 11, 12, 13, 20], 3)          # seed 11; 13 -> 12; 20 -> (20-12)x0.5+12 = 16
+    assert e[2:] == [11.0, 12.0, 16.0]
+
+
+def test_wilder_rsi_worked_example():
+    # closes 10, 11, 10.5, 11.5, 11 -> changes +1, -0.5, +1, -0.5
+    # RSI(2): first avg gain (1+0)/2 = 0.5, avg loss (0+0.5)/2 = 0.25 -> RS 2 -> RSI 66.667 (index 2)
+    # index 3: gain (0.5x1 + 1)/2 = 0.75, loss (0.25x1 + 0)/2 = 0.125 -> RS 6 -> 85.714
+    # index 4: gain 0.375, loss (0.125 + 0.5)/2 = 0.3125 -> RS 1.2 -> 54.545
+    r = I.rsi([10, 11, 10.5, 11.5, 11], 2)
+    assert r[:2] == [None, None]
+    assert approx(r[2], 100 - 100 / 3, 1e-9) and approx(r[3], 100 - 100 / 7, 1e-9) and approx(r[4], 100 - 100 / 2.2, 1e-9)
+    assert I.rsi([5, 6, 7, 8], 2)[3] == 100.0       # no loss -> 100
+    assert I.rsi([5, 5, 5, 5], 2)[3] == 50.0        # no move at all -> 50
+
+
+def test_wilder_atr_worked_example():
+    h, lo, c = [10, 12, 11.5, 13], [8, 9, 10, 10.5], [9, 11, 10.5, 12.5]
+    # TR1 = max(12-9, |12-9|, |9-9|) = 3; TR2 = max(1.5, |11.5-11|, |10-11|) = 1.5; TR3 = max(2.5, |13-10.5|, 0) = 2.5
+    assert I.true_range(h, lo, c) == [None, 3, 1.5, 2.5]
+    a = I.atr(h, lo, c, 2)
+    assert a[:2] == [None, None] and approx(a[2], 2.25) and approx(a[3], (2.25 * 1 + 2.5) / 2)
+
+
+def test_bollinger_20_2_population_sd_worked_example():
+    mid, up, low, bw = I.bollinger([1, 2, 3], 3, 2.0)
+    sd = math.sqrt(2 / 3)                         # population sd of 1, 2, 3
+    assert mid[2] == 2.0 and approx(up[2], 2 + 2 * sd) and approx(low[2], 2 - 2 * sd) and approx(bw[2], 4 * sd / 2)
+    m20, *_ = I.bollinger(list(range(1, 21)), 20, 2.0)
+    assert m20[18] is None and m20[19] == 10.5
+
+
+def test_donchian_and_prior_windows_exclude_today():
+    hi, lo = I.donchian([5, 6, 4, 7, 3], [1, 2, 0, 3, 4], 3)
+    assert hi == [None, None, None, 6, 7] and lo == [None, None, None, 0, 0]
+    assert I.prior_mean([1, 2, 3, 4], 2) == [None, None, 1.5, 2.5]
+    assert I.ret([100, 110, 121], 2)[2] == pytest.approx(0.21)
+
+
+# ============================================================================ strategy rules on tiny series
+def mk_series(closes, *, opens=None, highs=None, lows=None, vols=None, sym="SYNA", start="2024-01-01"):
+    n = len(closes)
+    dates = bf.sessions(start, n)
+    opens = opens or closes
+    highs = highs or [max(o, c) for o, c in zip(opens, closes)]
+    lows = lows or [min(o, c) for o, c in zip(opens, closes)]
+    vols = vols or [1000.0] * n
+    bars = [{"date": d, "series": "EQ", "open": o, "high": h, "low": lo, "close": c, "prev_close": c, "volume": vv,
+             "traded_value": c * vv, "adj_factor": 1.0}
+            for d, o, h, lo, c, vv in zip(dates, opens, highs, lows, closes, vols)]
+    return Series(sym, bars, [{k: b[k] for k in store.RAW_COLUMNS} for b in bars], {"status": "ok"})
+
+
+def strat(sid):
+    return next(s for s in CFG["strategies"] if s["id"] == sid)
+
+
+def test_ma_cross_20_50_fires_on_the_cross_day_only_and_stop_is_2_atr():
+    closes = [100.0] * 60 + [100.0 + 2 * k for k in range(1, 15)]
+    x = mk_series(closes)
+    ind = S.build_indicators(x)
+    st = strat("ma_cross_20_50")
+    hits = [i for i in range(len(closes)) if S.entry_signal(st, x, ind, i, {})]
+    assert len(hits) == 1
+    i = hits[0]
+    assert ind["sma20"][i] > ind["sma50"][i] and ind["sma20"][i - 1] <= ind["sma50"][i - 1]
+    sig = S.entry_signal(st, x, ind, i, {})
+    assert approx(sig["stop"], closes[i] - 2.0 * ind["atr14"][i]) and sig["target"] is None
+
+
+def test_gap_up_hold_rule_and_gap_fill_stop():
+    p = {"gap_pct": 4, "hold_sessions": 3}
+    closes = [100, 100, 100, 106, 107, 108]
+    opens = [100, 100, 100, 105, 106, 107]          # day 3 opens 5% above the 100 close
+    lows = [99, 99, 99, 104, 103, 101]              # never back to 100 -> gap holds
+    x = mk_series(closes, opens=opens, lows=lows, highs=[c + 1 for c in closes])
+    st = {**strat("gap_up_hold"), "params": p}
+    sig = S.entry_signal(st, x, S.build_indicators(x), 5, {})
+    assert sig and sig["stop"] == 100 and "gap up 5.0%" in sig["reasons"][0]
+    lows2 = lows[:5] + [100]                         # touches the pre-gap close on day 3 of the hold: filled
+    x2 = mk_series(closes, opens=opens, lows=lows2, highs=[c + 1 for c in closes])
+    assert S.entry_signal(st, x2, S.build_indicators(x2), 5, {}) is None
+    opens3 = opens[:3] + [103.9] + opens[4:]         # 3.9% < 4%: not a gap
+    x3 = mk_series(closes, opens=opens3, lows=lows, highs=[c + 1 for c in closes])
+    assert S.entry_signal(st, x3, S.build_indicators(x3), 5, {}) is None
+
+
+def test_volume_surge_needs_5x_and_an_up_day():
+    closes = [100.0] * 25 + [101.0]
+    vols = [1000.0] * 25 + [5000.0]
+    x = mk_series(closes, vols=vols, lows=[99.0] * 26)
+    st = strat("volume_surge")
+    sig = S.entry_signal(st, x, S.build_indicators(x), 25, {})
+    assert sig and sig["stop"] == 99.0                # stop = the surge day's low
+    x2 = mk_series(closes, vols=[1000.0] * 25 + [4999.0])
+    assert S.entry_signal(st, x2, S.build_indicators(x2), 25, {}) is None
+    x3 = mk_series([100.0] * 25 + [99.5], vols=vols)
+    assert S.entry_signal(st, x3, S.build_indicators(x3), 25, {}) is None
+
+
+def test_rsi2_needs_uptrend_and_exit_above_sma5():
+    up = [100 + 0.5 * k for k in range(220)]
+    closes = up + [up[-1] - 3, up[-1] - 6]           # two sharp down days above the 200-SMA
+    x = mk_series(closes)
+    ind = S.build_indicators(x)
+    st = strat("rsi2_pullback")
+    i = len(closes) - 1
+    assert ind["rsi2"][i] < 10 and closes[i] > ind["sma200"][i]
+    sig = S.entry_signal(st, x, ind, i, {})
+    assert sig is not None
+    pos = {"stop": sig["stop"], "target": None, "high_close": closes[i], "sessions": 1}
+    assert S.exit_check(st, x, ind, i, {}, pos) is None
+    # 10-session time exit
+    pos10 = dict(pos, sessions=10)
+    assert S.exit_check(st, x, ind, i, {}, pos10)[0] == "EXPIRED"
+
+
+def test_stop_target_and_trailing_arithmetic():
+    x = mk_series([100.0] * 30, lows=[97.0] * 29 + [96.0])
+    ind = S.build_indicators(x)
+    assert S.stop_level({"type": "swing_low", "lookback": 5}, x, ind, 29) == 96.0
+    assert S.stop_level({"type": "day_low"}, x, ind, 29) == 96.0
+    assert S.target_level({"type": "r_multiple", "r": 2.0}, 100.0, 96.0) == 108.0
+    st = {**strat("breakout_52w")}
+    a = ind["atr14"][29]
+    pos = {"stop": 90.0, "target": None, "high_close": 120.0, "sessions": 5}
+    res = S.exit_check(st, x, ind, 29, {}, pos)         # trailing = 120 - 3 x ATR > close 100 -> stopped
+    assert pos["effective_stop"] == pytest.approx(120 - 3 * a)
+    assert res[0] == "STOPPED" and "trailing stop" in res[1]
+    pos2 = {"stop": 90.0, "target": 99.0, "high_close": 100.0, "sessions": 1}
+    assert S.exit_check(strat("pullback_ema50"), x, ind, 29, {}, pos2)[0] == "TARGET_HIT"
+
+
+def test_every_configured_strategy_has_code_and_complete_rules():
+    for st in CFG["strategies"]:
+        assert st["id"] in S.ENTRY, st["id"]
+        for k in ("name", "family", "side", "entry", "exit", "price_rule"):
+            assert st.get(k), (st["id"], k)
+        if st["side"] == "BUY":
+            assert st["stop"] and st["max_positions"], st["id"]
+    fam = {s["family"] for s in CFG["strategies"]}
+    assert fam >= {"trend_following", "momentum", "breakout", "mean_reversion", "pullback", "volatility", "volume",
+                   "gap", "relative_strength", "exit_avoid"}
+    assert CFG["activation"]["decided"] == "design choice 9 Dec 2026, W5"
+
+
+# ============================================================================ sizing (shared with the browser)
+def test_sizing_vectors_shared_with_the_browser():
+    assert len(VECTORS["algo_sizing"]) >= 8
+    for vec in VECTORS["algo_sizing"]:
+        q = quantity(vec["capital"], vec["risk_pct"], vec["risk_per_share"], vec["max_weight_pct"], vec["price"])
+        if vec["expect"] is None:
+            assert q is None, vec["id"]
+        else:
+            assert {k: q[k] for k in vec["expect"]} == vec["expect"], vec["id"]
+    # hand check AS1: 10,00,000 x 1% / 20 = 500 by risk; 10,00,000 x 10% / 400 = 250 by weight -> 250
+    assert quantity(1000000, 1.0, 20.0, 10.0, 400.0)["quantity"] == 250
+
+
+# ============================================================================ store fixtures
+@pytest.fixture(scope="module")
+def fx(tmp_path_factory):
+    root = tmp_path_factory.mktemp("algo_store")
+    info = bf.write_store(root / "a", n_syms=24, n_sessions=420, seed=11)
+    syms = info["symbols"]
+    sectors = {s: bf.SECTORS[i % len(bf.SECTORS)] for i, s in enumerate(syms)}
+    return {"root": root, "store": root / "a", "syms": syms, "sectors": sectors, "cal": info["sessions"]}
+
+
+def data_for(path, fx, **kw):
+    return AlgoData.from_store(path, sectors=fx["sectors"], fixed_universe=fx["syms"], model=MODEL, bcfg=BCFG, **kw)
+
+
+def test_calendar_matches_the_store_rule(fx):
+    d = data_for(fx["store"], fx)
+    assert d.calendar == store.trading_calendar(fx["store"], fx["syms"])
+    assert trading_calendar({"A": ["2024-01-01", "2024-01-02"], "B": ["2024-01-02"]}) == ["2024-01-01", "2024-01-02"]
+
+
+def test_look_ahead_changing_data_after_T_leaves_every_signal_up_to_T_unchanged(fx, tmp_path):
+    cal = fx["cal"]
+    T = cal[350]
+    bf.write_store(tmp_path / "b", n_syms=24, n_sessions=420, seed=11, change_after=T, change_factor=1.7,
+                   tv_change_after=T)
+    da, db = data_for(fx["store"], fx), data_for(tmp_path / "b", fx)
+    ea, eb = SignalEngine(da, CFG), SignalEngine(db, CFG)
+    checked = 0
+    for day in cal[260:351]:
+        sa = [(s["strategy"], s["symbol"], round(s["stop"] or 0, 9)) for s in ea.signals_on(day)]
+        sb = [(s["strategy"], s["symbol"], round(s["stop"] or 0, 9)) for s in eb.signals_on(day)]
+        assert sa == sb, day
+        checked += len(sa)
+    assert checked > 0
+    # and the data really differs after T
+    assert ea.signals_on(cal[400]) != eb.signals_on(cal[400]) or da.series["SYN000"].c[400] != db.series["SYN000"].c[400]
+
+
+def test_backtest_is_deterministic_and_reports_both_fill_variants(fx):
+    kw = dict(fixed_universe=fx["syms"], sectors=fx["sectors"], warmup=260, run_date="2026-12-09")
+    a = ab.run(fx["store"], **kw)
+    b = ab.run(fx["store"], **kw)
+    assert a["stats_hash"] == b["stats_hash"] and a["strategies"] == b["strategies"]
+    rec = a["strategies"]["ma_cross_20_50"]
+    for var in ("next_open", "vwap"):
+        for k in ("trades", "cagr_pct_post_tax", "max_drawdown_pct_post_tax", "win_rate_pct", "profit_factor",
+                  "expectancy_inr", "trades_per_year", "exposure_pct", "last_12m", "vs_benchmark", "avg_win_pct",
+                  "avg_loss_pct"):
+            assert k in rec[var], (var, k)
+    assert rec["status"] in ("ACTIVE", "INFORMATION_ONLY")
+    assert any("SURVIVORSHIP_BIASED" in x for x in a["labels"])
+    assert a["strategies"]["trend_break"]["next_open"]["horizon_sessions"] == 20
+
+
+def test_activation_rule_names_every_failed_criterion():
+    rule = CFG["activation"]
+    good = {"expectancy_inr": 10.0, "profit_factor": 1.3, "trades": 60, "max_drawdown_pct_post_tax": -35.0,
+            "last_12m": {"net_return_pct": 0.1}}
+    assert ab.activation(good, rule, "BUY") == ("ACTIVE", [])
+    bad = {"expectancy_inr": 0.0, "profit_factor": 1.19, "trades": 59, "max_drawdown_pct_post_tax": -35.01,
+           "last_12m": {"net_return_pct": 0.0}}
+    st, why = ab.activation(bad, rule, "BUY")
+    assert st == "INFORMATION_ONLY" and len(why) == 5
+    assert ab.activation(None, rule, "BUY") == ("INFORMATION_ONLY", ["NO_STATS"])
+    ex = {"events": 60, "mean_excess_pct": -0.1, "last_12m": {"mean_excess_pct": -0.2}}
+    assert ab.activation(ex, rule, "EXIT")[0] == "ACTIVE"
+    assert ab.activation({**ex, "events": 59}, rule, "EXIT")[0] == "INFORMATION_ONLY"
+
+
+# ============================================================================ gaps and demerger windows (W3a)
+def test_s4_gap_gate_and_demerger_window_exclude_a_stock(fx, tmp_path):
+    cal = fx["cal"]
+    drop = {"SYN001": set(cal[300:307])}             # 7 sessions without a bar > S4 limit 5
+    flags = {"SYN002": [f"DEMERGER_UNADJUSTED {cal[330]}"]}
+    bf.write_store(tmp_path / "g", n_syms=24, n_sessions=420, seed=11, drop=drop, flags=flags)
+    d = data_for(tmp_path / "g", fx)
+    assert "SYN001" not in d.eligible(cal[310]) and d.gaps_in_lookback("SYN001", cal[310]) == 7
+    assert "SYN002" not in d.eligible(cal[330 - 20]) and "SYN002" not in d.eligible(cal[330 + 20])
+    assert "SYN002" in d.eligible(cal[330 + 21]) and "SYN002" in d.eligible(cal[330 - 21])
+
+
+def test_a_buy_into_a_session_without_a_bar_is_cancelled(fx, tmp_path):
+    cal = fx["cal"]
+    d = data_for(fx["store"], fx)
+    eng = SignalEngine(d, CFG)
+    st = strat("ma_cross_20_50")
+    days = cal[300:320]
+    sym = "SYN003"
+    fake = {days[0]: [{"symbol": sym, "stop": d.series[sym].c[300] * 0.9, "target": None, "strength": 1.0}]}
+    # same store with the fill day removed for that symbol
+    bf.write_store(tmp_path / "c", n_syms=24, n_sessions=420, seed=11, drop={sym: {days[1]}})
+    d2 = data_for(tmp_path / "c", fx)
+    eng2 = SignalEngine(d2, CFG)
+    kw = dict(variant="next_open", capital=1e6, sizing=CFG["sizing"], costs=ab.costs_tax.load_constants(),
+              pay_tax=False, max_wait=5, regime=None)
+    r1 = ab.simulate(eng, st, days, fake, **kw)
+    r2 = ab.simulate(eng2, st, days, fake, **kw)
+    assert r1["cancelled"]["no_bar"] == 0 and (r1["open_at_end"] + len(r1["trades"])) == 1
+    assert r2["cancelled"]["no_bar"] == 1 and r2["open_at_end"] == 0 and r2["trades"] == []
+
+
+def test_vwap_is_traded_value_over_volume_on_the_adjusted_scale():
+    bars = [{"date": "2024-01-01", "series": "EQ", "open": 50.0, "high": 55.0, "low": 49.0, "close": 52.0,
+             "prev_close": 50.0, "volume": 2000.0, "traded_value": 104000.0, "adj_factor": 1.0},
+            {"date": "2024-01-02", "series": "EQ", "open": 50.0, "high": 55.0, "low": 49.0, "close": 52.0,
+             "prev_close": 50.0, "volume": 2000.0, "traded_value": 104000.0, "adj_factor": 1.0}]
+    raw = [dict(b, open=100.0, high=110.0, low=98.0, close=104.0, volume=1000.0, traded_value=103000.0)
+           for b in bars]
+    adj = [dict(b, adj_factor=0.5) for b in bars]
+    x = Series("SYNV", adj, raw, {"status": "ok"})
+    assert x.vwap == [51.5, 51.5]                        # raw VWAP 103 x factor 0.5
+
+
+# ============================================================================ live section: hard rules
+def live_build(fx, *, regime="RISK_ON", nnb=False, paused=False, flags=None, stats="active", open_doc=None,
+               mode="morning", persist=False):
+    d = data_for(fx["store"], fx)
+    asof = d.calendar[-1]
+    st = None
+    if stats == "active":
+        st = {"run_date": "2026-12-09", "data_window": {"from": "x", "to": "y"}, "labels": ["SYNTHETIC"],
+              "strategies": {s["id"]: {"status": "ACTIVE", "status_reasons": [], "next_open": {}, "vwap": {}}
+                             for s in CFG["strategies"]}}
+    return live.build(data=d, asof=asof, eligible=set(fx["syms"]), sectors=fx["sectors"], model=MODEL, bcfg=BCFG,
+                      regime_state=regime, no_new_buys=nnb, paused=paused, red_flags=flags or {},
+                      open_doc=open_doc, mode=mode, persist=persist, label="SYNTHETIC_TEST_ONLY", stats=st)
+
+
+def buys(sec):
+    return [s for s in sec["signals"] if s["side"] == "BUY"]
+
+
+def test_hard_rules_block_active_buys(fx):
+    ok, _, _ = live_build(fx)
+    assert buys(ok) and any(s["actionable"] for s in buys(ok))
+    sym = buys(ok)[0]["symbol"]
+    for kw, code in ((dict(regime="RISK_OFF"), "REGIME_RISK_OFF"), (dict(regime="UNKNOWN"), "REGIME_UNKNOWN"),
+                     (dict(nnb=True), "NO_NEW_BUYS"), (dict(paused=True), "PAUSED")):
+        sec, _, _ = live_build(fx, **kw)
+        assert buys(sec) and not any(s["actionable"] for s in buys(sec)), kw
+        assert all(code in s["blocked_by"] and s["status"] == "ACTIVE" for s in buys(sec)), kw
+    for lvl in ("SUSPECTED", "CONFIRMED"):
+        sec, _, _ = live_build(fx, flags={sym: lvl})
+        rows = [s for s in buys(sec) if s["symbol"] == sym]
+        assert rows and all(not s["actionable"] and f"RED_FLAG_{lvl}" in s["blocked_by"] and s["red_flag_block"]
+                            for s in rows)
+
+
+def test_information_only_strategies_are_never_actionable_and_no_quantity_is_published(fx):
+    sec, _, pst = live_build(fx, stats=None)
+    assert sec["status"] == "NOT_AVAILABLE" and pst["status"] == "failed"
+    assert sec["signals"] and all(s["status"] == "INFORMATION_ONLY" and not s["actionable"] for s in sec["signals"])
+    txt = json.dumps(sec)
+    assert '"quantity"' not in txt and '"qty"' not in txt
+
+
+def test_open_signals_tracked_by_the_evening_run_only_and_idempotent(fx):
+    sec, side, _ = live_build(fx, mode="evening", persist=True)
+    doc = side[live.OPEN_FILE]
+    assert doc["open"] and all(o["state"] == "VALID" for o in doc["open"])
+    assert {(o["strategy"], o["symbol"]) for o in doc["open"]} == \
+        {(s["strategy"], s["symbol"]) for s in buys(sec) if s["actionable"]}
+    again, side2, _ = live_build(fx, mode="evening", persist=True, open_doc=doc)
+    assert side2[live.OPEN_FILE]["open"] == doc["open"]                    # same close: nothing changes
+    mor, side3, _ = live_build(fx, mode="morning", persist=True, open_doc=doc)
+    assert side3 == {}                                                     # the morning run never writes it
+    sym = doc["open"][0]["symbol"]
+    flagged, _, _ = live_build(fx, mode="morning", open_doc=doc, flags={sym: "SUSPECTED"})
+    o = [r for r in flagged["open_signals"] if r["symbol"] == sym]
+    assert o and all("RED_FLAG_SUSPECTED" in r["blocked_by"] for r in o)
+
+
+def test_open_signal_walks_forward_to_a_stop(fx):
+    d = data_for(fx["store"], fx)
+    eng = SignalEngine(d, CFG)
+    cal = d.calendar
+    x = d.series["SYN004"]
+    i0 = x.pos[cal[-10]]
+    o = {"symbol": "SYN004", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
+         "since": cal[-10], "entry_ref": None, "entry_date": None, "stop_loss": x.c[i0] * 10, "target": None,
+         "last_close": x.c[i0], "last_date": cal[-10], "high_close": None, "sessions": 0}
+    keep, closed = live.update_open([o], eng, {s["id"]: s for s in CFG["strategies"]}, cal[-1])
+    assert keep == [] and closed[0]["state"] == "STOPPED" and closed[0]["since"] == cal[-9]
+    assert closed[0]["entry_ref"] == round(x.o[i0 + 1], 4)                 # reference entry = next open
+
+
+# ============================================================================ validator + pipeline
+def doc_with(sec, *, regime="RISK_ON", nnb=False, paused=False, red=()):
+    return {"schema_version": "2.1", "data_asof": sec["asof"], "regime": {"state": regime},
+            "freshness": {"no_new_buys": nnb, "no_new_buys_reasons": ["PAUSED"] if paused else []}, "paused": paused,
+            "red_flags": [{"symbol": s, "level": "SUSPECTED"} for s in red], "algo": sec}
+
+
+def test_validator_algo_invariants(fx):
+    sec, _, _ = live_build(fx)
+    flagged, paused, nnb, state = set(), False, False, "RISK_ON"
+    assert v._check_algo(doc_with(sec), flagged, paused, nnb, state) == []
+    act = next(s for s in buys(sec) if s["actionable"])
+    assert any("actionable BUY despite" in e for e in v._check_algo(doc_with(sec), {act["symbol"]}, False, False, "RISK_ON"))
+    assert any("actionable BUY despite" in e for e in v._check_algo(doc_with(sec), set(), False, False, "RISK_OFF"))
+    bad = copy.deepcopy(sec)
+    b = next(s for s in buys(bad) if s["actionable"])
+    b["actionable"], b["blocked_by"] = False, []
+    assert any("without blocked_by" in e for e in v._check_algo(doc_with(bad), set(), True, True, "RISK_ON"))
+    bad2 = copy.deepcopy(sec)
+    sid = bad2["signals"][0]["strategy"]
+    next(x for x in bad2["strategies"] if x["id"] == sid)["status"] = "INFORMATION_ONLY"
+    assert any("differs from its strategy" in e for e in v._check_algo(doc_with(bad2), set(), False, False, "RISK_ON"))
+    bad3 = copy.deepcopy(sec)
+    bad3["status"] = "NOT_AVAILABLE"
+    assert any("NOT_AVAILABLE" in e for e in v._check_algo(doc_with(bad3), set(), False, False, "RISK_ON"))
+    bad4 = copy.deepcopy(sec)
+    next(s for s in buys(bad4))["risk_per_share"] = 1e6
+    assert any("risk_per_share" in e for e in v._check_algo(doc_with(bad4), set(), False, False, "RISK_ON"))
+
+
+def test_pipeline_publishes_algo_and_a_missing_stats_file_is_not_available_but_pass(tmp_path):
+    e = H.env(tmp_path)
+    res = H.run(e, mode="evening", persist=True)
+    doc = res["doc"]
+    assert v.validate(doc, require_version="2.1") == []
+    assert doc["algo"]["asof"] == doc["data_asof"] and doc["pipeline_status"]["sources"]["algo_engine"]["status"] in ("ok", "failed")
+    res2 = H.run(e, mode="morning", algo_stats_file=tmp_path / "no_such_algo_stats.json")
+    d2 = res2["doc"]
+    assert d2["algo"]["status"] == "NOT_AVAILABLE" and "missing" in d2["algo"]["reason"]
+    assert not any(s["actionable"] and s["side"] == "BUY" for s in d2["algo"]["signals"])
+    assert d2["pipeline_status"]["sources"]["algo_engine"]["status"] == "failed"
+    assert v.validate(d2, require_version="2.1") == []
+
+
+def test_algo_engine_error_never_stops_the_run(tmp_path, monkeypatch):
+    from algo import live as L
+    monkeypatch.setattr(L, "build", lambda **kw: (_ for _ in ()).throw(RuntimeError("boom")))
+    e = H.env(tmp_path)
+    doc = H.run(e, mode="morning")["doc"]
+    assert doc["algo"]["status"] == "NOT_AVAILABLE" and "boom" in doc["algo"]["reason"]
+    assert v.validate(doc, require_version="2.1") == []
+
+
+def test_committed_algo_stats_file_is_labelled_and_complete():
+    p = ENGINE / "config" / "algo_stats.json"
+    s = json.loads(p.read_text(encoding="utf-8"))
+    assert set(s["strategies"]) == {x["id"] for x in CFG["strategies"]}
+    assert s["run_date"] and s["engine_sha"] and s["data_window"]["from"] and s["data_window"]["to"]
+    labels = " ".join(s["labels"])
+    assert "SURVIVORSHIP_BIASED" in labels or s["data_window"]["past_members_loaded"] > 0
+    assert "BENCHMARK" in labels
+    for sid, r in s["strategies"].items():
+        assert r["status"] in ("ACTIVE", "INFORMATION_ONLY")
+        assert r["status"] == ab.activation(r["next_open"], s["activation"], r["side"])[0], sid
+        assert set(("next_open", "vwap")) <= set(r)

@@ -36,7 +36,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 SITE = Path(__file__).resolve().parents[1]
-PAGES = ["today", "portfolio", "planner", "rankings", "stock", "experts", "performance", "learn"]
+PAGES = ["today", "portfolio", "planner", "rankings", "algo", "stock", "experts", "performance", "learn"]
 VIEWPORTS = [(390, 844), (1440, 900)]
 TODAY = "2026-12-07"   # fixed date so the run is repeatable (the page reads ?today=)
 SECTIONS_21 = ["freshness", "market_outlook", "actions", "sector_views", "red_flags", "newspapers", "newspaper_views",

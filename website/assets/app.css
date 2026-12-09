@@ -246,3 +246,4 @@ svg .lbl.model{fill:var(--blue)}svg .lbl.fund{fill:var(--violet)}
 .pill.code{white-space:normal;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:10.5px;margin:1px 0}
 .codelegend{line-height:2.1;margin-top:10px}
 .badge[hidden]{display:none}
+.algo-info{opacity:.55}.algo-info:hover,.algo-info:focus-within{opacity:.85}
