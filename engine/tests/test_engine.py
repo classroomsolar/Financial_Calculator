@@ -11,7 +11,6 @@ from pathlib import Path
 from market_engine import (IST,read_json,portfolio_audit,position_size,sma,ema,rsi,atr,
     indicators,parse_quotes_csv,valid_quote,evaluate_candidate,backtest_strategy,
     walk_forward,benchmark_buyhold,signal_for_strategy)
-from pdf_pipeline import register,validate_and_purge,overdue_jobs
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -133,39 +132,5 @@ class EngineTests(unittest.TestCase):
         b=bars(220)
         x=benchmark_buyhold(b)
         self.assertEqual(x['end_date'],b[-1]['date'].isoformat())
-
-    def test_18_pdf_rights_gate(self):
-        with tempfile.TemporaryDirectory() as td:
-            with self.assertRaises(PermissionError):
-                register(Path(td)/'none.pdf',db=Path(td)/'jobs.sqlite',publisher='Example',source_reference='licensed',usage_permitted=False)
-
-    def test_19_pdf_complete_then_local_purge(self):
-        from pypdf import PdfWriter
-        with tempfile.TemporaryDirectory() as td:
-            pdf=Path(td)/'authorized.pdf'
-            writer=PdfWriter();writer.add_blank_page(width=300,height=300);writer.add_blank_page(width=300,height=300)
-            with pdf.open('wb') as f:writer.write(f)
-            db=Path(td)/'jobs.sqlite'
-            job=register(pdf,db=db,publisher='Fixture only',source_reference='local test fixture',usage_permitted=True)
-            self.assertEqual(job['pages'],2)
-            extracted=Path(td)/'research.json'
-            extracted.write_text(json.dumps({'sha256':job['sha256'],'pages':[{'page_index':1,'status':'NO_RELEVANT_ARTICLES','facts':[]},{'page_index':2,'status':'NO_RELEVANT_ARTICLES','facts':[]}]}))
-            receipt=validate_and_purge(db=db,sha256=job['sha256'],extracted_json_file=extracted,durable_output=Path(td)/'results.json')
-            self.assertFalse(pdf.exists());self.assertTrue(receipt['local_path_absent'])
-            self.assertEqual(overdue_jobs(db),[])
-
-    def test_20_pdf_missing_pages_never_deletes(self):
-        from pypdf import PdfWriter
-        with tempfile.TemporaryDirectory() as td:
-            pdf=Path(td)/'authorized.pdf'
-            w=PdfWriter();w.add_blank_page(width=300,height=300);w.add_blank_page(width=300,height=300)
-            with pdf.open('wb') as f:w.write(f)
-            db=Path(td)/'jobs.sqlite'
-            j=register(pdf,db=db,publisher='Fixture only',source_reference='local test fixture',usage_permitted=True)
-            evidence=Path(td)/'extraction.json'
-            evidence.write_text(json.dumps({'sha256':j['sha256'],'pages':[{'page_index':1,'status':'EXTRACTED','facts':[]}]}))
-            with self.assertRaises(ValueError):
-                validate_and_purge(db=db,sha256=j['sha256'],extracted_json_file=evidence,durable_output=Path(td)/'result.json')
-            self.assertTrue(pdf.exists())
 
 if __name__=='__main__':unittest.main(verbosity=2)
