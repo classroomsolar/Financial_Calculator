@@ -3403,7 +3403,7 @@
   },
   "todays_list": {
    "type": "object",
-   "description": "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5): Today's list, the first screen of the website. buy[] = BUY candidates that passed every hard rule (rules.hard_rules): QUANT (watchlist BUY inside the buy band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, with blocked_by; fail closed: nothing in doubt is BUY. A global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, buy, watch and rules: the same inputs give the same list and hash. A file without this section (written before batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says 'Today's list not published yet'.",
+   "description": "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5): Today's list, the first screen of the website. buy[] = BUY candidates that passed every hard rule (rules.hard_rules): QUANT (watchlist BUY inside the buy band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, with blocked_by; fail closed: nothing in doubt is BUY (with rules.algo_only_avoid_is_watch an algo BUY signal on a stock the rank model labels AVOID is a WATCH row with QUANT_AVOID). A global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, buy, watch and rules: the same inputs give the same list and hash. A file without this section (written before batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says 'Today's list not published yet'.",
    "properties": {
     "asof": {
      "type": "string",
@@ -4480,6 +4480,10 @@
       "watch": {
        "type": "integer"
       },
+      "watch_quant_avoid": {
+       "type": "integer",
+       "description": "WATCH rows with the blocking code QUANT_AVOID (an algo BUY signal on a stock the rank model labels AVOID)."
+      },
       "confidence": {
        "type": "object",
        "properties": {
@@ -4541,6 +4545,10 @@
       "confidence": {
        "type": "string"
       },
+      "algo_only_avoid_is_watch": {
+       "type": "boolean",
+       "description": "The rule this list applied to a candidate whose only passing source is ALGO while the rank model labels the stock AVOID (rank worse than the hold rank). true (the engine's default, fail closed) = it is a WATCH row with blocked_by QUANT_AVOID, shown for information; false = it is a BUY row one confidence step lower (downgrade QUANT_AVOID). The validator checks the rows against this value: with true, a BUY row whose watchlist label is AVOID fails."
+      },
       "position_confidence": {
        "type": "string"
       },
@@ -4563,7 +4571,8 @@
      "required": [
       "hard_rules",
       "order",
-      "confidence"
+      "confidence",
+      "algo_only_avoid_is_watch"
      ]
     },
     "hard_rules_evidence": {

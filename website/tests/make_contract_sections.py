@@ -170,13 +170,22 @@ TODAYS_LIST = obj({
     "buy": arr(BUY_ROW), "watch": arr(WATCH_ROW),
     "counts": obj({"buy": {"type": "integer"}, "buy_quant": {"type": "integer"}, "buy_both": {"type": "integer"},
                    "buy_algo_only": {"type": "integer"}, "watch": {"type": "integer"},
+                   "watch_quant_avoid": dict({"type": "integer"}, description="WATCH rows with the blocking code "
+                                             "QUANT_AVOID (an algo BUY signal on a stock the rank model labels AVOID)."),
                    "confidence": obj({"HIGH": {"type": "integer"}, "MEDIUM": {"type": "integer"},
                                       "LOW": {"type": "integer"}}),
                    "news": obj({k: {"type": "integer"} for k in ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")})},
                   ["buy", "watch"]),
     "rules": obj({"buy_sources": arr(STR), "hard_rules": arr(STR), "never": STR, "order": STR, "confidence": STR,
+                  "algo_only_avoid_is_watch": dict(BOOL, description=(
+                      "The rule this list applied to a candidate whose only passing source is ALGO while the rank "
+                      "model labels the stock AVOID (rank worse than the hold rank). true (the engine's default, "
+                      "fail closed) = it is a WATCH row with blocked_by QUANT_AVOID, shown for information; false = "
+                      "it is a BUY row one confidence step lower (downgrade QUANT_AVOID). The validator checks the "
+                      "rows against this value: with true, a BUY row whose watchlist label is AVOID fails.")),
                   "position_confidence": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
-                  "paper_ledger": STR, "status": STR}, ["hard_rules", "order", "confidence"]),
+                  "paper_ledger": STR, "status": STR},
+                 ["hard_rules", "order", "confidence", "algo_only_avoid_is_watch"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "honesty": obj({
         "rank_model": obj({"available": BOOL, "line": STR, "source": STR_N, "asof": DATE_N, "verdict": STR_N,
@@ -200,7 +209,8 @@ TODAYS_LIST = obj({
     "band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its "
     "rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence "
     "label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, "
-    "with blocked_by; fail closed: nothing in doubt is BUY. A global block (regime not RISK_ON, paused, any "
+    "with blocked_by; fail closed: nothing in doubt is BUY (with rules.algo_only_avoid_is_watch an algo BUY signal "
+    "on a stock the rank model labels AVOID is a WATCH row with QUANT_AVOID). A global block (regime not RISK_ON, paused, any "
     "no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, "
     "expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / "
     "HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = "

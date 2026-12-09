@@ -23,7 +23,10 @@ regime RISK_ON, not paused, no freshness.no_new_buys reason (stale data, STORE_I
 incomplete, ledger invalid, quality lists stale or missing), the liquidity screen, no red flag of either level,
 no price-gap / stale-price / data gate, no demerger under review, and no ACTIVE algo EXIT signal on the stock
 today. FAIL CLOSED: a candidate that fails any of them, or whose own path did not pass, is a WATCH row with its
-blocking codes, never BUY. News, expert calls and themes NEVER lift a row into BUY; they only move the
+blocking codes, never BUY. Two layers that contradict each other are "in doubt" too: with ALGO_ONLY_AVOID_IS_WATCH
+(the default) a candidate whose only passing source is ALGO while the rank model labels the stock AVOID (rank
+worse than the hold rank - where the rank model itself sells, D22a) is a WATCH row with the code QUANT_AVOID; the
+list says which rule it applied in rules.algo_only_avoid_is_watch and the validator checks the rows against it. News, expert calls and themes NEVER lift a row into BUY; they only move the
 confidence label. Order: QUANT rows by quant rank (1 = best), then ALGO-only rows by quant rank (unranked last),
 then symbol.
 
@@ -31,8 +34,9 @@ Confidence (CONFIDENCE_RULE; same function in website/assets/wealth_core.js toda
 website/data/test_vectors.json todays_confidence): an AGREEMENT COUNT, not a probability of profit.
   layers that agree = QUANT + ALGO + NEWS POSITIVE. 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step down
   (never below LOW) for each of DATA_STALE, NEWS_MISSING (no paper or magazine of the edition was read - a FAILED
-  paper is not read), NEWS_NEGATIVE, QUANT_AVOID (an algo-only row whose quant label is AVOID). News score = expert BUY/ACCUMULATE calls of sources that have earned rank
-  weight in the scorecard (D18) minus every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news.
+  paper is not read), NEWS_NEGATIVE, and - only in a list built with ALGO_ONLY_AVOID_IS_WATCH off - QUANT_AVOID (an
+  algo-only BUY row whose quant label is AVOID). News score = expert BUY/ACCUMULATE calls of sources that have earned
+  rank weight in the scorecard (D18) minus every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news.
   Themes never count (D19).
 
 Honest labels (audit BT-02, BT-03): an algo strategy's ACTIVE status says it passed the activation screen on
@@ -67,8 +71,15 @@ DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "
 # Conservative default (audit batch 5, reported to Sir as a new choice): an ACTIVE algo EXIT ("avoid") signal on
 # the stock today keeps it out of BUY, whatever its rank or BUY signal says.
 BLOCK_ON_ACTIVE_ALGO_EXIT = True
-# Conservative default (audit batch 5, reported to Sir as a new choice): an ALGO-only BUY row whose quant label is
-# AVOID (rank worse than the hold rank - where the rank model itself would sell, D22a) is one confidence step lower.
+# Conservative default (audit batch 5, reported to Sir as a choice): a candidate whose only passing source is ALGO
+# and whose rank-model label is AVOID (rank worse than the hold rank - where the rank model itself sells, D22a) is a
+# WATCH row with the blocking code QUANT_AVOID, shown for information. The two layers contradict each other, and an
+# ACTIVE strategy is not proof of an edge (audit BT-02), so the row is "in doubt" = WATCH (fail closed).
+# False = the earlier behaviour: such a row is a BUY candidate one confidence step lower (DOWNGRADE_WHEN_QUANT_AVOID).
+# The list publishes the value it applied in rules.algo_only_avoid_is_watch; the validator checks the rows against it.
+ALGO_ONLY_AVOID_IS_WATCH = True
+# Only matters when ALGO_ONLY_AVOID_IS_WATCH is False: an ALGO-only BUY row whose quant label is AVOID is one
+# confidence step lower.
 DOWNGRADE_WHEN_QUANT_AVOID = True
 PAGE_LABEL_RE = re.compile(r"(p|sec)\.\d{1,4}")
 LIVE_PRICE_NOTE = "Signals use the close of {close}; prices have moved since - check the live price before ordering."
@@ -79,8 +90,9 @@ CONFIDENCE_RULE = (
     "(the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step "
     "down (never below LOW) for each: DATA_STALE (price data stale), NEWS_MISSING (no paper or magazine of the "
     "edition was read, so news could not be checked), NEWS_NEGATIVE (the stock's news is NEGATIVE), "
-    "QUANT_AVOID (an algo-only row whose quant label is AVOID: its rank is worse than the hold rank, where the "
-    "rank model itself would sell). News score = "
+    "and, only in a list whose rules.algo_only_avoid_is_watch is false, QUANT_AVOID (an algo-only BUY row whose "
+    "quant label is AVOID: its rank is worse than the hold rank, where the rank model itself would sell; when "
+    "that rule is true such a row is a WATCH row and carries no confidence label). News score = "
     "expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus every expert "
     "SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news; above 0 = POSITIVE, below 0 = NEGATIVE, else "
     "NEUTRAL. Themes are reasons only (D19) and never count.")
@@ -93,7 +105,8 @@ POSITION_CONFIDENCE_RULE = (
     "DATA_STALE; one step down for NEWS_MISSING on a HOLD or WATCH; one step down on a HOLD when the trailing stop "
     "is only partly checked (TRAIL_PARTLY_CHECKED).")
 ORDER_RULE = ("BUY rows: QUANT rows first, by quant rank (1 = best); then ALGO-only rows by quant rank (unranked "
-              "last), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.")
+              "last), then symbol A-Z; the two kinds are separate groups, not one ranking. WATCH rows by rank, "
+              "unranked last, then symbol.")
 HARD_RULES = [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
     "PAUSED: kill switch off (D26, S6).",
@@ -105,6 +118,11 @@ HARD_RULES = [
     "DEMERGER: no unadjusted demerger under review (S12).",
     "ALGO_EXIT: no ACTIVE algo EXIT signal on the stock today (conservative default, audit batch 5).",
 ]
+# Added to rules.hard_rules when the list is built with ALGO_ONLY_AVOID_IS_WATCH.
+QUANT_AVOID_RULE = ("QUANT_AVOID: a stock whose only passing source is an algo BUY signal is not a BUY candidate while "
+                    "the rank model labels it AVOID (rank worse than the hold rank, where the rank model itself sells "
+                    "- D22a): the two layers contradict each other, so it is shown under WATCH for information "
+                    "(conservative default, audit batch 5; an ACTIVE strategy is not proof of an edge).")
 BLOCK_TEXT = {
     "PAUSED": "the kill switch is on (hold, no new buys)",
     "STALE_DATA": "the price data is stale",
@@ -566,6 +584,10 @@ def _reasons(row: dict, w: dict | None, doc: dict, edition: str | None, signals:
     out = []
     asof = doc.get("data_asof")
     model = doc.get("model") or {}
+    if w is not None and "QUANT_AVOID" in (row.get("blocked_by") or []):
+        out.append({"layer": "QUANT", "rule": "QUANT_AVOID (D22a, audit batch 5)",
+                    "text": avoid_text(row, model.get("hold_rank")) + ".", "source": w.get("source"),
+                    "asof": w.get("asof") or asof})
     if w is not None and row.get("rank") is not None:
         comp = (w.get("components") or {})
         txt = (f"Quant rank {row['rank']} of {model.get('ranked_count', 'n/a')} (buy band = top "
@@ -596,8 +618,23 @@ def _reasons(row: dict, w: dict | None, doc: dict, edition: str | None, signals:
     return out
 
 
-def reason_line(kind: str, r: dict) -> str:
+def avoid_text(r: dict, hold_rank) -> str:
+    """The plain statement for a WATCH row with the code QUANT_AVOID (no full stop at the end)."""
+    act = [a for a in r.get("algo") or [] if a.get("status") == "ACTIVE"]
+    strat = (str(act[0].get("strategy")) + (f" +{len(act) - 1} more" if len(act) > 1 else "")) if act else "n/a"
+    where = (f"rank {r['rank']}, worse than the hold rank {hold_rank}" if r.get("rank") is not None
+             and hold_rank is not None else f"rank {r['rank']}" if r.get("rank") is not None else "not ranked")
+    return (f"ACTIVE algo BUY signal {strat}, but the rank model labels the stock AVOID ({where}): shown for "
+            "information, not a BUY candidate")
+
+
+def reason_line(kind: str, r: dict, hold_rank=None) -> str:
     """One plain line built by rule from the row's evidence (no free text)."""
+    if kind != "BUY" and "QUANT_AVOID" in (r.get("blocked_by") or []):
+        n = r.get("news") or {}
+        return ("WATCH: " + avoid_text(r, hold_rank) + "; news " + str(n.get("status") or "MISSING")
+                + (f" ({n.get('mentions')} item(s))" if n.get("status") != "MISSING" and n.get("mentions") else "")
+                + "; blocked by " + ", ".join(r.get("blocked_by") or ["-"]) + ".")
     parts = []
     if r.get("rank") is not None:
         parts.append(f"quant rank {r['rank']}" + (" in the buy band" if "QUANT" in r.get("sources", []) else ""))
@@ -665,6 +702,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     model_buy = {a.get("symbol") for a in doc.get("actions") or [] if a.get("action") == "BUY"}
     sr = doc.get("sell_rules") or {}
     stop_pct = _num(sr.get("stop_loss_from_entry_pct"))
+    hold_rank = (doc.get("model") or {}).get("hold_rank")
+    avoid_is_watch = bool(ALGO_ONLY_AVOID_IS_WATCH)
 
     cand = {sym for sym, w in rows_by.items() if _in_band(w, top_n)}
     cand |= {sym for sym, lst in sigs.items() if any(s.get("status") == "ACTIVE" for s in lst)}
@@ -704,7 +743,9 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             row["stop_reference"] = round(close * (1 - stop_pct / 100), 2)
         if sym in model_buy:
             row["paper_ledger_action"] = "BUY at the weekly check (model paper ledger, S5)"
-        if sources and not blocks:
+        # two layers that contradict each other = in doubt = WATCH (ALGO_ONLY_AVOID_IS_WATCH)
+        quant_avoid = avoid_is_watch and sources == ["ALGO"] and (w or {}).get("decision") == "AVOID"
+        if sources and not blocks and not quant_avoid:
             row["label"] = "BUY"
             row["blocked_by"] = []
             row["confidence"] = confidence(quant_ok, algo_ok, status, stale,
@@ -721,16 +762,18 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                 why += [x for x in own if x not in blocks and not _repeats(x, blocks)] or ([] if own else ["QUANT_NOT_BUY"])
             if "ALGO" in candidate_from and not algo_ok:
                 why.append("ALGO_NOT_ACTIONABLE")
+            if quant_avoid:
+                why.append("QUANT_AVOID")
             row["label"] = "WATCH"
             row["blocked_by"] = _uniq(blocks + [str(x) for x in why])
             row["confidence"] = None
-            row["reason"] = reason_line("WATCH", row)
+            row["reason"] = reason_line("WATCH", row, hold_rank)
             row["reasons"] = _reasons(row, w, doc, edition, shown)
             watch.append(row)
     if gblock:      # belt and braces: a global block always empties BUY
         for r in buy:
             r.update(label="WATCH", blocked_by=list(gblock), confidence=None)
-            r["reason"] = reason_line("WATCH", r)
+            r["reason"] = reason_line("WATCH", r, hold_rank)
         watch += buy
         buy = []
 
@@ -747,16 +790,22 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     counts = {"buy": len(buy), "buy_quant": sum(1 for r in buy if "QUANT" in r["sources"]),
               "buy_both": sum(1 for r in buy if r["sources"] == ["QUANT", "ALGO"]),
               "buy_algo_only": sum(1 for r in buy if "QUANT" not in r["sources"]), "watch": len(watch),
+              "watch_quant_avoid": sum(1 for r in watch if "QUANT_AVOID" in r["blocked_by"]),
               "confidence": {k: sum(1 for r in buy if r["confidence"]["label"] == k) for k in ("HIGH", "MEDIUM", "LOW")},
               "news": {k: sum(1 for r in buy + watch if r["news"]["status"] == k) for k in NEWS_STATES}}
     rules = {
         "buy_sources": ["QUANT: the watchlist row is decision BUY with a rank inside the buy band (top "
                         f"{top_n}); every rank-model gate passed (AD11, D21).",
                         "ALGO: an actionable BUY signal of an ACTIVE algo strategy today (W5; activation rule in "
-                        "engine/config/algo.json)."],
-        "hard_rules": HARD_RULES,
+                        "engine/config/algo.json)."
+                        + (" A stock with only this source is a BUY candidate only while the rank model does not "
+                           "label it AVOID (QUANT_AVOID)." if avoid_is_watch else "")],
+        "algo_only_avoid_is_watch": avoid_is_watch,
+        "hard_rules": HARD_RULES + ([QUANT_AVOID_RULE] if avoid_is_watch else []),
         "never": "News, expert calls and themes never lift a stock into BUY, and nothing lifts a stock that fails "
-                 "a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
+                 "a hard rule: it is shown under WATCH with its blocking codes (fail closed)."
+                 + (" An algo BUY signal never lifts a stock the rank model labels AVOID into BUY: it is shown "
+                    "under WATCH with the code QUANT_AVOID, for information." if avoid_is_watch else ""),
         "order": ORDER_RULE, "confidence": CONFIDENCE_RULE, "position_confidence": POSITION_CONFIDENCE_RULE,
         "entry": "Entry reference = the last close (close, close_asof). An algo signal's entry rule is its own "
                  "(at the next open, or during the session at the live price). The tool places no order (AD8).",
@@ -806,7 +855,9 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         f"{'ON' if doc.get('paused') is True else 'off'}; no-new-buys reasons "
                         f"{', '.join(gblock) or 'none'}; {len(doc.get('red_flags') or [])} red-flag row(s) today, none "
                         "on a BUY row; liquidity screen, price-gap and data gates, demerger review and ACTIVE algo "
-                        "exit signals checked per stock."),
+                        "exit signals checked per stock."
+                        + (f" {counts['watch_quant_avoid']} algo signal(s) on a stock the rank model labels AVOID "
+                           "are under WATCH (QUANT_AVOID)." if avoid_is_watch else "")),
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
     core = {"signal_close": asof, "buy_blocked_reasons": gblock, "buy": buy, "watch": watch, "rules": rules}
     return {"asof": asof, "built_by_mode": mode, "status": status, "signal_close": asof,
