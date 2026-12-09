@@ -225,5 +225,29 @@
     "45": "67",
     "192": "392",
     "194A": "393"
+  },
+  "_about_risk_free_and_cash_yield": "Idle-cash yield and the risk-free rate for the backtest (W3.5). Each entry applies from its effective_from date until a newer entry; BEFORE the earliest entry there is NO sourced value and costs_tax.cash_yield_on() returns None (the backtest then uses 0 for that date and flags it) - an older date never borrows a newer rate. Add each new RBI auction as a new dated entry; never edit an old one.",
+  "risk_free_and_cash_yield": {
+    "tbill_91d_cutoff_yield": [
+      {
+        "value": 0.055199,
+        "unit": "annual yield as a decimal (5.5199% printed as YTM at the cut-off price)",
+        "effective_from": "2026-09-30",
+        "status": "VERIFIED",
+        "source": "https://www.rbi.org.in/SCRIPTs/BS_PressReleaseDisplay.aspx?prid=63696",
+        "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1218, dated Sep 30, 2026",
+        "as_printed": {
+          "tenor": "91-day",
+          "cut_off_price_inr": "98.6425",
+          "yield": "(YTM: 5.5199%)",
+          "notified_amount_inr_crore": "9,000"
+        },
+        "auction_date": null,
+        "auction_date_note": "The page prints only the release date line 'Date : Sep 30, 2026', not a separate auction date; effective_from uses the release date.",
+        "retrieved_at": "2026-12-08T04:14Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-09 IST by the W3a builder)",
+        "arithmetic_check": "(100 / 98.6425 - 1) x 365 / 91 = 0.0551985 -> agrees with the printed 5.5199% within 0.0001 percentage point (RBI prints 4 decimals)",
+        "note": "One sourced point only. The RBI home page also showed '91 day T-bills: 6.1081%*' ('cut-off at the last auction') with no auction date printed, so it is NOT recorded here. VERIFY / extend: add earlier and later weekly auction results (rbi.org.in press releases 'Treasury Bills: Full Auction Result') as new dated entries to cover the backtest window."
+      }
+    ]
   }
 }
