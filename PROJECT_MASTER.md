@@ -34,6 +34,7 @@ the section of this file that now holds its content.
 | Backtest (Step 4) | Merged 9 Dec 2026: `engine/backtest.py`, `engine/index_history.py`, `engine/config/backtest.json`, `engine/config/index_membership_history.json`. First real report on the no-deploy branch `backtest-log` (commit `69ccd3f`, report for engine `f5a2065b`): **verdict FAIL only because the benchmarks are missing** (fail-closed, flag `BENCHMARKS_MISSING`). Data fixes in W3 (benchmarks, past members, price gaps), re-run in W4. |
 | Step 4A (W1) | **Merged 9 Dec 2026** (W1, merge on green): branch `step4a-ops-fixes` @ `fc78279` + docs. `actions_valid_from.reason` = PRE_OPEN / MARKET_HOURS / AFTER_CLOSE; evening run records the paper-ledger orders, morning run only red-flag exits; weekly quality-list refresh. Fresh copy: `749 passed, 1 skipped`; dry run PASS schema 2.1. |
 | Website | MarketMind v4 (Step 2C, merged 8 Dec 2026): 8 pages, "i" help on every item, glossary, CSP. Each section shows the real `latest.json` when it has that section, otherwise SAMPLE data with a SAMPLE badge. Vercel builds `website/` from `main` only (Root Directory = `website`; Ignored Build Step = only `main`, set 8 Dec 2026); SSO protection is on. |
+| Daily headline feeds | **Built 9 Dec 2026 on branch `probe-news-feeds` (draft PR #22, not merged).** `engine/news/feeds.py` + `engine/config/news_feeds.json`: 13 RSS feeds proven by probe run 48233071849 (ET x3, Mint x2, CNBC-TV18 x2, Moneycontrol x2, BusinessLine, FT; BS and FE only via Google News site search). Morning and evening runs fetch them before the engine, archive them on the no-deploy branch `news-feeds`; titles + links only; a headline is a SUSPECTED red flag only (D31). A failed fetch = `news_feeds` MISSING, never a failed run. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
 | Research | Round 1 accepted 6 Dec 2026; rounds 2 and 3 done 7 Dec 2026 (RESEARCH_UPGRADE_SPEC.md sections 11-12). |
 | Plan | **Rewritten 9 Dec 2026** (section 7): workstreams W0-W14 towards one "Today's list" by about 10:40 IST that merges the quant rank, the algo trading engine and the news engine. W0 (housekeeping) done except Sir's own steps; W1 (Step 4A) merged 9 Dec 2026; W2-W3 next. Steps 1-4 done (history in section 7). |
@@ -186,7 +187,7 @@ No AI API key, no paid API and no Google service account anywhere in this flow (
 /                          README.md, CLAUDE.md, PROJECT_MASTER.md, RESEARCH_UPGRADE_SPEC.md, COPYRIGHT.txt, .gitignore
 engine/                    Python engine (stdlib only; pypdf only for the parked PDF pipeline)
   run_daily.py             --dry-run (SYNTHETIC) | real run; --mode morning|evening|weekly, --persist, --store,
-                           --news-facts, --ledger, --universe, --red-flags(-out), --now, --out. Runs engine/decision;
+                           --news-facts, --news-feeds, --ledger, --universe, --red-flags(-out), --now, --out. Runs engine/decision;
                            the validator (--require 2.1) gates the write; exit 1 FAIL, exit 3 no price store (old file kept)
   decision/                Step 3 decision engine: prices.py (Nifty 500 universe + market-data store: adjusted series
                            for momentum/EMA/price_history, raw series for liquidity; gates STALE_PRICES,
@@ -208,7 +209,11 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
                            text route for Drive files over 10 MB: `<name>.pdf.txt` -> text sections of
                            `session.text_section_chars` 12000, manifest news-session-manifest-1.2, paper PARTIAL;
                            branch `news-text-route`, 9 Dec 2026), schema.json, copycheck.py, resolver.py
-                           (+ aliases.csv, ambiguous.csv), sector_map.json
+                           (+ aliases.csv, ambiguous.csv), sector_map.json;
+                           feeds.py (9 Dec 2026, D31): daily headline RSS feeds from engine/config/news_feeds.json ->
+                           news_feeds_<date>.json (source, feed id, title <= 200 chars, link, IST time, NSE symbol or
+                           null, red-flag type or null; never article text) -> latest.json news[] rows kind "headline"
+                           and SUSPECTED-only red flags (evidence source_kind "headline")
   redflags/                Step 2D: sources.py (SEBI, RBI, IBBI), rules.py (SUSPECTED/CONFIRMED, D20), news_adapter.py
                            (C4), probe.py, output.py, run.py, company_map.py
   fundamentals_probe.py, fundamentals_readers.py, fundamentals_build.py   Step 3A probe of free official fundamentals
@@ -266,7 +271,9 @@ requirements/              COMPLETE_REQUIREMENTS_REGISTER.csv (140 rows, Sir's w
 Data and log branches (no Vercel deploy; section 12.3): `market-data`, `market-data-prev`,
 `market-data-log`, `news-facts`, `paper-ledger` (ledger.jsonl, ranks/<date>.json,
 weekly/<date>.json), `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`,
-`fundamentals-probe-log`, `backtest-log` (Step 4 reports; added 9 Dec 2026); planned
+`fundamentals-probe-log`, `backtest-log` (Step 4 reports; added 9 Dec 2026), `news-feeds`
+(daily headline feeds `<date>/news_feeds_<date>.json`, written by daily_run morning/evening; added
+9 Dec 2026, D31); planned
 `filings-facts` (W6). The daily job checks the data branches out into `.data/`
 (git-ignored).
 
@@ -304,6 +311,9 @@ python engine/run_daily.py --mode morning --persist  # real run (GitHub Actions 
 python engine/run_daily.py --mode evening --store <market-data checkout> --news-facts <news-facts checkout> \
        --ledger <paper-ledger checkout> --out /tmp/latest.json   # read-only research run on real data (never committed)
 python engine/validate_latest_json.py --require 2.1 website/data/latest.json   # the daily job's gate
+python engine/news/feeds.py fetch --out .data/news-feeds/<D> --date <D>   # daily headline feeds (GitHub runner only;
+       # this sandbox's proxy blocks the hosts); offline: add --fixtures engine/tests/fixtures/news_feeds --now <ISO>
+python engine/run_daily.py --mode morning --news-feeds .data/news-feeds ...   # engine reads <D>/news_feeds_<D>.json
 python engine/backtest.py --store .data/market-data --out engine/reports/ [--grid full|default] \
        [--benchmarks engine/config/benchmarks]   # Step 4 backtest (report to branch backtest-log)
 python engine/quality_lists.py score [--today YYYY-MM-DD]   # quality-list scores for the universe (snapshot checks)
@@ -489,12 +499,14 @@ checks the live list matches - on the evening of 8 Dec it still showed the 07:00
    into branch `market-data` (previous head kept in `market-data-prev`).
 2. When market_data finishes: GitHub **evening run** (`workflow_run` on market_data, not cron) -
    ranks, algo strategies, sell rules on today's close; paper-ledger orders for the next open.
+   It first fetches the daily headline feeds (D31; window from the previous session's 15:30).
 3. Up to ~09:10: Sir uploads FE, ET, Mint and BS PDFs (and any magazine) to the Drive folder.
 4. 09:30-10:30: Claude newspaper reader - full read, facts to `news-facts`, deletes the PDFs it
    downloaded, dispatches the morning run.
 5. 10:30: Claude market digest (interim).
 6. ~10:30-10:40: GitHub **morning run** - news overlay + red flags + final merged list ->
-   `latest.json` (schema 2.1) -> website; red-flag exits only into the paper ledger (fill at
+   `latest.json` (schema 2.1) -> website (it first re-fetches the daily headline feeds, D31:
+   headlines on Experts & Market, SUSPECTED-only headline red flags); red-flag exits only into the paper ledger (fill at
    the next open, never back-dated). 10:45: backup cron that exits early if a morning run
    already succeeded today.
 7. From ~10:40: Sir reads "Today's list" (published during market hours: check the live price
@@ -527,7 +539,7 @@ updates the two master docs in the same PR (W14).
 | W3 | Data fixes: (1) price gaps - 99 symbols miss 3,963 bars, re-fetch and a coverage check (gap above 5 sessions red in the log), S4 exclusions before/after; (2) survivorship - history of the 184 past Nifty 500 members into `market-data` `past_members/`, list those NSE MCP lacks; (3) benchmarks - NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI from 01-Dec-2021 and NIFTY 50 price from 01-Jan-2021 from niftyindices.com into `engine/config/benchmarks/` with manifest (route 1 GitHub job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads); (4) SIEMENS and VEDL demergers adjusted or excluded with a flag; (5) dated, sourced cash yield / risk-free rate (e.g. RBI 91-day T-bill) into `costs_tax.json`; (6) probe for a free, allowed intraday source (yes/no with evidence) | Each item merged or reported with evidence; nothing invented | W3a **merged 9 Dec 2026**: (1) gaps - cause found, not re-fetchable (see section 10 W3 notes); coverage check RED > 5 consecutive missing sessions in the last 260; buys on a no-bar fill day cancelled; (4) 10 demergers excluded ±20 sessions (no official ratio from the MCP); (5) sourced T-bill yield. W3b **merged 9 Dec 2026**: (3) benchmarks from niftyindices.com in `engine/config/benchmarks/` (NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI 2021-12-01..2026-12-08, 1,246 rows each; NIFTY 50 price 2021-01-01..2026-12-08, 1,471 rows; manifest with sha256; NIFTY 50 price matches the NSE MCP on 532 dates, 0 mismatches); (2) past members on `market-data` `past_members/` (184: OK 169, PARTIAL 15, NOT_IN_MCP 0; HDFC effectively missing - the MCP returns series W3); (6) intraday: YES - the NSE cm-market MCP answers GitHub Actions in market hours, 10-139 s behind (run 48222758178) |
 | W4 | Backtest re-run on merged main with benchmarks, past members and the T+1 VWAP variant -> `backtest-log` (verdict basis run, all 54 grid runs, percentile vs zscore, member-ceiling study, regime from the real NIFTY 50 history); then the **Step 5 audit** in a fresh chat (india-backtest-auditor), shown on the Performance page as a quality score; a better default is proposed with numbers and changes the live model only after the PIT, regime-on, benchmark-complete run confirms it and Sir says yes | Report published; audit result on the Performance page | Planned (= old Step 5) |
 | W5 | Algo trading engine `engine/algo/` (stdlib, evening run, daily bars): strategy library (trend following, momentum/relative strength, breakout, mean reversion, pullback, volatility squeeze, volume surge, gaps, sector rotation, 52-week-low / trend-break exits) with full rules (entry, entry price, stop, exit, sizing, max positions, costs); each strategy backtested as a strategy -> `engine/config/algo_stats.json`; only a measured edge gives ACTIVE signals, others "information only"; latest.json additive section `algo`; website Today's list, Stock detail, "Algo signals" | Look-ahead, worked-example, determinism, sizing and stop tests pass; stats stored with run date | **Merged 9 Dec 2026** (7 of 17 strategies ACTIVE; Algo signals page; ledger sub-portfolios follow in W11) |
-| W6 | News engine: (0) reader full read, parallel per paper, no time box, magazines as extra sources (session_mode, tests, task prompt); per-stock news layer over 5 sessions; expert and theme analysis (every expert stock and every theme mapped to NSE stocks, checked against rank, quality, momentum, algo); 10:30 digest publishes filing red flags to `filings-facts` | Reader tests pass; one real day read fully; facts on Today's list and Experts & Market with paper and page | W6.0 text route (Drive files over 10 MB read as plain text, paper PARTIAL, page = text section) built 9 Dec 2026 on branch `news-text-route` (draft PR); task prompt step 2 to use `read_file_content` for such files; rest planned |
+| W6 | News engine: (0) reader full read, parallel per paper, no time box, magazines as extra sources (session_mode, tests, task prompt); per-stock news layer over 5 sessions; expert and theme analysis (every expert stock and every theme mapped to NSE stocks, checked against rank, quality, momentum, algo); 10:30 digest publishes filing red flags to `filings-facts` | Reader tests pass; one real day read fully; facts on Today's list and Experts & Market with paper and page | W6.0 text route (Drive files over 10 MB read as plain text, paper PARTIAL, page = text section) built 9 Dec 2026 on branch `news-text-route` (draft PR); task prompt step 2 to use `read_file_content` for such files. W6.1 daily headline feeds (D31: ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT; BS/FE via Google News) built 9 Dec 2026 on branch `probe-news-feeds` (draft PR #22): `engine/news/feeds.py`, news[] headline rows, SUSPECTED-only headline red flags, branch `news-feeds`, Experts & Market "Today's headlines"; real-run proof = the first GitHub morning run after merge; rest planned |
 | W7 | "Today's list" (latest.json additive `todays_list`, schema stays 2.1): BUY candidates (rank in buy band + ACTIVE algo BUYs passing regime, liquidity, red-flag and gap rules), SELL/TRIM for Sir's holdings in the browser, HOLD/WATCH; confidence label per row | A hard-rule failure or a CONFIRMED red flag is never BUY; same inputs -> same list | Planned |
 | W8 | Order tickets in the browser only (quantity, order type, limit/trigger, validity, estimated cost; GTT stop and target levels for holdings; "copy list"); nothing sent anywhere, no broker API | Ticket arithmetic tests; privacy checklist passes | Planned |
 | W9 | Claude-free mode: no reader/digest -> Today's list from quant + algo with news MISSING; runbook in section 5 | Fault test passes; runbook written | Planned |
@@ -756,6 +768,7 @@ the documents and research rounds 1-3):**
 | D28 | BSE not used, for trading or data: NSE only (confirmed 9 Dec 2026). |
 | D29 | Website v4 pages and "i" help as in Step 2C; holdings read with FileReader only (an opt-in save button only if Sir asks). |
 | D30 (amended 8 Dec 2026, Sir's yes; amended 9 Dec 2026, Sir's decision) | The Claude digest is now "India 10:30 AM market digest" (weekdays 10:30 IST; was 07:45): interim, no personal watchlist, connectors nse-bhavcopy, NSE_cm-market and GitHub only. Once W6 makes it publish its NSE-filing red flags as facts (branch `filings-facts`), it stays on after Step 7 (W11) as an optional Claude layer; the engine runs without it. The 09:30 newspaper reader task (D17) is separate and permanent. Was: the 07:45 digest switched off at Step 7. |
+| D31 (9 Dec 2026, Sir's instruction) | Daily headline feeds via the GitHub runner; sources proven by probe (run 48233071849, 9 Dec 2026; `engine/config/news_feeds.json`: ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct); BS and FE via Google News site search only (their own RSS returns HTTP 403 to GitHub); headlines are SUSPECTED-only red flags (no new buys, check before deciding; never CONFIRMED, never a hard event; same event words and negation as `engine/redflags/rules.py`; lookback 7 days, `headline_redflag_lookback_days`); titles + links only, no article text. Window: 15:30 IST of the previous NSE session until the run. Symbol only when exactly one Nifty 500 company is named and it is not ambiguous; else null. Fetched by daily_run morning and evening before the engine; archived on the no-deploy branch `news-feeds`; a failed fetch shows `news_feeds` MISSING and never fails the run. The newspaper reader (D17) stays the source of facts and stock calls. |
 
 **Sir's decisions of 8 Dec 2026 (after the Claude Code reviews of draft PRs #5-#8):**
 D3, D8, D14, D17, D20 and D30 above and AD7, AD10, AD13, AD14 and AD15 (section 3.2) are
@@ -1002,7 +1015,7 @@ original register must not be lost:
    P&L, folio, PAN, account IDs, emails and phone numbers.
 3. Vercel deploys every push to `main` with SSO on; Root Directory = `website` (Sir confirmed
    8 Dec 2026). Only `main` deploys: the data and log branches (`market-data`,
-   `market-data-prev`, `news-facts`, `paper-ledger`, `probe-results`, `fundamentals-probe-log`,
+   `market-data-prev`, `news-facts`, `news-feeds`, `paper-ledger`, `probe-results`, `fundamentals-probe-log`,
    `backtest-log`, the planned `filings-facts` and the other `*-log` branches) must not start
    Vercel builds. Done 8 Dec 2026: Vercel
    Ignored Build Step = only `main` (project settings) and `website/vercel.json`
