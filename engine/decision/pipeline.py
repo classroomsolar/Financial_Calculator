@@ -28,6 +28,7 @@ import fundamentals as fund_mod
 import quality_lists
 from decision import calendar as cal
 from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
+from news import feeds as news_feeds
 from scoring import rank_universe
 from sources.nse_mcp import IST, check_session
 
@@ -171,7 +172,8 @@ def _prev_ranks(ledger_dir, asof: str) -> dict:
 def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_csv, store_dir, news_dir,
         ledger_dir, fundamentals_files, costs: dict, mf_codes=(), nav_get=None,
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
-        tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None) -> dict:
+        tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
+        news_feeds_dir=None, news_feeds_cfg: dict | None = None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -181,7 +183,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     of this run's paper orders (they fill at the next open after it) and actions_valid_from.run_finished_ist
     (default: now).
     algo_stats_file: W5 strategy stats (default engine/config/algo_stats.json); missing -> latest.json algo.status
-    NOT_AVAILABLE, no strategy ACTIVE, the run still passes."""
+    NOT_AVAILABLE, no strategy ACTIVE, the run still passes.
+    news_feeds_dir: checkout of branch news-feeds (engine/news/feeds.py output, 9 Dec 2026). Today's headlines go
+    to news[] (kind "headline": source, IST time, link); headlines with a symbol and a red-flag type inside
+    news_feeds_cfg headline_redflag_lookback_days are SUSPECTED-only red flags. Missing -> pipeline_status
+    news_feeds failed ("MISSING"), never a crash and never invented headlines."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     now = now.astimezone(IST)
@@ -248,13 +254,24 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     status["newspaper_reader"] = newsfeed.status_entry(edition, fdoc, frep, ferr)
     lookback = float(redflag_cfg.get("lookback_days", 30))
     window_docs = newsfeed.load_window(news_dir, edition, int(lookback) + 1)
+    # daily headline feeds (engine/news/feeds.py; branch news-feeds): SUSPECTED-only red flags + news[] rows
+    today = now.date().isoformat()
+    nf_doc, nf_err = news_feeds.load_day(news_feeds_dir, today, allow_synthetic=synthetic)
+    status["news_feeds"] = news_feeds.status_entry(nf_doc, nf_err, today)
+    if nf_doc is None and mode == "weekly":
+        status["news_feeds"].update(status="disabled", error="weekly run: the headline feeds are fetched by the "
+                                    "morning and evening runs (" + str(nf_err) + ")")
+    head_days = int((news_feeds_cfg or {}).get("headline_redflag_lookback_days", 7))
+    head_flags = news_feeds.redflag_items(news_feeds.load_window(news_feeds_dir, today, head_days,
+                                                                 allow_synthetic=synthetic))
     if red_flags_file:
         rf_doc = json.loads(Path(red_flags_file).read_text(encoding="utf-8"))
         rf_summary = {"official_enabled": ["file"], "official_ok": ["file"], "newspaper_files": len(window_docs),
                       "bad_facts_files": [], "counts": rf_doc.get("counts") or {}}
     else:
         rf_doc, rf_summary = redfeed.build(redflag_cfg, now=now, universe_csv=universe_csv,
-                                           facts_docs=[d for _, d in window_docs], http=redflag_http)
+                                           facts_docs=[d for _, d in window_docs], http=redflag_http,
+                                           headline_items=head_flags)
     status.update(redfeed.pipeline_entries(rf_doc, rf_summary))
     rf_rows = redfeed.rows_for_latest(rf_doc)
     flags_by = redfeed.levels_by_symbol(rf_rows)
@@ -478,7 +495,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if hol["status"] == "ok" and expected.year not in holidays["years"]:
         hol = {"status": "stale", "error": f"no NSE holiday list for {expected.year} yet"}
     status["nse_holiday_calendar"] = hol
-    status["rss_business_standard"] = {"status": "disabled", "error": bl.BLOCKED_FROM_CI}
+    status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
+                                       "403, probe 9 Dec 2026); BS headlines come via Google News site search "
+                                       "(news_feeds gnews_bs)"}
     status["nse_filings_rss"] = {"status": "disabled", "error": bl.BLOCKED_FROM_CI}
     status["engine_mode"] = {"status": "ok", "error": None, "mode": mode, "weekly_check": weekly,
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
@@ -511,7 +530,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
         "mf_navs": navs,
-        "news": bl._news_section(red_news),
+        "news": bl._news_section(red_news) + _headline_rows(nf_doc),
         "pipeline_status": {"expected_session": expected.isoformat(),
                             "market_open": False if market_note else (True if asof == expected.isoformat() else None),
                             **({"market_closed_reason": market_note} if market_note else {}),
@@ -525,6 +544,19 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         doc["synthetic"] = True
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc}
+
+
+def _headline_rows(nf_doc) -> list[dict]:
+    """Today's headlines -> latest.json news[] rows (kind "headline"). Text is sanitised like every other text;
+    a row that would still trip the privacy validator (e.g. a link with an e-mail address) is left out."""
+    import validate_latest_json
+    out = []
+    for row in latest21.sanitize(news_feeds.news_rows(nf_doc), latest21.TEXT_LIMITS):
+        errs = []
+        validate_latest_json._walk(row, "", errs)
+        if not errs:
+            out.append(row)
+    return out
 
 
 def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb, paused, flags_by, price_flags,

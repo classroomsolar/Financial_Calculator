@@ -21,7 +21,9 @@
 # de-duplicates order ids and fills: test_step4a_pipeline re-run test), a missed run is not.
 # Every paper order fills at the next NSE open after it was recorded (S9 never back-dated, D24).
 # No secrets: no paid API, no AI key, no service account (Sir, 8 Dec 2026). Data branches are read with
-# the workflow's own token; only paper-ledger and daily-log are written (plus latest.json on main).
+# the workflow's own token; only paper-ledger, news-feeds and daily-log are written (plus latest.json on main).
+# Daily headline feeds (9 Dec 2026): morning and evening runs fetch engine/config/news_feeds.json into
+# .data/news-feeds/<date>/ before the engine (fail-safe: news_feeds MISSING) and archive them on branch news-feeds.
 # Fail closed: a failing source still gives a valid latest.json with its status and "no new buys".
 # Failures are red runs (no `|| true` on a real step): GitHub emails the notification owner; the website shows
 # "Stale data - no new buys" when latest.json is not from today or its closes are older than the expected session.
@@ -112,7 +114,7 @@ jobs:
       SMOKE_TESTS: >-
         engine/tests/test_schedule_guard.py engine/tests/test_decision_workflows.py
         engine/tests/test_decision_latest21.py engine/tests/test_scoring_costs_tax.py
-        engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py
+        engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py engine/tests/test_news_feeds.py
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -131,28 +133,41 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
-      - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger)
+      - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds)
         env:
           TOKEN: ${{ github.token }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           mkdir -p .data
-          for b in market-data news-facts filings-facts paper-ledger; do
+          for b in market-data news-facts filings-facts paper-ledger news-feeds; do
             if git ls-remote --exit-code --heads "$URL" "$b" >/dev/null 2>&1; then
               git clone -q --depth 1 --branch "$b" "$URL" ".data/$b" && echo "$b: $(git -C .data/$b rev-parse --short HEAD)"
             else
               echo "::warning::branch $b not found"
-              if [ "$b" = paper-ledger ]; then
+              if [ "$b" = paper-ledger ] || [ "$b" = news-feeds ]; then
                 git init -q ".data/$b"; git -C ".data/$b" remote add origin "$URL"
-                git -C ".data/$b" symbolic-ref HEAD "refs/heads/$b"; echo "paper-ledger: new (first run)"
+                git -C ".data/$b" symbolic-ref HEAD "refs/heads/$b"; echo "$b: new (first run)"
               fi
             fi
           done
-          git -C .data/paper-ledger config user.name "daily-run-bot"
-          git -C .data/paper-ledger config user.email "daily-run-bot@users.noreply.github.com"
+          for b in paper-ledger news-feeds; do
+            git -C ".data/$b" config user.name "daily-run-bot"
+            git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
+          done
+      # Daily headline feeds (Sir, 9 Dec 2026; engine/config/news_feeds.json, proven by probe run 48233071849):
+      # ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE only via Google News site search.
+      # Headlines + links only, never article text. A failed fetch never fails the run (continue-on-error): the
+      # engine then shows news_feeds as MISSING. Window: 15:30 IST of the previous session until now.
+      - name: Fetch daily headline feeds (morning, evening)
+        if: env.MODE != 'weekly'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          D=$(TZ=Asia/Kolkata date +%F)
+          python engine/news/feeds.py fetch --out ".data/news-feeds/$D" --date "$D" 2>&1 | tee feeds.txt
       - name: Build latest.json (real sources, schema 2.1)
         run: |
-          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
+          rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
         run: python engine/validate_latest_json.py --require 2.1 website/data/latest.json | tee -a run.txt
@@ -172,11 +187,29 @@ jobs:
           git commit -q -m "paper ledger $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
           for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
           echo "::error::paper-ledger push failed"; exit 1
+      - name: Push headline feeds to news-feeds branch (archive; never deploys)
+        if: always() && env.MODE != 'weekly'
+        continue-on-error: true
+        run: |
+          cd .data/news-feeds || exit 0
+          git add -A
+          if git diff --cached --name-only | grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}/news_feeds_[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$'; then
+            echo "::warning::news-feeds: refusing to commit files other than <date>/news_feeds_<date>.json"; exit 0
+          fi
+          if git diff --cached --quiet; then echo "news feeds unchanged"; exit 0; fi
+          git commit -q -m "news feeds $MODE $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
+          for i in 1 2 3; do
+            git push -q origin HEAD:refs/heads/news-feeds && exit 0
+            sleep 10
+            if ! git pull -q --rebase origin news-feeds; then echo "pull before retry failed"; fi
+          done
+          echo "::warning::news-feeds push failed (the engine run itself is not affected)"
       - name: Publish log to daily-log branch
         if: always()
         run: |
           { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
+            echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
             echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
           git checkout -q -f --orphan daily-log; git rm -rq --cached .; git clean -fdqx -e .data

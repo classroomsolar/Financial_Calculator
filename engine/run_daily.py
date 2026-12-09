@@ -14,6 +14,7 @@ Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
   .data/market-data   price store (engine/universe/store.py)      --store
   .data/news-facts    newspaper facts (engine/news)               --news-facts
   .data/paper-ledger  model-portfolio ledger (engine/decision/ledger.py)   --ledger
+  .data/news-feeds    daily headline feeds (engine/news/feeds.py)  --news-feeds  (missing -> news_feeds MISSING)
 
 Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) | 2 refused (dry run
 aimed at the website file) | 3 no price store / universe (previous file kept).
@@ -37,6 +38,7 @@ import validate_latest_json  # noqa: E402
 from build_latest import load_holidays, load_mf_codes, load_model, session_dates  # noqa: E402
 from decision import ledger as led  # noqa: E402
 from decision import pipeline, prices, redfeed  # noqa: E402
+from news import feeds as news_feeds  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)
 
 REPO = ENGINE.parent
@@ -85,6 +87,8 @@ def main(argv=None) -> int:
     ap.add_argument("--store", help="market-data checkout (default .data/market-data)")
     ap.add_argument("--news-facts", help="news-facts checkout (default .data/news-facts)")
     ap.add_argument("--ledger", help="paper-ledger checkout (default .data/paper-ledger)")
+    ap.add_argument("--news-feeds", help="news-feeds checkout or folder with news_feeds_<date>.json "
+                                         "(default .data/news-feeds)")
     ap.add_argument("--universe", help="universe CSV (default engine/config/universe/nifty500.csv)")
     ap.add_argument("--persist", action="store_true", help="append to the paper ledger (evening: fills + buy/sell/trim "
                                                            "orders; morning: fills + red-flag exits) and save "
@@ -99,6 +103,7 @@ def main(argv=None) -> int:
     holidays = load_holidays(ENGINE / "config" / "nse_holidays.json")
     costs = costs_tax.load_constants()
     rf_cfg = redfeed.load_cfg(ENGINE / "config" / "redflag_sources.json")
+    nf_cfg = news_feeds.load_config()
 
     if a.dry_run:
         from decision import synthetic
@@ -116,23 +121,27 @@ def main(argv=None) -> int:
                   fundamentals_files=syn["fundamentals"], mf_codes=["100001"], nav_get=synthetic_nav_get(asof),
                   redflag_http=synthetic.official_http(now), synthetic=True, persist=True,
                   quality_scores=synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()],
-                                                          now.date()))
+                                                          now.date()),
+                  news_feeds_dir=a.news_feeds or news_feeds.write(
+                      news_feeds.synthetic_doc(nf_cfg, date=now.date(), now=now, holidays=holidays),
+                      base / "news-feeds").parent)
         print("DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.")
     else:
         out = Path(a.out or REPO / "website" / "data" / "latest.json")
         news = Path(a.news_facts) if a.news_facts else DATA / "news-facts"
+        nfd = Path(a.news_feeds) if a.news_feeds else DATA / "news-feeds"
         kw = dict(universe_csv=a.universe or ENGINE / "config" / "universe" / "nifty500.csv",
                   store_dir=a.store or DATA / "market-data", news_dir=news if news.exists() else None,
                   ledger_dir=Path(a.ledger) if a.ledger else DATA / "paper-ledger",
                   fundamentals_files=[ENGINE / "inputs" / "fundamentals.csv",
                                       ENGINE / "inputs" / "fundamentals_financials.csv"],
                   mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
-                  synthetic=False, persist=a.persist)
+                  synthetic=False, persist=a.persist, news_feeds_dir=nfd if nfd.exists() else None)
     try:
         # the real clock (not --now) is the finish/recording time: actions_valid_from.reason and the open paper orders fill at (S9)
         clock = None if a.now else (lambda: dt.datetime.now(IST))
         res = pipeline.run(now=now, mode=mode, model=model, holidays=holidays, costs=costs, redflag_cfg=rf_cfg,
-                           red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, **kw)
+                           red_flags_file=a.red_flags, tri_file=TRI_FILE, clock=clock, news_feeds_cfg=nf_cfg, **kw)
     except prices.StoreError as e:
         print(f"NO PRICE STORE / UNIVERSE: {type(e).__name__}: {e}")
         print(f"RESULT not written; previous {out} kept (exit 3)")

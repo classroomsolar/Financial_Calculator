@@ -686,6 +686,19 @@
     var other = (nv.v || []).filter(function (v) { return v.kind !== 'STOCK_CALL'; });
     el('macro').innerHTML = !nv.v ? empty('No newspaper views in the data yet.') : !other.length ? empty('No market or macro items today.') :
       '<ul class="evidence">' + other.map(function (v) { return '<li><b' + tm(PAPER_TERM[v.paper] || 'papers_read') + '>' + esc(v.paper) + ' p.' + esc(v.page) + '</b> <span class="pill"' + tm(v.kind === 'MACRO' ? 'macro_item' : 'market_outlook') + '>' + esc(v.kind) + '</span> ' + esc(v.summary) + '</li>'; }).join('') + '</ul>';
+    // Daily headline feeds (engine/news/feeds.py, 9 Dec 2026): news[] rows of kind 'headline'; title as published,
+    // source, IST time, link. A headline red flag is SUSPECTED only (check before deciding, no new buys).
+    var nw = sec('news'), feedSt = ((sec('pipeline_status').v || {}).sources || {}).news_feeds;
+    var heads = (nw.v || []).filter(function (n) { return n.kind === 'headline'; });
+    setBadge('headlinesBadge', nw.o);
+    el('headlines').innerHTML = (feedSt && feedSt.status !== 'ok' ? '<p class="empty">Headline feeds: ' + esc(feedSt.error || feedSt.status) + '</p>' : '') +
+      (!heads.length ? empty('No headlines in the data yet.') :
+        '<ul class="evidence">' + heads.map(function (h) {
+          var t = /^https:\/\//.test(h.link || '') ? '<a href="' + esc(h.link) + '" rel="noopener noreferrer" target="_blank">' + esc(h.title) + '</a>' : esc(h.title);
+          return '<li><b>' + esc((h.also_reported_by || [h.source]).join(', ')) + '</b> ' + esc(String(h.published_ist || '').slice(11, 16)) + ' IST ' + t +
+            (h.symbol ? ' <a class="sym" href="#/stock/' + encodeURIComponent(h.symbol) + '">' + esc(h.symbol) + '</a>' : '') +
+            (h.redflag_level ? ' <span class="pill badpill">SUSPECTED red flag - check before deciding</span>' : '') + '</li>';
+        }).join('') + '</ul>');
     setBadge('scoreBadge', sc.o);
     el('scorecard').innerHTML = !sc.v ? empty('No scorecard in the data yet (Step 3).') : !sc.v.length ? empty('No calls tracked yet.') :
       table([['Expert / firm', 'scorecard'], ['Calls', 'stock_call', 'num'], ['Resolved', 'resolved_calls', 'num'], ['Hit rate raw', 'hit_rate', 'num'], ['Hit rate shrunk', 'shrunk_hit_rate', 'num'], ['Avg excess return', 'excess_return', 'num'], ['Rank weight', 'eligible_weight'], ['Why', 'eligible_weight']],
