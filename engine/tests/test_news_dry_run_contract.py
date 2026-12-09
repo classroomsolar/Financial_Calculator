@@ -86,14 +86,17 @@ def test_paper_enum_is_exactly_fe_et_mint_bs_everywhere_in_schema():
     assert "MINT" not in text
     enums = [(p, n["enum"]) for p, n in _walk(raw) if isinstance(n.get("enum"), list)
              and set(n["enum"]) & {"FE", "ET", "BS", "Mint", "MINT"}]
-    assert len(enums) >= 2                                            # source.paper and paper_status.paper
+    assert len(enums) >= 1                                            # paper_status.paper (the four papers)
     for p, e in enums:
         assert e == CODES, p
+    # W6 (news-facts-1.1): item ids and source.paper also accept the extra-source codes MAG1..MAG9, never MINT
     patterns = [(p, n["pattern"]) for p, n in _walk(raw) if isinstance(n.get("pattern"), str) and "FE" in n["pattern"]]
-    assert len(patterns) == 6                                         # the id pattern of every fact kind
+    assert len(patterns) == 7                                         # 6 fact-id patterns + source.paper
     for p, pat in patterns:
-        assert pat.startswith("^(FE|ET|Mint|BS)-p"), p
-    assert list(raw["$defs"]["session_input"]["properties"]["papers"]["properties"]) == CODES
+        assert pat.startswith("^(FE|ET|Mint|BS|MAG[1-9])"), p
+    assert list(raw["$defs"]["session_input"]["properties"]["papers"]["properties"]) == CODES + [
+        f"MAG{i}" for i in range(1, 10)]
+    assert raw["$defs"]["extra_source_status"]["properties"]["paper"]["pattern"] == "^MAG[1-9]$"
     assert papers.PAPERS == CODES and list(CFG["papers"]) == CODES
     assert {k: v["name"] for k, v in CFG["papers"].items()} == papers.DISPLAY == {
         "FE": "Financial Express", "ET": "Economic Times", "Mint": "Mint", "BS": "Business Standard"}
@@ -126,7 +129,7 @@ def test_red_flag_item_has_the_c4_field_paths(dry):
     for path in ("source.paper", "source.date", "source.page", "fact.company_text", "fact.type", "fact.summary",
                  "derived.resolution.nse_symbol", "derived.hard_event", "id"):
         _get(flag, path)                                              # KeyError = contract broken
-    assert doc["schema_version"] == "news-facts-1.0" and doc["kind"] == "newspaper_facts"
+    assert doc["schema_version"] == "news-facts-1.1" and doc["kind"] == "newspaper_facts"
     assert _get(flag, "source.paper") in CODES and _get(flag, "source.date") == DATE
     assert isinstance(_get(flag, "source.page"), int) and isinstance(_get(flag, "derived.hard_event"), bool)
     assert _get(flag, "fact.type") == "auditor_resignation" and _get(flag, "derived.resolution.nse_symbol") == "SYNGAMMA"

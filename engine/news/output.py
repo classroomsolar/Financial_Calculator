@@ -2,8 +2,11 @@
 
   facts_<date>.json       schema-valid (engine/news/schema.json -> facts_file), facts only, every
                           item tagged paper/date/page; written only when the run succeeded
-  run_report_<date>.json  papers (status, pages, note naming the parts), files ignored, items
-                          kept/dropped with reasons, copy-check results, PDFs deleted
+  run_report_<date>.json  papers (status, pages, note naming the parts), extra sources (magazines,
+                          codes MAG1..MAG9, same status rules), files ignored, items kept/dropped with
+                          reasons, copy-check results, PDFs deleted, and the reader's summary block
+Schema news-facts-1.1 (W6, 9 Dec 2026): papers[] stays exactly FE, ET, Mint, BS (contract C1);
+extra sources go to extra_sources[] and their items carry source.paper = MAG<n>.
 
 Used by engine/news/session_mode.py (finalize and the SYNTHETIC dry-run). There is no AI API
 mode and no Drive service account (Sir's decision, 8 Dec 2026): the reader is the Claude
@@ -17,7 +20,9 @@ from pathlib import Path
 
 from news import validate
 from news.facts import LISTS
-from news.papers import IST, PAPERS
+from news.papers import IST, PAPERS, is_extra_code
+
+SCHEMA_VERSION = "news-facts-1.1"
 
 MODES = ("claude_session", "dry_run")
 NOTE = ("Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. "
@@ -41,18 +46,22 @@ def new_report(date: str, mode: str, now: dt.datetime) -> dict:
         raise ValueError(f"unknown mode {mode!r}")
     return {"schema_version": "news-run-report-1.0", "date": date,
             "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode,
-            "synthetic": mode == "dry_run", "status": None, "papers": [], "ignored_files": [],
+            "synthetic": mode == "dry_run", "status": None, "papers": [], "extra_sources": [], "ignored_files": [],
             "pages_read": 0, "items_kept": {}, "items_dropped": [], "copy_check": {"counts": {}, "log": []},
-            "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": []}
+            "resolver": {}, "pdfs_downloaded": 0, "pdfs_deleted": None, "temp_dir_removed": None, "errors": [],
+            "reader_summary": None, "expert_theme_table": None}
 
 
 def empty_items() -> dict:
     return {k: [] for k in LISTS}
 
 
-def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=None) -> dict:
-    return {"paper": p, "status": status, "pages_total": pages_total, "pages_read": pages_read,
-            "pages_unconfirmed": unconfirmed or [], "note": (note or None) and str(note)[:300]}
+def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=None, name=None) -> dict:
+    rec = {"paper": p, "status": status, "pages_total": pages_total, "pages_read": pages_read,
+           "pages_unconfirmed": unconfirmed or [], "note": (note or None) and str(note)[:300]}
+    if is_extra_code(p):
+        rec["name"] = (name or p)[:60]
+    return rec
 
 
 def write_outputs(report: dict, papers: dict, items: dict, status: str, code: int, out_dir: Path) -> tuple[int, dict]:
@@ -61,6 +70,7 @@ def write_outputs(report: dict, papers: dict, items: dict, status: str, code: in
     date, mode = report["date"], report["mode"]
     report["status"] = status
     report["papers"] = [papers[p] for p in PAPERS]
+    report["extra_sources"] = [papers[p] for p in sorted((k for k in papers if is_extra_code(k)), key=lambda c: int(c[3:]))]
     report["items_kept"] = {k: len(v) for k, v in items.items()}
     cc = {}
     for k in items:
@@ -69,9 +79,10 @@ def write_outputs(report: dict, papers: dict, items: dict, status: str, code: in
     report["copy_check"]["counts"] = cc
     out_dir = Path(out_dir)
     if code == 0:
-        doc = {"schema_version": "news-facts-1.0", "kind": "newspaper_facts", "date": date,
+        doc = {"schema_version": SCHEMA_VERSION, "kind": "newspaper_facts", "date": date,
                "generated_at_ist": report["generated_at_ist"], "mode": mode, "synthetic": mode == "dry_run",
-               "status": status, "papers": report["papers"], "items": items, "note": NOTE}
+               "status": status, "papers": report["papers"], "extra_sources": report["extra_sources"],
+               "items": items, "note": NOTE}
         errs = validate.validate_def(doc, "facts_file")
         if errs:
             report["errors"].append("facts file failed the schema: " + "; ".join(errs[:5]))
