@@ -34,7 +34,7 @@ the section of this file that now holds its content.
 | Backtest (Step 4) | Merged 9 Dec 2026: `engine/backtest.py`, `engine/index_history.py`, `engine/config/backtest.json`, `engine/config/index_membership_history.json`. First real report on the no-deploy branch `backtest-log` (commit `69ccd3f`, report for engine `f5a2065b`): **verdict FAIL only because the benchmarks are missing** (fail-closed, flag `BENCHMARKS_MISSING`). Data fixes in W3 (benchmarks, past members, price gaps), re-run in W4. **W4 re-run 9 Dec 2026** (report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, `backtest-log` eefc3e4): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45% (C1 needs 12.45%), best of Momentum 30 TRI 12.57% / Quality 30 TRI 11.04% minus 1 pt = 11.57% (C2), drawdown -26.07% vs limit -25.43% (C3); C4 52.5% of 1-year windows beat NIFTY 50 (pass); C5 variants 9.22/8.02/7.82 (pass). T+1 VWAP 8.67%. Grid regime on: 0 of 54 pass C1-C4. Next: Step 5 audit (fresh chat, india-backtest-auditor) shown as a quality score on the Performance page (D13 as reworded 9 Dec 2026). |
 | Step 4A (W1) | **Merged 9 Dec 2026** (W1, merge on green): branch `step4a-ops-fixes` @ `fc78279` + docs. `actions_valid_from.reason` = PRE_OPEN / MARKET_HOURS / AFTER_CLOSE; evening run records the paper-ledger orders, morning run only red-flag exits; weekly quality-list refresh. Fresh copy: `749 passed, 1 skipped`; dry run PASS schema 2.1. |
 | Website | MarketMind v4 (Step 2C, merged 8 Dec 2026): 8 pages, "i" help on every item, glossary, CSP. Each section shows the real `latest.json` when it has that section, otherwise SAMPLE data with a SAMPLE badge. Vercel builds `website/` from `main` only (Root Directory = `website`; Ignored Build Step = only `main`, set 8 Dec 2026); SSO protection is on. |
-| Daily headline feeds | **Built 9 Dec 2026 on branch `probe-news-feeds` (draft PR #22, not merged).** `engine/news/feeds.py` + `engine/config/news_feeds.json`: 13 RSS feeds proven by probe run 48233071849 (ET x3, Mint x2, CNBC-TV18 x2, Moneycontrol x2, BusinessLine, FT; BS and FE only via Google News site search). Morning and evening runs fetch them before the engine, archive them on the no-deploy branch `news-feeds`; titles + links only; a headline is a SUSPECTED red flag only (D32). A failed fetch = `news_feeds` MISSING, never a failed run. |
+| Daily headline feeds | **Merged 9 Dec 2026 (PR #22).** `engine/news/feeds.py` + `engine/config/news_feeds.json`: 13 RSS feeds proven by probe run 48233071849 (ET x3, Mint x2, CNBC-TV18 x2, Moneycontrol x2, BusinessLine, FT; BS and FE only via Google News site search). Morning and evening runs fetch them before the engine, archive them on the no-deploy branch `news-feeds`; titles + links only; a headline is a SUSPECTED red flag only (D32). A failed fetch = `news_feeds` MISSING, never a failed run. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026). The repo is private. |
 | Research | Round 1 accepted 6 Dec 2026; rounds 2 and 3 done 7 Dec 2026 (RESEARCH_UPGRADE_SPEC.md sections 11-12). |
 | Plan | **Rewritten 9 Dec 2026** (section 7): workstreams W0-W14 towards one "Today's list" by about 10:40 IST that merges the quant rank, the algo trading engine and the news engine. W0 (housekeeping) done except Sir's own steps; W1 (Step 4A) merged 9 Dec 2026; W2-W3 next. Steps 1-4 done (history in section 7). |
@@ -242,9 +242,9 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   backtest.py              Step 4 (merged 9 Dec 2026): replay of the live model, report contract 1.1, robustness grid,
                            point-in-time Nifty 500 + quality-list membership, fail-closed verdict (B1-B8, section 10)
   index_history.py         Step 4: rebuilds past Nifty 500 and quality-list membership from NSE Indices press releases
-  cli.py, market_engine.py, nse_pipeline.py, nse_daily.py, market_store.py, corporate_actions.py,
-  benchmark_pipeline.py, backtest_quality_gate.py, portfolio_analytics_v04.py, pdf_pipeline.py (parked),
-  news_dedupe.py           v0.4 modules (prototype backtests, store, audits; see section 5)
+  market_engine.py         v0.4 indicator/backtest helpers still imported by algo/, backtest.py, scoring.py
+  news_dedupe.py           headline de-duplication (used by build_latest.py and news/feeds.py)
+  benchmarks.py, intraday_probe.py   W3b benchmark fetch/validate and the intraday-source probe (manual workflows)
   config/model.json        run settings: weights, quality_source, rank_method, paused (kill switch), sell_rules,
                            scorecard, paper_ledger (Rs 10 lakh notional), lookback and price-gap settings
   config/quality_lists.json, config/quality_lists/2026-12-08/   7 niftyindices lists (exact bytes) + manifest.json
@@ -256,7 +256,7 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   config/backtest.json, config/index_membership_history.json   Step 4 backtest settings and membership history
   config/watchlist.csv     RETIRED 6-stock list (Step 3 uses config/universe/nifty500.csv)
   inputs/fundamentals.csv, fundamentals_financials.csv   header only (no free official source; D3)
-  tests/                   695 passed, 1 skipped on main (9 Dec 2026); fixtures/ (recorded real replies, trimmed public pages, SYNTHETIC cases)
+  tests/                   946 passed, 1 skipped after the legacy cleanup (9 Dec 2026; section 8); fixtures/ (recorded real replies, trimmed public pages, SYNTHETIC cases)
 website/                   MarketMind v4: index.html, assets/ (app.js, wealth_core.js, help.js, tools.js, app.css),
                            data/ (latest.json written by daily_run.yml, contract_latest_2_1.json, glossary.json,
                            SAMPLE/SYNTHETIC files, test_vectors.json), tests/, vercel.json (only main deploys; CSP)
@@ -330,38 +330,11 @@ python engine/quality_lists.py fetch --out DIR        # fetch the 7 niftyindices
 python engine/quality_lists.py snapshot --from DIR --date YYYY-MM-DD --how "..." --run-id N   # reviewed dated snapshot
 python engine/fundamentals_build.py coverage          # fundamentals coverage table (0 filled today)
 python engine/fundamentals.py check                   # validate both fundamentals files (legacy path)
-cd engine
-python cli.py portfolio-audit --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/pa.json
-python cli.py daily-report    --portfolio samples/SYNTHETIC_ONLY_portfolio_snapshot.json --output reports/dr.json
-python cli.py market-store-audit --output reports/market_store_quality.json
-python cli.py indicators --csv samples/SYNTHETIC_ONLY_TESTONLY_adjusted.csv --output reports/x.json --synthetic-test
-python cli.py backtest --csv samples/SYNTHETIC_ONLY_TESTONLY_adjusted.csv --strategy trend_200d_atr --output reports/x.json --synthetic-test
-python cli.py portfolio-risk-v04 --output reports/portfolio_risk_v04.json
 ```
 
 * `engine/data/` and `engine/reports/` are git-ignored. A real portfolio snapshot, if ever used
   locally, goes in `engine/data/` and is never committed.
-* Non-synthetic backtests need `--history-review` (`backtest_quality_gate.py`).
-  Synthetic fixtures need `--synthetic-test`.
 * Synthetic results must never be quoted as performance.
-
-**NSE bhavcopy (manual or fetched):**
-* Source page: https://www.nseindia.com/all-reports, file "CM-UDiFF Common Bhavcopy Final".
-* File URL: `https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv.zip`.
-* The old CM bhavcopy CSV format was discontinued in July 2024.
-
-```
-python nse_pipeline.py attest   --file FILE.zip --date YYYY-MM-DD --reviewed-by "operator" --source-url "<nsearchives URL>"
-python nse_pipeline.py download --date YYYY-MM-DD --out data/nse_archives/<file>.zip
-python nse_pipeline.py import   --file FILE.zip --date YYYY-MM-DD --store data/nse_raw_unadjusted
-python nse_daily.py [--fetch]
-```
-
-* `import` rejects a wrong ISIN, duplicate EQ rows, bad OHLC, a wrong date, ZIP-bomb risk,
-  altered receipts and contradictory same-date bars.
-* A file without a receipt is tagged `USER_SUPPLIED_UNVERIFIED_ORIGIN`.
-* An attestation is the operator's statement that the file came from NSE. The SHA-256 only
-  detects later changes; it does not prove where the file came from.
 
 **Corporate actions (rule D15, Sir, 7 Dec 2026):**
 * **Daily `latest.json`: automatic.** `nse_mcp.adjust_for_corporate_actions` applies NSE's own
@@ -385,40 +358,13 @@ job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads them; saved wit
 `engine/config/benchmarks/`):
 * Source page: https://www.niftyindices.com/reports/historical-data.
 * Save a manifest with it: `{sha256, attested_source_url, reviewed_by, expected_index: "NIFTY 50"}`.
-* Then run: `python cli.py nifty-tri-compare --tri-csv ... --manifest ... --strategy-report ... --output ...`
-
-**Price CSV input for indicators and prototype backtests** (one symbol per file):
-`date,symbol,open,high,low,close,volume,adjusted,corporate_actions_checked,source_url,synthetic`.
-* `date` is YYYY-MM-DD. OHLC must be positive and consistent. Volume is a whole number of 0
-  or more.
-* Set `adjusted=true` and `corporate_actions_checked=true` only after the splits, bonuses and
-  volumes have really been reconciled. Changing the flags without adjusting the values
-  corrupts the backtest.
-* `source_url` must point to the permitted original source. Synthetic rows set
-  `synthetic=true` and are accepted only with `--synthetic-test`.
-* Keep raw and adjusted histories separately.
-
-**Parked PDF pipeline** (`engine/pdf_pipeline.py`, needs `pip install pypdf`; only with publisher rights):
-```
-python cli.py pdf-register --file C:\Temp\licensed.pdf --publisher "Publisher" --source "Issue YYYY-MM-DD" --rights-approved
-python cli.py pdf-validate-and-purge --hash <SHA256> --extraction checked_facts.json --output reports/issue_facts_<date>.json
-python cli.py pdf-overdue
-```
-* The extraction JSON has exactly one `page_index` per page (1..N).
-* Each page has `status` `EXTRACTED` or `NO_RELEVANT_ARTICLES`.
-* Each fact has `claim`, `source_page`, `source_url` and `verified_status: "VERIFIED"`.
-* It deletes the local PDF ONLY when every page is covered. Its receipt records
-  `local_path_absent=true` and says remote deletion is not applicable.
-* Anything missing keeps the file and logs the failure.
+* `engine/benchmarks.py` (workflow `benchmarks_probe.yml`) discovers, fetches and validates the files.
 
 **Other behaviours to keep:**
-* XIRR, TWR and fund overlap print `NOT CALCULABLE` when dated inputs are missing.
-* Mutual-fund folios are shown as pseudonyms (`MF-01`), and repeated folios of one scheme
-  are kept, not merged away.
-* The NSE daily job writes `reports/nse_eod_pipeline_status.json`.
-* The old prototype `quality_valuation_momentum` strategy expects ready-made `quality_score`
-  and `valuation_score` inputs with untested 70/55/45 thresholds. It is a hypothesis only;
-  `scoring.py` replaces it for new work.
+* The old prototype `quality_valuation_momentum` strategy in `engine/market_engine.py` expects
+  ready-made `quality_score` and `valuation_score` inputs with untested 70/55/45 thresholds. It is a
+  hypothesis only; `scoring.py` replaces it for new work. `market_engine.py` stays because
+  `engine/algo/`, `engine/backtest.py` and `engine/scoring.py` import its helpers.
 
 ## 6. Claude skills, connectors and scheduled tasks
 
@@ -707,11 +653,16 @@ next batch only when Sir says so. One coding session at a time on this repo.
    2022-03-14, TVSMOTOR adjusted series; first real proof of the W2 triggers (19:00 market-data -> evening run;
    22:00 and 10:45 gates SKIP); the 9 Dec 10:04 morning run failed only on the daily-log push (latest.json fine).
 
-**Sir's own open items:** choose ONE session as lead; set the one-task reader prompt (from PR #25's session; the
-separate v2 reader/digest prompt files from the W0 chat are superseded - do not use them) and delete the 10:30
-digest task; remove unused connectors from the task; decide PR #22 (news-feed probe); run the Step 5 audit; confirm
-the 12 NBFC VERIFY rows; optional: upload papers in parts under 10 MB if charts matter (else text route, PARTIAL).
-Merged branches to delete in GitHub (Branches page; the session proxy cannot delete): docs-9dec, docs-amend-step2,
+**Sir's own open items (re-checked 9 Dec 2026, ~12:00 IST):** done - one lead session; the one-task reader prompt is
+set; the 10:30 digest task is deleted (only "India 09:30 newspaper reader + filings scan" is live); PR #22 merged.
+Open - remove unused connectors from the reader task (it has 22; it needs only Google_Drive, github, nse-bhavcopy and
+Claude_Code_Remote; Firecrawl must go, D-rule); delete the stale Project doc `claude/MASTER_PROMPT.md` (9 Dec rev. b, it
+says it overrides the docs and is out of date); update the Project description and instructions (they still say
+NSE/BSE, 7:30 AM pipeline, 8:00 AM review, 10:30 digest) and exclude `website/data/` from the Project's GitHub sync
+(knowledge 2.55 MB is over the 2.0 MB limit; `latest.json` alone is ~2 MB); run the Step 5 audit; confirm the 12 NBFC
+VERIFY rows; optional: upload papers in parts under 10 MB if charts matter (else text route, PARTIAL).
+Merged branches to delete in GitHub (Branches page; the session proxy and Claude cannot delete; re-checked 9 Dec 2026:
+every one below is a merged PR or superseded, 0 commits missing from main except the squash-merged/superseded ones): docs-handover-9dec, docs-one-claude-task-v2, news-text-route, probe-news-feeds, docs-9dec, docs-amend-step2,
 docs-step3, fix-main-validator-test, step2a-data, step2b-news-reader, step2c-website-v4, step2d-red-flags,
 step3a-fundamentals, step3b-decision-engine, step3c-website-codes, step4a-ops-fixes, step4b-backtest, w2-scheduling,
 w3a-data-fixes, w3b-benchmarks-members, w4-backtest-rerun, w5-algo-engine, w6-news-engine. Old unmerged branches
@@ -755,6 +706,8 @@ reconciliation against a real figure where one exists.
 Acceptance rule for any code task: paste the exact `pytest` summary and a dry run of
 `engine/run_daily.py` (it must end with the validator PASS line; since Step 3 the line also
 says `schema 2.1: ... contract OK`).
+
+**Legacy cleanup (9 Dec 2026, branch `cleanup-legacy`):** the unused v0.4 modules `cli.py`, `nse_daily.py`, `nse_pipeline.py`, `market_store.py`, `corporate_actions.py`, `benchmark_pipeline.py`, `backtest_quality_gate.py`, `portfolio_analytics_v04.py`, `pdf_pipeline.py`, `run_daily.ps1`, the generator `tests/generate_synthetic_fixture.py` and its 3 SYNTHETIC sample files were removed with their tests (`test_nse_pipeline.py`, `test_transactional_store.py`, `test_quality_gate.py`, `test_portfolio_analytics_v04.py`, PDF tests 18-20 of `test_engine.py`): 994 -> 947 tests collected, `946 passed, 1 skipped`. Nothing on the live path imported them.
 
 **Test inventory (9 Dec 2026): `964 passed, 1 skipped` on `main` after W4 (fresh copy; W4 added `test_backtest_w4.py`, 16 tests; W5 added `test_algo.py` (31 tests) and 10 node tests; W6 added `test_w6_news_engine.py`, 49 tests, 3 of them text route x extra sources x per-paper parts; PR #20 added text-route tests in `test_news_session_mode.py`; `test_workflows_parse.py` checks every workflow file; W3b added 31 tests in `test_benchmarks.py`, `test_past_members.py`, `test_intraday_probe.py`; W2 added `test_schedule_guard.py`, 49 tests; W3a added `test_w3a_data_fixes.py`, 14 tests); website
 node tests 50/50.** Step 4 added `test_backtest.py` (sanity, look-ahead and contract tests on
