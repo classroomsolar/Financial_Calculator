@@ -1,14 +1,15 @@
 # Financial_Calculator
 
-Private India wealth and equity research system for one owner: each morning it reads NSE data
-and the four newspapers the owner uploads, and publishes buy/sell research with reasons. It
-never places an order.
+Private India wealth and equity research system for one owner: each weekday it reads NSE data and
+the newspapers the owner uploads, and publishes buy/sell research with reasons on a private
+website. It never places an order.
 
-**Start here:**
-* [PROJECT_MASTER.md](PROJECT_MASTER.md): status, architecture, how to run, plan, verification,
-  decisions, privacy rules, history.
-* [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md): research findings and accepted decisions
-  (data sources, scoring model, backtest, tax and costs).
+**The documentation set (one home per topic):**
+* [PROJECT_MASTER.md](PROJECT_MASTER.md): summary, status (section 1), how it works, how to run,
+  plan, verification, the decision register (section 10), privacy rules, risks, history.
+* [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md): research facts only (data sources, factor
+  evidence, backtest design, tax and costs).
+* [CLAUDE.md](CLAUDE.md): the short rule list Claude reads automatically.
 
 | Folder | Contents |
 |---|---|
