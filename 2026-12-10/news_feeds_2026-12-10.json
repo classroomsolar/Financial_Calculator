@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-10",
- "generated_at_ist": "2026-12-10T00:29:30+05:30",
+ "generated_at_ist": "2026-12-10T04:27:18+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-09T15:30:00+05:30",
-  "to_ist": "2026-12-10T00:29:30+05:30",
+  "to_ist": "2026-12-10T04:27:18+05:30",
   "previous_session": "2026-12-09",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -68,9 +68,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 20,
+   "items_in_window": 27,
    "skipped": {
-    "outside_window": 15
+    "outside_window": 8
    }
   },
   {
@@ -96,9 +96,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 29,
+   "items_in_window": 30,
    "skipped": {
-    "outside_window": 171
+    "outside_window": 170
    }
   },
   {
@@ -110,9 +110,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 120,
+   "items_in_window": 122,
    "skipped": {
-    "outside_window": 80
+    "outside_window": 78
    }
   },
   {
@@ -166,9 +166,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 25,
-   "items_in_window": 7,
+   "items_in_window": 9,
    "skipped": {
-    "outside_window": 18
+    "outside_window": 16
    }
   },
   {
@@ -194,9 +194,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 100,
-   "items_in_window": 52,
+   "items_in_window": 59,
    "skipped": {
-    "outside_window": 48
+    "outside_window": 41
    }
   }
  ],
@@ -205,12 +205,73 @@
   "ok": 11,
   "empty": 2,
   "failed": 0,
-  "items_in_window": 327,
-  "items": 284,
-  "with_symbol": 28,
-  "suspected_red_flags": 0
+  "items_in_window": 346,
+  "items": 318,
+  "with_symbol": 32,
+  "suspected_red_flags": 0,
+  "kept_from_earlier_runs": 16
  },
  "items": [
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "Nvidia says it was subpoenaed over Megaspeed in delayed financial filing",
+   "link": "https://www.ft.com/content/041d7b36-cafd-47fc-a019-d8868226479c?syn-25a6b1a6=1",
+   "published_ist": "2026-12-10T03:59:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Dollar Whipsawed as Fed Hikes, Signals More Tightening Is Ahead",
+   "link": "https://www.livemint.com/market/dollar-whipsawed-as-fed-hikes-signals-more-tightening-is-ahead-11796852769030.html",
+   "published_ist": "2026-12-10T03:16:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "US pleads with shipowners to take more risk to get oil through Strait of Hormuz",
+   "link": "https://www.ft.com/content/bee86882-cb78-49b4-8955-45af0e9ea78f?syn-25a6b1a6=1",
+   "published_ist": "2026-12-10T02:16:57+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Gold, silver rate today, 10 December after 25 bps Fed rate hike; Can MCX gold, silver hit ₹1 lakh on FOMC hawkish tone?",
+   "link": "https://www.livemint.com/market/commodities/gold-silver-rate-today-10-december-after-25-bps-fed-rate-hike-can-mcx-gold-silver-hit-1-lakh-on-fomc-hawkish-tone-11796843650599.html",
+   "published_ist": "2026-12-10T01:57:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "CNBC-TV18",
    "sources": [
@@ -221,9 +282,236 @@
     "cnbctv18_latest",
     "cnbctv18_market"
    ],
-   "title": "US Fed Meeting LIVE Updates: All eyes on Chair Kevin Warsh as FOMC set to announce its decision tonight",
+   "title": "US Fed Meeting Highlights: Fed raises rates, signals two more hikes coming in 2027 despite Trump's protests",
    "link": "https://www.cnbctv18.com/market/us-fed-meeting-live-updates-december-2026-fomc-interest-rate-decision-kevin-warsh-markets-gold-liveblog-20051495.htm",
-   "published_ist": "2026-12-10T00:25:18+05:30",
+   "published_ist": "2026-12-10T01:54:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "How an intelligent grid can power a $10-trn economy",
+   "link": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1aNjdfUkU3QjBKWUVxY2F6YzR4ZlNqMWdJUktZNnFqaWFOemdKeUZMbDUyUUMxckdUOVI3ck1ydGVSOURiRGF5YmxfLWl6TWZ0azV2MlAxYUwtS2tleTZJRW1ha1RDLTcyYkRNMjhFX1hnbmxXWUlQRzlR?oc=5",
+   "published_ist": "2026-12-10T01:45:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Fed meeting: What FOMC rate outcome means for Sensex, Nifty, gold, silver rates in India? Check targets, stop-loss",
+   "link": "https://www.livemint.com/market/stock-market-news/us-fed-meeting-what-fomc-rate-outcome-means-for-sensex-nifty-gold-silver-rates-in-india-check-targets-stoploss-11796837085359.html",
+   "published_ist": "2026-12-10T01:27:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Fed's Warsh hints at possibility of more rate hikes, removes additional accommodation",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/feds-warsh-hints-at-possibility-of-more-rate-hikes-removes-additional-accommodation/articleshow/136604278.cms",
+   "published_ist": "2026-12-10T01:22:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Fed meeting 25 bps rate hike decision impact on gold, silver rates - check latest price movement",
+   "link": "https://www.livemint.com/market/stock-market-news/us-fed-meeting-25-bps-rate-hike-decision-impact-on-gold-silver-rates-check-latest-price-movement-11796844456709.html",
+   "published_ist": "2026-12-10T01:12:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Market Pulse: Key triggers to watch before the December 10 trading session",
+   "link": "https://www.cnbctv18.com/photos/market/market-pulse-key-triggers-to-watch-before-the-december-10-trading-session-20051753.htm",
+   "published_ist": "2026-12-10T01:03:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Fed raises interest rates by 25 bps, signals two more hikes in 2027",
+   "link": "https://www.cnbctv18.com/market/fed-raises-interest-rates-by-25-bps-signals-two-more-hikes-in-2027-20051807.htm",
+   "published_ist": "2026-12-10T00:52:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Fed rate hike meeting outcome announced after FOMC deliberations; decision for 25 bps - What Kevin Warsh said",
+   "link": "https://www.livemint.com/market/stock-market-news/us-fed-rate-hike-meeting-outcome-announced-after-fomc-deliberations-decision-for-25-bps-what-kevin-warsh-said-11796837991597.html",
+   "published_ist": "2026-12-10T00:47:34+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "US Fed rate hike impact: US stocks remain under pressure after widely expected 25-bps rate hike",
+   "link": "https://www.livemint.com/market/stock-market-news/us-fed-rate-hike-impact-us-stocks-remain-under-pressure-after-widely-expected-25-bps-rate-hike-11796837060781.html",
+   "published_ist": "2026-12-10T00:43:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "WhatsApp introduces sound stickers; users can now add audio to animated stickers",
+   "link": "https://www.cnbctv18.com/technology/whatsapp-introduces-sound-stickers-users-can-now-add-audio-to-animated-stickers-20051801.htm",
+   "published_ist": "2026-12-10T00:35:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Bitcoin price reclaims $50,000 ahead of the US Fed meeting outcome; here's why",
+   "link": "https://www.livemint.com/market/cryptocurrency/bitcoin-price-reclaims-50-000-ahead-of-the-us-fed-meeting-outcome-heres-why-11796842112140.html",
+   "published_ist": "2026-12-10T00:28:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Slow but steady",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPdWdPRUdXbWxpdkNlNDVCbkhmdnpaM2hjNzhBMGI0bktTQ0FZRGx3YXdLMUNSR1pRU1d0cDFWMndCZTBfWVZKNGJaeHVsM3FpSkp6MjJRbmR4SU1TUWFJOFhqZERxYWw0T1JQMThOTEdBbHZ2QVBrd3dtblFMNUhkMXhhRWpSZWVXdlhCLVJua1plVnkwREZmMEhfaF8teERPWnpR0gGoAUFVX3lxTFB6c1Z1R09JLVNRRXFQZUtMVldSaHZYaF9TR2xxakJ2V0lPVENveUFaUl9fdFZTb1JCQ0hMQVFxNmtfZHBrdU1oOXktZ1drbVF5X0RVWUZtVkZ6VEttQU9GYlVDMzE1ck1tUEJWRERQV2VXUUdQNGh3c0ZlREN2UkpyRFJQeERObVhwZGFROEI2WVlCWUtZRVZpZlVDeUR2T0x4V29SLVYxdQ?oc=5",
+   "published_ist": "2026-12-10T00:28:09+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Market radar - October 20, 2026 to November 20, 2026",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPbHNSdEtGb3owUWViZkNDYWJaZG5nMEpESTNXSjRPcDM0LU96R0hjNDVaRnlZNHJXeGlvRkZVWldneW1uTTJVZ3Z2elpCMWVycnhhakVlRTluejRfQTlZTDRUSDBlaGNaTUYtc1lPR2Vud2Vuc1NERjBmQkp6WUVINHpVTmpvdzRnX2pjcnFDM0JpeUZaUzFOWUYydGlyUjZhTHZZS3RpUnQyNk1WRUxHUXBNVjBpY1ZJNW5EaFJYZWNORlRqa3ozMzRIZzFsWFHSAdQBQVVfeXFMTjAzRDh3bkRPYl9IMVlRRDVBd1RZNFVKS2ZPTzV1cFE0cVZ3OG9aaHVySkUzSDVLX0pxWVA1bDJCNHVKSWN4ZnB6bzQtT0lweDFud0lPUklKSjFJS0dSaTFGazhKN0hDV2dMbzdWcE9iNlMzZU1YSkJ0cDVYWE5qMFFtRG03TzV3YXpDN2lWZkNKOHFVb2JUc01yX0ZNX3J0SnU1VnpwR0FFYnlxUllfNzF3NjNrYzk3Y0dyUFpYdHppN29URGtYVEU3bWQ5aUF5eUFrN0c?oc=5",
+   "published_ist": "2026-12-10T00:28:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Gaps in the line",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPZVhVMGI2MXVPc3FXQTM0N3lZa19KeUtrQnp1bmF5X2lDcm1aMjMzUV9sTDRzREd5VVRfdFdhc2ZXZmQ4am9qdFBFRTJqQ0tiUXplVjh6T1dMZURWbzU0eTVzWUJPOHpud04ta0VRSkhsakVmY05BeG9xV05jcTBxT3VGcWJTQmNuUVNMczNqNWItUk1GMExvQXBiekZ5MFZ0VGdlWnFn0gGrAUFVX3lxTE40NnZiT1c0clE4NzJfWEt5MmN6MTRfTlFoN0pzdVQxTUxON3B3eGVuWkJGd2NGMlhkTHZaZXRLVllVbk9id2JkbEJfQ3d4NU1NQXpyWTBOVnlJWHp2dFUtSzY3LWVXa2FtaGx5S0pUcFpkUUNreE9id0FKQXdRVUtONHFqQWZkbEp5V2JvVk1tQW05eWFabEtrRzhBdlA5TWZBNU01T09WMmVrZw?oc=5",
+   "published_ist": "2026-12-10T00:28:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Freeing Goa",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPeWx0cFRyYkp0X0E4cXNIRjdEOGJUVGZyb3IyOU1pYlc4ZXA2Z01pQzBFQ3ZuNEFPa3R3TThfNFhMNkxFYWM2ajJ2MG93R3g1UHZsMWtWOWlPQndBYXBBa3U2RXE2YUFMdEx5RmNmcmRKWnRwdHFkakNTWUp3QjBXemdBWUhVOXFpUVpycDNXNW5qQWRNb01jcVliUVdhUDhpcWw40gGoAUFVX3lxTE9kdFJfV2lidEcxc0tUcW1WbExGdU9uZmpTalZCYTFJT3YxblBLd3NQTDZrS1lLdnpPT3k2c3NKNWZSQUJYWkRxSnNPd2dJb2gxTjJNcWxRQlNzamw2MlZHbng4S1Jqc1FSTmtVby1LU0NmcnRGYXhMckx5bEtpTE9pMWZ0Q0xIUzZqVzNmRnpnak9GTGVaNENUallmTFMtbkRyN19ia1lyeA?oc=5",
+   "published_ist": "2026-12-10T00:28:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Power arcade: Underwater autonomous systems",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQTzVoV0QyTkpwNVFPZ2ZuUl9UOGZVbXU3UzM0LWdubEJEQUNRaXhfcjQ3WG1qTHBMZlJ5UW1TR09TNkkza21VWWpGSG5PS2I0RFVQLWRCQ2xING5MR09ONUl5dlNoU0E2U3ZzNjh3UnhuQ1ZjYWdpVHN6cXFhcXVMYWhvYjVqWHdWejhlWDh3RXcybW9ibmlLdGw3WHVyNGNtQU43ZEU5R0k1LW9ON3ZYNFJiVGR5Y19McjFrSEI2TlJGcWplbHlvS0N6dm1STUHSAdQBQVVfeXFMTTNKbGpvcXpSSlc3SE50WlhDRHhKaEhVQVZGUHBabERuclJtUUktdTdLUjU5b1hEQ3BHem1ENWlLQU5XV0s1MGZQNmFLVEZ6OFZ3T0hxb2pVa3Q0Ri1GU3BjZzA5NWdyWnlmM1NNUHEteDdHMDJDODZPTFBRbVRtVkh3ZTI1QkxLWjg3ZF9NVko2S0VaaEJRWEZ4QVloQktJd3hlSzNuVzlRbmRwMzBwLTkwVXlJNlNYQ2lvLUp5eENPLUZWWmU2MTJqZk1GeERxSmd2Qjk?oc=5",
+   "published_ist": "2026-12-10T00:22:00+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -478,6 +766,21 @@
    ],
    "title": "Pivot to the Pacific",
    "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxQTm1kVVFFYnV0dEtNcEV2bnpCVzJlVnhmc21nUWhyWFk4ZkFFSEZ5VFA0UElOa0E2RS1EWmhNajVDaElYTHR0UmJ5RGsyV0lxb2N5YnZidGpLMFpmU1NINDJNN0tQX3dJYlJ1TUlBZ2twVlA2RFB6NXpFeS1YR1dad2NwNXQ4MnkyVzllZWtqMl81eHdKNWt4MVBuczk4RllVYXhLWWI1YTVuX0Z5MlHSAbMBQVVfeXFMUFZDT1M2WXNEVy0wWkR5aGNOZFEtekdtVmJuSmtwb1ZqclN0ejQ5VUlnVnFKYnppVk1uYnRQQ2lQSXlYc2RoYmFESWdOZ0lnNGprbjk5clN3bVczTldZNjZZNnV5SU53MmN0TUtrU1BQQm9zcElCYVp0YnBMZWtSZzk4cC03TjRWZE1PRG96SkRRc3I5WU5lNkNwTUNPeWVoY3ZuNWNyd0F5UG8yUmVNaEhra2c?oc=5",
+   "published_ist": "2026-12-10T00:07:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Combat robotics at play",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNN0FQVzF1cDZsQXZjT2dpeVVGc0UyS09HY3hKOFdNdnFDM3ZuRk5haUVBSzEyekwxQmFyTEQ0ZFhsa041ZW4zVWVHWkx4dVlWc2FUUlhlNThMVXQzUW5PSXpKUkxSaXc5RXhwaGczQ1RLNTMzVktIcFVGZWV1T1ZiLVJJUHRrSkktQlhwUFZweFFUODgtdE1lMnQ5VlNLcmJPUEpuaGxBOEtoS1FpNDJ5ZU5n0gG3AUFVX3lxTFBGUWVxTEprZ0dUbEJPS194MGhhdktpcUdqTXl3UGNJZlRyaDZTWmJwLWoxQWN6OWYzdHl3VTdTZTUzZE1qZ29oTUY1TmVtdGIydC13bEg5MXAzVW4yb3ZFX1NnY0w2S2JINGEtSkZmWkh0Y2xiUkE1WGp2bWpzdFR4WjF0Mk5zRHFBMXJsTDhSRGVJM1RfTFlKZ1ZrSDJ2Zm1TRWRVcHlEcFNIQWNiNjd3U2NEaE9jZw?oc=5",
    "published_ist": "2026-12-10T00:07:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -913,9 +1216,39 @@
     "gnews_fe"
    ],
    "title": "Google to install its first quantum computer at MIT: Timeline, uses and key details",
+   "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQLWc2bkFzRGJVRFU5NnMzTlM5OTN2enJ1c181UkVzZUItU1R3UEhCUG40bjFZWWVpMkV0TjQ1dmVWb2RVdFVMdmR0SktIak1oUXlFUnBvVEM1c2NvLU9hb0dUUHZ1LTd4X0FVUlhud3l4X3J6QTlsb3NoZ2MwRlpiWkJ3ZjZkYXlYV0F2U2NGVlEwSWFvQXNfcjJ4bmt5U1dsWi03cmcxbFlUME04RHlOdVA0eTVmRnMtTzYyekszQjNmdWxoOHJjVS1jVDFVWWp1VkdJNjFBMTdUb2Fj0gHcAUFVX3lxTFAtZzZuQXNEYlVEVTk2czNOUzk5M3Z6cnVzXzVSRXNlQi1TVHdQSEJQbjRuMVlZZWkyRXRONDV2ZVZvZFV0VUx2ZHRKS0hqTWhReUVScG9UQzVzY28tT2FvR1RQdnUtN3hfQVVSWG53eXhfcnpBOWxvc2hnYzBGWmJaQndmNmRheVhXQXZTY0ZWUTBJYW9Bc19yMnhua3lTV2xaLTdyZzFsWVQwTThEeU51UDR5NWZGcy1PNjJ6SzNCM2Z1bGg4cmNVLWNUMVVZanVWR0k2MUExN1RvYWM?oc=5",
+   "published_ist": "2026-12-09T23:05:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Google to install its first quantum computer at MIT: Timeline, uses and key details",
    "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNQkRpczdVMUd6WW5RRHIwZjhwdDhvdkROOXFpYzFwSjZJeWdielg3MXlRWkpLSGxZUVNzVlNwUGRVR1FMNFBYZ3BvR2ZXM2VkRnRraGtxMmoxbHJuOGU5OUpLbXAtanBtUzFEVlJxeVVFS3hmbHVKSjBQNmc1V2lNNWR2Zmx6S2lteG9zdzRMaTRYNDVxVXpqWS1EOEVxZ0RsYlBuMEdtVVZVbWpqNjA4b3lCTDdacjRVZGdnVHI4Y0xiaXdaZ3ZkRkNsS2lBLXpmcUNuZkpB0gHcAUFVX3lxTFAtZzZuQXNEYlVEVTk2czNOUzk5M3Z6cnVzXzVSRXNlQi1TVHdQSEJQbjRuMVlZZWkyRXRONDV2ZVZvZFV0VUx2ZHRKS0hqTWhReUVScG9UQzVzY28tT2FvR1RQdnUtN3hfQVVSWG53eXhfcnpBOWxvc2hnYzBGWmJaQndmNmRheVhXQXZTY0ZWUTBJYW9Bc19yMnhua3lTV2xaLTdyZzFsWVQwTThEeU51UDR5NWZGcy1PNjJ6SzNCM2Z1bGg4cmNVLWNUMVVZanVWR0k2MUExN1RvYWM?oc=5",
    "published_ist": "2026-12-09T23:05:59+05:30",
    "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Repo hike may weigh on loans for consumption, not biz: SBI Chairman Setty",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxQUVpHTVBTQ0lEZVdKMWRRTEtZRGg3V1N5V2VIOFdwbTZpRXFGYUVBeEl4aHU3aHh2S2JFRkVQc3pxTkpOWnJ6WEZLRUhJSGNGMldYTDI1ZWwtWlNPa1VVc3NlN3RCMDF0RWg5X1FWNDU0clBNblFjV256Y0lkMWxiWnhCWVZvX21Od0kwYWY3UndqT2oyMEI1Q0ptaXBLai1fX3JtZDJMdmxMWVZsbzdqRVdnbm1fUVI4eXk2dTN2eGlqTzdXbUZZNHhGeWQyclR3dDZfd9IB2gFBVV95cUxPdzZQWWJjVV9uMUpaUW5vQXF1QTYteHV3aFpXSEhQajR3TFEzcGwzSHBITjRadnkzNVF0SnFralVoNkRCMFp4Szh0cFJ4ZmFlbnd6ZzhFc1pYOEZiVW9uTGZZa0JtdmtUa2haeEl3SFVNM3RRamRkWG9DM0RtWnZJbnZxdDNRWFNJbllkU05MYVZfbmQydndYOTlrZHpkeVdpUEI1b3lJMXJxOXNsWEFpbkFscF9LTFpaeUpKY1FRYTE2X3RVcG5CRHZKSVVsc3RmTVJGbkh6U003Zw?oc=5",
+   "published_ist": "2026-12-09T23:02:29+05:30",
+   "symbol": "SBIN",
    "redflag_type": null
   },
   {
@@ -1125,22 +1458,6 @@
    "title": "Bengaluru, Chennai brace for water crisis as reservoir levels fall ahead of summer",
    "link": "https://www.cnbctv18.com/india/bengaluru-chennai-brace-for-water-crisis-as-reservoir-levels-fall-ahead-of-summer-20051756.htm",
    "published_ist": "2026-12-09T22:32:22+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_market",
-   "feed_ids": [
-    "cnbctv18_latest",
-    "cnbctv18_market"
-   ],
-   "title": "Market Pulse: Key triggers to watch before the December 10 trading session",
-   "link": "https://www.cnbctv18.com/photos/market/market-pulse-key-triggers-to-watch-before-the-december-10-trading-session-20051753.htm",
-   "published_ist": "2026-12-09T22:31:45+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -1783,6 +2100,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "HDFC Bank, Times Internet launch credit card with entertainment benefits",
+   "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNQndmUjVFNXdYdUJQcTM2MmU0cU15amxhMlV5V1Z4RW84dVFTOV90WE5qQWdPSEVVQ2xUU1Y5V0xlaThzUDRoZ0ZuNnozSzhTazRYQU5yZlRnWlp2bGl3VjJlVktrdi1jMDRwRWwxMWs2b1ZuTW5TS0N1OW5OUWRIM0M1b3QyZ3dHblVzXzgzc04zV2lCaGQzVjdZVEFTQTNvcmNRRjZsSFVILVl1cVVPNS1iMUNxbHY5cEctYmhGWm9TcnlScTJhdW9heTlGZE5TYU1samNjNNIB3AFBVV95cUxNendjRDRoc1c4eTJ3MzdlNllidFAxSS1uNHNpYTVDUzY3WEVuTnRQSHZhNVZXR1JnRVliakVzcFZpcFp2MTh6RXdGRlNlU2RmQXRWd0FDV0h3WkdndFlBWnRmMWZFZGZoUlQ1WmwyN0QwQzZZZjFWMVBFTEpJeWN4clNBMlNHVXFuZUY1Y1ZpTXQ0bEFVdTY4V3gyNjFkd0VIZzlBdFl5Wkt4UExNeWQxM1lQNGRnVzN4SkNzMFNiR3VjY3ZUbkRMeVdzUVRYalk1cDR2Vml1NHBEY1Zk?oc=5",
+   "published_ist": "2026-12-09T20:58:32+05:30",
+   "symbol": "HDFCBANK",
+   "redflag_type": null
+  },
+  {
    "source": "FE via Google News",
    "sources": [
     "FE via Google News"
@@ -2421,6 +2753,36 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Delhi HC rejects Novo Nordisk's plea to halt Torrent's semaglutide sales",
+   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNLVpzR1U5V2NzZkdlT2ZIU0VlQXpHTi1LM2ZvY0p1WlQ4aFV4c1JrYWlERkg0OG1QcTJuYVg0TU1MVVRFdlpKOEY2SnFJOEpPYjNBNVFaRDZveTdfRVNoY2JCVE5aSU1IWHFia0JUUERwdFVQeXJNcm1FV19UX2g3akJyODhKRTZNZXJHMXhtd3J3Mnl4STZVejBta0xnUk84Q3RJUVJ4clU4eFNvdFpZQ05lc1J1MTAtSlA1eUtCS05ZLUYybFh1LUVyMkRJZkstQlJYOERTQjDSAd4BQVVfeXFMUDlDWVBhVEo3cWIwRHQ2S2Q4ZExoVnAzZl9scEk2WEV2ZG0xRW1TNzZCR3JLVFRqNThsaS1iN3d4TXNBRDRqa2NZOFNjYVRYVnFRNDBfck8zaVNLc0JzZkQ2OHRtRWU1cnBLZWtxWTFUR3hLZFN6N0VRQ3dQbWxkaVVfME1mUnFHY1Q2RW1Ha0pmTHZuZlBJa0RFdlB0a1dxUURzWXhxTzhkZ2dOOUdTd29hd2lIVUhHeFR5czIwdmNmaUJpRkpwYkpJelBCWGlSdk1KcGN3UkxyY3g1RHVB?oc=5",
+   "published_ist": "2026-12-09T19:45:12+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Motorola Signature 27 vs iPhone 18 Pro: How these two 2027 flagships stack up",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPRGtDMnRnT2llb19La3hNYS1RZWo4bVhCUlFIWVA5cDc1Y2hsUWRUYVdJWlpmVVY3bXAxNWc2b2pqYjM3dGttZHpmem9jQmRxSENyYVUzenhCVUVlbTJzQkFDNmxKV3pneFBMNnZiRmVGT3VQaE04cGdnUVQ3dW5rTTAwS2tzWVN0MXlZdmswdXk5MVc1ODRnM3dhSW5RR3E0SkNyU2U3MDViZXVGeFR4aHY2Vm9QNW1EZFBXTHFldzY4Y0VCUXBCWi1nTmhEbDTSAdYBQVVfeXFMTm94R2FKLWU0QmVZb210Ym5jQU9WSXpFcXBfVnhCS19XQlplSnpTS2twRnljODhidzMxS0p5U1k1a0F3ajRNZkFQVGtId2hxTTlBU2ZTN0pXWGFIWXJKMEFQcGZTRVJySUdvT2x3al9WdHptUUVRU2RfMzkxVVRVUzgyN3g5ZWNFcjh1MWEwOUtKOUVUWFhVd2NoU3lXLVMxWUJ3OHVzQUpJR05rWUFLNmxGdjB0ZDFOczlpa3JMS19rMm43V0RBamRfNk9QU3d0YUZ4cXdZUQ?oc=5",
+   "published_ist": "2026-12-09T19:42:32+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -2494,6 +2856,21 @@
    "title": "Vedanta Group Stocks Archives",
    "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxOLUNuMFlhelZGZ0JXWVkzUnJyQldoMVRUTEN1WlVnbzNTRnRIWmNUSWhWZzVUd0tVdmpqdjJRanFLNnE5ZEZfellsZV8weUc4UXVnblRTajBodHlyakxfRS05YzhfV3FfQXp1a0xVOFpSbi1HTWVHTE8xZnBYZWJfYw?oc=5",
    "published_ist": "2026-12-09T19:24:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "SBI General targets ₹18,000 crore premium by FY28, eyes 20% annual growth",
+   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxOVng1b2RUVXZSRk9iQ25VOVNyOWt5NTFfMGpwSDQwdHlQNzZabW9iUERMNS1zaWlMMWlBQ3FkbHd5djhJRXRHM1FDSVRtMVdGUmNXMUpIVGljODI1S2xqVTN6TzZZUXBPa2RRVXd3UDdId2J3b1VoVS0zZXZ2SURzcDJlSEt1UWRPNnMteFNudDZuRzQ5UW9NTGloX2lwd2kwLVIxTGwyTGU5Q2VTZU5vbVBac2c2N3NDbDRWWExYaUczOFdsN25OY2hsNWt4UXVoc1VxYUR2X0VnSklYbkV3?oc=5",
+   "published_ist": "2026-12-09T19:18:13+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -2801,6 +3178,21 @@
    "title": "Deepinder Goyal, Radhakishan Damani among Hurun’s top 10 self-made entrepreneurs. Who else made it to the list?",
    "link": "https://economictimes.indiatimes.com/markets/stocks/news/deepinder-goyal-radhakishan-damani-among-huruns-top-10-self-made-entrepreneurs-who-else-made-it-to-the-list/slideshow/136595070.cms",
    "published_ist": "2026-12-09T18:49:32+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Govt eases hybrid model for highway funding",
+   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOWm43OVhrWmpuc3AzTjhYVVlkU1dlYXdaaTZ3Z3lMMkh1NDNGZklxcTM0MTZ0UnF5V1NURUJ0SXlUaWZUVzZrLVFiZlk0X3hyS1FQMFhzYU5xTGEzSUIxWUdwY2Rydk5rTHZjNzVYc1VRU3ZkWjRyOXFtQVZMN2ZSMjAtMjJzWHk0eFhtU3VjM1ZHYzhjQmJHMTZqU2s3Tl9QMzNhU005aWM1VHNPZ2fSAbQBQVVfeXFMTnBDUmFXRXRIcGxWMU5PTFF5NUxpNE0yZG1MUmhicFhZR1VOMVVtVTVBaHBUUDMxanA2c2daLWo1dEFzNldyZ1FRUFl6cVpPbDI3SkVHdmRaVHFnc0xMQ3RVTHdGeGwyTU9SNnZlVzh3b1BxWm1nZ0VVNURoR09xejNmcjY1MmQzUFpGanU1c3d3azBWQ1VobXhkOEpNdHdJQVhHWExqQlFuZUZwcjZfRGNPTnhG?oc=5",
+   "published_ist": "2026-12-09T18:47:57+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -3593,6 +3985,51 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Swiggy clarifies Instamart location recalibration after queries from exchanges",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPdWpoZjEyQ01wZlpPWHk0NHB4cEhRUWhVQ2JTcTZmY20yZHlHX3pTVWMxcm4yb3BNX3N2RTlfY2FuTllQX0VvYlhGTU9oV1ZUbFI2S0dUNzh3M1czT3U2R0g2YlNjSGppdEQwR2FkT3ExVXk5eVZyaGR6dE50MGsxSDQ3TE5MR0Z3UHotaU56SkVBa2F1UnBtcTNLMW5rRElpZzFpYllKck0zUG01UkR4VnVubVdsSkNHcXplRnFTd0ZudTFmWFYxLW1TQk0zenhyLW9xOdIB2wFBVV95cUxOQXZvcHRPUFI0ZGZjVmFraFMxcHB4R2w3Vi1odUpWZU1kUWRielFpU3F0M1lDdmVpX29qbm14M2kyMldQbmpod25Md0tfa3pJRk9VNG5DMWJYYmZVQ3ptVDZQZW1pTHExOFR4ZThqdS0xenR6UEVhZVZLNGxrWGVqQ2x5R3YybG5KSXVtTmJHd3VBbmVpYjc0TGZpOEhBZFktRG9YVjF4YzhXckVuUzJwdGxrSnNqLVI5QWtFZHhFVVc4ZnpZdGtIYnpQU2M3a3VQTXFpR05MZ0QxVFk?oc=5",
+   "published_ist": "2026-12-09T17:24:58+05:30",
+   "symbol": "SWIGGY",
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Delhi excise policy: What a premium push and higher duties mean for liquor stocks",
+   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPQ0JMSEFGM2UyaDdUdGZkcUdnLXI2aGZId3R4aVFDM05iNzRYVVVIQ1IxTDVSU0NhN3JJQnYtSzJoNjR0NFlPZkU5UERqbnZVTXF0WVljQ2tQSmZFb0MtT0V6cm9ucTJDZzRIWk80cXRaZkR0SS1PcVU1VE83azhqVWxHeDVMT2ltS1h5bVkxOFQ2VHVkcWVmY3lSV2w5V2JodjVpTUZyczhZa29NOGZ4LVNVanNoUWZxUWI3bVlHUUtmRGlxaEHSAcwBQVVfeXFMUDRtVW9nR3ZNYXBlY0doMEJLb3hxNGhiUXhDeXZla0o1WWlRZUE0Nlo5OUpVbTU5cUNTdkttVU43UEFMTDN0VDdjZndQWnBQVDJBSHZkSTZXRkpJbXhkZjB6aktFcWFKOGloS3hYMU5JY2JudV9wbk5MZTRScGl3Ni1ERFJKOTFlMnJmSjYyWG56TDBIQkhKZm5FRkdUMVFVYWwybDhVWEY1NUE3YkRaVS12Vm1tMnEwZjBUT2lNQXRtam56MTJkemVaZ18w?oc=5",
+   "published_ist": "2026-12-09T17:23:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "India seeks $100 billion investment pledge from Canada under CEPA deal",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQc1JsTzhtczFsbFVTT0ZWMENQTVRjQWhZWTVrTmxNaXhTZmQ2SW5fUEwyYVRGY25Ua1VQNnM1VVFyVEYxSkVlV3JSZmRvRklQSFdjUXJDZXlGM0JaTUZVUHRnXy1lTFotZ1RDeWdkVmRNaV9EejRsR3MycmIxc3N6eFVCUzhaeDh6NEJwbUxFUWNwNWdtUUVZTE5uWWpOQ3NUTFk4MHptRTg2dXdlejVtMlpGTmtCVnYxZFZsQXRDV0NLM0V2XzI0QVhtSVF3cUNIOVHSAdcBQVVfeXFMUGRMRzNfelJZRDMtWmo5SVJjcWlCX0p4MXBPQkVJbEJQZVdFRFBoakF1ZExuU3hQbUtKbXB1RHBKcEpuVUU3Y09aSkVuandxVDFYVFRacUxneXZ6NzFFWG1iT2tjWi1hd1dHRk1pRHJxUkJjbjNwQmpoTlVTVl94ZXFnN2RqbFNxV3dZTGlnYWpFUUN3MDUyM1FVWkxzb3ZkS3B6M1VOUkw4YXo2Rkt5THcwTTJwN0NVcXhoMEJKemU1S3Q4b1JZbVQ3dnVCNUZKb0xiTS1aRzg?oc=5",
+   "published_ist": "2026-12-09T17:22:22+05:30",
+   "symbol": null,
+   "redflag_type": "pledge_increase"
+  },
+  {
    "source": "Mint",
    "sources": [
     "Mint"
@@ -3665,6 +4102,21 @@
    "link": "https://www.cnbctv18.com/business/india-incs-next-challenge-is-finding-investment-opportunities-not-funding-sp-20051509.htm",
    "published_ist": "2026-12-09T17:10:52+05:30",
    "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Hurun India 2026: Eternal remains top self-made company, PhonePe enters top 10",
+   "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPQ0o2anhkenNvQk5zMkRnZ29fU2lRS0o3b2YzdzJsRGhvSXpYN3o5QXRxbl93UVVWVEhpZDVTWEM2X3FzT1VCTVlITUtVMXEtNlEwSkRFbWtrekZYRUpaeWtZR0J6RXh2aXBhMUlJWXVRb0g3MUV0VjdhTGRkQmhIYUVuVS10TmVsSmNoMzAzdldwLWNTVF9qOXFNQjRHbG91TlljQlNqZVloX1NrMFBjTWlPRTEzVmtjZXNvRFVzM1ZzNmJpSnRrbXR5N2dkQ2x6Wm5n0gHTAUFVX3lxTE9DSjZqeGR6c29CTnMyRGdnb19TaVFLSjdvZjN3MmxEaG9Jelg3ejlBdHFuX3dRVVZUSGlkNVNYQzZfcXNPVUJNWUhNS1UxcS02UTBKREVta2t6RlhFSlp5a1lHQnpFeHZpcGExSUlZdVFvSDcxRXRWN2FMZGRCaEhhRW5VLXROZWxKY2gzMDN2V3AtY1NUX2o5cU1CNEdsb3VOWWNCU2plWWhfU2swUGNNaU9FMTNWa2Nlc29EVXMzVnM2YmlKdGttdHk3Z2RDbHpabmc?oc=5",
+   "published_ist": "2026-12-09T17:08:26+05:30",
+   "symbol": "ETERNAL",
    "redflag_type": null
   },
   {
@@ -4220,6 +4672,21 @@
     "gnews_fe"
    ],
    "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNVWw1cTZmeDRGNUtmaXR0YjF5LUZ5NHFQUzZnS2ZFTlAyclZ1bzVQcE9yTW14ak1QSXZLYTBQdEU2WmY2dGdqa3FQeGQxNkRhYzBtQkFjUC1VOEY1RktMdGZBbTl3MlRoaS03dkNEX2dtalBRXy1PV0hUdkRhenlrdnJxV1BJanltWlE5ekNDOF81a2w0M2NuTlhqM3ZBS3dtWlZmaGFTcUlTZk5Ya25rTmxKNE10ZnRwNXFJNzE5bnBpZXZpZFBWMHlBSHZQaknSAdYBQVVfeXFMT250ZkFrTmpoR3FsQVJablFWYVp6MmJldmMzY3BORG04ZXQ1elMtN2p2WE12WDZvMEFEWG02MWhBUnl4Y2U1NVNRRnpmR196Qk4taW0zVFRRQ3lVRnJnay1YY1pSbzBwRThvQWZ0TGdnOE9kWnVWT2JuWnhZSEo5Uk9mTVR5eFV6X3NCMmRMdHQyekFIczJaSFgzNXRRWTdDaXRyY0pPUG9Td2tFcmxvamlwR1pleVNOTGtHNW9PZUFNcWtMMlQ0cUVFRmctRExSQjhUdnZ3UQ?oc=5",
+   "published_ist": "2026-12-09T16:07:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
    "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOd1JqX21CR3dmcG1PSklqa2duN0pkSUY5WVZ2b1k4Q0JvakRaek1wcUNEMTkyb0ZVNThSZE93aG8zX2EzMGRxUERXS3BtdUVDZExqVGQxUWY5MHZaZGZsS1dkb0ZXZjFCVGJCQ28tOTB0TFRvSkxfcG1lQWdHQUpNU0kyNklNX3VONFpYU3RhclZ1RXJyRjR4cG4zX0RmLVdQUko5SmxDUEdJQ3FRd0I2am92b20xWDdMM1Rham9VQlRBdVZDNFRqTDNtUFHSAdMBQVVfeXFMUE9GUzBLM0dzRlVmTEJINnJDSGZvYkJ5blRRY0hYb3hvMXdNTElvSnoxMVRBRHlqU3lrMXZCQnhRbWVKQXVpNXg0amluSWd5ZHdFTUFkdVRyNVFMTk9iZzdkbVpQYkNCWnYydTBUbU8tNkV2UzZwa0hHZE5IV0duNWd4dFg4dmpFU3Nzc2M1TFgxQjVuYUlxTjZaTXc3S1JkVEdxN2puTjdaekhVYWg5VHhmZmY3MVVJVEJuX0otQ0hGbjlKQlFNWEw4MHdyLVZNdE5jOA?oc=5",
    "published_ist": "2026-12-09T16:07:45+05:30",
    "symbol": null,
@@ -4286,6 +4753,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "POWERGRID gets Centre’s nod for Rs 31,427 crore Leh renewable energy transmission project",
+   "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxObDRmVVFEZmc0S0ZtczY4Q0tqdjFhQ2RiQkFsclQ1ZnBFOFdadFE3bmFQc25NemFoRUNBRHpWcVRtcWs1aW9yOEdGX2lHeGZOMlpkQ1VZaEpZT2xwbk5JaVpreDNfbGkycko2NjN3VllEalhnN1lTRFBIVjAyYVZIb3loU194cWV2QzRmaUhXS1g2elk4Yi1MWkpEcWNubzU4N2U4RHdIaTZSR1hEOEh0bW9fWnFfZVZZNmRNajd3RDI4a3hJX3VvTzNlcDhrNzNNLWctaWx4a3QzQlMxdXVCbtIB5wFBVV95cUxPNDV0MVQyVG9TeC1pUkVpYUF6X1hEYjhEd3pjajlPRTNLdGxvY0ctOU5hVlFiOTBqdHY2UjltTUtIOFlTallzdEFmQTI4eHJJOE9tYXloWkw5Q2RXOWMzNWlDR0lGVDNWcTdRNUV0S2kxbXFJQnJlMGlKVTVEM0RSR1JITy1fT2xTTWRhN19yWW5uS01EcDVEa2g3TjVoSjVMMGNsOW1iRXVnMDk2MXFfSENmWEVHR0VIWkxxVk1XbVp5eVhyazVkYnZVeVBnanhVcGN5WEIyRTNaWkd0OFlLX204eGc0S0k?oc=5",
+   "published_ist": "2026-12-09T16:00:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -4328,6 +4810,21 @@
    "title": "India Inc’s next hurdle is finding places to invest, not raising funds: S&P",
    "link": "https://www.thehindubusinessline.com/markets/india-incs-next-hurdle-is-finding-places-to-invest-not-raising-funds-sp/article71794605.ece",
    "published_ist": "2026-12-09T15:57:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Never signed an insurance form, but premiums deducted for years; man wins Rs 51,290 payout",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNTk95TWJtRDVHa3BycmFoUU9ZdVd2SDBTTzFwUDBSbE1sa19DaVZPR0JvdFhTWm10VGUtcXZkRU5iSVkyRjZwWXpLblhPS2hOa0g3M1gzenNqeEZsUDFVWU44d01WZ2dfTGI1dzlDMzRSSnBFRGRsRUV2dlZFd0t2c040eHJ3eWNZREpBRml5a05Rb1VkTV82THVveWM5NmtGMlN4OUltcVhRblhDQ2ZlWGh3TE9Benh4anNLR2RBX203X2lDMmVqMnVPS2VkSWpx0gHXAUFVX3lxTE5kZWJDcEphZndVc3l0YW9QZDhGMzBWY3hHZWwwSkZhYzZFUFBhdFJnNHJpT2p0R0FZNUs0QVMwVjR4Y0h3cmQ4QU5wTkNnSjktVW1LNGNUSDcwZUNwelFkZmh1Qzk0OWYtQ05XUGlWUEZxNDRYTEJzT0Z3S05nblVOU1Z1cjcwV3N6SkRLbDB6M3B1OVU3c0hiUVo5VTZhbzNEcmhyVjROVHVkaEZtMGxnSVMtbzYzTmphbzZObS15MS1NOVVTV2U2R09CT1hUVHM1NHVXTm5F?oc=5",
+   "published_ist": "2026-12-09T15:53:18+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -4469,6 +4966,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "China overtakes France and Italy to become world’s third-largest gold holder",
+   "link": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1YR1pkUzhMQktxVTR6bzlpbTJSZHRUamhHdXFWR3pTR05HMDFuTDA4UEVWeUxPX2RPa2U5bThWZGNkVEE2ZUFCUUxaRGQxOU1kcWVIX1IyZVJnV3R4VHE1YWVyWC1PZnhBUTNrUHlWT0NSbFRuclZya2tn?oc=5",
+   "published_ist": "2026-12-09T15:36:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -4514,5 +5026,17 @@
    "redflag_type": null
   }
  ],
- "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED."
+ "note": "Headlines and links only, as published by each feed (no article text is stored). Research only; not investment advice; no orders. A headline can only raise a SUSPECTED red flag (no new buys, check before deciding), never CONFIRMED.",
+ "runs": [
+  {
+   "generated_at_ist": "2026-12-10T00:29:30+05:30",
+   "status": "ok",
+   "items": 284
+  },
+  {
+   "generated_at_ist": "2026-12-10T04:27:18+05:30",
+   "status": "ok",
+   "items": 302
+  }
+ ]
 }
