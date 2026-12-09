@@ -51,6 +51,30 @@ jobs:
           probe AMFI_NAVALL_WWW "https://www.amfiindia.com/spages/NAVAll.txt"
           probe MFAPI_SEARCH "https://api.mfapi.in/mf/search?q=nifty%2050%20index"
           probe BS_RSS_MARKETS "https://www.business-standard.com/rss/markets-106.rss"
+          # News feed reachability from GitHub (9 Dec 2026): these hosts block Claude's cloud fetcher;
+          # test whether the free GitHub runner can read them. Probe only; nothing is stored.
+          probe BS_RSS_COMPANIES "https://www.business-standard.com/rss/companies-101.rss"
+          probe BS_RSS_LATEST "https://www.business-standard.com/rss/latest.rss"
+          probe NSE_RSS_CORP_ACTION "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml"
+          probe NSE_RSS_RESULTS "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"
+          probe NSE_RSS_ENCUMBRANCE "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml"
+          probe NSE_RSS_INSIDER "https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml"
+          probe ET_RSS_MARKETS "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
+          probe ET_RSS_STOCKS "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"
+          probe ET_RSS_DEFAULT "https://economictimes.indiatimes.com/rssfeedsdefault.cms"
+          probe MINT_RSS_MARKETS "https://www.livemint.com/rss/markets"
+          probe MINT_RSS_COMPANIES "https://www.livemint.com/rss/companies"
+          probe FE_FEED_MARKET "https://www.financialexpress.com/market/feed/"
+          probe FE_FEED_BUSINESS "https://www.financialexpress.com/business/feed/"
+          probe FE_FEED_ALL "https://www.financialexpress.com/feed/"
+          probe CNBCTV18_RSS_MARKET "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml"
+          probe CNBCTV18_RSS_LATEST "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml"
+          probe MONEYCONTROL_RSS_LATEST "https://www.moneycontrol.com/rss/latestnews.xml"
+          probe MONEYCONTROL_RSS_MARKETREPORTS "https://www.moneycontrol.com/rss/marketreports.xml"
+          probe HBL_RSS_MARKETS "https://www.thehindubusinessline.com/markets/feeder/default.rss"
+          probe FT_RSS_MARKETS "https://www.ft.com/markets?format=rss"
+          probe GNEWS_ET_1D "https://news.google.com/rss/search?q=site:economictimes.indiatimes.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
+          probe GNEWS_MINT_1D "https://news.google.com/rss/search?q=site:livemint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
           python .github/scripts/probe_nse_mcp.py >> probe_report.txt 2>&1 || true
           cat probe_report.txt
       - name: Save report to probe-results branch
