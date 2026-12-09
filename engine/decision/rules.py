@@ -15,6 +15,9 @@ Signals use the close of the signal session T (data_asof); every action executes
 Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
 Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with blocked_by PAUSED (hold).
 Every action has rule, a one-line reason and evidence[] (contract website/data/contract_latest_2_1.json).
+decide() returns the ORDER events for every rule; which of them a run records in the paper ledger (evening: all;
+morning: D22c red-flag exits only; weekly: none) and the open they fill at (the next open after recording) are
+decided by pipeline.orders_to_record (Sir, 9 Dec 2026).
 """
 from __future__ import annotations
 

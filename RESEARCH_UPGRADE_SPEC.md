@@ -396,7 +396,7 @@ These are design rules. No India disposition-effect or stop-loss study was retri
 | `engine/run_daily.py` + `daily_run.yml` writing `latest.json` | DONE 7 Dec 2026; first real run 9 Dec 2026 (07:04 IST, schema 2.1 on `main`); still on the old 07:30 / 23:30 crons until W2 (evening run on `workflow_run`, morning run dispatched by the reader + 10:45 IST backup cron) |
 | CI on every push + live check on pull requests | DONE 7 Dec 2026 |
 | Fundamentals files + validator (`engine/fundamentals.py`) | Engine DONE; Step 3A probe: no free official source reachable from GitHub, files stay header-only (legacy path) |
-| Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10); weekly refresh by market_data built in Step 4A (branch `step4a-ops-fixes`, merged in W1) |
+| Quality half from NSE Indices quality lists (`engine/quality_lists.py`, dated snapshot) | DONE 8 Dec 2026 (PR #10); weekly refresh by market_data built in Step 4A, merged 9 Dec 2026 (W1) |
 | NSE holiday calendar 2026 | DONE, verified against NSE circulars and NSE trading days |
 | Nifty 500 universe, industry map, 5-year price store, liquidity screen | DONE Step 2A (PR #6, merged 8 Dec 2026); price gaps (99 symbols, 3,963 bars) fixed in W3.1 |
 | Newspaper reader (Claude scheduled task "India 09:30 newspaper reader", mode `claude_session`, Drive connector, whole paper) | DONE in code Step 2B (PR #7); first real run 9 Dec 2026 (all 4 papers MISSING: no PDFs by 07:00); moved to 09:30 with full parallel read, no time box, magazines (Sir's decision 9 Dec 2026; code in W6.0) |
