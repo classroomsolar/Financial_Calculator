@@ -785,3 +785,17 @@ def test_negated_filing_is_ignored():
                 summary="The company denies the report of fraud as baseless.")
     ev, un, ig = rules.filing_evidence(it, lambda **kw: {"status": "resolved", "symbols": ["SYNX"], "how": "symbol"})
     assert ev == [] and "negated" in ig[0]["reason"]
+
+
+# ---------------------------------------------------------------- W9: no reader, no digest -> list still produced
+def test_engine_runs_without_reader_and_without_digest(tmp_path):
+    import validate_latest_json
+    from decision_helpers import env, run
+    res = run(env(tmp_path), news=False)
+    doc = res["doc"]
+    assert validate_latest_json.validate(doc, require_version="2.1") == []
+    assert {p["status"] for p in doc["newspapers"]["papers"]} == {"NOT_RUN"}
+    src = doc["pipeline_status"]["sources"]
+    assert src["red_flags_nse_filings_facts"]["state"] == "MISSING"
+    assert src["red_flags_nse_filings_facts"]["status"] == "disabled"
+    assert doc["watchlist"] and any(w.get("rank") for w in doc["watchlist"])
