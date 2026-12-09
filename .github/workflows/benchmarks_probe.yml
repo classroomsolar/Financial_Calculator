@@ -15,9 +15,6 @@
 name: benchmarks-probe
 on:
   workflow_dispatch: {}
-    paths:
-      - "engine/benchmarks.py"
-      - ".github/workflows/benchmarks_probe.yml"
 permissions:
   contents: write                # only to commit engine/config/benchmarks/ to the W3b branch (guarded below)
 concurrency:

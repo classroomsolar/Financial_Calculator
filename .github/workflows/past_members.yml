@@ -15,15 +15,11 @@
 # Writes: market-data only (never main, never market-data-log). Resumable: symbols with a final status are
 # skipped; a run that hits its time budget is continued by running it again.
 #
-# Triggers: by hand, and a push to the W3b branch touching these files (first run, Sir's lead 9 Dec 2026).
+# Triggers: by hand, and manual dispatch only (the first runs used a push trigger on the W3b branch, removed at merge).
 # NO schedule: past members do not change daily (a one-off backfill).
 name: past-members
 on:
   workflow_dispatch: {}
-    paths:
-      - "engine/universe/past_members.py"
-      - "engine/config/universe/past_members_2026-12-04.json"
-      - ".github/workflows/past_members.yml"
 permissions:
   contents: write                # only for market-data and market-data-prev (see push guard)
 concurrency:
