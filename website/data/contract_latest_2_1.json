@@ -1610,6 +1610,69 @@
         "null"
        ],
        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "benchmark": {
+       "type": "object",
+       "description": "Additive (audit 9 Dec 2026, DATA-11): present when the official NIFTY 50 TRI file was found through engine/config/benchmarks/manifest.json (niftyindices.com) and matches its sha256. sessions_behind = store sessions after last_date up to data_asof; stale = more than 7 (the reason says so; the benchmarks have no refresh job yet). No index level is published here, only which file and its dates.",
+       "properties": {
+        "index": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "file": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "first_date": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "last_date": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "rows": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "retrieved_at_ist": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "sessions_behind": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "stale": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "last_date",
+        "stale"
+       ]
       }
      },
      "required": [

@@ -67,7 +67,8 @@ def test_nodeploy_write_is_idempotent(tmp_path):
 NO_MARKER_NEEDED = (
     ("HEAD:main", "main is the branch that deploys"),
     ("HEAD:refs/heads/market-data-prev", "a copy of a market-data commit, which carries the marker"),
-    ('"HEAD:${GITHUB_REF}"', "benchmarks_probe commits to a code branch that has the full website/vercel.json"),
+    ('"HEAD:refs/heads/$b"', "benchmarks_probe commits to a code branch (cut from main: it has the full "
+                             "website/vercel.json, where only main deploys)"),
 )
 
 
@@ -147,7 +148,7 @@ def test_no_deploy_branch_list_covers_every_branch_a_workflow_or_publisher_write
     written = set(re.findall(r"refs/heads/([a-z][a-z0-9-]+)", "\n".join(TEXT.values())))
     written |= {b for b in re.findall(r"push_log\.sh ([a-z-]+) ", "\n".join(TEXT.values()))}
     written |= {"market-data-log", "news-facts", "filings-facts"}       # push.sh "$2"; the two Python publishers
-    written -= {"main", "w3b-benchmarks-members"}
+    written -= {"main"}
     assert written and written <= set(nodeploy.NO_DEPLOY_BRANCHES), sorted(written - set(nodeploy.NO_DEPLOY_BRANCHES))
     for src in ("news/session_mode.py", "news/filings_mode.py"):
         code = (ENGINE / src).read_text(encoding="utf-8")
