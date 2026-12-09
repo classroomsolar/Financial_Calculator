@@ -8,6 +8,7 @@ Timeline (PROJECT_MASTER section 6; GitHub cron is UTC, IST = UTC + 05:30):
                                 skips when an evening run already succeeded on the same store (same data_asof)
   daily-run    workflow_dispatch  the 09:30 newspaper reader (mode=morning) or Sir by hand (input mode): never skips
   daily-run    "15 5 * * 1-5"   10:45 IST  BACKUP morning run: skips when a morning run already succeeded today (IST)
+                                or when GitHub delivers the slot outside 09:00-15:30 IST (a late slot)
   daily-run    "30 3 * * 6"     09:00 IST Saturday -> weekly
 
 How "already ran" is detected (both fail OPEN: when the evidence cannot be read, the run goes ahead - a second
@@ -59,6 +60,7 @@ CRON_MD_MAIN = "30 13 * * 1-5"         # 19:00 IST Mon-Fri
 CRON_MD_BACKUP = "30 16 * * 1-5"       # 22:00 IST Mon-Fri
 
 MORNING_COUNTS_FROM = dt.time(9, 0)    # IST; see module docstring
+MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a 10:45 IST backup slot delivered later than this skips
 RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
 
 
@@ -128,6 +130,19 @@ def morning_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bo
     return False, f"no successful morning run since {start.isoformat(timespec='minutes')}"
 
 
+def morning_slot_out_of_window(now: dt.datetime) -> str | None:
+    """The 10:45 IST backup slot is only worth running on its own market day: from 09:00 IST to the close
+    (15:30 IST). GitHub can deliver a cron slot many hours late (on 9 Dec 2026 the 10:45 IST slot arrived at
+    00:28 IST the next day and published a "morning" file for a day whose papers nobody had read yet). Outside
+    the window the slot skips: after the close the evening run publishes the next file, and the next morning has
+    its own reader run and its own backup slot. This needs no API, so it is checked before the fail-open path."""
+    t = now.astimezone(IST)
+    if MORNING_COUNTS_FROM <= t.time() <= MORNING_BACKUP_UNTIL:
+        return None
+    return (f"the 10:45 IST backup slot was delivered at {t.isoformat(timespec='minutes')}, outside its window "
+            f"({MORNING_COUNTS_FROM:%H:%M}-{MORNING_BACKUP_UNTIL:%H:%M} IST): late slot, nothing to do")
+
+
 def evening_already_ran(runs, store_commit_time, current_run_id=None) -> tuple[bool, str]:
     """True when a successful evening run started at or after the market-data head commit, i.e. on the same store
     (same data_asof). Unknown commit time -> False (run)."""
@@ -149,6 +164,10 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
     check = skip_check_for(event, schedule)
     if check is None:
         return {"mode": mode, "run": True, "reason": f"{event} {mode}: always runs"}
+    if check == "morning":
+        late = morning_slot_out_of_window(now)
+        if late:
+            return {"mode": mode, "run": False, "reason": "SKIP: " + late}
     if runs is None:
         return {"mode": mode, "run": True, "reason": "Actions run list not readable: run (fail open)"}
     if check == "morning":
