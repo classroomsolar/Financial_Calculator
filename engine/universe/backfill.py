@@ -239,7 +239,13 @@ def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, st
         sf = entry.get("stitched_from")
         if sf and merged[0]["date"] <= sf["last_old_session"]:
             # the old symbol's own split/bonus rows cover the stitched span (DATA-02)
-            actions = list(actions) + list(_corporate_actions(f, sf["old"], merged[0]["date"], sf["last_old_session"]))
+            both = list(actions) + list(_corporate_actions(f, sf["old"], merged[0]["date"], sf["last_old_session"]))
+            seen, actions = set(), []
+            for a in both:          # NSE may list one event under both symbols: count it once
+                k = (a.get("exDate"), a.get("actionType"), (a.get("purpose") or a.get("subject") or "").strip().lower())
+                if k not in seen:
+                    seen.add(k)
+                    actions.append(a)
             ca["also_checked_old_symbol"] = sf["old"]
     except (SourceDataError, McpError, net.HttpError) as e:
         actions = None
