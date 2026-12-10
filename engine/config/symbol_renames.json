@@ -303,12 +303,12 @@
     {
       "new": "TMPV",
       "old": "TATAMOTORS",
-      "reason": "demerger, not a plain rename; waits for step 6.4"
+      "reason": "demerger, not a plain rename; waits for step 6.4. Batch 6C (11 Dec 2026): no cost-of-acquisition ratio was read in the company's or NSE's own disclosure (Tata Motors' notice of 9 Oct 2025 gives 1 TMLCV share per TML share, record date 14 Oct 2025, effective 1 Oct 2025, and says the cost guidance follows later; that later letter could not be read from a primary copy), so no override row: the fail-closed +-20-session demerger exclusion stays"
     },
     {
       "new": "PIRAMALFIN",
       "old": "PEL",
-      "reason": "merger with a trading gap, not a plain rename: PEL's last NSE bar is 2025-09-22 (close 1124.2), PIRAMALFIN's first is 2025-11-07 (prevClose 1124.2); the trading days between fail the consecutive-session check (fail-closed). Found by the market-data run of 10 Dec 2026 (STITCH_FAILED); checked with nse-bhavcopy get_stock_history on 2026-12-11. Waits for step 6.4 (reviewed override)."
+      "reason": "merger with a trading gap, not a plain rename: PEL's last NSE bar is 2025-09-22 (close 1124.2), PIRAMALFIN's first is 2025-11-07 (prevClose 1124.2); the trading days between fail the consecutive-session check (fail-closed). Found by the market-data run of 10 Dec 2026 (STITCH_FAILED); checked with nse-bhavcopy get_stock_history on 2026-12-11. Batch 6C (11 Dec 2026): not joined by an override either - PIRAMALFIN's first close 1323.0 (2025-11-07, series BE, read with nse-bhavcopy get_stock_history on 2026-12-11) is 17.7% above PEL's 1124.2, above the 10% boundary-jump rule (plan v2 C2), so a merger-join row type would have to relax a decided rule; skipped (PROJECT_MASTER 10.13, 6C-S9)."
     }
   ]
 }

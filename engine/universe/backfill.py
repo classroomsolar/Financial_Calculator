@@ -46,7 +46,7 @@ if str(ENGINE) not in sys.path:
 from sources import net  # noqa: E402
 from sources.nse_mcp import (IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
                              adjust_for_corporate_actions)
-from universe import constituents, renames, store  # noqa: E402
+from universe import ca_overrides, constituents, renames, store  # noqa: E402
 
 HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
@@ -188,7 +188,8 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
         return entry                                       # already complete: no call at all
     if old and old[-1]["date"] >= target and _offline_upgrade(entry, target):
         ca = entry["corporate_actions"]
-        actions = [dict(a) for a in ca["split_bonus_events"]] + [dict(a) for a in ca.get("other_events", [])]
+        actions = [dict(a) for a in ca.get("nse_split_bonus_events", ca["split_bonus_events"])] + \
+            [dict(a) for a in ca.get("other_events", []) if not a.get("override")]
         entry["store_rev"] = STORE_REV
         _adjusted(st, sym, old, actions, entry, {k: ca[k] for k in ("checked_from", "checked_to", "source")}, target)
         man["symbols"][sym] = entry
@@ -256,6 +257,15 @@ def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, st
 
 
 _RENAMES: dict | None = None
+_OVERRIDES: dict | None = None
+
+
+def _ca_override_rows(sym: str) -> list[dict]:
+    """The ACCEPTED reviewed corporate-action override rows of `sym` (engine/config/corporate_action_overrides.json)."""
+    global _OVERRIDES
+    if _OVERRIDES is None:
+        _OVERRIDES = ca_overrides.load()
+    return _OVERRIDES["accepted"].get(sym) or []
 
 
 def _rename_row(sym: str) -> dict | None:
@@ -317,6 +327,15 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     CORPORATE_ACTIONS_UNVERIFIED (lookup failed, factor unusable, or factor contradicted by prices)."""
     flags = []
     if actions is not None:
+        # batch 6C step 6.4 (decision 9, DATA-07): reviewed overrides first; NSE's own list is kept beside them
+        rows = _ca_override_rows(sym)
+        if rows:
+            nse_actions = [dict(a) for a in actions]
+            actions, ov_report = ca_overrides.apply(sym, actions, raw, rows)
+            ca["overrides"] = ov_report
+            if any(r["status"] == "APPLIED" for r in ov_report):
+                ca["nse_split_bonus_events"] = [{k: a.get(k) for k in ("exDate", "actionType", "purpose", "adjustmentFactor")}
+                                                for a in nse_actions if a.get("actionType") in ("SPLIT", "BONUS")]
         try:
             bars = [{"date": b["date"], "open": b["open"], "high": b["high"], "low": b["low"], "close": b["close"],
                      "prevClose": b["prev_close"], "volume": b["volume"]} for b in raw]
@@ -325,7 +344,7 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
             ca.update(applied=keep,
                       split_bonus_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose", "adjustmentFactor")}
                                           for a in actions if a.get("actionType") in ("SPLIT", "BONUS")],
-                      other_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose")}
+                      other_events=[{k: a.get(k) for k in ("exDate", "actionType", "purpose", "override") if a.get(k) is not None}
                                     for a in actions if a.get("actionType") not in ("SPLIT", "BONUS", "DIVIDEND")],
                       unchecked_factors=[a["exDate"] for a in unchecked])
             if bad:
@@ -340,6 +359,12 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
                  and first < a["exDate"] <= last]
     flags += [f"DEMERGER_UNADJUSTED {a['exDate']}" for a in demergers]
     if ca.get("status") == "ok":
+        # DATA-08: an ex-date whose move is still above 12% after the applied factor is flagged for a human
+        res = store.residuals(raw, ca["applied"], ca.get("other_events"))
+        ca["residual_check"] = {"limit_pct": store.RESIDUAL_LIMIT * 100,
+                                "flagged": [r for r in res if r["status"] == "RESIDUAL_ABOVE_LIMIT"],
+                                "unchecked_gap": [r["ex_date"] for r in res if r["status"] == "UNCHECKED_GAP"]}
+        flags += [f"CA_RESIDUAL_ABOVE_12PCT {r['ex_date']}" for r in ca["residual_check"]["flagged"]]
         adj = store.adjust(raw, ca["applied"])
         adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
         store.write_gz(store.adj_path(st, sym), adj_bytes)
@@ -580,7 +605,7 @@ GAP_CAUSE_TEXT = {
 }
 
 
-def gap_causes(entry: dict, dates: list[str], calendar: list[str]) -> dict:
+def gap_causes(entry: dict, dates: list[str], calendar: list[str], not_traded=()) -> dict:
     """Why a stored symbol misses store sessions (W3.1b), from what the market_data job itself recorded in the
     manifest - nothing is guessed. Counts missing sessions inside [first, last] by cause, plus the non-EQ rows
     seen BEFORE the first stored EQ date (a 'late start' that may be collision-truncated history, not a
@@ -588,7 +613,7 @@ def gap_causes(entry: dict, dates: list[str], calendar: list[str]) -> dict:
     counts = {c: 0 for c in GAP_CAUSES}
     if not dates:
         return {"counts": counts, "cause": None, "pre_first_date_collision_sessions": 0}
-    have, first, last = set(dates), dates[0], dates[-1]
+    have, first, last = set(dates) | set(not_traded), dates[0], dates[-1]   # 6C step 6.2: NOT_TRADED is no gap
     unresolved = set(entry.get("series_unresolved_dates") or [])
     pending = set(entry.get("series_repair_pending") or [])
     for d in calendar:
@@ -601,13 +626,13 @@ def gap_causes(entry: dict, dates: list[str], calendar: list[str]) -> dict:
 
 
 def coverage_check(dates: list[str], calendar: list[str], window: int = COVERAGE_WINDOW_SESSIONS,
-                   red_run: int = COVERAGE_RED_RUN) -> dict:
+                   red_run: int = COVERAGE_RED_RUN, not_traded=()) -> dict:
     """W3.1c: missing store sessions of one symbol inside the last `window` sessions (only from its first stored
     date on, so a new listing is not a gap; sessions after its last stored date DO count). RED when the
     longest run of consecutive missing sessions is more than `red_run`. Also the live S4 count (missing sessions
     in the last 253). Report only - never fails a job."""
     win = calendar[-window:] if window else list(calendar)
-    have = set(dates)
+    have = set(dates) | set(not_traded)        # 6C step 6.2: a session proven NOT_TRADED is not missing
     first = dates[0] if dates else None
     longest, run, best, cur_from = 0, 0, (None, None), None
     missing = 0
@@ -626,6 +651,52 @@ def coverage_check(dates: list[str], calendar: list[str], window: int = COVERAGE
     s4 = sum(1 for d in s4_win if first is not None and d >= first and d not in have)
     return {"missing_in_window": missing, "longest_run": longest, "longest_from": best[0], "longest_to": best[1],
             "red": longest > red_run, "s4_missing_253": s4, "s4_excluded": s4 > S4_MAX_GAPS}
+
+
+GATED_CAUSES = ("SOURCE_SERIES_COLLISION", "NO_ROW_FROM_SOURCE")
+GATED_RULE = ("DATA-03 (confirmed 10 Dec 2026): NSE's MCP keeps one row per symbol and date and returns a bond/NCD or T0 "
+              "series instead of EQ on these dates (SOURCE_SERIES_COLLISION: manifest series_unresolved_dates, inside "
+              "the stored span and before the first EQ date), or returns no row at all although the next bar's own "
+              "previous close proves a trade (NO_ROW_FROM_SOURCE). Every MCP tool reads the same cache, so nothing can "
+              "be re-fetched from GitHub; the route is NSE archive bhavcopies from Sir's PC later (W13).")
+
+
+def gated_sessions(entry: dict, causes: dict | None) -> dict | None:
+    """Batch 6C step 6.2 (DATA-03): the sessions of one symbol that the allowed source cannot give back."""
+    coll = len(set(entry.get("series_unresolved_dates") or []))
+    no_row = ((causes or {}).get("counts") or {}).get("NO_ROW_FROM_SOURCE", 0)
+    if not coll and not no_row:
+        return None
+    return {"SOURCE_SERIES_COLLISION": coll, "NO_ROW_FROM_SOURCE": no_row, "sessions": coll + no_row}
+
+
+def _membership_check(man: dict, cal: list[str]) -> dict:
+    """6C step 6.3 (DATA-14): pre-listing member rows and index sizes; report only, never fails the job."""
+    try:
+        import index_history
+        from universe import membership_check
+        m = index_history.build()
+        return membership_check.report(m, man.get("symbols") or {}, cal, ("nifty500", "nifty200", "smallcap250"),
+                                       index_history.EXPECTED_SIZE, membership_check.renamed_symbols())
+    except Exception as e:          # noqa: BLE001 - a report block must never break verify
+        return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+
+
+REFERENCE_CALENDAR = ENGINE / "config" / "benchmarks" / "nifty50_price.csv"
+
+
+def sessions_without_source_bars(cal: list[str], path: Path | None = None) -> list[str]:
+    """Official NSE Indices NIFTY 50 trading days inside the store calendar's range that the store calendar lacks
+    (no stored symbol has a bar on them). [] when the file is missing (nothing is proven)."""
+    if not cal:
+        return []
+    try:
+        with open(path or REFERENCE_CALENDAR, encoding="utf-8", newline="") as fh:
+            ref = {r["date"] for r in csv.DictReader(fh) if r.get("date")}
+    except (OSError, KeyError, csv.Error):
+        return []
+    have = set(cal)
+    return sorted(d for d in ref if cal[0] <= d <= cal[-1] and d not in have)
 
 
 def verify_failures(rep: dict) -> list[str]:
@@ -691,7 +762,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                                     "last_stored": {s: (man["symbols"].get(s) or {}).get("last_date")
                                                     for s in man.get("no_bar_for_target") or []}}}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
-    cov_rows = []
+    cov_rows, gated, residual_rows, override_rows = [], [], [], []
+    extra_sessions = sessions_without_source_bars(cal)
     pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
     for sym in symbols:
@@ -702,13 +774,21 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             continue
         raw = store.read_bars(store.raw_path(st, sym))
         rdates = [b["date"] for b in raw]
-        g = store.gaps(rdates, cal)
+        g = store.gaps(rdates, cal, bars=raw, extra_sessions=extra_sessions)
+        nt = set(store.prev_close_gaps(raw, cal)["not_traded"]) if g.get("not_traded_sessions") else set()
         per[sym] = {"first_date": e["first_date"], "last_date": e["last_date"], "rows": e["rows"], **g}
         if g.get("missing_sessions") or g.get("starts_after_calendar_start"):
-            per[sym]["causes"] = gap_causes(e, rdates, cal)
-        cc = coverage_check(rdates, cal)
+            per[sym]["causes"] = gap_causes(e, rdates, cal, nt)
+        gated_row = gated_sessions(e, per[sym].get("causes"))
+        if gated_row:
+            gated.append({"symbol": sym, **gated_row})
+        cc = coverage_check(rdates, cal, not_traded=nt)
         if cc["red"] or cc["s4_excluded"]:
-            cov_rows.append({"symbol": sym, **cc, "cause": gap_causes(e, rdates, cal)["cause"]})
+            cov_rows.append({"symbol": sym, **cc, "cause": gap_causes(e, rdates, cal, nt)["cause"]})
+        for r in (e.get("corporate_actions") or {}).get("residual_check", {}).get("flagged") or []:
+            residual_rows.append({"symbol": sym, **r})
+        for r in (e.get("corporate_actions") or {}).get("overrides") or []:
+            override_rows.append({"symbol": sym, **r})
         ca = e.get("corporate_actions", {})
         demergers += [{"symbol": sym, "flag": fl} for fl in e.get("flags") or [] if fl.startswith("DEMERGER")]
         if ca.get("status") != "ok":
@@ -736,7 +816,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                             "raw_jumps_explained_by_applied_split_bonus": raw_jumps_explained,
                             "adjusted_jumps": jump_rows, "count": len(jump_rows)}
     report["gaps"] = {s: v for s, v in per.items() if v["missing_sessions"] or v["starts_after_calendar_start"]
-                      or v["ends_before_calendar_end"]}
+                      or v["ends_before_calendar_end"] or v.get("not_traded_sessions")}
     report["gap_summary"] = {"symbols_with_missing_sessions": sum(1 for v in per.values() if v["missing_sessions"]),
                              "missing_sessions_total": sum(v["missing_sessions"] or 0 for v in per.values()),
                              "symbols_starting_late": sum(1 for v in per.values() if v["starts_after_calendar_start"]),
@@ -750,11 +830,39 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         "red": [r for r in cov_rows if r["red"]],
         "s4_excluded": [r["symbol"] for r in cov_rows if r["s4_excluded"]],
         "rows": cov_rows}
+    report["gap_summary"]["gap_rule"] = ("a calendar session counts as missing only when the next bar's own previous "
+                                         "close differs from the last stored close (data proves a lost bar); equal "
+                                         "closes = NOT_TRADED (batch 6C step 6.2, DATA-04)")
+    report["gap_summary"]["not_traded_sessions_total"] = sum(v.get("not_traded_sessions") or 0 for v in per.values())
+    report["gap_summary"]["unproven_missing_sessions_total"] = sum(v.get("unproven_missing_sessions") or 0
+                                                                    for v in per.values())
+    report["sessions_without_source_bars"] = {
+        "rule": "official NSE Indices trading days (engine/config/benchmarks/nifty50_price.csv) inside the store's "
+                "range with no bar for any stored symbol (special sessions such as Muhurat or budget-day trading); "
+                "NSE's MCP has no bars for them, so they are GATED: not re-fetchable, not an error (DATA-04)",
+        "dates": extra_sessions, "count": len(extra_sessions),
+        "symbols_with_a_proven_lost_bar": sum(1 for v in per.values() if v.get("sessions_without_source_bars"))}
+    report["gated"] = {
+        "rule": GATED_RULE, "status": "GATED (not re-fetchable from the allowed source; never fails the job)",
+        "symbols": len(gated), "sessions": sum(r["sessions"] for r in gated),
+        "by_cause": {c: sum(r[c] for r in gated) for c in GATED_CAUSES},
+        "rows": sorted(gated, key=lambda r: (-r["sessions"], r["symbol"]))}
+    report["residual_check"] = {
+        "rule": f"corporate-action ex-dates whose close-to-close move after the applied split/bonus factor is still "
+                f"above {store.RESIDUAL_LIMIT:.0%} (adjacent bars only; batch 6C step 6.4, DATA-08). Flag for a "
+                "human / the reviewed override file; the series is not changed. Moves on dates with no corporate "
+                f"action stay in jump_check (limit {store.JUMP_LIMIT:.0%}).",
+        "limit_pct": store.RESIDUAL_LIMIT * 100, "count": len(residual_rows), "rows": residual_rows}
+    report["corporate_action_overrides"] = {
+        "file": "engine/config/corporate_action_overrides.json", "rows": override_rows,
+        "rejected_rows": [{"symbol": (r["row"] or {}).get("symbol") if isinstance(r["row"], dict) else None,
+                           "reason": r["reason"]} for r in ca_overrides.load()["rejected"]]}
     report["gap_summary"]["missing_sessions_by_cause"] = {
         c: sum((v.get("causes") or {}).get("counts", {}).get(c, 0) for v in per.values()) for c in GAP_CAUSES}
     report["gap_summary"]["pre_first_date_collision_sessions"] = sum(
         (v.get("causes") or {}).get("pre_first_date_collision_sessions", 0) for v in per.values())
     report["indices"] = man.get("indices", {})
+    report["membership_check"] = _membership_check(man, cal)
     if f is not None and man.get("target_session"):
         checks = spot_checks(st, man, f, n_checks, man["target_session"])
         report["spot_checks"] = {"n": len(checks), "matches": sum(1 for c in checks if c["match"]),
