@@ -3,9 +3,9 @@
  "kind": "redflag_run_report",
  "date": "2026-12-10",
  "mode": "morning",
- "generated_at_ist": "2026-12-10T00:29:48+05:30",
+ "generated_at_ist": "2026-12-10T10:21:48+05:30",
  "counts": {
-  "official_items": 60,
+  "official_items": 61,
   "newspaper_facts": 13,
   "filing_items": 0,
   "headlines": 0,
@@ -16,7 +16,7 @@
   "confirmed": 0,
   "suspected": 2,
   "unresolved": 34,
-  "ignored": 34,
+  "ignored": 35,
   "items": 2,
   "newspaper_only": 0
  },
@@ -49,9 +49,9 @@
  },
  "archive": {
   "state": "OK",
-  "files": 8,
-  "items_in_window": 60,
-  "added_to_live": 0,
+  "files": 9,
+  "items_in_window": 61,
+  "added_to_live": 1,
   "rejected": []
  },
  "unresolved": [
@@ -160,17 +160,6 @@
    "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Kanaka Pattana Sahakara Bank Niyamita, Davangere - Extension of Period",
    "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64158",
    "published_ist": "2026-12-09T17:10:00+05:30",
-   "types": [
-    "sebi_or_regulator_order"
-   ],
-   "reason": "no universe name in text"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The Gujarat Rajya Karmachari Co-op. Bank Ltd., Ahmedabad – Extension of Period",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64153",
-   "published_ist": "2026-12-09T12:10:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
@@ -331,13 +320,24 @@
    "reason": "subject not in universe"
   },
   {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The Gujarat Rajya Karmachari Co-op. Bank Ltd., Ahmedabad – Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64153",
+   "published_ist": "2026-12-09T12:10:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
    "source": "Economic Times",
    "source_kind": "newspaper",
    "published_ist": "2026-12-09T00:00:00+05:30",
    "paper": "ET",
    "page": 18,
    "edition_date": "2026-12-09",
-   "source_ref": "ET 2026-12-09 p.18",
+   "source_ref": "ET 2026-12-09 sec.18",
    "id": "ET-p18-flag-1",
    "types": [
     "auditor_resignation"
@@ -351,7 +351,7 @@
    "paper": "ET",
    "page": 19,
    "edition_date": "2026-12-09",
-   "source_ref": "ET 2026-12-09 p.19",
+   "source_ref": "ET 2026-12-09 sec.19",
    "id": "ET-p19-flag-1",
    "types": [
     "qualified_audit_opinion"
@@ -365,7 +365,7 @@
    "paper": "Mint",
    "page": 19,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.19",
+   "source_ref": "Mint 2026-12-09 sec.19",
    "id": "Mint-p19-flag-1",
    "types": [
     "qualified_audit_opinion"
@@ -379,7 +379,7 @@
    "paper": "Mint",
    "page": 19,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.19",
+   "source_ref": "Mint 2026-12-09 sec.19",
    "id": "Mint-p19-flag-2",
    "types": [
     "plant_shutdown_or_major_accident"
@@ -393,7 +393,7 @@
    "paper": "BS",
    "page": 7,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.7",
+   "source_ref": "BS 2026-12-09 sec.7",
    "id": "BS-p7-flag-1",
    "types": [
     "auditor_resignation"
@@ -407,7 +407,7 @@
    "paper": "BS",
    "page": 13,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.13",
+   "source_ref": "BS 2026-12-09 sec.13",
    "id": "BS-p13-flag-1",
    "types": [
     "sebi_or_regulator_order"
@@ -421,7 +421,7 @@
    "paper": "BS",
    "page": 13,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.13",
+   "source_ref": "BS 2026-12-09 sec.13",
    "id": "BS-p13-flag-2",
    "types": [
     "sebi_or_regulator_order"
@@ -435,7 +435,7 @@
    "paper": "BS",
    "page": 19,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.19",
+   "source_ref": "BS 2026-12-09 sec.19",
    "id": "BS-p19-flag-1",
    "types": [
     "auditor_resignation"
@@ -449,7 +449,7 @@
    "paper": "BS",
    "page": 27,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.27",
+   "source_ref": "BS 2026-12-09 sec.27",
    "id": "BS-p27-flag-1",
    "types": [
     "fraud_or_forensic"
@@ -464,7 +464,7 @@
    "paper": "ET",
    "page": 18,
    "edition_date": "2026-12-09",
-   "source_ref": "ET 2026-12-09 p.18",
+   "source_ref": "ET 2026-12-09 sec.18",
    "id": "ET-p18-flag-2",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -474,7 +474,7 @@
    "paper": "Mint",
    "page": 9,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.9",
+   "source_ref": "Mint 2026-12-09 sec.9",
    "id": "Mint-p9-flag-1",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -484,7 +484,7 @@
    "paper": "Mint",
    "page": 10,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.10",
+   "source_ref": "Mint 2026-12-09 sec.10",
    "id": "Mint-p10-flag-1",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -494,7 +494,7 @@
    "paper": "Mint",
    "page": 10,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.10",
+   "source_ref": "Mint 2026-12-09 sec.10",
    "id": "Mint-p10-flag-2",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -504,7 +504,7 @@
    "paper": "BS",
    "page": 7,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.7",
+   "source_ref": "BS 2026-12-09 sec.7",
    "id": "BS-p7-flag-2",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -514,7 +514,7 @@
    "paper": "BS",
    "page": 20,
    "edition_date": "2026-12-09",
-   "source_ref": "BS 2026-12-09 p.20",
+   "source_ref": "BS 2026-12-09 sec.20",
    "id": "BS-p20-flag-1",
    "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
   },
@@ -679,6 +679,14 @@
    "reason": "not a company red flag: recovery proceedings against individuals"
   },
   {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 09, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64163",
+   "published_ist": "2026-12-10T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
    "title": "Public Announcement of Voluntary Liquidation Process: ISRA VISION INDIA PRIVATE LIMITED",
@@ -733,7 +741,7 @@
    "paper": "ET",
    "page": 12,
    "edition_date": "2026-12-09",
-   "source_ref": "ET 2026-12-09 p.12",
+   "source_ref": "ET 2026-12-09 sec.12",
    "id": "ET-p12-flag-1",
    "reason": "negated in the summary: 'Non-promoter' (the summary does not report a promoter exit or large stake sale)"
   },
@@ -744,7 +752,7 @@
    "paper": "Mint",
    "page": 18,
    "edition_date": "2026-12-09",
-   "source_ref": "Mint 2026-12-09 p.18",
+   "source_ref": "Mint 2026-12-09 sec.18",
    "id": "Mint-p18-flag-1",
    "reason": "negated in the summary: 'not promoters' (the summary does not report a promoter exit or large stake sale)"
   }
