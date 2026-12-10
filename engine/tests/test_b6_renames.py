@@ -190,3 +190,21 @@ def test_an_event_listed_under_both_symbols_is_applied_once(tmp_path, monkeypatc
     assert sum(1 for x in ca.get("split_bonus_events", []) if x.get("exDate") == SPLIT_OLD.isoformat()) <= 1
     assert sum(1 for x in ca.get("applied", []) if x.get("exDate") == SPLIT_OLD.isoformat()) <= 1
     assert events, "the split must be seen once"
+
+
+def test_a_complete_store_gets_the_stitch_when_the_row_is_added_later(tmp_path, monkeypatch):
+    """The live case of 10 Dec 2026: the store was already complete for the target when the rename file
+    arrived, and run() skipped the symbol before update_symbol - no stitch. A pending stitch must not count
+    as complete."""
+    st = tmp_path / "store"
+    st.mkdir()
+    use_renames(monkeypatch, tmp_path, [])
+    assert backfill.run(st, ["NEWS"], F(RenameMcp()), **QUIET) == 0
+    e = manifest(st)["symbols"]["NEWS"]
+    assert e["first_date"] == RENAME_FIRST.isoformat() and "stitched_from" not in e
+    use_renames(monkeypatch, tmp_path, [ROW])
+    mcp = RenameMcp()
+    assert backfill.run(st, ["NEWS"], F(mcp), **QUIET) == 0
+    e = manifest(st)["symbols"]["NEWS"]
+    assert e["stitched_from"]["old"] == "OLDS" and e["history_starts_late"] is False
+    assert [x for x in mcp.log if x[0] == "get_stock_history" and x[1]["symbol"] == "OLDS"]
