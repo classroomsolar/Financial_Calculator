@@ -497,9 +497,13 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
     limit = no_bar_limit(len(symbols))
     marked = [s for s in symbols if _no_bar(man["symbols"].get(s, {}), target)]
     fresh, retry = [], []
+    start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
     for sym in symbols:
         e = man["symbols"].get(sym, {})
-        if _complete(e, target) or (len(marked) <= limit and _no_bar(e, target)):
+        ren = _rename_row(sym)
+        if ren and _stitch_pending(e, ren, start, target):
+            pass                                   # DATA-02: a complete symbol still gets its rename stitch once
+        elif _complete(e, target) or (len(marked) <= limit and _no_bar(e, target)):
             continue
         (retry if e.get("attempted_target") == target else fresh).append(sym)
     retry.sort(key=lambda s: int(man["symbols"].get(s, {}).get("attempt_seq") or 0))     # oldest attempt first
