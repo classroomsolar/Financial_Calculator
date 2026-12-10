@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-10",
- "generated_at_ist": "2026-12-10T04:27:18+05:30",
+ "generated_at_ist": "2026-12-10T09:58:23+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-09T15:30:00+05:30",
-  "to_ist": "2026-12-10T04:27:18+05:30",
+  "to_ist": "2026-12-10T09:58:23+05:30",
   "previous_session": "2026-12-09",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -26,9 +26,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 12,
+   "items_in_window": 23,
    "skipped": {
-    "outside_window": 38
+    "outside_window": 27
    }
   },
   {
@@ -40,9 +40,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 11,
+   "items_in_window": 16,
    "skipped": {
-    "outside_window": 39
+    "outside_window": 34
    }
   },
   {
@@ -68,10 +68,8 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 27,
-   "skipped": {
-    "outside_window": 8
-   }
+   "items_in_window": 35,
+   "skipped": {}
   },
   {
    "id": "mint_companies",
@@ -82,9 +80,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 15,
+   "items_in_window": 20,
    "skipped": {
-    "outside_window": 20
+    "outside_window": 15
    }
   },
   {
@@ -96,9 +94,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 30,
+   "items_in_window": 52,
    "skipped": {
-    "outside_window": 170
+    "outside_window": 148
    }
   },
   {
@@ -110,9 +108,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 122,
+   "items_in_window": 172,
    "skipped": {
-    "outside_window": 78
+    "outside_window": 28
    }
   },
   {
@@ -152,9 +150,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 17,
+   "items_in_window": 23,
    "skipped": {
-    "outside_window": 43
+    "outside_window": 37
    }
   },
   {
@@ -166,9 +164,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 25,
-   "items_in_window": 9,
+   "items_in_window": 11,
    "skipped": {
-    "outside_window": 16
+    "outside_window": 14
    }
   },
   {
@@ -180,9 +178,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 100,
-   "items_in_window": 38,
+   "items_in_window": 48,
    "skipped": {
-    "outside_window": 62
+    "outside_window": 52
    }
   },
   {
@@ -194,9 +192,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 100,
-   "items_in_window": 59,
+   "items_in_window": 71,
    "skipped": {
-    "outside_window": 41
+    "outside_window": 29
    }
   }
  ],
@@ -205,13 +203,1615 @@
   "ok": 11,
   "empty": 2,
   "failed": 0,
-  "items_in_window": 346,
-  "items": 318,
-  "with_symbol": 32,
+  "items_in_window": 477,
+  "items": 441,
+  "with_symbol": 41,
   "suspected_red_flags": 0,
-  "kept_from_earlier_runs": 16
+  "kept_from_earlier_runs": 37
  },
  "items": [
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Fed may hike rates once more before pausing in 2027, says Yardeni Research's Ed Yardeni",
+   "link": "https://www.cnbctv18.com/market/ed-yardeni-us-federal-reserve-one-more-rate-hike-pause-2027-nvidia-gold-prices-jensen-huang-geopolitical-tensions-artificial-intelligence-crude-oil-prices-alpha-article-20051880.htm",
+   "published_ist": "2026-12-10T09:53:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI attacks hit unemployment systems in at least 17 US states; portals go offline",
+   "link": "https://www.cnbctv18.com/world/ai-attacks-hit-unemployment-systems-in-at-least-17-us-states-portals-go-offline-20051942.htm",
+   "published_ist": "2026-12-10T09:51:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sensex Today | Stock Market LIVE Updates: Nifty falls below 25,900 again; market volatile",
+   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-nifty-50-sensex-expiry-today-fed-sail-mphasis-hfcl-dcb-sepc-cupid-lenskart-share-price-liveblog-20051814.htm",
+   "published_ist": "2026-12-10T09:49:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Delhi Police reiterates prior approval mandatory for all types of leave",
+   "link": "https://www.cnbctv18.com/india/delhi-police-reiterates-prior-approval-mandatory-for-all-types-of-leave-20051940.htm",
+   "published_ist": "2026-12-10T09:48:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Mphasis leads nearly ₹10,000 crore block deal rush in pre-open window; Details here",
+   "link": "https://www.cnbctv18.com/market/mphasis-meesho-groww-share-price-block-deals-nearly-10000-crore-buyers-sellers-paper-supply-2026-returns-20051896.htm",
+   "published_ist": "2026-12-10T09:44:37+05:30",
+   "symbol": "MPHASIS",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Telangana Nipah scare: CM Revanth Reddy holds emergency review, orders tighter surveillance",
+   "link": "https://www.cnbctv18.com/india/telangana-reports-five-nipah-deaths-one-positive-patient-undergoing-treatment-20051842.htm",
+   "published_ist": "2026-12-10T09:44:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Nipah scare in Telangana: CM Revanth Reddy calls emergency review at Global summit venue",
+   "link": "https://www.cnbctv18.com/india/nipah-scare-in-telangana-cm-revanth-reddy-calls-emergency-review-at-global-summit-venue-5-deaths-reported-in-jagtial-20051693.htm",
+   "published_ist": "2026-12-10T09:43:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Market leaders may deliver better returns than cheaper rivals, says Dipan Mehta",
+   "link": "https://www.cnbctv18.com/videos/market/invest-in-market-leaders-despite-high-valuations-dipan-mehta-20051932.htm",
+   "published_ist": "2026-12-10T09:41:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex today | Stock Market Live Updates: Sensex rises 100 pts, Nifty near 25,950 after US Fed hikes rates",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-10-december-2026/article71795276.ece",
+   "published_ist": "2026-12-10T09:40:09+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Customer loses ₹50,000 in failed UPI transfer; bank ordered to pay ₹75,000 in compensation",
+   "link": "https://www.cnbctv18.com/india/customer-loses-rs-50000-in-failed-upi-transfer-bank-ordered-to-pay-rs-75000-in-compensation-20051927.htm",
+   "published_ist": "2026-12-10T09:37:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Top stock picks: Two stocks signal upside, two show weakness in Mitessh Thakkar’s latest calls",
+   "link": "https://www.cnbctv18.com/access/exclusive/info-edge-motilal-oswal-financial-services-rec-adani-energy-solutions-top-stock-picks-buy-sell-20051840.htm",
+   "published_ist": "2026-12-10T09:35:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "NSE to launch F&O contracts on seven individual securities from Dec 30",
+   "link": "https://www.thehindubusinessline.com/markets/nse-to-launch-fo-contracts-on-seven-individual-securities-from-dec-30/article71798222.ece",
+   "published_ist": "2026-12-10T09:35:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "HFCL shares gain 4% after board approves demerger of EPC, system integration business",
+   "link": "https://www.cnbctv18.com/market/hfcl-share-price-board-approves-epc-system-integration-business-demerger-financials-contribution-fy28-targets-returns-20051817.htm",
+   "published_ist": "2026-12-10T09:34:04+05:30",
+   "symbol": "HFCL",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "PM SETU: Pacts signed with industry for ITI projects worth ₹955 cr across three states",
+   "link": "https://www.cnbctv18.com/india/pm-setu-pacts-signed-with-industry-for-iti-projects-worth-%25e2%2582%25b9955-cr-across-three-states-20051924.htm",
+   "published_ist": "2026-12-10T09:33:03+05:30",
+   "symbol": "ITI",
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "US stocks set to fall as forecasts show more rate rises to come",
+   "link": "https://www.ft.com/content/aa6cae06-63a0-41bf-80c7-0b677ab731a3?syn-25a6b1a6=1",
+   "published_ist": "2026-12-10T09:32:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Gold, silver prices today, 10 Dec 2026: MCX gold, silver rates in India dips after US Fed meet, hawkish 2027 dot print",
+   "link": "https://www.livemint.com/market/commodities/gold-silver-prices-today-10-dec-2026-mcx-gold-silver-rates-in-india-dips-after-us-fed-meet-hawkish-2027-dot-print-11796872873441.html",
+   "published_ist": "2026-12-10T09:31:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "After hooch tragedy, Odisha mulls death penalty provision in law governing illicit liquor",
+   "link": "https://www.cnbctv18.com/india/after-hooch-tragedy-odisha-mulls-death-penalty-provision-in-law-governing-illicit-liquor-20051914.htm",
+   "published_ist": "2026-12-10T09:25:39+05:30",
+   "symbol": null,
+   "redflag_type": "sebi_or_regulator_order"
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "HFCL demerger: Multibagger return of 163% in 2026! Company to split into two firms; check share swap ratio",
+   "link": "https://www.livemint.com/market/stock-market-news/hfcl-demerger-multibagger-return-of-163-in-2026-company-to-split-into-two-firms-check-share-swap-ratio-11796874187427.html",
+   "published_ist": "2026-12-10T09:22:29+05:30",
+   "symbol": "HFCL",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Rupee edges lower to 92.57 against dollar: What US Fed rate signals mean for today's movement",
+   "link": "https://www.cnbctv18.com/market/currency/rupee-edges-lower-against-dollar-what-us-fed-rate-signals-mean-20051900.htm",
+   "published_ist": "2026-12-10T09:20:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Kia Sorento scores 5 stars in Bharat NCAP, first in its three-row SUV segment",
+   "link": "https://www.cnbctv18.com/photos/auto/kia-sorento-scores-5-stars-in-bharat-ncap-first-in-its-three-row-suv-segment-20051895.htm",
+   "published_ist": "2026-12-10T09:19:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Godrej Industries among 5 stocks showing RSI Trending Up",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/godrej-industries-among-5-stocks-showing-rsi-trending-up/slideshow/136610353.cms",
+   "published_ist": "2026-12-10T09:19:25+05:30",
+   "symbol": "GODREJIND",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "SAIL shares fall 5% after ₹4,280 crore OFS opens for non-retail investors today",
+   "link": "https://www.cnbctv18.com/market/sail-share-price-falls-after-4280-crore-ofs-opens-for-non-retail-investors-today-20051872.htm",
+   "published_ist": "2026-12-10T09:18:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India-EU FTA: EU Council clears signing of ‘mother of all deals’ ahead of Modi’s Brussels visit",
+   "link": "https://www.cnbctv18.com/india/india-eu-fta-eu-council-clears-signing-of-mother-of-all-deals-ahead-of-modis-brussels-visit-20051877.htm",
+   "published_ist": "2026-12-10T09:15:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "VECV to roll out EV options across truck and bus portfolio, says B Srinivas",
+   "link": "https://www.cnbctv18.com/videos/business/ve-commercial-vehicles-eicher-pro-7000-market-share-heavy-duty-trucks-ev-outlook-fy28-20051911.htm",
+   "published_ist": "2026-12-10T09:15:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "JSW Infrastructure among 5 stocks that rose above their VWAPs",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/jsw-infrastructure-among-5-stocks-that-rose-above-their-vwaps/slideshow/136610182.cms",
+   "published_ist": "2026-12-10T09:12:19+05:30",
+   "symbol": "JSWINFRA",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "7th Pay Commission vs 8th Pay Commission: What could change in salary, pension, fitment factor",
+   "link": "https://www.cnbctv18.com/personal-finance/7th-vs-8th-pay-commission-what-could-change-salary-pension-fitment-factor-20051883.htm",
+   "published_ist": "2026-12-10T09:07:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Nvidia shares rise after delayed filing as Jensen Huang’s salary cut to $1",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPSkZLaG5ZbjIxQVlkT2JRalFqUnljOTdtN1JBZVdXNTUzYkNRSE5TYk90Z3FjTVlYdDZvMHRiTVdzRkhHMlVGRUFqbTBPMm9CbG03d2FuQlV2eGxtczZaZU9sZ091Tm9RZHdxRy02clBzMkxHYlZyTUhRbGhxRFdXUHVMMW84enVVLVFpc1hYSjYzMTN2aUhfQlIzcll4ekRPbzc5N1BHZ1VSTE4yR2VGVDNaWTlrUl8xLU5VYVJCa21pMnE3d2diZW02OXpQeVVLRmfSAdgBQVVfeXFMTjFWSnRWYXVpQnhaYTFzQ3ZUU3hkZFY1WHlxMVhNR1RyUy1ZNm1raGE0M093UTZ0VGt1Q2YzSmlmaU5oS0tFNVh1MFJiSGE5bDR6bUFOSlp3eWxEdFo0ZlNLa3Vlb3pJU0lHWjhWRzJsVDMyT2ZZQTAwbWpkYng3Qmc4ZXhUZktleC1MOWlMMGJJT3VpODJEYXFCQjgwbVJJakR0NGxiLXRuNUtkS21DeVdkaWNycWVQWVQwZUVoUFVKOFNSYTk4S2stVWlqQ2xZdEhZY1VoX2w5?oc=5",
+   "published_ist": "2026-12-10T09:03:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "‘Go-to-market support is the biggest ask from startups’",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQek1kZUo1TXlndmFNX1ZUVDFmN0NTWGtUZHFfazBQVDNjV000S3JnVnpRak96dnZjOUtkNTBXUDFtd2pTTmtlVHZRS3RiRzJFdU1oQ3dnVlR4MnlKSU56RnZKQ0hRbjF4TjNLNllfVUV1WTl6aURyTFFNRTA2ZG5NLWFmYXBZT00wM1M4VnFUVFVrcTdQcXY1aWllSk9oYXNWR0FWUTlSSmVkMExFRzlUY2NETETSAbsBQVVfeXFMTmdOcmxSQkVDNFl1MWdoOEVTNkxaOWdXd3A1U1BSYUVTZkdVd1ZYMUJXNGs1VXdEUDJoQ2RsWDR2UmV0ZGpVb3FPUXFZU1pMT0NBQmZmM2ZlbllfcFRsdUVjOWwyanA1eFlIcHlPS1psMExKdXdXNW05NDI2aEkyT0c0VlljcFdaUkZIOUxUR0kyWURDVmtua0dfdEhtSVZfbkd4cFROSmd1YWlyZDhNeUhnV2tId1RaaWhSUQ?oc=5",
+   "published_ist": "2026-12-10T09:03:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "MCD targets 1 lakh dog sterilisation, 15,000 park upgrades in ₹19,020 crore budget",
+   "link": "https://www.cnbctv18.com/india/mcd-targets-1-lakh-dog-sterilisation-15000-park-upgrades-in-rs-19020-crore-budget-20051887.htm",
+   "published_ist": "2026-12-10T08:58:48+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Gold Silver Rate Today Live: MCX Gold slips Rs 400/10g, silver drops Rs 1,200/kg as Fed signals further rate hikes",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/live-updates-gold-rate-today-10th-december-24k-22k-20k-18-carat-mcx-gold-silver-price-in-delhi-hyderabad-chennai-bengaluru-citywise/liveblog/136610037.cms",
+   "published_ist": "2026-12-10T08:57:10+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "China chip-smuggling accused sold underwear before entering AI business",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNb0h6ZURWYVYyM2QxeUhtQ1Z4aHo3dWRMR3BoZTNPMWJKVThrS3IzWExQOEdvZ0lYS1VkdzMzSEt3QkRNRkswR2prVi1vbmh2SGNWbzF1WFNwQUdPa1pDcWRKcWV0ekVhZzJIMlkydHFwOF9VNTV0MWdYSzBwcUdYVVh6UFFoVVlXWlJaOXExMXlyZW9zOFdIbEszUXVOc1lqeExXUVE0ZHpCN2lBRnhxVDUxWkR1NWZtQUFGaGFHMU5hS3pmUHhVS3NKeWFlaWo4a1HSAdcBQVVfeXFMTnU0QWRCT3VjOU1lamxCVUNMMHZFUk52ODJ3OGdPUTU0UXY3X0hlTDVEcWE1Tkp3NlByWUMtRGJoRUJkMzZ3RlNaODJTSWxuNm45VjF0ajVVTWREUVZkNkFWMTdhc0NKc0VkbEk4NmFpWmpJUmlQbUNCY3lRbXBscE1nc0NldWppaWV6WG5ScTFBTFBDNmtDVHZ1TkE1REVnV21oRndBVm13YUNqX3RaSmF4YndhMjFDTW9vUjc5Nlp1SVFnUS1rdm1sczg2U0lzeGZ0TlJqa1E?oc=5",
+   "published_ist": "2026-12-10T08:55:32+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Investors are rotating out of AI stocks into the broader market: Ed Yardeni",
+   "link": "https://www.cnbctv18.com/videos/market/ed-yardeni-fed-one-more-rate-hike-2027-inflation-ai-nvidia-gold-20051888.htm",
+   "published_ist": "2026-12-10T08:51:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Honda's EV plans take a U-turn after $2.6 billion loss; CEO steps aside",
+   "link": "https://www.cnbctv18.com/business/companies/hondas-ev-plans-take-a-u-turn-after-2-6-billion-loss-ceo-steps-aside-20051885.htm",
+   "published_ist": "2026-12-10T08:50:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Nvidia stock after delayed 10-Q filing: Shares down 39% since October; will shares bounce back or slide further?",
+   "link": "https://www.livemint.com/market/stock-market-news/nvidia-stock-after-delayed-10-q-filing-shares-down-39-since-october-will-shares-bounce-back-or-slide-further-11796871240246.html",
+   "published_ist": "2026-12-10T08:48:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "TVS to Tata Motors: JP Morgan names 3 preferred auto sector picks as demand holds",
+   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNYXJVR29Vek96cUdLdmRiS1pCZU5WcFVXQlM3ZXV2Z25hNEhYUks3QlNhYjB5d0pCYnVfdVVfOXZFS3dhYnNzcXh2UFBHeV9jNEdhZTViVk5GYVpIUHBGSkxINFRhVUd3RW5NTG0yYS1kaUFtdl9iWkdGRHpUMmxIUXJUcVB6MVJuTXFraEwyenI3TWNVUWVBQTZhRmhaTHlETVd4OG5scjNpOXJfbGRFby1EUmJsZTF2SG9NdHBlb3VUY082LTFRZtIBzwFBVV95cUxOdUpFblRBRk1vNy1hQkdOTlBvSEQtY0VwT2hWRTl4LWtSMHQxbHVqWktPX1lBLXVMMEZBelpQWEdGa2NPSDZIazl3TUlRR3Y2WWw5T283R3RoUS1ES20zbTZjSVVtTFlLTXlsblZZS09rMkxvUWdDNXNnSTlSVWpYaFlMVDVkQzNiUXpmVHZpa0ZMclB0dTZsbVBJRWxUN3lIeHI0SU1IODNuYnZoaXBNVWt4SFB3M2FtSDllWkN0STFjeGZYNHhzM202ZVlGcVk?oc=5",
+   "published_ist": "2026-12-10T08:48:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Japan gives its E5 Bullet Train a red makeover before sending it to India for high-speed trials",
+   "link": "https://www.cnbctv18.com/travel/japan-gives-its-e5-bullet-train-a-red-makeover-before-sending-it-to-india-for-high-speed-rail-trials-20051852.htm",
+   "published_ist": "2026-12-10T08:41:33+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "India ranks fifth globally in investor overconfidence; WEF flags financial literacy gap",
+   "link": "https://www.cnbctv18.com/personal-finance/india-ranks-fifth-globally-in-investor-overconfidence-wef-flags-gap-between-market-participation-financial-literacy-20051864.htm",
+   "published_ist": "2026-12-10T08:38:41+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Rubio calls Zelenskyy 'ungrateful' over his claims on Trump's war stance",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNc3Y0Xzd6SkI5M3c0NDBPbWdHSU1WcXNYbG1vQXI1ZXZZcjNXM21XWTZRaFZhYmtXMnZWV0JPSWhpY1VfMWs4MTQxXzIydHFqQkF1ZXY4OGtpM1VLWkgwMThHWHA5VUlxbXJOUXdMRG1rWGJablNOa045UW1RYVQ2d0dHZm9SZnBKUVd0enBaemQ2VTl0ZW4zWXhqT29IRmlBUVlKUDVxU19NUWp4RHlIV1Q2dFdoQ2JWekVacGxITTRqNmhaTlVvNTZqVTFYX1Zz0gHWAUFVX3lxTE5EelZkUXd4Mnc4cDZVN1RlQWhWYTBwdWl0Q19ZLUUxREVtV1NObXFNRmdiVHpGR05LdEUtd0U5d0tPcmlvdzJmT0RGaVNUZ09wMXBRdGY0U2VYZU9hdm5YQWJoUGhVanBsUkxneXlsRHRZak9yaDZNZmpEZEdrM2F1ZzZ2X2oxUDd3SHd1VElhal9XamVrWFZ4SGRMbGZoZXRXUGx6SzlNeVJIb3d6eHY2dnJoYTBkLXl1NWcxa0xwcl9mSklhY201QVh3eTh6ZVhjRG90SGc?oc=5",
+   "published_ist": "2026-12-10T08:37:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "PM Modi’s Euro-Atlantic tour and G20 Summit: Why they acquire greater significance",
+   "link": "https://www.cnbctv18.com/world/pm-modis-euro-atlantic-tour-and-g20-summit-why-they-acquire-greater-significance-20051602.htm",
+   "published_ist": "2026-12-10T08:33:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Coforge expects strong performance in the quarters ahead; analysts see stock testing ₹2,700 levels",
+   "link": "https://www.cnbctv18.com/market/coforge-share-price-ai-day-strong-performance-in-quarters-ahead-analysts-see-stock-testing-2700-levels-20051858.htm",
+   "published_ist": "2026-12-10T08:30:33+05:30",
+   "symbol": "COFORGE",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "West Bengal proposes flexible school timings, 70 days of annual holiday",
+   "link": "https://www.cnbctv18.com/education/west-bengal-proposes-flexible-school-timings-70-days-of-annual-holiday-20051863.htm",
+   "published_ist": "2026-12-10T08:28:37+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Fed rate hike impact on Indian stock market: How will Nifty and Bank Nifty react? Check support, resistance levels",
+   "link": "https://www.livemint.com/market/stock-market-news/fed-rate-hike-impact-on-indian-stock-market-how-will-nifty-and-bank-nifty-react-check-support-resistance-levels-11796870868097.html",
+   "published_ist": "2026-12-10T08:27:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Positive breakout: These 4 stocks close above their 200 DMA",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/positive-breakout-these-4-stocks-close-above-their-200-dma/slideshow/136609533.cms",
+   "published_ist": "2026-12-10T08:24:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Lalbaba Engineering IPO opens today: Here are the key details",
+   "link": "https://www.thehindubusinessline.com/markets/lalbaba-engineering-ipo-opens-today-here-are-the-key-details/article71798184.ece",
+   "published_ist": "2026-12-10T08:24:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Bitcoin rebounds above $50,000 on Google’s quantum computing report: Can the rally sustain",
+   "link": "https://www.cnbctv18.com/market/cryptocurrency/bitcoin-rebounds-above-dollar-50000-google-quantum-computing-report-can-rally-sustain-20051851.htm",
+   "published_ist": "2026-12-10T08:20:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "IRCTC drops mandatory meal plan on 39 Vande Bharat trains",
+   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOaFBVaW5VaE9Fb0stREpxS0liczROTzlaaWVGVlBaSlVDYTcxTUZMQ3ZkSkctZVBFQVlLX0NEM2tzNE9wVFQzNEFCR2E5akNjd0xlek9RVWhZZXZ3VVlQUmhHa0x2bkx6U2Y2NWxuMUhGME9RTXdEXzQxNXdUSS1uU2lCQVpOaXh0OEFpdE0wekNjcjZWS2M1c0hXYnJzVU9jY09SR1Vla0o2V3V2clRiQ21rWkpGVWVS0gG_AUFVX3lxTFB4TXIwVDAwUmNZWVdPZlNQQlBvd0dVXzFGVmRoLVlMQkx2Q1NRVEQtYjU5Njc1OXhGNlJSRVJDWVRUeGN6SWV4MkNZYktMMVBzMFE0b3laTm1hXzBJRGFqWDN1YmtuRVJRTDU2WV9sMENRNzZRX25haVUzSVJTM0ppZ0hORE9yR0tDLTg3MkwxNUszOVR6MnVpZlJZd2ZDblZtQWQwcTBjRFNuMWk1SzRZY0VaVldPcWhZdk1ySjRv?oc=5",
+   "published_ist": "2026-12-10T08:16:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Nvidia's delayed 10-Q flags multiple lawsuits and US investigations: What are the allegations against the chipmaker?",
+   "link": "https://www.livemint.com/companies/news/nvidias-delayed-10-q-flags-multiple-lawsuits-and-us-investigations-what-are-the-allegations-against-the-chipmaker-11796869711032.html",
+   "published_ist": "2026-12-10T08:16:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "FBI Director Kash Patel visits Russia unannounced, purpose remains unclear",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOeTJOakVQOGFBU0g5c0lfdjltRkdibVlYNnNXMlczUkk3R1puanNCczV5WFoxS2hLbWFKTlM0Q3dpRHNTV2VYbkh4dGdJeWozYzhva1BkdWk4aXVCaEMtNmZPY0ZnMzhZRU1XbUowZFlyYlUzb0x6WjNvSmxwRnVGb2lhRnkwcV9Db3R2THk1UDJhZlYzNWJHd2FHYlVTUW9WM09KSzRBbVduMFN6ZjVSdGs5UTI1ekF3cFA0VzRteDg1UFZWR3J6Q1BiSFF0SnZpNWx0S9IB2gFBVV95cUxNQ2hHV19fdjRaNGZOZ054RU93U0RNc1MzZVE1XzBkMldRdFFvUGRxYW9Pall1VGZHT2lEWjNlV1dteHlGWTJSelM4TnhRVk9Yc0Q2OGswa0xLc05JRmNLQk9aZHMyUDN1Qk9TNWhuOFVsV0ZkY0dyTnJRZ2tKVHVhNnoxeWJpNmRDUGtDUXNHTzdvZFV4cmdnZGhzb1JDMXBkRUlGdVNwY0Ric3RlaHpNTC0wdEpJN0ZDMlRVWXFGRE9TXzBNdEtfOFo3a3RVVWNOS3FLSGJhVkY4UQ?oc=5",
+   "published_ist": "2026-12-10T08:12:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Nvidia pays Colette Kress ₹187 crore for 11 days of service as Interim CEO; check how much Jensen Huang takes home",
+   "link": "https://www.livemint.com/companies/nvidia-pays-colette-kress-187-crore-for-11-days-of-service-as-interim-ceo-check-how-much-jensen-huang-takes-home-11796869976494.html",
+   "published_ist": "2026-12-10T08:12:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Bonus Share Alert: Media & Entertainment stock to consider first corporate action in 16 years",
+   "link": "https://www.cnbctv18.com/market/prime-focus-share-price-board-meet-december-12-bonus-issue-first-in-over-a-decade-history-record-date-20051856.htm",
+   "published_ist": "2026-12-10T08:12:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Nscale to temporarily pause work at West Virginia AI campus over financing delays",
+   "link": "https://www.cnbctv18.com/business/nscale-to-temporarily-pause-work-at-west-virginia-ai-campus-over-financing-delays-20051850.htm",
+   "published_ist": "2026-12-10T08:03:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI Watch: Cisco flags infrastructure limits as Nvidia, Google and OpenAI make key moves",
+   "link": "https://www.cnbctv18.com/videos/technology/ai-demand-cisco-nvidia-google-openai-chip-export-cloud-regulation-artificial-intelligence-agents-20051853.htm",
+   "published_ist": "2026-12-10T08:02:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Rupee buoyed by flows, retreat in US yields despite hawkish Fed",
+   "link": "https://economictimes.indiatimes.com/markets/forex/rupee-buoyed-by-flows-retreat-in-us-yields-despite-hawkish-fed/articleshow/136609171.cms",
+   "published_ist": "2026-12-10T07:58:54+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Indian shares may open marginally lower after Fed rate hike",
+   "link": "https://www.livemint.com/market/stock-market-news/indian-shares-may-open-marginally-lower-after-fed-rate-hike-11796869460532.html",
+   "published_ist": "2026-12-10T07:58:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "JioBlackRock AMC launches Life Cycle Fund 2056: How its equity allocation will change over time",
+   "link": "https://www.cnbctv18.com/personal-finance/jioblackrock-amc-new-life-cycle-fund-2056-how-equity-allocation-will-change-over-time-20051846.htm",
+   "published_ist": "2026-12-10T07:56:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "US-India trade deal ‘close’ but not scheduled for G20 announcement, says Marco Rubio",
+   "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNMGFPdTI4VHdZUnhfZ3M3Ty1DRjRxSU0yUGJBLVI3QndIbnZydlNmX0hwdlUzV1N1dUh3Z0NZRXUtZWlmeTN6ZmhZQzNtU0lYdGdFRVlvd3ZnUFVWZ2xEalN0NVp6MEVwdDFwM2RYUmhrQWFjNF9ZTi1FTWV1cTI1OHRKdHBoams3S2ZVZ1JpM3psa0ZWeFFJdENHbFI2UDRjVkF6TDctZDEzTExqMW53WW00OFZydWE0aGVqS1NKRjliRFE3dUlRNURRVEJWNnRjRkd6aEVaaXdoUdIB4AFBVV95cUxOa0t5dU5JcThxSHBtUk42ZVVGekNyNDllb1NzTHNGRmh4RGRaVTZHWGFRTUdPMUtDamRYRF83aWw3eXZaRURqeGJIZDBMN0ZKM0szY01OMWVmZDRkSkZjck45OVlDMHE0QlQxbi1uN2Rvc2ZPUW9LcG5BUmwtUEhDdDJTcHdxbFZ3RGw0cFNOakREM0lobUlSaGFqM3lBLTdJa21sSTROS01aX0tqUDY1OXNMRm1DWjhfb2xrLXpidWpjUHR2MkpMZ3FSdTlrZDRiVDZ2d3Q4MEZpTXJ5eUI4dw?oc=5",
+   "published_ist": "2026-12-10T07:54:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Top stocks to watch today: Power Grid, Coal India, SAIL, Mphasis, Zydus Lifesciences, HFCL and 5 others in focus",
+   "link": "https://www.livemint.com/market/stock-market-news/top-stocks-to-watch-today-power-grid-coal-india-sail-mphasis-zydus-lifesciences-hfcl-and-5-others-in-focus-11796868192179.html",
+   "published_ist": "2026-12-10T07:53:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US House passes funding bill, but Senate still faces shutdown deadline",
+   "link": "https://www.cnbctv18.com/world/us-house-passes-funding-bill-but-senate-still-faces-shutdown-deadline-20051847.htm",
+   "published_ist": "2026-12-10T07:52:09+05:30",
+   "symbol": null,
+   "redflag_type": "plant_shutdown_or_major_accident"
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Nvidia slashes Huang's salary to $1 as chipmaker details mounting legal woes",
+   "link": "https://www.cnbctv18.com/business/nvidia-slashes-huangs-salary-to-1-as-chipmaker-details-mounting-legal-woes-20051845.htm",
+   "published_ist": "2026-12-10T07:51:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Canadian PM Mark Carney to meet Modi in Ottawa but skip Toronto rally amid Sikh protests",
+   "link": "https://www.cnbctv18.com/world/canadian-pm-mark-carney-to-meet-modi-in-ottawa-but-skip-toronto-rally-amid-sikh-protests-20051844.htm",
+   "published_ist": "2026-12-10T07:48:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "‘My visit will create new opportunities for our people’: PM Modi ahead of 4-nation tour",
+   "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNVkZISXhjSlhnWlh1ZUlBTnRWSk9WYW0zc1I0NmhucWJXdlFidG55UjlnYVVvWk5ncTJZdlNvQ2U2TEhJeWJ6eDFrM2RrTFp1ZDlKOE1VYlZ5bU4wZ0FmVG5hZVYzN1RHemFPX0xSWGFGTXViNzF5VlhlODZXRXA4OWtvY19NQ1NpaE1aRV9jOHpQd2RlZjQ3X2YzRW80bEVnMmF0eHRpdUtmX0RPLU8tTGdHSDR3d0NEUEFpWG1oNkhPNU1MZjVYMnJFRkVaeUZvT0lB0gHaAUFVX3lxTE9HTkFEc0dwckVuaVhOOVFQc0xuMmEwUEVNU2VLS3otRWhLUEdobEhDUW9EXzVIRmpBaFdPYzNjZ1ZyVEhfNFVDZ2txbWVOdExFWTlKX3piV2tCTG0zYWwxZG8wa05kdGxWaU0xNWdtUDhuTUVYRVhDTFVoUVU1RVlvVmhhaXZJQURRczhPX1NZZ0tkTlBGQ1NkVm94bGpsWmJiSWExeWJpWWJXWjlwUFB4c0lJaFAxSkhnT2dHdHZCdC1ZZDg3LUlrbzYxY0VEOWNDMjBYSDFkLW1n?oc=5",
+   "published_ist": "2026-12-10T07:43:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Gold, silver price swings explained: The Fed, dollar and bond yield connection",
+   "link": "https://www.cnbctv18.com/market/commodities/gold-silver-price-swings-us-fed-rate-hike-dollar-bond-yield-connection-20050724.htm",
+   "published_ist": "2026-12-10T07:43:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US House rejects lawmaker trading ban but stops new stock purchases",
+   "link": "https://www.cnbctv18.com/world/us-house-rejects-lawmaker-trading-ban-but-stops-new-stock-purchases-20051839.htm",
+   "published_ist": "2026-12-10T07:43:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "US-India trade deal not on G20 agenda; Rubio says talks need a few more weeks",
+   "link": "https://www.cnbctv18.com/india/us-india-trade-deal-not-on-g20-agenda-rubio-says-talks-need-a-few-more-weeks-20051841.htm",
+   "published_ist": "2026-12-10T07:42:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_default",
+    "et_markets"
+   ],
+   "title": "Gold slips from 3-week high as markets assess Fed decision",
+   "link": "https://economictimes.indiatimes.com/markets/commodities/news/gold-slips-from-3-week-high-as-markets-assess-fed-decision/articleshow/136608934.cms",
+   "published_ist": "2026-12-10T07:39:25+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Gift Nifty at 25,955 signals negative opening for Indian markets",
+   "link": "https://www.thehindubusinessline.com/markets/gift-nifty-at-25955-signals-negative-opening-for-indian-markets/article71798175.ece",
+   "published_ist": "2026-12-10T07:38:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Raja Venkatraman recommends three stocks for 10 December",
+   "link": "https://www.livemint.com/market/stock-market-news/raja-venkatraman-recommends-three-stocks-for-10-december-11796867512340.html",
+   "published_ist": "2026-12-10T07:38:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Not set to announce India trade deal at G20 Summit: US Secy of State Rubio",
+   "link": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxOVWlzTUN1eXFicTVlYnBJZ1hHdU5PZTBtbmg0LUdZc3FMd2loUzg5c3NjeVBjU3BMZTB2Qk41SDdFbThCaTgwZV9Db2dVWGFoMmh4NUhjajNDNk1HQmdPWE8zVkMtbGZ3UlpyVktXYzM5bVpDYVJVOTVySVVqemxMR0tTQU83MVlmWVlsRGlaMmlKNDFBd0FsX0FDaDY2bkEyR2pzcW4zMG9jZEN4ME9UNWNWZW9zU2hZcVlBZmJXUEpDR1ZrejZ0VGgwUk0yWXNyb0xTUVVFblVSMWI2amlSMWIwUkFyczc0d0VKdnRRZy1uOUNhYkdRRDRB0gH_AUFVX3lxTE9PWFVtN0xPc3NrX050blJnS1JWcGVmV084dkl0WTlxek1mdEl3b2NSM1RrdjIxWl9TZmFZV3FZY1NQakpNN1RQaUZEQmQ4MElnbzBrTkRiS2FiaS1qN2lkb2ZQWFh3bFJBaTZTanh5OTNzYi1TbzVkQ1ltVUgxWXk5Um5rZDBjNmhiQXhxM2VMZTk3V09CRFFMb0JUbUhHanVhWk5vYVRMczJxUngzeVBoU3JwOS1UeXBQWE1fREVIMk9SOXBXR2lvMnBsaHpJTDNSZG5WbDVqRldQOWxIQmJLZlptbDBRbHBlS08ydG9qLWFtS29YMVNnOXlOSHNPZw?oc=5",
+   "published_ist": "2026-12-10T07:36:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "US dollar jumps against yen after Fed delivers hawkish rate hike",
+   "link": "https://economictimes.indiatimes.com/markets/forex/forex-news/us-dollar-jumps-against-yen-after-fed-delivers-hawkish-rate-hike/articleshow/136608890.cms",
+   "published_ist": "2026-12-10T07:35:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Donald Trump attacks Fed after rate hike, accuses central bank of damaging US economy",
+   "link": "https://www.cnbctv18.com/world/donald-trump-attacks-fed-after-rate-hike-accuses-central-bank-of-damaging-us-economy-20051832.htm",
+   "published_ist": "2026-12-10T07:35:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Delhi approves deposit refund scheme to promote packaging waste recycling",
+   "link": "https://www.cnbctv18.com/india/delhi-approves-deposit-refund-scheme-to-promote-packaging-waste-recycling-20051838.htm",
+   "published_ist": "2026-12-10T07:34:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Fed Rate Hike: Here is how Wall Street, Gold, Silver, Yields reacted to the decision and commentary",
+   "link": "https://www.cnbctv18.com/market/fed-rate-hike-a-look-at-how-dow-jones-snp-500-nasdaq-gold-silver-us-dollar-bond-yields-reacted-afterwards-20051809.htm",
+   "published_ist": "2026-12-10T07:34:23+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Stocks to watch, Dec 10: HFCL, Coal India, SAIL, Zydus, Mphasis, Aditya Infotech, Dynamatic Tech, NTPC Green, JSW Infa",
+   "link": "https://www.thehindubusinessline.com/markets/stocks-to-watch-dec-10-hfcl-coal-india-sail-zydus-mphasis-aditya-infotech-dynamatic-tech-ntpc-green-jsw-infa/article71798162.ece",
+   "published_ist": "2026-12-10T07:31:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Wipro turns to outside talent as growth remains elusive",
+   "link": "https://www.livemint.com/companies/news/wipro-leadership-team-changes-ceo-srini-pallia-11796808686385.html",
+   "published_ist": "2026-12-10T07:30:15+05:30",
+   "symbol": "WIPRO",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Lalbaba Engineering IPO opens today: Check price band, issue size, valuation and brokerage views",
+   "link": "https://www.cnbctv18.com/market/lalbaba-engineering-ipo-subscription-opens-today-check-price-band-issue-size-valuation-brokerage-views-20051833.htm",
+   "published_ist": "2026-12-10T07:26:31+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets",
+    "et_stocks"
+   ],
+   "title": "Sensex Today | Nifty 50 | Stock Market Live Updates: Sensex gains over 50 pts, Nifty holds 25,900; IT index drops 2%",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-coal-india-sail-share-price-10-december-2026/liveblog/136608534.cms",
+   "published_ist": "2026-12-10T07:08:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "‘Only a small subset of our clients has moved into Agentic AI deployment’: Upjit Ghuman",
+   "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxONWJWVHZPYk1CQzBzcGxwaFk4bS1uLUxaR3J3UnlFZXJOdXVDWmxlWF9TY0k1X0NxWDRTV0xqQjhyZkdrdmRCYTZhZlQ2TU1yY1B4ZENEbEhpZFQzQkZiWE5mQWlQSFNIWTlXTHRXM09aamFRUk50aml2cnItTXRVVzZmSmZISDhQalNQbERxX2M2SFRkSnFxYndhSmJsV2R1SWY1RFctQ3EtVUREY1NIU0RVNUdfMUltUDIyMlpEZVloYkV4bm9SaU83YWk4OWV5bThwOEwxVmFWUHFp0gHjAUFVX3lxTE8tT2tIUmZDaEU4YkQ1R3lUSE5RTVVsZ1BUNkdZekpKQVhvbkJseDhSb29ua1p0MUZ3dGNic2I5S1NIUHZTR2h2QlN0ZGlmejgzT1lRWG90SnF5Q3JkSW5SWWhNbXVISDd5Zzl6TTBnWmlqRVdaekpPb2FOZVFkWE90TjcxQ3ZUUWNuX2FrNXYzTzhlVzFuNGZFN2Z2MnlGaTJaVjVLWHRvR01MYmFRblUtRGpHbjMxX2Y0T1BZS045M1BRVU8xT0NmZFB5WVpCNlZ3amJUQXhTNk1HWEduYW9iejhv?oc=5",
+   "published_ist": "2026-12-10T07:08:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "KKR’s Wood sees pig-in-a-python problem in private equity",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/kkrs-wood-sees-pig-in-a-python-problem-in-private-equity/articleshow/136608378.cms",
+   "published_ist": "2026-12-10T07:04:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Asia markets stage relief rally after US Fed rate hike; Sensex, Nifty in focus",
+   "link": "https://www.livemint.com/market/stock-market-news/asia-markets-stage-relief-rally-after-us-fed-rate-hike-sensex-nifty-in-focus-11796865946452.html",
+   "published_ist": "2026-12-10T07:02:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Allahabad HC directs CCPA to complete probe into alleged gutkha promotions by celebrities within 3 months",
+   "link": "https://www.cnbctv18.com/india/allahabad-hc-directs-ccpa-to-complete-probe-into-alleged-gutkha-promotions-by-celebrities-within-3-months-20051830.htm",
+   "published_ist": "2026-12-10T07:00:33+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Fibe IPO opens today: Should you subscribe to the ₹1,418 crore issue?",
+   "link": "https://www.cnbctv18.com/market/fibe-ipo-social-worth-technologies-opens-today-should-you-subscribe-check-gmp-price-key-dates-20051829.htm",
+   "published_ist": "2026-12-10T07:00:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "US Fed raises interest rates, signals more hikes on the way",
+   "link": "https://www.thehindubusinessline.com/money-and-banking/us-fed-raises-interest-rates-signals-more-hikes-on-the-way/article71798149.ece",
+   "published_ist": "2026-12-10T06:54:15+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Rubio calls Zelenskyy 'ungrateful', offers a grim view of talks on Russia-Ukraine war",
+   "link": "https://www.cnbctv18.com/world/rubio-calls-zelenskyy-ungrateful-offers-a-grim-view-of-talks-on-russia-ukraine-war-20051822.htm",
+   "published_ist": "2026-12-10T06:54:11+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "IBM to show off its quantum progress as cyberattacks rekindle interest in Big Blue",
+   "link": "https://www.cnbctv18.com/access/ibm-to-show-off-its-quantum-progress-as-cyberattacks-rekindle-interest-in-big-blue-20051824.htm",
+   "published_ist": "2026-12-10T06:51:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Goldman Sachs predicts the S&P 500 could pop 1% if the Fed does this",
+   "link": "https://www.cnbctv18.com/market/goldman-sachs-predicts-the-sp-500-could-pop-1-percent-if-the-fed-does-this-20051826.htm",
+   "published_ist": "2026-12-10T06:49:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Asian markets surge after US Fed rate hike; KOSPI leads with 2.50% jump",
+   "link": "https://www.cnbctv18.com/market/asian-markets-update-surges-after-us-fed-rate-hike-kospi-leads-with-2-50-jump-nikkei-hangseng-20051819.htm",
+   "published_ist": "2026-12-10T06:44:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Stock market outlook today, 10 Dec:Sensex, Nifty prediction-DJIA, S&P, NASDAQ, GIFT Nifty, Kospi, Nikkei, Taiwan cues",
+   "link": "https://www.livemint.com/market/stock-market-news/stock-market-outlook-today-10-dec-sensex-nifty-prediction-djia-s-p-nasdaq-gift-nifty-kospi-nikkei-taiwan-cue-11796863440292.html",
+   "published_ist": "2026-12-10T06:40:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "DCB Bank to raise Rs 700 crore from insurers via preferential issue",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/dcb-bank-to-raise-rs-700-crore-from-insurers-via-preferential-issue/articleshow/136608010.cms",
+   "published_ist": "2026-12-10T06:40:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Why a shift to post-quantum cryptography is critical",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPbm10TUdXMl9NSkxrVkdLc0lfdDQtR2JOQUhNWGlkeWxVSnpmcVJKbE1KaDU5Q3d2LTYyUHNEcHdvZFg1Ri1OQ2NrdXRBN2otZ045MF8tZlhyWjI2cFhZblE4V3Zhb1dDUWtzREt4cHJMUVZVa2FoMGRJRGtJVWdOeDdVYTd2dDhid1I1MEdOMXRKbHdTaDMwS0tPMjlZQ2pNN0x5LVNnS3RKLTVBWEhpSks3a1lMZDjSAb4BQVVfeXFMTmtQQm5PNFF2MjExV1Q0VXJqU3VEcW96b0lkVGRKQXRfUXliOXFTMGJvSGRYUHpoVGFjSGw4OWVlYVFqSU0xMmpONGZ5THA0c1pkdU1uOTZlY1lWX2FDWTdkcE01RHg3SWI4dTBZVV9mbXdTNXo1anJuWllyZi03c2Q1dkNQLUJ3SXlZM1FOYVhTeTRGZDZveXIzUDBhMkpib0hQaFA1MW54djZRM3BaRE13bld6cTVNMnQ1V19wdw?oc=5",
+   "published_ist": "2026-12-10T06:34:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "‘Kumbh-like frenzy’ in markets, but earnings growth could keep returns afloat: Raamdeo Agrawal",
+   "link": "https://www.livemint.com/market/stock-market-news/kumbhlike-frenzy-in-markets-but-earnings-growth-could-keep-returns-afloat-raamdeo-agrawal-11796812437179.html",
+   "published_ist": "2026-12-10T06:30:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "US Fed raises interest rates by 25 bps – 7 key takeaways from Warsh’s press conference",
+   "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPclJiWmV2eUUtNC1OSU1HN3BxaVkyamZjXzFLcmpMZlNWdXE0NDJwZWdQTTlmR2FDX3QyMTgwTmgtcHVvVXZRc015SGV0S0M2ZXEteWxMcG9ZcGVXbHNoRU45Zm9jblpTV2Fma3BXTzdtenhiNXY1QUlzZWNiRFRVbzFyUl9RbmFDNzQzNV9VYjl6RTBSY0JhYWtVYjczQ3hLSzR4Wmx6cGNSNl9kbW13aW1ibHBZYno2aFdkaENBb1RSaEx0ODFrN3dCZ2FhSmtoQjliQWl3V3Qxclc1V1JBcXY2RS1fdXVJ0gHvAUFVX3lxTE00bnlweXk1OHpZaHBmY0oxSmhzRkRrbXpfSWwyN1laYktzUGQ5WGRaTkVTNXFYcWIxQXlyTkNMeDY1Z21ZT1JicktZcDVqMDdrM3NZNnRWNnp2V1hPdmo1MjY2QXVfLUlXRE5NVGd0dF9HNEplU0tDTHlqclVqTlFYRjdfaHpONGN5SklvS2d3VkJLcWxBdWFsSzAxUVljaDV1TFNRbEx0bGNBRVlXS1czMUFHVU5IMFpMTnlzNjhYSk9KNnBhRnE2ajFsRkd5N2F5UTl6dkFqdEJOTDFoT1dXMWlYcEJVbFRTLWR3ZmI4?oc=5",
+   "published_ist": "2026-12-10T06:29:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Brent crude steadies around $90 as gulf oil exports continue despite Hormuz hostilities",
+   "link": "https://www.cnbctv18.com/market/commodities/brent-crude-steadies-around-90-as-gulf-oil-exports-continue-despite-hormuz-hostilities-20051816.htm",
+   "published_ist": "2026-12-10T06:27:31+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_default",
+    "et_markets"
+   ],
+   "title": "Global Market Today: Asian stocks rise as Fed seen less hawkish, Nvidia gains",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/global-market-today-asian-stocks-rise-as-fed-seen-less-hawkish-nvidia-gains/articleshow/136608046.cms",
+   "published_ist": "2026-12-10T06:25:53+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Nvidia CEO Jensen Huang loses $189 million, gives up bonuses — $1 salary cut explained",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOYURjVWJGb0d0ckNEUXAwYkw1bWdYclotelpPSW1GQmd1Nkp6dnFQZVJpNWhGclJwNi1JSlYyZnZ4UXdHNVVWSHpKNjBHUDdsc0pFYkNyWTBzdTN4ZENlb0lNSmZuR3Y2VWFRWjk2b0JGSHpkQ21XSnNSZEt1TGdnNUNPX2NPVVdKSVR2bUpWOEpzVENTUndNUlF0Mm84MVlBams4MEcwWkEyWWY1dVliX1B5YzI2cXhmLXVqM01GVHA0QVlqR3RVREVMTklycEHSAdYBQVVfeXFMT0txRUtuNXRtVFdWLWd4NDU2UE5BeGJrOV9jcEx6RnhsaF9HWXpPa0YzcU41akRSWW1zY1liNXpSLUE3c2l0TFFmUmF3cjZpTVBqZ0VlN3RvUV9PbXlrVjNZeldBc2hGOHlwR3d0ZmpYZnJUZTA0a0dBV2dHazhXa0Rid2dqWVJfbFJvTmtkNDA4Vlp3cGt3dl96dURsN25HMTZSYkIydzdKY0tHZ01WZGwxT0JpY01vVFZmTzgwajhKQTZuYkExZXpWay1EbHpFZWl0YXpRUQ?oc=5",
+   "published_ist": "2026-12-10T06:21:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "et_markets"
+   ],
+   "title": "Nvidia shares rise after it files its delayed quarterly report, slashes CEO Huang's pay",
+   "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/nvidia-shares-rise-after-it-files-its-delayed-quarterly-report-slashes-ceo-huangs-pay/articleshow/136608004.cms",
+   "published_ist": "2026-12-10T06:15:26+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Can Veritas Finance IPO deliver long-term growth for high-risk investors?",
+   "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/can-veritas-finance-ipo-deliver-long-term-growth-for-high-risk-investors/articleshow/136607936.cms",
+   "published_ist": "2026-12-10T06:10:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Oolka raises $45 million led by Bessemer Venture and Prosus to expand AI-led financial services",
+   "link": "https://www.livemint.com/companies/oolka-raises-45-mn-led-by-bessemer-prosus-to-expand-ai-led-financial-services-11796806389237.html",
+   "published_ist": "2026-12-10T06:01:13+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Stock recommendations for 10 December from MarketSmith India",
+   "link": "https://www.livemint.com/market/stock-market-news/stock-recommendations-for-10-december-from-marketsmith-india-11796822950235.html",
+   "published_ist": "2026-12-10T06:00:55+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Three smallcap stocks with order books greater than their market cap",
+   "link": "https://www.livemint.com/market/stock-market-news/small-cap-stocks-knr-constructions-power-mech-projects-welspun-enterprises-share-price-11796821527902.html",
+   "published_ist": "2026-12-10T06:00:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "India Inc's profits outrun GDP growth, but now face headwinds",
+   "link": "https://www.livemint.com/market/stock-market-news/india-inc-profit-vs-gdp-growth-market-cap-11796808246168.html",
+   "published_ist": "2026-12-10T06:00:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Japan Defense Stocks Set for 2027 Comeback on Takaichi Spending",
+   "link": "https://www.livemint.com/market/japan-defense-stocks-set-for-2027-comeback-on-takaichi-spending-11796861861142.html",
+   "published_ist": "2026-12-10T05:47:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Indian gold ETFs defy global trend with $1 billion inflows in November",
+   "link": "https://economictimes.indiatimes.com/mf/mf-news/indian-gold-etfs-defy-global-trend-with-1-billion-inflows-in-november/articleshow/136607185.cms",
+   "published_ist": "2026-12-10T05:46:22+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "SIM-swap scam drains techie’s bank account; consumer commission orders Rs 10.39L payout",
+   "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxPOXFZVERyVzlwMEVzTkMycHFjX0xmZ0Q0RzBIbzVEMllZM3FfcVRlR3FUMmhIUkFRU255aGpFZk5DYjhuWXNyblhYVl81Q3pOanJRNi1VZE93VEVFVExuTFg3Mk1ZM0lTZnFHUFhJcWwtMzV2ZU5GUjJaWG1sSW41eTRpcjNBWW1TTl9jWTFTQk9VdW1hZWhmbkY5b2VleVlEd1p2WlNaZGd1NXFWRXloOEJCMlRvNDNEOS1QSXB0ZWUtOEJsVXliR2RBemktWTJBZllIY19iWUhiSFNYb1NoNXI4TTM4Z9IB5gFBVV95cUxPOXFZVERyVzlwMEVzTkMycHFjX0xmZ0Q0RzBIbzVEMllZM3FfcVRlR3FUMmhIUkFRU255aGpFZk5DYjhuWXNyblhYVl81Q3pOanJRNi1VZE93VEVFVExuTFg3Mk1ZM0lTZnFHUFhJcWwtMzV2ZU5GUjJaWG1sSW41eTRpcjNBWW1TTl9jWTFTQk9VdW1hZWhmbkY5b2VleVlEd1p2WlNaZGd1NXFWRXloOEJCMlRvNDNEOS1QSXB0ZWUtOEJsVXliR2RBemktWTJBZllIY19iWUhiSFNYb1NoNXI4TTM4Zw?oc=5",
+   "published_ist": "2026-12-10T05:45:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Banking, cement, IT, FMCG likely to lead next rally: Raamdeo Agrawal",
+   "link": "https://economictimes.indiatimes.com/markets/expert-view/banking-cement-it-fmcg-likely-to-lead-next-rally-raamdeo-agrawal/articleshow/136607588.cms",
+   "published_ist": "2026-12-10T05:44:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Beyond likes and views, e-commerce firms want creators to deliver sales",
+   "link": "https://www.livemint.com/companies/creator-affiliate-programmes-ecommerce-myntra-meesho-amazon-snapdeal-11796798730180.html",
+   "published_ist": "2026-12-10T05:40:49+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "FT",
    "sources": [
@@ -223,7 +1823,189 @@
    ],
    "title": "Nvidia says it was subpoenaed over Megaspeed in delayed financial filing",
    "link": "https://www.ft.com/content/041d7b36-cafd-47fc-a019-d8868226479c?syn-25a6b1a6=1",
-   "published_ist": "2026-12-10T03:59:12+05:30",
+   "published_ist": "2026-12-10T05:26:21+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Golds Holds Gain as Traders Assess Fed Signals on Rate Hikes",
+   "link": "https://www.livemint.com/market/golds-holds-gain-as-traders-assess-fed-signals-on-rate-hikes-11796860560199.html",
+   "published_ist": "2026-12-10T05:25:59+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "5 Blue-Chip Stocks in India Showing Improving Profitability",
+   "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNY20zM1UzX0JLakMxRU9iOTBOVmwycXJ0X1d6SjFXSDF2QnNkOFVpcW9vQ2ozYnJFVTF2Y3NxMmZYVUFsdkR4dGhlQTJkMFZNNk00OFpfVVg4VjExOHRuenVGcGVFYXRBdC1NMGI5RTc1eHI4cU9ubTZBOUJZMlozUW5BRFU3LUM3WC00Y1Nhd3lRdWs5LUxILVRqSXBnNWhRRzBsR2ZMWEREYU1BT1hZNkNBOWhlM3JLYUloQkF2Z03SAccBQVVfeXFMT2ZQRmlITmJaZjBYMVFQTEk3TEs2bDZyS1VXTVpWMUxsVDc1MTJGeVlaaVoxMl83NGloQktWNkN1Nko5eVdWalBhNktXZHk3ZmlHQVhIWkRfcXFYNnE5UkhpMjBNY3VYeGtZWHFJcjhUa0dyRDBrTEM2elVoemNkdHFDUDBmVktkUTc0Um9ycXpSR0pFQUx3bERmSkhzbjNoVjdGMU5wRU9neXZJQXZDTkk1dlVudDNyNHN0NlNib3NfWHEyYlE0Zw?oc=5",
+   "published_ist": "2026-12-10T05:25:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Nvidia files its 10-Q papers ahead of SEC deadline - Here are the key takeaways",
+   "link": "https://www.cnbctv18.com/market/nvidia-files-delayed-10q-key-takeaways-huang-pay-taiwan-fine-multiple-investigations-20051813.htm",
+   "published_ist": "2026-12-10T05:21:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "US and EU buyers shift textile orders to India. 3 stocks grew sales 17–32% a year",
+   "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxQeFZTYnd5ajdxZHZxbGZPQk9YVk1SNzZucGkyRUVDOFFsVzdlcENMR3JLZ1VVcG9rUDVuUlhybzJUMnljazdhZEo1YkE1aHAtTWlSc0RMN251a0pXOVh5S191UGZWTzlZN0l5dzFtUFl6cjl2aTEzY3pRU1J1MTdoamt5ZjRWTjlDSjRHWVRIRFJsVkl6XzhnQ3puVzR1Zlhuay1yWkY1cTdka2hRdGdrUGlrZnluNHVDeEoxQTlGSEM5S1VwVUx5Ri1UdTRHMTBoVTBtblVhYnJNVDTSAeIBQVVfeXFMUGhuSFRxNVBtWWxuVzRNenhOTzhxNEpWYk9JZ2t5QU5CQnJGRXBvSGFaaWszT0ZYWHVaXzZMRjNTTXhYNmZfREppbVNseDBfSXNCWUltbzlZRGNlbzZOSFNNUExWZ1lPXzIzSGdkcG9WeVRJU3FqcDJLdlhaVFA5cXpPOHJDaFo1cFpFYVN0bm5yOEpTYjlQZV8xOEhxaVRtSXVLQXE2NnVsc0VxV0xxcHVWeEZWcXBhMnoyYnowcjJ3cmVleWx0c1FQenNqZmhlS1B0Q2NmNVg0UExZMkgtQVpZUQ?oc=5",
+   "published_ist": "2026-12-10T05:20:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "2 industrial stocks posted 40%+ profit growth. One is much cheaper",
+   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOXy1kT1F2bTFPWFBhRHBEcEQ1S0RXc0NxcE1adWV5QzhjSU1GYTNxWmFWSGJLRmNFeFp0N0VYZHdMYkg3VXBwN3V0RmFhOTFjdWw5U0xHZXZYYTFpTVFmREdrbG5BNlM4d2tsSGZ6VlN5SXh4c0Fmb29Vb20wdHhCanRoMzZaWEJzbl96ckFfM0QxN29NM3BtNG9LUXFCeURkN0RkMEJicHZTTWpyb0lOMmUxWWZZblh0Z0xoWUs5NVpic3VDOXfSAcwBQVVfeXFMTjlwMVkyelNQZWREVHlqTVZEVUpNcVBuX3BIdGUtN3NrWi1FU1VGWGM5Y21VTHIzZHJuX0FteTFmQ1lpREhxWkkycDFiaFd6ZXVqRXoyQ2R2c0ZQT3dENDlnZEQ2YnpCLUlGWWtJS0ZFYTJyN2FjNFJxdkJGUkN4RVVHTjBGblJEbUdQd2p2cDM5UXl0dUVCblB5OERvZlZxbjRRVGhCcEx2eHN2eEJhczIxSWpMTl9kSXZoQjZKdGc4OGwyeWNoOGdPSnJ6?oc=5",
+   "published_ist": "2026-12-10T05:15:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "PKF accounting firms in US and UK in advanced talks to merge",
+   "link": "https://www.ft.com/content/1c1a266e-b087-4d2f-8f2a-b3aae820f065?syn-25a6b1a6=1",
+   "published_ist": "2026-12-10T05:11:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Mukul Agrawal and Vijay Kedia Hold This Pharma Stock. H1 Profit Jumped 80.2%",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPSGxOMW5vbnF4MEVLaFk3T1FmVURNczhPT0xmQXNwMEU1cTExSUJLbHN2YWpXdW1hSHc1aWxyQlBxUmlZNUl2aTF5QU9iRzQ4MFdqVEc4VXFwX3UtWV8zMFhRMWVFZ1F0M1BhNWpSb1JPcWJhWVh4ZTdxZVpYTEQweDNmaGNXWWRwdy1pMHdwZS1tUDZwMm16b1JURjJJTmFWRVgwQ0JkSGJSa3BtMS16NVhadXlueHZfc0V3UGExWHdRdTFIMWc1RERHa3dmQTM00gHXAUFVX3lxTE43QmtJRnFGQkhqcVRWUGxwLWVzRUxhVHV0ZGFOVmRTSGNHX0RjYklUNHVoQVR0OG53RU1McmZYbVNlb0pvVGZ0d2Z3bmZWNzJqdG56dlRpQzgtS0l2OTY3T1VzZ1ZUMHBTQjVKV1B2czRFRi13U2RzVXZtRXNQeVVlT19YY2tGMzQ0bkUyeEJfR3J6UGlIbWNQei1ZaHQyZ1VUd2ZDN3JXaXVQd0tvUnVkZzJhTDBpNmUtd3RDS3dMWTVNdS1MeFpvWEtxWlA5emFGdWY1NkVF?oc=5",
+   "published_ist": "2026-12-10T05:10:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Broadcom shares surge over 4% in extended trading after strong Q4 results, outlook",
+   "link": "https://www.cnbctv18.com/market/broadcom-q4-results-beat-estimates-strong-guidance-ai-chip-sales-nvidia-share-price-boost-20051811.htm",
+   "published_ist": "2026-12-10T05:02:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Social Worth Technologies Share Price",
+   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQbWJzS0NiMzdkM1lWVHBPLUxkWXNlbmdLRDFZcVVZLU9nRDY2WTZHYkZjUUt3Tm05SUZGc2VTaWh2T3ZQanJfWGg3d2VHeVlVdG4xLURoZnp3dWJUMDljZGxQVUJGWElqWXlmc0ZITXFsdG1ScVEwUnhjNUtuemVERTVWT0ZyeUp4QVE?oc=5",
+   "published_ist": "2026-12-10T05:02:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "IMD weather update: Rain, snowfall in North India; dense fog alert, Cyclone Kaani to intensify",
+   "link": "https://www.cnbctv18.com/india/imd-weather-forecast-december-10-rain-snowfall-dense-fog-delhi-cyclone-kaani-20051549.htm",
+   "published_ist": "2026-12-10T05:00:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "2 debt-free smallcaps for 2027. One owns Rs 6,035 cr in stocks but is valued at Rs 2,713 cr",
+   "link": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOYWdsNjB4MzM1TzFVTnBwMzNnbW8zOGlnYkZUdW1LTlhIR1NXZHo0MWxBdERXY2kxbEpKSFFGWGZGZEYtbEdRcEtVQ3dXOFNGVjloaEF4SUl0V0wtNC1HY0cwWlg2VmlIZTdiSWg0SDJRTFhRX0JrRDlhXzB3TEFETFFLbXNpVk9CQ0xSZFBjR0RFc1FxMmdOckJ1MUlDZ3NDemxqVkg4eXNXaXpjUDY5OVJWOFhRV0gwZVN3dXkzazZpREFWSW9IUHVvaG95a1hQQ3FBeWFzMVNmandMNE13NnZlbjNTXzjSAe4BQVVfeXFMT29uWlpRNHRhc1BDaU01WEpUbHA0XzlfOUdqWlBCalVRM3hiNEc0MkwyQVVwam9hNmVxXy1sV0ZxdEViaE9lN0dEVUU4dnIwYWtsNGpySkJ6a2NpUDhUbXVlVUNHQ1h6YnQ2dFY4anptUU82MHdMT1czMzZVbWlUMGpCSElGcjJ6akVXU1owOEN5cHlpM1lSS2N6N0Z6VjJ0UWNIbXhQUGhkUldCNjVTTkE5anFWbkpJR2Y5dTBDTFRRMjBuOVlVNVZsYmtWQ3NrNXpIVmhpZk13azZmZlJsUHBaZDFIWFZRS01LSC1XZw?oc=5",
+   "published_ist": "2026-12-10T05:00:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "China’s Biggest Credit Selloff in Years Sparks Contagion Fears",
+   "link": "https://www.livemint.com/market/chinas-biggest-credit-selloff-in-years-sparks-contagion-fears-11796858529408.html",
+   "published_ist": "2026-12-10T04:52:09+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -349,6 +2131,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "US Federal Reserve raises rates by 25 bps, sees multiple hikes in 2027",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPYlJfVDVSd2hOWFdVajI5MFZzVFVoLUplVkN0RjhUVm9TNWcyWTNraDVnc09IdVhlMXZXNTB0NnN5VDBEdXhEcjBHSS1uYUNPam9yTnlicU1MWEJvcGJ0alBtem9rWUpnQXZaQlo5ZGF0SGhJY3dCU2Q0bXFMQU5EcmpRLWMwT2tWNFBReENXZjl5bDRXSmJSbUIydnVTWVZjWTU1QkF4Sm1WOVFObE4wVVg2dk16WkQ3TE14SkJ1VGYtal8wTXBTMHNucS1TSkNFd1HSAdcBQVVfeXFMTmJtNjNSbWVVX2JvMkpCSXhST1p5MjE0b20zUEh4aUYwYUw3MENiTVNRU1V6RVoxUk9UeGZDbGpPMmxIbzlHdm82eXA2MFVsdW4zSDg2TW80QnpLeUhRbkctLU9hcnE2emczTEJ0R29MdEI5V3ZVS0lpY2xGRm90X3RiOE1xRUt2bzhYVW0wZVFHakliQmZPalJHQi14Qndsck0tZEprVW1YdlBoR2t2aTZldGdJRmVOZ0ZtTEtCXzJJVTRLY0l1a1hQOHhucUNFX3hWQUpJX1U?oc=5",
+   "published_ist": "2026-12-10T01:04:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -464,8 +2261,8 @@
    "feed_ids": [
     "gnews_bs"
    ],
-   "title": "Market radar - October 20, 2026 to November 20, 2026",
-   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPbHNSdEtGb3owUWViZkNDYWJaZG5nMEpESTNXSjRPcDM0LU96R0hjNDVaRnlZNHJXeGlvRkZVWldneW1uTTJVZ3Z2elpCMWVycnhhakVlRTluejRfQTlZTDRUSDBlaGNaTUYtc1lPR2Vud2Vuc1NERjBmQkp6WUVINHpVTmpvdzRnX2pjcnFDM0JpeUZaUzFOWUYydGlyUjZhTHZZS3RpUnQyNk1WRUxHUXBNVjBpY1ZJNW5EaFJYZWNORlRqa3ozMzRIZzFsWFHSAdQBQVVfeXFMTjAzRDh3bkRPYl9IMVlRRDVBd1RZNFVKS2ZPTzV1cFE0cVZ3OG9aaHVySkUzSDVLX0pxWVA1bDJCNHVKSWN4ZnB6bzQtT0lweDFud0lPUklKSjFJS0dSaTFGazhKN0hDV2dMbzdWcE9iNlMzZU1YSkJ0cDVYWE5qMFFtRG03TzV3YXpDN2lWZkNKOHFVb2JUc01yX0ZNX3J0SnU1VnpwR0FFYnlxUllfNzF3NjNrYzk3Y0dyUFpYdHppN29URGtYVEU3bWQ5aUF5eUFrN0c?oc=5",
+   "title": "Gaps in the line",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPZVhVMGI2MXVPc3FXQTM0N3lZa19KeUtrQnp1bmF5X2lDcm1aMjMzUV9sTDRzREd5VVRfdFdhc2ZXZmQ4am9qdFBFRTJqQ0tiUXplVjh6T1dMZURWbzU0eTVzWUJPOHpud04ta0VRSkhsakVmY05BeG9xV05jcTBxT3VGcWJTQmNuUVNMczNqNWItUk1GMExvQXBiekZ5MFZ0VGdlWnFn0gGrAUFVX3lxTE40NnZiT1c0clE4NzJfWEt5MmN6MTRfTlFoN0pzdVQxTUxON3B3eGVuWkJGd2NGMlhkTHZaZXRLVllVbk9id2JkbEJfQ3d4NU1NQXpyWTBOVnlJWHp2dFUtSzY3LWVXa2FtaGx5S0pUcFpkUUNreE9id0FKQXdRVUtONHFqQWZkbEp5V2JvVk1tQW05eWFabEtrRzhBdlA5TWZBNU01T09WMmVrZw?oc=5",
    "published_ist": "2026-12-10T00:28:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -479,8 +2276,8 @@
    "feed_ids": [
     "gnews_bs"
    ],
-   "title": "Gaps in the line",
-   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPZVhVMGI2MXVPc3FXQTM0N3lZa19KeUtrQnp1bmF5X2lDcm1aMjMzUV9sTDRzREd5VVRfdFdhc2ZXZmQ4am9qdFBFRTJqQ0tiUXplVjh6T1dMZURWbzU0eTVzWUJPOHpud04ta0VRSkhsakVmY05BeG9xV05jcTBxT3VGcWJTQmNuUVNMczNqNWItUk1GMExvQXBiekZ5MFZ0VGdlWnFn0gGrAUFVX3lxTE40NnZiT1c0clE4NzJfWEt5MmN6MTRfTlFoN0pzdVQxTUxON3B3eGVuWkJGd2NGMlhkTHZaZXRLVllVbk9id2JkbEJfQ3d4NU1NQXpyWTBOVnlJWHp2dFUtSzY3LWVXa2FtaGx5S0pUcFpkUUNreE9id0FKQXdRVUtONHFqQWZkbEp5V2JvVk1tQW05eWFabEtrRzhBdlA5TWZBNU01T09WMmVrZw?oc=5",
+   "title": "Market radar - October 20, 2026 to November 20, 2026",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPbHNSdEtGb3owUWViZkNDYWJaZG5nMEpESTNXSjRPcDM0LU96R0hjNDVaRnlZNHJXeGlvRkZVWldneW1uTTJVZ3Z2elpCMWVycnhhakVlRTluejRfQTlZTDRUSDBlaGNaTUYtc1lPR2Vud2Vuc1NERjBmQkp6WUVINHpVTmpvdzRnX2pjcnFDM0JpeUZaUzFOWUYydGlyUjZhTHZZS3RpUnQyNk1WRUxHUXBNVjBpY1ZJNW5EaFJYZWNORlRqa3ozMzRIZzFsWFHSAdQBQVVfeXFMTjAzRDh3bkRPYl9IMVlRRDVBd1RZNFVKS2ZPTzV1cFE0cVZ3OG9aaHVySkUzSDVLX0pxWVA1bDJCNHVKSWN4ZnB6bzQtT0lweDFud0lPUklKSjFJS0dSaTFGazhKN0hDV2dMbzdWcE9iNlMzZU1YSkJ0cDVYWE5qMFFtRG03TzV3YXpDN2lWZkNKOHFVb2JUc01yX0ZNX3J0SnU1VnpwR0FFYnlxUllfNzF3NjNrYzk3Y0dyUFpYdHppN29URGtYVEU3bWQ5aUF5eUFrN0c?oc=5",
    "published_ist": "2026-12-10T00:28:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -2054,21 +3851,6 @@
    "redflag_type": null
   },
   {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
-   "feed_id": "cnbctv18_latest",
-   "feed_ids": [
-    "cnbctv18_latest"
-   ],
-   "title": "Nipah scare in Telangana: CM Revanth Reddy calls emergency review at Global summit venue; 5 deaths reported in Jagtial",
-   "link": "https://www.cnbctv18.com/india/nipah-scare-in-telangana-cm-revanth-reddy-calls-emergency-review-at-global-summit-venue-5-deaths-reported-in-jagtial-20051693.htm",
-   "published_ist": "2026-12-09T21:02:03+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
    "source": "ET",
    "sources": [
     "ET"
@@ -2207,6 +3989,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Knowledge Realty Trust raises ₹1,850 crore in debt from European bank",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOS1BNM0ZrNDBTb1pjSkhWUTZ5YXRoV1lrRlg0Tl9sUzEyMnYyaWdFeXhGUUZuZzYtZzA2Z1VlQnQ5TWc2ZEliYkk4c3dWUVcxVnVUcVg0VFVWaW5JZkdWSFo5R3pMSjFqVDVZRm5WeTFGTTVZZlpzRlkwaVhVVjZCNXBvMVlRTmxJeEdfVktfbTdZRFk2VDVLdFJ4NEJHQ3c3cndpenIxTVVsMnNjQzl5M0lwblJHeW1tTFBndzhVdkE0c3V1MlNBWjgybUZQQV9r0gHWAUFVX3lxTE9VdnEwZW9SQkpielU2M3ExUV9DWHhzSDlMUFo0Zl9kTnFGTVI1V0ZZOGRJbnhaeEhuVk15OGU5V3F3Y0o4c3dKQTlLZ1U2QmJLUFhGSS1uQ25CbVRJUmxaeXVXVVBiODFPamN0MklrZHZOQk1DNFlDVms0X0ZaVUhFdlJXU2FBMEcxSklMUE5EbE0xWDB1OVA5NWE4S2loSkxBcEJjMFhKTjA0ZDhxVE5QN0R1blpNejRGQVA0cDhqb1hlLVlNUTY1UGRuVmU5Ri15UHRRb1E?oc=5",
+   "published_ist": "2026-12-09T20:48:34+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -2296,6 +4093,21 @@
    "published_ist": "2026-12-09T20:31:19+05:30",
    "symbol": null,
    "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Telangana attracts ₹9.7 trillion investment pledges at global summit 2026",
+   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOQjM4MHVEOGFhRGYwTmM2N0c0c1V4c0xBSEkwRDFQbkdRRE1LS2FITmNkSzNDeWJyQnpYa1RHaGM5T210VXk0TW9PSTk3MnV4Z2s2TklKVG5fUWNlbVAxVTRKWlQ3eC1UenhJUGF2RmY5QjM4X1NKSS1JenFwRWtYVjNpSWsxQ0phMVVkbjdaQmpyNW5INHlBMUFoWUZPTXc4YW8ydng3NE9kVU9BRWtBRzVYOEV0aWZwNzNiZGZKQ3BzaG5ZVU5idXBTWmlZRlZkMUZWX1pB0gHbAUFVX3lxTE9ZWnNEN2VhTnJ5ZTY0MTlLN1oxbEVkM2RfenFKbHJvUlNEdTdDTi1HMDhlSUh2RE5GaE84X25LdkpISkI4S3ZyWE9pc2JoVzRxYVFzMF9zajI2cGpNZVpxcnJvaXpFQVRlTTVXOGRoUUVEUHRIRjY4VjktbGhPS2F3V2dvc3A4SWV4THBPQmo0S0J3YXdfRUx6Vm9tVy14M1lSamxIWW4wUUp5akpNdFR6dEVZQVR6SlhkOUlmTFJlNG1sOHl3TGMzZ0VxbGtobkstQkp4NDZmbHR6Yw?oc=5",
+   "published_ist": "2026-12-09T20:31:09+05:30",
+   "symbol": null,
+   "redflag_type": "pledge_increase"
   },
   {
    "source": "CNBC-TV18",
@@ -2600,6 +4412,21 @@
    "published_ist": "2026-12-09T19:55:38+05:30",
    "symbol": "JSWINFRA",
    "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "RBI's Payments Regulatory Board reviews steps to curb digital payment fraud",
+   "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQdkNsdDB4RGtWaGJaeHh4VDNLNjdfal9MMlg1aDlDMkE2RjlGQ1QtUVY1NkZ2cktWOU1CVkNGaW41QVZMV3VfMGxUNmk3MFdGTFc5VV9nRlVkbDFQUGxJOGw2NjNTMWNqYVhZMU1qNzh2a1ZrQWowLThGc0tEb3c0NklJdWlkanpONUx2R2Rhd3M4QjhLTHBjX05RV3lKYl9SMVVtblJ6TEpVRlNqVHA5VjhFbzQ4akptZ25TTmNnN0xpYnVNVmcxXzFqVGV6ZXdiVTlNMUFQMU5kd9IB3wFBVV95cUxNVmEwWFI3dEhsX0diOTRoT3NKZ2ptbW96djBHaF93S050bk5Wc0RhbzFDMkJmSWNlVC1XSUFCZ05hcVdLUm9CRzcxdkVUUzJwSE9KYVU3XzViWE14UDlKU3pCVFI3WWIzWWFqcXh6a2hBeEdGZk05cUJ2d1RoTnA0MGZuUVFKTWtTVktfdXhIZEotMkVPaUlvVUlwR3lCUUFCWUplZEs5LVhxdWE3TVlEOEFSX1Ric0ZrdVBkb19nSXVlT3JrcGs1RENrR1hWQ1pzQmxQcDFxNW9Ob21fNkF3?oc=5",
+   "published_ist": "2026-12-09T19:54:41+05:30",
+   "symbol": null,
+   "redflag_type": "fraud_or_forensic"
   },
   {
    "source": "BusinessLine",
@@ -3004,9 +4831,9 @@
    "feed_ids": [
     "gnews_bs"
    ],
-   "title": "RBI panel calls for quantum-ready banking system by 2029, board oversight",
+   "title": "Banks, financial institutions must get quantum-ready by 2029: RBI panel",
    "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOX01Hb1dHVWlyblN3VmlHcjFzemFpZUg0eHViaXJfY1NFeXptV0pSNXpTcnFVLVdranZZOXhwckRVVlA1MU5FM0FEQUJVWFNSbTFfWEpEX0FJd2N5NVVtOU1kRk55VVlHdnhQMVoweHBkWXk1Zlp4WGJmYWo4NVFlLUl0VnBLRVJ0Y0ZJbmhwMFNfeVFmS3d5YVZ1NzBoXy1LbHJDZkhGOUhHdXhNWjhVbU1ZRjZaTnFLYWxIRldHY1g0Smhwa0xNS3FzeXFWSlR6Q3p0NnRn0gHbAUFVX3lxTFBra0ZlWngwRHNNSVN6cERnVm5EQXlvU1puNW5uaG9xUkNBZnpFd2QzMjZkcmJWdjJkVUJkcW9HLXNqLUMzaXpSQXJFZ1NSODBNZjdnNTRyVzBfeWFnSy1VWXpkajRQZTlxcVpZOHB2Sm1IQ29oOEl1R1NBT0dsSHFBeUlsckwwaTVkUTNrS1NBMjVWandISFFtR0pTY0NfTlhjUXVPZzlYc21UV0NsSHNRS2hhc3FfMFNKUWZqZ1pLQVdvRkZ3bXBWcjFMMGN1ZGdqOU95cmh2SHluTQ?oc=5",
-   "published_ist": "2026-12-09T19:08:22+05:30",
+   "published_ist": "2026-12-09T19:08:32+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -3464,6 +5291,21 @@
    "title": "Netanyahu faces ouster bid as Israel’s UTJ signs coalition deal with Eisenkot",
    "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOS0VfUnBVRTdnWHhGTXhPVnpiR2tDRmc4M0hmQ2xwUTZhODZvQXVwb0l5cXlKY2Z3WHpaTl9XZ0NTX3oyUzEyQVhLQ2VZS0hDa1M3bnVwajcwbWwyTnByTm5jZkpKdzdUMDdlUFFacmM4WjdDY2hNMWlwNkk4cUppOW45NXJmSlFJZHRHdXZpdHJiRUd5RWZ0ZmR3R0RTcHJhU0VYeERwcGpodXMtelExVnZFdjhmNlQyYmlvOGFDOVhzM2ZGT2VhZnNxaXZaZ1JWaGhn0gHaAUFVX3lxTE5hcUUyY1QxMnowZWVwYnFMdjRJOTJGNF9YREtBVlNTbXJ3c0c3djN6VXVZVW5YVGxITVdQNVJzOEhMNzhZdG5QZ3FuWnMyR3BVUm85MVhCUnlTNzdMOEp0YUVqX3RLeTVHc3I0M0phYzFtT0VyTG9BT3pCeFMzc0ZlckotWjVYcmhhUm9QZW1lM2JhU1BhZ09KV2xlRU5CSC13ZG83SUR0TGV4ZktJNmFiVGV0ZXlzYmRKWjgyM0gyVlo0MnhsSlhDektEekRHVmFNcWRUbWdCeG13?oc=5",
    "published_ist": "2026-12-09T18:28:38+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "US defence bill seeks to curb China's access to AI chips, ban vehicles",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOaUp2Q0ltMTNSaHhNQ2lvdFpZRnZxZFpVTVdrMTBMQWlfLUhZQXlCZ01CSGdIR2w4QTlPTmI5Ml9OY2Z4cmVEdmQ5UnN5ZTJ4YWJ1QklGUVJHbjBfVHkxejNsZVlJWkx3aWJXUmxuYVpRV1lVRnRQZno5YWNsMklqdEtSVWl0cU1VRndNVUlSandadzkwRGdlZXVQT3BIajU2QnNBem9PWWZscUFYSFNSV0Y1LW16bFFKOV9tVF84WUU1RW5yeFR6RG1Pb3NsWlHSAdQBQVVfeXFMT1lHaG90aWUtbW5xZUJya3FWQ09HMjQyNUVtakpobmkyRlVyTzY2NjZlbmwwRmZuTldEWHc3NlNhTVYwdFhVdXRfQ3JNa0pydmpYdTlqX0poWjlLNW1aUjRjbThteWw0cFRWaGpSRnBRcFRzSnZRZzJDUGR1TXRINVI1WWk3SnpMTjhBT3VZMEZUMTRfdmJYZ3NnTUo5dDUtdWtjYkZCeVhPSXJrOUlwMUtVUF8weDY2RWtsdW4yR3luZUlWQ2lPRUQ1OVViV0IyblVESUk?oc=5",
+   "published_ist": "2026-12-09T18:27:05+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -4211,6 +6053,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Trump insists Putin wants peace. Europe isn't buying it.",
+   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQUkxnTnZIUGpENFFuU2dYeWVfZmJxRjAyWE9MZm9ySnJZQzJBbUlDUmhpaFVTZ01oNlpCUXgzbDA1MG1tN0lIR3pNU2JVOV9xdFNzQUhlTWkybGlRc0RIT3pWdDB1VzVGdmVYNTkyT3R6U0N5QkRSdVQzM01KMUNJeVlVcjQ0UTFoa0ZYQVM5dUEtWnlYdXlOR1Y1SEpZdTQzcGs3cnRfWGxBa2F3Y29COVFiaDFnVDhzeFdj0gHAAUFVX3lxTE9xUWc0MEd5Q3lEWnY2X2FYaDU3ZXRLSlY2MkNYQ09yNGtMUWpscG8tQklYa3o4TUJuVk9VOVhSUFNFbk03ZWpqWThYcFFaZ2NaUW9lczYzNnRfQTJhby1lTXpUbmhYaE5EWmV0ci05QWpJd2EweHJ2UUxESDJQajJ0U25kZ0dnaDJCSjdsNl9fUkloWmhTNEQyWlFqWkFtU2pqMkNHeTVQeUEyaG1ud0R2eTNLcTFQTnBiVk5XcFByOA?oc=5",
+   "published_ist": "2026-12-09T17:01:18+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "Mint",
    "sources": [
     "Mint"
@@ -4389,6 +6246,21 @@
    "link": "https://www.thehindubusinessline.com/markets/monomark-engineering-shares-make-strong-debut-trade-30-higher-on-bse/article71794220.ece",
    "published_ist": "2026-12-09T16:41:01+05:30",
    "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Adani Power down 5% in 5 days: 3 reasons why Bernstein rates stock ‘Outperform’",
+   "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UdIB1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UQ?oc=5",
+   "published_ist": "2026-12-09T16:38:09+05:30",
+   "symbol": "ADANIPOWER",
    "redflag_type": null
   },
   {
@@ -4672,7 +6544,7 @@
     "gnews_fe"
    ],
    "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
-   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNVWw1cTZmeDRGNUtmaXR0YjF5LUZ5NHFQUzZnS2ZFTlAyclZ1bzVQcE9yTW14ak1QSXZLYTBQdEU2WmY2dGdqa3FQeGQxNkRhYzBtQkFjUC1VOEY1RktMdGZBbTl3MlRoaS03dkNEX2dtalBRXy1PV0hUdkRhenlrdnJxV1BJanltWlE5ekNDOF81a2w0M2NuTlhqM3ZBS3dtWlZmaGFTcUlTZk5Ya25rTmxKNE10ZnRwNXFJNzE5bnBpZXZpZFBWMHlBSHZQaknSAdYBQVVfeXFMT250ZkFrTmpoR3FsQVJablFWYVp6MmJldmMzY3BORG04ZXQ1elMtN2p2WE12WDZvMEFEWG02MWhBUnl4Y2U1NVNRRnpmR196Qk4taW0zVFRRQ3lVRnJnay1YY1pSbzBwRThvQWZ0TGdnOE9kWnVWT2JuWnhZSEo5Uk9mTVR5eFV6X3NCMmRMdHQyekFIczJaSFgzNXRRWTdDaXRyY0pPUG9Td2tFcmxvamlwR1pleVNOTGtHNW9PZUFNcWtMMlQ0cUVFRmctRExSQjhUdnZ3UQ?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOd1JqX21CR3dmcG1PSklqa2duN0pkSUY5WVZ2b1k4Q0JvakRaek1wcUNEMTkyb0ZVNThSZE93aG8zX2EzMGRxUERXS3BtdUVDZExqVGQxUWY5MHZaZGZsS1dkb0ZXZjFCVGJCQ28tOTB0TFRvSkxfcG1lQWdHQUpNU0kyNklNX3VONFpYU3RhclZ1RXJyRjR4cG4zX0RmLVdQUko5SmxDUEdJQ3FRd0I2am92b20xWDdMM1Rham9VQlRBdVZDNFRqTDNtUFHSAdMBQVVfeXFMUE9GUzBLM0dzRlVmTEJINnJDSGZvYkJ5blRRY0hYb3hvMXdNTElvSnoxMVRBRHlqU3lrMXZCQnhRbWVKQXVpNXg0amluSWd5ZHdFTUFkdVRyNVFMTk9iZzdkbVpQYkNCWnYydTBUbU8tNkV2UzZwa0hHZE5IV0duNWd4dFg4dmpFU3Nzc2M1TFgxQjVuYUlxTjZaTXc3S1JkVEdxN2puTjdaekhVYWg5VHhmZmY3MVVJVEJuX0otQ0hGbjlKQlFNWEw4MHdyLVZNdE5jOA?oc=5",
    "published_ist": "2026-12-09T16:07:45+05:30",
    "symbol": null,
    "redflag_type": null
@@ -4687,7 +6559,7 @@
     "gnews_fe"
    ],
    "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOd1JqX21CR3dmcG1PSklqa2duN0pkSUY5WVZ2b1k4Q0JvakRaek1wcUNEMTkyb0ZVNThSZE93aG8zX2EzMGRxUERXS3BtdUVDZExqVGQxUWY5MHZaZGZsS1dkb0ZXZjFCVGJCQ28tOTB0TFRvSkxfcG1lQWdHQUpNU0kyNklNX3VONFpYU3RhclZ1RXJyRjR4cG4zX0RmLVdQUko5SmxDUEdJQ3FRd0I2am92b20xWDdMM1Rham9VQlRBdVZDNFRqTDNtUFHSAdMBQVVfeXFMUE9GUzBLM0dzRlVmTEJINnJDSGZvYkJ5blRRY0hYb3hvMXdNTElvSnoxMVRBRHlqU3lrMXZCQnhRbWVKQXVpNXg0amluSWd5ZHdFTUFkdVRyNVFMTk9iZzdkbVpQYkNCWnYydTBUbU8tNkV2UzZwa0hHZE5IV0duNWd4dFg4dmpFU3Nzc2M1TFgxQjVuYUlxTjZaTXc3S1JkVEdxN2puTjdaekhVYWg5VHhmZmY3MVVJVEJuX0otQ0hGbjlKQlFNWEw4MHdyLVZNdE5jOA?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNVWw1cTZmeDRGNUtmaXR0YjF5LUZ5NHFQUzZnS2ZFTlAyclZ1bzVQcE9yTW14ak1QSXZLYTBQdEU2WmY2dGdqa3FQeGQxNkRhYzBtQkFjUC1VOEY1RktMdGZBbTl3MlRoaS03dkNEX2dtalBRXy1PV0hUdkRhenlrdnJxV1BJanltWlE5ekNDOF81a2w0M2NuTlhqM3ZBS3dtWlZmaGFTcUlTZk5Ya25rTmxKNE10ZnRwNXFJNzE5bnBpZXZpZFBWMHlBSHZQaknSAdYBQVVfeXFMT250ZkFrTmpoR3FsQVJablFWYVp6MmJldmMzY3BORG04ZXQ1elMtN2p2WE12WDZvMEFEWG02MWhBUnl4Y2U1NVNRRnpmR196Qk4taW0zVFRRQ3lVRnJnay1YY1pSbzBwRThvQWZ0TGdnOE9kWnVWT2JuWnhZSEo5Uk9mTVR5eFV6X3NCMmRMdHQyekFIczJaSFgzNXRRWTdDaXRyY0pPUG9Td2tFcmxvamlwR1pleVNOTGtHNW9PZUFNcWtMMlQ0cUVFRmctRExSQjhUdnZ3UQ?oc=5",
    "published_ist": "2026-12-09T16:07:45+05:30",
    "symbol": null,
    "redflag_type": null
@@ -5037,6 +6909,11 @@
    "generated_at_ist": "2026-12-10T04:27:18+05:30",
    "status": "ok",
    "items": 302
+  },
+  {
+   "generated_at_ist": "2026-12-10T09:58:23+05:30",
+   "status": "ok",
+   "items": 404
   }
  ]
 }
