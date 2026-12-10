@@ -18,6 +18,8 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
     sell rules mirror engine/decision/rules.py (tests prove both agree on the same inputs).
   * costs from costs_tax.trade_cost, FY tax from costs_tax.fy_tax (STCG/LTCG rates by date, exemption,
     set-off, carry-forward), paid from portfolio cash at each FY end (the last, partial FY at the end date).
+    STT is cash cost only: it is kept out of the tax basis and the sale deductions (batch 6A.1,
+    costs_tax.STT_TAX_RULE; before 6A.1 the basis and the gain carried it).
   * data windows (W3a, 9 Dec 2026): a session with no EQ bar is not tradable (a buy into it is cancelled; a
     held stock is valued at its last close and listed); each unadjusted demerger is excluded from 20 sessions
     before to 20 after its ex-date (backtest.json demerger_window); idle cash earns, and Sharpe deducts, the
@@ -938,12 +940,14 @@ class Engine:
                     c = costs_tax.trade_cost("buy", want, day, liquidity_bucket=o["bucket"],
                                              slippage_multiplier=slip, constants=costs)["total_inr"]
                     invest = want - c if want + c > cash else want
-                    c = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
-                                             slippage_multiplier=slip, constants=costs)["total_inr"]
-                    cash -= invest + c
+                    cb = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
+                                              slippage_multiplier=slip, constants=costs)
+                    c = cb["total_inr"]
+                    cash -= invest + c               # the cash cost includes STT
+                    # tax basis WITHOUT STT (6A.1, costs_tax.STT_TAX_RULE): purchase value + the other buy charges
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
-                              "basis": invest + c, "high": None, "sector": o["sector"], "qty": invest / raw_open,
-                              "raw_open": raw_open}
+                              "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
+                              "qty": invest / raw_open, "raw_open": raw_open}
                     if record_trades:
                         trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
@@ -956,10 +960,11 @@ class Engine:
                         continue
                     frac = 1.0 if o["kind"] == "sell" else o["fraction"]
                     value = p["invested"] * p["fraction"] * frac * aopen / p["entry_open"]
-                    c = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
-                                             slippage_multiplier=slip, constants=costs)["total_inr"]
+                    cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
+                                              slippage_multiplier=slip, constants=costs)
+                    c = cs["total_inr"]
                     basis = p["basis"] * p["fraction"] * frac
-                    gain = value - c - basis
+                    gain = value - cs["tax_deductible_inr"] - basis      # STT out of the sale deductions (6A.1)
                     cash += value - c
                     realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": gain})
                     if record_trades:

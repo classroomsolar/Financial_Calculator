@@ -11,6 +11,11 @@ Plain-language summary
   buy date + 12 calendar months.
 * fy_tax(): one financial year's (April-March) capital-gains tax, with the
   Indian set-off rules and loss carry-forward.
+* taxable_gain(): the gain the tax is worked out on. STT is NOT part of it (batch 6A.1, review C1 #1): STT is
+  not deductible in computing capital gains (Income-tax Act 1961, s.48, proviso; new-Act section: to verify) -
+  it is neither added to the cost of acquisition nor deducted from the sale value. STT stays in the trading
+  (cash) cost: trade_cost()["total_inr"] still includes it; trade_cost()["tax_deductible_inr"] is the total
+  without it.
 """
 from __future__ import annotations
 
@@ -127,10 +132,32 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
     parts = {"brokerage": brokerage, "stt": stt, "exchange_txn": exchange, "sebi_fee": sebi,
              "stamp_duty": stamp, "gst": gst, "dp_charge": dp, "slippage": slip}
     total = sum(parts.values())
+    # tax_deductible_inr: the part of the cost that may enter the capital-gains computation = everything except
+    # STT (s.48 proviso of the Income-tax Act 1961; new-Act section: to verify). The cash cost is total_inr.
     return {"side": side, "value_inr": value, "on": str(_d(on)),
             "parts_inr": {k: round(v, 4) for k, v in parts.items()},
             "total_inr": round(total, 4), "total_pct": round(100 * total / value, 6),
+            "stt_inr": round(stt, 4), "tax_deductible_inr": round(total - stt, 4),
             "flags": flags}
+
+
+STT_TAX_RULE = ("STT is not deductible in computing capital gains (Income-tax Act 1961, s.48, proviso; new-Act "
+                "section: to verify): it is kept out of the cost of acquisition and out of the sale deductions, and "
+                "stays in the trading (cash) cost.")
+
+
+def taxable_gain(sale_value: float, sell_cost: dict | None, purchase_value: float, buy_cost: dict | None,
+                 share: float = 1.0) -> float:
+    """Capital gain for the tax computation (fy_tax gain_inr) of selling `share` (0-1] of a lot.
+
+    sale_value - (sell charges without STT) - share x (purchase value + buy charges without STT).
+    sell_cost / buy_cost: trade_cost() results (None = no charge). STT never enters (STT_TAX_RULE).
+    Worked example (no slippage): buy Rs 1,00,000 on 2026-03-02 (charges 118.74, of which STT 100) and sell
+    Rs 1,10,000 on 2026-12-04 (charges 129.45, of which STT 110): 1,10,000 - 19.45 - (1,00,000 + 18.74) =
+    9,961.80 (with STT inside it would be 9,751.80)."""
+    sd = float((sell_cost or {}).get("tax_deductible_inr") or 0.0)
+    bd = float((buy_cost or {}).get("tax_deductible_inr") or 0.0)
+    return float(sale_value) - sd - float(share) * (float(purchase_value) + bd)
 
 
 def add_months(day: dt.date, months: int) -> dt.date:
@@ -162,7 +189,8 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     """Capital-gains tax for ONE financial year.
 
     realised: [{"buy_date": "YYYY-MM-DD", "sell_date": "YYYY-MM-DD", "gain_inr": float}, ...]
-              gain_inr is after costs (sale value - cost - trade charges); negative = loss.
+              gain_inr is after costs (sale value - cost - trade charges WITHOUT STT, taxable_gain()); negative =
+              loss. STT is never part of gain_inr (STT_TAX_RULE).
     carried_stcl / carried_ltcl: losses brought forward from earlier years (positive numbers).
 
     Rules applied (in this order):

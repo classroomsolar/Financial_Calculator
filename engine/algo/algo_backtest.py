@@ -7,6 +7,8 @@ its stop loses 1% of the account, buy at the next open (or the next session's VW
 on the strategy's own rules (stop, trailing stop, target, signal reversal, time) checked at the close and executed
 at the next fill. Costs come from costs_tax.trade_cost (the same function the Step 4 backtest uses); capital-gains
 tax from costs_tax.fy_tax, paid from cash at each financial-year end (the last, partial year accrued at the end).
+STT is cash cost only: the tax gain keeps it out of the basis and the sale deductions (batch 6A.1,
+costs_tax.STT_TAX_RULE); a trade's net_pnl_inr is the cash result (STT included).
 
 Outputs per strategy and fill variant: trades, win rate, average win / loss, profit factor, expectancy per trade
 (after costs), trades per year, exposure, CAGR and max drawdown (pre- and post-tax), tax paid, the last-12-months
@@ -164,13 +166,17 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
                 continue
             p = pos.pop(sym)
             value = p["qty"] * px
-            c = costs_tax.trade_cost("sell", value, day, liquidity_bucket=bucket(sym, ex["signal_date"]),
-                                     constants=costs)["total_inr"]
+            cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=bucket(sym, ex["signal_date"]),
+                                      constants=costs)
+            c = cs["total_inr"]
             cash += value - c
-            gain = value - c - p["basis"]
-            realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": gain})
+            gain = value - c - p["basis"]                       # net P&L of the trade (cash, STT included)
+            # the tax gain keeps STT out of the basis and the sale deductions (6A.1, costs_tax.STT_TAX_RULE)
+            tax_gain = value - cs["tax_deductible_inr"] - p["tax_basis"]
+            realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": tax_gain})
             trades.append({"symbol": sym, "entry_date": p["entry_date"], "exit_date": day, "exit_reason": ex["state"],
                            "sessions": p["sessions"], "net_pnl_inr": gain, "basis_inr": p["basis"],
+                           "tax_gain_inr": tax_gain,
                            "net_return": gain / p["basis"],
                            "r_multiple": (px - p["entry_price"]) / (p["entry_price"] - p["stop"])})
             del exits[sym]
@@ -190,16 +196,19 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             rps = px - e["stop"]
             value = min(nav_prev * risk / rps * px, nav_prev * maxw)
             b = bucket(sym, e["signal_date"])
-            c = costs_tax.trade_cost("buy", value, day, liquidity_bucket=b, constants=costs)["total_inr"] if value > 0 else 0
+            cb = costs_tax.trade_cost("buy", value, day, liquidity_bucket=b, constants=costs) if value > 0 else None
+            c = cb["total_inr"] if cb else 0
             if value + c > cash:
                 value = cash - c
                 if value > 0:
-                    c = costs_tax.trade_cost("buy", value, day, liquidity_bucket=b, constants=costs)["total_inr"]
+                    cb = costs_tax.trade_cost("buy", value, day, liquidity_bucket=b, constants=costs)
+                    c = cb["total_inr"]
             if value <= 1000:                     # less than Rs 1,000 free: no position (cash exhausted)
                 cancelled["no_cash"] += 1
                 continue
             cash -= value + c
             pos[sym] = {"qty": value / px, "entry_price": px, "entry_date": day, "basis": value + c,
+                        "tax_basis": value + cb["tax_deductible_inr"],
                         "stop": e["stop"], "target": e["target"], "high_close": None, "sessions": 0}
         entries = []
         # 2. marks at the close

@@ -187,6 +187,17 @@
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
         "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
       }
+    ],
+    "stt_deductible_in_capital_gains": [
+      {
+        "value": false,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-48-65",
+        "law": "Income-tax Act 1961, s.48, proviso (STT under Chapter VII of the Finance (No. 2) Act 2004): no deduction in computing capital gains for any sum paid as STT. New-Act (Income-tax Act 2025) section: to verify.",
+        "retrieved": "2026-12-10 IST (page of the Income Tax Department, Act 1961 text as shown for 2018)",
+        "note": "Batch 6A.1 (review C1 #1): STT is neither added to the cost of acquisition nor deducted from the sale value (engine/costs_tax.py taxable_gain, tax_deductible_inr). It stays in the trading (cash) cost. Effective date is the start of the 2020-2026 backtest window; the rule is older (2004)."
+      }
     ]
   },
   "other_instruments": {

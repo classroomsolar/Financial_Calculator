@@ -513,3 +513,32 @@ test('Privacy: wealth_core.js makes no network call and stores nothing (holdings
   }
 });
 
+
+// ---- batch 6A.1: STT out of the capital-gains basis and the sale deductions (vectors shared with Python)
+test('6A.1 trade cost: STT split from the tax-deductible charges (same as costs_tax.trade_cost)', () => {
+  for (const v of V.trade_cost) {
+    const r = W.tradeCost(v.side, v.value, V.constants[v.on], { includeSlippage: v.include_slippage, bucket: v.bucket });
+    assert.ok(close(r.stt_inr, v.expected_stt_inr, 1e-4), `stt ${r.stt_inr}`);
+    assert.ok(close(r.tax_deductible_inr, v.expected_tax_deductible_inr, 1e-4), `deductible ${r.tax_deductible_inr}`);
+    assert.ok(close(r.total_inr - r.stt_inr, r.tax_deductible_inr, 1e-3));
+  }
+});
+for (const v of V.taxable_gain) {
+  test(`6A.1 ${v.id}: ${v.note}`, () => {
+    const s = v.sell, b = v.buy;
+    const sc = W.tradeCost('sell', s.value, V.constants[s.on], { includeSlippage: s.include_slippage, bucket: s.bucket });
+    const bc = W.tradeCost('buy', b.value, V.constants[b.on], { includeSlippage: b.include_slippage, bucket: b.bucket });
+    const g = W.taxableGain(s.value, sc, v.purchase_value, bc, v.share);
+    assert.ok(close(g, v.expect.taxable_gain, 1e-3), `${g} vs ${v.expect.taxable_gain}`);
+    assert.ok(close(g - v.expect.gain_if_stt_were_deducted, sc.stt_inr + v.share * bc.stt_inr, 1e-3));
+  });
+}
+test('6A.1 after-cost check: STT never lowers the taxable gain (tax on the gain before any charge)', () => {
+  for (const v of V.after_cost) {
+    const r = W.afterCostCheck(v.holding, v.close, v.today, V.constants[v.constants_date]);
+    const gain = v.holding.quantity * (v.close - v.holding.avg_cost);
+    const tax = W.taxFromConstants(V.constants[v.constants_date]);
+    const rate = r.term === 'LONG_TERM' ? tax.ltcgRatePct : tax.stcgRatePct;
+    assert.ok(close(r.tax_if_sold, Math.max(0, gain) * rate / 100 * (1 + tax.cessPct / 100)), `${r.tax_if_sold}`);
+  }
+});

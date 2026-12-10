@@ -119,8 +119,21 @@
     var slip = include ? v * num(slipTable[bucket]) * (num(opts.slippageMultiplier) || 1) : 0;
     var parts = { brokerage: brokerage, stt: stt, exchange_txn: exch, sebi_fee: sebi, stamp_duty: stamp, gst: gst, dp_charge: dp, slippage: slip };
     var total = 0; Object.keys(parts).forEach(function (k) { total += parts[k]; parts[k] = round4(parts[k]); });
+    // tax_deductible_inr = the cost without STT: STT is not deductible in computing capital gains (Income-tax Act
+    // 1961, s.48 proviso; new-Act section: to verify). It stays in the cash cost total_inr (batch 6A.1).
     return { ok: true, side: side, value_inr: v, parts_inr: parts, total_inr: round4(total),
-      total_pct: Math.round(100 * total / v * 1e6) / 1e6, flags: include ? ['SLIPPAGE_IS_ASSUMPTION'] : [] };
+      total_pct: Math.round(100 * total / v * 1e6) / 1e6, stt_inr: round4(stt), tax_deductible_inr: round4(total - stt),
+      flags: include ? ['SLIPPAGE_IS_ASSUMPTION'] : [] };
+  }
+
+  // Capital gain for the tax computation (mirror of costs_tax.taxable_gain; vectors taxable_gain): sale value
+  // - sell charges WITHOUT STT - share x (purchase value + buy charges WITHOUT STT). STT never enters (6A.1).
+  function taxableGain(saleValue, sellCost, purchaseValue, buyCost, share) {
+    var sv = num(saleValue), pv = num(purchaseValue), sh = share === undefined || share === null ? 1 : num(share);
+    if (sv === null || pv === null || sh === null) return null;
+    var sd = sellCost && num(sellCost.tax_deductible_inr) !== null ? num(sellCost.tax_deductible_inr) : 0;
+    var bd = buyCost && num(buyCost.tax_deductible_inr) !== null ? num(buyCost.tax_deductible_inr) : 0;
+    return round4(sv - sd - sh * (pv + bd));
   }
 
   /* ---------- holdings.csv ---------- */
@@ -631,7 +644,8 @@
   }
 
   // After-cost check for one holding if sold at today's close.
-  // Tax is conservative: costs are not deducted from the taxable gain; LTCG exemption only if
+  // Tax is conservative: costs are not deducted from the taxable gain (so STT, which the law never lets you deduct -
+  // Income-tax Act 1961 s.48 proviso, batch 6A.1 - is never in it either); LTCG exemption only if
   // Sir's profile gives what remains this FY (otherwise none is assumed). opts.ltcgExemptionRemaining is THIS
   // holding's share of that exemption: the page shares the one yearly exemption out once across the holdings
   // (allocateLtcgExemption below), never the full amount to each (audit WEB-13).
@@ -1014,7 +1028,7 @@
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
-    todaysConfidence: todaysConfidence, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
+    taxableGain: taxableGain, todaysConfidence: todaysConfidence, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
