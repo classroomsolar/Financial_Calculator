@@ -666,3 +666,24 @@ Question (PROJECT_MASTER 7.2.2 Batch R, D37): can the NSE-filing red flags be fe
   items on `filings-facts` (company name or exact NSE symbol) appear in a headline within -24 h / +72 h.
   Results come 11-17 Dec 2026 (5 weekdays, once merged). Headlines can only ever give SUSPECTED (D32).
 * **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Sir's Apps Script probe (O.1).
+
+## Store facts found in batch 6C part A (11 Dec 2026)
+
+* NSE MCP special sessions: the 7 weekend/holiday sessions in the niftyindices NIFTY 50 file (2023-11-12,
+  2024-01-20, 2024-03-02, 2024-05-18, 2025-02-01, 2026-02-01, 2026-11-08) have no MCP bar for any stock; the next
+  bar's PREVCLOSE is the special session's close (e.g. TCS 2024-01-19 close 3943.05, 2024-01-23 prevClose 3860.65).
+* NSE MCP PREVCLOSE is NOT adjusted on split/bonus ex-dates (it equals the stored previous close on all 100+
+  ex-dates checked), so it proves lost bars but says nothing about corporate actions.
+* NSE MCP holes: KENNAMET and KIRLFER answer "Symbol not found" for windows ending 2025-09..2026-03 yet hold EQ bars
+  in 2023 (KENNAMET 2023-05-30..2023-06-30: 23 EQ rows, read 11 Dec 2026).
+* TVSMOTOR 2025-08-25: NSE lists "Scheme Of Arrangement - Bonus Ncrps 4:1", BONUS, factor 0.2; equity close
+  3294.6 (2025-08-22) -> 3284.7 (2025-08-25). The company's letter of 11 Aug 2026
+  (https://www.tvsmotor.com/-/media/ED9004F126FD4AB3B93A72752C8F30D6.ashx) calls the instruments 6% cumulative
+  non-convertible redeemable preference shares of Rs 10 (190,03,48,456 listed from 10 Mar 2026; redemption record
+  date 21-08-2026).
+* Tata Motors demerger: notice of 9 Oct 2025 (company copy, tata.cars) - 1 TMLCV share per TML share, record date
+  14 Oct 2025, effective 1 Oct 2025; cost guidance "in due course". The cost-apportionment letter itself was not
+  found in a company or NSE copy (only secondary sites).
+* Point-in-time membership rebuild: CONCORDBIO (first bar 2023-08-18) and NSLNISP (first bar 2023-02-20) and 7
+  more 2022-23 listings are Nifty 500 members from the window start; the rebuilt Nifty 500 has 502 members until
+  2023-09-29 and 501 until 2025-03-21.
