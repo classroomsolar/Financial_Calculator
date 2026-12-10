@@ -3,9 +3,9 @@
  "kind": "redflag_run_report",
  "date": "2026-12-10",
  "mode": "evening",
- "generated_at_ist": "2026-12-10T04:27:37+05:30",
+ "generated_at_ist": "2026-12-10T09:58:43+05:30",
  "counts": {
-  "official_items": 60,
+  "official_items": 61,
   "newspaper_facts": 13,
   "filing_items": 0,
   "headlines": 0,
@@ -16,7 +16,7 @@
   "confirmed": 0,
   "suspected": 2,
   "unresolved": 34,
-  "ignored": 34,
+  "ignored": 35,
   "items": 2,
   "newspaper_only": 0
  },
@@ -51,7 +51,7 @@
   "state": "OK",
   "files": 8,
   "items_in_window": 60,
-  "added_to_live": 0,
+  "added_to_live": 1,
   "rejected": []
  },
  "unresolved": [
@@ -160,17 +160,6 @@
    "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Kanaka Pattana Sahakara Bank Niyamita, Davangere - Extension of Period",
    "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64158",
    "published_ist": "2026-12-09T17:10:00+05:30",
-   "types": [
-    "sebi_or_regulator_order"
-   ],
-   "reason": "no universe name in text"
-  },
-  {
-   "source": "rbi_press_releases",
-   "source_kind": "official",
-   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The Gujarat Rajya Karmachari Co-op. Bank Ltd., Ahmedabad – Extension of Period",
-   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64153",
-   "published_ist": "2026-12-09T12:10:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
@@ -329,6 +318,17 @@
     "insolvency_or_nclt"
    ],
    "reason": "subject not in universe"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The Gujarat Rajya Karmachari Co-op. Bank Ltd., Ahmedabad – Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64153",
+   "published_ist": "2026-12-09T12:10:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
   },
   {
    "source": "Economic Times",
@@ -677,6 +677,14 @@
    "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-dated-december-03-2026-issued-under-rc-no-9329-of-2026-drawn-against-saket-jalan-pan-abspj5836a-in-the-matter-of-orange-rich-financials-and-its-proprietor-mr-saket-jalan_106057.html",
    "published_ist": "2026-12-03T00:00:00+05:30",
    "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 09, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64163",
+   "published_ist": "2026-12-10T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
   },
   {
    "source": "ibbi_public_announcements",
