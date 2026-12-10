@@ -24,6 +24,7 @@ from universe import backfill, store
 MODEL = json.loads(bt.MODEL.read_text(encoding="utf-8"))
 BCFG = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
 COSTS = costs_tax.load_constants()
+ENGINE_COSTS = fx.costs_without_tbill_history(COSTS)   # batch 6C: synthetic 2023 dates earn no real RBI history
 GAPS_REPORT = bt.ENGINE / "config" / "price_gaps_2026-12-09.json"
 SMALL = {"min_universe": 1}
 
@@ -145,7 +146,10 @@ def test_committed_tbill_entry_is_rbi_sourced_and_self_consistent():
         price = float(x["as_printed"]["cut_off_price_inr"])
         assert abs((100 / price - 1) * 365 / 91 - x["value"]) < 1e-6       # printed price reproduces the yield
         assert x["as_printed"]["yield"].replace("(YTM: ", "").rstrip("%)") == f"{x['value'] * 100:.4f}"
-    assert costs_tax.cash_yield_on("2026-09-29", COSTS)[0] is None
+    # batch 6C (6.6): the weekly RBI history (tbill_91d_history.json) starts with the 2022-08-03 auction;
+    # the day before has no value (never a later rate borrowed)
+    assert costs_tax.cash_yield_on("2022-08-02", COSTS)[0] is None
+    assert costs_tax.cash_yield_on("2026-09-29", fx.costs_without_tbill_history(COSTS))[0] is None
 
 
 def _engine(tmp_path, *, costs=None, bcfg=None, name="store", **store_kw):
@@ -155,7 +159,7 @@ def _engine(tmp_path, *, costs=None, bcfg=None, name="store", **store_kw):
     data = bt.Data(root, universe_csv=uni)
     cur = fx.current_sets(info["symbols"])
     mem = index_history.Membership(fx.membership_doc(None), cur, "2099-12-31")
-    eng = bt.Engine(data, mem, MODEL, bcfg or BCFG, costs or COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
+    eng = bt.Engine(data, mem, MODEL, bcfg or BCFG, costs or ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
                     today_sets=cur, overrides=dict(SMALL))
     return eng, info
 
@@ -186,7 +190,7 @@ def test_idle_cash_earns_the_sourced_yield_from_its_date_and_sharpe_uses_it(tmp_
     assert math.isclose(bt.rf_scalar(res["curve"], eng.rf_rate), statistics.fmean(steps), abs_tol=1e-8)
     m = bt.curve_metrics(res["curve"], eng.rf_rate)
     assert m == bt.curve_metrics(res["curve"], bt.rf_scalar(res["curve"], eng.rf_rate))
-    # the real costs file has no value for these 2023-2024 SYNTHETIC dates -> 0, flat curve
+    # without the 6C weekly history the costs file has no value for these 2023-2024 SYNTHETIC dates -> 0, flat
     probe.set_window(days[0], days[-1])
     assert {v for _, v in probe.simulate(settings())["curve"]} == {1_000_000.0}
 

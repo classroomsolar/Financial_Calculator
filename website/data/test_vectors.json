@@ -863,17 +863,17 @@
     },
     "sebi_fee_rate": {
      "value": 1e-06,
-     "effective_from": "2020-01-01",
-     "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/",
+     "effective_from": "2021-04-01",
+     "status": "VERIFIED",
+     "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },
     "stamp_duty_buy_rate": {
      "value": 0.00015,
      "effective_from": "2020-07-01",
-     "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/",
+     "status": "VERIFIED",
+     "source": "https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },
@@ -1040,17 +1040,17 @@
     },
     "sebi_fee_rate": {
      "value": 1e-06,
-     "effective_from": "2020-01-01",
-     "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/",
+     "effective_from": "2021-04-01",
+     "status": "VERIFIED",
+     "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },
     "stamp_duty_buy_rate": {
      "value": 0.00015,
      "effective_from": "2020-07-01",
-     "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/",
+     "status": "VERIFIED",
+     "source": "https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf",
      "review_by": "2027-12-06",
      "expired": false
     },
