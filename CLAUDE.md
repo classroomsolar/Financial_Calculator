@@ -44,7 +44,8 @@ Hard rules (each cites its decision in PROJECT_MASTER.md section 10):
    one sub-agent per branch, parallel only on separate files; Claude reviews every diff. Merge
    when a FRESH clone passes `python -m pytest -q` and `python engine/run_daily.py --dry-run`
    (validator PASS line, schema 2.1) and GitHub checks are green; paste the exact last lines;
-   then report to Sir in a short table. CI installs `pytest pypdf`.
+   then report to Sir in a short table. CI installs `pytest pypdf`. After every 2 batches an
+   independent Claude Code audit of everything built so far; fix its critical/high findings (D46).
 10. Documentation: one set, no duplicates (PROJECT_MASTER.md header). Every PR updates it in
     the same PR. Status only in section 1; decisions only in section 10; superseded wording to
     section 14. No other `.md` files.
