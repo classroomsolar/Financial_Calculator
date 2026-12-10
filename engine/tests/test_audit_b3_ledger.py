@@ -24,7 +24,7 @@ from test_decision_rules import ASOF, EX, FakeStore, S, ctx, flat, pos, row  # n
 
 DAILY = (ENGINE.parent / ".github" / "workflows" / "daily_run.yml").read_text(encoding="utf-8")
 FRIDAY = "2026-12-04"
-ON = {"ledger_catch_up_after_missed_evening": True}      # the catch-up is opt-in (model.json; Sir decides)
+ON = {"ledger_catch_up_after_missed_evening": True}      # model.json value since Sir's decision 19 (10 Dec 2026)
 
 
 def T(day, hh, mm=0):
@@ -85,13 +85,14 @@ def test_missed_friday_evening_run_is_caught_up_by_the_monday_morning_run(tmp_pa
                         "orders": len(recorded), "fills": runs[-1]["fills"], "catch_up": True}
 
 
-def test_catch_up_is_off_by_default_until_sir_decides(tmp_path):
-    """model.json ledger_catch_up_after_missed_evening is false: S9 as written - the morning run records only
-    red-flag exits even when the Friday evening run was missed."""
+def test_catch_up_is_on_by_sirs_decision_and_off_without_the_switch(tmp_path):
+    """Sir's decision 19 (10 Dec 2026): model.json ledger_catch_up_after_missed_evening is true. With the
+    switch off, S9 as written still holds: the morning run records only red-flag exits even when the Friday
+    evening run was missed."""
     cfg = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
-    assert cfg["ledger_catch_up_after_missed_evening"] is False
+    assert cfg["ledger_catch_up_after_missed_evening"] is True
     e = env(tmp_path, evening_ran=False)
-    res = run(e, mode="morning", persist=True)                      # no switch
+    res = run(e, mode="morning", persist=True, model={"ledger_catch_up_after_missed_evening": False})  # switch off
     doc = valid(res)
     assert all(o["rule"] == "D22c" and "catch_up" not in o for o in orders_of(res))
     assert doc["pipeline_status"]["sources"]["engine_mode"]["catch_up"] is None
