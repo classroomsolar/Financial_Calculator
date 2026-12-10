@@ -1,0 +1,16 @@
+{
+  "_about": "Reviewed NSE symbol renames (batch 6, step 6.1, audit DATA-02; PROJECT_MASTER section 7.2). A row is ACCEPTED only when the old symbol's last session and the new symbol's first session are consecutive NSE sessions AND the new symbol's first-bar previous close equals the old symbol's last close (tolerance 0.01 rupee), both read from NSE bhavcopy data. engine/universe/renames.py checks every row again; a row that fails is never stitched. Never type a rename from memory: every row carries its numbers and source.",
+  "_source": "nse-bhavcopy MCP connector (official NSE bhavcopy files), tool get_stock_history, read by Claude in the build session of 10 Dec 2026",
+  "tolerance_inr": 0.01,
+  "renames": [
+    {"new": "ETERNAL", "old": "ZOMATO", "last_old_session": "2025-04-08", "first_new_session": "2025-04-09",
+     "old_last_close": 215.19, "new_first_prev_close": 215.19, "checked_on": "2026-12-10",
+     "basis": "ZOMATO's last bhavcopy row is 2025-04-08 (close 215.19); ETERNAL's first row is 2025-04-09 with prevClose 215.19"},
+    {"new": "LTM", "old": "LTIM", "last_old_session": "2026-02-26", "first_new_session": "2026-02-27",
+     "old_last_close": 4504.0, "new_first_prev_close": 4504.0, "checked_on": "2026-12-10",
+     "basis": "LTIM's last bhavcopy row is 2026-02-26 (close 4504.0); LTM's first row is 2026-02-27 with prevClose 4504.0"},
+    {"new": "ICICILIFE", "old": "ICICIPRULI", "last_old_session": "2026-10-22", "first_new_session": "2026-10-23",
+     "old_last_close": 431.0, "new_first_prev_close": 431.0, "checked_on": "2026-12-10",
+     "basis": "ICICIPRULI's last bhavcopy row is 2026-10-22 (close 431.0); ICICILIFE's first row is 2026-10-23 with prevClose 431.0"}
+  ]
+}

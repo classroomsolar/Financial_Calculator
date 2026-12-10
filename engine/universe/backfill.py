@@ -46,7 +46,7 @@ if str(ENGINE) not in sys.path:
 from sources import net  # noqa: E402
 from sources.nse_mcp import (IST, McpError, NseMcpClient, SourceDataError,  # noqa: E402
                              adjust_for_corporate_actions)
-from universe import constituents, store  # noqa: E402
+from universe import constituents, renames, store  # noqa: E402
 
 HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
@@ -180,6 +180,9 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     old = store.read_bars(store.raw_path(st, sym))
     start = months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
     notes = []
+    ren = _rename_row(sym)
+    if ren and _stitch_pending(entry, ren, start, target):         # DATA-02: join the old symbol's history once
+        return _stitch_symbol(st, man, f, sym, target, start, old, entry, ren)
     if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target \
             and _rev_ok(entry):
         return entry                                       # already complete: no call at all
@@ -208,6 +211,12 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
         merged = old
     merged = [b for b in merged if b["date"] <= target]
     merged, repairs = _repair_series(f, sym, merged, entry)
+    return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
+
+
+def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, start: str, merged: list[dict],
+                      entry: dict, notes: list, repairs: dict) -> dict:
+    """Write the raw series, its manifest fields and the adjusted series (one path for update and stitch)."""
     if not merged:
         entry.update(status="failed", error="no history rows", notes=notes[-5:], updated_at_ist=now_ist())
         man["symbols"][sym] = entry
@@ -227,12 +236,73 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
     try:
         actions = _corporate_actions(f, sym, merged[0]["date"], target)
+        sf = entry.get("stitched_from")
+        if sf and merged[0]["date"] <= sf["last_old_session"]:
+            # the old symbol's own split/bonus rows cover the stitched span (DATA-02)
+            actions = list(actions) + list(_corporate_actions(f, sf["old"], merged[0]["date"], sf["last_old_session"]))
+            ca["also_checked_old_symbol"] = sf["old"]
     except (SourceDataError, McpError, net.HttpError) as e:
         actions = None
         ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:300])
     _adjusted(st, sym, merged, actions, entry, ca, target)
     man["symbols"][sym] = entry
     return entry
+
+
+_RENAMES: dict | None = None
+
+
+def _rename_row(sym: str) -> dict | None:
+    """The ACCEPTED rename row whose new symbol is `sym` (engine/config/symbol_renames.json), else None."""
+    global _RENAMES
+    if _RENAMES is None:
+        _RENAMES = renames.load()
+    return _RENAMES["accepted"].get(sym)
+
+
+def _stitch_pending(entry: dict, row: dict, start: str, target: str) -> bool:
+    """True until the old symbol's history has been joined once (only when it reaches into the window; a failed
+    stitch is tried again at the next target session, never twice for the same one)."""
+    if row["last_old_session"] < start or entry.get("stitch_failed_target") == target:
+        return False
+    return (entry.get("stitched_from") or {}).get("old") != row["old"]
+
+
+def _stitch_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str, start: str, old: list[dict],
+                   entry: dict, row: dict) -> dict:
+    """Fetch the OLD symbol up to its last session, join it in front of the new symbol's bars (the stored ones,
+    or a fresh fetch when nothing is stored) and rebuild the adjusted series. The join is checked on the
+    fetched bars (renames.stitch); if it fails nothing changes except a note, and the normal update runs."""
+    new_bars = old
+    notes: list = []
+    if not new_bars or new_bars[-1]["date"] < target:
+        rows, notes = f.chunks("get_stock_history", "symbol", sym, 3, target,
+                               new_bars[-1]["date"] if new_bars else start)
+        new_bars, _ = store.merge_refetch(new_bars, store.bars_from_mcp(rows)) if new_bars \
+            else (store.bars_from_mcp(rows), 0)
+    orows, onotes = f.chunks("get_stock_history", "symbol", row["old"], 3, row["last_old_session"], start)
+    old_bars = [b for b in store.bars_from_mcp(orows) if b["date"] >= start]
+    merged, why = renames.stitch(old_bars, new_bars, row, _RENAMES["tolerance_inr"] if _RENAMES else 0.01)
+    if why:
+        entry["stitch_error"] = why[:300]
+        entry["stitch_failed_target"] = target
+        entry["stitched_from"] = None
+        man["symbols"][sym] = entry
+        notes.append(f"STITCH_FAILED {row['old']}->{sym}: {why}")
+        if not new_bars:
+            entry.update(status="failed", error="no history rows", notes=notes[-5:], updated_at_ist=now_ist())
+            return entry
+        merged = new_bars
+    else:
+        entry.pop("stitch_error", None)
+        entry.pop("stitch_failed_target", None)
+        entry["stitched_from"] = {"old": row["old"], "last_old_session": row["last_old_session"],
+                                  "old_rows": sum(1 for b in merged if b["date"] <= row["last_old_session"]),
+                                  "basis": "engine/config/symbol_renames.json (prev close = old last close)"}
+        notes.append(f"STITCHED {row['old']} up to {row['last_old_session']} into {sym}")
+    merged = [b for b in merged if b["date"] <= target]
+    merged, repairs = _repair_series(f, sym, merged, entry)
+    return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes + onotes, repairs)
 
 
 def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, entry: dict, ca: dict,
