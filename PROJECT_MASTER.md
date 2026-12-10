@@ -22,22 +22,22 @@ stable because code comments and the website glossary cite them.
 
 ---
 
-## 1. Status at a glance (the only place status is written; updated 10 Dec 2026, Step 0 of the build session)
+## 1. Status at a glance (the only place status is written; updated 10 Dec 2026, Step 0 of plan v2)
 
 | Area | State |
 |---|---|
-| `main` | `ba4cd83` (PR #37, research round 4; merged 10 Dec 2026 07:10 IST) on top of `29d9758` (evening data commit). GitHub CI on `ba4cd83`: `1653 passed, 2 skipped`, dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 17 BUY, 6 WATCH, news PARTIAL` (run 48450314317). The documented local count was 1641 + 1 skipped + 22 new; the gap is checked in batch 6's first fresh clone. Step 0 (10 Dec 2026, 07:20 IST): open PRs none; no feature branches; no pushes from another session. Live `latest.json`: evening list of the 9 Dec close, PROVISIONAL, 22 BUY / 19 WATCH, news MISSING (as expected before the reader). |
+| `main` | `b0dc7e6` (PR #40, step 6.1 stitch fix; merged 10 Dec 2026) on top of `4cfb33d` (morning data commit of 10 Dec). Fresh clone of PR #40 (outside `/tmp`): `1675 passed, 1 skipped`; dry run `PASS ... schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 17 BUY, 6 WATCH, news PARTIAL`; GitHub checks green. |
 | Branches | `main`; `samples`; the merged audit branches and the superseded `w7-todays-list` were deleted 10 Dec 2026 (Claude in Sir's browser, with his yes; each PR page keeps a Restore button); data/log branches (never deploy): `market-data`, `market-data-prev`, `market-data-log`, `news-facts`, `news-feeds`, `paper-ledger`, `backtest-log`, `daily-log`, `ci-log`, `probe-results`, `redflag-probe-log`, `fundamentals-probe-log`. `redflag-archive` (created by the evening run of 9 Dec 2026, the first after batch 3). `filings-facts` is created by the first filings publish (not there yet on 10 Dec 2026). |
 | Engine | Built and on `main`: data layer, quant rank model, decision engine (`latest.json` schema 2.1 + validator), paper ledger, algo engine (17 strategies, 7 ACTIVE), news engine (reader tools, per-stock news, themes, filings facts, headline feeds), red flags, backtest, **Today's list** (`engine/decision/todays_list.py`: latest.json `todays_list`, `stock_news`, `experts_themes`; batch 5). Map: section 4. |
 | Live daily job | First real run 9 Dec 2026 (morning engine 07:04 IST under the old timeline; `website/data/latest.json` on `main` is schema 2.1 since then). The 9 Dec timeline (section 3.1) is in code (W1, W2); the first full weekday on the new triggers is still to be proven (section 7, follow-ups). The 9 Dec ~10:04 IST morning run failed only on the `daily-log` push. **First nightly chain on the batch 3 code, 9 Dec 2026:** market-data started by hand at 22:29 IST (GitHub had not delivered the 19:00 IST cron by then) -> success -> the evening engine run started by itself (22:45 IST) -> success: ledger anchor pushed first, `latest.json` committed (red flags 4 -> 2: ADANIPOWER and JMFINANCIL gone, FORTIS SUSPECTED stays), `redflag-archive` created (9 day files), `daily-log` appended, no failed Vercel deployment from those pushes. GitHub's own cron can start many hours late: the 9 Dec 10:45 IST backup slot was delivered at 00:28 IST on 10 Dec and ran as a morning run (fixed in batch 4: a late slot skips). |
 | Backtest | W4 re-run (window 2022-12-16..2026-12-08, report `backtest_2026-12-08_788d78dea7_a7476fdb.json`, branch `backtest-log` commit `eefc3e4`): **verdict FAIL on C1, C2, C3** - model 9.22%/yr after tax vs NIFTY 50 TRI 10.45%. Full numbers and reading: section 10, "W4 results and choices". Independent Step 5 audit done 9 Dec 2026: AUDIT_CONFIRMED (section 7.1); the test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. No rule change proposed; the live model is unchanged. |
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today (Today's list first), My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
-| Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
+| Claude side | Reader = Claude Code scheduled task "India 09:30 newspaper reader + filings scan (clean connectors)" (Google Drive, GitHub, NSE cm-market, nse-bhavcopy; repo attached); its cloud network blocks NSE's sites (filings step fails). The old Chat task is PAUSED as a backup. Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until step Z.3 - the repo docs win. |
 | Research round 4 (10 Dec 2026) | Evidence review for batches 6-9 (RESEARCH_UPGRADE_SPEC.md section 13): the model trails free NSE factor indices (NIFTY200 Momentum 30 TRI 12.57% over the W4 window); 4 years cannot prove skill; most classic technical rules lack out-of-sample evidence after costs. NSE's momentum rule re-read: no skipped month; buffer 15 in / 45 out. Step plan: section 7.2; Sir's decisions R1-R12: section 10.7. |
-| Batch 6 | Started 10 Dec 2026 (branch `b6-data-repairs`). Step 6.1: 30 renamed symbols proven against NSE bhavcopy; the stitch runs in the next market-data run (fix of 10 Dec 2026) (section 10.5, batch 6 choices). DATA-03 confirmed: 106 symbols / 7,913 sessions not re-fetchable (bond series in NSE's MCP). |
-| Not built yet | Batches 6-9 (section 7.2): order tickets (W8), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
+| Plan v2 | Sir's decisions D36-D45 (10 Dec 2026 evening; section 10.9); plan in section 7.2: Step 0, then batches 6A, O, 6C, 6D, R (report to Sir by 24 Dec), 6E, L, Z; target 6 Jan 2027 (paid plan ends; Rs 0/month after). **Step 0 done** (section 14.13): PR #40 merged; reader `NO_PAPERS` = no papers uploaded (publish made idempotent); filings blocked by the reader's cloud network (FAILED status added; fix waits for Sir); boundary-jump check on the rename stitch. Step 6.1: the 30 renames stitch in the next market-data run (`stitched_from` checked then). DATA-03: 106 symbols / 7,913 sessions not re-fetchable. Next: batch 6A. |
+| Not built yet | Plan v2 batches 6A-Z (section 7.2). Cut: PDF splitter, per-strategy sub-ledgers, batch 7 heavy UI, theme expansion (D43). |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
-| Sir's own open items | Sir answered all 28 decisions and R1-R12 on 10 Dec 2026 (section 10.8); none open. Sir's 2-minute task: untick 17 connectors of the reader task in the Claude desktop app (decision 6; claude.ai on the web shows the list read-only). Earlier note: The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
+| Sir's own open items | (1) Network for the reader's filings step (D37 needs it until a free route is proven): allow `www.nseindia.com` and `nsearchives.nseindia.com` in a reader-only cloud environment, or another route - Sir's choice. (2) Delete branches `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` (Claude in Sir's Chrome, with the Vercel clean-up of O.7). (3) Untick 17 connectors of the old reader task if it is ever resumed (decision 6). (4) GitHub spending limit $0 (O.9). Optional: upload papers in parts under 10 MB if charts matter. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -67,6 +67,9 @@ Principles (from Sir's decisions, October and December 2026; amended 9 Dec 2026)
    another amount in his private profile). The backtest verdict, the independent Step 5 audit
    (W4) and the live rehearsal (W10) are quality scores Sir reads on the Performance page, not
    a lock on his own decisions.
+   Note (D39, 10 Dec 2026): the planner recommends 0% DIY stock picks of real money until the
+   switch-on rule of section 10.9 is MET; the satellite is shown as a passive factor index fund.
+   After 6 Jan 2027 the core must run at Rs 0/month (D37); Claude stays primary until then (D36).
 2. **No order execution by the tool, ever.** Every output is a research label or an order
    ticket for Sir to place himself; the tool never asks for broker logins or API keys for
    orders. No leverage, F&O or automatic order placement. Algo strategies run on end-of-day
@@ -719,88 +722,173 @@ papers' own headers. Rejected: broker basket links (API key, outside request), w
 optimisation, volatility-scaled or residual momentum, new backtest libraries, more strategies,
 chart libraries.
 
-### 7.2 Batches 6-9: step plan (research round 4, 10 Dec 2026)
+### 7.2 Plan v2: ordered batches 10 Dec 2026 - 6 Jan 2027 (Sir's decisions D36-D45, 10 Dec 2026 evening)
 
-Batches 6-9 of section 7.1, broken into steps, with the research of RESEARCH_UPGRADE_SPEC.md
-section 13 added. Each batch: one branch, one builder sub-agent, the lead reviews every diff, docs in
-the same PR, merge only on a fresh-clone pass plus green GitHub checks, then STOP and report to Sir.
-Decisions R1-R12 are in section 10.7; each is built conservatively and stays off until Sir says yes.
-Ready tools: `engine/research/` (`evidence.py`, `nse_momentum.py`; 22 known-answer tests), merged
-with this plan (step 6.0 done).
+Replaces the batch 6-9 step plan of research round 4 (moved to section 14.12). Rules of the build process are
+unchanged (CLAUDE.md rule 9). Where an older section-10 decision differs, D36-D45 (section 10.9) win.
 
-**Batch 6 - data repairs, cost check, the same backtest again, research variants.** Nothing live
-changes.
+#### 7.2.1 Review verdicts the build implements (where each lives in code)
 
-| Step | What | Source | Done when | Sir? |
+#### C1. Part 2 — the 8 review items, with where they live in code (checked on `main`, 10 Dec)
+
+| # | Item | Verdict | Code / docs to change | Done when |
 |---|---|---|---|---|
-| 6.0 | Research tools `engine/research/` with tests | Round 4 | 22 tests pass in the suite | Done 10 Dec 2026 |
-| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 30 proven rows (PR for step 6.1); the nightly market-data job joins the histories after the merge |
-| 6.2 | Seven missing sessions: the bar's own previous close in the gap check; re-run algo stats (DATA-04); record the 106 symbols / 5,313 sessions not re-fetchable from GitHub as gated (DATA-03) | Store | Gap test; stats re-run | No |
-| 6.3 | Past members: keep history after empty data (DATA-05); membership sizes and pre-listing rows (DATA-14); DATA-16 | Store, niftyindices lists | Tests on KENNAMET, KIRLFER, CONCORDBIO, NSLNISP | No |
-| 6.4 | Corporate actions: flag a residual above 12% (DATA-08); reviewed override file for TVSMOTOR (DATA-07) | NSE MCP corporate actions | Flag list; override applied | Decision 9 |
-| 6.5 | Credit dividends to the model; until then flag `DIVIDENDS_NOT_INCLUDED` (DATA-13, BT-01) | NSE MCP DIVIDEND rows | One stock, one year, against the TRI-minus-price gap | No |
-| 6.6 | Weekly RBI 91-day T-bill yields; idle cash earns them (DATA-12) | RBI releases | No zero-yield period | No |
-| 6.7 | `costs_tax.json`: SEBI fee and stamp duty from primary sources (now SECONDARY); STT in cost basis (BT-08). The NSE charge (FA73061) was re-read 10 Dec 2026 and matches | NSE circulars, Finance Act, income-tax department | Rs 1,00,000 round trip = Rs 222.48 statutory (test exists); sells either side of each change date | No |
-| 6.8 | Backtest fixes BT-04, BT-06 (weekly algo-stats job + staleness guard), BT-07, BT-09 | Code | Tests per finding | No |
-| 6.9 | Re-run the SAME fixed backtest; write `backtest_verdict.json` from the report (decision 28) | Repaired data | Same code hash, new data hash; report on `backtest-log` | No |
-| 6.10 | Research variants, research-only, every trial counted for the deflated Sharpe ratio: (a) NSE's exact momentum score (spec 13.2: 12- and 6-month returns ending at the last month-end, no skipped month; 1-year log-return volatility; Z-scores 50/50; eligibility from the current methodology; buffer 15 in / 45 out, scaled to the book size); (b) monthly and half-yearly rebalance with a rank buffer; (c) with and without stops; (d) with and without the regime filter; (e) nearness to the 52-week high as an input; (f) a 5% single-stock cap. 6.10a copies NSE's published stock score; it is not the portfolio-level volatility scaling rejected in 7.1 | Same data | Variant table published as "research only" | R3-R6 to make any variant live |
-| 6.11 | Factor TRI histories with sha256 manifest: Alpha Low-Vol 30, Multicap Momentum Quality 50, Low Volatility 50 / 30, MQVLv 50, Nifty500 Momentum 50; "not available" where the site gives none | niftyindices.com | Files in `engine/config/benchmarks/` | No |
-| 6.12 | Circuit-hit screen as an information list (`nse_momentum.circuit_hit_share`, an approximation from daily bars, labelled so) | Daily bars | List produced | R8 to make it a rule |
-| 6.13 | IIMA factor library: read its terms; one-time download only if they allow | IIMA site | Terms recorded | No |
-| 6.14 | Paper splitter (decision 8): a Google Apps Script in Sir's own Drive copies every paper over 10 MB into parts under 10 MB in a subfolder (original untouched), every few minutes 08:45-10:30 IST; the reader reads the parts page by page; the text route stays as the fallback. Sir approves the script once at his Google sign-in | Sir's Drive | Parts of one real paper read as PDF pages | Done once by Sir (approve) |
+| 1 | STT | **Fix: remove STT from the capital-gains cost basis and from sale deductions.** The law: STT is not deductible in computing capital gains (old s.48 proviso; verify the new-Act section in the primary text before citing it). The code today adds the buy cost incl. STT to `basis` and subtracts the sell cost incl. STT from the gain (`engine/backtest.py` ~L945 and L961–962). STT stays in the **trading cost** (cash out). Check the same in `engine/costs_tax.py` (`fy_tax` callers), `engine/algo/algo_backtest.py` and the JS twins in `website/assets/wealth_core.js` (tax preview / harvest / after-cost check). **The ₹222.48 test is correct** (IPFT already inside ₹307/crore, `costs_tax.json` L45); do not change it to 222.50. Add a test that every tax/fee constant carries a source + date. | `backtest.py`, `costs_tax.py`, `algo_backtest.py`, `wealth_core.js`, shared vectors, `costs_tax.json` citations, step 6.7 wording ("remove STT from the basis", not "add") | Gains/tax tests show STT excluded from basis; cash cost still includes it; Python and JS vectors agree |
+| 2 | Algo "excess" | **Not a code bug.** All strategies use the same NIFTY 50 TRI return (49.63%, `algo_backtest.py` L323–325). The mismatch came from the planning report putting **post-tax** CAGR beside an excess computed on the **pre-tax** strategy return. Fix the presentation: the stats file and the Algo page label the basis; add `excess_return_pct_post_tax`; fill the 3 EXIT strategies' own numbers (events, mean 20-session relative return, last-12-months, sample count ≥ 60) instead of blanks. | `algo_backtest.py`, `algo_stats.json` schema, Algo page, glossary | Every number on the Algo page states pre-tax or post-tax; EXIT rows show their event stats |
+| 3 | Midweek rank BUY | **Change per D40.** Today batch 5 shows rank-model BUY every weekday by design. | `engine/decision/todays_list.py`, `validate_latest_json.py` (`_check_todays_list`), contract sections, `wealth_core.js`, Today page, glossary (`NEXT_WEEKLY_CHECK`) | On a non-weekly day 0 rank-model BUY rows; validator re-derives it |
+| 4 | Algo-only BUY | **Remove from Today's list.** Algo signals move to an **"Algo Lab — research only (not proven)"** page, the renamed Algo signals page. Also do the ACTIVE → "Passed screen (not proven)" rename now (decision 4, was step 7.3). Keep decision 25 (an ACTIVE algo EXIT still blocks a BUY: fail-closed) and decision 26 (a holding Sir tagged with `algo_strategy` still gets its algo exit). Decision 24 / `ALGO_ONLY_AVOID_IS_WATCH` becomes moot; remove the algo BUY layer cleanly. | `todays_list.py` (ALGO layer out of BUY), validator, contract, website Today + Algo page, glossary, Learn page | Today's list has rank-model rows only; Algo Lab shows every signal with its label and evidence |
+| 5 | Confidence | **Replace with "Checks passed" pills** of non-overlapping facts: `Rank #N`, `Regime (NIFTY 50 vs 200-EMA)`, `Red flags: clear / SUSPECTED / CONFIRMED`, `Data: fresh / stale`, `Liquidity & series`, `Live price guard` (after step L.2), `Newspapers: read / partial / not read today`, `NSE filings: checked / not checked`. Bad news, red flags and a failed price guard can only **downgrade or block**; nothing upgrades. Expert calls show as information (scorecard weight only per D18). Per D36, "newspapers not read" is a visible pill, not a penalty on the other checks. | `CONFIDENCE_RULE` / `POSITION_CONFIDENCE_RULE` in `todays_list.py` and `todaysConfidence` in `wealth_core.js` (shared vectors), validator, contract, Today page, glossary | Same inputs → same pills; vectors agree in Python and JS |
+| 6 | "gap-fill" | **Docs only.** There is no gap-fill strategy; `gap_fill` is the **stop type** of `gap_up_hold` (`algo.json` L112). Fix R2 in section 10.7 and spec 13.4 to say "gap-up continuation and squeeze". | `PROJECT_MASTER.md` 10.7, `RESEARCH_UPGRADE_SPEC.md` 13.4 | Wording matches `algo.json` |
+| 7 | "× 0.42" | **Drop it** from R1 / spec 13.5 / step 7.5. Show the 90% block-bootstrap range of yearly excess instead. | Docs + any code in `engine/research/evidence.py` that prints it | No "0.42" left in live text |
+| 8 | Index-fund tax shadow | **Add a benchmark line:** the matching factor TRI less the fund's expense ratio, with investor tax only on redemption (the fund pays no tax when it rebalances inside the scheme). The expense ratio and exit assumptions are dated config values with a source; the new-Act section is verified before it is cited. | `backtest.py` benchmarks, Performance page, `costs_tax.json` (new dated block) | The shadow appears next to the TRIs in the 6.9 report and on the Performance page |
 
-About 5-7 days of agent work; about 20-40 extra Actions minutes a month if variants run monthly
-(estimate).
+#### C2. Part 3A — checked against the ₹0-after-6-Jan rule (D42)
 
-**Batch 7 - honest numbers on the site.**
+| Review item | Verdict | Runs at ₹0 after 6 Jan? |
+|---|---|---|
+| Series filter EQ/BE/SM/BZ | **Already done** (`store.py` L100 keeps normal series only). The real gap is that the NSE MCP returns **one** row per day, and on those days it is the bond row. That cannot be re-fetched from GitHub (DATA-03: 106 symbols / 7,913 sessions, gated). **Add:** a stock whose latest bar is series `BE` (trade-to-trade) or `BZ` → no BUY, code `SURVEILLANCE_SERIES`. | Yes (GitHub + NSE MCP) |
+| Renames with a >10% boundary-jump check | **Accept** (6.1 in progress; add the assertion in PR #40 or right after it) | Yes |
+| Dividends from NSE MCP corporate actions, reconciled on **3 stocks × 2 years** vs the TRI-minus-price gap | **Accept** (6.5) | Yes |
+| Reviewed override file incl. demerger cost-of-acquisition ratios from the company's own disclosure | **Accept** (6.4). After 6 Jan, a new demerger without a reviewed row falls back to today's ±20-session exclusion (fail-closed). | Yes (no new rows without a human, by design) |
+| Circuit-hit gate (≥ 20% of days at a band, 6 months) | **Accept as a candidate**; the 6.12 information list first, a rule only with Sir's yes (R8) | Yes (daily bars) |
+| ASM/GSM/ESM surveillance lists | **Probe first** from GitHub **and** from Google Apps Script. If reachable from neither, drop (the `BE`/`BZ` series rule above is the free substitute). | Only if a probe proves it |
+| Extra MCP tools (market mood, index P/E, stock vs index, delivery quantity) | **Reject for now**, except a **market-status / session check** (for example `get_cache_status` or the cm-market status tools) to confirm sessions and holidays automatically | Yes |
+| 5-year PROVISIONAL tier + IIMA terms | **Accept** (D45). IIMA download once only if its terms allow, during the paid cycle. | Yes (static file) |
+| One-time NSE-archive backfill from Sir's PC | **Reject** (needs the PC and Claude; terms unread) | — |
 
-| Step | What | Done when | Sir? |
-|---|---|---|---|
-| 7.1 | Rank model and each strategy: t-statistic, deflated Sharpe ratio, placebo percentile (1,000 random-entry portfolios, same holding rules), block-bootstrap 90% range, minimum track record, per-year and per-regime tables (BT-02, BT-03) with `engine/research/evidence.py` | Known-answer tests; years add up to the total | No |
-| 7.2 | Evidence bar in config (spec 13.5) | Count passing matches the bar | R1 |
-| 7.3 | Rename ACTIVE to "Passed screen (not proof)": glossary, contract, Learn page | Label tests | Decision 4 |
-| 7.4 | Research verdict per strategy on the Algo page (spec 13.4); demoting or dropping waits for Sir | Verdict column live | R2 |
-| 7.5 | Performance page: NIFTY 50 TRI, Momentum 30 TRI, Quality 30 TRI, the 6.11 TRIs, a 50/50 Momentum + Quality mix, worst rolling 5-year gap, "expected live edge = backtest excess x 0.42" | Series aligned on dates | R7 |
-| 7.6 | Show the Step 5 audit result and the 6.10 variant table ("research only") | Live | No |
-| 7.7 | Expert scorecard: day's average price after publication, TRI-relative at 3, 6 and 12 months, minimum sample, shrink small samples (OPS-18) | Replay on stored calls | Decision 10, R9 |
-| 7.8 | BT-05, BT-10, quality-score overlap variant (CODE-12), CODE-16 | Tests per finding | Decision 11 |
-| 7.9 | Today's list: the confidence help shows which evidence tests each layer passed; Sir's answers to decisions 24-27 | Validator re-check | Yes |
-| 7.10 | Label the stop-loss and the regime filter "risk control, not an edge", with the 6.10 numbers | Live | No |
-| 7.11 | Theme map for the whole Nifty 500 from NSE's own industry classification (decision 23): every company gets the themes of its official industry, each with that source; themes stay reasons only (D19) | Every row has a source | No |
+#### C3. Part 1 / 3C / 5 / 6 — other accepted items (placed in section D)
+- Outside timer via Apps Script (D41).
+- GitHub $0 spending-limit check (Sir's own task).
+- Repo-size control for data branches.
+- **Verify Vercel protection of the production address and of `/data/latest.json`.** On the free plan, Vercel Authentication may not cover the production domain. If it doesn't, the file is still public-safe by design, but Sir must be told and must choose.
+- Lean token use.
+- Live-price guard (cm-market MCP; thresholds are dated config labelled "judgement").
+- Paper clock started right after 6.9.
+- Daily ledger hash in a git tag. **Note:** GitHub branch protection / rulesets are **not available for private repos on the free plan**. The anchor file plus a tag is the free substitute.
+- A privacy/secret scanner in CI: own regex script, or a free action that needs no licence.
+- "Holdings as-of date" confirmation and a 1-click backup reminder in the browser.
+- The 19 VERIFY lender rows listed for Sir.
+- Part 5 tax features (idle-cash arbitrage vs debt vs FD post-tax yields; per-demat-account FIFO; Feb–Mar harvest preview) **last, only after the primary Act text is verified**.
 
-Expect: with 3.98 years nothing passes the 10-year rule, so every strategy reads "insufficient
-history" until more data exists. About 5-7 days; 10-20 extra Actions minutes a month.
+#### 7.2.2 The batches
 
-**Batch 8 - order tickets, browser only (W8).** Nothing is sent anywhere; no broker link.
+Calendar: about **27 days**. Weekday mornings 09:15–11:15 IST are blocked for building. Order = value per day, safety first. Each batch is one branch, STOP + report after it.
 
-| Step | What | Done when | Sir? |
-|---|---|---|---|
-| 8.1 | Whole-share quantity from amount and price; order type, limit or trigger, validity | Rounding vectors (Python and JS twins) | No |
-| 8.2 | GTT stop and target as text from Sir's stop rules and the algo signal's own stop and target | Values match the rules | No |
-| 8.3 | Cost estimate from `tax_constants` in latest.json incl. the DP charge (JS twin of `costs_tax.trade_cost`) | Matches 6.7 | R10 |
-| 8.4 | Tax preview: short or long term, days to long term, exemption used; hint when a non-red-flag sell turns long term soon (twin of `costs_tax.is_long_term` / `fy_tax`) | Date tests | No |
-| 8.5 | "Copy list" button; holdings stay in the browser | No outbound call; privacy check | No |
+#### Step 0 — health checks before any new code (half a day; read-only first, then fix)
+Found by the planning chat on 10 Dec:
+1. **The 10 Dec reader published `NO_PAPERS` at 10:20 IST** (news-facts `runs.log`), so the morning list went out FINAL with **news MISSING** (41 of 41 rows). Find the cause:
+   - Were the papers uploaded?
+   - Is the folder / file naming / date match right?
+   - Did the wait ladder run?
 
-About 3-4 days; no extra Actions minutes.
+   Fix it per Sir's standing rule (find the cause, fix it for the next run).
+2. **Branch `filings-facts` still does not exist.** The filings step has not published on 9 or 10 Dec. Find out why (the step was skipped, failed, or found nothing), and fix it. An empty `items` list must still publish.
+3. **The market-data cron ran about 15 hours late again** (the 9 Dec close was stored 09:56 IST on 10 Dec, so the evening run ran at 09:57 IST). This confirms batch O is urgent.
+4. **Finish PR #40** (step 6.1 fix) under the normal gate, then delete `b6-data-repairs` / `b6-stitch-fix` if merged.
 
-**Batch 9 - dress rehearsal, live, skills (W10, W11, W12).**
+#### Batch 6A — review fixes (≈ 3–4 days) — **first code batch**
+| Step | What | Done when |
+|---|---|---|
+| 6A.1 | STT out of the capital-gains basis (C1 #1), Python + JS + vectors; constants carry source + date (test) | Tests pass; 222.48 test unchanged |
+| 6A.2 | Midweek rows → `NEXT_WEEKLY_CHECK` WATCH (D40) | 0 rank BUY rows on a non-weekly day; validator checks it |
+| 6A.3 | Algo BUY layer out of Today's list; Algo Lab page; ACTIVE → "Passed screen (not proven)" everywhere (C1 #4) | Today's list = rank-model rows only |
+| 6A.4 | "Checks passed" pills replace Confidence (C1 #5) | Python/JS vectors agree; glossary entries |
+| 6A.5 | Algo stats: basis labels, post-tax excess, EXIT stats filled (C1 #2) | Algo Lab shows them |
+| 6A.6 | Docs: gap-fill wording, × 0.42 removed, decisions D36–D45 + section B recorded, 7.2 replaced by this plan, "Active rules" summary section, superseded wording to 14.2 | Docs PR-ready in the same PR |
+| 6A.7 | `BE`/`BZ` series → no BUY (`SURVEILLANCE_SERIES`) (C2) | Test |
+| 6A.8 | Index-fund tax-shadow benchmark **code** (C1 #8); the numbers fill in at 6.9 | Unit tests on a worked example |
 
-| Step | What | Done when | Sir? |
-|---|---|---|---|
-| 9.1 | One real weekday end to end; reader facts checked against the PDFs; audits A2-A5 | Rehearsal report; fixes merged | No |
-| 9.2 | Crons at odd minutes with a backup slot; outside timer (R12); automatic retry of a failed morning run; the page names the failed step and the retry time (decision 18 as Sir reworded it); failure email | Two triggers give one list; a killed run shows the banner | Decision 7, R12 |
-| 9.3 | Per-strategy paper portfolios incl. the NSE-score variant; the 12-month paper clock starts | Daily mark against TRI | No |
-| 9.4 | Performance page live against the TRIs; requirements register row by row (A9) | Numbers match batch 7 | No |
-| 9.5 | Small-savings rates re-read each quarter from the official memo; FD, NPS and debt-fund tax only when sourced | Rates carry source and date | No |
-| 9.6 | Skills updated (india-quant-engine, india-wealth-dashboard, auditor contract) | Skill text reviewed | No |
-| 9.7 | Housekeeping: 29 old Vercel previews, reader connector list, `vercel.json` on `backtest-log` and `samples`, NSE 2027 holidays | Done | Decisions 5, 6 |
+#### Batch O — operations at ₹0 (≈ 3 days) — **moved up from 9.2 / 9.7**
+| Step | What | Done when |
+|---|---|---|
+| O.1 | **Apps Script outside timer** (D41): weekday 19:05 market-data, 22:05 retry, 10:45 morning backup, Sat 09:05 weekly. Each one calls `workflow_dispatch` through the existing gates (no double runs). GitHub cron moved to odd minutes as the idempotent fallback. The fine-grained token is repo-only, Actions: write. Sir approves the script once at his Google sign-in. Script text and setup steps go into `PROJECT_MASTER.md` section 5 (no new files). | Two triggers for one slot → one run; a late GitHub slot skips |
+| O.2 | **Failed morning run (decision 18 as Sir worded it):** automatic retry; the page names the failed step and the retry time; GitHub failure e-mail checked. The reader keeps dispatching the morning run (D36); the 10:45 backup still runs if no morning run succeeded. | Killed-run fault test shows the banner and the retry |
+| O.3 | **Sessions and holidays without a maintainer:** confirm each session from the NSE MCP; the manual `nse_holidays.json` stays as a cross-check; add the 2027 list from NSE's circular when published | A holiday / special session in a fixture is handled |
+| O.4 | **Expiry on every hand-maintained constant** (tax rates, fees, PPF rate, holiday list, benchmark files, quality-list snapshot): an expired value shows amber "out of date since …" and, where it feeds a number, blocks that number | Test per constant |
+| O.5 | **Repo size:** a rotation policy for daily data/log branches (keep N days of history or squash monthly; ledger excluded); report the current size | Size reported; policy tested on a copy |
+| O.6 | **Privacy/secret scanner in CI** (audit A1 left-over) | A planted fake key / PAN fails CI |
+| O.7 | **Vercel check:** is the production address and `/data/latest.json` behind Vercel Authentication on this plan? Use the Vercel connector or Sir's Chrome. If not protected, tell Sir with the options before changing anything. Delete the 29 old previews (decision 5) in Sir's Chrome. | Result recorded in section 12 |
+| O.8 | Ledger chain head + date + NAV written to a daily git tag (the free substitute for branch protection) | Tag present after a run |
+| O.9 | Sir's own tasks listed in section 1: set the GitHub spending limit to $0 in Billing; untick the reader task's 17 extra connectors (decision 6) | Listed |
 
-About 3-4 days; 5-10 extra Actions minutes a month.
+#### Batch 6C — data repairs (≈ 3–4 days) — the remaining old steps 6.2–6.7
+6.2 missing sessions and gap check; 6.3 past members; 6.4 override file (TVSMOTOR + demerger ratios) + residual flag; 6.5 dividends (3 stocks × 2 years reconciliation); 6.6 weekly T-bill history; 6.7 SEBI fee + stamp duty from primary sources (STT already done in 6A.1). Same "done when" as the old 7.2 table.
 
-**Later (not in these batches):** outside scheduler fallback; overfitting probability and
-walk-forward once 10 years of data exist; bhavcopy-archive history (terms first); promoter-pledge
-feed; earnings-surprise drift; review of open-source backtesters; mid-cap impact cost; value as a
-signal (no free fundamentals); the daily job on Sir's PC (W13).
+#### Batch 6D — the same backtest again + honest statistics (≈ 3 days)
+| Step | What |
+|---|---|
+| 6D.1 | Old 6.8 backtest fixes (BT-04, BT-06 weekly algo-stats job + staleness guard, BT-07, BT-09) |
+| 6D.2 | **Re-run the SAME fixed backtest** on repaired data (old 6.9); `backtest_verdict.json` written from the report (decision 28) |
+| 6D.3 | Evidence statistics **in Python, published as JSON on `backtest-log`** (old 7.1 without the heavy UI): t-stat, deflated Sharpe (every trial counted), placebo percentile (1,000 random-entry portfolios), 90% block-bootstrap range, minimum track record, per-year table; PROVISIONAL < 10Y tier (D45); the index-fund shadow (6A.8) and the 50/50 blend; switch-on test 1 of section B evaluated |
+| 6D.4 | Performance page: one simple table (model vs NIFTY 50 TRI, Momentum 30 TRI, Quality 30 TRI, 50/50 blend, index-fund shadow; bootstrap range; Step 5 audit result; switch-on status MET / NOT MET). No new charts. |
+| 6D.5 | Factor TRI files (old 6.11) needed for variants 4–5 and the blend |
+
+#### Batch 6E — research variants (≈ 2–3 days) — research-only (D44)
+The 5 families of D44 on the repaired data, all trials counted. A variant table on `backtest-log` and in the Performance table as "research only". The circuit-hit information list (old 6.12). IIMA terms read and, if allowed, the one-time download (old 6.13 + D45). **No live change**; Sir decides R3/R4 from the table.
+
+#### Batch R — free ways after 6 Jan (research, then build only what Sir approves) — **report to Sir by 24 Dec**
+Goal (D37): keep the NSE-filing red flags, and if possible the newspapers, at ₹0 after 6 Jan. The filing **rules** are already deterministic code (decision 21: CONFIRMED only from words in the filing's own title), so only the **fetch** needs a free route.
+
+| Option to probe | What to prove | Risk / note |
+|---|---|---|
+| R.1 Google Apps Script fetches the NSE filings RSS from Google's servers and commits facts to `filings-facts` | Does NSE answer Apps Script (the archives block GitHub's IPs)? Daily quota fine? | Needs a second narrow token with **contents: write** (a fine-grained token cannot be limited to one branch, so it could write `main`). Sir must accept that, or the script writes to his Drive and the facts are read another way |
+| R.2 NSE MCP tools (bhavcopy / cm-market): any announcement, board-meeting or encumbrance tool? | Tool list re-read | Probably none (spec 11), but re-check: free and allowed if present |
+| R.3 Google News site-search RSS for exchange-filing headlines | Coverage vs the real filings for 5 days | Headlines only → SUSPECTED only (D32) |
+| R.4 Newspapers: is there any free, allowed way? (a) a free-tier AI API; (b) a keyword reader on GitHub; (c) nothing | (a) breaks Sir's rules (no AI API key, AD12/D9 dropped AI Studio; free tiers may keep the text), so it is **Sir's decision only**; (b) is weak (round 2) | Recommend: newspaper layer dormant after 6 Jan unless Sir chooses (a) |
+
+Deliverable: a research entry in `RESEARCH_UPGRADE_SPEC.md` (new section 14) + one decision for Sir. Build the approved route by 5 Jan.
+
+#### Batch L — live guards, paper clock, minimal tickets (≈ 3–4 days)
+| Step | What |
+|---|---|
+| L.1 | **Paper clock starts** (after 6D): the model ledger (existing), at most 2 research variants (Sir picks from the 6E table, or none), NIFTY 50 TRI, Momentum 30 / Quality 30 TRI, the 50/50 blend and the index-fund tax shadow, marked daily; the 12- and 24-month marks of section B |
+| L.2 | **Live-price guard at publish time** (cm-market MCP from the GitHub runner, proven reachable in market hours): `intraday_move = live / prev_close − 1`. ≥ +3.5%, within 1% of the upper band, or ≤ −5% → `WATCH PRICE_MOVED_TOO_FAR`. Thresholds are dated config labelled "judgement". When the quote fails → pill "price not checked", never a crash. |
+| L.3 | **Minimal order tickets in the browser** (old batch 8, cut down): whole-share quantity; limit price with "max safe limit = min(prev_close × 1.025, live × 1.005)" labelled judgement; GTT stop text; cost incl. DP charge (Sir's own broker, R10 — ask him); tax preview (short/long term, days to long term); "copy list". Nothing leaves the browser. |
+| L.4 | Browser: "holdings as-of date" confirmation on upload; 1-click backup reminder for the profile and the `algo_strategy` / lot tags |
+
+#### Batch Z — dress rehearsal and hand-over to ₹0 (≈ 3 days, finish by 5 Jan)
+| Step | What |
+|---|---|
+| Z.1 | **One real weekday end to end** (old 9.1): evening → reader → morning → Today's list; reader facts spot-checked against the PDFs; audits A2–A5 by an independent agent |
+| Z.2 | **Requirements triage** (D43): all 140 rows marked Keep / Cut / Done / Blocked-with-reason |
+| Z.3 | Skills updated (old 9.6): engine, website, auditor; plus the advisor brief if still used |
+| Z.4 | **The ₹0 runbook** in `PROJECT_MASTER.md` section 5: what runs by itself after 6 Jan; what shows MISSING; the yearly human items (Budget tax change, NSE fee circular, holiday list, quality-list snapshot review, override rows), each with the expiry banner that will flag it; how to restart a job from the GitHub app on a phone |
+| Z.5 | Final status in section 1; the reader task left on until 6 Jan, then disabled by Sir or left to fail cleanly (news MISSING) |
+
+#### Optional, only if days remain — Batch T (browser tax features, Part 5)
+Idle-cash comparison (arbitrage vs debt/liquid vs FD, post-tax, by Sir's private slab); optional `demat_account_id` column with FIFO per demat account; Feb–Mar ₹1.25 lakh LTCG / STCL harvest preview (the existing triage/harvest maths extended). **Each rule verified in the primary Act text / CBDT circular before coding**; JS with Python vectors.
+
+#### Cut or parked (record in section 7, "not in scope")
+- 6.14 PDF splitter;
+- per-strategy sub-ledgers (old 9.3);
+- the batch 7 heavy UI;
+- 7.11 theme expansion;
+- extra MCP tools;
+- the NSE-archive PC backfill;
+- residual momentum / Frog-in-the-Pan / segment quotas / volatility sizing;
+- the old 7.4 per-strategy verdict UI (the Algo Lab shows the evidence numbers instead);
+- old 7.7 scorecard rework (keep it as is: decisions 10 and R9 are still accepted, but only if time remains after batch L);
+- the W13 PC option (unchanged: later, if Sir asks).
+
+#### 7.2.3 Target dates (IST)
+
+| Dates | Work |
+|---|---|
+| 10–11 Dec | Step 0 (reader NO_PAPERS cause, filings publish, PR #40) |
+| 11–15 Dec | Batch 6A |
+| 15–18 Dec | Batch O |
+| 18–22 Dec | Batch 6C |
+| 22–24 Dec | Batch 6D; **Batch R report to Sir by 24 Dec** |
+| 26–29 Dec | Batch 6E |
+| 29 Dec–2 Jan | Batch L + the approved Batch R route |
+| 2–5 Jan | Batch Z (rehearsal on a real weekday, runbook, skills) |
+| 6 Jan | Paid plan ends; ₹0 operation (D37) |
+
+If time runs short, drop in this order: Batch T → 6E families 4–5 → L.3 tickets (keep quantity + copy only) → 6D.4 page table (keep the JSON). **Never drop:** 6A.1–6A.4, O.1–O.4, 6D.2, Z.1, Z.4.
+
+#### 7.2.4 What does not change
+
+AD8 (no order execution, ever); the allow-list of data sources; privacy rules (section 12); the fail-closed hard rules of Today's list; D13 (Sir decides his real-money amounts); D31 (reader quality rule, while the reader runs); one Claude scheduled task only; the documentation rules; the merge gate.
 
 ## 8. Verification and audits
 
@@ -1354,6 +1442,8 @@ and stays off until Sir says yes [recommendation in brackets].
 
 ### 10.8 Sir's answers of 10 Dec 2026 (decisions 1-28 of section 7.1 and R1-R12)
 
+Superseded where section 10.9 (D36-D45, 10 Dec 2026 evening) differs: decision 4 is built in step 6A.3; 7 / R12 in batch O; 8 (splitter, 6.14) and 23 (7.11) are cut (D43); 24 is moot (algo BUY rows leave Today's list, D38 #4).
+
 Given in the build session of 10 Dec 2026 (07:38 IST; 12 and 26 at 07:46 IST). Each recommendation of 7.1 and 10.7 is
 accepted except where this table says otherwise; code follows in the step named.
 
@@ -1385,6 +1475,40 @@ accepted except where this table says otherwise; code follows in the step named.
 Sir also said (10 Dec 2026): Claude may use his own computer for any work that needs it; papers are read once a
 day only (the one 09:30 task), with as much time as a full read needs. The evening run is the GitHub price job
 after the close, not a second reading.
+
+### 10.9 Sir's decisions of 10 Dec 2026, evening (D36-D45; plan v2)
+
+From Sir's external review ("MarketMind Master Review, Bug Fix & Zero-Cost Production Overhaul"), the planning
+chat's verdicts on it and Sir's answers of 10 Dec 2026 evening. Where these differ from an older decision
+(10.2, 10.7, 10.8), these win; the replaced wording is in section 14.2.
+
+| ID | Decision | Source |
+|---|---|---|
+| **D36** | **Claude stays primary for now.** The 09:30 newspaper reader + filings task keeps running exactly as today, until the paid plan ends on **6 Jan 2027**. Claude-free mode stays a **fallback**, not the default. The ₹0-forever goal applies **after** 6 Jan 2027. | Sir: "Keep it on claude for now like we are currently doing"; "Do not keep claude free as the default for now" |
+| **D37** | **After 6 Jan 2027 the core must run at ₹0/month**: no paid API, data, hosting or subscription. Before then, research **free ways** to keep (a) the NSE-filings red flags and (b) if possible the newspaper layer (section D, batch R). Until a free way is proven and Sir says yes, the layers that need Claude simply become MISSING after 6 Jan (the existing Claude-free path). | Sir: "look for free ways" |
+| **D38** | **The 8 review fixes of Part 2 are accepted as the planning chat judged them** (section C): STT out of the tax basis; algo excess labelled and shown after tax; exit-strategy stats filled; "gap-fill" wording fixed; "× 0.42" dropped; algo-only BUY rows leave Today's list (Algo Lab); "Confidence" becomes "Checks passed" pills; an index-fund tax shadow benchmark. | Sir: "I am ok with those and lets implement those now" |
+| **D39** | **Real money and the stock model (Part 4, delegated to Claude):** see section B. Recommended real-money DIY stock allocation = **0% for now**. The satellite (≤ 20% of equity, unchanged cap) is shown in the Planner as "passive factor index fund until the switch-on rule is met". D13 is unchanged: **Sir still decides his own amounts**; the rule is what the tool shows and recommends. | Sir: "do whatever is best for the current situation" |
+| **D40** | **Midweek rank-model rows (delegated):** a rank-model candidate outside the weekly-check window is **WATCH, code `NEXT_WEEKLY_CHECK`** ("Monday candidate"), never BUY. Rank-model BUY rows appear only on the lists that belong to a weekly check: the Saturday weekly list, and the next session's evening/morning lists for that Monday open. | Sir: "do whatever is best"; reason: matches S5 (tested rule) and D39 |
+| **D41** | **Outside timer = Google Apps Script** in Sir's own Google account (R12 / decision 7 confirmed), with a fine-grained GitHub token limited to this one repo and **Actions: write only**. Moved up from batch 9 to batch O (now). | Sir: "Google apps script" |
+| **D42** | **Part 3A is accepted only where it runs at ₹0 after 6 Jan** (section C, table C2): nothing in the data layer may depend on Claude, a PC or a paid service. | Sir: "must be checked against … the free plan" |
+| **D43** | **Scope cuts (Part 6) accepted as judged:** cut 6.14 (PDF splitter); cut per-strategy sub-ledgers for all 17 algos (keep the model + at most 2 research variants); batch 7 statistics computed in Python and published as JSON, with only one simple table on the site; cut 7.11 (theme map expansion); the glossary build-blocker applies to user-facing pages only (Today, My Portfolio, Planner, Performance, Learn); decision IDs **not** renumbered (code and glossary cite them) — add a short "Active rules" summary section to `PROJECT_MASTER.md` instead; triage the 140 requirements now (Keep / Cut / Done). | Sir: "On all other parts I accept your decisions" |
+| **D44** | **Research variants cut to 5 families** (Part 3B as judged): (1) NSE's exact momentum score [6.10a]; (2) rebalance cadence with a wide buffer, weekly 20/40 vs monthly / quarterly / half-yearly 15/45 with STCG/LTCG and turnover shown [6.10b + review "g"]; (3) stops: none / 18-20% fixed / ATR trailing / 25-30% catastrophe [6.10c + "j"]; (4) quality-list membership as a **gate** + continuous score (momentum + low volatility + 52-week-high nearness) [review "H2"]; (5) Alpha + Low-Volatility price-only score vs the Nifty Alpha Low-Vol 30 TRI [review "H1"]. Also keep 6.10d (regime on/off) and 6.10f (5% cap) as settings inside these runs. **Rejected:** residual momentum, Frog-in-the-Pan, segment quotas, volatility-scaled sizing. Every trial counts in the deflated Sharpe ratio. All research-only until Sir decides. | as judged |
+| **D45** | **Evidence while history is short:** keep the 10-year rule for full certification, and add a **"PROVISIONAL < 10Y"** tier for 4–5 years that covers at least one up-leg and one fall of 15% or more. Use the IIMA India factor data (1993–2025) only if its terms allow a one-time download, as context for crash risk, not as a pass. No one-time NSE-archive backfill from Sir's PC. | as judged (needs no Claude or PC after 6 Jan) |
+
+**D39, the real-money rule (what the Performance page shows):**
+
+**Recommended now:** DIY stock picks 0% of real money. Index-fund SIPs stay the core. The satellite (≤ 20% of equity) is shown as "passive NSE factor index fund (momentum, or momentum + quality) until switch-on". This is a planner suggestion, not advice, and Sir decides (D13).
+
+**Switch-on rule** (the page shows MET / NOT MET, with each test's number). **All** of:
+1. The repaired backtest (6.9), after all costs and Indian tax:
+   - beats the NIFTY 50 TRI **and** a 50/50 NIFTY200 Momentum 30 + Quality 30 TRI blend;
+   - has a max drawdown no worse than the blend's + 5 points;
+   - passes the PROVISIONAL < 10Y evidence tier (D45).
+2. At least **24 months** of untouched forward paper tracking (the paper clock, step L.1), against the **index-fund tax shadow** (step 6A.8), after simulated investor tax:
+   - excess of at least **+1.5% a year**, **and** ahead in at least **5 of 8** quarters. "And" was chosen, not "or", to cut luck.
+3. No critical bug open or fixed in the trailing 90 days.
+
+**Sunset rule:** if after 24 months of paper tracking the model still trails the index-fund shadow after simulated tax, the page recommends retiring the DIY stock ranker. MarketMind then runs as a portfolio monitor, red-flag early warning and tax/asset planner. An **early-warning line at 12 months** shows the interim gap.
 
 ## 11. Requirements notes that must stay visible
 
@@ -1575,6 +1699,15 @@ available; no order is ever placed by the tool.
 
 | Rule | Earlier wording | Replaced |
 |---|---|---|
+| Claude-free mode (D36) | The core runs free without Claude (principle 6) read as the target now | Claude stays primary until 6 Jan 2027; Claude-free is the fallback; Rs 0/month after 6 Jan (D36, D37) |
+| Batch plan (section 7.2) | Batches 6-9 step plan of research round 4 (now 14.12) | Plan v2 batches 6A, O, 6C, 6D, R, 6E, L, Z (+T optional) |
+| Midweek rank BUY (batch 5) | Rank-model BUY rows every weekday by design | Outside the weekly-check window: WATCH `NEXT_WEEKLY_CHECK` (D40) |
+| Algo BUY rows (decision 24) | Algo BUY on Today's list; on a rank-AVOID stock WATCH | Algo signals only on the Algo Lab page (research only); decision 24 moot (D38 #4) |
+| Outside timer (decision 7 / R12) | Step 9.2 | Batch O, step O.1, Google Apps Script (D41) |
+| Splitter (decision 8) and theme expansion (decision 23) | Steps 6.14 and 7.11 | Cut (D43) |
+| Research variants (step 6.10) | Many variants incl. residual momentum, Frog-in-the-Pan, segment quotas, volatility sizing | 5 families (D44) |
+| Step 6.7 STT | Add STT to the cost basis | Remove STT from the capital-gains basis and sale deductions; STT stays a cash cost (D38 #1, step 6A.1) |
+| "Confidence" on Today's list | HIGH / MEDIUM / LOW | "Checks passed" pills (D38 #5, step 6A.4) |
 | Goal timing (section 2) | The list before the 9:15 AM open | 9 Dec 2026: about 10:40 IST, during market hours |
 | AD5, D2 | Daily, no intraday feed; intraday only with a licensed feed Sir approves | 9 Dec 2026: intraday only from a free, allowed source |
 | AD7, AD13, AD14, D17 | Reader = an AI API called from GitHub Actions with a key in GitHub Secrets (7 Dec); then a Claude scheduled task at 07:00 IST (8 Dec) | 9 Dec 2026: 09:30 IST, full read, no time box |
@@ -1806,6 +1939,110 @@ quality-lists model, kept for a future free source; text kept as history):**
   run had not happened yet.
 * Sir answered the open decisions (section 10.8). Decision 19 was switched on in this PR. A paused one-shot
   check-in task from the earlier session ("Check 10 Dec reader run, then batch 6") stays off.
+
+### 14.12 The batch 6-9 step plan of research round 4 (old section 7.2; superseded 10 Dec 2026 evening by plan v2, section 7.2)
+
+Batches 6-9 of section 7.1, broken into steps, with the research of RESEARCH_UPGRADE_SPEC.md
+section 13 added. Each batch: one branch, one builder sub-agent, the lead reviews every diff, docs in
+the same PR, merge only on a fresh-clone pass plus green GitHub checks, then STOP and report to Sir.
+Decisions R1-R12 are in section 10.7; each is built conservatively and stays off until Sir says yes.
+Ready tools: `engine/research/` (`evidence.py`, `nse_momentum.py`; 22 known-answer tests), merged
+with this plan (step 6.0 done).
+
+**Batch 6 - data repairs, cost check, the same backtest again, research variants.** Nothing live
+changes.
+
+| Step | What | Source | Done when | Sir? |
+|---|---|---|---|---|
+| 6.0 | Research tools `engine/research/` with tests | Round 4 | 22 tests pass in the suite | Done 10 Dec 2026 |
+| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 30 proven rows (PR for step 6.1); the nightly market-data job joins the histories after the merge |
+| 6.2 | Seven missing sessions: the bar's own previous close in the gap check; re-run algo stats (DATA-04); record the 106 symbols / 5,313 sessions not re-fetchable from GitHub as gated (DATA-03) | Store | Gap test; stats re-run | No |
+| 6.3 | Past members: keep history after empty data (DATA-05); membership sizes and pre-listing rows (DATA-14); DATA-16 | Store, niftyindices lists | Tests on KENNAMET, KIRLFER, CONCORDBIO, NSLNISP | No |
+| 6.4 | Corporate actions: flag a residual above 12% (DATA-08); reviewed override file for TVSMOTOR (DATA-07) | NSE MCP corporate actions | Flag list; override applied | Decision 9 |
+| 6.5 | Credit dividends to the model; until then flag `DIVIDENDS_NOT_INCLUDED` (DATA-13, BT-01) | NSE MCP DIVIDEND rows | One stock, one year, against the TRI-minus-price gap | No |
+| 6.6 | Weekly RBI 91-day T-bill yields; idle cash earns them (DATA-12) | RBI releases | No zero-yield period | No |
+| 6.7 | `costs_tax.json`: SEBI fee and stamp duty from primary sources (now SECONDARY); STT in cost basis (BT-08). The NSE charge (FA73061) was re-read 10 Dec 2026 and matches | NSE circulars, Finance Act, income-tax department | Rs 1,00,000 round trip = Rs 222.48 statutory (test exists); sells either side of each change date | No |
+| 6.8 | Backtest fixes BT-04, BT-06 (weekly algo-stats job + staleness guard), BT-07, BT-09 | Code | Tests per finding | No |
+| 6.9 | Re-run the SAME fixed backtest; write `backtest_verdict.json` from the report (decision 28) | Repaired data | Same code hash, new data hash; report on `backtest-log` | No |
+| 6.10 | Research variants, research-only, every trial counted for the deflated Sharpe ratio: (a) NSE's exact momentum score (spec 13.2: 12- and 6-month returns ending at the last month-end, no skipped month; 1-year log-return volatility; Z-scores 50/50; eligibility from the current methodology; buffer 15 in / 45 out, scaled to the book size); (b) monthly and half-yearly rebalance with a rank buffer; (c) with and without stops; (d) with and without the regime filter; (e) nearness to the 52-week high as an input; (f) a 5% single-stock cap. 6.10a copies NSE's published stock score; it is not the portfolio-level volatility scaling rejected in 7.1 | Same data | Variant table published as "research only" | R3-R6 to make any variant live |
+| 6.11 | Factor TRI histories with sha256 manifest: Alpha Low-Vol 30, Multicap Momentum Quality 50, Low Volatility 50 / 30, MQVLv 50, Nifty500 Momentum 50; "not available" where the site gives none | niftyindices.com | Files in `engine/config/benchmarks/` | No |
+| 6.12 | Circuit-hit screen as an information list (`nse_momentum.circuit_hit_share`, an approximation from daily bars, labelled so) | Daily bars | List produced | R8 to make it a rule |
+| 6.13 | IIMA factor library: read its terms; one-time download only if they allow | IIMA site | Terms recorded | No |
+| 6.14 | Paper splitter (decision 8): a Google Apps Script in Sir's own Drive copies every paper over 10 MB into parts under 10 MB in a subfolder (original untouched), every few minutes 08:45-10:30 IST; the reader reads the parts page by page; the text route stays as the fallback. Sir approves the script once at his Google sign-in | Sir's Drive | Parts of one real paper read as PDF pages | Done once by Sir (approve) |
+
+About 5-7 days of agent work; about 20-40 extra Actions minutes a month if variants run monthly
+(estimate).
+
+**Batch 7 - honest numbers on the site.**
+
+| Step | What | Done when | Sir? |
+|---|---|---|---|
+| 7.1 | Rank model and each strategy: t-statistic, deflated Sharpe ratio, placebo percentile (1,000 random-entry portfolios, same holding rules), block-bootstrap 90% range, minimum track record, per-year and per-regime tables (BT-02, BT-03) with `engine/research/evidence.py` | Known-answer tests; years add up to the total | No |
+| 7.2 | Evidence bar in config (spec 13.5) | Count passing matches the bar | R1 |
+| 7.3 | Rename ACTIVE to "Passed screen (not proof)": glossary, contract, Learn page | Label tests | Decision 4 |
+| 7.4 | Research verdict per strategy on the Algo page (spec 13.4); demoting or dropping waits for Sir | Verdict column live | R2 |
+| 7.5 | Performance page: NIFTY 50 TRI, Momentum 30 TRI, Quality 30 TRI, the 6.11 TRIs, a 50/50 Momentum + Quality mix, worst rolling 5-year gap, "expected live edge = backtest excess x 0.42" | Series aligned on dates | R7 |
+| 7.6 | Show the Step 5 audit result and the 6.10 variant table ("research only") | Live | No |
+| 7.7 | Expert scorecard: day's average price after publication, TRI-relative at 3, 6 and 12 months, minimum sample, shrink small samples (OPS-18) | Replay on stored calls | Decision 10, R9 |
+| 7.8 | BT-05, BT-10, quality-score overlap variant (CODE-12), CODE-16 | Tests per finding | Decision 11 |
+| 7.9 | Today's list: the confidence help shows which evidence tests each layer passed; Sir's answers to decisions 24-27 | Validator re-check | Yes |
+| 7.10 | Label the stop-loss and the regime filter "risk control, not an edge", with the 6.10 numbers | Live | No |
+| 7.11 | Theme map for the whole Nifty 500 from NSE's own industry classification (decision 23): every company gets the themes of its official industry, each with that source; themes stay reasons only (D19) | Every row has a source | No |
+
+Expect: with 3.98 years nothing passes the 10-year rule, so every strategy reads "insufficient
+history" until more data exists. About 5-7 days; 10-20 extra Actions minutes a month.
+
+**Batch 8 - order tickets, browser only (W8).** Nothing is sent anywhere; no broker link.
+
+| Step | What | Done when | Sir? |
+|---|---|---|---|
+| 8.1 | Whole-share quantity from amount and price; order type, limit or trigger, validity | Rounding vectors (Python and JS twins) | No |
+| 8.2 | GTT stop and target as text from Sir's stop rules and the algo signal's own stop and target | Values match the rules | No |
+| 8.3 | Cost estimate from `tax_constants` in latest.json incl. the DP charge (JS twin of `costs_tax.trade_cost`) | Matches 6.7 | R10 |
+| 8.4 | Tax preview: short or long term, days to long term, exemption used; hint when a non-red-flag sell turns long term soon (twin of `costs_tax.is_long_term` / `fy_tax`) | Date tests | No |
+| 8.5 | "Copy list" button; holdings stay in the browser | No outbound call; privacy check | No |
+
+About 3-4 days; no extra Actions minutes.
+
+**Batch 9 - dress rehearsal, live, skills (W10, W11, W12).**
+
+| Step | What | Done when | Sir? |
+|---|---|---|---|
+| 9.1 | One real weekday end to end; reader facts checked against the PDFs; audits A2-A5 | Rehearsal report; fixes merged | No |
+| 9.2 | Crons at odd minutes with a backup slot; outside timer (R12); automatic retry of a failed morning run; the page names the failed step and the retry time (decision 18 as Sir reworded it); failure email | Two triggers give one list; a killed run shows the banner | Decision 7, R12 |
+| 9.3 | Per-strategy paper portfolios incl. the NSE-score variant; the 12-month paper clock starts | Daily mark against TRI | No |
+| 9.4 | Performance page live against the TRIs; requirements register row by row (A9) | Numbers match batch 7 | No |
+| 9.5 | Small-savings rates re-read each quarter from the official memo; FD, NPS and debt-fund tax only when sourced | Rates carry source and date | No |
+| 9.6 | Skills updated (india-quant-engine, india-wealth-dashboard, auditor contract) | Skill text reviewed | No |
+| 9.7 | Housekeeping: 29 old Vercel previews, reader connector list, `vercel.json` on `backtest-log` and `samples`, NSE 2027 holidays | Done | Decisions 5, 6 |
+
+About 3-4 days; 5-10 extra Actions minutes a month.
+
+**Later (not in these batches):** outside scheduler fallback; overfitting probability and
+walk-forward once 10 years of data exist; bhavcopy-archive history (terms first); promoter-pledge
+feed; earnings-surprise drift; review of open-source backtesters; mid-cap impact cost; value as a
+signal (no free fundamentals); the daily job on Sir's PC (W13).
+
+
+### 14.13 10 Dec 2026, evening: Step 0 of plan v2 (findings, recorded 10 Dec 2026)
+
+* **Reader `NO_PAPERS` at 10:20 IST:** no papers were uploaded on 10 Dec (the Drive folder held only 09-12-2026 files at
+  every check 09:32-10:20; the wait ladder ran). Not a code fault. The publish ran twice (two identical commits on
+  `news-facts`): publish is now idempotent (identical files = nothing to do; `engine/news/session_mode.py`).
+* **`filings-facts` missing:** the reader is now the Claude Code scheduled task "India 09:30 newspaper reader + filings
+  scan (clean connectors)" (Google Drive, GitHub, NSE cm-market, nse-bhavcopy; repo attached). Its cloud
+  environment blocks `www.nseindia.com` and `nsearchives.nseindia.com`, so all six NSE feeds failed and it published
+  nothing (correct: not a false quiet day). The old Chat task is PAUSED as a backup (not deleted). The network fix
+  waits for Sir's answer (section 1). From this PR, when every feed fails the filings step publishes a file with
+  status FAILED (no items); the engine shows the filings source as `failed`, never OK (`engine/redflags/filings.py`).
+* **market-data cron ~15 h late again** (9 Dec close stored 09:56 IST on 10 Dec): batch O is urgent.
+* **PR #40** (step 6.1 fix: renamed symbols were not stitched because `run()` skipped complete symbols) merged as
+  `b0dc7e6` on a fresh-clone pass (`1675 passed, 1 skipped`; dry run PASS schema 2.1) and green checks. The next
+  market-data run stitches the 30 renames; `stitched_from` in its manifest is checked then. Branches
+  `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` still to delete (the session proxy refuses
+  branch deletion; done in Sir's Chrome).
+* **Boundary-jump assertion** (plan C2): a rename whose first new close is more than 10% from the old last close is
+  not stitched (fail-closed; `engine/universe/renames.py` `MAX_BOUNDARY_JUMP`, labelled judgement).
 
 ## 15. Where the old documents went (coverage map, 7 Dec 2026)
 

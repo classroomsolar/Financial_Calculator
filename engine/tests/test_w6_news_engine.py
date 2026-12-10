@@ -898,3 +898,32 @@ def test_text_route_extra_source_through_parts_merge_and_finalize(text_mag_day, 
     assert rep["pdfs_deleted"] is True and rep["temp_dir_removed"] is True
     block = session_mode.summary_block(rep)
     assert "MAG2  Sample Big Report" in block and "PARTIAL" in block
+
+
+def test_filings_all_feeds_failed_publishes_FAILED_not_a_quiet_day(tmp_path, repo):
+    """Step 0, 10 Dec 2026: every NSE feed blocked -> the file says FAILED; the engine shows FAILED, not OK."""
+    remote, clone = repo
+    f = write_in(tmp_path, [], feeds={"Announcements": "failed", "Encumbrance": "failed"})
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None) == 0
+    doc = json.loads(subprocess.run(["git", "show", f"filings-facts:{DATE}/filings_{DATE}.json"], cwd=str(remote),
+                                    capture_output=True, text=True).stdout)
+    assert doc["status"] == "FAILED" and rf_filings.check_doc(doc) == []
+    log = subprocess.run(["git", "show", "filings-facts:runs.log"], cwd=str(remote), capture_output=True, text=True)
+    assert f"{DATE} FAILED" in log.stdout
+    root = tmp_path / "ff"
+    (root / DATE).mkdir(parents=True)
+    rf_filings.file_path(root, DATE).write_text(json.dumps(doc))
+    docs, st = rf_filings.load_window(root, NOW, 3)
+    assert docs == [] and st["state"] == "FAILED" and "every NSE feed failed" in st["error"]
+    # items with every feed failed is a contradiction -> refused
+    bad = write_in(tmp_path, [filing()], feeds={"Announcements": "failed"})
+    assert filings_mode.publish(bad, DATE, repo=clone, now=NOW, sleep=lambda s: None) == 1
+
+
+def test_filings_publish_twice_makes_one_commit(tmp_path, repo):
+    remote, clone = repo
+    f = write_in(tmp_path, [filing()], feeds={"Announcements": "ok"})
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None) == 0
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW + dt.timedelta(minutes=5), sleep=lambda s: None) == 0
+    log = subprocess.run(["git", "log", "--oneline", "filings-facts"], cwd=str(remote), capture_output=True, text=True)
+    assert len(log.stdout.splitlines()) == 1

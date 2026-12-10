@@ -104,6 +104,10 @@ def load(path: Path = RENAMES_FILE, holidays_path: Path = HOLIDAYS_FILE) -> dict
     return {"accepted": accepted, "rejected": rejected, "tolerance_inr": tol}
 
 
+MAX_BOUNDARY_JUMP = 0.10   # judgement (plan v2 C2, 10 Dec 2026): a >10% close-to-close move across the rename
+                           # is refused - a wrong pairing must never pass on a matching prev_close alone
+
+
 def stitch(old_bars: list[dict], new_bars: list[dict], row: dict, tol: float = 0.01) -> tuple[list[dict], str | None]:
     """Join the OLD symbol's bars (up to last_old_session) in front of the NEW symbol's bars.
 
@@ -128,5 +132,10 @@ def stitch(old_bars: list[dict], new_bars: list[dict], row: dict, tol: float = 0
     pc = first_new[0].get("prev_close")
     if pc is None or abs(float(pc) - float(last["close"])) > tol:
         return new_bars, f"price break at the rename: {row['new']} prev close {pc} vs {row['old']} close {last['close']}"
+    c_new = first_new[0].get("close")
+    if c_new is None or float(last["close"]) <= 0 or \
+            abs(float(c_new) / float(last["close"]) - 1) > MAX_BOUNDARY_JUMP:
+        return new_bars, (f"boundary jump above {MAX_BOUNDARY_JUMP:.0%}: {row['old']} close {last['close']} -> "
+                          f"{row['new']} close {c_new} on {row['first_new_session']} (fail-closed, not stitched)")
     keep_new = [b for b in nb if b["date"] > row["last_old_session"]]
     return old + keep_new, None
