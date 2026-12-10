@@ -19,7 +19,9 @@ ITEM (exactly these fields):
   summary        own words, 40 words or fewer (never pasted filing text)
   source         "NSE-RSS <feed>" (e.g. "NSE-RSS Announcements")
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
-  "claude_digest", synthetic false, status "OK", feeds, items[], note}.
+  "claude_digest", synthetic false, status "OK" | "FAILED", feeds, items[], note}.
+  status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
+  checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
 Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
 strong-action cue; otherwise SUSPECTED (blocks buys only).
 """
@@ -151,6 +153,8 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     feeds = doc.get("feeds", {})
     if not isinstance(feeds, dict) or any(not isinstance(k, str) or v not in FEED_STATES for k, v in feeds.items()):
         problems.append(f"feeds must map a feed name to one of {sorted(FEED_STATES)}")
+    if isinstance(feeds, dict) and feeds and all(v == "failed" for v in feeds.values()) and doc["items"]:
+        problems.append("every feed is 'failed' but items are listed - a FAILED run carries no items")
     for i, it in enumerate(doc["items"]):
         errs = check_item(it, date)
         if not errs and names:
@@ -169,11 +173,18 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     return problems, items
 
 
+def run_status(feeds: dict | None, items: list) -> str:
+    """FAILED when every listed feed failed and nothing was found; otherwise OK (a partly failed run keeps OK and
+    shows each feed's state in `feeds`)."""
+    return "FAILED" if feeds and all(v == "failed" for v in feeds.values()) and not items else "OK"
+
+
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime) -> dict:
     items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"]))
     return {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
             "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": MODE, "synthetic": False,
-            "status": "OK", "feeds": dict(sorted((feeds or {}).items())), "items": items, "note": NOTE}
+            "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items())), "items": items,
+            "note": NOTE}
 
 
 def check_doc(doc) -> list[str]:
@@ -188,6 +199,10 @@ def check_doc(doc) -> list[str]:
         return ["bad date"]
     if not isinstance(doc.get("items"), list):
         return ["items must be a list"]
+    if doc.get("status", "OK") not in ("OK", "FAILED"):
+        return [f"status {doc.get('status')!r} is not OK or FAILED"]
+    if doc.get("status") == "FAILED" and doc["items"]:
+        return ["a FAILED file carries no items"]
     probs = []
     for i, it in enumerate(doc["items"]):
         probs.extend(f"items[{i}]: {e}" for e in check_item(it, doc["date"]))
@@ -211,7 +226,7 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
                              "not publish, or the branch is not checked out)"}
     today = now.astimezone(IST).date()
     lo = today - dt.timedelta(days=lookback_days)
-    docs, bad, seen_files = [], [], 0
+    docs, bad, seen_files, failed_days = [], [], 0, []
     for d in sorted(p.name for p in Path(root).iterdir()
                     if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name)):
         day = dt.date.fromisoformat(d)
@@ -227,17 +242,25 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
         if errs or doc.get("date") != d:
             bad.append(f"{d}: " + ("; ".join(errs[:3]) if errs else "date in the file differs from its folder"))
             continue
+        if doc.get("status") == "FAILED":
+            failed_days.append(d)      # the step ran but every NSE feed failed: not a quiet day
+            continue
         docs.append(doc)
+    today_failed = today.isoformat() in failed_days
+    if today_failed and (not docs or docs[-1]["date"] != today.isoformat()):
+        return docs, {"state": "FAILED", "latest": docs[-1]["date"] if docs else None, "files": len(docs),
+                      "items": sum(len(x["items"]) for x in docs), "bad": bad, "failed_days": failed_days,
+                      "error": "the filings step ran today but every NSE feed failed (filings not checked)"}
     if not docs:
         state = "FAILED" if seen_files else "MISSING"
-        return [], {"state": state, "latest": None, "files": 0, "items": 0, "bad": bad,
+        return [], {"state": state, "latest": None, "files": 0, "items": 0, "bad": bad, "failed_days": failed_days,
                     "error": ("no valid filings-facts file in the red-flag lookback" if seen_files else
                               "no filings-facts file in the red-flag lookback (the reader task's filings step did "
                               "not publish)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
-                  "bad": bad, "error": None if state == "OK" else f"newest filings-facts file is {latest}"}
+                  "bad": bad, "failed_days": failed_days, "error": None if state == "OK" else f"newest filings-facts file is {latest}"}
 
 
 def items_from(docs: list[dict]) -> list[dict]:

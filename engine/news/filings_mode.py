@@ -111,10 +111,20 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
             print(f"publish: git worktree failed: {r.stderr.strip()[:200]}")
             return 1
         (wt / date).mkdir(exist_ok=True)
+        dest = wt / date / f"filings_{date}.json"
+        if dest.exists():
+            try:
+                prev = json.loads(dest.read_text(encoding="utf-8"))
+            except ValueError:
+                prev = None
+            strip = lambda d: {k: v for k, v in (d or {}).items() if k != "generated_at_ist"}  # noqa: E731
+            if prev is not None and strip(prev) == strip(doc):
+                print(f"publish: {date} is already on {BRANCH} with the same content - nothing to do (idempotent)")
+                return 0
         (wt / date / f"filings_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                                                         encoding="utf-8")
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
-            fh.write(f"{date} OK {filings.MODE} items={len(items)} "
+            fh.write(f"{date} {doc['status']} {filings.MODE} items={len(items)} "
                      f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}\n")
         nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
@@ -129,14 +139,14 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
             return 0
         c = _git(["-c", "user.name=filings-digest-bot", "-c",
                   "user.email=filings-digest-bot@users.noreply.github.com",
-                  "commit", "-qm", f"filings facts {date} ({len(items)} item(s))"], wt, runner)
+                  "commit", "-qm", f"filings facts {date} ({doc['status']}, {len(items)} item(s))"], wt, runner)
         if c.returncode != 0:
             print(f"publish: commit failed: {c.stderr.strip()[:200]}")
             return 1
         for i in range(PUSH_RETRIES):
             p = _git(["-c", "push.negotiate=true", "push", "-q", remote, f"{BRANCH}:{BRANCH}"], wt, runner)
             if p.returncode == 0:
-                print(f"publish: pushed {date}/filings_{date}.json to {BRANCH} ({len(items)} item(s))")
+                print(f"publish: pushed {date}/filings_{date}.json to {BRANCH} ({doc['status']}, {len(items)} item(s))")
                 return 0
             if "429" not in (p.stderr + p.stdout) or i == PUSH_RETRIES - 1:
                 print(f"publish: push failed: {p.stderr.strip()[:200]}")

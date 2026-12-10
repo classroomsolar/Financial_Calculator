@@ -629,3 +629,13 @@ def test_print_rules_has_the_text_route_rule(capsys):
     assert session_mode.main(["print-rules"]) == 0
     out = capsys.readouterr().out
     assert "11. TEXT ROUTE" in out and "TEXT SECTION number" in out and "no page image" in out
+
+
+def test_publish_twice_with_identical_files_makes_one_commit(tmp_path, repo):
+    """Step 0, 10 Dec 2026: the reader published NO_PAPERS twice (two identical commits)."""
+    remote, clone = repo
+    out = finalized_out(tmp_path)
+    assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 0
+    assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 0
+    log = subprocess.run(["git", "log", "--oneline", "news-facts"], cwd=str(remote), capture_output=True, text=True)
+    assert len(log.stdout.splitlines()) == 1
