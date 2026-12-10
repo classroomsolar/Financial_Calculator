@@ -1529,6 +1529,22 @@ t("engine_note", "Note from the engine", "data", "learn-data",
   "freshness.notes in latest.json: a short code and one sentence. Notes never change a BUY, SELL or TRIM; a rule that blocks buys is listed under 'No new buys today' instead.",
   "Illustration: 'HOLIDAY_LIST_MISSING_2031: the NSE holiday list for 2031 is not in the engine yet' shown as an amber line above the Today list.",
   "A missing input should be seen weeks before it can make a day look wrong.")
+# ---------------- batch O (10 Dec 2026): failed morning run, out-of-date constants, session check ----------------
+t("run_status_failed", "Today's morning run failed", "data", "learn-today",
+  "The morning run that builds Today's list went red. The list on this page is the last one that was published.",
+  "When a morning run fails or is killed, GitHub writes a small status file (data/run_status.json: the failed step, the time, the attempt and the retry time; nothing personal) and starts ONE automatic retry about 5 minutes later, inside 09:00-15:30 IST only. A retry that fails is not retried again; the 10:45 IST timer slot and the 11:07 IST GitHub fallback still run if no morning run succeeded. The banner goes away as soon as a newer list is published. GitHub also e-mails the failure to the account that owns the workflow.",
+  "Illustration: 'Failed step: Build latest.json. Failed at 10:36 IST (attempt 1 of 2). Automatic retry at 10:41 IST.'",
+  "You should know when the list you are reading is not today's, and when the next try comes.")
+code("code_constant_out_of_date", "CONSTANT_OUT_OF_DATE",
+     "A hand-kept number (a tax rate, a fee, the PPF rate, the holiday list, a benchmark file or the quality-list copy) has passed its valid-until or review-by date.",
+     "Every hand-maintained constant carries a dated valid_until (its own end, e.g. a financial year's tax rates end on 31 March, a holiday list on 31 December) or review_by (a judgement date for values with no end, e.g. one year after a fee circular). After that date the value is shown as out of date, and every number it feeds is blocked and shown as missing, never the old value, until someone adds a new dated entry from the official source.",
+     "Illustration: 'CONSTANT_OUT_OF_DATE ppf_rate: out of date since 2026-12-31' -> the PPF bucket shows the rate as missing.",
+     "A stale rate quietly used would give a wrong rupee number that looks right.", learn="learn-data", cat="data")
+code("code_session_check", "SESSION_MISMATCH / SESSION_CHECK_UNCHECKED",
+     "The engine compares the trading days the NSE price source shows with the NSE holiday list. MISMATCH = they disagree, so no list is published for that day; UNCHECKED = the holiday list for that year is missing, so only the price source was used.",
+     "The NSE official MCP endpoint is the authority on whether a day had a session: if it has bars for a date, the market was open. The holiday list copied from NSE's circular is the cross-check. A session on a listed holiday or a weekend that is not a listed special session (for example Muhurat trading), or a listed trading day the source says had no session, is a mismatch: the engine fails closed and does not publish that day.",
+     "Illustration: the source shows bars on a Sunday that is not a listed special session -> SESSION_MISMATCH -> the previous list stays up.",
+     "A list built for the wrong day could show a wrong stop-loss or a wrong 'valid from'.", learn="learn-data", cat="data")
 code("code_holiday_list_missing", "HOLIDAY_LIST_MISSING_<year>",
      "The engine has no NSE holiday list for that year yet, so it would treat a market holiday as a normal trading day.",
      "NSE publishes the trading holidays of the next year by circular, usually in December. The engine uses only dates copied from that circular (engine/config/nse_holidays.json) and never guesses a holiday. Until the new list is added, every weekday of that year counts as a session: on a holiday the page would say the market is open, and the next day it would show stale data. The note appears from 45 days before the year starts.",

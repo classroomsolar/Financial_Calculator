@@ -67,10 +67,22 @@
 
   /* ---------- tax constants from latest.json (flat, already resolved by the engine) ---------- */
   // tc = latest.tax_constants; returns the numeric value or null (never a default).
+  // Batch O (O.4): a value the engine marks expired (valid_until or review_by passed) is BLOCKED: null, shown as
+  // missing, never the stale value. The amber "out of date since" line comes from freshness.notes.
   function tcv(tc, key) {
     var e = tc && tc.values && tc.values[key];
     if (!e || e.value === null || e.value === undefined) return null;
+    if (e.expired === true) return null;
     return e.value;
+  }
+  // The expired tax_constants keys with the date they ran out: [{key, since}] (since = valid_until or review_by).
+  function expiredConstants(tc) {
+    var out = [], v = (tc && tc.values) || {};
+    Object.keys(v).sort().forEach(function (k) {
+      var e = v[k];
+      if (e && e.expired === true) out.push({ key: k, since: e.valid_until || e.review_by || null });
+    });
+    return out;
   }
   // Short tax object used by triage/planner: percentages, plus source/asof for display.
   function taxFromConstants(tc) {
@@ -236,6 +248,27 @@
     if (!rate || num(rate.value) === null || !rate.source || !isDate(rate.asof)) return { status: 'MISSING' };
     var valid = quarterEnd(rate.asof);
     return { status: today > valid ? 'EXPIRED' : 'CURRENT', valid_until: valid };
+  }
+
+  /* ---------- failed morning run (batch O, O.2): website/data/run_status.json -> banner ---------- */
+  // rs = run_status.json (written only by daily_run.yml job on-failure: mode, failed_step, failed_at_ist,
+  // retry_at_ist, attempt, max_attempts, note). Shown only on the day of the failure and only until a newer list
+  // was published (latest.generated_at_ist after the failure). Pure: no clock, no network.
+  function runStatusView(rs, latest, todayIst) {
+    var out = { show: false };
+    if (!rs || rs.status !== 'FAILED' || rs.mode !== 'morning' || typeof rs.failed_at_ist !== 'string') return out;
+    var day = rs.failed_at_ist.slice(0, 10);
+    if (!isDate(day) || day !== todayIst) return out;
+    var gen = latest && typeof latest.generated_at_ist === 'string' ? latest.generated_at_ist.slice(0, 16) : '';
+    if (gen && gen > rs.failed_at_ist.slice(0, 16)) return out;
+    var hm = function (x) { return typeof x === 'string' && x.length >= 16 ? x.slice(11, 16) : null; };
+    var step = String(rs.failed_step || 'unknown step (see the run log)');
+    var text = 'Failed step: ' + step + '. Failed at ' + hm(rs.failed_at_ist) + ' IST (attempt ' + rs.attempt + ' of ' + rs.max_attempts + ').';
+    if (hm(rs.retry_at_ist)) text += ' Automatic retry at ' + hm(rs.retry_at_ist) + ' IST.';
+    else text += ' No automatic retry left.';
+    out = { show: true, title: "Today's morning run failed", text: text, step: step,
+      retry_at: hm(rs.retry_at_ist), note: rs.note ? String(rs.note) : '' };
+    return out;
   }
 
   /* ---------- allocator (cash waterfall, spec section 7) ---------- */
@@ -1094,7 +1127,7 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint,
+    positionSizeHint: positionSizeHint, runStatusView: runStatusView, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;

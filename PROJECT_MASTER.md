@@ -329,6 +329,106 @@ python engine/fundamentals_build.py coverage          # fundamentals coverage ta
 python engine/fundamentals.py check                   # validate both fundamentals files (legacy path)
 ```
 
+**Outside timer (batch O, O.1; D41, 10 Dec 2026).** GitHub's own cron is often hours late, so a free Google Apps
+Script in Sir's own Google account starts each slot first. It only asks GitHub to start a workflow
+(`workflow_dispatch` with input `trigger=timer`); the workflows' own gates decide whether there is work (holidays,
+session already published, morning/weekly already ran, late slot). GitHub's crons stay as the fallback about 20
+minutes later, on odd minutes (UTC crons; IST = UTC + 05:30):
+
+| Slot | Timer (IST) | GitHub cron (UTC) | = IST | Gate (`engine/ops/schedule_guard.py`) |
+|---|---|---|---|---|
+| market-data main | 19:05 Mon-Fri | `57 13 * * 1-5` | 19:27 | skip when the expected session is published (VERIFIED-OK, nothing pending) |
+| market-data retry | 22:05 Mon-Fri | `57 16 * * 1-5` | 22:27 | same |
+| daily-run morning backup | 10:45 Mon-Fri | `37 5 * * 1-5` | 11:07 | skip when a morning run succeeded today, or outside 09:00-15:30 IST (late slot) |
+| daily-run weekly | 09:05 Saturday | `57 3 * * 6` | 09:27 | skip when a weekly run succeeded today |
+
+Two triggers for one slot give ONE run: the concurrency group (`market-data`, `daily-run`) queues the second
+until the first has finished, then its gate skips (a green run with the work job skipped). A newer queued run
+replaces an older queued one (shown as cancelled, never failed). The reader's own `mode=morning` dispatch (D36)
+sends no trigger or `trigger=reader` and is never blocked; Sir's manual run (`trigger=manual`, the default) never
+skips. Dispatch inputs: daily-run `mode`, `trigger` (manual | reader | timer | retry), `attempt` (1 | 2);
+market-data `trigger` (manual | timer).
+
+The script (copy all of it into the Apps Script editor; the token is NOT in it):
+
+```javascript
+// MarketMind outside timer (batch O, D41). Google Apps Script in Sir's own Google account.
+// It only asks GitHub to START a workflow (workflow_dispatch, trigger=timer). The workflows' own gates decide
+// whether there is work (NSE holiday, session already published, run already done, late slot), so NSE holidays
+// need no list here. The GitHub token is read from Script Properties (key GH_TOKEN), never written in this code.
+var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
+var TZ = 'Asia/Kolkata';
+
+function dispatch_(workflow, inputs) {
+  var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) { Logger.log('GH_TOKEN is not set in Script Properties: nothing sent'); return; }
+  var res = UrlFetchApp.fetch(API + workflow + '/dispatches', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+               'X-GitHub-Api-Version': '2022-11-28' },
+    payload: JSON.stringify({ ref: 'main', inputs: inputs })
+  });
+  // 204 = GitHub accepted the request; 401 = token expired or wrong; 403/404 = token lacks Actions: write
+  Logger.log(workflow + ' ' + JSON.stringify(inputs) + ' -> HTTP ' + res.getResponseCode());
+}
+
+// Day of the week in IST: 1 = Monday ... 6 = Saturday, 0 = Sunday.
+function istDay_() { return Number(Utilities.formatDate(new Date(), TZ, 'u')) % 7; }
+
+function marketDataMain() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
+function marketDataRetry() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
+function morningBackup() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('daily_run.yml', { mode: 'morning', trigger: 'timer' }); }
+function weeklySaturday() { var day = istDay_(); if (day === 6) dispatch_('daily_run.yml', { mode: 'weekly', trigger: 'timer' }); }
+
+// Run once by hand: checks the token can see this repo's workflows (starts nothing).
+function checkSetup() {
+  var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) { Logger.log('GH_TOKEN is not set in Script Properties'); return; }
+  var res = UrlFetchApp.fetch(API.replace(/\/$/, ''), { muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+  Logger.log('workflow list -> HTTP ' + res.getResponseCode() + ' (200 = token works)');
+}
+
+// Run once by hand: (re)creates the four daily time-driven triggers of this project (IST).
+function install() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('morningBackup').timeBased().atHour(10).nearMinute(45).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
+  Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers');
+}
+```
+
+Setup (Sir does steps 1 and 4 himself; Claude never sees the token):
+1. **Token.** GitHub -> your photo -> Settings -> Developer settings -> Personal access tokens -> Fine-grained
+   tokens -> Generate new token. Name `MarketMind timer`; Resource owner `classroomsolar`; Expiration: the longest
+   your account allows (put a calendar reminder a week before it ends; when it expires the timer gets HTTP 401 and
+   GitHub's own crons still run); Repository access: **Only select repositories -> financial_calculator**;
+   Permissions -> Repository permissions -> **Actions: Read and write** (Metadata: Read-only is added by GitHub;
+   nothing else). Generate and copy it.
+2. **Project.** https://script.google.com -> New project -> name it `MarketMind timer`. Project Settings (gear):
+   Time zone `(GMT+05:30) India Standard Time`.
+3. **Code.** Editor -> replace everything in `Code.gs` with the script above -> Save.
+4. **Token into Script Properties only.** Project Settings -> Script Properties -> Add script property: Property
+   `GH_TOKEN`, Value = the token -> Save. Never paste the token anywhere else (not in the code, chat, a file or the
+   repo). If it is ever exposed: delete it on GitHub's token page and make a new one.
+5. **Approve once.** Editor -> choose `checkSetup` -> Run -> Google asks to authorise "connect to an external
+   service" and "allow this application to run when you are not present" -> Sir approves with his own account.
+   The log must say `HTTP 200`.
+6. **Install.** Choose `install` -> Run. Triggers page (clock icon) shows 4 triggers.
+7. **Check.** The next weekday: Executions page shows `HTTP 204` lines; GitHub Actions shows runs named
+   `... trigger timer ...` and, about 20 minutes later, the cron runs that skipped.
+To stop the timer: delete the 4 triggers (or the project); GitHub's crons keep running on their own.
+
+**Failed morning run (batch O, O.2; decision 18).** When a morning run fails or is killed, job `on-failure` of
+`daily_run.yml` writes `website/data/run_status.json` (mode, failed step, failed_at_ist, retry_at_ist, attempt; no
+personal data; `engine/ops/run_status.py`) to `main` and dispatches ONE retry (`trigger=retry`, `attempt=2`) 5
+minutes later, only inside 09:00-15:30 IST. The Today page shows a red banner with the failed step and the retry
+time until a newer list is published. A failed retry is not retried; the timer's 10:45 slot and the 11:07 fallback
+still run when no morning run succeeded. GitHub also e-mails a failed run to the workflow's actor (on by default;
+Sir checks it, section 1).
+
 **Claude-free mode (W9; nothing to switch on).** The engine never needs the Claude task. When no
 facts file for the edition is on branch `news-facts` (the reader did not run, failed or was
 late) the normal GitHub morning run - the reader's dispatch, or the 10:45 IST backup slot - still
