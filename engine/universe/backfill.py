@@ -649,8 +649,15 @@ def spot_checks(st: Path, man: dict, f: Fetcher, n: int, seed: str) -> list[dict
         bars = store.read_bars(store.raw_path(st, sym))
         b = rng.choice(bars)
         row = {"symbol": sym, "date": b["date"], "stored_close": b["close"], "tool": "get_ltp_by_date"}
+        # A stitched rename (step 6.1) stores the OLD symbol's bars under the new symbol; NSE knows those
+        # dates only under the old symbol, so the check asks for that one (11 Dec 2026: UNITDSPR 2022-07-05
+        # was asked as UNITDSPR, NSE answered None and the job failed on correct data).
+        sf = (man["symbols"].get(sym) or {}).get("stitched_from") or {}
+        ask = sf["old"] if sf.get("old") and sf.get("last_old_session") and b["date"] <= sf["last_old_session"] else sym
+        if ask != sym:
+            row["queried_symbol"] = ask
         try:
-            got = f.call("get_ltp_by_date", {"symbol": sym, "date": b["date"]})
+            got = f.call("get_ltp_by_date", {"symbol": ask, "date": b["date"]})
             val = got if isinstance(got, (int, float)) else (got.get("ltp") or got.get("close") if isinstance(got, dict) else None)
             row["nse_close"] = val
             row["match"] = isinstance(val, (int, float)) and abs(val - b["close"]) <= 0.005
