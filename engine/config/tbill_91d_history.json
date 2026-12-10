@@ -1,0 +1,2177 @@
+{
+ "_about": "Weekly RBI 91-day Treasury Bill cut-off yields (implicit yield at the cut-off price, actual/365, as printed by RBI) for the backtest's idle cash and risk-free rate (batch 6C step 6.6, DATA-12, BT-04). value = printed percent / 100. Each entry applies from its auction date (the result is published that day) until the next entry; costs_tax.cash_yield_on() reads this file through costs_tax.json risk_free_and_cash_yield._history_file and merges it with the in-force constant there (same date: the costs_tax.json entry wins, it prints 4 price decimals). A date more than tenor_days after the last entry in force has NO value (None, flagged), never a stale rate; a date before the first entry has no value either. Values are copied as printed, never estimated; an auction RBI printed as '-' keeps value null. Add new auctions as new entries; never edit an old one.",
+ "schema": "tbill-91d-history-1.0",
+ "added_on": "2026-12-11",
+ "unit": "annual yield as a decimal (5.5586% printed -> 0.055586)",
+ "tenor_days": 91,
+ "coverage": {
+  "first_auction": "2022-08-03",
+  "last_auction": "2026-12-02",
+  "entries": 221,
+  "auctions_not_reached": [
+   "2026-10-21",
+   "2026-11-11"
+  ],
+  "auctions_not_reached_note": "No RBI page for these two weekly results was found (search and press-release listing, 11 Dec 2026); the previous auction's yield stays in force for that week (7 days, inside the 91-day tenor). Not estimated. Fill from the December 2026 RBI Bulletin table 26 when it is out.",
+  "gaps_as_printed": "RBI's tables print no 91-day auction between 11-Sep-2024 and 03-Oct-2024, between 24-Dec-2025 and 07-Jan-2026, and none with a result on 29-Mar-2023, 20-Feb-2025 and 25-Mar-2026 ('-'); the previous yield stays in force (all gaps under 91 days)."
+ },
+ "checks": "Every row: (100 / cut-off price - 1) x 365 / 91 agrees with the printed yield within the price's rounding (2-decimal handbook/bulletin prices: 0.025 percentage point; 4-decimal press-release prices: 0.0001). Rows printed in two editions are identical (Jul-Aug 2023, Jul-Aug 2024, Jul 2025, Jun 2026; Sep 30 2026 bulletin = press release prid=63696). Every table was transcribed twice from the page text and both copies agree. Test: engine/tests/test_b6c_money.py.",
+ "sources": {
+  "HB2023": {
+   "url": "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=22019",
+   "title": "Handbook of Statistics on Indian Economy (Reserve Bank of India), table 'Auctions of 91-Day Government of India Treasury Bills' - Table 213",
+   "released": "2023-09-15",
+   "rows_as_printed": "03-Aug-2022 .. 30-Aug-2023",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "HB2024": {
+   "url": "https://rbi.org.in/scripts/PublicationsView.aspx?id=22687",
+   "title": "Handbook of Statistics on Indian Economy (Reserve Bank of India), table 'Auctions of 91-Day Government of India Treasury Bills' - Table 213",
+   "released": "2024-09-13",
+   "rows_as_printed": "12-Jul-2023 .. 28-Aug-2024",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "HB2025": {
+   "url": "https://rbi.org.in/scripts/PublicationsView.aspx?id=23391",
+   "title": "Handbook of Statistics on Indian Economy (Reserve Bank of India), table 'Auctions of 91-Day Government of India Treasury Bills' - Table 217",
+   "released": "2025-08-29",
+   "rows_as_printed": "03-Jul-2024 .. 30-Jul-2025",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "HB2026": {
+   "url": "https://rbi.org.in/scripts/PublicationsView.aspx?id=24043",
+   "title": "Handbook of Statistics on Indian Economy (Reserve Bank of India), table 'Auctions of 91-Day Government of India Treasury Bills' - Table 218",
+   "released": "2026-07-31",
+   "rows_as_printed": "02-Jul-2025 .. 24-Jun-2026",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy); fetcher copy dated 2026-12-10 10:44 UTC"
+  },
+  "BUL2026_08": {
+   "url": "https://www.rbi.org.in/scriptS/BS_ViewBulletin.aspx?Id=24407",
+   "title": "RBI Bulletin, Current Statistics, Table 26 'Auctions of Treasury Bills' (91-day rows)",
+   "released": "2026-08-25",
+   "rows_as_printed": "Jun. 3 .. Jun. 24 (2026-27); cross-check only, identical to HB2026",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "BUL2026_09": {
+   "url": "https://rbi.org.in/scripts/BS_ViewBulletin.aspx?Id=24478",
+   "title": "RBI Bulletin, Current Statistics, Table 26 'Auctions of Treasury Bills' (91-day rows)",
+   "released": "2026-09-25",
+   "rows_as_printed": "Jul. 1 .. Jul. 29 (2026-27)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "BUL2026_10": {
+   "url": "https://rbi.org.in/scripts/BS_ViewBulletin.aspx?Id=24549",
+   "title": "RBI Bulletin, Current Statistics, Table 26 'Auctions of Treasury Bills' (91-day rows)",
+   "released": "2026-10-23",
+   "rows_as_printed": "Aug. 5 .. Aug. 27 (2026-27)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "BUL2026_11": {
+   "url": "https://www.rbi.org.in/SCRIPTs/BS_ViewBulletin.aspx?Id=24620",
+   "title": "RBI Bulletin, Current Statistics, Table 26 'Auctions of Treasury Bills' (91-day rows)",
+   "released": "2026-11-25",
+   "rows_as_printed": "Sep. 2 .. Sep. 30 (2026-27)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63747": {
+   "url": "https://rbi.org.in/scriptS/BS_PressReleaseDisplay.aspx?prid=63747",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1269, dated 2026-10-07",
+   "released": "2026-10-07",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63804": {
+   "url": "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63804",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1326, dated 2026-10-14",
+   "released": "2026-10-14",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63877": {
+   "url": "https://rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63877",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1399, dated 2026-10-28",
+   "released": "2026-10-28",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63918": {
+   "url": "https://rbi.org.in/scripts/FS_PressRelease.aspx?fn=2757&prid=63918",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1440, dated 2026-11-04",
+   "released": "2026-11-04",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_63995": {
+   "url": "https://rbi.org.in/scripts/FS_PressRelease.aspx?fn=2757&prid=63995",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1517, dated 2026-11-18",
+   "released": "2026-11-18",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_64040": {
+   "url": "https://rbi.org.in/scripts/FS_PressRelease.aspx?fn=2757&prid=64040",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1562, dated 2026-11-25",
+   "released": "2026-11-25",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  },
+  "PR_64103": {
+   "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64103",
+   "title": "RBI press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1625, dated 2026-12-02",
+   "released": "2026-12-02",
+   "rows_as_printed": "91-day cut-off price (4 decimals) and (YTM: x.xxxx%)",
+   "read": "2026-12-11 IST (WebFetch; page text as served or as the fetcher's stored copy)"
+  }
+ },
+ "entries": [
+  {
+   "effective_from": "2022-08-03",
+   "value": 0.055586,
+   "auction_date": "2022-08-03",
+   "issue_date": "2022-08-04",
+   "cut_off_price_inr": "98.63",
+   "implicit_yield_pct": "5.5586",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-08-10",
+   "value": 0.055949,
+   "auction_date": "2022-08-10",
+   "issue_date": "2022-08-11",
+   "cut_off_price_inr": "98.62",
+   "implicit_yield_pct": "5.5949",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-08-17",
+   "value": 0.055598,
+   "auction_date": "2022-08-17",
+   "issue_date": "2022-08-18",
+   "cut_off_price_inr": "98.63",
+   "implicit_yield_pct": "5.5598",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-08-24",
+   "value": 0.055998,
+   "auction_date": "2022-08-24",
+   "issue_date": "2022-08-25",
+   "cut_off_price_inr": "98.62",
+   "implicit_yield_pct": "5.5998",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-08-30",
+   "value": 0.056341,
+   "auction_date": "2022-08-30",
+   "issue_date": "2022-09-01",
+   "cut_off_price_inr": "98.61",
+   "implicit_yield_pct": "5.6341",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-09-07",
+   "value": 0.056287,
+   "auction_date": "2022-09-07",
+   "issue_date": "2022-09-08",
+   "cut_off_price_inr": "98.62",
+   "implicit_yield_pct": "5.6287",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-09-14",
+   "value": 0.057153,
+   "auction_date": "2022-09-14",
+   "issue_date": "2022-09-15",
+   "cut_off_price_inr": "98.60",
+   "implicit_yield_pct": "5.7153",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-09-21",
+   "value": 0.0588,
+   "auction_date": "2022-09-21",
+   "issue_date": "2022-09-22",
+   "cut_off_price_inr": "98.56",
+   "implicit_yield_pct": "5.8800",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-09-28",
+   "value": 0.061776,
+   "auction_date": "2022-09-28",
+   "issue_date": "2022-09-29",
+   "cut_off_price_inr": "98.48",
+   "implicit_yield_pct": "6.1776",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-10-04",
+   "value": 0.060783,
+   "auction_date": "2022-10-04",
+   "issue_date": "2022-10-06",
+   "cut_off_price_inr": "98.51",
+   "implicit_yield_pct": "6.0783",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-10-12",
+   "value": 0.063145,
+   "auction_date": "2022-10-12",
+   "issue_date": "2022-10-13",
+   "cut_off_price_inr": "98.45",
+   "implicit_yield_pct": "6.3145",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-10-19",
+   "value": 0.063563,
+   "auction_date": "2022-10-19",
+   "issue_date": "2022-10-20",
+   "cut_off_price_inr": "98.44",
+   "implicit_yield_pct": "6.3563",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-10-27",
+   "value": 0.063994,
+   "auction_date": "2022-10-27",
+   "issue_date": "2022-10-28",
+   "cut_off_price_inr": "98.43",
+   "implicit_yield_pct": "6.3994",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-11-02",
+   "value": 0.064702,
+   "auction_date": "2022-11-02",
+   "issue_date": "2022-11-03",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4702",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-11-09",
+   "value": 0.064764,
+   "auction_date": "2022-11-09",
+   "issue_date": "2022-11-10",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4764",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-11-16",
+   "value": 0.064374,
+   "auction_date": "2022-11-16",
+   "issue_date": "2022-11-17",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4374",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-11-23",
+   "value": 0.064482,
+   "auction_date": "2022-11-23",
+   "issue_date": "2022-11-24",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4482",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-11-30",
+   "value": 0.063977,
+   "auction_date": "2022-11-30",
+   "issue_date": "2022-12-01",
+   "cut_off_price_inr": "98.43",
+   "implicit_yield_pct": "6.3977",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-12-07",
+   "value": 0.064474,
+   "auction_date": "2022-12-07",
+   "issue_date": "2022-12-08",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4474",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-12-14",
+   "value": 0.063977,
+   "auction_date": "2022-12-14",
+   "issue_date": "2022-12-15",
+   "cut_off_price_inr": "98.43",
+   "implicit_yield_pct": "6.3977",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-12-21",
+   "value": 0.06394,
+   "auction_date": "2022-12-21",
+   "issue_date": "2022-12-22",
+   "cut_off_price_inr": "98.43",
+   "implicit_yield_pct": "6.3940",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2022-12-28",
+   "value": 0.063099,
+   "auction_date": "2022-12-28",
+   "issue_date": "2022-12-29",
+   "cut_off_price_inr": "98.45",
+   "implicit_yield_pct": "6.3099",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-01-04",
+   "value": 0.063571,
+   "auction_date": "2023-01-04",
+   "issue_date": "2023-01-05",
+   "cut_off_price_inr": "98.44",
+   "implicit_yield_pct": "6.3571",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-01-11",
+   "value": 0.06389,
+   "auction_date": "2023-01-11",
+   "issue_date": "2023-01-12",
+   "cut_off_price_inr": "98.43",
+   "implicit_yield_pct": "6.3890",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-01-18",
+   "value": 0.064238,
+   "auction_date": "2023-01-18",
+   "issue_date": "2023-01-19",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4238",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-01-25",
+   "value": 0.064731,
+   "auction_date": "2023-01-25",
+   "issue_date": "2023-01-26",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4731",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-02-01",
+   "value": 0.065588,
+   "auction_date": "2023-02-01",
+   "issue_date": "2023-02-02",
+   "cut_off_price_inr": "98.39",
+   "implicit_yield_pct": "6.5588",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-02-08",
+   "value": 0.066699,
+   "auction_date": "2023-02-08",
+   "issue_date": "2023-02-09",
+   "cut_off_price_inr": "98.36",
+   "implicit_yield_pct": "6.6699",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-02-15",
+   "value": 0.067292,
+   "auction_date": "2023-02-15",
+   "issue_date": "2023-02-16",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7292",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-02-22",
+   "value": 0.068154,
+   "auction_date": "2023-02-22",
+   "issue_date": "2023-02-23",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8154",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-03-01",
+   "value": 0.069391,
+   "auction_date": "2023-03-01",
+   "issue_date": "2023-03-02",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9391",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-03-08",
+   "value": 0.069677,
+   "auction_date": "2023-03-08",
+   "issue_date": "2023-03-09",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9677",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-03-15",
+   "value": 0.068573,
+   "auction_date": "2023-03-15",
+   "issue_date": "2023-03-16",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8573",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-03-23",
+   "value": 0.067366,
+   "auction_date": "2023-03-23",
+   "issue_date": "2023-03-24",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7366",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-03-29",
+   "value": null,
+   "auction_date": "2023-03-29",
+   "issue_date": "2023-03-31",
+   "cut_off_price_inr": "-",
+   "implicit_yield_pct": "-",
+   "source": "HB2023",
+   "note": "printed '-' (no cut-off price, no yield): no value; the previous auction's yield stays in force"
+  },
+  {
+   "effective_from": "2023-04-05",
+   "value": 0.069192,
+   "auction_date": "2023-04-05",
+   "issue_date": "2023-04-06",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9192",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-04-12",
+   "value": 0.0673,
+   "auction_date": "2023-04-12",
+   "issue_date": "2023-04-13",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7300",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-04-19",
+   "value": 0.067764,
+   "auction_date": "2023-04-19",
+   "issue_date": "2023-04-20",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7764",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-04-26",
+   "value": 0.068225,
+   "auction_date": "2023-04-26",
+   "issue_date": "2023-04-27",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8225",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-05-03",
+   "value": 0.068984,
+   "auction_date": "2023-05-03",
+   "issue_date": "2023-05-04",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8984",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-05-10",
+   "value": 0.069482,
+   "auction_date": "2023-05-10",
+   "issue_date": "2023-05-11",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9482",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-05-17",
+   "value": 0.068391,
+   "auction_date": "2023-05-17",
+   "issue_date": "2023-05-18",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8391",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-05-24",
+   "value": 0.067677,
+   "auction_date": "2023-05-24",
+   "issue_date": "2023-05-25",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7677",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-05-31",
+   "value": 0.067839,
+   "auction_date": "2023-05-31",
+   "issue_date": "2023-06-01",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7839",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-06-07",
+   "value": 0.067545,
+   "auction_date": "2023-06-07",
+   "issue_date": "2023-06-08",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7545",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-06-14",
+   "value": 0.067876,
+   "auction_date": "2023-06-14",
+   "issue_date": "2023-06-15",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7876",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-06-21",
+   "value": 0.06737,
+   "auction_date": "2023-06-21",
+   "issue_date": "2023-06-22",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7370",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-06-28",
+   "value": 0.067599,
+   "auction_date": "2023-06-28",
+   "issue_date": "2023-06-29",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7599",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-07-05",
+   "value": 0.0672,
+   "auction_date": "2023-07-05",
+   "issue_date": "2023-07-06",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7200",
+   "source": "HB2023"
+  },
+  {
+   "effective_from": "2023-07-12",
+   "value": 0.067399,
+   "auction_date": "2023-07-12",
+   "issue_date": "2023-07-13",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7399",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-07-19",
+   "value": 0.067138,
+   "auction_date": "2023-07-19",
+   "issue_date": "2023-07-20",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7138",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-07-26",
+   "value": 0.0672,
+   "auction_date": "2023-07-26",
+   "issue_date": "2023-07-27",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7200",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-08-02",
+   "value": 0.067188,
+   "auction_date": "2023-08-02",
+   "issue_date": "2023-08-03",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7188",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-08-09",
+   "value": 0.067487,
+   "auction_date": "2023-08-09",
+   "issue_date": "2023-08-10",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7487",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-08-17",
+   "value": 0.068781,
+   "auction_date": "2023-08-17",
+   "issue_date": "2023-08-18",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8781",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-08-23",
+   "value": 0.068569,
+   "auction_date": "2023-08-23",
+   "issue_date": "2023-08-24",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8569",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-08-30",
+   "value": 0.068225,
+   "auction_date": "2023-08-30",
+   "issue_date": "2023-08-31",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8225",
+   "source": "HB2024",
+   "also_in": [
+    "HB2023"
+   ]
+  },
+  {
+   "effective_from": "2023-09-06",
+   "value": 0.068001,
+   "auction_date": "2023-09-06",
+   "issue_date": "2023-09-07",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8001",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-09-13",
+   "value": 0.068474,
+   "auction_date": "2023-09-13",
+   "issue_date": "2023-09-14",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8474",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-09-20",
+   "value": 0.068548,
+   "auction_date": "2023-09-20",
+   "issue_date": "2023-09-21",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8548",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-09-27",
+   "value": 0.068648,
+   "auction_date": "2023-09-27",
+   "issue_date": "2023-09-28",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8648",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-10-04",
+   "value": 0.06864,
+   "auction_date": "2023-10-04",
+   "issue_date": "2023-10-05",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8640",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-10-11",
+   "value": 0.068847,
+   "auction_date": "2023-10-11",
+   "issue_date": "2023-10-12",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8847",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-10-18",
+   "value": 0.06893,
+   "auction_date": "2023-10-18",
+   "issue_date": "2023-10-19",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8930",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-10-25",
+   "value": 0.069349,
+   "auction_date": "2023-10-25",
+   "issue_date": "2023-10-26",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9349",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-11-01",
+   "value": 0.069325,
+   "auction_date": "2023-11-01",
+   "issue_date": "2023-11-02",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9325",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-11-08",
+   "value": 0.069221,
+   "auction_date": "2023-11-08",
+   "issue_date": "2023-11-09",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9221",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-11-15",
+   "value": 0.069374,
+   "auction_date": "2023-11-15",
+   "issue_date": "2023-11-16",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9374",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-11-22",
+   "value": 0.069474,
+   "auction_date": "2023-11-22",
+   "issue_date": "2023-11-23",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9474",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-11-29",
+   "value": 0.069599,
+   "auction_date": "2023-11-29",
+   "issue_date": "2023-11-30",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9599",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-12-06",
+   "value": 0.069549,
+   "auction_date": "2023-12-06",
+   "issue_date": "2023-12-07",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9549",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-12-13",
+   "value": 0.069781,
+   "auction_date": "2023-12-13",
+   "issue_date": "2023-12-14",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9781",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-12-20",
+   "value": 0.069441,
+   "auction_date": "2023-12-20",
+   "issue_date": "2023-12-21",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9441",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2023-12-27",
+   "value": 0.0693,
+   "auction_date": "2023-12-27",
+   "issue_date": "2023-12-28",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9300",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-01-03",
+   "value": 0.069378,
+   "auction_date": "2024-01-03",
+   "issue_date": "2024-01-04",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9378",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-01-10",
+   "value": 0.069275,
+   "auction_date": "2024-01-10",
+   "issue_date": "2024-01-11",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9275",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-01-17",
+   "value": 0.069698,
+   "auction_date": "2024-01-17",
+   "issue_date": "2024-01-18",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9698",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-01-24",
+   "value": 0.070201,
+   "auction_date": "2024-01-24",
+   "issue_date": "2024-01-25",
+   "cut_off_price_inr": "98.28",
+   "implicit_yield_pct": "7.0201",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-01-31",
+   "value": 0.070446,
+   "auction_date": "2024-01-31",
+   "issue_date": "2024-02-01",
+   "cut_off_price_inr": "98.27",
+   "implicit_yield_pct": "7.0446",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-02-07",
+   "value": 0.070147,
+   "auction_date": "2024-02-07",
+   "issue_date": "2024-02-08",
+   "cut_off_price_inr": "98.28",
+   "implicit_yield_pct": "7.0147",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-02-14",
+   "value": 0.070508,
+   "auction_date": "2024-02-14",
+   "issue_date": "2024-02-15",
+   "cut_off_price_inr": "98.27",
+   "implicit_yield_pct": "7.0508",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-02-21",
+   "value": 0.070184,
+   "auction_date": "2024-02-21",
+   "issue_date": "2024-02-22",
+   "cut_off_price_inr": "98.28",
+   "implicit_yield_pct": "7.0184",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-02-28",
+   "value": 0.069594,
+   "auction_date": "2024-02-28",
+   "issue_date": "2024-02-29",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9594",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-03-06",
+   "value": 0.068988,
+   "auction_date": "2024-03-06",
+   "issue_date": "2024-03-07",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8988",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-03-13",
+   "value": 0.068781,
+   "auction_date": "2024-03-13",
+   "issue_date": "2024-03-14",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8781",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-03-20",
+   "value": 0.068785,
+   "auction_date": "2024-03-20",
+   "issue_date": "2024-03-21",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8785",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-03-27",
+   "value": 0.070101,
+   "auction_date": "2024-03-27",
+   "issue_date": "2024-03-28",
+   "cut_off_price_inr": "98.28",
+   "implicit_yield_pct": "7.0101",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-04-03",
+   "value": 0.068768,
+   "auction_date": "2024-04-03",
+   "issue_date": "2024-04-04",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8768",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-04-10",
+   "value": 0.068702,
+   "auction_date": "2024-04-10",
+   "issue_date": "2024-04-11",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8702",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-04-18",
+   "value": 0.068752,
+   "auction_date": "2024-04-18",
+   "issue_date": "2024-04-19",
+   "cut_off_price_inr": "98.31",
+   "implicit_yield_pct": "6.8752",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-04-24",
+   "value": 0.0692,
+   "auction_date": "2024-04-24",
+   "issue_date": "2024-04-25",
+   "cut_off_price_inr": "98.30",
+   "implicit_yield_pct": "6.9200",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-05-02",
+   "value": 0.069972,
+   "auction_date": "2024-05-02",
+   "issue_date": "2024-05-03",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9972",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-05-08",
+   "value": 0.069997,
+   "auction_date": "2024-05-08",
+   "issue_date": "2024-05-09",
+   "cut_off_price_inr": "98.28",
+   "implicit_yield_pct": "6.9997",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-05-15",
+   "value": 0.069885,
+   "auction_date": "2024-05-15",
+   "issue_date": "2024-05-16",
+   "cut_off_price_inr": "98.29",
+   "implicit_yield_pct": "6.9885",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-05-22",
+   "value": 0.068536,
+   "auction_date": "2024-05-22",
+   "issue_date": "2024-05-23",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8536",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-05-29",
+   "value": 0.068478,
+   "auction_date": "2024-05-29",
+   "issue_date": "2024-05-30",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8478",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-06-05",
+   "value": 0.068619,
+   "auction_date": "2024-06-05",
+   "issue_date": "2024-06-06",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8619",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-06-12",
+   "value": 0.06837,
+   "auction_date": "2024-06-12",
+   "issue_date": "2024-06-13",
+   "cut_off_price_inr": "98.32",
+   "implicit_yield_pct": "6.8370",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-06-19",
+   "value": 0.06815,
+   "auction_date": "2024-06-19",
+   "issue_date": "2024-06-20",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8150",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-06-26",
+   "value": 0.068034,
+   "auction_date": "2024-06-26",
+   "issue_date": "2024-06-27",
+   "cut_off_price_inr": "98.33",
+   "implicit_yield_pct": "6.8034",
+   "source": "HB2024"
+  },
+  {
+   "effective_from": "2024-07-03",
+   "value": 0.06781,
+   "auction_date": "2024-07-03",
+   "issue_date": "2024-07-04",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7810",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-07-10",
+   "value": 0.067578,
+   "auction_date": "2024-07-10",
+   "issue_date": "2024-07-11",
+   "cut_off_price_inr": "98.34",
+   "implicit_yield_pct": "6.7578",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-07-18",
+   "value": 0.067399,
+   "auction_date": "2024-07-18",
+   "issue_date": "2024-07-19",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7399",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-07-24",
+   "value": 0.06713,
+   "auction_date": "2024-07-24",
+   "issue_date": "2024-07-25",
+   "cut_off_price_inr": "98.35",
+   "implicit_yield_pct": "6.7130",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-07-31",
+   "value": 0.066736,
+   "auction_date": "2024-07-31",
+   "issue_date": "2024-08-01",
+   "cut_off_price_inr": "98.36",
+   "implicit_yield_pct": "6.6736",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-08-07",
+   "value": 0.066351,
+   "auction_date": "2024-08-07",
+   "issue_date": "2024-08-08",
+   "cut_off_price_inr": "98.37",
+   "implicit_yield_pct": "6.6351",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-08-14",
+   "value": 0.066152,
+   "auction_date": "2024-08-14",
+   "issue_date": "2024-08-15",
+   "cut_off_price_inr": "98.38",
+   "implicit_yield_pct": "6.6152",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-08-21",
+   "value": 0.066388,
+   "auction_date": "2024-08-21",
+   "issue_date": "2024-08-22",
+   "cut_off_price_inr": "98.37",
+   "implicit_yield_pct": "6.6388",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-08-28",
+   "value": 0.066342,
+   "auction_date": "2024-08-28",
+   "issue_date": "2024-08-29",
+   "cut_off_price_inr": "98.37",
+   "implicit_yield_pct": "6.6342",
+   "source": "HB2025",
+   "also_in": [
+    "HB2024"
+   ]
+  },
+  {
+   "effective_from": "2024-09-04",
+   "value": 0.066301,
+   "auction_date": "2024-09-04",
+   "issue_date": "2024-09-05",
+   "cut_off_price_inr": "98.37",
+   "implicit_yield_pct": "6.6301",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-09-11",
+   "value": 0.066462,
+   "auction_date": "2024-09-11",
+   "issue_date": "2024-09-12",
+   "cut_off_price_inr": "98.37",
+   "implicit_yield_pct": "6.6462",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-10-03",
+   "value": 0.064739,
+   "auction_date": "2024-10-03",
+   "issue_date": "2024-10-04",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4739",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-10-09",
+   "value": 0.0643,
+   "auction_date": "2024-10-09",
+   "issue_date": "2024-10-10",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4300",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-10-16",
+   "value": 0.064515,
+   "auction_date": "2024-10-16",
+   "issue_date": "2024-10-17",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4515",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-10-23",
+   "value": 0.064797,
+   "auction_date": "2024-10-23",
+   "issue_date": "2024-10-24",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4797",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-10-30",
+   "value": 0.065116,
+   "auction_date": "2024-10-30",
+   "issue_date": "2024-10-31",
+   "cut_off_price_inr": "98.40",
+   "implicit_yield_pct": "6.5116",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-11-06",
+   "value": 0.064437,
+   "auction_date": "2024-11-06",
+   "issue_date": "2024-11-07",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4437",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-11-13",
+   "value": 0.064395,
+   "auction_date": "2024-11-13",
+   "issue_date": "2024-11-14",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4395",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-11-21",
+   "value": 0.064581,
+   "auction_date": "2024-11-21",
+   "issue_date": "2024-11-22",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4581",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-11-27",
+   "value": 0.064929,
+   "auction_date": "2024-11-27",
+   "issue_date": "2024-11-28",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4929",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-12-04",
+   "value": 0.064287,
+   "auction_date": "2024-12-04",
+   "issue_date": "2024-12-05",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4287",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-12-11",
+   "value": 0.064478,
+   "auction_date": "2024-12-11",
+   "issue_date": "2024-12-12",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4478",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-12-18",
+   "value": 0.064726,
+   "auction_date": "2024-12-18",
+   "issue_date": "2024-12-19",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4726",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2024-12-26",
+   "value": 0.065489,
+   "auction_date": "2024-12-26",
+   "issue_date": "2024-12-27",
+   "cut_off_price_inr": "98.39",
+   "implicit_yield_pct": "6.5489",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-01-01",
+   "value": 0.065961,
+   "auction_date": "2025-01-01",
+   "issue_date": "2025-01-02",
+   "cut_off_price_inr": "98.38",
+   "implicit_yield_pct": "6.5961",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-01-08",
+   "value": 0.06594,
+   "auction_date": "2025-01-08",
+   "issue_date": "2025-01-09",
+   "cut_off_price_inr": "98.38",
+   "implicit_yield_pct": "6.5940",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-01-15",
+   "value": 0.066036,
+   "auction_date": "2025-01-15",
+   "issue_date": "2025-01-16",
+   "cut_off_price_inr": "98.38",
+   "implicit_yield_pct": "6.6036",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-01-22",
+   "value": 0.066089,
+   "auction_date": "2025-01-22",
+   "issue_date": "2025-01-23",
+   "cut_off_price_inr": "98.38",
+   "implicit_yield_pct": "6.6089",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-01-29",
+   "value": 0.065625,
+   "auction_date": "2025-01-29",
+   "issue_date": "2025-01-30",
+   "cut_off_price_inr": "98.39",
+   "implicit_yield_pct": "6.5625",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-02-05",
+   "value": 0.064681,
+   "auction_date": "2025-02-05",
+   "issue_date": "2025-02-06",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4681",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-02-12",
+   "value": 0.064445,
+   "auction_date": "2025-02-12",
+   "issue_date": "2025-02-13",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4445",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-02-20",
+   "value": null,
+   "auction_date": "2025-02-20",
+   "issue_date": "2025-02-21",
+   "cut_off_price_inr": "-",
+   "implicit_yield_pct": "-",
+   "source": "HB2025",
+   "note": "printed '-' (no cut-off price, no yield): no value; the previous auction's yield stays in force"
+  },
+  {
+   "effective_from": "2025-02-27",
+   "value": 0.06449,
+   "auction_date": "2025-02-27",
+   "issue_date": "2025-02-28",
+   "cut_off_price_inr": "98.42",
+   "implicit_yield_pct": "6.4490",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-03-05",
+   "value": 0.064896,
+   "auction_date": "2025-03-05",
+   "issue_date": "2025-03-06",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4896",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-03-12",
+   "value": 0.0649,
+   "auction_date": "2025-03-12",
+   "issue_date": "2025-03-13",
+   "cut_off_price_inr": "98.41",
+   "implicit_yield_pct": "6.4900",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-03-19",
+   "value": 0.06505,
+   "auction_date": "2025-03-19",
+   "issue_date": "2025-03-20",
+   "cut_off_price_inr": "98.40",
+   "implicit_yield_pct": "6.5050",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-03-26",
+   "value": 0.065199,
+   "auction_date": "2025-03-26",
+   "issue_date": "2025-03-27",
+   "cut_off_price_inr": "98.40",
+   "implicit_yield_pct": "6.5199",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-04-02",
+   "value": 0.063017,
+   "auction_date": "2025-04-02",
+   "issue_date": "2025-04-03",
+   "cut_off_price_inr": "98.45",
+   "implicit_yield_pct": "6.3017",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-04-09",
+   "value": 0.0603,
+   "auction_date": "2025-04-09",
+   "issue_date": "2025-04-11",
+   "cut_off_price_inr": "98.52",
+   "implicit_yield_pct": "6.0300",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-04-16",
+   "value": 0.059354,
+   "auction_date": "2025-04-16",
+   "issue_date": "2025-04-17",
+   "cut_off_price_inr": "98.54",
+   "implicit_yield_pct": "5.9354",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-04-23",
+   "value": 0.059048,
+   "auction_date": "2025-04-23",
+   "issue_date": "2025-04-24",
+   "cut_off_price_inr": "98.55",
+   "implicit_yield_pct": "5.9048",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-04-30",
+   "value": 0.059036,
+   "auction_date": "2025-04-30",
+   "issue_date": "2025-05-02",
+   "cut_off_price_inr": "98.55",
+   "implicit_yield_pct": "5.9036",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-05-07",
+   "value": 0.058792,
+   "auction_date": "2025-05-07",
+   "issue_date": "2025-05-08",
+   "cut_off_price_inr": "98.56",
+   "implicit_yield_pct": "5.8792",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-05-14",
+   "value": 0.058392,
+   "auction_date": "2025-05-14",
+   "issue_date": "2025-05-15",
+   "cut_off_price_inr": "98.57",
+   "implicit_yield_pct": "5.8392",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-05-21",
+   "value": 0.057124,
+   "auction_date": "2025-05-21",
+   "issue_date": "2025-05-22",
+   "cut_off_price_inr": "98.60",
+   "implicit_yield_pct": "5.7124",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-05-28",
+   "value": 0.0562,
+   "auction_date": "2025-05-28",
+   "issue_date": "2025-05-29",
+   "cut_off_price_inr": "98.62",
+   "implicit_yield_pct": "5.6200",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-06-04",
+   "value": 0.055796,
+   "auction_date": "2025-06-04",
+   "issue_date": "2025-06-05",
+   "cut_off_price_inr": "98.63",
+   "implicit_yield_pct": "5.5796",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-06-11",
+   "value": 0.053694,
+   "auction_date": "2025-06-11",
+   "issue_date": "2025-06-12",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3694",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-06-18",
+   "value": 0.053575,
+   "auction_date": "2025-06-18",
+   "issue_date": "2025-06-19",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3575",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-06-25",
+   "value": 0.054094,
+   "auction_date": "2025-06-25",
+   "issue_date": "2025-06-26",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.4094",
+   "source": "HB2025"
+  },
+  {
+   "effective_from": "2025-07-02",
+   "value": 0.053699,
+   "auction_date": "2025-07-02",
+   "issue_date": "2025-07-03",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3699",
+   "source": "HB2026",
+   "also_in": [
+    "HB2025"
+   ]
+  },
+  {
+   "effective_from": "2025-07-09",
+   "value": 0.053872,
+   "auction_date": "2025-07-09",
+   "issue_date": "2025-07-10",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.3872",
+   "source": "HB2026",
+   "also_in": [
+    "HB2025"
+   ]
+  },
+  {
+   "effective_from": "2025-07-16",
+   "value": 0.053851,
+   "auction_date": "2025-07-16",
+   "issue_date": "2025-07-17",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3851",
+   "source": "HB2026",
+   "also_in": [
+    "HB2025"
+   ]
+  },
+  {
+   "effective_from": "2025-07-23",
+   "value": 0.053872,
+   "auction_date": "2025-07-23",
+   "issue_date": "2025-07-24",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.3872",
+   "source": "HB2026",
+   "also_in": [
+    "HB2025"
+   ]
+  },
+  {
+   "effective_from": "2025-07-30",
+   "value": 0.05397,
+   "auction_date": "2025-07-30",
+   "issue_date": "2025-07-31",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.3970",
+   "source": "HB2026",
+   "also_in": [
+    "HB2025"
+   ]
+  },
+  {
+   "effective_from": "2025-08-06",
+   "value": 0.054597,
+   "auction_date": "2025-08-06",
+   "issue_date": "2025-08-07",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4597",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-08-13",
+   "value": 0.054902,
+   "auction_date": "2025-08-13",
+   "issue_date": "2025-08-14",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4902",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-08-20",
+   "value": 0.054848,
+   "auction_date": "2025-08-20",
+   "issue_date": "2025-08-21",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4848",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-08-28",
+   "value": 0.055087,
+   "auction_date": "2025-08-28",
+   "issue_date": "2025-08-29",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.5087",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-09-03",
+   "value": 0.055095,
+   "auction_date": "2025-09-03",
+   "issue_date": "2025-09-04",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.5095",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-09-10",
+   "value": 0.05505,
+   "auction_date": "2025-09-10",
+   "issue_date": "2025-09-11",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.5050",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-09-17",
+   "value": 0.054976,
+   "auction_date": "2025-09-17",
+   "issue_date": "2025-09-18",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4976",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-09-24",
+   "value": 0.054749,
+   "auction_date": "2025-09-24",
+   "issue_date": "2025-09-25",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4749",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-10-01",
+   "value": 0.054881,
+   "auction_date": "2025-10-01",
+   "issue_date": "2025-10-03",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4881",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-10-08",
+   "value": 0.054251,
+   "auction_date": "2025-10-08",
+   "issue_date": "2025-10-09",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.4251",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-10-15",
+   "value": 0.05435,
+   "auction_date": "2025-10-15",
+   "issue_date": "2025-10-16",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4350",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-10-23",
+   "value": 0.054593,
+   "auction_date": "2025-10-23",
+   "issue_date": "2025-10-24",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4593",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-10-29",
+   "value": 0.05458,
+   "auction_date": "2025-10-29",
+   "issue_date": "2025-10-30",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4580",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-11-06",
+   "value": 0.054485,
+   "auction_date": "2025-11-06",
+   "issue_date": "2025-11-07",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4485",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-11-12",
+   "value": 0.054312,
+   "auction_date": "2025-11-12",
+   "issue_date": "2025-11-13",
+   "cut_off_price_inr": "98.66",
+   "implicit_yield_pct": "5.4312",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-11-19",
+   "value": 0.053826,
+   "auction_date": "2025-11-19",
+   "issue_date": "2025-11-20",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3826",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-11-26",
+   "value": 0.053633,
+   "auction_date": "2025-11-26",
+   "issue_date": "2025-11-27",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3633",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-12-03",
+   "value": 0.05348,
+   "auction_date": "2025-12-03",
+   "issue_date": "2025-12-04",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3480",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-12-10",
+   "value": 0.052702,
+   "auction_date": "2025-12-10",
+   "issue_date": "2025-12-11",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2702",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-12-17",
+   "value": 0.05278,
+   "auction_date": "2025-12-17",
+   "issue_date": "2025-12-18",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2780",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2025-12-24",
+   "value": 0.052579,
+   "auction_date": "2025-12-24",
+   "issue_date": "2025-12-26",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2579",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-01-07",
+   "value": 0.05311,
+   "auction_date": "2026-01-07",
+   "issue_date": "2026-01-08",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3110",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-01-14",
+   "value": 0.053447,
+   "auction_date": "2026-01-14",
+   "issue_date": "2026-01-16",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3447",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-01-21",
+   "value": 0.054889,
+   "auction_date": "2026-01-21",
+   "issue_date": "2026-01-22",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4889",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-01-28",
+   "value": 0.054997,
+   "auction_date": "2026-01-28",
+   "issue_date": "2026-01-29",
+   "cut_off_price_inr": "98.65",
+   "implicit_yield_pct": "5.4997",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-02-04",
+   "value": 0.053447,
+   "auction_date": "2026-02-04",
+   "issue_date": "2026-02-05",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3447",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-02-11",
+   "value": 0.0532,
+   "auction_date": "2026-02-11",
+   "issue_date": "2026-02-12",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3200",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-02-18",
+   "value": 0.053176,
+   "auction_date": "2026-02-18",
+   "issue_date": "2026-02-20",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3176",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-02-25",
+   "value": 0.052998,
+   "auction_date": "2026-02-25",
+   "issue_date": "2026-02-26",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2998",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-03-04",
+   "value": 0.053126,
+   "auction_date": "2026-03-04",
+   "issue_date": "2026-03-05",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3126",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-03-11",
+   "value": 0.053171,
+   "auction_date": "2026-03-11",
+   "issue_date": "2026-03-12",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3171",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-03-18",
+   "value": 0.053278,
+   "auction_date": "2026-03-18",
+   "issue_date": "2026-03-20",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3278",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-03-25",
+   "value": null,
+   "auction_date": "2026-03-25",
+   "issue_date": "2026-03-27",
+   "cut_off_price_inr": "-",
+   "implicit_yield_pct": "-",
+   "source": "HB2026",
+   "note": "printed '-' (no cut-off price, no yield): no value; the previous auction's yield stays in force"
+  },
+  {
+   "effective_from": "2026-04-08",
+   "value": 0.053064,
+   "auction_date": "2026-04-08",
+   "issue_date": "2026-04-09",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3064",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-04-15",
+   "value": 0.052097,
+   "auction_date": "2026-04-15",
+   "issue_date": "2026-04-16",
+   "cut_off_price_inr": "98.72",
+   "implicit_yield_pct": "5.2097",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-04-22",
+   "value": 0.05215,
+   "auction_date": "2026-04-22",
+   "issue_date": "2026-04-23",
+   "cut_off_price_inr": "98.72",
+   "implicit_yield_pct": "5.2150",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-04-29",
+   "value": 0.052599,
+   "auction_date": "2026-04-29",
+   "issue_date": "2026-04-30",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2599",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-05-06",
+   "value": 0.0529,
+   "auction_date": "2026-05-06",
+   "issue_date": "2026-05-07",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2900",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-05-13",
+   "value": 0.053398,
+   "auction_date": "2026-05-13",
+   "issue_date": "2026-05-14",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3398",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-05-20",
+   "value": 0.055236,
+   "auction_date": "2026-05-20",
+   "issue_date": "2026-05-21",
+   "cut_off_price_inr": "98.64",
+   "implicit_yield_pct": "5.5236",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-05-27",
+   "value": 0.055611,
+   "auction_date": "2026-05-27",
+   "issue_date": "2026-05-29",
+   "cut_off_price_inr": "98.63",
+   "implicit_yield_pct": "5.5611",
+   "source": "HB2026"
+  },
+  {
+   "effective_from": "2026-06-03",
+   "value": 0.055586,
+   "auction_date": "2026-06-03",
+   "issue_date": "2026-06-04",
+   "cut_off_price_inr": "98.63",
+   "implicit_yield_pct": "5.5586",
+   "source": "HB2026",
+   "also_in": [
+    "BUL2026_08"
+   ]
+  },
+  {
+   "effective_from": "2026-06-10",
+   "value": 0.052998,
+   "auction_date": "2026-06-10",
+   "issue_date": "2026-06-11",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2998",
+   "source": "HB2026",
+   "also_in": [
+    "BUL2026_08"
+   ]
+  },
+  {
+   "effective_from": "2026-06-17",
+   "value": 0.052603,
+   "auction_date": "2026-06-17",
+   "issue_date": "2026-06-18",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2603",
+   "source": "HB2026",
+   "also_in": [
+    "BUL2026_08"
+   ]
+  },
+  {
+   "effective_from": "2026-06-24",
+   "value": 0.052476,
+   "auction_date": "2026-06-24",
+   "issue_date": "2026-06-25",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2476",
+   "source": "HB2026",
+   "also_in": [
+    "BUL2026_08"
+   ]
+  },
+  {
+   "effective_from": "2026-07-01",
+   "value": 0.052521,
+   "auction_date": "2026-07-01",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2521",
+   "source": "BUL2026_09"
+  },
+  {
+   "effective_from": "2026-07-08",
+   "value": 0.05297,
+   "auction_date": "2026-07-08",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2970",
+   "source": "BUL2026_09"
+  },
+  {
+   "effective_from": "2026-07-15",
+   "value": 0.053324,
+   "auction_date": "2026-07-15",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3324",
+   "source": "BUL2026_09"
+  },
+  {
+   "effective_from": "2026-07-22",
+   "value": 0.053542,
+   "auction_date": "2026-07-22",
+   "cut_off_price_inr": "98.68",
+   "implicit_yield_pct": "5.3542",
+   "source": "BUL2026_09"
+  },
+  {
+   "effective_from": "2026-07-29",
+   "value": 0.053402,
+   "auction_date": "2026-07-29",
+   "cut_off_price_inr": "98.69",
+   "implicit_yield_pct": "5.3402",
+   "source": "BUL2026_09"
+  },
+  {
+   "effective_from": "2026-08-05",
+   "value": 0.05278,
+   "auction_date": "2026-08-05",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2780",
+   "source": "BUL2026_10"
+  },
+  {
+   "effective_from": "2026-08-12",
+   "value": 0.052624,
+   "auction_date": "2026-08-12",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2624",
+   "source": "BUL2026_10"
+  },
+  {
+   "effective_from": "2026-08-19",
+   "value": 0.052603,
+   "auction_date": "2026-08-19",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2603",
+   "source": "BUL2026_10"
+  },
+  {
+   "effective_from": "2026-08-27",
+   "value": 0.05264,
+   "auction_date": "2026-08-27",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2640",
+   "source": "BUL2026_10"
+  },
+  {
+   "effective_from": "2026-09-02",
+   "value": 0.052599,
+   "auction_date": "2026-09-02",
+   "cut_off_price_inr": "98.71",
+   "implicit_yield_pct": "5.2599",
+   "source": "BUL2026_11"
+  },
+  {
+   "effective_from": "2026-09-09",
+   "value": 0.052089,
+   "auction_date": "2026-09-09",
+   "cut_off_price_inr": "98.72",
+   "implicit_yield_pct": "5.2089",
+   "source": "BUL2026_11"
+  },
+  {
+   "effective_from": "2026-09-16",
+   "value": 0.052801,
+   "auction_date": "2026-09-16",
+   "cut_off_price_inr": "98.70",
+   "implicit_yield_pct": "5.2801",
+   "source": "BUL2026_11"
+  },
+  {
+   "effective_from": "2026-09-23",
+   "value": 0.0539,
+   "auction_date": "2026-09-23",
+   "cut_off_price_inr": "98.67",
+   "implicit_yield_pct": "5.3900",
+   "source": "BUL2026_11"
+  },
+  {
+   "effective_from": "2026-09-30",
+   "value": 0.055199,
+   "auction_date": "2026-09-30",
+   "cut_off_price_inr": "98.64",
+   "implicit_yield_pct": "5.5199",
+   "source": "BUL2026_11"
+  },
+  {
+   "effective_from": "2026-10-07",
+   "value": 0.055747,
+   "auction_date": "2026-10-07",
+   "cut_off_price_inr": "98.6292",
+   "implicit_yield_pct": "5.5747",
+   "source": "PR_63747"
+  },
+  {
+   "effective_from": "2026-10-14",
+   "value": 0.057281,
+   "auction_date": "2026-10-14",
+   "cut_off_price_inr": "98.5920",
+   "implicit_yield_pct": "5.7281",
+   "source": "PR_63804"
+  },
+  {
+   "effective_from": "2026-10-28",
+   "value": 0.059337,
+   "auction_date": "2026-10-28",
+   "cut_off_price_inr": "98.5422",
+   "implicit_yield_pct": "5.9337",
+   "source": "PR_63877"
+  },
+  {
+   "effective_from": "2026-11-04",
+   "value": 0.05897,
+   "auction_date": "2026-11-04",
+   "cut_off_price_inr": "98.5511",
+   "implicit_yield_pct": "5.8970",
+   "source": "PR_63918"
+  },
+  {
+   "effective_from": "2026-11-18",
+   "value": 0.058602,
+   "auction_date": "2026-11-18",
+   "cut_off_price_inr": "98.5600",
+   "implicit_yield_pct": "5.8602",
+   "source": "PR_63995"
+  },
+  {
+   "effective_from": "2026-11-25",
+   "value": 0.058846,
+   "auction_date": "2026-11-25",
+   "cut_off_price_inr": "98.5541",
+   "implicit_yield_pct": "5.8846",
+   "source": "PR_64040"
+  },
+  {
+   "effective_from": "2026-12-02",
+   "value": 0.061081,
+   "auction_date": "2026-12-02",
+   "cut_off_price_inr": "98.5000",
+   "implicit_yield_pct": "6.1081",
+   "source": "PR_64103"
+  }
+ ]
+}

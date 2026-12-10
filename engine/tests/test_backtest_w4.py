@@ -21,6 +21,7 @@ from universe import store
 MODEL = json.loads(bt.MODEL.read_text(encoding="utf-8"))
 BCFG = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
 COSTS = costs_tax.load_constants()
+ENGINE_COSTS = fx.costs_without_tbill_history(COSTS)   # batch 6C: synthetic 2023 dates earn no real RBI history
 SMALL = {"min_universe": 1}
 PAST = "PASTCO"
 
@@ -132,7 +133,7 @@ def test_past_member_is_in_the_universe_only_while_it_was_a_member(tmp_path):
     assert data.sector[PAST] == bt.UNCLASSIFIED_PAST_MEMBER
     assert data.calendar == store.trading_calendar(root, info["symbols"])     # past members add no session
     mem, cur = _membership(info, leave)
-    eng = bt.Engine(data, mem, MODEL, BCFG, COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
+    eng = bt.Engine(data, mem, MODEL, BCFG, ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
                     today_sets=cur, overrides=SMALL)
     before, after = cal[280], cal[310]
     assert PAST in eng.members(before) and PAST not in eng.members(after)
@@ -199,7 +200,7 @@ def test_vwap_run_trades_at_the_raw_vwap_and_differs_from_open(tmp_path):
     data = bt.Data(root, universe_csv=uni)
     cur = fx.current_sets(info["symbols"])
     mem = index_history.Membership(fx.membership_doc(), cur, "2099-12-31")
-    eng = bt.Engine(data, mem, MODEL, BCFG, COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
+    eng = bt.Engine(data, mem, MODEL, BCFG, ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
                     today_sets=cur, overrides=SMALL)
     eng.set_window(eng.weekly_days[55], info["sessions"][-1])
     base = bt.Settings({**bt.default_settings(MODEL), **SMALL, "regime": "off"})
@@ -234,9 +235,9 @@ def test_regime_uses_the_long_price_file_before_the_store_index_starts(tmp_path)
     bench = {"TRI": {}, "PRICE": {"NIFTY 50": {"points": pts, "files": []}}, "problems": [],
              "weekend_sessions": ["2022-06-04"]}
     cur = fx.current_sets(info["symbols"])
-    eng = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, COSTS, bench,
+    eng = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, ENGINE_COSTS, bench,
                     start_value=1_000_000.0, today_sets=cur, overrides=SMALL)
-    store_only = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, COSTS,
+    store_only = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, ENGINE_COSTS,
                            bt.load_benchmarks(None), start_value=1_000_000.0, today_sets=cur, overrides=SMALL)
     day = cal[100]
     assert store_only.regime(day, "nifty50_ema200") == "UNKNOWN"
@@ -261,7 +262,7 @@ def test_index_only_sessions_are_reported_not_traded(tmp_path):
     pts[sat] = 105.5
     bench = {"TRI": {"NIFTY 50": {"points": pts, "files": []}}, "PRICE": {}, "weekend_sessions": [sat]}
     cur = fx.current_sets(info["symbols"])
-    eng = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, COSTS, bench,
+    eng = bt.Engine(data, index_history.Membership(fx.membership_doc(), cur, "2099-12-31"), MODEL, BCFG, ENGINE_COSTS, bench,
                     start_value=1_000_000.0, today_sets=cur, overrides=SMALL)
     out = bt.bench_index_only(eng, cal[0], cal[-1])
     assert out["index_only_sessions_in_window"] == [sat] and out["store_sessions_missing_in_file"] == {}
@@ -311,7 +312,7 @@ def test_report_with_past_members_and_vwap_is_deterministic_and_additive(tmp_pat
         root, uni, info = _past_store(tmp_path, name=name)
         data = bt.Data(root, universe_csv=uni, industry_dirs=[])
         mem, cur = _membership(info, info["sessions"][300])
-        return bt.Engine(data, mem, MODEL, BCFG, COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
+        return bt.Engine(data, mem, MODEL, BCFG, ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
                          today_sets=cur, overrides=SMALL)
     e1, e2 = build("d1"), build("d2")
     r1, p1 = bt.run(e1.d.root, tmp_path / "o1", grid="default", engine=e1, log=lambda *a: None)
