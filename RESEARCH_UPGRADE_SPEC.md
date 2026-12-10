@@ -138,7 +138,7 @@ fetcher stays blocked by most of these sites (unchanged; this sandbox's proxy al
 | Data need | Source in use | Works from GitHub Actions? |
 |---|---|---|
 | EOD stock prices, index levels, corporate actions | NSE official MCP `https://mcp.nseindia.in/bhavcopy/cm/mcp` (about 5 years) | Yes [Verified, section 2.0]. Known limit: on some dates it returns a bond or T0 row instead of the EQ row (PROJECT_MASTER.md section 10.5, W3a notes) |
-| Intraday quotes (not used yet) | NSE cm-market MCP `https://mcp.nseindia.in/cmmkt/mcp` (1-3 minutes delayed) | Yes in market hours [Verified: run 48222758178] |
+| Intraday quotes (used by the live-price guard, batch B3 L.2) | NSE cm-market MCP `https://mcp.nseindia.in/cmmkt/mcp` (1-3 minutes delayed) | Yes in market hours [Verified: run 48222758178] |
 | Benchmarks: NIFTY 50 TRI, NIFTY200 Momentum 30 TRI, NIFTY200 Quality 30 TRI, NIFTY 50 price | niftyindices.com historical data, saved with a sha256 manifest in `engine/config/benchmarks/` | Yes [Verified, W3b] |
 | Index and quality-list constituents | niftyindices.com constituent CSVs, dated snapshots with manifest | Yes [Verified] |
 | Past index membership | NSE Indices reconstitution press releases (`engine/index_history.py`) | Yes |
