@@ -2,8 +2,8 @@
  "schema": 1,
  "events": 0,
  "head_sha": "",
- "written_ist": "2026-12-10T09:58:56+05:30",
- "written_by": "evening",
+ "written_ist": "2026-12-10T10:22:00+05:30",
+ "written_by": "morning",
  "data_asof": "2026-12-09",
  "runs": [
   {
@@ -31,6 +31,13 @@
    "data_asof": "2026-12-09",
    "mode": "evening",
    "recorded_ist": "2026-12-10T09:58:56+05:30",
+   "orders": 0,
+   "fills": 0
+  },
+  {
+   "data_asof": "2026-12-09",
+   "mode": "morning",
+   "recorded_ist": "2026-12-10T10:22:00+05:30",
    "orders": 0,
    "fills": 0
   }
