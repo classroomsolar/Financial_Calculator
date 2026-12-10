@@ -1156,6 +1156,9 @@ job `website` runs the node tests and the browser check (Playwright 1.63.0, pinn
 `engine/decision/latest21.py` or `ci.yml` changes; the audit's six planted bugs now fail it. CI runs the full
 suite and the dry run on every push; the daily jobs run a 189-test smoke subset. How the count
 grew, file by file: section 14.
+Batch O branch (10 Dec 2026): `1797 passed, 1 skipped` (new: `test_batch_o_timer.py`, `_runstatus.py`,
+`_sessions.py`, `_expiry.py`, `_repo_size.py`, `_secret_scan.py`, `_ledger_tag.py`), node 189/189, browser check PASS
+(36 page views); CI job `test` also runs `engine/ops/secret_scan.py`.
 
 ## 9. Deliverables (22)
 
