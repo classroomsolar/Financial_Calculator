@@ -1,0 +1,28 @@
+{
+  "_note": "RESEARCH PROBE ONLY (Batch R step R.3, 10 Dec 2026) - NOT an allowed daily source and never read by run_daily.py, the decision engine or the reader task. Read only by engine/research/filings_headline_probe.py (workflow filings_headline_probe.yml), which measures for 5 weekdays whether Google News search headlines reachable from a GitHub runner could stand in for the NSE filings feed after 6 Jan 2027, and re-tries the six NSE filings RSS URLs of nse_filings_feeds.json from the runner (R.1 GitHub-side recheck). Headlines and links only; no article text. Headlines can only ever give SUSPECTED (D32). The workflow skips itself after stop_after (IST date).",
+  "schema_version": "filings-headline-probe-config-1.0",
+  "asof": "2026-12-10",
+  "stop_after": "2026-12-24",
+  "user_agent": "Financial_Calculator-research/1.0 (private personal research; GitHub Actions)",
+  "nse_feeds_config": "engine/config/nse_filings_feeds.json",
+  "nse_feeds_user_agent_note": "The NSE feeds are re-tried with the user_agent of nse_filings_feeds.json (the exact request the reader task sends), so only the network differs.",
+  "google_news_url": "https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en",
+  "recency": "when:2d",
+  "timeout_s": 30,
+  "retries": 1,
+  "retry_sleep_s": 5,
+  "pause_between_requests_s": 1,
+  "max_items_per_query": 100,
+  "max_items_per_nse_feed": 300,
+  "max_title_chars": 200,
+  "queries": [
+    {"id": "site_nseindia", "q": "site:nseindia.com"},
+    {"id": "auditor_resignation", "q": "auditor resignation NSE"},
+    {"id": "promoter_pledge", "q": "pledge creation promoter NSE"},
+    {"id": "sebi_order", "q": "SEBI order company"},
+    {"id": "nclt_insolvency", "q": "NCLT insolvency listed company"},
+    {"id": "rating_downgrade", "q": "credit rating downgrade NSE"},
+    {"id": "exchange_filing", "q": "\"exchange filing\" NSE"},
+    {"id": "fraud_forensic", "q": "forensic audit fraud NSE listed"}
+  ]
+}
