@@ -158,3 +158,244 @@ def test_every_tax_and_fee_constant_carries_a_source_and_a_date():
 def test_the_222_48_round_trip_test_is_unchanged():
     src = (ENGINE / "tests" / "test_research_kit.py").read_text(encoding="utf-8")
     assert "statutory == pytest.approx(222.4812, abs=1e-3)" in src
+
+
+# ============================================================================ shared fixture: a weekly-check run
+import copy                                    # noqa: E402
+import datetime as _dt                         # noqa: E402
+import shutil                                  # noqa: E402
+
+import decision_helpers as H                   # noqa: E402
+import validate_latest_json as V               # noqa: E402
+from decision import prices as dprices         # noqa: E402
+from decision import todays_list as tl         # noqa: E402
+from universe import store                     # noqa: E402
+
+NOON = _dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)        # Monday morning on the Friday 4 Dec close
+
+
+@pytest.fixture(scope="module")
+def env(tmp_path_factory):
+    return H.env(tmp_path_factory.mktemp("b6a_env"), now=NOON)
+
+
+@pytest.fixture(scope="module")
+def base(env):
+    doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
+    assert V.validate(doc, "2.1") == []
+    assert doc["todays_list"]["weekly_check"] is True and doc["todays_list"]["buy"]
+    return doc
+
+
+def _rebuild(doc):
+    t = doc["todays_list"]
+    return tl.build(doc, mode=t["built_by_mode"], finished_ist=t["published_ist"], stock_news=doc.get("stock_news"),
+                    themes_by_symbol={}, news=t["news_status"], verdict=tl.load_verdict())
+
+
+def _with(doc, t):
+    d = copy.deepcopy(doc)
+    d["todays_list"] = t
+    return d
+
+
+# ============================================================================ 6A.2 weekly check (D40)
+def test_a_list_that_is_not_a_weekly_check_has_no_rank_buy_row(base):
+    d = copy.deepcopy(base)
+    d["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
+    d["actions"] = [a for a in d["actions"] if a["action"] != "BUY"]        # the model buys only at the check too
+    t = _rebuild(d)
+    assert t["buy"] == [] and t["weekly_check"] is False and t["weekly_check_text"].startswith("Not a weekly-check list")
+    n = len(base["todays_list"]["buy"]) + len(base["todays_list"]["watch"])
+    assert len(t["watch"]) == n and all("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in t["watch"])
+    mondays = [r for r in t["watch"] if r["blocked_by"] == ["NEXT_WEEKLY_CHECK"]]
+    assert len(mondays) == len(base["todays_list"]["buy"])
+    assert all(r["reason"].startswith("WATCH (Monday candidate):") for r in mondays)
+    assert t["counts"]["watch_next_weekly_check"] == n and t["buy_status"] == "OPEN"     # not a day-wide block
+    assert V.validate(_with(d, t), "2.1") == []
+    # the validator re-derives the rule: the weekly list's BUY rows on a non-weekly day fail
+    errs = V.validate(_with(d, copy.deepcopy(base["todays_list"])), "2.1")
+    assert any("not a weekly check" in e for e in errs), errs[:4]
+    # ... and a NEXT_WEEKLY_CHECK code on a weekly-check list fails too
+    bad = copy.deepcopy(base["todays_list"])
+    bad["watch"][0]["blocked_by"].append("NEXT_WEEKLY_CHECK")
+    bad["list_hash"] = tl.recompute_hash(bad)
+    assert any("NEXT_WEEKLY_CHECK on a row" in e for e in V.validate(_with(base, bad), "2.1"))
+
+
+def test_an_unknown_weekly_flag_is_not_a_weekly_check(base):
+    d = copy.deepcopy(base)
+    d["pipeline_status"]["sources"].pop("engine_mode")
+    assert tl.weekly_check(d) is False and _rebuild(d)["buy"] == []
+
+
+def test_the_pipeline_weekly_flag_follows_the_weeks_last_session(env):
+    """Monday morning (Friday close) and the Saturday weekly run are weekly checks; the evening run on a Thursday
+    close is not."""
+    sat = _dt.datetime(2026, 12, 5, 9, 0, tzinfo=H.IST)
+    doc = H.run(env, now=sat, mode="weekly", clock=lambda: sat)["doc"]
+    assert doc["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] is True
+    assert doc["todays_list"]["weekly_check"] is True and V.validate(doc, "2.1") == []
+    thu = _dt.datetime(2026, 12, 3, 20, 10, tzinfo=H.IST)
+    e2 = H.env(env["store"].parent / "thu_env", now=thu, asof=_dt.date(2026, 12, 3))
+    doc = H.run(e2, now=thu, mode="evening", clock=lambda: thu)["doc"]
+    assert doc["data_asof"] == "2026-12-03"
+    assert doc["todays_list"]["weekly_check"] is False and doc["todays_list"]["buy"] == []
+    assert all("NEXT_WEEKLY_CHECK" in r["blocked_by"] for r in doc["todays_list"]["watch"])
+    assert V.validate(doc, "2.1") == []
+
+
+# ============================================================================ 6A.4 checks passed
+@pytest.mark.parametrize("v", VEC["checks_passed"], ids=lambda v: v["id"])
+def test_checks_passed_vectors(v):
+    assert tl.checks_passed(v["inputs"]) == v["expect"]
+
+
+@pytest.mark.parametrize("v", VEC["check_inputs"], ids=lambda v: v["id"])
+def test_check_inputs_vectors(v):
+    ns = (v["latest"].get("todays_list") or {}).get("news_status") if isinstance(v["latest"].get("todays_list"), dict) else None
+    assert tl.check_inputs(v["latest"], v["symbol"], ns) == v["expect"]
+
+
+def test_nothing_upgrades_and_not_read_papers_touch_no_other_pill():
+    b = next(v for v in VEC["checks_passed"] if v["id"] == "CP1")["inputs"]
+    assert tl.checks_passed({**b, "news": "POSITIVE"}) == tl.checks_passed({**b, "news": "NEUTRAL"})
+    ref = tl.checks_passed(b)
+    miss = tl.checks_passed({**b, "newspapers": "MISSING", "news": "MISSING"})
+    assert [p for p in miss["pills"] if p["id"] != "NEWSPAPERS"] == [p for p in ref["pills"] if p["id"] != "NEWSPAPERS"]
+    for bad in ({"red_flag": "SUSPECTED"}, {"red_flag": "CONFIRMED"}, {"regime": "RISK_OFF"}, {"data": "STALE"},
+                {"series": "BZ"}, {"liquidity": "BOTTOM_10PCT"}, {"news": "NEGATIVE"}, {"filings": "FAILED"}):
+        assert tl.checks_passed({**b, **bad})["passed"] < ref["passed"], bad
+    assert [p["id"] for p in ref["pills"]] == list(tl.CHECK_IDS)
+
+
+def test_every_row_carries_the_pills_and_a_buy_row_has_no_failed_check(base):
+    t = base["todays_list"]
+    for r in t["buy"] + t["watch"]:
+        assert r["checks"] == tl.checks_passed(tl.check_inputs(base, r["symbol"], t["news_status"]))
+        assert "confidence" not in r
+    assert all(not r["checks"]["failed"] for r in t["buy"])
+    assert "confidence" not in t["rules"] and "position_confidence" not in t["rules"] and t["rules"]["checks"] == tl.CHECKS_RULE
+    # the validator re-derives the pills: a pill lifted to PASS, or a count changed, is refused
+    bad = copy.deepcopy(t)
+    i = next(i for i, r in enumerate(bad["watch"]) if r["checks"]["failed"] or r["checks"]["warned"])
+    p = next(p for p in bad["watch"][i]["checks"]["pills"] if p["state"] in ("FAIL", "WARN"))
+    p["state"] = "PASS"
+    bad["list_hash"] = tl.recompute_hash(bad)
+    assert any("checks" in e and "differ from the rule" in e for e in V.validate(_with(base, bad), "2.1"))
+
+
+# ============================================================================ 6A.7 surveillance series BE / BZ
+def _series_store(env, tmp_path, sym, series):
+    dst = tmp_path / "store"
+    shutil.copytree(env["store"], dst)
+    cols = {"raw": store.RAW_COLUMNS, "adj": store.ADJ_COLUMNS}
+    for sub in ("raw", "adj"):
+        p = dst / sub / f"{sym}.csv.gz"
+        bars = store.read_bars(p)
+        bars[-1]["series"] = series
+        store.write_gz(p, store.to_csv_bytes(bars, cols[sub]))
+    return dst
+
+
+@pytest.mark.parametrize("series", ["BE", "BZ"])
+def test_a_latest_bar_in_series_be_or_bz_is_never_buy(env, base, tmp_path, series):
+    sym = base["todays_list"]["buy"][0]["symbol"]
+    doc = H.run(dict(env, store=_series_store(env, tmp_path, sym, series)), now=NOON, clock=lambda: NOON)["doc"]
+    assert V.validate(doc, "2.1") == []
+    w = next(x for x in doc["watchlist"] if x["symbol"] == sym)
+    assert f"SURVEILLANCE_SERIES {series}" in w["flags"] and "SURVEILLANCE_SERIES" in w["reasons"]
+    assert w["decision"] == "HOLD" and w["rank"] is not None                       # still ranked, no BUY label
+    assert sym not in {a["symbol"] for a in doc["actions"] if a["action"] == "BUY"}
+    t = doc["todays_list"]
+    assert sym not in {r["symbol"] for r in t["buy"]}
+    row = next(r for r in t["watch"] if r["symbol"] == sym)
+    assert "SURVEILLANCE_SERIES" in row["blocked_by"]
+    assert {p["id"]: p["state"] for p in row["checks"]["pills"]}["LIQUIDITY_SERIES"] == "FAIL"
+    assert any(x["rule"].startswith("6A.7") for x in row["reasons"])
+    # the validator refuses the earlier list (with the stock as BUY) on these sections
+    errs = V.validate(_with(doc, copy.deepcopy(base["todays_list"])), "2.1")
+    assert any(sym in e and ("hard-rule gate" in e or "rank-model row" in e) for e in errs), errs[:4]
+
+
+def test_symbol_prices_flags_only_the_surveillance_series(env, tmp_path):
+    ps = dprices.PriceStore(_series_store(env, tmp_path, "SYN001", "BE"))
+    model = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
+    asof = H.ASOF.isoformat()
+    calendar = sorted({b["date"] for b in ps.adj("SYN001")})
+    out = dprices.symbol_prices(ps, "SYN001", asof, calendar, model)
+    assert "SURVEILLANCE_SERIES BE" in out["flags"] and out["ok"] is True
+    out2 = dprices.symbol_prices(ps, "SYN002", asof, calendar, model)
+    assert not any(f.startswith("SURVEILLANCE_SERIES") for f in out2["flags"])
+    assert dprices.SURVEILLANCE_SERIES == tl.SURVEILLANCE_SERIES == ("BE", "BZ")
+
+
+# ============================================================================ 6A.3 algo BUY layer out; labels
+def test_algo_buy_signals_are_research_only_and_exits_still_block(base):
+    t = base["todays_list"]
+    assert all(r["sources"] == ["QUANT"] for r in t["buy"])
+    assert all(r["sources"] in ([], ["QUANT"]) and r["candidate_from"] == ["QUANT"] for r in t["watch"])
+    assert base["algo"]["status_labels"] == {"ACTIVE": "Passed screen (not proven)", "INFORMATION_ONLY": "Information only"}
+    assert "Algo Lab" in t["rules"]["algo"] and "decision 25" in t["rules"]["algo"] and "decision 26" in t["rules"]["algo"]
+    for name in ("ALGO_ONLY_AVOID_IS_WATCH", "DOWNGRADE_WHEN_QUANT_AVOID", "QUANT_AVOID_RULE", "CONFIDENCE_RULE",
+                 "POSITION_CONFIDENCE_RULE", "confidence"):
+        assert not hasattr(tl, name), name
+    assert tl.BLOCK_ON_ACTIVE_ALGO_EXIT is True
+
+
+# ============================================================================ 6A.5 algo stats basis + EXIT stats
+def test_post_tax_excess_is_derived_only_from_the_stats_files_own_numbers():
+    from algo import live
+    stats = json.loads((ENGINE / "config" / "algo_stats.json").read_text(encoding="utf-8"))
+    rec = stats["strategies"]["ma_cross_20_50"]
+    v = live._stats_view(rec, "next_open", "BUY", stats)
+    n = rec["next_open"]
+    want = round(100 * (n["end_value_inr_post_tax"] / stats["capital_inr"] - 1) - n["vs_benchmark"]["index_return_pct"], 4)
+    assert v["excess_return_pct_post_tax"] == want and "derived" in v["excess_post_tax_source"]
+    assert v["basis"]["excess_return_pct"].startswith("pre-tax") and v["basis"]["excess_return_pct_post_tax"].startswith("post-tax")
+    assert v["vs_benchmark"]["basis"].startswith("pre-tax")
+    # a window that does not match: missing, never a guess
+    other = copy.deepcopy(stats)
+    other["data_window"]["from"] = "2023-01-02"
+    assert live._stats_view(rec, "next_open", "BUY", other)["excess_return_pct_post_tax"] is None
+    # a stats file written after 6A carries the field itself
+    rec2 = copy.deepcopy(rec)
+    rec2["next_open"]["excess_return_pct_post_tax"] = -1.25
+    assert live._stats_view(rec2, "next_open", "BUY", stats)["excess_return_pct_post_tax"] == -1.25
+
+
+def test_exit_strategies_show_their_own_event_stats_and_too_few_events():
+    from algo import live
+    stats = json.loads((ENGINE / "config" / "algo_stats.json").read_text(encoding="utf-8"))
+    for sid, rec in stats["strategies"].items():
+        if rec["side"] == "BUY":
+            continue
+        v = live._stats_view(rec, "next_open", rec["side"], stats)
+        n = rec["next_open"]
+        assert v["events"] == n["events"] and v["mean_excess_pct"] == n["mean_excess_pct"]
+        assert v["last_12m_events"] == n["last_12m"]["events"] and v["min_events"] == stats["activation"]["exit_min_events"]
+        assert v["enough_events"] is (n["events"] >= 60) and v["last_12m_enough_events"] is (n["last_12m"]["events"] >= 60)
+        assert "no costs, no tax" in v["basis"]
+    few = {"next_open": {"events": 41, "mean_excess_pct": -0.2, "last_12m": {"events": 12, "mean_excess_pct": -0.1}}}
+    v = live._stats_view(few, "next_open", "EXIT", stats)
+    assert v["enough_events"] is False and v["last_12m_enough_events"] is False
+
+
+def test_algo_backtest_writes_the_basis_post_tax_excess_and_exit_sample_flags(tmp_path):
+    from algo import algo_backtest as ab
+    from tests import backtest_fixtures as bf
+    info = bf.write_store(tmp_path / "a", n_syms=24, n_sessions=420, seed=11)
+    syms = info["symbols"]
+    sectors = {s: bf.SECTORS[i % len(bf.SECTORS)] for i, s in enumerate(syms)}
+    res = ab.run(tmp_path / "a", fixed_universe=syms, sectors=sectors, warmup=260, run_date="2026-12-09")
+    for sid, rec in res["strategies"].items():
+        n = rec["next_open"]
+        if rec["side"] == "BUY":
+            assert n["basis"] == ab.BASIS_BUY and "excess_return_pct_post_tax" in n
+            if n["vs_benchmark"].get("status") == "OK":
+                assert n["vs_benchmark"]["basis"].startswith("pre-tax")
+                assert n["vs_benchmark_post_tax"]["basis"].startswith("post-tax")
+                assert n["excess_return_pct_post_tax"] == n["vs_benchmark_post_tax"]["excess_return_pct"]
+        else:
+            assert n["min_events"] == 60 and n["enough_events"] is (n["events"] >= 60)
+            assert n["basis"] == ab.BASIS_EXIT and "enough_events" in n["last_12m"]

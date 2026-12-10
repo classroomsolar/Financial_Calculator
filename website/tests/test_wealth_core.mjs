@@ -405,14 +405,27 @@ test('triage text takes the carry-forward years from the constants, never a type
 });
 
 /* ================= Today's list (W7, audit batch 5) ================= */
-// The same vectors run in Python (engine/tests/test_audit_b5_todays_list.py); the expected values were written by
-// hand from the rules (section 10: D20, D22), not produced by either implementation.
-for (const v of V.todays_confidence) {
-  test(`Today's list confidence ${v.id}`, () => {
-    const c = W.todaysConfidence(v.quant, v.algo, v.news, v.stale, v.quant_avoid);
-    assert.deepEqual({ label: c.label, base: c.base, layers_agree: c.layers_agree, downgrades: c.downgrades }, v.expect);
-  });
+// The same vectors run in Python (engine/tests/test_audit_b5_todays_list.py, test_b6a_review_fixes.py); the
+// holding-verdict expected values were written by hand from the rules (section 10: D20, D22).
+// Batch 6A.4: the confidence label is replaced by the 'Checks passed' pills (vectors checks_passed, check_inputs).
+for (const v of V.checks_passed) {
+  test(`6A.4 checks passed ${v.id}: ${v.note}`, () => { assert.deepEqual(W.checksPassed(v.inputs), v.expect); });
 }
+for (const v of V.check_inputs) {
+  test(`6A.4 check inputs ${v.id}: ${v.note}`, () => { assert.deepEqual(W.checkInputs(v.latest, v.symbol), v.expect); });
+}
+test('6A.4 nothing upgrades: positive news or an expert BUY call never adds a PASS; not-read papers touch no other pill', () => {
+  const base = V.checks_passed.find(v => v.id === 'CP1').inputs;
+  const pos = W.checksPassed({ ...base, news: 'POSITIVE' }), neu = W.checksPassed({ ...base, news: 'NEUTRAL' });
+  assert.deepEqual(pos, neu);
+  const missing = W.checksPassed({ ...base, newspapers: 'MISSING', news: 'MISSING' });
+  const others = r => r.pills.filter(p => p.id !== 'NEWSPAPERS');
+  assert.deepEqual(others(missing), others(neu));
+  for (const bad of [{ red_flag: 'CONFIRMED' }, { regime: 'RISK_OFF' }, { data: 'STALE' }, { series: 'BE' }, { liquidity: 'BOTTOM_10PCT' }]) {
+    assert.ok(W.checksPassed({ ...base, ...bad }).passed < neu.passed, JSON.stringify(bad));
+  }
+  assert.equal(neu.pills.find(p => p.id === 'LIVE_PRICE').state, 'NOT_CHECKED');       // until step L.2
+});
 test('Today\'s list news status: POSITIVE / NEGATIVE / NEUTRAL / MISSING (NS1-NS12)', () => {
   for (const v of V.news_signal) assert.equal(W.newsSignal(v.row, v.overall), v.expect, v.id);
   // an expert BUY call counts only when its source has rank weight in the scorecard (D18); a SELL call always counts
@@ -421,8 +434,9 @@ test('Today\'s list news status: POSITIVE / NEGATIVE / NEUTRAL / MISSING (NS1-NS
 });
 for (const v of V.holding_verdict) {
   test(`Holding verdict ${v.id}${v.note ? ': ' + v.note : ''}`, () => {
-    const r = W.holdingVerdict(v.alerts, { holdingType: v.holding_type, ranked: v.ranked, stale: v.stale, newsMissing: v.news_missing, trailPartial: v.trail_partial });
-    assert.deepEqual({ verdict: r.verdict, confidence: r.confidence.label, downgrades: r.confidence.downgrades, rules: r.rules, basis: r.basis }, v.expect);
+    const r = W.holdingVerdict(v.alerts, { holdingType: v.holding_type });
+    assert.deepEqual({ verdict: r.verdict, rules: r.rules, basis: r.basis }, v.expect);
+    assert.equal(r.confidence, undefined);                       // 6A.4: no confidence label any more
   });
 }
 test('Holding verdict: no alert that is not one of the sell rules can ever give SELL (fault 1 of the W7 branch)', () => {
@@ -454,9 +468,9 @@ test('Holding verdict end to end from sellAlerts: the existing D22 alerts are us
   assert.equal(run(row(12, 'HOLD'), 105, { redFlags: flag('SUSPECTED') }).verdict, 'WATCH');
   assert.equal(run(row(12, 'HOLD'), 105, { redFlags: flag('CONFIRMED') }).verdict, 'SELL');
   assert.equal(run(row(12, 'HOLD'), 105, { redFlags: [{ symbol: 'SYNTH_A', type: 'pledge_increase' }] }).verdict, 'WATCH');      // no level = SUSPECTED
-  // not in the data: WATCH with LOW confidence, never HOLD "all clear"
+  // not in the data: WATCH, never HOLD "all clear"
   const none = W.holdingVerdict(W.sellAlerts(h, null, null, { today: '2026-12-07', rules }), { ranked: false });
-  assert.deepEqual([none.verdict, none.confidence.label], ['WATCH', 'LOW']);
+  assert.equal(none.verdict, 'WATCH');
 });
 test('Algo position alerts (AP1-AP14) and news alerts (NP1-NP5)', () => {
   for (const v of V.algo_position_alerts) {
@@ -468,7 +482,7 @@ test('Algo position alerts (AP1-AP14) and news alerts (NP1-NP5)', () => {
   const plain = W.algoPositionAlerts({ id: 'SYNTH_A', buy_date: '2026-06-01', algo_strategy: null }, algo, '2026-12-04');
   const marked = W.algoPositionAlerts({ id: 'SYNTH_A', buy_date: '2026-06-01', algo_strategy: 'donchian_55' }, algo, '2026-12-04');
   assert.equal(W.holdingVerdict(plain).verdict, 'WATCH');
-  assert.deepEqual([W.holdingVerdict(marked).verdict, W.holdingVerdict(marked).confidence.label], ['SELL', 'MEDIUM']);
+  assert.equal(W.holdingVerdict(marked).verdict, 'SELL');
 });
 test('holdings.csv optional column algo_strategy (blank = not an algo position)', () => {
   const r = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date,cost_basis,mf_kind,algo_strategy\n' +
@@ -489,7 +503,7 @@ test('Demerger after the buy date: no stop-loss and no trim across it (CODE-03),
   assert.equal(W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW'])).code, 'DEMERGER_CHECK');           // no date in the flag
   const stop = { code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL' }, trim = { code: 'TRIM', rule: 'D22d', severity: 'TRIM' };
   assert.equal(W.holdingVerdict([stop, trim]).verdict, 'SELL');
-  assert.deepEqual([W.holdingVerdict([stop, trim, d]).verdict, W.holdingVerdict([stop, trim, d]).confidence.label], ['WATCH', 'LOW']);
+  assert.equal(W.holdingVerdict([stop, trim, d]).verdict, 'WATCH');
   assert.equal(W.holdingVerdict([d, { code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL' }]).verdict, 'SELL');
 });
 test('Triage is a review on Today\'s list, never a sale by itself (D14)', () => {

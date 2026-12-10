@@ -58,17 +58,18 @@
    "algo.open_signals",
    "sell_rules",
    "pipeline_status.sources.engine_mode.weekly_check",
+   "watchlist",
+   "red_flags",
+   "regime",
+   "freshness",
    "generated_at_ist",
    "data_asof",
-   "freshness",
    "paused",
    "paused_reason",
-   "regime",
    "market_outlook",
    "actions",
    "actions_valid_from",
    "sector_views",
-   "red_flags",
    "newspapers",
    "pipeline_status",
    "freshness.no_new_buys_reasons",
@@ -730,7 +731,8 @@
         "enum": [
          "ACTIVE",
          "INFORMATION_ONLY"
-        ]
+        ],
+        "description": "Internal value, kept for schema 2.1. Shown on every page as 'Passed screen (not proven)' (ACTIVE) or 'Information only' (INFORMATION_ONLY) - decision 4, batch 6A.3; algo.status_labels gives the labels."
        },
        "status_reasons": {
         "type": "array",
@@ -746,14 +748,14 @@
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct, vs_benchmark. EXIT: events, mean_fwd_return_pct, mean_universe_pct, mean_excess_pct, share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
        },
        "stats_vwap": {
         "type": [
          "object",
          "null"
         ],
-        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct, vs_benchmark. EXIT: events, mean_fwd_return_pct, mean_universe_pct, mean_excess_pct, share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct."
+        "description": "Backtest stats of the strategy (engine/config/algo_stats.json, one fill variant). Batch 6A.5: every number states its basis (basis). BUY: trades, win_rate_pct, avg_win_pct, avg_loss_pct, profit_factor, expectancy_inr (per trade, after costs, pre-tax, on the Rs 10 lakh notional), expectancy_pct, trades_per_year, exposure_pct, cagr_pct_pre_tax, cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr, last_12m_return_pct (pre-tax), vs_benchmark (pre-tax excess over the NIFTY 50 TRI), excess_return_pct_post_tax (post-tax excess; from the stats file, or derived from its own end value and capital over the same window - excess_post_tax_source says which; null when neither is possible), basis. EXIT: events (the sample count), mean_fwd_return_pct, mean_universe_pct, mean_excess_pct (mean 20-session return relative to the eligible universe), share_below_universe_pct, horizon_sessions, last_12m_mean_excess_pct, last_12m_events, min_events, enough_events / last_12m_enough_events (false = too few events: below min_events), basis."
        }
       },
       "required": [
@@ -1046,6 +1048,10 @@
     },
     "note": {
      "type": "string"
+    },
+    "status_labels": {
+     "type": "object",
+     "description": "Batch 6A.3 (decision 4): the user-facing label of each internal strategy status: ACTIVE -> 'Passed screen (not proven)', INFORMATION_ONLY -> 'Information only'. Algo signals are research only (Algo Lab page) and are not part of Today's list."
     }
    },
    "required": [
@@ -2895,7 +2901,8 @@
        "CORPORATE_ACTIONS_UNVERIFIED",
        "STALE_PRICES",
        "PRICE_GAPS_IN_LOOKBACK",
-       "LENDER_TYPE_UNRESOLVED"
+       "LENDER_TYPE_UNRESOLVED",
+       "SURVEILLANCE_SERIES"
       ],
       "description": "Reason codes (engine/scoring.py, engine/decision/pipeline.py, engine/decision/prices.py). x-known-codes lists every code the engine writes; each has a plain-English glossary entry on the website (engine/tests/test_website_v4.py). A new code must be added here and to the glossary."
      },
@@ -2912,9 +2919,10 @@
        "^DEMERGER_UNADJUSTED_REVIEW \\d{4}-\\d{2}-\\d{2}$",
        "^SOURCE_SERIES_COLLISION$",
        "^LIQUIDITY_RANK_\\d+$",
-       "^SCORECARD_TILT_[+-]\\d+$"
+       "^SCORECARD_TILT_[+-]\\d+$",
+       "^SURVEILLANCE_SERIES (BE|BZ)$"
       ],
-      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
+      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>, SURVEILLANCE_SERIES <BE|BZ> - batch 6A.7). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
      },
      "components": {
       "type": "object",
@@ -3403,7 +3411,7 @@
   },
   "todays_list": {
    "type": "object",
-   "description": "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5): Today's list, the first screen of the website. buy[] = BUY candidates that passed every hard rule (rules.hard_rules): QUANT (watchlist BUY inside the buy band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, with blocked_by; fail closed: nothing in doubt is BUY (with rules.algo_only_avoid_is_watch an algo BUY signal on a stock the rank model labels AVOID is a WATCH row with QUANT_AVOID). A global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, buy, watch and rules: the same inputs give the same list and hash. A file without this section (written before batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says 'Today's list not published yet'.",
+   "description": "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5; batch 6A): Today's list, the first screen of the website. buy[] = rank-model BUY candidates (watchlist BUY inside the buy band) that passed every hard rule (rules.hard_rules), on a weekly-check list only (D40: weekly_check true; otherwise every candidate is WATCH with NEXT_WEEKLY_CHECK), ordered by quant rank; each row has its rank, news status with cited items, stop reference, reasons with source and date, and its 'Checks passed' pills (checks, rules.checks). watch[] = candidates that failed a hard rule, their own rank-model label or the weekly check, with blocked_by; fail closed: nothing in doubt is BUY. Algo signals are research only (review C1 #4): they are not rows of this list (Algo Lab page); an algo EXIT signal of a strategy that passed its screen still blocks a BUY (decision 25). A global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, weekly_check, buy, watch and rules: the same inputs give the same list and hash. A file without this section (written before batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says 'Today's list not published yet'.",
    "properties": {
     "asof": {
      "type": "string",
@@ -3463,7 +3471,7 @@
     },
     "news_status": {
      "type": "object",
-     "description": "News for the edition, per source. overall counts papers and magazines only: READ = every one READ; PARTIAL = at least one READ or PARTIAL; MISSING = none (then every row's news is MISSING and every confidence label is one step lower).",
+     "description": "News for the edition, per source. overall counts papers and magazines only: READ = every one READ; PARTIAL = at least one READ or PARTIAL; MISSING = none (then every row's news is MISSING and its pill reads 'Newspapers: not read today').",
      "properties": {
       "overall": {
        "type": "string",
@@ -3565,7 +3573,7 @@
       },
       "claude_free": {
        "type": "boolean",
-       "description": "true when neither the newspaper facts nor the NSE filing facts of the edition were published (W9: the list is quant + algo only)."
+       "description": "true when neither the newspaper facts nor the NSE filing facts of the edition were published (W9: the list is built from the quant rank alone)."
       },
       "note": {
        "type": "string",
@@ -3595,6 +3603,16 @@
      }
     },
     "buy_blocked_text": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "weekly_check": {
+     "type": "boolean",
+     "description": "D40: true only when the signal close is the week's last session (pipeline_status.sources.engine_mode.weekly_check). false = no BUY row: every rank-model candidate is WATCH with NEXT_WEEKLY_CHECK (a Monday candidate)."
+    },
+    "weekly_check_text": {
      "type": [
       "string",
       "null"
@@ -3669,93 +3687,24 @@
         "items": {
          "type": "string",
          "enum": [
-          "QUANT",
-          "ALGO"
+          "QUANT"
          ]
         },
-        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band; ALGO = an ACTIVE BUY signal today."
+        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band (batch 6A: algo signals are research only, Algo Lab page)."
        },
        "sources": {
         "type": "array",
         "items": {
          "type": "string",
          "enum": [
-          "QUANT",
-          "ALGO"
+          "QUANT"
          ]
         },
         "minItems": 1
        },
-       "algo": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "description": "One ACTIVE BUY signal of the stock today. The full signal (entry rule, trailing rule, reasons) is algo.signals[] with the same symbol and strategy; the strategy's backtest numbers are algo.strategies[]. ACTIVE = passed the activation screen, not proof of an edge.",
-         "properties": {
-          "strategy": {
-           "type": "string"
-          },
-          "status": {
-           "type": "string",
-           "enum": [
-            "ACTIVE"
-           ]
-          },
-          "actionable": {
-           "type": "boolean"
-          },
-          "signal_at": {
-           "type": [
-            "string",
-            "null"
-           ],
-           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-          },
-          "reference_close": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "stop_loss": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "target": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "risk_per_share": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "blocked_by": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          }
-         },
-         "required": [
-          "strategy",
-          "status",
-          "actionable"
-         ]
-        },
-        "maxItems": 3
-       },
-       "algo_signals_total": {
-        "type": "integer"
-       },
        "news": {
         "type": "object",
-        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the score in rules.confidence, or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
+        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the news score (expert calls with scorecard weight, D18, and company news), or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
         "properties": {
          "status": {
           "type": "string",
@@ -3908,6 +3857,85 @@
          "items"
         ]
        },
+       "checks": {
+        "type": "object",
+        "description": "Checks passed (batch 6A.4, review C1 #5; replaces the batch 5 confidence label): one pill per non-overlapping fact, re-derived by the validator from the raw sections (engine/decision/todays_list.py check_inputs + checks_passed; website wealth_core.js checkInputs + checksPassed; shared vectors). A pill only informs, warns or blocks - nothing upgrades a row; a BUY row has no FAIL pill.",
+        "properties": {
+         "pills": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "description": "One fact about the stock or the data on the signal close (rules.checks).",
+           "properties": {
+            "id": {
+             "type": "string",
+             "enum": [
+              "RANK",
+              "REGIME",
+              "RED_FLAGS",
+              "DATA",
+              "LIQUIDITY_SERIES",
+              "LIVE_PRICE",
+              "NEWSPAPERS",
+              "NSE_FILINGS"
+             ]
+            },
+            "state": {
+             "type": "string",
+             "enum": [
+              "PASS",
+              "WARN",
+              "FAIL",
+              "NOT_CHECKED"
+             ]
+            },
+            "text": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "state",
+            "text"
+           ]
+          },
+          "minItems": 8,
+          "maxItems": 8
+         },
+         "passed": {
+          "type": "integer"
+         },
+         "total": {
+          "type": "integer"
+         },
+         "failed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "warned": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "not_checked": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "pills",
+         "passed",
+         "total",
+         "failed",
+         "warned",
+         "not_checked"
+        ]
+       },
        "stop_reference": {
         "type": [
          "number",
@@ -3947,7 +3975,6 @@
            "type": "string",
            "enum": [
             "QUANT",
-            "ALGO",
             "NEWS"
            ]
           },
@@ -3980,69 +4007,6 @@
        },
        "position": {
         "type": "integer"
-       },
-       "confidence": {
-        "type": "object",
-        "description": "An agreement count, not a probability of profit (rules.confidence).",
-        "properties": {
-         "label": {
-          "type": "string",
-          "enum": [
-           "HIGH",
-           "MEDIUM",
-           "LOW"
-          ]
-         },
-         "base": {
-          "type": "string",
-          "enum": [
-           "HIGH",
-           "MEDIUM",
-           "LOW"
-          ]
-         },
-         "layers_agree": {
-          "type": "integer"
-         },
-         "layers": {
-          "type": "object",
-          "properties": {
-           "quant": {
-            "type": "boolean"
-           },
-           "algo": {
-            "type": "boolean"
-           },
-           "news": {
-            "type": "string",
-            "enum": [
-             "POSITIVE",
-             "NEGATIVE",
-             "NEUTRAL",
-             "MISSING"
-            ]
-           }
-          }
-         },
-         "downgrades": {
-          "type": "array",
-          "items": {
-           "type": "string",
-           "enum": [
-            "DATA_STALE",
-            "NEWS_MISSING",
-            "NEWS_NEGATIVE",
-            "QUANT_AVOID"
-           ]
-          }
-         }
-        },
-        "required": [
-         "label",
-         "base",
-         "layers_agree",
-         "downgrades"
-        ]
        }
       },
       "required": [
@@ -4051,10 +4015,9 @@
        "label",
        "sources",
        "candidate_from",
-       "algo",
        "news",
+       "checks",
        "blocked_by",
-       "confidence",
        "reason",
        "reasons",
        "position",
@@ -4131,93 +4094,24 @@
         "items": {
          "type": "string",
          "enum": [
-          "QUANT",
-          "ALGO"
+          "QUANT"
          ]
         },
-        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band; ALGO = an ACTIVE BUY signal today."
+        "description": "Why the stock is on the list at all: QUANT = rank inside the buy band (batch 6A: algo signals are research only, Algo Lab page)."
        },
        "sources": {
         "type": "array",
         "items": {
          "type": "string",
          "enum": [
-          "QUANT",
-          "ALGO"
+          "QUANT"
          ]
         },
-        "description": "The BUY path(s) the row passed: QUANT (watchlist BUY in the buy band) and/or ALGO (actionable ACTIVE BUY signal). Empty on a WATCH row that passed neither."
-       },
-       "algo": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "description": "One ACTIVE BUY signal of the stock today. The full signal (entry rule, trailing rule, reasons) is algo.signals[] with the same symbol and strategy; the strategy's backtest numbers are algo.strategies[]. ACTIVE = passed the activation screen, not proof of an edge.",
-         "properties": {
-          "strategy": {
-           "type": "string"
-          },
-          "status": {
-           "type": "string",
-           "enum": [
-            "ACTIVE"
-           ]
-          },
-          "actionable": {
-           "type": "boolean"
-          },
-          "signal_at": {
-           "type": [
-            "string",
-            "null"
-           ],
-           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-          },
-          "reference_close": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "stop_loss": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "target": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "risk_per_share": {
-           "type": [
-            "number",
-            "null"
-           ]
-          },
-          "blocked_by": {
-           "type": "array",
-           "items": {
-            "type": "string"
-           }
-          }
-         },
-         "required": [
-          "strategy",
-          "status",
-          "actionable"
-         ]
-        },
-        "maxItems": 3
-       },
-       "algo_signals_total": {
-        "type": "integer"
+        "description": "The BUY path the row passed: QUANT (watchlist BUY in the buy band). Empty on a WATCH row whose rank-model label is not BUY."
        },
        "news": {
         "type": "object",
-        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the score in rules.confidence, or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
+        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the news score (expert calls with scorecard weight, D18, and company news), or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
         "properties": {
          "status": {
           "type": "string",
@@ -4370,6 +4264,85 @@
          "items"
         ]
        },
+       "checks": {
+        "type": "object",
+        "description": "Checks passed (batch 6A.4, review C1 #5; replaces the batch 5 confidence label): one pill per non-overlapping fact, re-derived by the validator from the raw sections (engine/decision/todays_list.py check_inputs + checks_passed; website wealth_core.js checkInputs + checksPassed; shared vectors). A pill only informs, warns or blocks - nothing upgrades a row; a BUY row has no FAIL pill.",
+        "properties": {
+         "pills": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "description": "One fact about the stock or the data on the signal close (rules.checks).",
+           "properties": {
+            "id": {
+             "type": "string",
+             "enum": [
+              "RANK",
+              "REGIME",
+              "RED_FLAGS",
+              "DATA",
+              "LIQUIDITY_SERIES",
+              "LIVE_PRICE",
+              "NEWSPAPERS",
+              "NSE_FILINGS"
+             ]
+            },
+            "state": {
+             "type": "string",
+             "enum": [
+              "PASS",
+              "WARN",
+              "FAIL",
+              "NOT_CHECKED"
+             ]
+            },
+            "text": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "state",
+            "text"
+           ]
+          },
+          "minItems": 8,
+          "maxItems": 8
+         },
+         "passed": {
+          "type": "integer"
+         },
+         "total": {
+          "type": "integer"
+         },
+         "failed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "warned": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "not_checked": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "pills",
+         "passed",
+         "total",
+         "failed",
+         "warned",
+         "not_checked"
+        ]
+       },
        "stop_reference": {
         "type": [
          "number",
@@ -4409,7 +4382,6 @@
            "type": "string",
            "enum": [
             "QUANT",
-            "ALGO",
             "NEWS"
            ]
           },
@@ -4442,9 +4414,6 @@
        },
        "position": {
         "type": "integer"
-       },
-       "confidence": {
-        "type": "null"
        }
       },
       "required": [
@@ -4453,8 +4422,8 @@
        "label",
        "sources",
        "candidate_from",
-       "algo",
        "news",
+       "checks",
        "blocked_by",
        "reason",
        "reasons",
@@ -4468,35 +4437,16 @@
       "buy": {
        "type": "integer"
       },
-      "buy_quant": {
-       "type": "integer"
-      },
-      "buy_both": {
-       "type": "integer"
-      },
-      "buy_algo_only": {
-       "type": "integer"
-      },
       "watch": {
        "type": "integer"
       },
-      "watch_quant_avoid": {
+      "watch_next_weekly_check": {
        "type": "integer",
-       "description": "WATCH rows with the blocking code QUANT_AVOID (an algo BUY signal on a stock the rank model labels AVOID)."
+       "description": "WATCH rows with the code NEXT_WEEKLY_CHECK (D40)."
       },
-      "confidence": {
-       "type": "object",
-       "properties": {
-        "HIGH": {
-         "type": "integer"
-        },
-        "MEDIUM": {
-         "type": "integer"
-        },
-        "LOW": {
-         "type": "integer"
-        }
-       }
+      "watch_surveillance_series": {
+       "type": "integer",
+       "description": "WATCH rows with the code SURVEILLANCE_SERIES (latest bar in series BE / BZ, 6A.7)."
       },
       "news": {
        "type": "object",
@@ -4514,11 +4464,16 @@
          "type": "integer"
         }
        }
+      },
+      "checks": {
+       "type": "object",
+       "description": "check id -> {PASS, WARN, FAIL, NOT_CHECKED} counts over every row"
       }
      },
      "required": [
       "buy",
-      "watch"
+      "watch",
+      "watch_next_weekly_check"
      ]
     },
     "rules": {
@@ -4529,6 +4484,12 @@
        "items": {
         "type": "string"
        }
+      },
+      "weekly_check": {
+       "type": "string"
+      },
+      "algo": {
+       "type": "string"
       },
       "hard_rules": {
        "type": "array",
@@ -4542,14 +4503,7 @@
       "order": {
        "type": "string"
       },
-      "confidence": {
-       "type": "string"
-      },
-      "algo_only_avoid_is_watch": {
-       "type": "boolean",
-       "description": "The rule this list applied to a candidate whose only passing source is ALGO while the rank model labels the stock AVOID (rank worse than the hold rank). true (the engine's default, fail closed) = it is a WATCH row with blocked_by QUANT_AVOID, shown for information; false = it is a BUY row one confidence step lower (downgrade QUANT_AVOID). The validator checks the rows against this value: with true, a BUY row whose watchlist label is AVOID fails."
-      },
-      "position_confidence": {
+      "checks": {
        "type": "string"
       },
       "entry": {
@@ -4571,8 +4525,8 @@
      "required": [
       "hard_rules",
       "order",
-      "confidence",
-      "algo_only_avoid_is_watch"
+      "checks",
+      "weekly_check"
      ]
     },
     "hard_rules_evidence": {
@@ -4604,7 +4558,7 @@
     },
     "honesty": {
      "type": "object",
-     "description": "What the labels do and do not claim (audit BT-02, BT-03): the rank model's backtest verdict line from engine/config/backtest_verdict.json, and what an ACTIVE algo strategy means.",
+     "description": "What the labels do and do not claim (audit BT-02, BT-03): the rank model's backtest verdict line from engine/config/backtest_verdict.json, what an algo strategy marked 'Passed screen (not proven)' (status ACTIVE) means, and what the checks are.",
      "properties": {
       "rank_model": {
        "type": "object",
@@ -4667,14 +4621,14 @@
         "line"
        ]
       },
-      "confidence": {
+      "checks": {
        "type": "string"
       }
      },
      "required": [
       "rank_model",
       "algo",
-      "confidence"
+      "checks"
      ]
     },
     "unresolved_red_flags": {
@@ -4740,6 +4694,7 @@
     "news_status",
     "buy_status",
     "buy_blocked_reasons",
+    "weekly_check",
     "buy",
     "watch",
     "counts",

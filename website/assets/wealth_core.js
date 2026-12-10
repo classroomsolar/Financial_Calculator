@@ -23,7 +23,7 @@
   //   mf_kind:    equity (DEFAULT: taxed as an equity fund) | debt | liquid (slab-rate note; no equity LTCG).
   //   algo_strategy (audit batch 5): the id of the algo strategy you bought this stock on (e.g. donchian_55),
   //               written by you. Blank (DEFAULT) = not an algo position: an algo exit on it is only a watch note.
-  //               With it, an ACTIVE algo exit or that strategy's closed signal gives SELL on Today's list.
+  //               With it, an algo exit (strategy marked 'Passed screen (not proven)') or that strategy's closed signal gives SELL on Today's list.
   var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
@@ -865,20 +865,16 @@
       max_weight_pct: num(a.max_position_weight_pct) !== null && num(a.max_position_weight_pct) > 0 ? num(a.max_position_weight_pct) : num(s.max_position_weight_pct) };
   }
 
-  /* ---------- Today's list (W7, audit batch 5) ----------
+  /* ---------- Today's list (W7, audit batch 5; batch 6A) ----------
    * engine/decision/todays_list.py is the Python twin of the functions below; website/data/test_vectors.json
-   * (todays_confidence, news_signal, holding_verdict, algo_position_alerts, news_position_alerts) must give the
-   * same answers in both (AD4). Your holdings are worked out HERE, in this tab, and never leave it.
+   * (checks_passed, check_inputs, news_signal, holding_verdict, algo_position_alerts, news_position_alerts) must
+   * give the same answers in both (AD4). Your holdings are worked out HERE, in this tab, and never leave it.
    *
-   * Confidence is an AGREEMENT COUNT, not a probability of profit: layers that agree = QUANT + ALGO + NEWS
-   * POSITIVE; 2-3 -> HIGH, 1 -> MEDIUM, 0 -> LOW; one step down each (never below LOW) for DATA_STALE,
-   * NEWS_MISSING, NEWS_NEGATIVE and - only in a list built with rules.algo_only_avoid_is_watch false - QUANT_AVOID
-   * (an algo-only BUY row whose quant label is AVOID; with the rule true, the default, such a row is WATCH with the
-   * blocking code QUANT_AVOID and has no confidence label).
    * News score: expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus
-   * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news. */
-  var CONF_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
-  function confDown(label, n) { return CONF_LEVELS[Math.max(0, CONF_LEVELS.indexOf(label) - n)]; }
+   * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news.
+   * "Checks passed" (batch 6A.4, review C1 #5; it replaces the confidence label): one pill per non-overlapping fact
+   * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (not checked until step L.2), NEWSPAPERS,
+   * NSE_FILINGS - each PASS, WARN, FAIL or NOT_CHECKED. A pill only informs, warns or blocks; nothing upgrades. */
   var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
   function newsScore(row) {
     var r = row || {}, calls = r.expert_calls || [], bal = r.news_balance || {};
@@ -895,14 +891,88 @@
     var s = newsScore(row).score;
     return s > 0 ? 'POSITIVE' : s < 0 ? 'NEGATIVE' : 'NEUTRAL';
   }
-  function todaysConfidence(quant, algo, news, stale, quantAvoid) {
-    var agree = (quant ? 1 : 0) + (algo ? 1 : 0) + (news === 'POSITIVE' ? 1 : 0);
-    var base = agree >= 2 ? 'HIGH' : agree === 1 ? 'MEDIUM' : 'LOW', downs = [];
-    if (stale) downs.push('DATA_STALE');
-    if (news === 'MISSING') downs.push('NEWS_MISSING');
-    if (news === 'NEGATIVE') downs.push('NEWS_NEGATIVE');
-    if (quantAvoid && !quant) downs.push('QUANT_AVOID');
-    return { label: confDown(base, downs.length), base: base, layers_agree: agree, layers: { quant: !!quant, algo: !!algo, news: news }, downgrades: downs };
+  var CHECK_IDS = ['RANK', 'REGIME', 'RED_FLAGS', 'DATA', 'LIQUIDITY_SERIES', 'LIVE_PRICE', 'NEWSPAPERS', 'NSE_FILINGS'];
+  var SURVEILLANCE_SERIES = { BE: 1, BZ: 1 };
+  var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1 };
+  function intOrNull(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x ? x : null; }
+  function pill(id, state, text) { return { id: id, state: state, text: text }; }
+  // Same as todays_list.checks_passed (flat inputs -> pills). See CHECKS_RULE there for the meaning of each state.
+  function checksPassed(inp) {
+    var i = inp || {}, out = [];
+    var rank = intOrNull(i.rank), topN = intOrNull(i.top_n), hold = intOrNull(i.hold_rank);
+    if (rank === null) out.push(pill('RANK', 'NOT_CHECKED', 'Not ranked'));
+    else if (topN !== null && rank <= topN) out.push(pill('RANK', 'PASS', 'Rank #' + rank + ' (buy band: top ' + topN + ')'));
+    else if (hold !== null && rank <= hold) out.push(pill('RANK', 'WARN', 'Rank #' + rank + ' (hold zone, up to ' + hold + ')'));
+    else out.push(pill('RANK', 'FAIL', 'Rank #' + rank + (hold ? ' (worse than the hold rank ' + hold + ')' : '')));
+    out.push(i.regime === 'RISK_ON' ? pill('REGIME', 'PASS', 'Regime: NIFTY 50 above its 200-day EMA')
+      : i.regime === 'RISK_OFF' ? pill('REGIME', 'FAIL', 'Regime: NIFTY 50 below its 200-day EMA') : pill('REGIME', 'NOT_CHECKED', 'Regime: unknown'));
+    if (i.red_flag === 'CONFIRMED') out.push(pill('RED_FLAGS', 'FAIL', 'Red flags: CONFIRMED'));
+    else if (i.red_flag === 'SUSPECTED') out.push(pill('RED_FLAGS', 'WARN', 'Red flags: SUSPECTED'));
+    else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
+    else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
+    out.push(i.data === 'FRESH' ? pill('DATA', 'PASS', 'Data: fresh')
+      : i.data === 'MISSING' ? pill('DATA', 'NOT_CHECKED', "Data: not in the engine's data") : pill('DATA', 'FAIL', 'Data: stale or incomplete'));
+    if (SURVEILLANCE_SERIES[i.series]) out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: series ' + i.series + ' (surveillance)'));
+    else if (i.liquidity === 'BOTTOM_10PCT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: bottom 10% by traded value'));
+    else if (i.liquidity === 'OK') out.push(pill('LIQUIDITY_SERIES', 'PASS', 'Liquidity & series: OK'));
+    else out.push(pill('LIQUIDITY_SERIES', 'NOT_CHECKED', 'Liquidity & series: not checked'));
+    out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: not checked - check the live price yourself'));
+    var papers = i.newspapers, news = i.news;
+    if (papers !== 'READ' && papers !== 'PARTIAL') out.push(pill('NEWSPAPERS', 'NOT_CHECKED', 'Newspapers: not read today'));
+    else if (news === 'NEGATIVE') out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: ' + (papers === 'READ' ? 'read' : 'partly read') + ' today - negative news on this stock'));
+    else if (papers === 'READ') out.push(pill('NEWSPAPERS', 'PASS', 'Newspapers: read today'));
+    else out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: partly read today'));
+    out.push(i.filings === 'OK' ? pill('NSE_FILINGS', 'PASS', 'NSE filings: checked today')
+      : pill('NSE_FILINGS', 'NOT_CHECKED', 'NSE filings: not checked today' + (i.filings === 'STALE' ? ' (facts from an earlier day)' : '')));
+    var by = { PASS: [], WARN: [], FAIL: [], NOT_CHECKED: [] };
+    out.forEach(function (x) { by[x.state].push(x.id); });
+    return { pills: out, passed: by.PASS.length, total: out.length, failed: by.FAIL, warned: by.WARN, not_checked: by.NOT_CHECKED };
+  }
+  // The surveillance series of the latest bar from the watchlist row ('SURVEILLANCE_SERIES BE' flag) or null.
+  function seriesOf(row) {
+    var fl = (row && row.flags) || [], k;
+    for (k = 0; k < fl.length; k++) {
+      var parts = String(fl[k]).split(/\s+/);
+      if (parts[0] === 'SURVEILLANCE_SERIES' && parts.length > 1 && SURVEILLANCE_SERIES[parts[1]]) return parts[1];
+    }
+    return ((row && row.reasons) || []).map(String).indexOf('SURVEILLANCE_SERIES') >= 0 ? 'BE' : null;
+  }
+  // todays_list.news_effective: MISSING when no paper or magazine was read or the per-stock news layer failed.
+  function newsEffective(ns) {
+    return !ns || ns.layer === 'FAILED' || (ns.overall !== 'READ' && ns.overall !== 'PARTIAL') ? 'MISSING' : ns.overall;
+  }
+  function storeBlocked(latest) {
+    var st = ((((latest || {}).pipeline_status || {}).sources || {}).market_data_store);
+    if (!st || typeof st !== 'object') return false;
+    if (st.status !== 'ok') return true;
+    var need = num(st.min_coverage_share), share = num(st.coverage_share), n = num(st.coverage_symbols), total = num(st.coverage_universe);
+    if (need !== null && n !== null && total) return n / total < need;
+    return need !== null && share !== null && share < need;
+  }
+  // Same as todays_list.check_inputs: the flat inputs for one symbol from the PUBLIC sections of latest.json only.
+  function checkInputs(latest, symbol) {
+    var d = latest || {}, w = null;
+    (d.watchlist || []).forEach(function (x) { if (x && x.symbol === symbol) w = x; });
+    var model = d.model || {}, fr = d.freshness || {}, nnb = fr.no_new_buys_reasons || [];
+    var reasons = ((w && w.reasons) || []).map(String), lvl = null;
+    (d.red_flags || []).forEach(function (f) {
+      if (!f || f.symbol !== symbol) return;
+      lvl = (f.level === 'CONFIRMED' || lvl === 'CONFIRMED') ? 'CONFIRMED' : 'SUSPECTED';
+    });
+    if (lvl === null && w && (((w.flags || []).some(function (f) { return String(f).indexOf('ADVERSE_EVENT:') === 0; }))
+        || ((w.triage_inputs || {}).red_flags || []).length || reasons.indexOf('NEWS_VETO_REVIEW_REQUIRED') >= 0)) lvl = 'SUSPECTED';
+    var stale = fr.is_stale === true || storeBlocked(d) || nnb.indexOf('STORE_INCOMPLETE') >= 0 ||
+      reasons.some(function (r) { return STALE_DATA_GATES[r]; });
+    var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
+    var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
+    var papers = ns ? newsEffective(ns) : 'MISSING';
+    var sn = ((d.stock_news || {}).symbols || {})[symbol];
+    return { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
+      regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
+      red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
+      data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
+      live_price: 'NOT_CHECKED', newspapers: papers, news: newsSignal(sn, papers),
+      filings: (ns && ns.filings_state) || 'MISSING' };
   }
 
   /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------
@@ -928,9 +998,9 @@
     (algo.signals || []).filter(function (s) { return s && s.symbol === p.id && s.side === 'EXIT'; })
       .sort(function (a, b) { return cmpStr(a.strategy, b.strategy); }).forEach(function (s) {
         if (s.status === 'ACTIVE') out.push({ code: 'ALGO_EXIT', rule: 'W5', severity: marked ? 'SELL' : 'WATCH', algo_position: !!marked, strategy: s.strategy,
-          text: 'ACTIVE algo exit signal ' + s.strategy + ' at the close of ' + s.signal_at + (marked ? ': this row is marked as an algo position, so its exit applies (next open, or during the session at the live price).' : '. This row is not marked as an algo position: a watch note, not a sale.') });
+          text: 'Algo exit signal ' + s.strategy + ' (Passed screen (not proven)) at the close of ' + s.signal_at + (marked ? ': this row is marked as an algo position, so its exit applies (next open, or during the session at the live price).' : '. This row is not marked as an algo position: a watch note, not a sale.') });
         else out.push({ code: 'ALGO_EXIT_INFO', rule: 'W5', severity: 'WATCH', algo_position: false, strategy: s.strategy,
-          text: 'Algo exit signal ' + s.strategy + ' of an INFORMATION_ONLY strategy (it did not pass the activation screen). A watch note, never a sale.' });
+          text: 'Algo exit signal ' + s.strategy + ' of an information-only strategy (it did not pass the activation screen). A watch note, never a sale.' });
       });
     (algo.open_signals || []).filter(function (o) { return o && o.symbol === p.id && ALGO_CLOSED[o.state]; })
       .sort(function (a, b) { return cmpStr(a.strategy, b.strategy) || cmpStr(a.since, b.since); }).forEach(function (o) {
@@ -980,7 +1050,7 @@
     return { code: 'TRIAGE_REVIEW', rule: 'D14', severity: 'WATCH',
       text: 'Underwater triage (loss ' + (num(tri.pnl_pct) !== null ? tri.pnl_pct + '%' : 'large') + ') suggests reviewing an exit to harvest the loss: ' + (tri.reasons || []).filter(function (x) { return /^(BROKEN_TREND|FRESH_MONEY)/.test(x); }).join(', ') + '. A review, not a sell rule; see My Portfolio.' };
   }
-  // ctx: { holdingType, ranked, stale, newsMissing, trailPartial }
+  // ctx: { holdingType }. Batch 6A.4: no confidence label - the page shows the "Checks passed" pills instead.
   function holdingVerdict(alerts, ctx) {
     ctx = ctx || {};
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
@@ -991,24 +1061,18 @@
     var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
     var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });
     var hasData = codes.some(function (c) { return DATA_CODES[c]; });
-    var verdict, base, basis;
-    if ((ctx.holdingType || 'STOCK') !== 'STOCK') { verdict = 'NOT_RATED'; base = 'LOW'; basis = []; }
-    else if (sell.length) { verdict = 'SELL'; basis = sell; base = sell.some(function (a) { return SELL_RULE_CODES[a.code]; }) ? 'HIGH' : 'MEDIUM'; }
-    else if (trim.length) { verdict = 'TRIM'; base = 'HIGH'; basis = trim; }
+    var verdict, basis;
+    if ((ctx.holdingType || 'STOCK') !== 'STOCK') { verdict = 'NOT_RATED'; basis = []; }
+    else if (sell.length) { verdict = 'SELL'; basis = sell; }
+    else if (trim.length) { verdict = 'TRIM'; basis = trim; }
     else if (watch.length || hasData) {
       verdict = 'WATCH';
       basis = watch.concat(alerts.filter(function (a) { return DATA_CODES[a.code] && watch.indexOf(a) < 0; }));
-      base = hasData ? 'LOW' : 'MEDIUM';
-    } else { verdict = 'HOLD'; base = ctx.ranked === false ? 'LOW' : 'HIGH'; basis = []; }
-    var downs = [];
-    if (ctx.stale) downs.push('DATA_STALE');
-    if (ctx.newsMissing && (verdict === 'HOLD' || verdict === 'WATCH')) downs.push('NEWS_MISSING');
-    if (ctx.trailPartial && verdict === 'HOLD') downs.push('TRAIL_PARTLY_CHECKED');
+    } else { verdict = 'HOLD'; basis = []; }
     var rules = [];
     basis.forEach(function (a) { if (a.rule && rules.indexOf(String(a.rule)) < 0) rules.push(String(a.rule)); });
     rules.sort();
-    return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes,
-      confidence: { label: confDown(base, downs.length), base: base, downgrades: downs } };
+    return { verdict: verdict, rules: rules, basis: basis.map(function (a) { return a.code; }), codes: codes };
   }
   // Position-size hint for a rank-model BUY row (D21: equal weight, sell_rules.position_weight_pct each at cost).
   // stockModelAmount = the planner's stock-model bucket from YOUR profile (already under the planner cap); null
@@ -1028,7 +1092,7 @@
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
-    taxableGain: taxableGain, todaysConfidence: todaysConfidence, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
+    taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,

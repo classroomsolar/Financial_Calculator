@@ -11,6 +11,8 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     no liquidity figure -> INSUFFICIENT_DATA, LIQUIDITY_DATA_MISSING.
   * manifest flag CORPORATE_ACTIONS_UNVERIFIED (or no adj file) -> INSUFFICIENT_DATA, not ranked.
   * DEMERGER_UNADJUSTED inside the lookback -> flag DEMERGER_UNADJUSTED_REVIEW and no BUY (review).
+  * the latest bar in series BE (trade-to-trade) or BZ -> flag 'SURVEILLANCE_SERIES <series>' (batch 6A.7): still
+    ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
     lookback_sessions -> INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK.
   * a stock whose last bar is before the data date -> INSUFFICIENT_DATA, STALE_PRICES.
@@ -44,6 +46,9 @@ BENCHMARK_INDEX_FILE = "Nifty 500"
 class StoreError(Exception):
     """The price store is missing or unreadable: no prices at all (caller keeps the old file)."""
 
+
+# Batch 6A.7: NSE series of a latest bar that means surveillance - no new buy (BE trade-to-trade, BZ Z group).
+SURVEILLANCE_SERIES = ("BE", "BZ")
 
 def load_universe(path) -> list[dict]:
     p = Path(path)
@@ -228,6 +233,11 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
                 out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
     if any(f.startswith("SOURCE_SERIES_COLLISION") for f in flags):
         out["flags"].append("SOURCE_SERIES_COLLISION")
+    # batch 6A.7: the latest bar in a surveillance series (BE = trade-to-trade, BZ = Z group) - the stock is still
+    # ranked, but no new buy (engine/decision/pipeline.py, todays_list.SURVEILLANCE_SERIES)
+    ser = str(adj[-1].get("series") or "").strip().upper()
+    if ser in SURVEILLANCE_SERIES:
+        out["flags"].append(f"SURVEILLANCE_SERIES {ser}")
     out.update(ok=True, closes=[b["close"] for b in adj])
     return out
 

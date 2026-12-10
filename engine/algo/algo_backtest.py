@@ -310,10 +310,13 @@ def trade_metrics(trades: list[dict], years: float) -> dict:
     }
 
 
-def bench_compare(curve: list, data: AlgoData, start: str, end: str, name: str | None = None) -> dict:
-    """Strategy (pre-tax, after costs) vs an index over the part of the window the index series covers, measured on
-    store sessions only. Default index: NIFTY 50 TRI (niftyindices, W3.3) when present, else the Nifty 500 price
-    index from the store (dividends not included)."""
+def bench_compare(curve: list, data: AlgoData, start: str, end: str, name: str | None = None,
+                  basis: str = "pre-tax, after costs") -> dict:
+    """Strategy vs an index over the part of the window the index series covers, measured on store sessions only.
+    basis names the strategy curve given (batch 6A.5: every number states it - "pre-tax, after costs" for the
+    pre-tax curve, "post-tax, after costs" for the post-tax one; the index return is the same either way). Default
+    index: NIFTY 50 TRI (niftyindices, W3.3) when present, else the Nifty 500 price index from the store
+    (dividends not included)."""
     if name is None:
         name = "Nifty 50 TRI" if (data.index.get("Nifty 50 TRI") or {}).get("dates") else "Nifty 500"
     ix = data.index.get(name) or {}
@@ -328,7 +331,7 @@ def bench_compare(curve: list, data: AlgoData, start: str, end: str, name: str |
     s0, s1 = common[0], common[-1]
     sr, br = s1[1] / s0[1] - 1, pts[s1[0]] / pts[s0[0]] - 1
     yrs = (dt.date.fromisoformat(s1[0]) - dt.date.fromisoformat(s0[0])).days / 365.25
-    return {"index": name, "kind": ix.get("kind"), "source": ix.get("source"), "status": "OK",
+    return {"index": name, "kind": ix.get("kind"), "source": ix.get("source"), "status": "OK", "basis": basis,
             "from": s0[0], "to": s1[0], "covers_whole_window": s0[0] <= start,
             "strategy_return_pct": _r(100 * sr, 4), "index_return_pct": _r(100 * br, 4),
             "excess_return_pct": _r(100 * (sr - br), 4),
@@ -359,11 +362,27 @@ def variant_stats(pre: dict, post: dict, data: AlgoData, start: str, end: str) -
                         "trades_closed": len(t12),
                         "expectancy_inr": _r(statistics.fmean(t["net_pnl_inr"] for t in t12), 2) if t12 else None},
            "vs_benchmark": bench_compare(pre["curve"], data, start, end),
+           "vs_benchmark_post_tax": bench_compare(post["curve"], data, start, end, basis="post-tax, after costs"),
            "vs_nifty500_price": bench_compare(pre["curve"], data, start, end, "Nifty 500"),
            "cash_interest_inr_pre_tax": pre.get("cash_interest_inr"),
            "fills_cancelled": pre["cancelled"],
+           "basis": dict(BASIS_BUY),
            "note": "trade metrics after costs (pre-tax account); CAGR and drawdown pre- and post-tax"}
+    out["excess_return_pct_post_tax"] = (out["vs_benchmark_post_tax"] or {}).get("excess_return_pct")
     return out
+
+
+# Batch 6A.5 (review C1 #2): the basis of every number of a BUY strategy (pre-tax or post-tax), written into the
+# stats file and shown on the Algo Lab page. The planning report once put a POST-tax CAGR beside an excess worked
+# out on the PRE-tax curve; every strategy uses the same NIFTY 50 TRI return, so this is a labelling fix.
+BASIS_BUY = {"trades, win_rate_pct, profit_factor, expectancy_inr, expectancy_pct": "after costs, pre-tax",
+             "cagr_pct_pre_tax, max_drawdown_pct_pre_tax, last_12m.net_return_pct": "pre-tax, after costs",
+             "cagr_pct_post_tax, max_drawdown_pct_post_tax, tax_paid_inr": "post-tax, after costs",
+             "vs_benchmark.excess_return_pct": "pre-tax, after costs (strategy) vs the index total return",
+             "excess_return_pct_post_tax": "post-tax, after costs (strategy) vs the index total return"}
+BASIS_EXIT = ("event study on prices: forward return from the next open (or VWAP) to the close 20 sessions after the "
+              "signal, minus the equal-weight eligible universe on the same dates; no costs, no tax (nothing is "
+              "traded)")
 
 
 def activation(stats_open: dict | None, rule: dict, side: str) -> tuple[str, list[str]]:
@@ -398,7 +417,7 @@ def activation(stats_open: dict | None, rule: dict, side: str) -> tuple[str, lis
 
 # ============================================================================ exit / avoid strategies: event study
 def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, horizon: int, variant: str,
-                end: str) -> dict:
+                end: str, min_events: int | None = None) -> dict:
     d = eng.d
     last_event = {}
     rows = []
@@ -432,14 +451,17 @@ def event_study(eng: SignalEngine, sid: str, days: list[str], signals: dict, *, 
     l12 = last12_start(end)
 
     def summ(rs):
+        enough = None if min_events is None else len(rs) >= min_events
         if not rs:
             return {"events": 0, "mean_fwd_return_pct": None, "mean_universe_pct": None, "mean_excess_pct": None,
-                    "share_below_universe_pct": None}
+                    "share_below_universe_pct": None, "enough_events": enough}
         return {"events": len(rs), "mean_fwd_return_pct": _r(100 * statistics.fmean(r for _, r, _ in rs), 4),
                 "mean_universe_pct": _r(100 * statistics.fmean(u for _, _, u in rs), 4),
                 "mean_excess_pct": _r(100 * statistics.fmean(r - u for _, r, u in rs), 4),
-                "share_below_universe_pct": _r(100 * sum(1 for _, r, u in rs if r < u) / len(rs), 4)}
+                "share_below_universe_pct": _r(100 * sum(1 for _, r, u in rs if r < u) / len(rs), 4),
+                "enough_events": enough}
     return {**summ(rows), "horizon_sessions": horizon, "dedupe": f"one event per symbol per {horizon} sessions",
+            "min_events": min_events, "basis": BASIS_EXIT,
             "last_12m": {"from": l12, "to": end, **summ([q for q in rows if q[0] >= l12])},
             "note": f"forward return = {'open' if variant == 'next_open' else 'VWAP'} of the session after the signal "
                     f"to the close {horizon} sessions after the signal; universe = equal-weight mean of the same "
@@ -545,7 +567,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
         for var in VARIANTS:
             rec[var] = event_study(eng, st["id"], days, sigs[st["id"]], horizon=int(rule["exit_event_horizon_sessions"]),
-                                   variant=var, end=stop_day)
+                                   variant=var, end=stop_day, min_events=int(rule["exit_min_events"]))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT")
         out_s[st["id"]] = rec
     stats_hash = hashlib.sha256(bt.canon_json(out_s).encode()).hexdigest()

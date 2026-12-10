@@ -480,6 +480,10 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             if fl.startswith("DEMERGER_UNADJUSTED_REVIEW") and r["decision"] == "BUY":
                 r["decision"] = "HOLD"
                 r["reasons"].append("DEMERGER_UNADJUSTED_REVIEW")
+            if fl.startswith("SURVEILLANCE_SERIES") and r["decision"] == "BUY":
+                # batch 6A.7: latest bar in series BE / BZ -> no new buy (the paper ledger does not buy it either)
+                r["decision"] = "HOLD"
+                r["reasons"].append("SURVEILLANCE_SERIES")
         if r["decision"] == "BUY":
             for k in nnb:
                 if k in stale_buy_reason:
@@ -715,8 +719,8 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
     same functions on the edition already read (CARRIED_FORWARD, todays_list PROVISIONAL). No paper or magazine of
     the edition read (no news-facts checkout, no facts file for the edition, every paper FAILED) -> news MISSING:
-    the list is built from the quant rank and the algo engine, every confidence label one step lower, and the
-    sections say MISSING (W9, Claude-free mode). Items of EARLIER editions inside the 5-edition window are still
+    the list is built from the quant rank (algo signals are research only since batch 6A), every row shows the
+    pill 'Newspapers: not read today', and the sections say MISSING (W9, Claude-free mode). Items of EARLIER editions inside the 5-edition window are still
     shown, each with its own date. A failure in the news layer is a status (news_layer failed), never a crash: the
     list is then built without news. A failure in the list itself leaves todays_list out (status failed); the
     website then says it is not published. No holdings or profile data exist anywhere in this process."""
@@ -796,9 +800,9 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
         try:
             stats = algo_live.load_json(sp)
             if stats is None:
-                stats_err = f"{sp.name} missing: no strategy can be ACTIVE (run engine/algo/algo_backtest.py)"
+                stats_err = f"{sp.name} missing: no strategy can pass its screen (run engine/algo/algo_backtest.py)"
         except (OSError, ValueError) as e:
-            stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can be ACTIVE"
+            stats_err = f"{sp.name} unreadable ({type(e).__name__}): no strategy can pass its screen"
         open_doc = None
         if ledger_dir is not None:
             try:
@@ -808,8 +812,12 @@ def _algo_section(*, ps, asof, scored, universe, meta, model, regime_state, nnb,
         levels = {}
         for sym, rows in (flags_by or {}).items():
             levels[sym] = "CONFIRMED" if any(r.get("level") == "CONFIRMED" for r in rows) else "SUSPECTED"
-        extra = {sym: ["DEMERGER_UNADJUSTED_REVIEW"] for sym, fl in (price_flags or {}).items()
-                 if any(str(f).startswith("DEMERGER_UNADJUSTED_REVIEW") for f in fl)}
+        extra = {}
+        for sym, fl in (price_flags or {}).items():
+            codes = [c for c in ("DEMERGER_UNADJUSTED_REVIEW", "SURVEILLANCE_SERIES")     # 6A.7: BE/BZ series too
+                     if any(str(f).startswith(c) for f in fl)]
+            if codes:
+                extra[sym] = codes
         bcfg = json.loads((Path(__file__).resolve().parents[1] / "config" / "backtest.json").read_text(encoding="utf-8"))
         return algo_live.build(store_ps=ps, asof=asof, eligible={r["symbol"] for r in scored}, universe=list(universe),
                                sectors={s: m.get("sector") for s, m in meta.items() if m.get("sector")}, model=model,
