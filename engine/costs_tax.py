@@ -68,25 +68,64 @@ def entry_end(e: dict) -> dt.date | None:
     return min(ends) if ends else None
 
 
+def load_cash_yield_history(name: str, key: str = "tbill_91d_cutoff_yield") -> list[dict]:
+    """Entries of the dated history file named by costs_tax.json risk_free_and_cash_yield._history_file (batch 6C,
+    step 6.6: weekly RBI 91-day T-bill cut-off yields, config/tbill_91d_history.json). Each entry gets the file's
+    tenor (tenor_days) so a date long after the last auction in force is not covered. Only the 91-day key has a
+    history file; any other key -> []. A missing or unreadable file raises (never silently empty)."""
+    if key != "tbill_91d_cutoff_yield" or not name:
+        return []
+    path = CONFIG_PATH.parent / Path(name).name
+    return [dict(e) for e in _history_cached(str(path))]
+
+
+_HISTORY_CACHE: dict[str, list[dict]] = {}
+
+
+def _history_cached(path: str) -> list[dict]:
+    if path not in _HISTORY_CACHE:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        tenor = int(doc["tenor_days"])
+        rows = []
+        for e in doc.get("entries") or []:
+            src = (doc.get("sources") or {}).get(e.get("source")) or {}
+            rows.append({"value": e.get("value"), "effective_from": e["effective_from"], "status": "VERIFIED",
+                         "source": src.get("url"), "_tenor_days": tenor, "_history": True})
+        _HISTORY_CACHE[path] = rows
+    return _HISTORY_CACHE[path]
+
+
+def _yield_entries(constants: dict | None, key: str) -> list[dict]:
+    c = (constants if constants is not None else load_constants()).get("risk_free_and_cash_yield") or {}
+    own = [e for e in (c.get(key) or []) if isinstance(e.get("value"), (int, float))
+           and not isinstance(e.get("value"), bool) and math.isfinite(e["value"])]
+    hist = [e for e in load_cash_yield_history(c.get("_history_file"), key)
+            if isinstance(e.get("value"), (int, float)) and math.isfinite(e["value"])]
+    dates = {e["effective_from"] for e in own}
+    # same date in both: the costs_tax.json entry wins (it prints the cut-off price to 4 decimals)
+    return sorted(own + [e for e in hist if e["effective_from"] not in dates], key=lambda e: e["effective_from"])
+
+
 def cash_yield_on(on, constants: dict | None = None,
                   key: str = "tbill_91d_cutoff_yield") -> tuple[float | None, dict]:
     """Annual idle-cash / risk-free yield (decimal) in force on a date, from the dated, sourced entries in
-    costs_tax.json section risk_free_and_cash_yield (W3.5: RBI 91-day T-bill cut-off yield).
+    costs_tax.json section risk_free_and_cash_yield (W3.5: RBI 91-day T-bill cut-off yield) merged with the weekly
+    history file that section names (batch 6C, 6.6: tbill_91d_history.json).
 
     Unlike rate_on(), a date BEFORE the earliest entry gets None (no sourced value), never the earliest
-    entry: a 2026 auction must not be applied to 2022. A missing section also gives None.
+    entry: a 2026 auction must not be applied to 2022. A missing section also gives None. A history entry is
+    usable for its tenor (91 days) after its auction at most; the in-force constant ends at its valid_until.
     -> (value or None, {"status", "source", "effective_from"})."""
-    c = (constants or load_constants()).get("risk_free_and_cash_yield") or {}
-    entries = [e for e in (c.get(key) or []) if isinstance(e.get("value"), (int, float))
-               and not isinstance(e.get("value"), bool) and math.isfinite(e["value"])]
     day = _d(on)
     chosen = None
-    for e in sorted(entries, key=lambda e: e["effective_from"]):
+    for e in _yield_entries(constants, key):
         if _d(e["effective_from"]) <= day:
             chosen = e
     if chosen is None:
         return None, {"status": "NOT_SOURCED", "source": None, "effective_from": None}
     end = entry_end(chosen)
+    if end is None and chosen.get("_tenor_days"):
+        end = _d(chosen["effective_from"]) + dt.timedelta(days=int(chosen["_tenor_days"]))
     if end is not None and day > end:
         # batch O (O.4): after its valid_until (a 91-day bill's tenor) there is no sourced value - None, never stale
         return None, {"status": "EXPIRED", "source": chosen.get("source"), "effective_from": chosen["effective_from"],
@@ -97,9 +136,7 @@ def cash_yield_on(on, constants: dict | None = None,
 
 def cash_yield_first_date(constants: dict | None = None, key: str = "tbill_91d_cutoff_yield") -> str | None:
     """Earliest effective_from with a sourced value (None when the section is empty)."""
-    c = (constants or load_constants()).get("risk_free_and_cash_yield") or {}
-    ds = sorted(e["effective_from"] for e in (c.get(key) or []) if isinstance(e.get("value"), (int, float))
-                and not isinstance(e.get("value"), bool))
+    ds = [e["effective_from"] for e in _yield_entries(constants, key)]
     return ds[0] if ds else None
 
 

@@ -92,3 +92,14 @@ def current_sets(syms: list[str]) -> dict:
 
 def dump(obj, path):
     Path(path).write_text(json.dumps(obj), encoding="utf-8")
+
+
+def costs_without_tbill_history(costs: dict) -> dict:
+    """A copy of costs_tax.json without the weekly RBI T-bill history file (batch 6C, 6.6). The synthetic stores
+    start 2023-01-02, inside the real history, so tests of other mechanics (no-trade = flat curve, buy-and-hold =
+    return less costs, gaps) use this copy: idle cash then earns only the in-force constants (from 2026-09-30),
+    i.e. 0 on the synthetic dates, as before 6C. The history itself is tested in test_b6c_money.py."""
+    import copy
+    c = copy.deepcopy(costs)
+    (c.get("risk_free_and_cash_yield") or {}).pop("_history_file", None)
+    return c

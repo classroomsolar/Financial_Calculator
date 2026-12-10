@@ -58,11 +58,41 @@
       {
         "value": 1e-06,
         "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2019/1558953962673.pdf",
+        "source_title": "SEBI (Payment of Fees) (Amendment) Regulations, 2019, notification No. SEBI/L.A.D.-N.R.O./G.N./2019/03, Mumbai, 22 March 2019 (Gazette of India, Extraordinary, Part III, Section 4); in force from 1 April 2019",
+        "as_printed": "Stock Brokers Regulations 1992, Schedule V, Part B, clause 3(1), cash segment: '0.00010 per cent of his turnover' (Rs 10 per crore)",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/mar-2019/securities-and-exchange-board-of-india-payment-of-fees-amendment-regulations-2019-dated-march-22-2019_42511.html",
+        "also_reproduced_by": "https://nsearchives.nseindia.com/content/circulars/FA40632.pdf (NSE circular 6/2019, NSE/FA/40632, 2 Apr 2019)",
+        "retrieved": "2026-12-11 IST (WebFetch; SEBI PDF as stored by the fetcher 2026-10-12)",
+        "secondary_source_before_6c": "https://zerodha.com/charges/",
+        "note": "Rs 10 per crore. Effective date is the start of the 2020-2026 backtest window (the rate applies from 1 Apr 2019). Superseded on 2020-06-01 by the 50% period below (batch 6C, 6.7: primary source)."
+      },
+      {
+        "value": 5e-07,
+        "effective_from": "2020-06-01",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2020/1589196249922.pdf",
+        "source_title": "SEBI (Payment of Fees) (Amendment) Regulations, 2020, notification No. SEBI/LAD-NRO/GN/2020/011, Mumbai, 8 May 2020; in force from 1 June 2020",
+        "as_printed": "Schedule V, Part B, clause 3(1A): stock brokers in the cash segment 'shall, for the period June 01, 2020 to March 31, 2021, pay only 50% (fifty percent) of fees as calculated therein, including for off-market transactions'",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/may-2020/securities-and-exchange-board-of-india-payment-of-fees-amendment-regulations-2020_46660.html",
+        "also_reproduced_by": "https://nsearchives.nseindia.com/content/circulars/FA44514.pdf (NSE circular 7/2020, NSE/FA/44514, 29 May 2020)",
+        "retrieved": "2026-12-11 IST (WebFetch)",
+        "note": "Batch 6C (6.7): 50% of Rs 10 per crore = Rs 5 per crore from 1 Jun 2020 to 31 Mar 2021, as the primary text says (the old single entry charged Rs 10 here). Before the backtest window (2022-12-16)."
+      },
+      {
+        "value": 1e-06,
+        "effective_from": "2021-04-01",
         "review_by": "2027-12-06",
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
-        "status": "SECONDARY",
-        "source": "https://zerodha.com/charges/",
-        "note": "Rs 10 per crore. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf",
+        "source_title": "SEBI (Stock Brokers) Regulations, 2026, notification No. SEBI/LAD-NRO/GN/2026/291, Mumbai, 7 January 2026 (in force on publication in the Official Gazette; repeals the 1992 regulations, regulation 51)",
+        "as_printed": "Regulation 41(1), fee table, cash segment: '0.00010 per cent' of turnover '(Rs. 10 per crore)', all sale and purchase transactions in securities other than debt securities",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/jan-2026/securities-and-exchange-board-of-india-stock-brokers-regulations-2026_98974.html",
+        "basis_2021_to_2026": "From 1 Apr 2021 the 50% period of the 2020 amendment had ended, so clause 3(1) of the 2019 amendment applied again (https://www.sebi.gov.in/sebi_data/attachdocs/may-2019/1558953962673.pdf); the 2026 regulations keep the same Rs 10 per crore.",
+        "retrieved": "2026-12-11 IST (WebFetch; SEBI PDF as stored by the fetcher 2026-10-23)",
+        "note": "Rs 10 per crore of turnover, each side. Batch 6C (6.7): primary sources replace the broker page; value unchanged."
       }
     ],
     "stamp_duty_buy_rate": [
@@ -71,9 +101,14 @@
         "effective_from": "2020-07-01",
         "review_by": "2027-12-06",
         "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
-        "status": "SECONDARY",
-        "source": "https://zerodha.com/charges/",
-        "note": "0.015% on buy side, delivery."
+        "status": "VERIFIED",
+        "source": "https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf",
+        "source_title": "The Finance Act, 2019 (No. 7 of 2019, 21 February 2019), Chapter IV, Part I 'Amendments to the Indian Stamp Act, 1899' (sections 11-21); copy of the Act on the GST Council's government site",
+        "as_printed": "Schedule I, Article 56A 'Security other than debentures', (b) 'transfer of security other than debenture on delivery basis' 0.015%; new section 9A(1)(a): on a sale through a stock exchange the duty is collected 'by the stock exchange or a clearing corporation authorised by it, from its buyer'",
+        "commencement": "Section 11: Part I comes into force on the date the Central Government appoints by notification. Ministry of Finance (PIB, 30 Jun 2020): the amendments 'will come into effect from tomorrow, i.e. 1st July, 2020 vide notifications dated 30th March, 2020' - https://pib.gov.in/PressReleasePage.aspx?PRID=1635399 (the notification's own S.O. number was not read; not cited).",
+        "retrieved": "2026-12-11 IST (WebFetch)",
+        "secondary_source_before_6c": "https://zerodha.com/charges/",
+        "note": "0.015% on the buy side only, delivery. Batch 6C (6.7): primary sources replace the broker page; value unchanged. Before 1 Jul 2020 stamp duty was state-wise (not sourced here; rate_on flags such dates APPROXIMATE). No later amendment of Article 56A(b) was found in a web search on 11 Dec 2026."
       }
     ],
     "gst_rate": [
@@ -298,7 +333,7 @@
     "192": "392",
     "194A": "393"
   },
-  "_about_risk_free_and_cash_yield": "Idle-cash yield and the risk-free rate for the backtest (W3.5). Each entry applies from its effective_from date until a newer entry; BEFORE the earliest entry there is NO sourced value and costs_tax.cash_yield_on() returns None (the backtest then uses 0 for that date and flags it) - an older date never borrows a newer rate. Add each new RBI auction as a new dated entry; never edit an old one.",
+  "_about_risk_free_and_cash_yield": "Idle-cash yield and the risk-free rate for the backtest (W3.5). Each entry applies from its effective_from date until a newer entry; BEFORE the earliest entry there is NO sourced value and costs_tax.cash_yield_on() returns None (the backtest then uses 0 for that date and flags it) - an older date never borrows a newer rate. Add each new RBI auction as a new dated entry; never edit an old one. Batch 6C (6.6): the weekly history lives in tbill_91d_history.json (section key _history_file); the newest entry in force is kept here with its valid_until.",
   "risk_free_and_cash_yield": {
     "tbill_91d_cutoff_yield": [
       {
@@ -321,7 +356,30 @@
         "retrieved_at": "2026-12-08T04:14Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-09 IST by the W3a builder)",
         "arithmetic_check": "(100 / 98.6425 - 1) x 365 / 91 = 0.0551985 -> agrees with the printed 5.5199% within 0.0001 percentage point (RBI prints 4 decimals)",
         "note": "One sourced point only. The RBI home page also showed '91 day T-bills: 6.1081%*' ('cut-off at the last auction') with no auction date printed, so it is NOT recorded here. VERIFY / extend: add earlier and later weekly auction results (rbi.org.in press releases 'Treasury Bills: Full Auction Result') as new dated entries to cover the backtest window."
+      },
+      {
+        "value": 0.061449,
+        "unit": "annual yield as a decimal (6.1449% printed as YTM at the cut-off price)",
+        "effective_from": "2026-12-09",
+        "valid_until": "2027-03-10",
+        "expiry_basis": "the bill's own tenor (batch O, O.4): a 91-day T-bill cut-off yield of the 2026-12-09 auction is valid for 91 days (to 2027-03-10); a later auction needs a new dated entry.",
+        "status": "VERIFIED",
+        "source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64156",
+        "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1678, dated Dec 09, 2026",
+        "as_printed": {
+          "tenor": "91-day",
+          "cut_off_price_inr": "98.4911",
+          "yield": "(YTM: 6.1449%)",
+          "notified_amount_inr_crore": "8,000"
+        },
+        "auction_date": "2026-12-09",
+        "auction_date_note": "The page prints the date line 'Date : Dec 09, 2026'; RBI publishes the full result on the auction day (the press-release listing of 1-9 Dec 2026 shows it under Dec 09, 2026).",
+        "retrieved_at": "2026-12-10T00:39Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-11 IST by the batch 6C money builder)",
+        "arithmetic_check": "(100 / 98.4911 - 1) x 365 / 91 = 0.0614490 -> agrees with the printed 6.1449% within 0.0001 percentage point",
+        "note": "Batch 6C step 6.6: the in-force constant refreshed from the latest RBI auction result (the 2026-09-30 entry above is superseded and ends at this entry, O-7). The weekly history 2022-08-03 .. 2026-12-02 is in tbill_91d_history.json (_history_file below)."
       }
-    ]
+    ],
+    "_history_file": "tbill_91d_history.json",
+    "_history_note": "Batch 6C step 6.6 (DATA-12, BT-04): weekly RBI 91-day T-bill cut-off yields from RBI's Handbook of Statistics tables, RBI Bulletin table 26 and RBI auction-result press releases, in engine/config/tbill_91d_history.json (one source per entry). costs_tax.cash_yield_on() merges it with the entries above (same date: the entry above wins). A section without _history_file (e.g. a test's synthetic copy) uses only its own entries."
   }
 }

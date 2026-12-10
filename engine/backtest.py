@@ -47,6 +47,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import statistics
 import subprocess
 import sys
@@ -105,6 +106,80 @@ def canon_json(obj) -> str:
 
 def _r(x, n=6):
     return None if x is None else round(float(x), n)
+
+
+# =====================================================================================  dividends (batch 6C, 6.5)
+DIVIDEND_LABEL = "dividends credited before the investor's slab tax"
+_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?Share",
+                         re.IGNORECASE)
+
+
+def dividend_amount(purpose: str | None) -> float | None:
+    """Rupees per share in one NSE DIVIDEND purpose text, e.g. 'Interim Dividend - Rs 6.25 Per Share' -> 6.25.
+    Several amounts in one text ('Special Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share', one ex-date) are
+    added. None when no 'Rs <n> Per Share' amount is printed (never guessed; the caller flags it)."""
+    hits = [float(x) for x in _DIV_AMOUNT.findall(purpose or "")]
+    return round(sum(hits), 6) if hits else None
+
+
+def dividend_events(entry: dict) -> dict:
+    """The dividend rows of one market-data manifest entry, as the store fetched them from the NSE MCP
+    get_corporate_actions (actionType DIVIDEND, kept by universe/backfill.py in
+    entry["corporate_actions"]["dividend_events"] = [{exDate, actionType, purpose}, ...]).
+
+    -> {"status": OK | MISSING, "through": last date the lookup covered (ca_checked_through) or None,
+        "events": [(exDate, rupees per share, purpose)], "unparsed": [{exDate, purpose}]}
+    MISSING when the store holds no dividend list for the symbol (older store, failed lookup): the backtest then
+    flags DIVIDENDS_NOT_INCLUDED for every session the model holds it - never a silent zero."""
+    ca = entry.get("corporate_actions") or {}
+    rows = ca.get("dividend_events")
+    if not isinstance(rows, list) or ca.get("status") != "ok":
+        return {"status": "MISSING", "through": None, "events": [], "unparsed": []}
+    events, unparsed = [], []
+    for a in rows:
+        if (a.get("actionType") or "DIVIDEND") != "DIVIDEND" or not a.get("exDate"):
+            continue
+        amt = dividend_amount(a.get("purpose"))
+        if amt is None or amt <= 0:
+            unparsed.append({"exDate": a["exDate"], "purpose": a.get("purpose")})
+            continue
+        events.append((str(a["exDate"])[:10], amt, a.get("purpose")))
+    return {"status": "OK", "through": entry.get("ca_checked_through"), "events": sorted(events),
+            "unparsed": unparsed}
+
+
+def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float = 4.0) -> dict:
+    """Plausibility check of the MCP dividend rows against the index TRI-minus-price gap (batch 6C, 6.5).
+
+    stock_years: [{"symbol", "year", "events": [{"exDate", "amount_inr", "close_before_ex_inr"}]}]
+    index_gap:   {"<year>": {"tri_start", "tri_end", "price_start", "price_end"}} (same index, same dates)
+
+    For each stock-year the dividend part of a total-return series is g = prod(1 + D / close before the ex-date) - 1
+    (dividends reinvested at the close before the ex-date). The index gap is G = (TRI_end / TRI_start) /
+    (PRICE_end / PRICE_start) - 1. One stock is not the index, so this is a band, not an equality: the row is
+    CONSISTENT when G / band <= g <= G x band, else REVIEW (a missing row gives g near 0, a rupee amount read 100x
+    too big gives g far above the band). A stock-year without any event is REVIEW (NO_DIVIDEND_ROWS)."""
+    out, gaps = [], {}
+    for y, v in index_gap.items():
+        gaps[str(y)] = (v["tri_end"] / v["tri_start"]) / (v["price_end"] / v["price_start"]) - 1
+    for row in stock_years:
+        G = gaps.get(str(row["year"]))
+        g, total = 1.0, 0.0
+        for e in row.get("events") or []:
+            g *= 1 + float(e["amount_inr"]) / float(e["close_before_ex_inr"])
+            total += float(e["amount_inr"])
+        g -= 1
+        if G is None:
+            verdict = "NO_INDEX_GAP"
+        elif not row.get("events"):
+            verdict = "REVIEW (NO_DIVIDEND_ROWS)"
+        else:
+            verdict = "CONSISTENT" if G / band <= g <= G * band else "REVIEW"
+        out.append({"symbol": row["symbol"], "year": row["year"], "events": len(row.get("events") or []),
+                    "dividends_inr_per_share": round(total, 4), "stock_dividend_gap": round(g, 6),
+                    "index_tri_minus_price_gap": None if G is None else round(G, 6),
+                    "ratio": None if not G else round(g / G, 3), "verdict": verdict})
+    return {"band": band, "rows": out, "all_consistent": all(r["verdict"] == "CONSISTENT" for r in out)}
 
 
 # =====================================================================================  data
@@ -195,6 +270,8 @@ class Data:
         self.adj_by_date: dict[str, dict[str, tuple]] = {}
         self.raw_dates, self.raw_tv_prefix, self.raw_first, self.raw_open = {}, {}, {}, {}
         self.vwap: dict[str, dict[str, tuple]] = {}           # symbol -> {date: (raw VWAP, adjusted VWAP)}
+        self.adj_factor: dict[str, dict[str, float]] = {}    # symbol -> {date: adj_factor of the adjusted bar}
+        self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
         for s in self.symbols:
             rp, ap = paths[s]
             adj = [b for b in store.read_bars(ap) if b.get("close")]
@@ -214,6 +291,8 @@ class Data:
                 if w is not None and b["date"] in fac:
                     vw[b["date"]] = (w, w * float(fac[b["date"]]))
             self.vwap[s] = vw
+            self.adj_factor[s] = fac
+            self.dividends[s] = dividend_events(self.entry[s])
             pre, tot = [0.0], 0.0
             for b in raw:
                 tv = b.get("traded_value")
@@ -269,6 +348,19 @@ class Data:
     def last_bar_date(self, s: str, day: str) -> str | None:
         k = bisect.bisect_right(self.adj_dates[s], day)
         return self.adj_dates[s][k - 1] if k else None
+
+    def factor_on(self, s: str, day: str) -> float:
+        """adj_factor (adjusted price / raw price) of the share basis on `day`: the day's bar, else the first bar
+        after it (the post-ex basis), else the last bar before it, else 1.0. Raw shares = adjusted shares x factor."""
+        fac = self.adj_factor.get(s) or {}
+        if day in fac:
+            return float(fac[day])
+        ds = self.adj_dates.get(s) or []
+        k = bisect.bisect_left(ds, day)
+        for d in ((ds[k],) if k < len(ds) else ()) + ((ds[k - 1],) if k else ()):
+            if d in fac:
+                return float(fac[d])
+        return 1.0
 
     def gaps_in_lookback(self, s: str, day: str, n: int = 253) -> int:
         i = self.cal_pos.get(day)
@@ -877,6 +969,9 @@ class Engine:
         slip = float(st["slippage"])
         execution = st.get("execution", "next_open")
         interest = 0.0
+        dividends_inr, div_credits = 0.0, []
+        div_missing: dict[str, dict] = {}       # symbol -> {"sessions", "from", "to", "reason"} held without dividend data
+        div_unparsed: dict[tuple, dict] = {}
         gap_open: dict[str, dict] = {}          # symbol -> open episode of a held stock with no bar
         held_gaps, buys_cancelled, expired, dem_exits = [], [], [], []
 
@@ -911,6 +1006,37 @@ class Engine:
                     gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[i - 1])).days / 365.0
                     cash += gain
                     interest += gain
+            # 0b. cash dividends (batch 6C, 6.5): a stock held at the previous close earns every NSE MCP DIVIDEND row
+            #     whose ex-date is after the previous session and on/before today, per raw share held, credited on
+            #     the ex-date BEFORE today's fills (a buy at today's open is ex-dividend; a sell at today's open still
+            #     had the shares at the record date). Pre-tax: the investor's slab tax is not known to the engine.
+            if i:
+                prev = days[i - 1]
+                for s in sorted(pos):
+                    dv = d_.dividends.get(s) or {"status": "MISSING", "through": None, "events": [], "unparsed": []}
+                    why = None
+                    if dv["status"] != "OK":
+                        why = "no dividend rows in the store"
+                    elif not dv["through"] or day > dv["through"]:
+                        why = f"dividend lookup covers only to {dv['through']}"
+                    if why:
+                        m = div_missing.setdefault(s, {"symbol": s, "sessions": 0, "from": day, "to": day,
+                                                        "reason": why})
+                        m["sessions"], m["to"] = m["sessions"] + 1, day
+                    for u in dv.get("unparsed") or ():
+                        if prev < u["exDate"] <= day:
+                            div_unparsed[(s, u["exDate"])] = {"symbol": s, **u}
+                    p = pos[s]
+                    for ex, amt, purpose in dv.get("events") or ():
+                        if prev < ex <= day:
+                            raw_shares = p["invested"] * p["fraction"] / p["entry_open"] * d_.factor_on(s, ex)
+                            cr = raw_shares * amt
+                            cash += cr
+                            dividends_inr += cr
+                            if record_trades:
+                                div_credits.append({"symbol": s, "ex_date": ex, "credited_on": day,
+                                                    "inr_per_share": amt, "raw_shares": round(raw_shares, 6),
+                                                    "amount_inr": round(cr, 2), "purpose": purpose})
             # 1. fills at the open (sells first, then trims, then buys)
             keep = []
             for o in sorted(pending, key=lambda o: ({"sell": 0, "trim": 1, "buy": 2}[o["kind"]], o["symbol"])):
@@ -1040,6 +1166,9 @@ class Engine:
         held_gaps += list(gap_open.values())
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
                 "cash_interest_inr": round(interest, 2), "held_across_gaps": held_gaps,
+                "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
+                "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
+                "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
                 "buys_cancelled_no_bar": buys_cancelled, "orders_expired_unfilled": expired,
                 "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
@@ -1472,6 +1601,18 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         flags.append("CASH_YIELD_ZERO")
     elif cy_first > start:
         flags.append(f"CASH_YIELD_ZERO_BEFORE:{cy_first}")
+    cy_missing = [x for x in days_w if cy_first is not None and x > cy_first and eng.cash_rate(x) is None]
+    if cy_missing:
+        # batch 6C (6.6): a session after the first sourced one with no yield in force (past the 91-day tenor of the
+        # last auction, or before a later entry) earns 0 and is counted here - never a silent zero
+        flags.append(f"CASH_YIELD_NOT_SOURCED_SESSIONS:{len(cy_missing)}")
+    # batch 6C (6.5): dividends
+    if d_post["dividends_not_included"]:
+        flags.append(f"DIVIDENDS_NOT_INCLUDED:{len(d_post['dividends_not_included'])}")
+    if d_post["dividends_inr"]:
+        flags.append("DIVIDENDS_CREDITED_PRE_SLAB_TAX")
+    if d_post["dividend_amount_unparsed"]:
+        flags.append(f"DIVIDEND_AMOUNT_UNPARSED:{len(d_post['dividend_amount_unparsed'])}")
     if rf_first is None:
         flags.append("RISK_FREE_RATE_ASSUMPTION")
     elif rf_first > start:
@@ -1719,6 +1860,20 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "note": "costs_tax.json risk_free_and_cash_yield (RBI 91-day T-bill cut-off yield, dated entries); a session "
                 "before the first sourced entry earns 0 and adds 0 to the risk-free average (never a later rate "
                 "applied to an earlier date). In-sample / OOS Sharpe use the average over their own sessions."}
+    review["cash_yield"]["sessions_without_sourced_yield_after_first"] = cy_missing[:50]
+    review["cash_yield"]["history_file"] = "engine/config/tbill_91d_history.json (batch 6C, 6.6)"
+    review["dividends"] = {
+        "label": DIVIDEND_LABEL,
+        "rule": "batch 6C (6.5): NSE MCP get_corporate_actions DIVIDEND rows as stored in the market-data manifest "
+                "(corporate_actions.dividend_events); rupees per share from the purpose text; a stock held at the "
+                "previous close gets amount x raw shares held, in cash on the ex-date, before that day's fills. "
+                "Credited BEFORE the investor's slab tax (the engine does not know the slab; no rate is assumed). "
+                "A held stock without dividend rows (or past the lookup date) is listed under not_included and "
+                "flagged DIVIDENDS_NOT_INCLUDED - never counted as zero dividends.",
+        "default_50q_50m_post_tax_dividends_inr": d_post["dividends_inr"],
+        "default_50q_50m_post_tax_credits": len(d_post["dividend_credits"]),
+        "not_included": d_post["dividends_not_included"],
+        "amount_unparsed": d_post["dividend_amount_unparsed"]}
     flags.append("ADJUSTED_SERIES_NOT_HUMAN_REVIEWED")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
