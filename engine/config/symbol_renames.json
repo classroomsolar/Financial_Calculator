@@ -152,6 +152,88 @@
       "new_first_prev_close": 158.95,
       "checked_on": "2026-12-10",
       "basis": "WELSPUNLIV's first bhavcopy row is 2023-12-14 with prevClose 158.95; get_ltp_by_date(WELSPUNIND, 2023-12-13) = 158.95. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "COHANCE",
+      "old": "SUVENPHAR",
+      "last_old_session": "2025-05-16",
+      "first_new_session": "2025-05-19",
+      "old_last_close": 1079.2,
+      "new_first_prev_close": 1079.2,
+      "checked_on": "2026-12-10",
+      "basis": "COHANCE's first bhavcopy row is 2025-05-19 with prevClose 1079.2; get_ltp_by_date(SUVENPHAR, 2025-05-16) = 1079.2. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "ACUTAAS",
+      "old": "AMIORG",
+      "last_old_session": "2025-05-30",
+      "first_new_session": "2025-06-02",
+      "old_last_close": 1176.3,
+      "new_first_prev_close": 1176.3,
+      "checked_on": "2026-12-10",
+      "basis": "ACUTAAS's first bhavcopy row is 2025-06-02 with prevClose 1176.3; get_ltp_by_date(AMIORG, 2025-05-30) = 1176.3. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "ABREL",
+      "old": "CENTURYTEX",
+      "last_old_session": "2024-10-09",
+      "first_new_session": "2024-10-10",
+      "old_last_close": 2714.05,
+      "new_first_prev_close": 2714.05,
+      "checked_on": "2026-12-10",
+      "basis": "ABREL's first bhavcopy row is 2024-10-10 with prevClose 2714.05; get_ltp_by_date(CENTURYTEX, 2024-10-09) = 2714.05. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "SWANCORP",
+      "old": "SWANENERGY",
+      "last_old_session": "2025-09-03",
+      "first_new_session": "2025-09-04",
+      "old_last_close": 460.9,
+      "new_first_prev_close": 460.9,
+      "checked_on": "2026-12-10",
+      "basis": "SWANCORP's first bhavcopy row is 2025-09-04 with prevClose 460.9; get_ltp_by_date(SWANENERGY, 2025-09-03) = 460.9. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "AEGISLOG",
+      "old": "AEGISCHEM",
+      "last_old_session": "2024-06-06",
+      "first_new_session": "2024-06-07",
+      "old_last_close": 791.15,
+      "new_first_prev_close": 791.15,
+      "checked_on": "2026-12-10",
+      "basis": "AEGISLOG's first bhavcopy row is 2024-06-07 with prevClose 791.15; get_ltp_by_date(AEGISCHEM, 2024-06-06) = 791.15. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "NAVA",
+      "old": "NBVENTURES",
+      "last_old_session": "2022-07-28",
+      "first_new_session": "2022-07-29",
+      "old_last_close": 200.8,
+      "new_first_prev_close": 200.8,
+      "checked_on": "2026-12-10",
+      "basis": "NAVA's first bhavcopy row is 2022-07-29 with prevClose 200.8; get_ltp_by_date(NBVENTURES, 2022-07-28) = 200.8. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "PATANJALI",
+      "old": "RUCHI",
+      "last_old_session": "2022-07-12",
+      "first_new_session": "2022-07-13",
+      "old_last_close": 1054.7,
+      "new_first_prev_close": 1054.7,
+      "checked_on": "2026-12-10",
+      "basis": "PATANJALI's first bhavcopy row is 2022-07-13 with prevClose 1054.7; get_ltp_by_date(RUCHI, 2022-07-12) = 1054.7. The last-session date is re-checked on the fetched bars by renames.stitch"
+    }
+  ],
+  "not_joined": [
+    {
+      "new": "SAMMAANCAP",
+      "old": "IBULHSGFIN",
+      "reason": "prices do not join: SAMMAANCAP first EQ row 2024-07-29 prevClose 166.84, IBULHSGFIN close 2024-07-26 = 164.4 (checked 2026-12-10)"
+    },
+    {
+      "new": "TMPV",
+      "old": "TATAMOTORS",
+      "reason": "demerger, not a plain rename; waits for step 6.4"
     }
   ]
 }
