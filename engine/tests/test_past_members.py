@@ -86,8 +86,8 @@ def test_recorded_hdfc_only_w3_rows_is_not_in_mcp(tmp_path):
     listing = {"symbols": ["HDFC"], "spans": {"HDFC": [["2022-12-16", "2023-07-13"]]}}
     orig = pm.walk_history
 
-    def walk(f, sym, target, start):
-        rows, notes, n = orig(f, sym, target, start)
+    def walk(f, sym, target, start, *a, **k):
+        rows, notes, n = orig(f, sym, target, start, *a, **k)
         rows += f.call("get_stock_history", {"symbol": sym, "months": 3, "endDate": "2023-06-30"})["data"]
         return rows, notes, n + 1
     pm.walk_history = walk
