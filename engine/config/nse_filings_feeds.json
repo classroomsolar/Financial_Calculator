@@ -1,0 +1,19 @@
+{
+  "_note": "The six NSE exchange-filing RSS feeds the reader task's filings step reads (engine/news/filings_fetch.py). URLs read from NSE's own RSS page https://www.nseindia.in/static/rss-feed (www.nseindia.com/static/rss-feed redirects there) on 10 Dec 2026 in Sir's browser. The reader's cloud environment 'MarketMind reader (NSE)' reached nsearchives.nseindia.com on 10 Dec 2026 (HTTP 200 for Online_announcements.xml and Sast_ReasonForEncumbrance.xml). GitHub Actions is still blocked by NSE: this file is for the Claude reader task only, never for CI or the daily job.",
+  "schema_version": "nse-filings-feeds-1.0",
+  "checked_on": "2026-12-10",
+  "source": "https://www.nseindia.in/static/rss-feed",
+  "user_agent": "Mozilla/5.0 (Financial_Calculator private research; reader task)",
+  "timeout_s": 30,
+  "retries": 1,
+  "retry_sleep_s": 5,
+  "max_items_per_feed": 2000,
+  "feeds": [
+    {"name": "Announcements", "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"},
+    {"name": "Financial Results", "url": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"},
+    {"name": "Corporate Actions", "url": "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml"},
+    {"name": "Board Meetings", "url": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml"},
+    {"name": "Reason For Encumbrance", "url": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml"},
+    {"name": "Insider Trading", "url": "https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml"}
+  ]
+}

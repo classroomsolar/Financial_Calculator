@@ -204,7 +204,9 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
                            sector_map.json; W6 (9 Dec 2026): themes.py (expert + theme analysis vs
                            rank/quality/momentum/algo), stock_layer.py (per-stock news over 5 sessions, polarity by
                            rule table POLARITY), filings_mode.py (check, publish to branch filings-facts, used by the
-                           09:30 reader task's filings step since 9 Dec 2026);
+                           09:30 reader task's filings step since 9 Dec 2026); filings_fetch.py (10 Dec 2026: fetches the
+                           six NSE filings RSS feeds for that step, config/nse_filings_feeds.json; reader task only, NSE
+                           blocks GitHub);
                            config/theme_map.json (33 themes);
                            feeds.py (9 Dec 2026, D32): daily headline RSS feeds from engine/config/news_feeds.json ->
                            news_feeds_<date>.json (source, feed id, title <= 200 chars, link, IST time, NSE symbol or
@@ -477,9 +479,13 @@ live 9 Dec 2026):
      re-checks every item against the cited page/section text, fixes or deletes wrong items,
      records its work with `verify-record` (checked / fixed / deleted) and re-runs `check` on
      the part until PASS. A part without the record is published as "verify: not recorded".
-  7. **Filings sub-agent** (started in step 4): web-fetch the NSE filings RSS feeds
+  7. **Filings sub-agent** (started in step 4): fetch the six NSE filings RSS feeds
      (Announcements, Financial Results, Corporate Actions, Board Meetings, Reason For
-     Encumbrance, Insider Trading), window from 15:30 IST of the last completed session, write
+     Encumbrance, Insider Trading) with `python engine/news/filings_fetch.py --date D --since
+     "<last session>T15:30+05:30" --out /tmp/filings_raw_D.json` (from 10 Dec 2026: URLs in
+     `engine/config/nse_filings_feeds.json`; works in the reader's cloud environment "MarketMind
+     reader (NSE)"; the tool marks red-flag words, it decides nothing; feed states go into
+     `feeds` as they are), window from 15:30 IST of the last completed session, write
      `/tmp/filings_in_<D>.json` (shape in `engine/redflags/filings.py`; an empty `items` list is
      valid; `company` as the filing gives it - it must match the symbol's listed name; `title` =
      the filing's own title), run `engine/news/filings_mode.py check --in
@@ -2041,6 +2047,13 @@ signal (no free fundamentals); the daily job on Sir's PC (W13).
   market-data run stitches the 30 renames; `stitched_from` in its manifest is checked then. Branches
   `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` still to delete (the session proxy refuses
   branch deletion; done in Sir's Chrome).
+* **Reader network (Sir's yes, 10 Dec 2026 ~11:50 IST):** new Claude Code cloud environment "MarketMind reader (NSE)"
+  with network access to `www.nseindia.com`, `nsearchives.nseindia.com`, `economictimes.indiatimes.com`,
+  `www.financialexpress.com`, `www.business-standard.com`, `www.livemint.com`, `www.cnbctv18.com`. Test from it: both NSE
+  filings feeds HTTP 200 (190,991 and 4,690 bytes), all five news home pages 200, `www.nseindia.com` home 403 (NSE bot
+  block; the feeds do not use it). The six feed URLs were read from NSE's own page (www.nseindia.in/static/rss-feed) in
+  Sir's browser. `engine/news/filings_fetch.py` fetches them (the task prompt's step 7 said "web-fetch, no curl", and the
+  web-fetch agent failed on 10 Dec). Sir switches the task to the new environment and pastes the new step 7 (section 6).
 * **Boundary-jump assertion** (plan C2): a rename whose first new close is more than 10% from the old last close is
   not stitched (fail-closed; `engine/universe/renames.py` `MAX_BOUNDARY_JUMP`, labelled judgement).
 
