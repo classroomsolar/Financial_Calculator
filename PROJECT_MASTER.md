@@ -225,6 +225,8 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
   fundamentals.py          loads + validates both fundamentals files (legacy path; files header-only)
   sources/                 nse_mcp.py (NSE official MCP client), mf_nav.py (AMFI NAVAll + MFapi), net.py,
                            synthetic_mcp.py (SYNTHETIC server for --dry-run/tests)
+  decision/live_quotes.py  batch B3 L.2: live quotes from the NSE cm-market MCP for the publish-time live-price guard
+                           (todays_list.publish_guard; thresholds engine/config/live_guard.json, judgement)
   build_latest.py          legacy schema 2.0 builder, kept for its tests and helpers used by decision/pipeline.py
   costs_tax.py             NSE delivery costs (stt_inr / tax_deductible_inr), taxable_gain() without STT (6A.1), holding
                            period, FY tax ledger, harvest value
@@ -268,7 +270,9 @@ website/                   MarketMind v4: index.html (page "Algo Lab" = #/algo s
                            on-failure (run_status.json + one retry); run-name carries mode, trigger, attempt; daily
                            jobs run a smoke subset, the full suite runs in ci.yml; log daily-log; guard code
                            engine/ops/schedule_guard.py; batch O tools in engine/ops/: run_status, expiry, repo_size,
-                           secret_scan, ledger_tag), market_data.yml (timer 19:05 + cron `57 13 * * 1-5` 19:27 IST;
+                           secret_scan, ledger_tag; batch B3: health_report), health_check.yml (B3 step H:
+                           after market-data / daily-run + 11:41 IST weekdays -> daily-log health/<IST date>.json;
+                           red on an OPERATIONAL problem), market_data.yml (timer 19:05 + cron `57 13 * * 1-5` 19:27 IST;
                            retry timer 22:05 + cron `57 16 * * 1-5` 22:27; the gate skips both crons and timer
                            dispatches when market-data head is VERIFIED-OK for the expected session; branches market-data, market-data-prev,
                            market-data-log), ci.yml (every push: pytest + dry run, log ci-log; pull requests also
@@ -593,6 +597,26 @@ job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads them; saved wit
   ready-made `quality_score` and `valuation_score` inputs with untested 70/55/45 thresholds. It is a
   hypothesis only; `scoring.py` replaces it for new work. `market_engine.py` stays because
   `engine/algo/`, `engine/backtest.py` and `engine/scoring.py` import its helpers.
+
+### 5.1 Daily health check (batch B3, step H; added 11 Dec 2026)
+
+* Runs by itself on GitHub (workflow `health-check`, `.github/workflows/health_check.yml`) after every completed
+  market-data and daily-run workflow, plus 11:41 IST on weekdays; by hand: Actions -> health-check -> Run workflow.
+* Where to read it: the run summary, or branch `daily-log` file `health/<IST date>.json` (one record per trigger:
+  expected session; market data published and VERIFIED-OK; evening run; `ledger-<date>` tag; reader status from
+  news-facts `runs.log`; NSE filings state; morning run and the published list (asof, mode, BUY / WATCH counts,
+  list_hash, live-guard status); run_status banner; red-flag count; expired constants; `problems[]` each DEV_GAP or
+  OPERATIONAL; `notes[]`).
+* Red = at least one OPERATIONAL problem; GitHub e-mails Sir. DEV_GAP items (NSE filings MISSING while the free
+  route is pending) are listed but never red. Due times and classes: section 10.15 (B3-8, B3-9).
+* Locally (read-only copies): `python engine/ops/health_report.py --daily-log <daily-log checkout>
+  --news-facts-runs <runs.log> --md-manifest <market-data manifest.json> --md-subject <file with the market-data
+  head subject> --latest website/data/latest.json --run-status website/data/run_status.json --tags <output of git
+  ls-remote --tags origin 'ledger-*'> [--now ISO] --append-to <folder>` (exit 1 = an OPERATIONAL problem).
+
+**Live-price guard (batch B3, L.2).** The morning run prints `live-price guard <CHECKED|PARTIAL|NOT_CHECKED|
+NOT_APPLICABLE>: <reason>` before validation; `todays_list.live_guard` holds each BUY row's quote and verdict.
+Thresholds: `engine/config/live_guard.json` (judgement, review_by). A dry run never asks for a quote.
 
 ## 6. Claude skills, connectors and scheduled tasks
 
@@ -1767,6 +1791,25 @@ chat's verdicts on it and Sir's answers of 10 Dec 2026 evening. Where these diff
 | O-11 | Ledger tag (O.8): annotated tag `ledger-<data_asof>` on the evening run's paper-ledger commit, after the ledger push and after latest.json is committed (a tag failure is red but never blocks the list); message = chain head, date, events, NAV (`ledger_anchor.json nav_inr`, None when a position cannot be valued). Never moved, never force-pushed. |
 | O-12 | Step R.1 probes (lead's addition): two read-only Apps Script functions run once by hand (`probeNseFilingsRss` with the six feed URLs and user agent copied from `nse_filings_feeds.json`; `probeNseSurveillanceLists` logs "not configured" because the repo names no ASM/GSM URL - none is invented). No trigger, no GitHub call, no token. |
 
+### 10.15 Batch B3 live-readiness design choices (11 Dec 2026)
+
+Taken from the Batch L table (steps L.2-L.4, section 7.2.2), rule O-7 (dated judgement constants), O-5 (run status)
+and section 12 (privacy). Branch `b3-live-readiness`.
+
+| ID | Choice |
+|---|---|
+| B3-1 | Live-price guard source = the NSE cm-market MCP `https://mcp.nseindia.in/cmmkt/mcp`, tool `cm_get_stock_quote` (engine/decision/live_quotes.py, the same JSON-RPC client as the bhavcopy endpoint). Reachability from the GitHub runner in market hours is **proven** by the W3.6 intraday probe (run 48222758178, YES, 10-139 s behind; D2). No other source; never `www.nseindia.com/api`. |
+| B3-2 | Thresholds in `engine/config/live_guard.json` (basis `judgement`, as_of 2026-12-11, review_by 2027-06-11 - six months, the first review after live use): +3.5% / -5% since the previous close, within 1% of the upper band, quote at most 900 s old, 20 s timeout, at most 40 symbols, 120 s for the whole guard. After review_by every quote is NOT_CHECKED ("thresholds out of date") and nothing is blocked (O-8 style). |
+| B3-3 | The guard runs only in the morning run, only when the list is published in market hours (`valid_reason` MARKET_HOURS), only on BUY rows; WATCH rows are never touched and nothing is ever lifted into BUY. A FAIL row becomes WATCH with the single code `PRICE_MOVED_TOO_FAR`; `buy_status` stays OPEN. Evening and weekly lists carry no `live_guard` block; a dry run, a pre-open or after-close morning list records NOT_APPLICABLE. |
+| B3-4 | Previous close = the quote's own `preClosePrice` (NSE, corporate-action aware), else the row's signal close (then it must equal the row's `close`, validator). move_pct is rounded to 2 decimals and the limits are compared with that rounded number (what the page shows is what decided). |
+| B3-5 | Upper price band: the `cm_get_stock_quote` reply seen on 11 Dec 2026 has no band field, so `upper_band_fields` is empty and the band rule is off; no field name is invented. It switches on when a real reply shows the field and its name is added to the config. |
+| B3-6 | A failed, late, stale (not today) or unreadable quote, or any guard error = LIVE_PRICE NOT_CHECKED "price not checked (<why>)"; never a crash, never a block of the list. The pill text is the guard's own words stored in `todays_list.live_guard.quotes[symbol].why`; `check_inputs` / `checkInputs` read it, so the Python and JS pills agree (vectors CP21-CP24, CI9-CI10). The validator re-derives every quote's state from its stored numbers (`guard_eval`) and checks the code, the counts, the status and that quotes exist only on a market-hours morning list. `list_hash` is recomputed after the guard. |
+| B3-7 | Order tickets (L.3) are worked out in the browser only and shown in their own card under Today's list (the list card keeps no order control): BUY quantity = whole shares of the planner's size hint at the limit; SELL = the whole position; TRIM = `floor(quantity x (weight - trim_to) / weight)`. Limit (judgement, `live_guard.json limit_price`, a node test keeps the JS constant equal): BUY max safe limit = min(prev_close x 1.025, live x 1.005), rounded down to paise; SELL / TRIM min safe limit = max(prev_close x 0.975, live x 0.995), rounded up (the mirror image, judgement). live = the guard's quote only when it was used (PASS / FAIL); otherwise "live price not known: previous close only". GTT text from D22b (18% below the fill; 20% trailing is moved by hand). Charges = `tradeCost` without slippage and without the engine's DP constant + the DP charge from the profile only (`broker.dp_charge_inr`; empty -> "DP charge not set", left out). Tax preview from `taxTerm`. "Copy list" writes text to the clipboard only. |
+| B3-8 | Health check due times (judgement): market data and the evening run of session S by 09:00 IST of the next calendar day (runs have finished as late as 03:27 IST); reader by 10:45, morning run by 11:20 on a session day. Before its due time a check is PENDING, never red. A morning list replaced by a later evening list counts as published when the morning run succeeded. |
+| B3-9 | Health classes: DEV_GAP = not live yet (NSE filings facts not OK while the free route is pending, `FILINGS_ROUTE_LIVE = False`), never red; OPERATIONAL = should have worked (store not published / not VERIFIED-OK, evening or morning run missing or failed, ledger tag missing after a good evening run, reader FAILED or not run, latest.json unreadable, any expired constant) -> the job is red and GitHub e-mails Sir. NO_PAPERS (Sir uploaded nothing) is a note, not a problem. |
+| B3-10 | Health triggers: workflow_run (completed) of market-data and daily-run on main, workflow_dispatch, and one weekday cron `11 6 * * 1-5` (11:41 IST) as the catch-all for a day on which nothing ran. Records go to `health/<IST date>.json` on `daily-log` (appended, one per trigger, 5 tries with a fresh clone, the no-deploy marker); read-only toward every other branch; job permission `contents: write` only for that push. |
+| B3-11 | L.4: the holdings as-of date is asked on the My Portfolio page after a holdings.csv load (a date field; amber when older than 3 days or missing); the backup is a JSON download made in the browser (`marketmind_backup_<date>.json`: profile + the tags of tagged rows - algo_strategy, cost_basis, mf_kind, with type, id, buy_date; no quantity or cost). A reminder shows until the backup is made in that tab. Nothing is stored or uploaded. |
+
 ### 10.11 Active rules today (summary; each line cites its decision; IDs are not renumbered, D43)
 
 * No order execution by the tool, ever; tickets and lists only (AD8). Sir decides his own amounts (D13); the planner recommends 0% DIY stock picks until the switch-on rule is MET (D39).
@@ -1849,6 +1892,10 @@ original register must not be lost:
    the ledger tag holds only the MODEL ledger's hash, date, event count and NAV; the Apps Script holds no token (Script
    Properties only) and no personal data; the secret scanner (CI, O.6) found 0 findings in the 297 tracked files on
    10 Dec 2026. O.7 (is the Vercel production address behind Vercel Authentication?) is not part of this branch.
+9. Batch B3 (11 Dec 2026): `todays_list.live_guard` holds only public market data (NSE quote numbers and times) and
+   the guard's verdict. Order tickets, the DP charge (`broker.dp_charge_inr`), the holdings as-of date and the backup
+   file are worked out in the browser only; the backup is a local download, never uploaded. The health record on
+   `daily-log` holds run states, counts and the list hash only - no holding, amount or account.
 
 ## 13. Risks and assumptions
 
