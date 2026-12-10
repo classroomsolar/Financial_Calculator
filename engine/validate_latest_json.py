@@ -700,8 +700,9 @@ _GROUPED_SHA = re.compile(r"(?:[0-9a-f]{4}-){15}[0-9a-f]{4}")
 
 def _check_batch3(doc) -> list[str]:
     """Audit batch 3 (9 Dec 2026) cross-checks of the additive fields:
-      * tax_constants.values.<key>: valid_until and expired come together, and expired says exactly whether
-        resolved_for is after valid_until (CODE-15: an out-of-date rate must never look current);
+      * tax_constants.values.<key>: valid_until (or review_by, batch O) and expired come together, and expired says
+        exactly whether resolved_for is after the earlier of them (CODE-15: an out-of-date rate must never look
+        current);
       * freshness.notes: a code may appear once; a HOLIDAY_LIST_MISSING_<year> note must match the holiday
         calendar's own reason (CODE-11);
       * pipeline_status.sources.paper_ledger.head_sha: the hash in groups of 4, and events a whole number, when
@@ -713,13 +714,15 @@ def _check_batch3(doc) -> list[str]:
     for key, v in (tc.get("values") or {}).items():
         if not isinstance(v, dict):
             continue
-        has_until, has_exp = "valid_until" in v, "expired" in v
+        # batch O (O.4): review_by (a judgement date) counts like valid_until; the earlier of the two decides
+        ends = [v[k] for k in ("valid_until", "review_by") if k in v]
+        has_until, has_exp = bool(ends), "expired" in v
         if has_until != has_exp:
-            errors.append(f"FAIL tax_constants.values.{key}: valid_until and expired must come together")
-        elif has_until and isinstance(day, str) and isinstance(v["valid_until"], str) \
-                and v["expired"] is not (day > v["valid_until"]):
-            errors.append(f"FAIL tax_constants.values.{key}: expired is {v['expired']} but valid_until "
-                          f"{v['valid_until']} vs resolved_for {day} says {day > v['valid_until']}")
+            errors.append(f"FAIL tax_constants.values.{key}: valid_until / review_by and expired must come together")
+        elif has_until and isinstance(day, str) and all(isinstance(x, str) for x in ends) \
+                and v["expired"] is not (day > min(ends)):
+            errors.append(f"FAIL tax_constants.values.{key}: expired is {v['expired']} but valid_until/review_by "
+                          f"{min(ends)} vs resolved_for {day} says {day > min(ends)}")
     fr = doc.get("freshness") or {}
     src = (doc.get("pipeline_status") or {}).get("sources") or {}
     codes = [n.get("code") for n in fr.get("notes") or [] if isinstance(n, dict)]

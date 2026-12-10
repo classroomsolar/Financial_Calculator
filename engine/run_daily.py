@@ -234,6 +234,13 @@ def main(argv=None) -> int:
         print(f"RESULT not written; previous {out} kept (exit 3)")
         return 3
     doc = res["doc"]
+    # Batch O (O.3): the NSE MCP sessions and the holiday list disagree on the day this run would publish -> fail
+    # closed in a real run: nothing written (no latest.json, no ledger), the previous file stays, the run is red.
+    sc = (doc.get("pipeline_status") or {}).get("sources", {}).get("session_check") or {}
+    if sc.get("blocking") and not a.dry_run:
+        print(f"SESSION_MISMATCH: {sc.get('error')}")
+        print(f"RESULT not written; previous {out} kept (exit 5: session check failed closed)")
+        return 5
     if a.red_flags_out:
         redfeed.write(res["red_flags_doc"], a.red_flags_out)
     errors = validate_latest_json.validate(doc, require_version="2.1")

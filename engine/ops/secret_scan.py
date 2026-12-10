@@ -1,0 +1,126 @@
+"""Batch O, step O.6 (audit A1 left-over): privacy and secret scanner for CI - own regexes, stdlib only, no licence,
+no paid action. Scans every file git tracks (or the paths given) and fails (exit 1) on:
+
+  everywhere (code, docs, data):
+    GITHUB_TOKEN      ghp_ / gho_ / ghu_ / ghs_ / ghr_ + 36 or more characters, github_pat_ + 50 or more
+    PRIVATE_KEY       a "-----BEGIN ... PRIVATE KEY-----" block
+    AWS_KEY_ID        AKIA / ASIA + 16 capitals or digits
+    GOOGLE_API_KEY    AIza + 35 characters
+    GENERIC_API_KEY   api_key / apikey / secret_key / access_token / client_secret / private_token = a value of 24 or
+                      more key characters (quotes optional)
+  in data files (.json .jsonl .csv .txt .tsv .xml) outside the test folders:
+    PAN               [A-Z]{5}[0-9]{4}[A-Z] (an Indian PAN)
+    AADHAAR_LIKE      12 digits in three groups of 4 split by a space or hyphen (not three year-like groups)
+  in website/data (published on the site):
+    EMAIL             an e-mail address (example.invalid / example.com / users.noreply.github.com excepted)
+
+ALLOW lists the known, reviewed exceptions (a path glob + rule + reason); keep it short. Lines with the marker
+`secret-scan: allow` are skipped too (for a regex or a documented fake value in code; never for data).
+
+CLI:  python engine/ops/secret_scan.py [paths ...]      -> prints findings (value masked), exit 1 if any
+"""
+from __future__ import annotations
+
+import fnmatch
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+MAX_BYTES = 8 * 1024 * 1024
+DATA_EXT = {".json", ".jsonl", ".csv", ".txt", ".tsv", ".xml"}
+TEST_DIRS = ("engine/tests/", "website/tests/")
+ALLOW_MARK = "secret-scan: allow"
+EMAIL_OK = ("example.invalid", "example.com", "users.noreply.github.com")
+
+RULES_ALL = {
+    "GITHUB_TOKEN": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b"),
+    "PRIVATE_KEY": re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----"),
+    "AWS_KEY_ID": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    "GOOGLE_API_KEY": re.compile(r"\bAIza[0-9A-Za-z_\-]{35}\b"),
+    "GENERIC_API_KEY": re.compile(r"(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|client[_-]?secret|"
+                                  r"private[_-]?token)\b[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9_\-+/=]{24,})"),
+}
+RULES_DATA = {
+    "PAN": re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])"),
+    "AADHAAR_LIKE": re.compile(r"(?<![\d.])(?!(?:(?:19|20)\d\d[\s-]?){3}(?![\d.]))\d{4}[ -]\d{4}[ -]\d{4}(?![\d.])"),
+}
+RULE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
+
+# (path glob, rule, reason) - reviewed exceptions only
+ALLOW = (
+    ("engine/ops/secret_scan.py", "*", "the scanner's own patterns"),
+)
+
+
+def tracked_files(repo: Path = REPO) -> list[str]:
+    out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], capture_output=True, check=True).stdout
+    return [p for p in out.decode("utf-8", "replace").split("\0") if p]
+
+
+def _allowed(rel: str, rule: str) -> bool:
+    return any(fnmatch.fnmatch(rel, g) and (r == "*" or r == rule) for g, r, _ in ALLOW)
+
+
+def _mask(s: str) -> str:
+    return s[:4] + "*" * max(0, min(len(s) - 6, 20)) + s[-2:] if len(s) > 8 else "*" * len(s)
+
+
+def scan_text(rel: str, text: str) -> list[dict]:
+    rel = rel.replace("\\", "/")
+    ext = Path(rel).suffix.lower()
+    is_test = rel.startswith(TEST_DIRS)
+    rules = dict(RULES_ALL)
+    if ext in DATA_EXT and not is_test:
+        rules.update(RULES_DATA)
+    site_data = rel.startswith("website/data/")
+    found = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if ALLOW_MARK in line and ext not in DATA_EXT:
+            continue
+        for name, rx in rules.items():
+            for m in rx.finditer(line):
+                if not _allowed(rel, name):
+                    found.append({"file": rel, "line": n, "rule": name, "match": _mask(m.group(0))})
+        if site_data:
+            for m in RULE_EMAIL.finditer(line):
+                dom = m.group(1).lower()
+                if not any(dom == d or dom.endswith("." + d) for d in EMAIL_OK) and not _allowed(rel, "EMAIL"):
+                    found.append({"file": rel, "line": n, "rule": "EMAIL", "match": _mask(m.group(0))})
+    return found
+
+
+def scan_paths(paths, root: Path = REPO) -> list[dict]:
+    found = []
+    for rel in paths:
+        p = Path(rel) if Path(rel).is_absolute() else root / rel
+        try:
+            if not p.is_file() or p.stat().st_size > MAX_BYTES:
+                continue
+            data = p.read_bytes()
+        except OSError:
+            continue
+        if b"\0" in data[:8192]:
+            continue                                         # binary
+        try:
+            name = str(p.relative_to(root))
+        except ValueError:
+            name = str(rel)
+        found += scan_text(name, data.decode("utf-8", "replace"))
+    return found
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    root = REPO
+    paths = args or tracked_files(root)
+    found = scan_paths(paths, root)
+    for f in found:
+        print(f"SECRET-SCAN {f['rule']}: {f['file']}:{f['line']} {f['match']}")
+    print(f"secret scan: {len(paths)} file(s), {len(found)} finding(s) -> {'FAIL' if found else 'PASS'}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

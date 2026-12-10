@@ -556,3 +556,42 @@ test('6A.1 after-cost check: STT never lowers the taxable gain (tax on the gain 
     assert.ok(close(r.tax_if_sold, Math.max(0, gain) * rate / 100 * (1 + tax.cessPct / 100)), `${r.tax_if_sold}`);
   }
 });
+
+// ---------- batch O (10 Dec 2026) ----------
+test('O.2 killed/failed morning run: the banner names the failed step and the retry time', () => {
+  const rs = { schema: 'run_status 1', status: 'FAILED', mode: 'morning', failed_step: 'Build latest.json (real sources, schema 2.1)',
+    failed_at_ist: '2026-12-11T10:36+05:30', retry_at_ist: '2026-12-11T10:41+05:30', attempt: 1, max_attempts: 2, note: 'One automatic retry.' };
+  const older = { generated_at_ist: '2026-12-10T19:40:02+05:30' };
+  const v = W.runStatusView(rs, older, '2026-12-11');
+  assert.equal(v.show, true);
+  assert.match(v.text, /Failed step: Build latest\.json/);
+  assert.match(v.text, /Failed at 10:36 IST \(attempt 1 of 2\)/);
+  assert.match(v.text, /Automatic retry at 10:41 IST/);
+  assert.equal(v.retry_at, '10:41');
+  // attempt 2 failed: no retry left
+  const v2 = W.runStatusView({ ...rs, attempt: 2, retry_at_ist: null, failed_step: 'run killed or cancelled (timeout or runner lost)' }, older, '2026-12-11');
+  assert.equal(v2.show, true);
+  assert.match(v2.text, /run killed or cancelled/);
+  assert.match(v2.text, /No automatic retry left/);
+});
+
+test('O.2 banner hides once a newer list is out, on another day, and for the committed NONE file', () => {
+  const rs = { status: 'FAILED', mode: 'morning', failed_step: 'Mode', failed_at_ist: '2026-12-11T10:36+05:30',
+    retry_at_ist: '2026-12-11T10:41+05:30', attempt: 1, max_attempts: 2 };
+  assert.equal(W.runStatusView(rs, { generated_at_ist: '2026-12-11T10:44:10+05:30' }, '2026-12-11').show, false);
+  assert.equal(W.runStatusView(rs, null, '2026-12-12').show, false);
+  assert.equal(W.runStatusView({ status: 'NONE', mode: 'morning', failed_at_ist: null }, null, '2026-12-11').show, false);
+  assert.equal(W.runStatusView(null, null, '2026-12-11').show, false);
+});
+
+test('O.4 an expired tax constant is blocked (null), never the stale value', () => {
+  const tc = { values: {
+    ppf_rate: { value: 0.071, effective_from: '2026-10-01', valid_until: '2026-12-31', expired: true },
+    stcg_rate: { value: 0.2, effective_from: '2024-07-23', valid_until: '2027-03-31', expired: false },
+    sebi_fee_rate: { value: 0.000001, effective_from: '2020-01-01', review_by: '2026-01-01', expired: true } } };
+  assert.equal(W.tcv(tc, 'ppf_rate'), null);
+  assert.equal(W.tcv(tc, 'sebi_fee_rate'), null);
+  assert.equal(W.tcv(tc, 'stcg_rate'), 0.2);
+  assert.deepEqual(W.expiredConstants(tc), [{ key: 'ppf_rate', since: '2026-12-31' }, { key: 'sebi_fee_rate', since: '2026-01-01' }]);
+  assert.equal(W.taxFromConstants({ values: { stcg_rate: { value: 0.2, expired: true } } }).stcgRatePct, null);
+});

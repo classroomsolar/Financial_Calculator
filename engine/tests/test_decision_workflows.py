@@ -9,8 +9,9 @@ CI = (WF / "ci.yml").read_text()
 def test_schedules_in_utc_with_ist_comments():
     """W2 (Sir, 9 Dec 2026): evening by workflow_run on market-data, morning by the reader's dispatch plus the 10:45 IST
     backup cron, Saturday weekly. The old 07:30 morning and 23:30 evening crons are gone."""
-    assert '- cron: "15 5 * * 1-5"     # 10:45 IST Mon-Fri  -> morning' in DAILY
-    assert '- cron: "30 3 * * 6"       # 09:00 IST Saturday -> weekly' in DAILY
+    # batch O (D41): GitHub's crons are the fallback ~20 minutes after the outside timer's 10:45 / Saturday 09:05
+    assert '- cron: "37 5 * * 1-5"     # 11:07 IST Mon-Fri  -> morning' in DAILY
+    assert '- cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly' in DAILY
     assert '"0 2 * * 1-5"' not in DAILY.split("name: daily-run")[1]
     assert '"0 18 * * 1-5"' not in DAILY.split("name: daily-run")[1]
 
@@ -21,7 +22,7 @@ def test_mode_comes_from_the_trigger_not_the_clock():
     never the wall-clock time, and run_daily gets --mode explicitly (its clock default, pipeline.default_mode,
     would call a morning run after 13:00 IST evening). The resolution is engine/ops/schedule_guard.resolve_mode
     (unit tests: test_schedule_guard.py)."""
-    gate = DAILY.split("  gate:")[1].split("\n  run:")[0]
+    gate = DAILY.split("  gate:")[1].split("\n  on-failure:")[0].split("\n  run:")[0]
     assert 'python engine/ops/schedule_guard.py daily-gate --event "$EVENT" --schedule "$SCHED" --input-mode "$INPUT_MODE"' in gate
     assert "SCHED: ${{ github.event.schedule }}" in gate and "INPUT_MODE: ${{ inputs.mode }}" in gate
     assert "date " not in gate and "TZ=" not in gate

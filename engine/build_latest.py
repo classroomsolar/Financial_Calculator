@@ -117,8 +117,19 @@ def load_holidays(path=HOLIDAYS_FILE) -> dict:
                 if str(d.year) != str(year):
                     raise ValueError(f"{it['date']} listed under {year}")
                 dates[d] = str(it.get("description") or "NSE trading holiday")
+        # Batch O (O.3): special sessions NSE announces by circular (e.g. Muhurat trading on a weekend). They are
+        # NOT normal sessions for the engine's calendar (signals, fills); they only tell the session cross-check
+        # that NSE bars on that date are expected.
+        special = {}
+        for year, items in (doc.get("special_sessions") or {}).items():
+            for it in items:
+                d = dt.date.fromisoformat(it["date"])
+                if str(d.year) != str(year):
+                    raise ValueError(f"special session {it['date']} listed under {year}")
+                special[d] = str(it.get("description") or "NSE special session")
         return {"dates": dates, "years": {int(y) for y in (doc.get("years") or {})}, "status": "ok",
-                "error": None, "source_url": doc.get("source_url")}
+                "error": None, "source_url": doc.get("source_url"), "special": special,
+                "valid_until": {int(y): v for y, v in (doc.get("valid_until") or {}).items()}}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         return empty | {"status": "failed", "error": f"unreadable holiday file: {type(e).__name__}: {e}"[:200]}
 

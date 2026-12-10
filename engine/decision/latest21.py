@@ -53,12 +53,16 @@ def tax_constants_for(day: str, costs: dict) -> dict:
             e = chosen[-1]
             values[key] = {"value": e["value"], "effective_from": e["effective_from"],
                            "status": e.get("status"), "source": e.get("source")}
-            # CODE-15 (audit 9 Dec 2026): an entry with an end date (the quarterly PPF rate) says so, and says
-            # when it has run out - the same test as costs_tax.rate_on. Before, 7.1% was published for
-            # 2027-01-05 with no expiry at all. The value is still the last known one, never a guess.
-            if e.get("valid_until"):
-                values[key]["valid_until"] = e["valid_until"]
-                values[key]["expired"] = day > e["valid_until"]
+            # CODE-15 (audit 9 Dec 2026) + batch O (O.4): an entry with an end date says so, and says when it has run
+            # out - valid_until (the source's own end) or review_by (judgement date); expired = resolved_for after it,
+            # the same test as costs_tax.rate_on. The value is still the last known one, never a guess; the website
+            # blocks an expired value (wealth_core.js tcv -> null).
+            for end_key in ("valid_until", "review_by"):
+                if e.get(end_key):
+                    values[key][end_key] = e[end_key]
+            ends = [e[k] for k in ("valid_until", "review_by") if e.get(k)]
+            if ends:
+                values[key]["expired"] = day > min(ends)
     sm = costs.get("section_map_1961_to_2025", {})
     return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
             "resolved_for": day, "values": values,
@@ -71,7 +75,7 @@ def sell_rules(model: dict) -> dict:
     return {k: sr[k] for k in SELL_RULE_KEYS if k in sr}
 
 
-def benchmark_tri(folder) -> dict:
+def benchmark_tri(folder, asof: str | None = None) -> dict:
     """The committed NIFTY 50 TRI file, found through engine/config/benchmarks/manifest.json (audit 9 Dec 2026,
     DATA-11: run_daily looked for engine/inputs/nifty50_tri.csv, which never existed, so the Performance block
     always said "TRI file missing").
@@ -113,6 +117,13 @@ def benchmark_tri(folder) -> dict:
             out.update(status="failed", error=f"{name}: dates missing or not in ascending order")
             return out
         out.update(status="ok", first_date=dates[0], last_date=dates[-1], rows=len(dates))
+        # batch O (O.4): the manifest's review_by; after it the files are out of date and the comparison is blocked
+        # (status failed -> performance NOT_AVAILABLE), never computed on an out-of-date benchmark.
+        rb = man.get("review_by")
+        out["review_by"] = rb
+        if asof and rb and str(asof) > str(rb):
+            out.update(status="failed", error=f"benchmark files out of date since {rb} (review_by in "
+                                              f"{BENCHMARKS_REL}/manifest.json): not used")
     except (OSError, ValueError, AttributeError, TypeError) as ex:
         out.update(status="failed", error=f"benchmarks manifest or file unreadable ({type(ex).__name__})")
     return out

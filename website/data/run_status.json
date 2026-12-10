@@ -1,0 +1,11 @@
+{
+ "schema": "run_status 1",
+ "status": "NONE",
+ "mode": "morning",
+ "failed_step": null,
+ "failed_at_ist": null,
+ "retry_at_ist": null,
+ "attempt": null,
+ "max_attempts": 2,
+ "note": "No failed morning run recorded. Written by .github/workflows/daily_run.yml job on-failure (engine/ops/run_status.py)."
+}

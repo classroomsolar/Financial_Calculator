@@ -117,7 +117,12 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
             if want <= 0:
                 new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"], "reason": "no cash"})
                 continue
-            c = costs_tax.trade_cost("buy", want, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
+            tc = costs_tax.trade_cost("buy", want, b["date"], liquidity_bucket=bucket, constants=costs)
+            if _expired_cost(tc):
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": _expired_cost(tc)})
+                continue
+            c = tc["total_inr"]
             invest = want - c if want + c > st["cash"] else want
             c = costs_tax.trade_cost("buy", invest, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
             new.append({**fill, "value_inr": round(invest, 2), "cost_inr": round(c, 2), "fraction": 1.0})
@@ -131,9 +136,23 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 continue
             frac = float(o.get("fraction") or 1.0)
             value = pos["invested_inr"] * pos["fraction"] * frac * b["open"] / e
-            c = costs_tax.trade_cost("sell", value, b["date"], liquidity_bucket=bucket, constants=costs)["total_inr"]
-            new.append({**fill, "value_inr": round(value, 2), "cost_inr": round(c, 2), "fraction": frac})
+            tc = costs_tax.trade_cost("sell", value, b["date"], liquidity_bucket=bucket, constants=costs)
+            if _expired_cost(tc):
+                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
+                            "reason": _expired_cost(tc)})
+                continue
+            new.append({**fill, "value_inr": round(value, 2), "cost_inr": round(tc["total_inr"], 2), "fraction": frac})
     return new
+
+
+def _expired_cost(tc: dict) -> str | None:
+    """Batch O (O.4): a fill whose cost uses an out-of-date constant (valid_until / review_by passed) is not booked
+    with the old value: the order is cancelled with this reason, never filled at a stale cost."""
+    bad = [f.split(":", 2)[1:] for f in tc.get("flags") or [] if f.startswith("EXPIRED_RATE:")]
+    if not bad:
+        return None
+    return "CONSTANT_OUT_OF_DATE " + ", ".join(f"{k} since {d}" for k, d in bad) + \
+        " (engine/config/costs_tax.json): no fill at an out-of-date cost"
 
 
 def _term(entry_date: str, execute_at: str, costs: dict) -> dict:

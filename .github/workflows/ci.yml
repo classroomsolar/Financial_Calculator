@@ -29,6 +29,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      # Batch O (O.6, audit A1): own privacy/secret scanner (stdlib regexes; no licence, no paid action) over every
+      # tracked file: GitHub tokens, private keys, AWS key ids, long api_key values; PAN / Aadhaar-like numbers in
+      # data files; e-mail addresses in website/data. A finding fails the job.
+      - name: Privacy and secret scan (engine/ops/secret_scan.py)
+        run: python engine/ops/secret_scan.py
       - name: pytest + run_daily.py --dry-run
         run: |
           pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)

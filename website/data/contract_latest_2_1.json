@@ -281,11 +281,11 @@
      "items": {
       "type": "string"
      },
-     "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID. Each has a glossary entry on the website."
+     "description": "Codes: PAUSED, STALE_DATA, STORE_INCOMPLETE (too few symbols have the data-date bar; audit 9 Dec 2026 CODE-01), REGIME_RISK_OFF, REGIME_UNKNOWN, RED_FLAG_CHECK_INCOMPLETE, QUALITY_LISTS_STALE, QUALITY_LISTS_MISSING, LEDGER_INVALID, SESSION_MISMATCH (batch O, O.3: the NSE MCP sessions and the holiday list disagree on the day published; a real run then publishes nothing). Each has a glossary entry on the website."
     },
     "notes": {
      "type": "array",
-     "description": "Additive (audit 9 Dec 2026, CODE-11): amber notes from the engine that block nothing. Codes: HOLIDAY_LIST_MISSING_<year> (the NSE holiday list for that year is not in engine/config/nse_holidays.json; shown from 45 days before the year starts). The website shows each note as an amber line; each code has a glossary entry.",
+     "description": "Additive (audit 9 Dec 2026, CODE-11): amber notes from the engine that block nothing. Codes: HOLIDAY_LIST_MISSING_<year> (the NSE holiday list for that year is not in engine/config/nse_holidays.json; shown from 45 days before the year starts). The website shows each note as an amber line; each code has a glossary entry. Batch O (10 Dec 2026): CONSTANT_OUT_OF_DATE_<KEY> (O.4: a hand-kept constant passed its valid_until or review_by; the numbers it feeds are blocked), SESSION_MISMATCH (O.3: the NSE MCP sessions and the holiday list disagree; logged) and SESSION_CHECK_UNCHECKED (O.3: the holiday list does not cover the year; sessions from the NSE MCP data alone).",
      "items": {
       "type": "object",
       "properties": {
@@ -2047,7 +2047,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2087,7 +2092,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2127,7 +2137,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2167,7 +2182,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2207,7 +2227,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2247,7 +2272,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2287,7 +2317,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2327,7 +2362,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2367,7 +2407,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2407,7 +2452,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2447,7 +2497,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2487,7 +2542,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2527,7 +2587,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2567,7 +2632,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2607,7 +2677,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2647,7 +2722,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2687,7 +2767,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2727,7 +2812,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -2767,7 +2857,12 @@
         },
         "expired": {
          "type": "boolean",
-         "description": "true when resolved_for is after valid_until: the value is the last known one and must be re-checked (audit 9 Dec 2026, CODE-15)."
+         "description": "true when resolved_for is after valid_until or review_by (the earlier): the value is the last known one; the website shows it as missing and blocks every number it feeds (CODE-15, batch O O.4)."
+        },
+        "review_by": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "Batch O (O.4): a judgement review date for a value whose source gives no end; counts like valid_until (the earlier of the two decides expired)."
         }
        },
        "required": [
@@ -3290,7 +3385,7 @@
     },
     "sources": {
      "type": "object",
-     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>)."
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>). Additive (batch O, 10 Dec 2026): sources.session_check = {status, state ok|mismatch|unchecked, blocking, asof, mcp_session, checked_from, mismatches[{date, kind, text}], special_sessions_seen, unchecked_years} (engine/decision/calendar.py session_check); sources.constants_expiry = {status ok|stale, expired[{family, key, since, kind}], next_end, without_end_date} (engine/ops/expiry.py)."
     }
    },
    "required": [
