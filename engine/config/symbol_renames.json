@@ -222,6 +222,86 @@
       "new_first_prev_close": 1054.7,
       "checked_on": "2026-12-10",
       "basis": "PATANJALI's first bhavcopy row is 2022-07-13 with prevClose 1054.7; get_ltp_by_date(RUCHI, 2022-07-12) = 1054.7. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "GVT&D",
+      "old": "GET&D",
+      "last_old_session": "2024-11-04",
+      "first_new_session": "2024-11-05",
+      "old_last_close": 1771.1,
+      "new_first_prev_close": 1771.1,
+      "checked_on": "2026-12-10",
+      "basis": "GVT&D's first bhavcopy row is 2024-11-05 with prevClose 1771.1; get_ltp_by_date(GET&D, 2024-11-04) = 1771.1. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "GMRAIRPORT",
+      "old": "GMRINFRA",
+      "last_old_session": "2024-12-10",
+      "first_new_session": "2024-12-11",
+      "old_last_close": 85.13,
+      "new_first_prev_close": 85.13,
+      "checked_on": "2026-12-10",
+      "basis": "GMRAIRPORT's first bhavcopy row is 2024-12-11 with prevClose 85.13; get_ltp_by_date(GMRINFRA, 2024-12-10) = 85.13. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "HBLENGINE",
+      "old": "HBLPOWER",
+      "last_old_session": "2024-12-20",
+      "first_new_session": "2024-12-23",
+      "old_last_close": 652.65,
+      "new_first_prev_close": 652.65,
+      "checked_on": "2026-12-10",
+      "basis": "HBLENGINE's first bhavcopy row is 2024-12-23 with prevClose 652.65; get_ltp_by_date(HBLPOWER, 2024-12-20) = 652.65. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "ZFCVINDIA",
+      "old": "WABCOINDIA",
+      "last_old_session": "2022-03-31",
+      "first_new_session": "2022-04-01",
+      "old_last_close": 7631.7,
+      "new_first_prev_close": 7631.7,
+      "checked_on": "2026-12-10",
+      "basis": "ZFCVINDIA's first bhavcopy row is 2022-04-01 with prevClose 7631.7; get_ltp_by_date(WABCOINDIA, 2022-03-31) = 7631.7. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "CEMPRO",
+      "old": "ITDCEM",
+      "last_old_session": "2025-09-16",
+      "first_new_session": "2025-09-17",
+      "old_last_close": 826.2,
+      "new_first_prev_close": 826.2,
+      "checked_on": "2026-12-10",
+      "basis": "CEMPRO's first bhavcopy row is 2025-09-17 with prevClose 826.2; get_ltp_by_date(ITDCEM, 2025-09-16) = 826.2. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "HEGAM",
+      "old": "HEG",
+      "last_old_session": "2026-09-21",
+      "first_new_session": "2026-09-22",
+      "old_last_close": 248.5,
+      "new_first_prev_close": 248.5,
+      "checked_on": "2026-12-10",
+      "basis": "HEGAM's first bhavcopy row is 2026-09-22 with prevClose 248.5; get_ltp_by_date(HEG, 2026-09-21) = 248.5. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "MOTHERSON",
+      "old": "MOTHERSUMI",
+      "last_old_session": "2022-06-08",
+      "first_new_session": "2022-06-09",
+      "old_last_close": 124.0,
+      "new_first_prev_close": 124.0,
+      "checked_on": "2026-12-10",
+      "basis": "MOTHERSON's first bhavcopy row is 2022-06-09 with prevClose 124.0; get_ltp_by_date(MOTHERSUMI, 2022-06-08) = 124.0. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "PIRAMALFIN",
+      "old": "PEL",
+      "last_old_session": "2025-11-06",
+      "first_new_session": "2025-11-07",
+      "old_last_close": 1124.2,
+      "new_first_prev_close": 1124.2,
+      "checked_on": "2026-12-10",
+      "basis": "PIRAMALFIN's first bhavcopy row is 2025-11-07 with prevClose 1124.2; get_ltp_by_date(PEL, 2025-11-06) = 1124.2. The last-session date is re-checked on the fetched bars by renames.stitch. PEL may have stopped trading before the merger; if its last bar is earlier the stitch check rejects the join."
     }
   ],
   "not_joined": [
