@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-07",
- "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "updated_at_ist": "2026-12-11T03:27:05+05:30",
  "counts": {
-  "items": 9,
+  "items": 11,
   "by_source": {
-   "sebi_rss": 9
+   "sebi_rss": 11
   }
  },
  "items": [
@@ -100,6 +100,32 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-_106181.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No. 9318 of 2026.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T03:27:05+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Accounts 15926 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No....",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-15926-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-_106179.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Demat Accounts 15926 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No. 9318 of 2026.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T03:27:05+05:30"
   },
   {
    "source": "sebi_rss",
