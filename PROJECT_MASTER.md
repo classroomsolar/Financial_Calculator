@@ -733,7 +733,7 @@ changes.
 | Step | What | Source | Done when | Sir? |
 |---|---|---|---|---|
 | 6.0 | Research tools `engine/research/` with tests | Round 4 | 22 tests pass in the suite | Done 10 Dec 2026 |
-| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No |
+| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 3 proven rows on `b6-data-repairs`; more rows being checked |
 | 6.2 | Seven missing sessions: the bar's own previous close in the gap check; re-run algo stats (DATA-04); record the 106 symbols / 5,313 sessions not re-fetchable from GitHub as gated (DATA-03) | Store | Gap test; stats re-run | No |
 | 6.3 | Past members: keep history after empty data (DATA-05); membership sizes and pre-listing rows (DATA-14); DATA-16 | Store, niftyindices lists | Tests on KENNAMET, KIRLFER, CONCORDBIO, NSLNISP | No |
 | 6.4 | Corporate actions: flag a residual above 12% (DATA-08); reviewed override file for TVSMOTOR (DATA-07) | NSE MCP corporate actions | Flag list; override applied | Decision 9 |
@@ -1266,6 +1266,25 @@ section 10 is changed).**
   `todays_list`; a file without the list is valid and the page says "Today's list not published
   yet" (no SAMPLE text); the old branch's legacy files were not brought back; no order button or
   broker link (AD8; order tickets are batch 8).
+
+**Batch 6 choices (10 Dec 2026, branch `b6-data-repairs`; no rule of section 10 changed):**
+* Step 6.1 renames (DATA-02): `engine/config/symbol_renames.json` holds reviewed rows only. A row is used when the
+  old symbol's last session and the new symbol's first session are consecutive NSE sessions and the new symbol's
+  first previous close equals the old symbol's last close (0.01 rupee), read from NSE bhavcopy data; a weekday
+  in a year without a holiday list cannot be proven a holiday, so such a row is rejected (fail closed).
+  `engine/universe/renames.py` re-checks the join on the bars actually fetched; a failed join keeps the
+  new symbol's own history, records `stitch_error` and is tried once per target session. The old bars are
+  stored unchanged under the new symbol; the manifest records `stitched_from`; the old symbol's corporate
+  actions are read for the stitched span. First rows, proven 10 Dec 2026: ETERNAL <- ZOMATO (215.19),
+  LTM <- LTIM (4504.0), ICICILIFE <- ICICIPRULI (431.0). TMPV <- TATAMOTORS is a demerger, not a plain rename
+  (prices do not join), so it waits for step 6.4.
+* DATA-03 confirmed 10 Dec 2026: 106 symbols miss 7,913 sessions (the audit counted 5,313 earlier) because NSE's
+  bhavcopy MCP keeps one row per symbol and date and returns a bond series instead of EQ on those dates (e.g.
+  NTPC 2022-05-20 to 2022-06-20: series ND near Rs 1,265; `get_ltp_by_date` gives the same bond price). Not
+  re-fetchable from the allowed source; recorded as gated in step 6.2. Largest: M&MFIN 642, IIFL 594,
+  NTPC 593, PFC 593, BRITANNIA 591, HUDCO 591, IRFC 590, RECLTD 576, IFCI 571, IREDA 568.
+* Hygiene: a dry run always refuses the repo's real `.data` folders, even when the repo copy sits under the
+  temporary folder (the fresh-clone-under-`/tmp` failure of 10 Dec 2026).
 
 ### 10.6 Open points and verification notes
 
