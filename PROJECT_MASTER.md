@@ -38,7 +38,7 @@ stable because code comments and the website glossary cite them.
 | Batch 6A (review fixes) | **Built on branch `b6a-review-fixes`, not merged yet** (the lead runs the fresh-clone gate and merges). 6A.1 STT out of the capital-gains basis and sale deductions (cash cost unchanged; s.48 proviso of the 1961 Act cited, new-Act section: to verify); 6A.2 rank-model BUY rows only on weekly-check lists, else WATCH `NEXT_WEEKLY_CHECK` (D40); 6A.3 algo BUY layer out of Today's list, "Algo Lab - research only (not proven)", ACTIVE shown as "Passed screen (not proven)" (enum unchanged); 6A.4 "Checks passed" pills replace the confidence label (Python + JS + vectors); 6A.5 algo stats labelled pre-/post-tax, post-tax excess, EXIT event stats with "too few events"; 6A.6 docs (this section, 10.7 R2, 10.10, 10.11, 14.2, spec 13.4/13.5/13.7); 6A.7 latest bar in series BE/BZ -> no BUY (`SURVEILLANCE_SERIES`); 6A.8 index-fund tax-shadow code, values null until step 6.9. The committed `website/data/latest.json` keeps the batch 5 list shape until the first engine run after the merge (the page then shows its rows without pills). Next: batch O. |
 | Not built yet | Plan v2 batches O-Z (section 7.2). Cut: PDF splitter, per-strategy sub-ledgers, batch 7 heavy UI, theme expansion (D43). |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
-| Sir's own open items | (1) Switch the reader task to the new Claude Code cloud environment "MarketMind reader (NSE)" (one click; created 10 Dec 2026; its probe reached both NSE filings RSS feeds and all five news home pages, section 14.13 and spec 13.7). (2) Delete branches `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` (Claude in Sir's Chrome, with the Vercel clean-up of O.7). (3) Untick 17 connectors of the old reader task if it is ever resumed (decision 6). (4) GitHub spending limit $0 (O.9). Optional: upload papers in parts under 10 MB if charts matter. |
+| Sir's own open items | (1) Done 10 Dec 2026 12:13 IST: the reader task uses the environment "MarketMind reader (NSE)" and the new step 7 (filings_fetch.py); first run 11 Dec 09:30 IST. (2) Delete branches `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` (Claude in Sir's Chrome, with the Vercel clean-up of O.7). (3) Untick 17 connectors of the old reader task if it is ever resumed (decision 6). (4) GitHub spending limit $0 (O.9). Optional: upload papers in parts under 10 MB if charts matter. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -206,7 +206,9 @@ engine/                    Python engine (stdlib only; pypdf only for the parked
                            sector_map.json; W6 (9 Dec 2026): themes.py (expert + theme analysis vs
                            rank/quality/momentum/algo), stock_layer.py (per-stock news over 5 sessions, polarity by
                            rule table POLARITY), filings_mode.py (check, publish to branch filings-facts, used by the
-                           09:30 reader task's filings step since 9 Dec 2026);
+                           09:30 reader task's filings step since 9 Dec 2026); filings_fetch.py (10 Dec 2026: fetches the
+                           six NSE filings RSS feeds for that step, config/nse_filings_feeds.json; reader task only, NSE
+                           blocks GitHub);
                            config/theme_map.json (33 themes);
                            feeds.py (9 Dec 2026, D32): daily headline RSS feeds from engine/config/news_feeds.json ->
                            news_feeds_<date>.json (source, feed id, title <= 200 chars, link, IST time, NSE symbol or
@@ -484,9 +486,13 @@ live 9 Dec 2026):
      re-checks every item against the cited page/section text, fixes or deletes wrong items,
      records its work with `verify-record` (checked / fixed / deleted) and re-runs `check` on
      the part until PASS. A part without the record is published as "verify: not recorded".
-  7. **Filings sub-agent** (started in step 4): web-fetch the NSE filings RSS feeds
+  7. **Filings sub-agent** (started in step 4): fetch the six NSE filings RSS feeds
      (Announcements, Financial Results, Corporate Actions, Board Meetings, Reason For
-     Encumbrance, Insider Trading), window from 15:30 IST of the last completed session, write
+     Encumbrance, Insider Trading) with `python engine/news/filings_fetch.py --date D --since
+     "<last session>T15:30+05:30" --out /tmp/filings_raw_D.json` (from 10 Dec 2026: URLs in
+     `engine/config/nse_filings_feeds.json`; works in the reader's cloud environment "MarketMind
+     reader (NSE)"; the tool marks red-flag words, it decides nothing; feed states go into
+     `feeds` as they are), window from 15:30 IST of the last completed session, write
      `/tmp/filings_in_<D>.json` (shape in `engine/redflags/filings.py`; an empty `items` list is
      valid; `company` as the filing gives it - it must match the symbol's listed name; `title` =
      the filing's own title), run `engine/news/filings_mode.py check --in
@@ -2078,12 +2084,14 @@ signal (no free fundamentals); the daily job on Sir's PC (W13).
   market-data run stitches the 30 renames; `stitched_from` in its manifest is checked then. Branches
   `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` still to delete (the session proxy refuses
   branch deletion; done in Sir's Chrome).
-* **Reader network, probe of 10 Dec 2026 (recorded in batch 6A):** a new Claude Code cloud environment "MarketMind
-  reader (NSE)" (network: `www.nseindia.com`, `nsearchives.nseindia.com`, `economictimes.indiatimes.com`,
-  `www.financialexpress.com`, `www.business-standard.com`, `www.livemint.com`, `www.cnbctv18.com`) reached both NSE
-  filings RSS feeds tested (HTTP 200, 190,991 and 4,690 bytes) and all five news home pages (200); the
-  `www.nseindia.com` home page answered 403 (NSE's bot block; the feeds do not use it). Sir switches the reader task to
-  that environment himself (one click; section 1). Facts: spec 13.7.
+* **Reader network (Sir's yes, 10 Dec 2026 ~11:50 IST):** new Claude Code cloud environment "MarketMind reader (NSE)"
+  with network access to `www.nseindia.com`, `nsearchives.nseindia.com`, `economictimes.indiatimes.com`,
+  `www.financialexpress.com`, `www.business-standard.com`, `www.livemint.com`, `www.cnbctv18.com`. Test from it: both NSE
+  filings feeds HTTP 200 (190,991 and 4,690 bytes), all five news home pages 200, `www.nseindia.com` home 403 (NSE bot
+  block; the feeds do not use it). The six feed URLs were read from NSE's own page (www.nseindia.in/static/rss-feed) in
+  Sir's browser. `engine/news/filings_fetch.py` fetches them (the task prompt's step 7 said "web-fetch, no curl", and the
+  web-fetch agent failed on 10 Dec). Sir switched the task to the new environment and pasted the new step 7 (section 6) at 12:13 IST on 10 Dec 2026
+  (task instructions checked; the environment field is not readable from the session). Facts: spec 13.7.
 * **Boundary-jump assertion** (plan C2): a rename whose first new close is more than 10% from the old last close is
   not stitched (fail-closed; `engine/universe/renames.py` `MAX_BOUNDARY_JUMP`, labelled judgement).
 
