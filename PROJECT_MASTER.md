@@ -353,7 +353,7 @@ The script (copy all of it into the Apps Script editor; the token is NOT in it):
 
 ```javascript
 // MarketMind outside timer (batch O, D41). Google Apps Script in Sir's own Google account.
-// It only asks GitHub to START a workflow (workflow_dispatch, trigger=timer). The workflows' own gates decide
+// Its timer functions only ask GitHub to START a workflow (workflow_dispatch, trigger=timer). The workflows' own gates decide
 // whether there is work (NSE holiday, session already published, run already done, late slot), so NSE holidays
 // need no list here. The GitHub token is read from Script Properties (key GH_TOKEN), never written in this code.
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
@@ -389,6 +389,48 @@ function checkSetup() {
   Logger.log('workflow list -> HTTP ' + res.getResponseCode() + ' (200 = token works)');
 }
 
+// ---- Step R.1 probes (read-only; Sir runs each ONCE by hand from the editor; no trigger, no GitHub call, no token,
+// nothing stored). They show whether NSE answers Google's servers. Sir pastes the log lines to Claude.
+// The six NSE filings RSS feeds, copied from engine/config/nse_filings_feeds.json (checked_on 2026-12-10).
+var NSE_FEEDS = [
+  ['Announcements', 'https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml'],
+  ['Financial Results', 'https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml'],
+  ['Corporate Actions', 'https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml'],
+  ['Board Meetings', 'https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml'],
+  ['Reason For Encumbrance', 'https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml'],
+  ['Insider Trading', 'https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml']
+];
+var NSE_UA = 'Mozilla/5.0 (Financial_Calculator private research; reader task)';   // same user_agent as the config
+
+function probeNseFilingsRss() {
+  NSE_FEEDS.forEach(function (f) {
+    try {
+      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
+      var body = res.getContentText();
+      var m = body.match(/<lastBuildDate>([^<]*)<\/lastBuildDate>/);
+      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes | lastBuildDate ' + (m ? m[1] : 'none'));
+    } catch (e) {
+      Logger.log(f[0] + ' | ERROR ' + e);
+    }
+  });
+}
+
+// ASM / GSM surveillance lists: the repo names NO URL for them (checked 10 Dec 2026), so none is typed here.
+// URL to be read from NSE's own page by Sir, then added below as ['ASM list', '<url>'] - never guessed.
+var NSE_SURVEILLANCE_LISTS = [];
+
+function probeNseSurveillanceLists() {
+  if (!NSE_SURVEILLANCE_LISTS.length) { Logger.log('ASM/GSM probe: not configured (no URL from NSE\'s own page yet)'); return; }
+  NSE_SURVEILLANCE_LISTS.forEach(function (f) {
+    try {
+      var res = UrlFetchApp.fetch(f[1], { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': NSE_UA } });
+      Logger.log(f[0] + ' | HTTP ' + res.getResponseCode() + ' | ' + res.getContent().length + ' bytes');
+    } catch (e) {
+      Logger.log(f[0] + ' | ERROR ' + e);
+    }
+  });
+}
+
 // Run once by hand: (re)creates the four daily time-driven triggers of this project (IST).
 function install() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -420,6 +462,11 @@ Setup (Sir does steps 1 and 4 himself; Claude never sees the token):
 7. **Check.** The next weekday: Executions page shows `HTTP 204` lines; GitHub Actions shows runs named
    `... trigger timer ...` and, about 20 minutes later, the cron runs that skipped.
 To stop the timer: delete the 4 triggers (or the project); GitHub's crons keep running on their own.
+**Step R.1 probe (batch R.1 / plan C2; run once, by hand).** In the same Apps Script project: choose
+`probeNseFilingsRss` -> Run, then `probeNseSurveillanceLists` -> Run, open the Execution log and paste the log
+lines (name, HTTP code, bytes, lastBuildDate - no token is ever in them) to Claude. Both are read-only: no trigger,
+no GitHub call, nothing stored. The ASM/GSM probe logs "not configured" until Sir reads the list URL from NSE's own
+page (the repo names none; it is never guessed).
 
 **Failed morning run (batch O, O.2; decision 18).** When a morning run fails or is killed, job `on-failure` of
 `daily_run.yml` writes `website/data/run_status.json` (mode, failed step, failed_at_ist, retry_at_ist, attempt; no
