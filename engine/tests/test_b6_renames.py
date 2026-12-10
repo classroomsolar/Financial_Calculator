@@ -15,6 +15,7 @@ from test_universe_store import LAST, SyntheticMcp, manifest, weekdays  # noqa: 
 
 QUIET = dict(log=lambda *_: None)
 RENAME_LAST, RENAME_FIRST = dt.date(2025, 4, 8), dt.date(2025, 4, 9)        # Tuesday -> Wednesday
+SPLIT_OLD = dt.date(2023, 6, 1)                                                  # SYNTHETIC split in the old span
 
 
 def price(d):
@@ -27,9 +28,9 @@ ROW = {"new": "NEWS", "old": "OLDS", "last_old_session": RENAME_LAST.isoformat()
 
 
 class RenameMcp(SyntheticMcp):
-    def __init__(self, break_price=False, **kw):
+    def __init__(self, break_price=False, split_both=False, **kw):
         super().__init__(**kw)
-        self.break_price = break_price
+        self.break_price, self.split_both = break_price, split_both
 
     def call(self, tool, a):
         if tool == "get_stock_history" and a["symbol"] in ("OLDS", "NEWS"):
@@ -52,7 +53,11 @@ class RenameMcp(SyntheticMcp):
             return {"data": rows, "next_end_date": start.isoformat()}
         if tool == "get_corporate_actions" and a["symbol"] in ("OLDS", "NEWS"):
             self.log.append((tool, dict(a)))
-            return {"symbol": a["symbol"], "actions": []}
+            acts = []
+            if self.split_both and a["fromDate"] <= SPLIT_OLD.isoformat() <= a["toDate"]:
+                acts.append({"exDate": SPLIT_OLD.isoformat(), "actionType": "SPLIT", "purpose": "Split 10 to 5",
+                             "adjustmentFactor": 0.5})
+            return {"symbol": a["symbol"], "actions": acts}
         return super().call(tool, a)
 
 
@@ -172,3 +177,16 @@ def test_a_rejected_row_never_stitches(tmp_path, monkeypatch):
     backfill.run(st, ["NEWS"], F(mcp), **QUIET)
     assert not [x for x in mcp.log if x[0] == "get_stock_history" and x[1]["symbol"] == "OLDS"]
     assert "stitched_from" not in manifest(st)["symbols"]["NEWS"]
+
+
+def test_an_event_listed_under_both_symbols_is_applied_once(tmp_path, monkeypatch):
+    use_renames(monkeypatch, tmp_path, [ROW])
+    st = tmp_path / "store"
+    st.mkdir()
+    backfill.run(st, ["NEWS"], F(RenameMcp(split_both=True)), **QUIET)
+    e = manifest(st)["symbols"]["NEWS"]
+    ca = e["corporate_actions"]
+    events = ca.get("split_bonus_events", []) + ca.get("applied", [])
+    assert sum(1 for x in ca.get("split_bonus_events", []) if x.get("exDate") == SPLIT_OLD.isoformat()) <= 1
+    assert sum(1 for x in ca.get("applied", []) if x.get("exDate") == SPLIT_OLD.isoformat()) <= 1
+    assert events, "the split must be seen once"
