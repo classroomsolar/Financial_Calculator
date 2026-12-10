@@ -141,9 +141,13 @@ def _constants(node, path=""):
 def test_every_tax_and_fee_constant_carries_a_source_and_a_date():
     found = list(_constants(COSTS))
     assert len(found) >= 20
-    bad = [p for p, e in found if not (isinstance(e.get("source"), str) and e["source"].strip()
-                                       and isinstance(e.get("effective_from"), str) and ISO.match(e["effective_from"]))]
+    filled = [(p, e) for p, e in found if e.get("value") is not None]
+    bad = [p for p, e in filled if not (isinstance(e.get("source"), str) and e["source"].strip()
+                                        and isinstance(e.get("effective_from"), str) and ISO.match(e["effective_from"]))]
     assert bad == [], bad
+    # a value not known yet is null with status TO_FILL and the place it will come from - never a guessed number
+    empty = [(p, e) for p, e in found if e.get("value") is None]
+    assert all(e.get("status") == "TO_FILL" and e.get("source") for _, e in empty), empty[:2]
     # a section without per-entry dates (the 1961 -> 2025 section map) carries a source, a status and the file's
     # review date
     sm = COSTS["section_map_1961_to_2025"]
@@ -399,3 +403,68 @@ def test_algo_backtest_writes_the_basis_post_tax_excess_and_exit_sample_flags(tm
         else:
             assert n["min_events"] == 60 and n["enough_events"] is (n["events"] >= 60)
             assert n["basis"] == ab.BASIS_EXIT and "enough_events" in n["last_12m"]
+
+
+# ============================================================================ 6A.8 index-fund tax shadow (code only)
+def _tri(start, end, v0, v1, n=12):
+    d0, d1 = _dt.date.fromisoformat(start), _dt.date.fromisoformat(end)
+    step = (d1 - d0) / n
+    return [[(d0 + step * i).isoformat() if i < n else end, v0 + (v1 - v0) * i / n] for i in range(n + 1)]
+
+
+def test_index_fund_shadow_worked_long_term_example():
+    """SYNTHETIC: a TRI up 21% over 2 years, a synthetic expense ratio of 0.5% a year (test input only - the real
+    value is filled at step 6.9 from the AMC factsheet), exit load 1% only within 365 days (not applied).
+    Tax only at the end, long-term, with the rates and the exemption of costs_tax.json on the sale date."""
+    import backtest as bt
+    curve = _tri("2023-01-02", "2025-01-02", 100.0, 121.0)
+    fund = {"expense_ratio_pct": 0.5, "exit_load_pct": 1.0, "exit_load_within_days": 365}
+    r = bt.index_fund_shadow(curve, index_key="NIFTY 50 TRI", costs=COSTS, fund=fund, start_value=1_000_000.0)
+    assert r["status"] == "ok" and r["term"] == "LONG_TERM" and r["exit_load_inr"] == 0.0
+    days = (_dt.date(2025, 1, 2) - _dt.date(2023, 1, 2)).days                     # 731
+    nav = 1_000_000.0 * 1.21 * (1 - 0.005) ** (days / 365.0)
+    assert r["end_value_before_tax"] == pytest.approx(nav, abs=0.01)
+    cg = COSTS["capital_gains_listed_equity_and_equity_mf"]
+    rate, _ = costs_tax.rate_on(cg["ltcg_rate"], "2025-01-02")
+    exempt, _ = costs_tax.rate_on(cg["ltcg_annual_exemption_inr"], "2025-01-02")
+    cess, _ = costs_tax.rate_on(cg["health_education_cess"], "2025-01-02")
+    gain = nav - 1_000_000.0
+    tax = (gain - exempt) * rate * (1 + cess)
+    assert r["gain_inr"] == pytest.approx(gain, abs=0.01) and r["tax_inr"] == pytest.approx(tax, abs=0.05)
+    assert r["end_value_after_tax"] == pytest.approx(nav - tax, abs=0.05)
+    assert r["cagr_after_tax"] == pytest.approx(((nav - tax) / 1e6) ** (365.25 / days) - 1, abs=1e-7)
+    # no tax while the fund holds: every point before the end is the TRI less the expense ratio only
+    for (d, v), (_, tri) in zip(r["equity_curve"], curve):
+        k = (_dt.date.fromisoformat(d) - _dt.date(2023, 1, 2)).days
+        assert v == pytest.approx(1e6 * tri / 100.0 * 0.995 ** (k / 365.0), abs=0.01)
+
+
+def test_index_fund_shadow_short_term_with_exit_load():
+    import backtest as bt
+    curve = _tri("2025-03-03", "2025-09-01", 100.0, 110.0, n=6)
+    fund = {"expense_ratio_pct": 0.2, "exit_load_pct": 0.25, "exit_load_within_days": 365}
+    r = bt.index_fund_shadow(curve, index_key="NIFTY200 MOMENTUM 30 TRI", costs=COSTS, fund=fund, start_value=100_000.0)
+    days = (_dt.date(2025, 9, 1) - _dt.date(2025, 3, 3)).days
+    nav = 100_000.0 * 1.10 * (1 - 0.002) ** (days / 365.0)
+    load = nav * 0.0025
+    rate, _ = costs_tax.rate_on(COSTS["capital_gains_listed_equity_and_equity_mf"]["stcg_rate"], "2025-09-01")
+    cess, _ = costs_tax.rate_on(COSTS["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], "2025-09-01")
+    assert r["term"] == "SHORT_TERM" and r["exit_load_inr"] == pytest.approx(load, abs=0.01)
+    assert r["tax_inr"] == pytest.approx((nav - load - 100_000.0) * rate * (1 + cess), abs=0.05)
+
+
+def test_index_fund_shadow_is_missing_not_zero_until_the_config_is_filled():
+    import backtest as bt
+    blk = COSTS["index_fund_tax_shadow"]
+    assert set(blk["funds"]) == set(bt.BENCH_KEYS)
+    for key, f in blk["funds"].items():
+        for field in bt.SHADOW_FIELDS:
+            e = f[field]
+            assert e["value"] is None and e["status"] == "TO_FILL" and "step 6.9" in e["source"], (key, field)
+    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS)
+    assert r["status"] == "NOT_COMPUTED" and "expense_ratio_pct" in r["reason"] and "step 6.9" in r["reason"]
+    assert r["end_value_after_tax"] is None and r["tax_inr"] is None and r["equity_curve"] == []
+    # a partly filled block is still not computed (and a zero expense ratio, once sourced, is a real value)
+    r = bt.index_fund_shadow(_tri("2023-01-02", "2025-01-02", 100.0, 121.0), index_key="NIFTY 50 TRI", costs=COSTS,
+                             fund={"expense_ratio_pct": 0.0})
+    assert r["status"] == "NOT_COMPUTED" and "exit_load_pct" in r["reason"] and "expense_ratio_pct" not in r["reason"]
