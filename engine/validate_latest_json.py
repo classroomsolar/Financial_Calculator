@@ -689,8 +689,72 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if isinstance(ur, dict) and isinstance(doc.get("red_flags_unresolved"), list) \
             and ur.get("shown") != len(doc["red_flags_unresolved"]):
         errors.append("FAIL todays_list.unresolved_red_flags.shown != the red_flags_unresolved list")
+    if "watch_price_moved" in c and c.get("watch_price_moved") != sum(
+            1 for r in watch if tl.PRICE_MOVED_CODE in (r.get("blocked_by") or [])):
+        errors.append("FAIL todays_list.counts.watch_price_moved does not match the WATCH rows")
+    errors += _check_live_guard(t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
+    return errors
+
+
+def _check_live_guard(t, buy, watch) -> list[str]:
+    """Batch B3 (L.2): the live-price guard is re-derived from the quote numbers it stored (todays_list.guard_eval):
+    a FAIL quote = the row is WATCH with PRICE_MOVED_TOO_FAR, the code never appears without one; quotes only from a
+    morning run published in market hours; thresholds labelled judgement."""
+    from decision import todays_list as tl
+    errors = []
+    lg = t.get("live_guard")
+    moved_rows = {r.get("symbol") for r in watch if tl.PRICE_MOVED_CODE in (r.get("blocked_by") or [])}
+    if any(tl.PRICE_MOVED_CODE in (r.get("blocked_by") or []) for r in buy):
+        errors.append("FAIL todays_list: a BUY row carries PRICE_MOVED_TOO_FAR")
+    if not isinstance(lg, dict):
+        if moved_rows:
+            errors.append(f"FAIL todays_list: PRICE_MOVED_TOO_FAR on {sorted(moved_rows)} without a live_guard block")
+        return errors
+    if t.get("built_by_mode") != "morning":
+        errors.append(f"FAIL todays_list.live_guard from a {t.get('built_by_mode')} run (morning run only)")
+    cfg = lg.get("config") if isinstance(lg.get("config"), dict) else {}
+    if cfg.get("basis") != "judgement" or any(_num(cfg.get(k)) is None for k in (
+            "up_move_pct", "down_move_pct", "near_upper_band_pct", "max_quote_age_s")):
+        errors.append("FAIL todays_list.live_guard.config needs basis 'judgement' and its four numbers")
+    if lg.get("status") not in tl.LIVE_GUARD_STATUS:
+        errors.append(f"FAIL todays_list.live_guard.status {lg.get('status')!r}")
+    quotes = lg.get("quotes") if isinstance(lg.get("quotes"), dict) else {}
+    if quotes and t.get("valid_reason") != "MARKET_HOURS":
+        errors.append(f"FAIL todays_list.live_guard: live quotes on a list published {t.get('valid_reason')} "
+                      "(the guard runs only in market hours)")
+    rows = {r.get("symbol"): r for r in buy + watch}
+    states = []
+    for sym, q in quotes.items():
+        p = f"todays_list.live_guard.quotes {sym}"
+        if not isinstance(q, dict):
+            errors.append(f"FAIL {p}: not an object")
+            continue
+        r = rows.get(sym)
+        if r is None:
+            errors.append(f"FAIL {p}: not a row of the list")
+            continue
+        ev = tl.guard_eval(q, cfg, lg.get("checked_ist"))
+        if (q.get("state"), q.get("why"), q.get("move_pct")) != (ev["state"], ev["why"], ev["move_pct"]):
+            errors.append(f"FAIL {p}: state {q.get('state')} / move {q.get('move_pct')} differ from the rule on its "
+                          f"numbers ({ev['state']} / {ev['move_pct']})")
+        if str(q.get("prev_close_source") or "").startswith("signal close") and _num(q.get("prev_close")) != _num(r.get("close")):
+            errors.append(f"FAIL {p}: prev_close {q.get('prev_close')} is not the row's signal close {r.get('close')}")
+        states.append(ev["state"])
+        if ev["state"] == "FAIL" and sym not in moved_rows:
+            errors.append(f"FAIL {p}: moved too far ({ev['why']}) but the row is not WATCH PRICE_MOVED_TOO_FAR")
+        if ev["state"] != "FAIL" and sym in moved_rows:
+            errors.append(f"FAIL {p}: PRICE_MOVED_TOO_FAR without a FAIL quote")
+    for sym in moved_rows - set(quotes):
+        errors.append(f"FAIL todays_list.watch {sym}: PRICE_MOVED_TOO_FAR without a quote")
+    unchecked_buy = [r.get("symbol") for r in buy if r.get("symbol") not in quotes]
+    if quotes and unchecked_buy:
+        errors.append(f"FAIL todays_list.live_guard: BUY row(s) {unchecked_buy[:5]} without a quote record")
+    if quotes and lg.get("status") != tl.guard_status(states):
+        errors.append(f"FAIL todays_list.live_guard.status {lg.get('status')} != {tl.guard_status(states)} from its quotes")
+    if sorted(lg.get("moved") or []) != sorted(moved_rows):
+        errors.append("FAIL todays_list.live_guard.moved does not match the PRICE_MOVED_TOO_FAR rows")
     return errors
 
 

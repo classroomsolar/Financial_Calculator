@@ -906,7 +906,7 @@
    * News score: expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus
    * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news.
    * "Checks passed" (batch 6A.4, review C1 #5; it replaces the confidence label): one pill per non-overlapping fact
-   * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (not checked until step L.2), NEWSPAPERS,
+   * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (the morning run's live-price guard, L.2), NEWSPAPERS,
    * NSE_FILINGS - each PASS, WARN, FAIL or NOT_CHECKED. A pill only informs, warns or blocks; nothing upgrades. */
   var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
   function newsScore(row) {
@@ -949,7 +949,11 @@
     else if (i.liquidity === 'BOTTOM_10PCT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: bottom 10% by traded value'));
     else if (i.liquidity === 'OK') out.push(pill('LIQUIDITY_SERIES', 'PASS', 'Liquidity & series: OK'));
     else out.push(pill('LIQUIDITY_SERIES', 'NOT_CHECKED', 'Liquidity & series: not checked'));
-    out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: not checked - check the live price yourself'));
+    var lp = i.live_price, lw = typeof i.live_why === 'string' && i.live_why ? i.live_why : null;
+    if (lp === 'PASS' && lw) out.push(pill('LIVE_PRICE', 'PASS', 'Live price guard: ' + lw));
+    else if (lp === 'FAIL' && lw) out.push(pill('LIVE_PRICE', 'FAIL', 'Live price guard: ' + lw + ' - moved too far, WATCH'));
+    else if (lw) out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: price not checked (' + lw + ')'));
+    else out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: not checked - check the live price yourself'));
     var papers = i.newspapers, news = i.news;
     if (papers !== 'READ' && papers !== 'PARTIAL') out.push(pill('NEWSPAPERS', 'NOT_CHECKED', 'Newspapers: not read today'));
     else if (news === 'NEGATIVE') out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: ' + (papers === 'READ' ? 'read' : 'partly read') + ' today - negative news on this stock'));
@@ -982,6 +986,14 @@
     if (need !== null && n !== null && total) return n / total < need;
     return need !== null && share !== null && share < need;
   }
+  // Same as todays_list.live_quote_of: the live-price guard's verdict on one symbol (batch B3, L.2), or null.
+  var LIVE_GUARD_STATES = { PASS: 1, FAIL: 1, NOT_CHECKED: 1 };
+  function liveQuoteOf(latest, symbol) {
+    var t = latest && latest.todays_list, lg = t && typeof t === 'object' ? t.live_guard : null;
+    var q = lg && typeof lg === 'object' && lg.quotes && typeof lg.quotes === 'object' ? lg.quotes[symbol] : null;
+    if (!q || typeof q !== 'object' || !LIVE_GUARD_STATES[q.state] || typeof q.why !== 'string') return null;
+    return { state: q.state, why: q.why };
+  }
   // Same as todays_list.check_inputs: the flat inputs for one symbol from the PUBLIC sections of latest.json only.
   function checkInputs(latest, symbol) {
     var d = latest || {}, w = null;
@@ -999,12 +1011,12 @@
     var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
-    var sn = ((d.stock_news || {}).symbols || {})[symbol];
+    var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
     return { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
       regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
       data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
-      live_price: 'NOT_CHECKED', newspapers: papers, news: newsSignal(sn, papers),
+      live_price: lq ? lq.state : 'NOT_CHECKED', live_why: lq ? lq.why : null, newspapers: papers, news: newsSignal(sn, papers),
       filings: (ns && ns.filings_state) || 'MISSING' };
   }
 

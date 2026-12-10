@@ -7336,6 +7336,288 @@
      "LIVE_PRICE"
     ]
    }
+  },
+  {
+   "id": "CP21",
+   "note": "L.2 guard PASS: the pill quotes the guard's own words",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "PASS",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "+1.20% since the previous close (limits +3.5% / -5%)"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "PASS",
+      "text": "Live price guard: +1.20% since the previous close (limits +3.5% / -5%)"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 8,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": []
+   }
+  },
+  {
+   "id": "CP22",
+   "note": "L.2 guard FAIL: moved too far, the row is WATCH",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "FAIL",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "+4.10% since the previous close (limit +3.5%)"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "FAIL",
+      "text": "Live price guard: +4.10% since the previous close (limit +3.5%) - moved too far, WATCH"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [
+     "LIVE_PRICE"
+    ],
+    "warned": [],
+    "not_checked": []
+   }
+  },
+  {
+   "id": "CP23",
+   "note": "L.2 guard asked but the quote failed: price not checked, blocks nothing",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "quote failed"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: price not checked (quote failed)"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
+  },
+  {
+   "id": "CP24",
+   "note": "a state without words falls back to the old default text (never PASS without the guard's words)",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "PASS",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": null
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
   }
  ],
  "check_inputs": [
@@ -7443,7 +7725,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEGATIVE",
-    "filings": "OK"
+    "filings": "OK",
+    "live_why": null
    }
   },
   {
@@ -7550,7 +7833,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK"
+    "filings": "OK",
+    "live_why": null
    }
   },
   {
@@ -7657,7 +7941,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK"
+    "filings": "OK",
+    "live_why": null
    }
   },
   {
@@ -7764,7 +8049,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK"
+    "filings": "OK",
+    "live_why": null
    }
   },
   {
@@ -7871,7 +8157,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK"
+    "filings": "OK",
+    "live_why": null
    }
   },
   {
@@ -7972,7 +8259,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "MISSING",
     "news": "MISSING",
-    "filings": "MISSING"
+    "filings": "MISSING",
+    "live_why": null
    }
   },
   {
@@ -8079,7 +8367,8 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "MISSING",
     "news": "MISSING",
-    "filings": "MISSING"
+    "filings": "MISSING",
+    "live_why": null
    }
   },
   {
@@ -8189,6 +8478,240 @@
     "live_price": "NOT_CHECKED",
     "newspapers": "READ",
     "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": null
+   }
+  },
+  {
+   "id": "CI9",
+   "note": "L.2: the guard's quote record on SYN_A (FAIL) feeds live_price / live_why",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_A",
+      "rank": 3,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     },
+     {
+      "symbol": "SYN_B",
+      "rank": 12,
+      "decision": "HOLD",
+      "reasons": [
+       "BELOW_OWN_EMA200"
+      ],
+      "flags": [
+       "SURVEILLANCE_SERIES BE"
+      ]
+     },
+     {
+      "symbol": "SYN_C",
+      "rank": null,
+      "decision": "AVOID",
+      "reasons": [
+       "LIQUIDITY_BOTTOM_10PCT"
+      ],
+      "flags": [
+       "ADVERSE_EVENT:auditor_resignation"
+      ]
+     },
+     {
+      "symbol": "SYN_D",
+      "rank": 7,
+      "decision": "INSUFFICIENT_DATA",
+      "reasons": [
+       "STALE_PRICES"
+      ],
+      "flags": []
+     }
+    ],
+    "red_flags": [
+     {
+      "symbol": "SYN_A",
+      "type": "sebi_order",
+      "level": "SUSPECTED"
+     }
+    ],
+    "stock_news": {
+     "symbols": {
+      "SYN_A": {
+       "expert_calls": [],
+       "company_news": [],
+       "news_balance": {
+        "POSITIVE": 0,
+        "NEGATIVE": 2,
+        "NEUTRAL": 0
+       }
+      }
+     }
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     },
+     "live_guard": {
+      "status": "CHECKED",
+      "quotes": {
+       "SYN_A": {
+        "state": "FAIL",
+        "why": "-5.20% since the previous close (limit -5%)"
+       }
+      }
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_A",
+   "expect": {
+    "rank": 3,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "FAIL",
+    "live_why": "-5.20% since the previous close (limit -5%)",
+    "newspapers": "READ",
+    "news": "NEGATIVE",
+    "filings": "OK"
+   }
+  },
+  {
+   "id": "CI10",
+   "note": "L.2: a quote record without words is ignored (NOT_CHECKED, default text)",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_A",
+      "rank": 3,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     },
+     {
+      "symbol": "SYN_B",
+      "rank": 12,
+      "decision": "HOLD",
+      "reasons": [
+       "BELOW_OWN_EMA200"
+      ],
+      "flags": [
+       "SURVEILLANCE_SERIES BE"
+      ]
+     },
+     {
+      "symbol": "SYN_C",
+      "rank": null,
+      "decision": "AVOID",
+      "reasons": [
+       "LIQUIDITY_BOTTOM_10PCT"
+      ],
+      "flags": [
+       "ADVERSE_EVENT:auditor_resignation"
+      ]
+     },
+     {
+      "symbol": "SYN_D",
+      "rank": 7,
+      "decision": "INSUFFICIENT_DATA",
+      "reasons": [
+       "STALE_PRICES"
+      ],
+      "flags": []
+     }
+    ],
+    "red_flags": [
+     {
+      "symbol": "SYN_A",
+      "type": "sebi_order",
+      "level": "SUSPECTED"
+     }
+    ],
+    "stock_news": {
+     "symbols": {
+      "SYN_A": {
+       "expert_calls": [],
+       "company_news": [],
+       "news_balance": {
+        "POSITIVE": 0,
+        "NEGATIVE": 2,
+        "NEUTRAL": 0
+       }
+      }
+     }
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     },
+     "live_guard": {
+      "status": "CHECKED",
+      "quotes": {
+       "SYN_A": {
+        "state": "PASS"
+       }
+      }
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_A",
+   "expect": {
+    "rank": 3,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEGATIVE",
     "filings": "OK"
    }
   }

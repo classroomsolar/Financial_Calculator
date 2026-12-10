@@ -93,7 +93,9 @@ CHECKS_RULE = (
     "CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL "
     "stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the "
     "bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = "
-    "the live-price guard (NOT_CHECKED until step L.2: check the live price yourself). NEWSPAPERS = PASS read today, "
+    "the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far "
+    "since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or "
+    "it failed: check the live price yourself). NEWSPAPERS = PASS read today, "
     "WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked "
     "today, NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill "
     "is also a hard rule, so a BUY row has none. Expert calls are information only (D18).")
@@ -435,7 +437,8 @@ def checks_passed(inp: dict) -> dict:
 
     rank / top_n / hold_rank (int or None); regime RISK_ON | RISK_OFF | UNKNOWN | None; red_flag None | SUSPECTED |
     CONFIRMED; red_flag_check_complete bool; data FRESH | STALE | MISSING (not in the watchlist); liquidity OK | BOTTOM_10PCT | MISSING | None;
-    series None | BE | BZ (a surveillance series of the latest bar); live_price NOT_CHECKED; newspapers READ |
+    series None | BE | BZ (a surveillance series of the latest bar); live_price PASS | FAIL | NOT_CHECKED with
+    live_why (the guard's own words, or None = no live quote was asked for: the old default text); newspapers READ |
     PARTIAL | MISSING; news POSITIVE | NEGATIVE | NEUTRAL | MISSING; filings OK | STALE | FAILED | MISSING.
     -> {"pills": [{id, state, text}] in CHECK_IDS order, "passed": n PASS, "total": 8, "failed": [ids],
         "warned": [ids], "not_checked": [ids]}. A pill never upgrades anything (CHECKS_RULE)."""
@@ -475,7 +478,15 @@ def checks_passed(inp: dict) -> dict:
         out.append(_pill("LIQUIDITY_SERIES", "PASS", "Liquidity & series: OK"))
     else:
         out.append(_pill("LIQUIDITY_SERIES", "NOT_CHECKED", "Liquidity & series: not checked"))
-    out.append(_pill("LIVE_PRICE", "NOT_CHECKED", "Live price guard: not checked - check the live price yourself"))
+    lp, lw = i.get("live_price"), i.get("live_why")
+    if lp == "PASS" and lw:
+        out.append(_pill("LIVE_PRICE", "PASS", "Live price guard: " + lw))
+    elif lp == "FAIL" and lw:
+        out.append(_pill("LIVE_PRICE", "FAIL", "Live price guard: " + lw + " - moved too far, WATCH"))
+    elif lw:
+        out.append(_pill("LIVE_PRICE", "NOT_CHECKED", "Live price guard: price not checked (" + lw + ")"))
+    else:
+        out.append(_pill("LIVE_PRICE", "NOT_CHECKED", "Live price guard: not checked - check the live price yourself"))
     papers, news = i.get("newspapers"), i.get("news")
     if papers not in ("READ", "PARTIAL"):
         out.append(_pill("NEWSPAPERS", "NOT_CHECKED", "Newspapers: not read today"))
@@ -529,12 +540,233 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
     n = news or {}
     papers = news_effective(n) if n else "MISSING"
     sn = ((doc.get("stock_news") or {}).get("symbols") or {}).get(sym)
+    lq = live_quote_of(doc, sym)
     return {"rank": _int((w or {}).get("rank")), "top_n": _int(model.get("top_n")), "hold_rank": _int(model.get("hold_rank")),
             "regime": (doc.get("regime") or {}).get("state"), "red_flag": lvl,
             "red_flag_check_complete": "RED_FLAG_CHECK_INCOMPLETE" not in (fr.get("no_new_buys_reasons") or []),
             "data": "MISSING" if w is None else "STALE" if stale else "FRESH", "liquidity": liq, "series": series_of(w),
-            "live_price": "NOT_CHECKED", "newspapers": papers, "news": news_signal(sn, papers),
+            "live_price": lq["state"] if lq else "NOT_CHECKED", "live_why": lq["why"] if lq else None,
+            "newspapers": papers, "news": news_signal(sn, papers),
             "filings": n.get("filings_state") or "MISSING"}
+
+
+# ---------------------------------------------------------------- live-price guard (batch B3, step L.2)
+LIVE_GUARD_FILE = ENGINE / "config" / "live_guard.json"
+LIVE_GUARD_STATES = ("PASS", "FAIL", "NOT_CHECKED")
+LIVE_GUARD_STATUS = ("CHECKED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
+PRICE_MOVED_CODE = "PRICE_MOVED_TOO_FAR"
+LIVE_GUARD_SOURCE = "NSE cm-market MCP https://mcp.nseindia.in/cmmkt/mcp (cm_get_stock_quote)"
+LIVE_GUARD_RULE = (
+    "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run "
+    "publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = "
+    "live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within "
+    "near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with "
+    "PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
+    "and blocks nothing: check the live price yourself.")
+
+
+def load_live_guard_cfg(path=LIVE_GUARD_FILE) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def guard_config_view(cfg: dict) -> dict:
+    """The part of live_guard.json that latest.json carries (the validator re-derives every quote from it)."""
+    c = cfg or {}
+    return {k: c.get(k) for k in ("basis", "as_of", "review_by", "up_move_pct", "down_move_pct",
+                                  "near_upper_band_pct", "max_quote_age_s")}
+
+
+def _parse_quote_ts(s):
+    """NSE quote time 'YYYY-MM-DD HH:MM:SS' (IST, as cm_get_stock_quote gives it) -> aware datetime or None."""
+    import datetime as _dt
+    if not isinstance(s, str):
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%d-%b-%Y %H:%M:%S"):
+        try:
+            return _dt.datetime.strptime(s.strip(), fmt).replace(tzinfo=_dt.timezone(_dt.timedelta(hours=5, minutes=30)))
+        except ValueError:
+            continue
+    return None
+
+
+def _pct(x: float) -> str:
+    return f"{x:+.2f}%"
+
+
+def guard_eval(q: dict | None, cfg: dict, checked_ist: str | None) -> dict:
+    """One quote -> {state PASS | FAIL | NOT_CHECKED, why, move_pct, code}. q = {ltp, prev_close, upper_band,
+    quote_ts, error}. Pure: the validator calls it again on the numbers stored in latest.json. move_pct is rounded
+    to 2 decimals and the thresholds are compared with that rounded number (what the page shows is what decided)."""
+    import datetime as _dt
+    q, c = q or {}, cfg or {}
+
+    def nc(why):
+        return {"state": "NOT_CHECKED", "why": why, "move_pct": None, "code": None}
+    up, down, nb = _num(c.get("up_move_pct")), _num(c.get("down_move_pct")), _num(c.get("near_upper_band_pct"))
+    max_age = _num(c.get("max_quote_age_s"))
+    if c.get("basis") != "judgement" or None in (up, down, nb, max_age):
+        return nc("guard settings missing")
+    try:
+        now = _dt.datetime.fromisoformat(str(checked_ist))
+    except ValueError:
+        return nc("check time missing")
+    if now.tzinfo is None:
+        return nc("check time missing")
+    if isinstance(c.get("review_by"), str) and now.date().isoformat() > c["review_by"]:
+        return nc(f"guard thresholds out of date since {c['review_by']}")
+    if q.get("error"):
+        return nc("quote failed")
+    ltp, prev = _num(q.get("ltp")), _num(q.get("prev_close"))
+    if ltp is None or ltp <= 0 or prev is None or prev <= 0:
+        return nc("no live price in the quote")
+    ts = _parse_quote_ts(q.get("quote_ts"))
+    if ts is None:
+        return nc("quote time not readable")
+    ist_now = now.astimezone(ts.tzinfo)
+    if ts.date() != ist_now.date():
+        return nc(f"quote not from today ({q.get('quote_ts')})")
+    age = (ist_now - ts).total_seconds()
+    if age > max_age:
+        return nc(f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)")
+    move = round((ltp / prev - 1) * 100, 2) + 0.0
+    band = _num(q.get("upper_band"))
+    if move >= up:
+        return {"state": "FAIL", "why": f"{_pct(move)} since the previous close (limit +{up:g}%)", "move_pct": move,
+                "code": "UP"}
+    if move <= -down:
+        return {"state": "FAIL", "why": f"{_pct(move)} since the previous close (limit -{down:g}%)", "move_pct": move,
+                "code": "DOWN"}
+    if band is not None and band > 0 and ltp >= band * (1 - nb / 100):
+        return {"state": "FAIL", "why": f"live {ltp:g} within {nb:g}% of the upper price band {band:g}",
+                "move_pct": move, "code": "NEAR_UPPER_BAND"}
+    return {"state": "PASS", "why": f"{_pct(move)} since the previous close (limits +{up:g}% / -{down:g}%)",
+            "move_pct": move, "code": None}
+
+
+def live_quote_of(doc: dict, sym: str) -> dict | None:
+    """The guard's verdict on one symbol from latest.json todays_list.live_guard.quotes, or None (not asked)."""
+    lg = ((doc or {}).get("todays_list") or {}).get("live_guard") if isinstance((doc or {}).get("todays_list"), dict) else None
+    q = ((lg or {}).get("quotes") or {}).get(sym) if isinstance(lg, dict) else None
+    if not isinstance(q, dict) or q.get("state") not in LIVE_GUARD_STATES or not isinstance(q.get("why"), str):
+        return None
+    return {"state": q["state"], "why": q["why"]}
+
+
+def guard_status(states: list[str]) -> str:
+    if not states:
+        return "NOT_APPLICABLE"
+    if all(s == "NOT_CHECKED" for s in states):
+        return "NOT_CHECKED"
+    return "CHECKED" if all(s != "NOT_CHECKED" for s in states) else "PARTIAL"
+
+
+def list_counts(buy: list[dict], watch: list[dict]) -> dict:
+    rows_all = buy + watch
+    return {"buy": len(buy), "watch": len(watch),
+            "watch_next_weekly_check": sum(1 for r in watch if "NEXT_WEEKLY_CHECK" in r["blocked_by"]),
+            "watch_surveillance_series": sum(1 for r in watch if "SURVEILLANCE_SERIES" in r["blocked_by"]),
+            "watch_price_moved": sum(1 for r in watch if PRICE_MOVED_CODE in r["blocked_by"]),
+            "news": {k: sum(1 for r in rows_all if r["news"]["status"] == k) for k in NEWS_STATES},
+            "checks": {cid: {st: sum(1 for r in rows_all for p in r["checks"]["pills"]
+                                     if p["id"] == cid and p["state"] == st) for st in CHECK_STATES}
+                       for cid in CHECK_IDS}}
+
+
+def _rank_key(r):
+    return (r.get("rank") is None, r.get("rank") or 0, r.get("symbol"))
+
+
+def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist: str, *, applies: bool,
+                     why_not: str | None = None, status_if_not: str = "NOT_APPLICABLE") -> dict:
+    """The publish-time guard on doc["todays_list"] -> a NEW todays_list (doc is not changed).
+
+    applies False: only the live_guard block (status_if_not, reason why_not), rows unchanged. applies True: every
+    BUY row gets its quote record (raw_quotes[symbol] = {ltp, prev_close, upper_band, quote_ts, error}); a FAIL row
+    becomes WATCH PRICE_MOVED_TOO_FAR; pills, reason lines, counts, positions and list_hash are worked out again.
+    The guard never adds a BUY and never touches a WATCH row."""
+    import copy
+    t = copy.deepcopy(doc.get("todays_list") or {})
+    block = {"status": status_if_not, "reason": why_not, "source": LIVE_GUARD_SOURCE, "checked_ist": checked_ist,
+             "rule": LIVE_GUARD_RULE, "config": guard_config_view(cfg), "quotes": {}, "moved": []}
+    if not applies or not t.get("buy"):
+        if applies:
+            block.update(status="NOT_APPLICABLE", reason="no BUY row to check")
+        t["live_guard"] = block
+        return t
+    raw_quotes = raw_quotes or {}
+    for r in t["buy"]:
+        sym = r["symbol"]
+        raw = dict(raw_quotes.get(sym) or {"error": "no reply"})
+        prev, src = _num(raw.get("prev_close_quote")), "quote preClosePrice"
+        if prev is None or prev <= 0:
+            prev, src = _num(r.get("close")), f"signal close {r.get('close_asof') or t.get('signal_close')}"
+        rec = {"ltp": _num(raw.get("ltp")), "prev_close": prev, "prev_close_source": src,
+               "upper_band": _num(raw.get("upper_band")), "quote_ts": raw.get("quote_ts"),
+               "error": (str(raw["error"])[:120] if raw.get("error") else None)}
+        ev = guard_eval(rec, cfg, checked_ist)
+        rec.update(state=ev["state"], why=ev["why"], move_pct=ev["move_pct"])
+        block["quotes"][sym] = rec
+    block["status"] = guard_status([q["state"] for q in block["quotes"].values()])
+    block["reason"] = {"CHECKED": "every BUY row was checked against its live quote",
+                       "PARTIAL": "some quotes failed: those rows say price not checked",
+                       "NOT_CHECKED": "no live quote could be used: check the live price yourself"}[block["status"]]
+    t["live_guard"] = block
+    doc2 = {**doc, "todays_list": t}
+    asof_day = str(checked_ist)[:10]
+    buy, moved = [], []
+    for r in t["buy"]:
+        q = block["quotes"][r["symbol"]]
+        r["checks"] = checks_passed(check_inputs(doc2, r["symbol"], t.get("news_status")))
+        if q["state"] in ("PASS", "FAIL"):
+            r["reasons"] = list(r.get("reasons") or []) + [{
+                "layer": "LIVE_PRICE", "rule": "L.2 (judgement)", "text": "Live price guard: " + q["why"] + ".",
+                "source": "NSE cm-market MCP cm_get_stock_quote, quote " + str(q.get("quote_ts")), "asof": asof_day}]
+        if q["state"] == "FAIL":
+            r.pop("position", None)
+            r["label"], r["blocked_by"] = "WATCH", [PRICE_MOVED_CODE]
+            r["reason"] = reason_line("WATCH", r)
+            moved.append(r)
+        else:
+            r["reason"] = reason_line("BUY", r)
+            buy.append(r)
+    for i, r in enumerate(buy, start=1):
+        r["position"] = i
+    watch = sorted(list(t.get("watch") or []) + moved, key=_rank_key)
+    block["moved"] = sorted(r["symbol"] for r in moved)
+    t["buy"], t["watch"] = buy, watch
+    t["counts"] = list_counts(buy, watch)
+    t["list_hash"] = recompute_hash(t)
+    return t
+
+
+def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, dry_run: bool = False) -> dict:
+    """run_daily.py's publish-time hook (morning run only). Returns the todays_list to publish. Never raises: any
+    error -> the list as built plus live_guard NOT_CHECKED with the reason (the list is never blocked)."""
+    t = doc.get("todays_list")
+    try:
+        if cfg is None:
+            cfg = load_live_guard_cfg()
+        if dry_run:
+            return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
+                                    why_not="dry run (SYNTHETIC data): no live quote is asked for")
+        if t.get("valid_reason") != "MARKET_HOURS":
+            return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
+                                    why_not=f"published outside market hours ({t.get('valid_reason')}): no live price")
+        syms = [r["symbol"] for r in t.get("buy") or []]
+        if not syms:
+            return apply_live_guard(doc, None, cfg, checked_ist, applies=True)
+        if fetch is None:
+            return apply_live_guard(doc, None, cfg, checked_ist, applies=False, status_if_not="NOT_CHECKED",
+                                    why_not="no quote source in this run: check the live price yourself")
+        cap = int(_num(cfg.get("max_symbols")) or 0)
+        quotes = fetch(syms[:cap] if cap else syms, cfg)
+        return apply_live_guard(doc, quotes, cfg, checked_ist, applies=True)
+    except Exception as e:  # noqa: BLE001 - never stop or block the list
+        try:
+            return apply_live_guard(doc, None, cfg or {}, checked_ist, applies=False, status_if_not="NOT_CHECKED",
+                                    why_not=f"guard error ({type(e).__name__}): check the live price yourself")
+        except Exception:  # noqa: BLE001
+            return t
 
 
 # ---------------------------------------------------------------- hard rules
@@ -840,14 +1072,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
 
     v = doc.get("actions_valid_from") or {}
     status = "FINAL" if mode == "morning" else "PROVISIONAL"
-    rows_all = buy + watch
-    counts = {"buy": len(buy), "watch": len(watch),
-              "watch_next_weekly_check": sum(1 for r in watch if "NEXT_WEEKLY_CHECK" in r["blocked_by"]),
-              "watch_surveillance_series": sum(1 for r in watch if "SURVEILLANCE_SERIES" in r["blocked_by"]),
-              "news": {k: sum(1 for r in rows_all if r["news"]["status"] == k) for k in NEWS_STATES},
-              "checks": {cid: {st: sum(1 for r in rows_all for p in r["checks"]["pills"]
-                                       if p["id"] == cid and p["state"] == st) for st in CHECK_STATES}
-                         for cid in CHECK_IDS}}
+    counts = list_counts(buy, watch)
     rules = {
         "buy_sources": ["QUANT: the watchlist row is decision BUY with a rank inside the buy band (top "
                         f"{top_n}); every rank-model gate passed (AD11, D21)."],
@@ -859,7 +1084,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         "hard_rules": list(HARD_RULES),
         "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock "
                  "that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
-        "order": ORDER_RULE, "checks": CHECKS_RULE,
+        "order": ORDER_RULE, "checks": CHECKS_RULE, "live_price": LIVE_GUARD_RULE,
         "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
         "stop_loss": (f"Rank-model stop-loss (D22b): sell when the close is {sr.get('stop_loss_from_entry_pct')}% or "
                       f"more below your entry, or {sr.get('stop_loss_from_high_pct')}% or more below the highest "
