@@ -733,7 +733,7 @@ changes.
 | Step | What | Source | Done when | Sir? |
 |---|---|---|---|---|
 | 6.0 | Research tools `engine/research/` with tests | Round 4 | 22 tests pass in the suite | Done 10 Dec 2026 |
-| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 3 proven rows on `b6-data-repairs`; more rows being checked |
+| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 15 proven rows on `b6-data-repairs`; more rows being checked |
 | 6.2 | Seven missing sessions: the bar's own previous close in the gap check; re-run algo stats (DATA-04); record the 106 symbols / 5,313 sessions not re-fetchable from GitHub as gated (DATA-03) | Store | Gap test; stats re-run | No |
 | 6.3 | Past members: keep history after empty data (DATA-05); membership sizes and pre-listing rows (DATA-14); DATA-16 | Store, niftyindices lists | Tests on KENNAMET, KIRLFER, CONCORDBIO, NSLNISP | No |
 | 6.4 | Corporate actions: flag a residual above 12% (DATA-08); reviewed override file for TVSMOTOR (DATA-07) | NSE MCP corporate actions | Flag list; override applied | Decision 9 |
@@ -1276,7 +1276,7 @@ section 10 is changed).**
   new symbol's own history, records `stitch_error` and is tried once per target session. The old bars are
   stored unchanged under the new symbol; the manifest records `stitched_from`; the old symbol's corporate
   actions are read for the stitched span. First rows, proven 10 Dec 2026: ETERNAL <- ZOMATO (215.19),
-  LTM <- LTIM (4504.0), ICICILIFE <- ICICIPRULI (431.0). TMPV <- TATAMOTORS is a demerger, not a plain rename
+  LTM <- LTIM (4504.0), ICICILIFE <- ICICIPRULI (431.0), and 12 more the same morning (360ONE, ADANIENSOL, ARE&M, UNITDSPR, PVRINOX, KPIL, CIEINDIA, TITAGARH, UNOMINDA, ZYDUSLIFE, PCBL, WELSPUNLIV; for these the old close was read with `get_ltp_by_date`, which carries the last close forward, so the exact last-session date is proven only by the stitch check on the fetched bars). TMPV <- TATAMOTORS is a demerger, not a plain rename
   (prices do not join), so it waits for step 6.4.
 * DATA-03 confirmed 10 Dec 2026: 106 symbols miss 7,913 sessions (the audit counted 5,313 earlier) because NSE's
   bhavcopy MCP keeps one row per symbol and date and returns a bond series instead of EQ on those dates (e.g.

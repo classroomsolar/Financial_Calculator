@@ -3,14 +3,155 @@
   "_source": "nse-bhavcopy MCP connector (official NSE bhavcopy files), tool get_stock_history, read by Claude in the build session of 10 Dec 2026",
   "tolerance_inr": 0.01,
   "renames": [
-    {"new": "ETERNAL", "old": "ZOMATO", "last_old_session": "2025-04-08", "first_new_session": "2025-04-09",
-     "old_last_close": 215.19, "new_first_prev_close": 215.19, "checked_on": "2026-12-10",
-     "basis": "ZOMATO's last bhavcopy row is 2025-04-08 (close 215.19); ETERNAL's first row is 2025-04-09 with prevClose 215.19"},
-    {"new": "LTM", "old": "LTIM", "last_old_session": "2026-02-26", "first_new_session": "2026-02-27",
-     "old_last_close": 4504.0, "new_first_prev_close": 4504.0, "checked_on": "2026-12-10",
-     "basis": "LTIM's last bhavcopy row is 2026-02-26 (close 4504.0); LTM's first row is 2026-02-27 with prevClose 4504.0"},
-    {"new": "ICICILIFE", "old": "ICICIPRULI", "last_old_session": "2026-10-22", "first_new_session": "2026-10-23",
-     "old_last_close": 431.0, "new_first_prev_close": 431.0, "checked_on": "2026-12-10",
-     "basis": "ICICIPRULI's last bhavcopy row is 2026-10-22 (close 431.0); ICICILIFE's first row is 2026-10-23 with prevClose 431.0"}
+    {
+      "new": "ETERNAL",
+      "old": "ZOMATO",
+      "last_old_session": "2025-04-08",
+      "first_new_session": "2025-04-09",
+      "old_last_close": 215.19,
+      "new_first_prev_close": 215.19,
+      "checked_on": "2026-12-10",
+      "basis": "ZOMATO's last bhavcopy row is 2025-04-08 (close 215.19); ETERNAL's first row is 2025-04-09 with prevClose 215.19"
+    },
+    {
+      "new": "LTM",
+      "old": "LTIM",
+      "last_old_session": "2026-02-26",
+      "first_new_session": "2026-02-27",
+      "old_last_close": 4504.0,
+      "new_first_prev_close": 4504.0,
+      "checked_on": "2026-12-10",
+      "basis": "LTIM's last bhavcopy row is 2026-02-26 (close 4504.0); LTM's first row is 2026-02-27 with prevClose 4504.0"
+    },
+    {
+      "new": "ICICILIFE",
+      "old": "ICICIPRULI",
+      "last_old_session": "2026-10-22",
+      "first_new_session": "2026-10-23",
+      "old_last_close": 431.0,
+      "new_first_prev_close": 431.0,
+      "checked_on": "2026-12-10",
+      "basis": "ICICIPRULI's last bhavcopy row is 2026-10-22 (close 431.0); ICICILIFE's first row is 2026-10-23 with prevClose 431.0"
+    },
+    {
+      "new": "360ONE",
+      "old": "IIFLWAM",
+      "last_old_session": "2023-01-20",
+      "first_new_session": "2023-01-23",
+      "old_last_close": 1922.25,
+      "new_first_prev_close": 1922.25,
+      "checked_on": "2026-12-10",
+      "basis": "360ONE's first bhavcopy row is 2023-01-23 with prevClose 1922.25; get_ltp_by_date(IIFLWAM, 2023-01-20) = 1922.25. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "ADANIENSOL",
+      "old": "ADANITRANS",
+      "last_old_session": "2023-08-23",
+      "first_new_session": "2023-08-24",
+      "old_last_close": 890.4,
+      "new_first_prev_close": 890.4,
+      "checked_on": "2026-12-10",
+      "basis": "ADANIENSOL's first bhavcopy row is 2023-08-24 with prevClose 890.4; get_ltp_by_date(ADANITRANS, 2023-08-23) = 890.4. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "ARE&M",
+      "old": "AMARAJABAT",
+      "last_old_session": "2023-10-26",
+      "first_new_session": "2023-10-27",
+      "old_last_close": 604.15,
+      "new_first_prev_close": 604.15,
+      "checked_on": "2026-12-10",
+      "basis": "ARE&M's first bhavcopy row is 2023-10-27 with prevClose 604.15; get_ltp_by_date(AMARAJABAT, 2023-10-26) = 604.15. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "UNITDSPR",
+      "old": "MCDOWELL-N",
+      "last_old_session": "2024-06-06",
+      "first_new_session": "2024-06-07",
+      "old_last_close": 1305.45,
+      "new_first_prev_close": 1305.45,
+      "checked_on": "2026-12-10",
+      "basis": "UNITDSPR's first bhavcopy row is 2024-06-07 with prevClose 1305.45; get_ltp_by_date(MCDOWELL-N, 2024-06-06) = 1305.45. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "PVRINOX",
+      "old": "PVR",
+      "last_old_session": "2023-05-11",
+      "first_new_session": "2023-05-12",
+      "old_last_close": 1454.05,
+      "new_first_prev_close": 1454.05,
+      "checked_on": "2026-12-10",
+      "basis": "PVRINOX's first bhavcopy row is 2023-05-12 with prevClose 1454.05; get_ltp_by_date(PVR, 2023-05-11) = 1454.05. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "KPIL",
+      "old": "KALPATPOWR",
+      "last_old_session": "2023-06-05",
+      "first_new_session": "2023-06-06",
+      "old_last_close": 522.85,
+      "new_first_prev_close": 522.85,
+      "checked_on": "2026-12-10",
+      "basis": "KPIL's first bhavcopy row is 2023-06-06 with prevClose 522.85; get_ltp_by_date(KALPATPOWR, 2023-06-05) = 522.85. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "CIEINDIA",
+      "old": "MAHINDCIE",
+      "last_old_session": "2023-06-16",
+      "first_new_session": "2023-06-19",
+      "old_last_close": 507.7,
+      "new_first_prev_close": 507.7,
+      "checked_on": "2026-12-10",
+      "basis": "CIEINDIA's first bhavcopy row is 2023-06-19 with prevClose 507.7; get_ltp_by_date(MAHINDCIE, 2023-06-16) = 507.7. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "TITAGARH",
+      "old": "TWL",
+      "last_old_session": "2023-06-16",
+      "first_new_session": "2023-06-19",
+      "old_last_close": 425.1,
+      "new_first_prev_close": 425.1,
+      "checked_on": "2026-12-10",
+      "basis": "TITAGARH's first bhavcopy row is 2023-06-19 with prevClose 425.1; get_ltp_by_date(TWL, 2023-06-16) = 425.1. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "UNOMINDA",
+      "old": "MINDAIND",
+      "last_old_session": "2022-08-04",
+      "first_new_session": "2022-08-05",
+      "old_last_close": 529.05,
+      "new_first_prev_close": 529.05,
+      "checked_on": "2026-12-10",
+      "basis": "UNOMINDA's first bhavcopy row is 2022-08-05 with prevClose 529.05; get_ltp_by_date(MINDAIND, 2022-08-04) = 529.05. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "ZYDUSLIFE",
+      "old": "CADILAHC",
+      "last_old_session": "2022-03-04",
+      "first_new_session": "2022-03-07",
+      "old_last_close": 345.95,
+      "new_first_prev_close": 345.95,
+      "checked_on": "2026-12-10",
+      "basis": "ZYDUSLIFE's first bhavcopy row is 2022-03-07 with prevClose 345.95; get_ltp_by_date(CADILAHC, 2022-03-04) = 345.95. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "PCBL",
+      "old": "PHILIPCARB",
+      "last_old_session": "2022-01-12",
+      "first_new_session": "2022-01-13",
+      "old_last_close": 247.05,
+      "new_first_prev_close": 247.05,
+      "checked_on": "2026-12-10",
+      "basis": "PCBL's first bhavcopy row is 2022-01-13 with prevClose 247.05; get_ltp_by_date(PHILIPCARB, 2022-01-12) = 247.05. The last-session date is re-checked on the fetched bars by renames.stitch"
+    },
+    {
+      "new": "WELSPUNLIV",
+      "old": "WELSPUNIND",
+      "last_old_session": "2023-12-13",
+      "first_new_session": "2023-12-14",
+      "old_last_close": 158.95,
+      "new_first_prev_close": 158.95,
+      "checked_on": "2026-12-10",
+      "basis": "WELSPUNLIV's first bhavcopy row is 2023-12-14 with prevClose 158.95; get_ltp_by_date(WELSPUNIND, 2023-12-13) = 158.95. The last-session date is re-checked on the fetched bars by renames.stitch"
+    }
   ]
 }
