@@ -6,7 +6,8 @@ sources. **Status, plan and decisions are not written here**: they live in `PROJ
 fact below led to a decision, the decision ID is cited.
 
 Research rounds: round 1 completed and accepted 6 Dec 2026; rounds 2 and 3 on 7 Dec 2026
-(sections 11 and 12); GitHub probes 7-9 Dec 2026 (section 2.0). Each claim is tagged [Verified]
+(sections 11 and 12); GitHub probes 7-9 Dec 2026 (section 2.0); round 4 (evidence review for
+batches 6-9, with primary-source checks) on 10 Dec 2026 (section 13). Each claim is tagged [Verified]
 (primary source), [Secondary] or [Assumption]. Open research items are in section 9.
 
 ## 0. Original brief (Sir)
@@ -505,3 +506,127 @@ computing with no paid AI. Findings [Secondary unless noted]:
 * Honest limits: momentum has losing years (NSE names 2008 and 2018); five years of history
   is about one cycle, so the backtest is a "no obvious flaw" test, not proof; if the strategy
   trails a Nifty 50 index fund after tax over a rolling 12-24 months, the website says so.
+
+## 13. Research round 4 (10 Dec 2026): evidence review for batches 6-9
+
+Asked: which algorithmic and systematic ideas have real evidence for a long-only, weekly,
+hand-executed NSE investor after Indian costs and tax, and how to measure the tool honestly.
+Sources checked on 10 Dec 2026 are tagged [Verified]; the rest come from the research report
+(papers and NSE documents it cites) and are [Secondary] until re-read. Plan and decisions taken
+from it: PROJECT_MASTER section 7.2 (steps) and 10.7 (R1-R12).
+
+### 13.1 Main findings
+
+* The rank model is a weaker, costlier cousin of free NSE factor indices: over the W4 window
+  NIFTY200 Momentum 30 TRI returned 12.57% a year against the model's 9.22% after tax and NIFTY
+  50 TRI's 10.45% [Secondary: research report from the W4 benchmark files].
+* Four years cannot settle skill. With 9% tracking error, a real 3% a year edge needs about 24
+  years to reach 95% confidence by the minimum-track-record formula (Bailey and Lopez de Prado)
+  [Verified: arithmetic, `engine/research/evidence.py`]. The FAIL means "no evidence of beating
+  cheaper choices", not "the idea is dead".
+* Best Indian evidence: momentum scaled by volatility (6 and 12 months), nearness to the 52-week
+  high (Raju, Indian data Oct 2004 - Aug 2023), low volatility (Raju 2023, about 4,400 firms over
+  19 years: better risk-adjusted, not higher raw, returns) and momentum mixed with quality or low
+  volatility [Secondary]. Most of the NSE index history before each launch is back-calculated, so
+  treat it as optimistic.
+* Momentum crashes, in India too: NSE's April 2026 white paper (TR, 1 Apr 2005 - 27 Feb 2026)
+  gives Nifty200 Momentum 30 19.19% a year vs Nifty 200 15.08%; Midcap150 Momentum 50 23.00% vs
+  17.24%; Nifty500 Momentum 50 21.94% vs 18.85%; maximum falls -67.7%, -72.5% and -70.2%
+  (2008-09); calendar 2025 -4.57%, -3.46% and -7.61% [Verified 10 Dec 2026]. Parent-index
+  calendar-year returns are only implied there (the paper prints the excess), and its two
+  statements on quarterly churn disagree (20-50% vs 20-70% more than semi-annual).
+* Classic technical rules (moving-average crosses, RSI, Bollinger, gaps, squeeze) show no
+  reliable out-of-sample edge once data mining and costs are counted (Bajgrowicz and Scaillet,
+  JFE 2012; Zakamulin, SSRN 2677212) [Secondary]. Published edges shrink: about 26% lower out of
+  sample and 58% lower after publication (McLean and Pontiff, JF 2016); a new factor should clear
+  t = 3.0, not 2.0 (Harvey, Liu and Zhu, RFS 2016) [Secondary]. The audit already found random
+  entries pass the algo ACTIVE screen 15-55% of the time (BT-02).
+* Stops and the regime filter: the well-known momentum stop-loss result is for a long-short book;
+  on the long (winner) side a 15% stop did slightly worse than none (Alpha Architect's reading of
+  Han, Zhou and Zhu) [Secondary]. Moving-average timing helps mainly in bear markets (Zakamulin).
+  Both are risk controls, not sources of return.
+* Weekly rebalancing pays costs and short-term tax many times a year; NSE's momentum indices
+  rebalance twice a year with a buffer.
+* Newspaper tips: the one Indian study found (Economic Times intraday recommendations; Kolte et
+  al., IJBG 2024) shows no significant returns [Secondary]. News never creates a buy alone (D19).
+
+### 13.2 NSE's momentum rule, as written (checked 10 Dec 2026)
+
+Source: NSE Indices, Methodology Document for Equity Indices, February 2022, section NIFTY200
+Momentum 30 (copy hosted by AMFI) [Verified]:
+* 12-month return = Price(M-1) / Price(M-13) - 1; 6-month return = Price(M-1) / Price(M-7) - 1,
+  prices on the last trading day of each month, M = rebalance month. **The window ends at the
+  last month-end before rebalancing; NSE does not skip a month** (the research report's "12-1"
+  wording was wrong).
+* Each return is divided by the annualised standard deviation of daily log returns over 1 year,
+  Z-scored across the eligible stocks, and the two Z-scores averaged 50/50. Normalised Momentum
+  Score = 1 + Z when Z >= 0, else 1 / (1 - Z). Top 30; weight = free-float market cap x score,
+  capped at the lower of 5% or 5 times the free-float weight; June and December.
+* Buffer: the top 15 are always included; a member ranked beyond 45 is always excluded. How
+  members ranked 16-45 are treated is not written out; `engine/research/nse_momentum.py` keeps them
+  by rank and fills the rest with the best non-members (stated as a choice).
+* Eligibility changed since 2022 (then: F&O stocks only). The April 2026 white paper (Exhibit 1)
+  allows non-F&O stocks but drops those hitting a price circuit on 20% or more of days; promoter
+  pledge above 20% and the bottom 10% by 6-month turnover and by turnover ratio are ineligible
+  [Verified]. Read the current methodology before copying eligibility.
+
+### 13.3 Costs and tax (checked 10 Dec 2026)
+
+* NSE cash-market transaction charge Rs 306.99 + Rs 0.01 IPFT = Rs 307 per crore each side from
+  1 Mar 2026 (circular NSE/FA/73061, 27 Feb 2026) [Verified] - already the dated entry in
+  `costs_tax.json`. With that file's rates, a Rs 1,00,000 buy and sell costs Rs 222.48 in
+  statutory charges (STT 200, stamp 15, exchange 6.14, SEBI 0.20, GST 1.14) before brokerage and
+  the DP charge (test `test_one_lakh_round_trip_statutory_cost_matches_research`). SEBI fee and
+  stamp duty are still SECONDARY in that file (step 6.7).
+
+### 13.4 Strategy verdicts (research view; decisions R2-R6 are Sir's)
+
+| Strategy or rule | Evidence | Research proposal |
+|---|---|---|
+| Relative strength 6-12 months; rank model's momentum half | Medium-High | Test NSE's exact score as a variant (6.10a) |
+| 52-week-high breakout | Medium as a continuous "nearness" score; weak as an event | Nearness as an input (6.10e); event information only |
+| Sector rotation | Weak-Medium | Information only |
+| 200-EMA trend, 50/200 and 20/50 crosses, 55-day Donchian | Weak / none out of sample | Information only (20/50 none) |
+| RSI and Bollinger mean reversion, 50-EMA pullback, volume surge | None after costs | Information only |
+| Volatility squeeze, gap-up continuation, gap fill | None found | Drop |
+| Exits: trend break, 52-week-low breakdown, gap-down | Weak / none | Review prompts, not automatic sells |
+| Quality-list half | Medium (weak 5 years to Aug 2026) | Keep |
+| Weekly rebalance, sell at rank worse than 40 | Weak (costly) | Test monthly and half-yearly with a buffer (6.10b) |
+| 18% / 20% stops; NIFTY 50 200-EMA filter | Risk control, not an edge | Keep; report with and without (6.10c-d) |
+
+Rejected as signals: short-term reversal, RSI and Bollinger as buy triggers (daily scale, costs);
+value (no free fundamentals); post-earnings drift (no surprise data); gaps and squeeze; anything
+intraday, derivative, broker-API or paid. Not found by the research: mid-cap impact cost, primary
+documents for the SEBI fee and GST, terms of the NSE bhavcopy archive and of the IIMA factor
+library, limits of outside schedulers, FD / NPS / debt-fund tax rules.
+
+### 13.5 Evidence bar (proposal R1) and its tools
+
+All tests on returns after costs and tax, against the matching TRI: t-statistic at least 3.0
+(2.0 for an exact copy of a published NSE rule, Sir's choice); deflated Sharpe ratio at least 0.95
+with every trial counted (54 grid settings + 17 strategies + variants); placebo percentile at least
+95 out of 1,000 random-entry portfolios with the same holding rules; 90% block-bootstrap interval
+of the yearly excess above 0; at least 10 years of data, else "insufficient history"; beats its TRI
+in at least 60% of calendar years with no single year more than half the total excess. Show
+"expected live edge = backtest excess x 0.42" (58% decay). Failing tests 1-6 = "information only".
+Thresholds marked judgment calls are the research's, not sourced. Code: `engine/research/evidence.py`
+(standard library; known-answer tests in `engine/tests/test_research_kit.py`).
+
+### 13.6 Sources (round 4)
+
+* NSE momentum white paper, April 2026: https://www.niftyindices.com/docs/default-source/indices/nifty500-momentum-50/momentum-strategy-whitepaper_2026.pdf
+* NSE methodology for equity indices (Feb 2022, AMFI copy): https://www.amfiindia.com/Themes/Theme1/downloads/circulars/SEBI/14a.%20Method_NIFTY_Equity_Indices.pdf
+* NIFTY200 Momentum 30 white paper (Sep 2020): https://www.niftyindices.com/docs/default-source/indices/nifty200-momentum-30/nifty200_momentum_30_index_whitepaper_sep_20.pdf
+* NSE multi-factor white paper: https://archives.nseindia.com/content/indices/NIFTY_Multi-Factor_Indices_whitepaper.pdf
+* MQVLv 50 white paper: https://www.niftyindices.com/docs/default-source/indices/nifty500-multifactor-mqvlv-50/nifty500-multifactor-mqvlv-50-whitepaper_2024.pdf
+* NSE circulars FA73061 and FA64232: https://nsearchives.nseindia.com/content/circulars/FA73061.pdf, https://nsearchives.nseindia.com/content/circulars/FA64232.pdf
+* Harvey, Liu, Zhu: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2249314
+* Bailey, Lopez de Prado (deflated Sharpe ratio): https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551
+* McLean, Pontiff: https://onlinelibrary.wiley.com/doi/abs/10.1111/jofi.12365
+* Bajgrowicz, Scaillet: https://archive-ouverte.unige.ch/unige:79889
+* Zakamulin: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2677212
+* Raju, 52-week high in India: https://www.researchgate.net/publication/374825583_The_52-Week_High_Effect_and_Momentum_Investing_Evidence_from_India
+* Raju, low-risk anomaly in India: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4398656
+* IIMA India factor library: https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/
+* Economic Times tips study: https://ideas.repec.org/a/ids/ijbglo/v37y2024i1p111-127.html
+* GitHub Actions schedule delays: https://docs.github.com/en/enterprise-server@3.15/actions/how-tos/monitoring-and-troubleshooting-workflows/troubleshooting-workflows
