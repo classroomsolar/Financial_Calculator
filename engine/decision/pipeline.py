@@ -259,6 +259,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     stale_reasons = []
     if st != "ok":
         stale_reasons.append(f"STALE_DATA: {msg}")
+    # Batch O (O.3): confirm the sessions from the NSE MCP data itself (store calendar + the MCP's own latest
+    # session) and cross-check the hand-kept holiday list. A mismatch on the day being published fails closed:
+    # no new buys here, and run_daily refuses to publish it (exit 5) in a real run.
+    sess = cal.session_check(asof, calendar, ps.target_session(), holidays)
+    if sess["blocking"]:
+        stale_reasons.append(f"SESSION_MISMATCH: {sess['text']}")
     # Store coverage (audit 9 Dec 2026, CODE-01): the store calendar calls a date a session when half the symbols
     # have a bar, so a half-finished market_data job looked complete and the engine ranked half a universe.
     # Fail closed: below model.json min_store_coverage the data is stale and there are no new buys. A non-empty
@@ -441,6 +447,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         nnb.append("REGIME_" + reg["state"])
     if not feed_ok:
         nnb.append("RED_FLAG_CHECK_INCOMPLETE")
+    if sess["blocking"]:
+        nnb.append("SESSION_MISMATCH")
     if quality_source == "nse_quality_lists" and status["quality_lists"]["status"] != "ok":
         nnb.append("QUALITY_LISTS_STALE" if status["quality_lists"]["status"] == "stale" else "QUALITY_LISTS_MISSING")
     try:
@@ -641,6 +649,17 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         fresh_notes.append({"code": hol_note["code"], "text": hol_note["text"]})
         notes.append(f"{hol_note['code']}: {hol_note['text']}")
     status["nse_holiday_calendar"] = hol
+    status["session_check"] = {"status": {"ok": "ok", "unchecked": "stale"}.get(sess["status"],
+                                                                        "failed" if sess["blocking"] else "stale"),
+                               "error": None if sess["status"] == "ok" else sess["text"][:400],
+                               **{k: sess[k] for k in ("blocking", "asof", "mcp_session", "checked_from",
+                                                       "mismatches", "special_sessions_seen", "unchecked_years")},
+                               "state": sess["status"]}
+    if sess["status"] == "mismatch":
+        fresh_notes.append({"code": "SESSION_MISMATCH", "text": sess["text"][:400]})
+        notes.append(f"SESSION_MISMATCH: {sess['text']}")
+    elif sess["status"] == "unchecked" and (holidays or {}).get("status") == "ok":
+        fresh_notes.append({"code": "SESSION_CHECK_UNCHECKED", "text": sess["text"][:400]})
     status["rss_business_standard"] = {"status": "disabled", "error": "direct RSS blocked from GitHub Actions (HTTP "
                                        "403, probe 9 Dec 2026); BS headlines come via Google News site search "
                                        "(news_feeds gnews_bs)"}

@@ -84,3 +84,77 @@ def edition_date(today) -> dt.date:
     while d.weekday() >= 5:
         d -= dt.timedelta(days=1)
     return d
+
+
+# ---------------------------------------------------------------- batch O, O.3: sessions without a maintainer
+SESSION_LOOKBACK_DAYS = 10     # calendar days of store history re-checked on every run
+
+
+def session_check(asof, store_dates, mcp_session, holidays: dict | None,
+                  lookback_days: int = SESSION_LOOKBACK_DAYS) -> dict:
+    """Confirm the trading days from the NSE official MCP data the engine already has, and cross-check them with the
+    hand-kept holiday list (engine/config/nse_holidays.json). No new source (AD10).
+
+    The MCP is the authority: a date with bars in the price store (store_dates = the store calendar, a date counts
+    when at least half the symbols have a bar), or the MCP's own latest session (manifest target_session, from
+    get_index_snapshot), WAS a session. The holiday list is the cross-check, over the last `lookback_days` calendar
+    days up to the later of asof and mcp_session:
+      * a date the MCP shows as a session that the list calls closed (a weekday holiday, or a weekend) and that is
+        not a listed special session (special_sessions, e.g. Muhurat trading) -> mismatch MCP_SESSION_ON_CLOSED_DAY;
+      * a weekday the list calls a session that the MCP skipped (bars before and after it, none on it)
+        -> mismatch LIST_SESSION_MISSING_IN_MCP (an unlisted holiday, or a gap in the data);
+      * a listed special session with bars -> fine (special_sessions_seen);
+      * a date in a year the list does not cover (expired) -> not cross-checked: status unchecked (the MCP is used
+        alone and the page says so), never a guessed holiday.
+    blocking = a mismatch ON asof (the day this run would publish): the caller fails closed (no publish of a wrong
+    day). A mismatch on an earlier date is logged as an amber note; the day being published is right.
+    -> {"status": ok | mismatch | unchecked, "blocking", "asof", "mcp_session", "checked_from", "mismatches": [...],
+        "special_sessions_seen": [...], "unchecked_years": [...], "text"}"""
+    h = holidays or {}
+    usable = h.get("status") == "ok"
+    years = {int(y) for y in (h.get("years") or [])} if usable else set()
+    closed = h.get("dates") or {}
+    special = h.get("special") or {}
+    a = _d(asof)
+    top = max(a, _d(mcp_session)) if mcp_session else a
+    start = top - dt.timedelta(days=lookback_days)
+    seen = sorted({_d(x) for x in (store_dates or []) if start <= _d(x) <= top}
+                  | ({_d(mcp_session)} if mcp_session else set()))
+    mism, spec, unchecked = [], [], set()
+    for d in seen:
+        if d.year not in years:
+            unchecked.add(d.year)
+            continue
+        if d in special:
+            spec.append({"date": d.isoformat(), "description": special[d]})
+            continue
+        if d.weekday() >= 5 or d in closed:
+            why = closed.get(d) or ("Saturday" if d.weekday() == 5 else "Sunday")
+            mism.append({"date": d.isoformat(), "kind": "MCP_SESSION_ON_CLOSED_DAY",
+                         "text": f"NSE MCP data shows a session on {d.isoformat()}, but the holiday list says "
+                                 f"closed ({why}) and lists no special session"})
+    for prev, nxt in zip(seen, seen[1:]):
+        d = prev + dt.timedelta(days=1)
+        while d < nxt:
+            if d.year in years and d.weekday() < 5 and d not in closed and d not in special:
+                mism.append({"date": d.isoformat(), "kind": "LIST_SESSION_MISSING_IN_MCP",
+                             "text": f"the holiday list says {d.isoformat()} was a session, but the NSE MCP data has "
+                                     f"bars on {prev.isoformat()} and {nxt.isoformat()} and none on it"})
+            elif d.year not in years:
+                unchecked.add(d.year)
+            d += dt.timedelta(days=1)
+    mism.sort(key=lambda m: m["date"])
+    blocking = any(m["date"] == a.isoformat() for m in mism)
+    status = "mismatch" if mism else ("unchecked" if unchecked or not usable else "ok")
+    if mism:
+        text = "; ".join(m["text"] for m in mism[:3]) + (
+            " - fail closed: this day is not published" if blocking else " - logged; the day being published is right")
+    elif status == "unchecked":
+        text = (f"NSE holiday list does not cover {', '.join(str(y) for y in sorted(unchecked)) or 'these dates'} "
+                "(or is not usable): sessions are taken from the NSE MCP data alone, without the cross-check")
+    else:
+        text = f"sessions {start.isoformat()}..{top.isoformat()} agree with the NSE holiday list"
+    return {"status": status, "blocking": blocking, "asof": a.isoformat(),
+            "mcp_session": _d(mcp_session).isoformat() if mcp_session else None,
+            "checked_from": start.isoformat(), "mismatches": mism, "special_sessions_seen": spec,
+            "unchecked_years": sorted(unchecked), "text": text}

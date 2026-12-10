@@ -9,6 +9,13 @@
   "status": "VERIFIED",
   "segment": "Capital Market (equity)",
   "notes": "Weekday trading holidays only, copied from the two NSE circulars above (read 7 Dec 2026). The base circular also lists holidays that fall on a Saturday/Sunday (15 Feb Mahashivratri, 21 Mar Id-Ul-Fitr, 15 Aug Independence Day, 8 Nov Diwali Laxmi Pujan); weekends are skipped anyway, so they are not repeated here. Muhurat trading on Sunday 8 Nov 2026 is a special session and is not modelled. NSE can add holidays later by circular: re-check NSE circulars before relying on a date, and add next year's list when NSE publishes it (usually in December).",
+  "valid_until": {"2026": "2026-12-31"},
+  "valid_until_note": "Batch O (O.4): a year's list is valid until 31 Dec of that year (its own end). The 2027 list is added from NSE's own circular when NSE publishes it (usually December); its dates are never guessed. Until then the engine confirms sessions from the NSE MCP data alone (session check UNCHECKED) and shows HOLIDAY_LIST_MISSING_2027.",
+  "special_sessions": {
+    "2026": [
+      {"date": "2026-11-08", "description": "Muhurat trading (Diwali Laxmi Pujan), Sunday: special session named in NSE circular NSE/CMTR/71775 (notes above, read 7 Dec 2026). Not a normal session for signals or fills; the session check (O.3) only expects NSE bars on this date."}
+    ]
+  },
   "years": {
     "2026": [
       {"date": "2026-01-15", "description": "Municipal Corporation Election in Maharashtra (circular NSE/CMTR/72260)"},
