@@ -246,7 +246,7 @@ def main(argv=None) -> int:
     if mode == "morning" and isinstance(doc.get("todays_list"), dict):
         from decision import live_quotes, todays_list as tl_mod
         checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
-        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=None, checked_ist=checked.isoformat(timespec="seconds"),
+        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=live_quotes.load_cfg(), checked_ist=checked.isoformat(timespec="seconds"),
                                                   fetch=live_quotes.fetch, dry_run=a.dry_run)
         st_tl = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
         if isinstance(st_tl, dict) and st_tl.get("status") == "ok":

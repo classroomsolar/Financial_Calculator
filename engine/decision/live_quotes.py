@@ -22,8 +22,20 @@ from sources import net  # noqa: E402
 from sources.nse_mcp import McpError, NseMcpClient, SourceDataError  # noqa: E402
 
 CM_URL = "https://mcp.nseindia.in/cmmkt/mcp"
+CFG_FILE = ENGINE / "config" / "live_guard.json"
 TOOL = "cm_get_stock_quote"
 BUDGET_S = 120.0          # the whole guard; after this the rest of the rows say "price not checked"
+
+
+def load_cfg(path=CFG_FILE) -> dict:
+    """engine/config/live_guard.json; {} when missing or unreadable (the guard then says "guard settings missing"
+    for every row and blocks nothing)."""
+    import json
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+        return doc if isinstance(doc, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _num(x):

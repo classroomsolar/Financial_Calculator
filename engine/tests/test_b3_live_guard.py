@@ -16,7 +16,7 @@ from decision import todays_list as tl
 
 NOON = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)          # Monday 10:35 IST, a weekly-check morning list
 CHECKED = NOON.isoformat(timespec="seconds")
-CFG = tl.load_live_guard_cfg()
+CFG = live_quotes.load_cfg()
 TS = "2026-12-07 10:33:10"                                      # a quote 2 minutes old
 
 
@@ -46,6 +46,11 @@ def published(doc, t):
 
 
 # ---------------------------------------------------------------- the config is dated judgement
+def test_missing_config_checks_nothing(tmp_path):
+    assert live_quotes.load_cfg(tmp_path / "none.json") == {}
+    assert tl.guard_eval({"ltp": 110, "prev_close": 100, "quote_ts": TS}, {}, CHECKED)["why"] == "guard settings missing"
+
+
 def test_config_is_dated_judgement_and_names_the_proven_source():
     assert CFG["basis"] == "judgement" and CFG["as_of"] and CFG["review_by"] > CFG["as_of"]
     assert (CFG["up_move_pct"], CFG["down_move_pct"], CFG["near_upper_band_pct"]) == (3.5, 5.0, 1.0)

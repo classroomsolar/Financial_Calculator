@@ -551,7 +551,6 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
 
 
 # ---------------------------------------------------------------- live-price guard (batch B3, step L.2)
-LIVE_GUARD_FILE = ENGINE / "config" / "live_guard.json"
 LIVE_GUARD_STATES = ("PASS", "FAIL", "NOT_CHECKED")
 LIVE_GUARD_STATUS = ("CHECKED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
 PRICE_MOVED_CODE = "PRICE_MOVED_TOO_FAR"
@@ -563,10 +562,6 @@ LIVE_GUARD_RULE = (
     "near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with "
     "PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) "
     "and blocks nothing: check the live price yourself.")
-
-
-def load_live_guard_cfg(path=LIVE_GUARD_FILE) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def guard_config_view(cfg: dict) -> dict:
@@ -744,8 +739,7 @@ def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, 
     error -> the list as built plus live_guard NOT_CHECKED with the reason (the list is never blocked)."""
     t = doc.get("todays_list")
     try:
-        if cfg is None:
-            cfg = load_live_guard_cfg()
+        cfg = cfg or {}            # engine/config/live_guard.json, read by live_quotes.load_cfg (no file I/O here)
         if dry_run:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False,
                                     why_not="dry run (SYNTHETIC data): no live quote is asked for")
