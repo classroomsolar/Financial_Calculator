@@ -79,6 +79,8 @@
           <details class="tlwatch" id="tlWatchBox"><summary><span data-term="todays_watch">WATCH - candidates blocked today</span> (<span id="tlWatchN">0</span>)</summary><div id="tlWatch"></div></details>
           <h3 class="grouphead" id="tlOwnHead"><span data-term="todays_your_stocks">Your holdings</span> <span class="badge private">PRIVATE · this tab only</span></h3>
           <div id="tlOwn"></div>
+          <h3 class="grouphead" id="tlTicketsHead"><span data-term="order_ticket">Order tickets</span> <span class="badge private">PRIVATE · this tab only</span></h3>
+          <div id="tlTickets"></div>
           <div id="tlHonesty"></div>
           <p class="tiny" id="tlFoot"></p>
         </div>
@@ -135,9 +137,13 @@
               <input type="file" id="holdingsFile" accept=".csv,text/csv" data-term="holdings_file"></label>
             <label class="field"><span data-term="profile_file">user_profile.json (optional here)</span>
               <input type="file" id="profileFile" accept=".json,application/json" data-term="profile_file"></label>
+            <label class="field"><span data-term="holdings_asof">Holdings as of (the date you downloaded holdings.csv)</span>
+              <input type="date" id="holdingsAsOf" data-term="holdings_asof"></label>
           </div>
+          <div id="holdingsAsOfNote" aria-live="polite"></div>
           <div class="btnrow">
             <button type="button" class="btn" id="loadSample" data-term="load_sample_files">Load SAMPLE files</button>
+            <button type="button" class="btn ghost" id="backupFiles" data-term="backup_file">Download backup</button>
             <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
           </div>
           <div id="loadStatus" class="loadstatus" aria-live="polite"></div>

@@ -763,7 +763,7 @@ t("gst", "GST on charges", "portfolio", "learn-tax",
   "Small, included for exactness.")
 t("dp_charge", "DP charge", "portfolio", "learn-tax",
   "A flat fee per stock per day you sell from your demat.",
-  "{tax:dp_charge_per_scrip_sell_inr} per scrip per sell day (broker-specific; engine constants).",
+  "{tax:dp_charge_per_scrip_sell_inr} per scrip per sell day in the site's cost checks (broker-specific; engine constants). The order tickets on Today (batch B3, L.3) use ONLY your own figure from your profile (user_profile.json broker.dp_charge_inr, from your broker's tariff page): empty -> 'DP charge not set', left out of the ticket's total, never guessed. No DP charge on a buy.",
   "Illustration: selling one stock on one day pays it once.",
   "Hurts small sales the most.")
 t("slippage", "Slippage (assumption)", "portfolio", "learn-tax",
@@ -1876,11 +1876,36 @@ t("check_liquidity_series", "Check: liquidity and series", "today", TL,
   "PASS = in the traded part of the universe and a normal series; FAIL = the bottom 10% by six-month traded value (D12), or the latest bar in series BE (trade-to-trade) or BZ (surveillance, batch 6A.7); NOT CHECKED = the liquidity data is missing.",
   "Illustration: the latest bar is in series BE -> 'Liquidity & series: series BE (surveillance)' (FAIL).",
   "A stock you cannot easily trade, or one under exchange surveillance, is not a buy.")
-t("check_live_price", "Check: live price guard", "today", TL,
-  "Whether the live price has moved too far from the signal close. Not checked yet: check it yourself.",
-  "The guard (plan v2 step L.2) will compare the live price at publish time with the previous close and stop a row that moved too far. Until it is built this pill always says NOT CHECKED, so you check the live price in your broker app before ordering.",
-  "Illustration: 'Live price guard: not checked - check the live price yourself'.",
-  "A level that was right at the close can be wrong by mid-morning.")
+t("check_live_price", "Check: live price guard (LIVE_PRICE)", "today", TL,
+  "Whether the live price had already moved too far from the previous close when the morning list was published.",
+  "Batch B3 step L.2: when the morning run publishes during market hours it asks NSE's own cm-market MCP for each BUY row's live quote. Move = live / previous close - 1. PASS = inside the limits; FAIL = +3.5% or more, -5% or less, or within 1% of an upper price band given in the quote: the row is WATCH with PRICE_MOVED_TOO_FAR. NOT CHECKED = no quote was asked for (evening list, before the open, dry run) or the quote failed or was late ('price not checked'); it blocks nothing. The limits are judgement (engine/config/live_guard.json, dated, with a review date).",
+  "Illustration: 'Live price guard: +1.20% since the previous close (limits +3.5% / -5%)' -> PASS.",
+  "A level that was right at the close can be wrong by mid-morning; check the live price in your broker app anyway.")
+t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
+  "The stock had already moved too far from the previous close when the list was published, so it is WATCH today, not BUY.",
+  "The live-price guard (LIVE_PRICE pill) found a move of +3.5% or more, -5% or less since the previous close, or a live price within 1% of the upper price band (only when the quote gives the band). Chasing a stock that has already jumped, or catching one that is falling hard, is left out on that day. Judgement thresholds, dated; the row comes back at the next list if it still passes.",
+  "Illustration: previous close 100, live 104.10 -> +4.10% -> WATCH PRICE_MOVED_TOO_FAR.",
+  "It keeps a morning list from sending you after a price that has already run away.")
+t("order_ticket", "Order ticket (yours)", "today", TL,
+  "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
+  "Batch B3 step L.3. BUY: whole shares from the planner's stock-model amount; SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+  "Illustration: 'BUY SYN_A qty 492 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
+  "Less typing, fewer mistakes, and you still decide every order.")
+t("safe_limit", "Safe limit price", "today", TL,
+  "The highest price to bid on a BUY (or the lowest to ask on a SELL), so a limit order does not chase the price.",
+  "BUY: max safe limit = min(previous close x 1.025, live x 1.005); SELL / TRIM: min safe limit = max(previous close x 0.975, live x 0.995). The live price is the morning guard's quote when it was used; otherwise only the previous close is used and the ticket says so. Rounded to paise toward the safe side; use your stock's tick size in the broker app. The factors are judgement (engine/config/live_guard.json limit_price).",
+  "Illustration: previous close 100, live 101 -> max safe limit 101.50.",
+  "A limit order with a ceiling stops a fast market from filling you far above the signal.")
+t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
+  "The date your holdings.csv was downloaded from your broker.",
+  "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). It is kept in this tab only.",
+  "Illustration: holdings as of 2026-12-06 on 2026-12-11 -> '5 days old (more than 3)'.",
+  "Rules applied to stale holdings give stale answers.")
+t("backup_file", "Backup file (yours)", "portfolio", "learn-privacy",
+  "One click saves your profile and the tags on your holdings (algo_strategy, cost_basis, mf_kind) as a JSON file on your own device.",
+  "Batch B3 step L.4: the file is made in your browser and saved only where you choose (a download); nothing is uploaded. Quantities and costs are not in it - they stay in your broker's holdings file. Keep it private.",
+  "Illustration: marketmind_backup_2026-12-11.json with your profile and 2 tagged rows.",
+  "Your tags and settings survive a lost tab or a new device.")
 t("check_newspapers", "Check: newspapers", "today", TL,
   "Whether today's papers were read, and whether they carry negative news on the stock.",
   "PASS = every paper of the edition read; WARN = only partly read, or negative news on the stock; NOT CHECKED = not read today (the reader did not run, or every paper failed). 'Not read today' is its own pill: it changes no other pill and lowers nothing else (D36).",
