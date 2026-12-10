@@ -126,13 +126,16 @@ def dry_run_refusals(a) -> list[str]:
     """CODE-09: the folder options a dry run must refuse (anything outside the system temporary folder; and a
     ledger folder that already holds a ledger no dry run wrote)."""
     tmp = Path(tempfile.gettempdir()).resolve()
+    data = (REPO / ".data").resolve()     # the real data folders, even when the repo copy itself sits under tmp
     out = []
     for flag, attr in DRY_RUN_FOLDER_FLAGS:
         val = getattr(a, attr)
         if not val:
             continue
         p = Path(val).resolve()
-        if p != tmp and tmp not in p.parents:
+        if p == data or data in p.parents:
+            out.append(f"{flag} {val}: inside the repo's real data folder {data}")
+        elif p != tmp and tmp not in p.parents:
             out.append(f"{flag} {val}: outside the temporary folder {tmp}")
         elif attr == "ledger" and (p / led.FILE).exists() and not (p / led.SYNTHETIC_MARK).exists():
             out.append(f"{flag} {val}: holds a {led.FILE} that no dry run wrote (no {led.SYNTHETIC_MARK})")
