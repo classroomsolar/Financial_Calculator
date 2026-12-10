@@ -276,7 +276,8 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .tlpos{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--blue2);color:var(--blue);font-weight:800;font-size:11px;padding:0 5px}
 .cite{color:var(--muted);white-space:nowrap}
 .livenote{background:var(--blue2);border-radius:8px;padding:8px 12px;margin:8px 0}
-.pill.conf-high{background:var(--green2);color:var(--green)}.pill.conf-medium{background:var(--amber2);color:var(--amber)}.pill.conf-low{background:#eef0f6;color:var(--muted)}
+/* batch 6A.4: 'Checks passed' pills (they wrap on a phone) */
+.pill.check{white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:1px 0;font-weight:700}.pill.check.st-pass{background:var(--green2);color:var(--green)}.pill.check.st-warn{background:var(--amber2);color:var(--amber)}.pill.check.st-fail{background:var(--red2);color:var(--red)}.pill.check.st-not-checked{background:#eef0f6;color:var(--muted)}
 .pill.verdict-sell{background:var(--red2);color:var(--red)}.pill.verdict-trim{background:var(--amber2);color:var(--amber)}
 .pill.verdict-watch{background:var(--violet2);color:var(--violet)}.pill.verdict-hold{background:var(--green2);color:var(--green)}.pill.verdict-not_rated{background:#eef0f6;color:var(--muted)}
 .pill.news-positive{background:var(--green2);color:var(--green)}.pill.news-negative{background:var(--red2);color:var(--red)}.pill.news-neutral{background:#eef0f6;color:var(--muted)}.pill.news-missing{background:var(--amber2);color:var(--amber)}

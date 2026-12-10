@@ -33,6 +33,9 @@ STAT_KEYS_BUY = ("trades", "win_rate_pct", "avg_win_pct", "avg_loss_pct", "profi
 STAT_KEYS_EXIT = ("events", "mean_fwd_return_pct", "mean_universe_pct", "mean_excess_pct", "share_below_universe_pct",
                   "horizon_sessions")
 CLOSED_KEEP_SESSIONS = 10
+# Decision 4 (batch 6A.3): the user-facing label of each internal status. The value stays "ACTIVE" in the file
+# (schema 2.1 enum); every page and text shows the label.
+STATUS_LABELS = {"ACTIVE": "Passed screen (not proven)", "INFORMATION_ONLY": "Information only"}
 STATE_TERM = {"STOPPED", "TARGET_HIT", "EXITED", "EXPIRED"}
 
 
@@ -47,7 +50,37 @@ def _r(x, n=2):
     return None if x is None else round(float(x), n)
 
 
-def _stats_view(rec: dict | None, variant: str, side: str) -> dict | None:
+BASIS = {"trades": "after costs, pre-tax", "cagr_pct_pre_tax": "pre-tax, after costs",
+         "cagr_pct_post_tax": "post-tax, after costs", "max_drawdown_pct_post_tax": "post-tax, after costs",
+         "last_12m_return_pct": "pre-tax, after costs", "excess_return_pct": "pre-tax, after costs",
+         "excess_return_pct_post_tax": "post-tax, after costs",
+         "exit": "event study on prices: no costs, no tax (nothing is traded)"}
+
+
+BASIS_VIEW_BUY = {k: BASIS[k] for k in ("trades", "cagr_pct_pre_tax", "cagr_pct_post_tax", "max_drawdown_pct_post_tax",
+                                         "last_12m_return_pct", "excess_return_pct", "excess_return_pct_post_tax")}
+
+
+def _post_tax_excess(v: dict, doc: dict | None) -> tuple[float | None, str | None]:
+    """excess_return_pct_post_tax of a BUY strategy (batch 6A.5): from the stats file when it has the field (runs
+    after 6A), else worked out from the file's OWN numbers - only when the benchmark comparison spans exactly the
+    stats window (then the strategy's post-tax curve starts at capital_inr on its first session, so its return is
+    end_value_inr_post_tax / capital_inr - 1). Otherwise None (missing, never a guess)."""
+    if isinstance(v.get("excess_return_pct_post_tax"), (int, float)):
+        return v["excess_return_pct_post_tax"], "algo_stats.json excess_return_pct_post_tax"
+    vb, dw = v.get("vs_benchmark") or {}, (doc or {}).get("data_window") or {}
+    cap, end = (doc or {}).get("capital_inr"), v.get("end_value_inr_post_tax")
+    idx = vb.get("index_return_pct")
+    if vb.get("status") != "OK" or not vb.get("covers_whole_window") or vb.get("from") != dw.get("from") \
+            or vb.get("to") != dw.get("to") or not isinstance(cap, (int, float)) or cap <= 0 \
+            or not isinstance(end, (int, float)) or not isinstance(idx, (int, float)):
+        return None, None
+    return (round(100 * (end / cap - 1) - idx, 4),
+            "derived from algo_stats.json: end_value_inr_post_tax / capital_inr - 1 minus vs_benchmark.index_return_pct "
+            "(same window)")
+
+
+def _stats_view(rec: dict | None, variant: str, side: str, doc: dict | None = None) -> dict | None:
     if not rec or not rec.get(variant):
         return None
     v = rec[variant]
@@ -62,6 +95,20 @@ def _stats_view(rec: dict | None, variant: str, side: str) -> dict | None:
             out[key] = {k: vb.get(k) for k in ("index", "kind", "from", "to", "strategy_return_pct",
                                                "index_return_pct", "excess_return_pct", "strategy_cagr_pct",
                                                "index_cagr_pct")}
+            out[key]["basis"] = vb.get("basis") or BASIS["excess_return_pct"]
+        out["excess_return_pct_post_tax"], out["excess_post_tax_source"] = _post_tax_excess(v, doc)
+        out["basis"] = dict(BASIS_VIEW_BUY)
+    else:
+        # batch 6A.5: the EXIT strategies' own numbers - events, mean 20-session relative return, last 12 months,
+        # sample count, and whether the sample reaches the activation minimum ("too few events" below it)
+        rule_min = ((doc or {}).get("activation") or {}).get("exit_min_events")
+        mn = v.get("min_events") if isinstance(v.get("min_events"), int) else rule_min
+        n, n12 = v.get("events"), l12.get("events")
+        out["last_12m_events"] = n12
+        out["min_events"] = mn
+        out["enough_events"] = (n >= mn) if isinstance(n, int) and isinstance(mn, int) else None
+        out["last_12m_enough_events"] = (n12 >= mn) if isinstance(n12, int) and isinstance(mn, int) else None
+        out["basis"] = v.get("basis") or BASIS["exit"]
     return out
 
 
@@ -195,8 +242,8 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
                            "status": status,
                            "status_reasons": list((rec or {}).get("status_reasons") or (["NO_STATS"] if not rec else [])),
                            "rules_summary": rules_summary(st),
-                           "stats": _stats_view(rec, "next_open", st["side"]),
-                           "stats_vwap": _stats_view(rec, "vwap", st["side"])})
+                           "stats": _stats_view(rec, "next_open", st["side"], stats),
+                           "stats_vwap": _stats_view(rec, "vwap", st["side"], stats)})
     status_of = {r["id"]: r["status"] for r in strat_rows}
     sigs = []
     if asof in data.cal_pos:
@@ -242,12 +289,12 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
     if persist and mode == "evening":
         side[OPEN_FILE] = {"schema": "algo-open-signals-1.0", "asof": asof, "written_by": mode,
                            "open": still, "closed": closed_u,
-                           "note": "Tracked actionable BUY signals of ACTIVE algo strategies (engine/algo/live.py). "
+                           "note": "Tracked actionable BUY signals of algo strategies marked Passed screen (not proven) (engine/algo/live.py). "
                                    "Reference entry = the next open after the signal; never Sir's holdings."}
     n_buy = sum(1 for s in sigs if s["side"] == "BUY")
     section = {
         "status": "OK" if stats else "NOT_AVAILABLE",
-        "reason": None if stats else (stats_error or "engine/config/algo_stats.json missing: no strategy can be ACTIVE"),
+        "reason": None if stats else (stats_error or "engine/config/algo_stats.json missing: no strategy can pass its screen"),
         "asof": asof,
         "stats_run_date": stats_date,
         "stats_window": (stats or {}).get("data_window") and {k: stats["data_window"].get(k) for k in ("from", "to")},
@@ -264,8 +311,10 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
                    "actionable_buy": sum(1 for s in sigs if s["side"] == "BUY" and s["actionable"]),
                    "active_strategies": sum(1 for r in strat_rows if r["status"] == "ACTIVE"),
                    "open_valid": sum(1 for o in open_rows if o["state"] == "VALID")},
-        "note": (f"Signals use the close of {asof}. Entry is at the next open (or during the session: check the live "
-                 "price). The tool never places an order; quantities are worked out only in your browser."),
+        "status_labels": dict(STATUS_LABELS),
+        "note": (f"Research only (not proven): signals use the close of {asof}. They are not part of Today's list "
+                 "(batch 6A.3). Entry is at the next open (or during the session: check the live price). The tool "
+                 "never places an order; quantities are worked out only in your browser."),
     }
     pstat = {"status": "ok" if stats else "failed",
              "error": None if stats else section["reason"], "asof": asof,
@@ -279,5 +328,6 @@ def not_available(asof: str | None, reason: str) -> tuple[dict, dict, dict]:
            "sizing": None, "activation_rule": None, "fill_variants": None, "strategies": [], "signals": [],
            "open_signals": [], "open_signals_source": None,
            "counts": {"signals": 0, "buy": 0, "exit": 0, "actionable_buy": 0, "active_strategies": 0, "open_valid": 0},
+           "status_labels": dict(STATUS_LABELS),
            "note": "Algo engine not available today; nothing here is actionable."}
     return sec, {}, {"status": "failed", "error": reason[:200], "asof": asof}

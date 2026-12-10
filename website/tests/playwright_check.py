@@ -30,7 +30,7 @@ Added by the audit of 9 Dec 2026 (batch 2):
     exactly the rupee texts this script works out by itself from sample_holdings_SYNTHETIC.csv and
     sample_latest_2_1.json (catches a wrong number that still renders, e.g. every rupee x 10).
   * MISSING SECTIONS (WEB-05): the same file served with market_outlook null and algo removed must say
-    "not available today" and show no SAMPLE badge and no SAMPLE text on Today, Algo signals and Experts.
+    "not available today" and show no SAMPLE badge and no SAMPLE text on Today, Algo Lab and Experts.
   * FRESHNESS (WEB-02): an evening file read the next morning and a Saturday weekly file read on Monday show
     no stale banner; a file two sessions old does.
   * ?today= TEST HOOK (WEB-15): ignored on a host name that is not localhost / 127.0.0.1.
@@ -78,7 +78,7 @@ LIVE_NOTE = "Signals use the close of {close}; prices have moved since - check t
 NOT_PUBLISHED = "Today's list not published yet."
 # Text the Today's list card must show when the served file has the list (any mode).
 LIST_TEXT = ["BUY candidates", "prices have moved since - check the live price before ordering.", "Backtest verdict of the rank model",
-             "not proof of an edge", "not a probability of profit", "you decide and place every order yourself"]
+             "not proof of an edge", "not a probability of profit", "you decide and place every order yourself", "checks passed"]
 # Text each page must show (Step 3C: engine codes, quality fields, call types, red-flag effect).
 # Sample-only mode uses the SAMPLE file; Auto mode with a full 2.1 file uses the engine's output.
 EXPECT_TEXT = {
@@ -177,15 +177,19 @@ VECTOR_JS = """async () => {
   for (const v of V.papers_summary) { const p = W.papersSummary(v.papers); if (p.headline !== v.expect.headline || p.detail !== v.expect.detail) bad.push('papers ' + p.headline); }
   for (const v of V.sentence_end) if (W.sentenceEnd(v.text) !== v.expect) bad.push('sentence ' + v.text.slice(0, 20));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  for (const v of V.todays_confidence) { const c = W.todaysConfidence(v.quant, v.algo, v.news, v.stale, v.quant_avoid); if (!same({label: c.label, base: c.base, layers_agree: c.layers_agree, downgrades: c.downgrades}, v.expect)) bad.push(v.id + ' confidence'); }
+  for (const v of V.checks_passed) if (!same(W.checksPassed(v.inputs), v.expect)) bad.push(v.id + ' checks');
+  for (const v of V.check_inputs) if (!same(W.checkInputs(v.latest, v.symbol), v.expect)) bad.push(v.id + ' check inputs');
+  for (const v of V.taxable_gain) { const sc = W.tradeCost('sell', v.sell.value, V.constants[v.sell.on], { includeSlippage: v.sell.include_slippage, bucket: v.sell.bucket });
+    const bc = W.tradeCost('buy', v.buy.value, V.constants[v.buy.on], { includeSlippage: v.buy.include_slippage, bucket: v.buy.bucket });
+    if (!close(W.taxableGain(v.sell.value, sc, v.purchase_value, bc, v.share), v.expect.taxable_gain, 0.001)) bad.push(v.id + ' taxable gain'); }
   for (const v of V.news_signal) if (W.newsSignal(v.row, v.overall) !== v.expect) bad.push(v.id + ' news');
-  for (const v of V.holding_verdict) { const r = W.holdingVerdict(v.alerts, {holdingType: v.holding_type, ranked: v.ranked, stale: v.stale, newsMissing: v.news_missing, trailPartial: v.trail_partial});
-    if (!same({verdict: r.verdict, confidence: r.confidence.label, downgrades: r.confidence.downgrades, rules: r.rules, basis: r.basis}, v.expect)) bad.push(v.id + ' verdict ' + r.verdict); }
+  for (const v of V.holding_verdict) { const r = W.holdingVerdict(v.alerts, {holdingType: v.holding_type});
+    if (!same({verdict: r.verdict, rules: r.rules, basis: r.basis}, v.expect)) bad.push(v.id + ' verdict ' + r.verdict); }
   for (const v of V.algo_position_alerts) if (!same(W.algoPositionAlerts(v.position, v.algo, v.asof).map(a => [a.code, a.severity, a.algo_position]), v.expect)) bad.push(v.id + ' algo alerts');
   for (const v of V.news_position_alerts) if (!same(W.newsPositionAlerts(v.symbol, v.stock_news).map(a => [a.code, a.severity]), v.expect)) bad.push(v.id + ' news alerts');
   const n = V.triage.length + V.tax_term.length + V.trade_cost.length + V.goal.length + V.stop_distance.length + V.after_cost.length + V.sell_alerts.length + V.cost_basis.length
     + V.algo_sizing.length + V.cost_convention.length + V.freshness.length + V.portfolio_totals.length + V.ltcg_exemption.length + V.algo_exposure.length + V.dates.length + V.papers_summary.length + V.sentence_end.length
-    + V.todays_confidence.length + V.news_signal.length + V.holding_verdict.length + V.algo_position_alerts.length + V.news_position_alerts.length;
+    + V.checks_passed.length + V.check_inputs.length + V.taxable_gain.length + V.news_signal.length + V.holding_verdict.length + V.algo_position_alerts.length + V.news_position_alerts.length;
   return {checked: n, failures: bad};
 }"""
 
@@ -290,7 +294,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     srv, base = variant(drop)
     ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
     bad = []
-    for name, must in (("today", "Market outlook: not available today"), ("experts", "Market outlook: not available today"), ("algo", "Algo signals: not available today")):
+    for name, must in (("today", "Market outlook: not available today"), ("experts", "Market outlook: not available today"), ("algo", "Algo Lab: not available today")):
         text = show(page, name)
         if must not in text:
             bad.append(f"{name}: '{must}' not shown")
@@ -361,29 +365,28 @@ LIST_DOM_JS = """() => {
     forms: card.querySelectorAll('form, input, select, textarea').length,
     sampleBadges: Array.from(card.querySelectorAll('.badge.sample')).filter(e => e.getClientRects().length).length,
     notPublished: !!document.getElementById('tlNotPublished'),
-    groups: Object.fromEntries(['tlGroupRank', 'tlGroupAlgoOnly', 'tlGroupWatchAvoid', 'tlGroupWatchOther'].map(id => { const h = document.getElementById(id); if (!h) return [id, null];
+    groups: Object.fromEntries(['tlGroupRank', 'tlGroupWatchMonday', 'tlGroupWatchOther'].map(id => { const h = document.getElementById(id); if (!h) return [id, null];
       const tbl = h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.nextElementSibling : h.nextElementSibling;
       return [id, { text: h.innerText, term: (h.querySelector('[data-term]') || { dataset: {} }).dataset.term || '', help: !!h.querySelector('.ibtn, [data-term]'),
         note: h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.innerText : '',
         rows: tbl ? Array.from(tbl.querySelectorAll('tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '') : [] }]; })),
-    bothNotes: Array.from(document.querySelectorAll('#tlBuy tbody tr')).filter(tr => tr.querySelector('.tlboth')).map(tr => (tr.querySelector('a.sym') || {}).textContent || ''),
+    pills: Array.from(document.querySelectorAll('#tlBuy tbody tr, #tlWatch tbody tr')).map(tr => tr.querySelectorAll('.pill.check').length),
+    notWeekly: !!document.getElementById('tlNotWeekly'),
     newsBanner: !!document.getElementById('tlNewsBanner'), blocked: !!document.getElementById('tlBlocked'),
   };
 }"""
-GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupAlgoOnly": "todays_group_algo_only",
-               "tlGroupWatchAvoid": "todays_group_watch_avoid", "tlGroupWatchOther": "todays_watch"}
+GROUP_TERMS = {"tlGroupRank": "todays_group_rank", "tlGroupWatchMonday": "code_next_weekly_check",
+               "tlGroupWatchOther": "todays_watch"}
 
 
 def list_groups_expected(t: dict) -> dict:
-    """The groups the Today's list card must show for a list (lead's review of batch 5): rank model candidates,
-    then algo-signal-only rows; in the WATCH box the rows blocked only by QUANT_AVOID first. Row order inside a
-    group is the file's own."""
-    only_avoid = lambda r: r["blocked_by"] == ["QUANT_AVOID"]         # noqa: E731
-    wa = [r["symbol"] for r in t["watch"] if only_avoid(r)]
-    return {"tlGroupRank": [r["symbol"] for r in t["buy"] if "QUANT" in r["sources"]] if t["buy"] else None,
-            "tlGroupAlgoOnly": [r["symbol"] for r in t["buy"] if "QUANT" not in r["sources"]] or None,
-            "tlGroupWatchAvoid": wa or None,
-            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if not only_avoid(r)] or None) if wa else None}
+    """The groups the Today's list card must show (batch 6A): the rank model candidates (BUY); in the WATCH box
+    the Monday candidates (blocked only by NEXT_WEEKLY_CHECK, D40) first. Row order inside a group is the file's."""
+    only_week = lambda r: r["blocked_by"] == ["NEXT_WEEKLY_CHECK"]         # noqa: E731
+    wm = [r["symbol"] for r in t["watch"] if only_week(r)]
+    return {"tlGroupRank": [r["symbol"] for r in t["buy"]] if t["buy"] else None,
+            "tlGroupWatchMonday": wm or None,
+            "tlGroupWatchOther": ([r["symbol"] for r in t["watch"] if not only_week(r)] or None) if wm else None}
 
 
 def list_group_problems(d: dict, t: dict) -> list[str]:
@@ -402,23 +405,10 @@ def list_group_problems(d: dict, t: dict) -> list[str]:
             bad.append(f"group {gid}: rows on screen {g['rows'][:4]} differ from the file {rows[:4]}")
         if g["term"] != GROUP_TERMS[gid] or f"({len(rows)})" not in g["text"]:
             bad.append(f"group {gid}: heading '{g['text']}' needs its glossary term {GROUP_TERMS[gid]} and the row count")
-    g = d["groups"].get("tlGroupAlgoOnly")
-    if g is not None:
-        labels = []
-        for r in t["buy"]:
-            if "QUANT" not in r["sources"] and (r.get("decision") or "not labelled") not in labels:
-                labels.append(r.get("decision") or "not labelled")
-        line = ((t.get("honesty") or {}).get("algo") or {}).get("line") or ""
-        if f"Algo signal only (rank model: {', '.join(labels)})" not in g["text"]:
-            bad.append(f"algo-only heading '{g['text']}' does not name the rank model's label {labels}")
-        if "own entry, stop and exit rules apply" not in g["note"] or not line or line not in g["note"]:
-            bad.append("the algo-only group does not carry the strategy-rules line and the file's own honesty line")
-    g = d["groups"].get("tlGroupWatchAvoid")
-    if g is not None and "Algo signals on stocks the rank model labels AVOID (information only)" not in g["text"]:
-        bad.append(f"WATCH sub-heading wording: '{g['text']}'")
-    both = [r["symbol"] for r in t["buy"] if r["sources"] == ["QUANT", "ALGO"]]
-    if d["bothNotes"] != both:
-        bad.append(f"rows marked 'both layers' {d['bothNotes'][:4]} differ from the file {both[:4]}")
+    if any(n != 8 for n in d["pills"]):
+        bad.append(f"a list row does not show its 8 'Checks passed' pills: {d['pills'][:6]}")
+    if (t.get("weekly_check") is False) != d["notWeekly"] and t.get("buy_status") != "BLOCKED":
+        bad.append("the 'Not a weekly-check list' line does not match the file's weekly_check")
     return bad
 
 
@@ -452,11 +442,13 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
             page.evaluate("document.getElementById('tlWatchBox').open = true")
             d2 = page.evaluate(LIST_DOM_JS)
             exp = list_groups_expected(t)
-            watch_order = (exp["tlGroupWatchAvoid"] or []) + (exp["tlGroupWatchOther"] or []) if exp["tlGroupWatchAvoid"] else [r["symbol"] for r in t["watch"]]
+            watch_order = (exp["tlGroupWatchMonday"] or []) + (exp["tlGroupWatchOther"] or []) if exp["tlGroupWatchMonday"] else [r["symbol"] for r in t["watch"]]
             if d2["watch"] != watch_order or d["watchN"] != str(len(t["watch"])):
-                bad.append(f"{w}: WATCH rows on screen differ from the file (QUANT_AVOID-only rows first, then the rest, each in file order)")
+                bad.append(f"{w}: WATCH rows on screen differ from the file (Monday candidates first, then the rest, each in file order)")
             bad += [f"{w}: {b}" for b in list_group_problems(d2, t)]
             want = LIST_TEXT + [LIVE_NOTE.format(close=base_doc["data_asof"])] if t["buy"] else LIST_TEXT[1:]
+            if not (t["buy"] or t["watch"]):
+                want = [x for x in want if x != "checks passed"]
             lacking = [x for x in want if x not in d2["text"]]
             if lacking:
                 bad.append(f"{w}: text not shown {lacking}")
@@ -589,24 +581,25 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     problems += [f"holdings-verdicts: {b}" for b in bad]
     out.append(f"holdings verdicts in the browser (marked algo exit SELL, unmarked WATCH, daily rank WATCH, trim TRIM): {'OK' if not bad else 'FAIL'}")
 
-    # (f2) the two kinds of BUY row are shown apart (lead's review of batch 5). A rendering test: one WATCH row that
-    #      is blocked only by QUANT_AVOID is rewritten as the engine writes an algo-only row whose rank-model label
-    #      is HOLD (the engine side of this is tested in engine/tests/test_audit_b5_todays_list.py).
-    doc = copy(base_doc)
-    tl = doc["todays_list"]
-    src = next((r for r in tl["watch"] if r["blocked_by"] == ["QUANT_AVOID"]), None) or \
-        next((r for r in tl["buy"] if r["sources"] == ["QUANT", "ALGO"]), None)
-    if src is None:
-        out.append("two kinds of BUY row: SKIPPED (the served file has no algo BUY signal on a listed stock)")
-    else:
-        if src in tl["watch"]:
-            tl["watch"].remove(src)
+    # (f2) batch 6A: the same file as a weekly-check list and as a midweek list (D40). The midweek list has no BUY
+    #      row: every candidate is a Monday candidate (NEXT_WEEKLY_CHECK), shown first under WATCH, with its pills.
+    for weekly in (True, False):
+        doc = copy(base_doc)
+        tl = doc["todays_list"]
+        rows = tl["buy"] + tl["watch"]
+        for r in rows:
+            r["blocked_by"] = [c for c in r["blocked_by"] if c != "NEXT_WEEKLY_CHECK"]
+        if weekly:
+            tl["buy"] = [r for r in rows if not r["blocked_by"]]
+            tl["watch"] = [r for r in rows if r["blocked_by"]]
+            for i, r in enumerate(tl["buy"], start=1):
+                r.update(label="BUY", position=i)
         else:
-            tl["buy"].remove(src)
-        src.update(label="BUY", sources=["ALGO"], decision="HOLD", blocked_by=[], position=len(tl["buy"]) + 1,
-                   confidence={"label": "MEDIUM", "base": "MEDIUM", "layers_agree": 1, "downgrades": [],
-                               "layers": {"quant": False, "algo": True, "news": src["news"]["status"]}})
-        tl["buy"].append(src)
+            for r in rows:
+                r.update(label="WATCH", blocked_by=r["blocked_by"] + ["NEXT_WEEKLY_CHECK"])
+                r.pop("position", None)
+            tl["buy"], tl["watch"] = [], rows
+        tl.update(weekly_check=weekly, weekly_check_text=None if weekly else "Not a weekly-check list: test (midweek).")
         srv, base = served(doc)
         bad = []
         for (w, h) in VIEWPORTS:
@@ -614,27 +607,24 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
             page.evaluate("document.getElementById('tlWatchBox').open = true")
             d = page.evaluate(LIST_DOM_JS)
             bad += [f"{w}: {b}" for b in list_group_problems(d, tl)]
-            if src["symbol"] not in ((d["groups"].get("tlGroupAlgoOnly") or {}).get("rows") or []) \
-                    or src["symbol"] in ((d["groups"].get("tlGroupRank") or {}).get("rows") or []):
-                bad.append(f"{w}: the algo-only row is not in its own group")
             if d["buy"] != [r["symbol"] for r in tl["buy"]]:
-                bad.append(f"{w}: BUY rows on screen differ from the file order")
+                bad.append(f"{w}: BUY rows on screen differ from the file")
             sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
             if sw > cw or errors:
                 bad.append(f"{w}: sideways scroll {sw}/{cw} or console errors {errors[:2]}")
             ctx.close()
         srv.shutdown()
-        problems += [f"two-kinds: {b}" for b in bad]
+        problems += [f"weekly-check-{weekly}: {b}" for b in bad]
         exp = list_groups_expected(tl)
-        out.append(f"two kinds of BUY row shown apart ({len(exp['tlGroupRank'] or [])} rank model candidate(s), then {len(exp['tlGroupAlgoOnly'] or [])} "
-                   f"algo-only row(s); {len(exp['tlGroupWatchAvoid'] or [])} QUANT_AVOID row(s) first under WATCH): {'OK' if not bad else 'FAIL'}")
+        out.append(f"{'weekly-check' if weekly else 'midweek'} list ({len(exp['tlGroupRank'] or [])} BUY, "
+                   f"{len(exp['tlGroupWatchMonday'] or [])} Monday candidate(s) first under WATCH, 8 pills per row): {'OK' if not bad else 'FAIL'}")
 
     # (g) Claude-free rendering: news MISSING banner, every row MISSING
     doc = copy(base_doc)
     tl = doc["todays_list"]
     tl["news_status"].update(overall="MISSING", reader_published=False, filings_published=False, claude_free=True,
                              note="News MISSING: no newspaper facts were published for the edition (test). Today's list uses the quant rank "
-                                  "and the algo engine only; every confidence label is one step lower (NEWS_MISSING).")
+                                  "only; every row shows the pill 'Newspapers: not read today' (news could not be checked).")
     for s_ in tl["news_status"]["sources"]:
         if s_["kind"] in ("paper", "magazine", "filings"):
             s_["status"] = "MISSING"
@@ -643,7 +633,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     srv, base = served(doc)
     ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today")
     d = page.evaluate(LIST_DOM_JS)
-    ok = d["newsBanner"] and "News MISSING today" in d["text"] and "Claude-free mode" in d["text"] and "NEWS_MISSING" in d["text"] \
+    ok = d["newsBanner"] and "News MISSING today" in d["text"] and "Claude-free mode" in d["text"] and "not read today" in d["text"] \
         and d["buy"] == [r["symbol"] for r in tl["buy"]] and not errors
     if not ok:
         problems.append(f"claude-free: banner {d['newsBanner']}, rows {len(d['buy'])}, errors {errors[:2]}")
@@ -654,7 +644,7 @@ def todays_list_scenarios(browser, base_doc: dict, problems: list[str]) -> list[
     doc = copy(base_doc)
     tl = doc["todays_list"]
     for r in tl["buy"]:
-        r.update(label="WATCH", blocked_by=["STORE_INCOMPLETE", "STALE_DATA"], confidence=None)
+        r.update(label="WATCH", blocked_by=["STORE_INCOMPLETE", "STALE_DATA"])
     tl["watch"] = tl["buy"] + tl["watch"]
     tl.update(buy=[], buy_status="BLOCKED", buy_blocked_reasons=["STORE_INCOMPLETE", "STALE_DATA"],
               buy_blocked_text="No new buys today: the price store is not complete for the data date; the price data is stale. "

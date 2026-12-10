@@ -88,20 +88,13 @@ NEWS_STATUS = obj({
     "sources": arr(NEWS_SOURCE_ROW), "reader_published": BOOL, "filings_published": BOOL,
     "filings_state": {"type": "string", "enum": ["OK", "STALE", "FAILED", "MISSING"]},
     "claude_free": dict(BOOL, description="true when neither the newspaper facts nor the NSE filing facts of the "
-                                          "edition were published (W9: the list is quant + algo only)."),
+                                          "edition were published (W9: the list is built from the quant rank alone)."),
     "note": dict(STR, description="The plain banner line shown on Today.")},
     ["overall", "sources", "reader_published", "filings_published", "claude_free", "note"],
     "News for the edition, per source. overall counts papers and magazines only: READ = every one READ; PARTIAL "
-    "= at least one READ or PARTIAL; MISSING = none (then every row's news is MISSING and every confidence label "
-    "is one step lower).")
+    "= at least one READ or PARTIAL; MISSING = none (then every row's news is MISSING and its pill reads "
+    "'Newspapers: not read today').")
 
-ALGO_VIEW = obj({
-    "strategy": STR, "status": {"type": "string", "enum": ["ACTIVE"]}, "actionable": BOOL, "signal_at": DATE_N,
-    "reference_close": NUM_N, "stop_loss": NUM_N, "target": NUM_N, "risk_per_share": NUM_N,
-    "blocked_by": arr(STR)}, ["strategy", "status", "actionable"],
-    "One ACTIVE BUY signal of the stock today. The full signal (entry rule, trailing rule, reasons) is "
-    "algo.signals[] with the same symbol and strategy; the strategy's backtest numbers are algo.strategies[]. "
-    "ACTIVE = passed the activation screen, not proof of an edge.")
 NEWS_ITEM = obj({
     "kind": {"type": "string", "enum": ["EXPERT_CALL", "COMPANY_NEWS"]},
     "polarity": {"type": ["string", "null"], "enum": ["POSITIVE", "NEGATIVE", "NEUTRAL", None]},
@@ -116,29 +109,36 @@ ROW_NEWS = obj({
     "themes": arr(THEME_REF, maxItems=3), "themes_total": {"type": "integer"},
     "items_uncited": {"type": "integer"}, "note": STR_N},
     ["status", "mentions", "items"],
-    "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the score in rules.confidence, "
+    "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the news score (expert calls with "
+    "scorecard weight, D18, and company news), "
     "or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.")
-REASON = obj({"layer": {"type": "string", "enum": ["QUANT", "ALGO", "NEWS"]}, "rule": STR, "text": STR,
+REASON = obj({"layer": {"type": "string", "enum": ["QUANT", "NEWS"]}, "rule": STR, "text": STR,
               "source": STR_N, "asof": DATE_N}, ["layer", "rule", "text"],
              "One statement of the row with its rule, source and date (every recommendation is traceable).")
-CONFIDENCE = obj({
-    "label": CONF, "base": CONF, "layers_agree": {"type": "integer"},
-    "layers": obj({"quant": BOOL, "algo": BOOL, "news": NEWS_STATE}),
-    "downgrades": arr({"type": "string", "enum": ["DATA_STALE", "NEWS_MISSING", "NEWS_NEGATIVE", "QUANT_AVOID"]})},
-    ["label", "base", "layers_agree", "downgrades"],
-    "An agreement count, not a probability of profit (rules.confidence).")
-SOURCES = arr({"type": "string", "enum": ["QUANT", "ALGO"]})
+CHECK_PILL = obj({
+    "id": {"type": "string", "enum": ["RANK", "REGIME", "RED_FLAGS", "DATA", "LIQUIDITY_SERIES", "LIVE_PRICE",
+                                      "NEWSPAPERS", "NSE_FILINGS"]},
+    "state": {"type": "string", "enum": ["PASS", "WARN", "FAIL", "NOT_CHECKED"]}, "text": STR},
+    ["id", "state", "text"], "One fact about the stock or the data on the signal close (rules.checks).")
+CHECKS = obj({
+    "pills": arr(CHECK_PILL, minItems=8, maxItems=8), "passed": {"type": "integer"}, "total": {"type": "integer"},
+    "failed": arr(STR), "warned": arr(STR), "not_checked": arr(STR)},
+    ["pills", "passed", "total", "failed", "warned", "not_checked"],
+    "Checks passed (batch 6A.4, review C1 #5; replaces the batch 5 confidence label): one pill per non-overlapping "
+    "fact, re-derived by the validator from the raw sections (engine/decision/todays_list.py check_inputs + "
+    "checks_passed; website wealth_core.js checkInputs + checksPassed; shared vectors). A pill only informs, warns or "
+    "blocks - nothing upgrades a row; a BUY row has no FAIL pill.")
+SOURCES = arr({"type": "string", "enum": ["QUANT"]})
 ROW_PROPS = {
     "symbol": STR, "name": STR_N, "sector": STR_N, "rank": INT_N, "score": NUM_N, "quality_pct": NUM_N,
     "momentum_pct": NUM_N,
     "decision": dict(STR_N, description="The quant model's own label for the stock (watchlist[].decision)."),
     "close": NUM_N, "close_asof": DATE_N,
     "candidate_from": dict(SOURCES, description="Why the stock is on the list at all: QUANT = rank inside the buy "
-                                                "band; ALGO = an ACTIVE BUY signal today."),
-    "sources": dict(SOURCES, description="The BUY path(s) the row passed: QUANT (watchlist BUY in the buy band) "
-                                         "and/or ALGO (actionable ACTIVE BUY signal). Empty on a WATCH row that "
-                                         "passed neither."),
-    "algo": arr(ALGO_VIEW, maxItems=3), "algo_signals_total": {"type": "integer"}, "news": ROW_NEWS,
+                                                "band (batch 6A: algo signals are research only, Algo Lab page)."),
+    "sources": dict(SOURCES, description="The BUY path the row passed: QUANT (watchlist BUY in the buy band). Empty "
+                                         "on a WATCH row whose rank-model label is not BUY."),
+    "news": ROW_NEWS, "checks": CHECKS,
     "stop_reference": dict(NUM_N, description="The D22b stop-loss rule applied to the last close (close x (1 - "
                                               "stop_loss_from_entry_pct)); a reference only - the buyer's own "
                                               "entry price decides."),
@@ -148,12 +148,11 @@ ROW_PROPS = {
     "reason": STR, "reasons": arr(REASON),
     "position": {"type": "integer"}}
 BUY_ROW = obj({**ROW_PROPS, "label": {"const": "BUY"}, "blocked_by": arr(STR, maxItems=0),
-               "sources": dict(SOURCES, minItems=1), "confidence": CONFIDENCE},
-              ["symbol", "rank", "label", "sources", "candidate_from", "algo", "news", "blocked_by", "confidence",
-               "reason", "reasons", "position", "real_trading_authorized"])
-WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR, minItems=1),
-                 "confidence": {"type": "null"}},
-                ["symbol", "rank", "label", "sources", "candidate_from", "algo", "news", "blocked_by", "reason",
+               "sources": dict(SOURCES, minItems=1)},
+              ["symbol", "rank", "label", "sources", "candidate_from", "news", "checks", "blocked_by", "reason",
+               "reasons", "position", "real_trading_authorized"])
+WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR, minItems=1)},
+                ["symbol", "rank", "label", "sources", "candidate_from", "news", "checks", "blocked_by", "reason",
                  "reasons", "real_trading_authorized"])
 
 TODAYS_LIST = obj({
@@ -167,33 +166,34 @@ TODAYS_LIST = obj({
     "news_status": NEWS_STATUS,
     "buy_status": {"type": "string", "enum": ["OPEN", "BLOCKED"]},
     "buy_blocked_reasons": arr(STR), "buy_blocked_text": STR_N,
+    "weekly_check": dict(BOOL, description="D40: true only when the signal close is the week's last session "
+                                           "(pipeline_status.sources.engine_mode.weekly_check). false = no BUY row: "
+                                           "every rank-model candidate is WATCH with NEXT_WEEKLY_CHECK (a Monday "
+                                           "candidate)."),
+    "weekly_check_text": STR_N,
     "buy": arr(BUY_ROW), "watch": arr(WATCH_ROW),
-    "counts": obj({"buy": {"type": "integer"}, "buy_quant": {"type": "integer"}, "buy_both": {"type": "integer"},
-                   "buy_algo_only": {"type": "integer"}, "watch": {"type": "integer"},
-                   "watch_quant_avoid": dict({"type": "integer"}, description="WATCH rows with the blocking code "
-                                             "QUANT_AVOID (an algo BUY signal on a stock the rank model labels AVOID)."),
-                   "confidence": obj({"HIGH": {"type": "integer"}, "MEDIUM": {"type": "integer"},
-                                      "LOW": {"type": "integer"}}),
-                   "news": obj({k: {"type": "integer"} for k in ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")})},
-                  ["buy", "watch"]),
-    "rules": obj({"buy_sources": arr(STR), "hard_rules": arr(STR), "never": STR, "order": STR, "confidence": STR,
-                  "algo_only_avoid_is_watch": dict(BOOL, description=(
-                      "The rule this list applied to a candidate whose only passing source is ALGO while the rank "
-                      "model labels the stock AVOID (rank worse than the hold rank). true (the engine's default, "
-                      "fail closed) = it is a WATCH row with blocked_by QUANT_AVOID, shown for information; false = "
-                      "it is a BUY row one confidence step lower (downgrade QUANT_AVOID). The validator checks the "
-                      "rows against this value: with true, a BUY row whose watchlist label is AVOID fails.")),
-                  "position_confidence": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
+    "counts": obj({"buy": {"type": "integer"}, "watch": {"type": "integer"},
+                   "watch_next_weekly_check": dict({"type": "integer"}, description="WATCH rows with the code "
+                                                   "NEXT_WEEKLY_CHECK (D40)."),
+                   "watch_surveillance_series": dict({"type": "integer"}, description="WATCH rows with the code "
+                                                     "SURVEILLANCE_SERIES (latest bar in series BE / BZ, 6A.7)."),
+                   "news": obj({k: {"type": "integer"} for k in ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")}),
+                   "checks": {"type": "object", "description": "check id -> {PASS, WARN, FAIL, NOT_CHECKED} counts "
+                                                               "over every row"}},
+                  ["buy", "watch", "watch_next_weekly_check"]),
+    "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
+                  "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
                   "paper_ledger": STR, "status": STR},
-                 ["hard_rules", "order", "confidence", "algo_only_avoid_is_watch"]),
+                 ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "honesty": obj({
         "rank_model": obj({"available": BOOL, "line": STR, "source": STR_N, "asof": DATE_N, "verdict": STR_N,
                            "failed_criteria": arr(STR)}, ["available", "line"]),
         "algo": obj({"available": BOOL, "line": STR, "source": STR_N}, ["available", "line"]),
-        "confidence": STR}, ["rank_model", "algo", "confidence"],
+        "checks": STR}, ["rank_model", "algo", "checks"],
         "What the labels do and do not claim (audit BT-02, BT-03): the rank model's backtest verdict line from "
-        "engine/config/backtest_verdict.json, and what an ACTIVE algo strategy means."),
+        "engine/config/backtest_verdict.json, what an algo strategy marked 'Passed screen (not proven)' (status "
+        "ACTIVE) means, and what the checks are."),
     "unresolved_red_flags": obj({"shown": {"type": "integer"}, "total": {"type": "integer"}, "note": STR},
                                 ["shown", "total"]),
     "browser_side": obj({"computed": STR, "inputs": arr(STR), "rules": arr(STR)}, ["computed"],
@@ -202,22 +202,23 @@ TODAYS_LIST = obj({
     "list_hash": {"type": "string", "pattern": "^sha256:[a-p]{64}$"},
     "real_trading_authorized": {"const": False}, "note": STR},
     ["asof", "built_by_mode", "status", "signal_close", "published_ist", "live_price_note", "news_status",
-     "buy_status", "buy_blocked_reasons", "buy", "watch", "counts", "rules", "honesty", "list_hash",
+     "buy_status", "buy_blocked_reasons", "weekly_check", "buy", "watch", "counts", "rules", "honesty", "list_hash",
      "real_trading_authorized"],
-    "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5): Today's list, the first screen of the website. "
-    "buy[] = BUY candidates that passed every hard rule (rules.hard_rules): QUANT (watchlist BUY inside the buy "
-    "band) and/or ALGO (an actionable BUY signal of an ACTIVE strategy), ordered by rules.order; each row has its "
-    "rank, layers, news status with cited items, stop reference, reasons with source and date, and a confidence "
-    "label (an agreement count, rules.confidence). watch[] = candidates that failed a hard rule or their own path, "
-    "with blocked_by; fail closed: nothing in doubt is BUY (with rules.algo_only_avoid_is_watch an algo BUY signal "
-    "on a stock the rank model labels AVOID is a WATCH row with QUANT_AVOID). A global block (regime not RISK_ON, paused, any "
-    "no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties buy[] and lists buy_blocked_reasons. News, "
-    "expert calls and themes never lift a row into BUY. NOTHING about the reader's own stocks is here: SELL / TRIM / "
-    "HOLD / WATCH for them is computed in the browser (browser_side). status FINAL = morning run; PROVISIONAL = "
-    "evening or weekly run. list_hash = sha256 (hex digits written a-p) of signal_close, buy_blocked_reasons, buy, "
-    "watch and rules: the same inputs give the same list and hash. A file without this section (written before "
-    "batch 5, or a run where the list could not be built: todays_list_reason) is valid; the website then says "
-    "'Today's list not published yet'.")
+    "Additive in 2.1 (W7, Sir's decision 9 Dec 2026; audit batch 5; batch 6A): Today's list, the first screen of "
+    "the website. buy[] = rank-model BUY candidates (watchlist BUY inside the buy band) that passed every hard rule "
+    "(rules.hard_rules), on a weekly-check list only (D40: weekly_check true; otherwise every candidate is WATCH "
+    "with NEXT_WEEKLY_CHECK), ordered by quant rank; each row has its rank, news status with cited items, stop "
+    "reference, reasons with source and date, and its 'Checks passed' pills (checks, rules.checks). watch[] = "
+    "candidates that failed a hard rule, their own rank-model label or the weekly check, with blocked_by; fail "
+    "closed: nothing in doubt is BUY. Algo signals are research only (review C1 #4): they are not rows of this list "
+    "(Algo Lab page); an algo EXIT signal of a strategy that passed its screen still blocks a BUY (decision 25). A "
+    "global block (regime not RISK_ON, paused, any no-new-buys reason incl. STALE_DATA and STORE_INCOMPLETE) empties "
+    "buy[] and lists buy_blocked_reasons. News, expert calls and themes never lift a row into BUY. NOTHING about the "
+    "reader's own stocks is here: SELL / TRIM / HOLD / WATCH for them is computed in the browser (browser_side). "
+    "status FINAL = morning run; PROVISIONAL = evening or weekly run. list_hash = sha256 (hex digits written a-p) of "
+    "signal_close, buy_blocked_reasons, weekly_check, buy, watch and rules: the same inputs give the same list and "
+    "hash. A file without this section (written before batch 5, or a run where the list could not be built: "
+    "todays_list_reason) is valid; the website then says 'Today's list not published yet'.")
 
 STOCK_NEWS = obj({
     "status": SECTION_STATUS, "built_by_mode": MODE, "edition": DATE_N, "asof": DATE_N, "sessions": arr(DATE),
@@ -266,7 +267,8 @@ REASON_KEY = dict(STR_N, description="Why the section is absent from this file (
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
             "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY}
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
-                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check"],
+                   "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
+                   "regime", "freshness"],
          "Stock detail": ["stock_news", "stock_news_reason"],
          "Experts & Market": ["experts_themes", "experts_themes_reason"]}
 

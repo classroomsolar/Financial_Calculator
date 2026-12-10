@@ -62,7 +62,11 @@ class CostsTests(unittest.TestCase):
         for group, items in k.items():
             if group.startswith("_") or group == "section_map_1961_to_2025":
                 continue
+            if group == "index_fund_tax_shadow":       # batch 6A.8: {"funds": {index: {field: entry}}}
+                items = {f"{ix}.{f}": [e] for ix, fields in items["funds"].items() for f, e in fields.items()}
             for name, entries in items.items():
+                if name.startswith("_"):
+                    continue
                 for e in entries:
                     self.assertIn("source", e, name)
                     self.assertIn("effective_from", e, name)

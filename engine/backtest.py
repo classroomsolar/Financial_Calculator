@@ -18,6 +18,8 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
     sell rules mirror engine/decision/rules.py (tests prove both agree on the same inputs).
   * costs from costs_tax.trade_cost, FY tax from costs_tax.fy_tax (STCG/LTCG rates by date, exemption,
     set-off, carry-forward), paid from portfolio cash at each FY end (the last, partial FY at the end date).
+    STT is cash cost only: it is kept out of the tax basis and the sale deductions (batch 6A.1,
+    costs_tax.STT_TAX_RULE; before 6A.1 the basis and the gain carried it).
   * data windows (W3a, 9 Dec 2026): a session with no EQ bar is not tradable (a buy into it is cancelled; a
     held stock is valued at its last close and listed); each unadjusted demerger is excluded from 20 sessions
     before to 20 after its ex-date (backtest.json demerger_window); idle cash earns, and Sharpe deducts, the
@@ -938,12 +940,14 @@ class Engine:
                     c = costs_tax.trade_cost("buy", want, day, liquidity_bucket=o["bucket"],
                                              slippage_multiplier=slip, constants=costs)["total_inr"]
                     invest = want - c if want + c > cash else want
-                    c = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
-                                             slippage_multiplier=slip, constants=costs)["total_inr"]
-                    cash -= invest + c
+                    cb = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
+                                              slippage_multiplier=slip, constants=costs)
+                    c = cb["total_inr"]
+                    cash -= invest + c               # the cash cost includes STT
+                    # tax basis WITHOUT STT (6A.1, costs_tax.STT_TAX_RULE): purchase value + the other buy charges
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
-                              "basis": invest + c, "high": None, "sector": o["sector"], "qty": invest / raw_open,
-                              "raw_open": raw_open}
+                              "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
+                              "qty": invest / raw_open, "raw_open": raw_open}
                     if record_trades:
                         trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
@@ -956,10 +960,11 @@ class Engine:
                         continue
                     frac = 1.0 if o["kind"] == "sell" else o["fraction"]
                     value = p["invested"] * p["fraction"] * frac * aopen / p["entry_open"]
-                    c = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
-                                             slippage_multiplier=slip, constants=costs)["total_inr"]
+                    cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
+                                              slippage_multiplier=slip, constants=costs)
+                    c = cs["total_inr"]
                     basis = p["basis"] * p["fraction"] * frac
-                    gain = value - c - basis
+                    gain = value - cs["tax_deductible_inr"] - basis      # STT out of the sale deductions (6A.1)
                     cash += value - c
                     realised.append({"buy_date": p["entry_date"], "sell_date": day, "gain_inr": gain})
                     if record_trades:
@@ -1291,7 +1296,72 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
                     "manifest_sha256": eng.bench.get("manifest_sha256"), "status": "ok",
                     "files": book["files"], "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
                     "coverage_sessions": len(cover), "window_sessions": len(days), "equity_curve": curve}
+        # 6A.8: the index-fund tax shadow next to the TRI (NOT_COMPUTED until 6.9 fills costs_tax.json)
+        sh = index_fund_shadow(curve, index_key=key, costs=eng.costs, start_value=eng.start_value)
+        out[key]["index_fund_shadow"] = {k: v for k, v in sh.items() if k != "equity_curve"}
+        if sh["status"] != "ok":
+            flags.append(f"INDEX_FUND_SHADOW_NOT_COMPUTED:{key}")
     return out, flags
+
+
+SHADOW_FIELDS = ("expense_ratio_pct", "exit_load_pct", "exit_load_within_days")
+
+
+def shadow_config(index_key: str, costs: dict | None) -> dict:
+    """The dated index_fund_tax_shadow block of costs_tax.json for one benchmark key ({field: entry}), or {}."""
+    return ((((costs or {}).get("index_fund_tax_shadow") or {}).get("funds") or {}).get(index_key) or {})
+
+
+def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fund: dict | None = None,
+                      start_value: float | None = None) -> dict:
+    """Batch 6A.8 (review C1 #8): the index-fund tax shadow of one TRI equity curve [[date, value], ...].
+
+    shadow NAV(t) = start x TRI(t) / TRI(0) x (1 - expense_ratio)^(calendar days since start / 365)   (daily
+    accrual of the expense ratio); no tax while the fund holds (the scheme pays none on its own rebalancing);
+    at the end the investor redeems everything once: exit load (if within its days), then capital-gains tax on
+    the gain by holding period with costs_tax.fy_tax (STCG / LTCG rates, the yearly LTCG exemption, cess - all
+    from costs_tax.json). fund = {field: value} overrides the config values (tests); otherwise the values come
+    from costs_tax.json index_fund_tax_shadow. Any value missing (null) -> status NOT_COMPUTED with the reason:
+    missing, never zero and never guessed."""
+    cfg = shadow_config(index_key, costs)
+    vals = {}
+    for k in SHADOW_FIELDS:
+        v = (fund or {}).get(k) if fund is not None and k in fund else (cfg.get(k) or {}).get("value")
+        vals[k] = v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 else None
+    src = {k: ("test input" if fund is not None and k in fund else (cfg.get(k) or {}).get("source")) for k in SHADOW_FIELDS}
+    out = {"index": index_key, "status": "NOT_COMPUTED", "reason": None, "inputs": vals, "sources": src,
+           "rule": "TRI less the expense ratio (daily accrual); investor tax only on redemption at the end "
+                   "(costs_tax.fy_tax by holding period); no tax on the fund's internal rebalancing (6A.8)",
+           "equity_curve": [], "end_value_before_tax": None, "exit_load_inr": None, "gain_inr": None,
+           "term": None, "tax_inr": None, "end_value_after_tax": None, "cagr_after_tax": None}
+    missing = [k for k in SHADOW_FIELDS if vals[k] is None]
+    if missing:
+        out["reason"] = ("not computed: " + ", ".join(missing) + " missing in engine/config/costs_tax.json "
+                         "index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)")
+        return out
+    pts = [(str(d), float(v)) for d, v in tri_curve or [] if isinstance(v, (int, float)) and v > 0]
+    if len(pts) < 2:
+        out["reason"] = "not computed: the TRI curve has fewer than two points"
+        return out
+    d0, v0 = pts[0]
+    start = float(start_value if start_value is not None else v0)
+    day0 = dt.date.fromisoformat(d0)
+    keep = 1.0 - vals["expense_ratio_pct"] / 100.0
+    curve = [[d, round(start * v / v0 * keep ** ((dt.date.fromisoformat(d) - day0).days / 365.0), 2)] for d, v in pts]
+    d1, end_val = curve[-1][0], float(curve[-1][1])
+    held_days = (dt.date.fromisoformat(d1) - day0).days
+    load = end_val * vals["exit_load_pct"] / 100.0 if held_days < vals["exit_load_within_days"] else 0.0
+    gain = end_val - load - start
+    tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
+    after = end_val - load - tax["tax_inr"]
+    yrs = held_days / 365.25
+    out.update(status="ok", reason=None, equity_curve=curve, end_value_before_tax=round(end_val, 2),
+               exit_load_inr=round(load, 2), gain_inr=round(gain, 2),
+               term="LONG_TERM" if costs_tax.is_long_term(d0, d1, costs) else "SHORT_TERM",
+               tax_inr=tax["tax_inr"], ltcg_exemption_used=tax.get("ltcg_exemption_used"),
+               end_value_after_tax=round(after, 2),
+               cagr_after_tax=_r((after / start) ** (1 / yrs) - 1, 8) if yrs > 0 and after > 0 else None)
+    return out
 
 
 def bench_index_only(eng: "Engine", start: str, end: str) -> dict:

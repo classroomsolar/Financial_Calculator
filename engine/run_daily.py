@@ -23,8 +23,9 @@ Data-branch checkouts (made by .github/workflows/daily_run.yml; git-ignored):
 Today's list (W7, audit batch 5): every run adds latest.json todays_list (FINAL from the morning run, PROVISIONAL
 from the evening / weekly run), stock_news and experts_themes (engine/decision/todays_list.py). CLAUDE-FREE MODE
 (W9): the engine needs no Claude task. Without a news-facts checkout, without a facts file for the edition, or
-when every paper FAILED, the list is still built from the quant rank and the algo engine: news MISSING, NSE
-filings MISSING, every confidence label one step lower (NEWS_MISSING), and the run still ends with the PASS line.
+when every paper FAILED, the list is still built from the quant rank (batch 6A: algo signals are research only,
+Algo Lab): news MISSING, NSE filings MISSING, every row's pill 'Newspapers: not read today', and the run still
+ends with the PASS line.
 The summary line "todays_list ..." below and the PASS line name the list.
 
 Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
@@ -93,12 +94,14 @@ def _summary(doc) -> list[str]:
                  f"{v.get('run_finished_ist')}); paper orders fill at {v.get('paper_orders_session') or 'none'}")
     t = doc.get("todays_list")
     if isinstance(t, dict):
-        conf, ns = t["counts"].get("confidence") or {}, t["news_status"]
-        top = ", ".join(f"{r['symbol']}:{r['confidence']['label']}" for r in t["buy"][:10])
+        ns = t["news_status"]
+        top = ", ".join(f"{r['symbol']}:{(r.get('checks') or {}).get('passed')}/{(r.get('checks') or {}).get('total')}"
+                        for r in t["buy"][:10])
         lines.append(f"todays_list {t['status']} ({t['built_by_mode']}): BUY {len(t['buy'])} "
-                     f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] | HIGH {conf.get('HIGH', 0)} "
-                     f"MEDIUM {conf.get('MEDIUM', 0)} LOW {conf.get('LOW', 0)} | WATCH {len(t['watch'])} "
-                     f"(QUANT_AVOID {t['counts'].get('watch_quant_avoid', 0)}) | buy_status "
+                     f"[{top or 'none'}{' ...' if len(t['buy']) > 10 else ''}] (checks passed) | weekly check "
+                     f"{'yes' if t.get('weekly_check') else 'no'} | WATCH {len(t['watch'])} "
+                     f"(NEXT_WEEKLY_CHECK {t['counts'].get('watch_next_weekly_check', 0)}, SURVEILLANCE_SERIES "
+                     f"{t['counts'].get('watch_surveillance_series', 0)}) | buy_status "
                      f"{t['buy_status']} {' '.join(t['buy_blocked_reasons'])}".rstrip()
                      + f" | news {ns['overall']} (" + " ".join(f"{x['source']}={x['status']}" for x in ns["sources"])
                      + ")" + (" | CLAUDE-FREE" if ns.get("claude_free") else "") + f" | {t['list_hash'][:19]}")

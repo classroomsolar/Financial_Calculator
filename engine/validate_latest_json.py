@@ -11,16 +11,17 @@ D22c SELL needs a CONFIRMED flag; no SELL/TRIM while paused; FE, ET, Mint, BS on
 summaries of 40 words or fewer; market_outlook always present (the object, or null with a non-empty
 market_outlook_reason; audit 9 Dec 2026, WEB-05). The daily job runs it with --require 2.1.
 
-Audit batch 5 (W7 / W9): Today's list (todays_list, additive; a file without it is valid) is RE-CHECKED from the
-raw sections, never trusted (_check_todays_list): a BUY row needs a watchlist row; no red flag of either level; no
-liquidity, price-gap, data or demerger gate; no global block (regime not RISK_ON, paused, any no-new-buys reason,
-stale data, the price store not complete, too few ranked stocks); a QUANT row is a watchlist BUY inside the buy
-band; an ALGO row has an actionable ACTIVE BUY signal; no ACTIVE algo EXIT signal on the stock; the list says in
-rules.algo_only_avoid_is_watch which rule it applied to an algo-only candidate the rank model labels AVOID, and
-with true no BUY row may have a watchlist label AVOID (such a row is WATCH with QUANT_AVOID); the order, the
-confidence label, the news status, the live-price line and the list hash are recomputed; every candidate of the
-raw sections is on the list (BUY or WATCH), none dropped. The batch 1 cross-checks (_check_decision_gaps) count
-the list's BUY rows like BUY actions and BUY labels.
+Audit batch 5 (W7 / W9), batch 6A: Today's list (todays_list, additive; a file without it is valid) is RE-CHECKED
+from the raw sections, never trusted (_check_todays_list): every row is a rank-model candidate (a watchlist rank
+inside the buy band; algo signals are research only since batch 6A); a BUY row needs a watchlist BUY, no red flag
+of either level, no liquidity, surveillance-series (BE / BZ, 6A.7), price-gap, data or demerger gate, no global block
+(regime not RISK_ON, paused, any no-new-buys reason, stale data, the price store not complete, too few ranked
+stocks), no algo EXIT signal of a strategy that passed its screen, and a weekly-check list (D40:
+engine_mode.weekly_check true; otherwise every candidate is WATCH with NEXT_WEEKLY_CHECK); the "Checks passed"
+pills of every row are re-derived from the raw sections (todays_list.check_inputs + checks_passed) and a BUY row
+has no FAIL pill; the order, the news status, the live-price line and the list hash are recomputed; every candidate
+of the raw sections is on the list (BUY or WATCH), none dropped. The batch 1 cross-checks (_check_decision_gaps)
+count the list's BUY rows like BUY actions and BUY labels.
 
 Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fails when
   * the price store is not complete (pipeline_status.sources.market_data_store status not ok, or its coverage
@@ -485,15 +486,15 @@ TL_HARD_REASONS = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING", "PRICE_GA
                    "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED", "LENDER_TYPE_UNRESOLVED",
                    "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL", "COMPLETENESS_GATE",
                    "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "DEMERGER_UNADJUSTED_REVIEW",
-                   "NEWS_VETO_REVIEW_REQUIRED")
+                   "NEWS_VETO_REVIEW_REQUIRED", "SURVEILLANCE_SERIES")
 _PAGE_LABEL = re.compile(r"(p|sec)\.\d{1,4}")
 
 
 def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
-    """latest.json todays_list (additive 2.1; W7, audit batch 5). The list is re-checked from the raw sections -
-    watchlist, red_flags, algo, regime, freshness, pipeline_status - and never trusted (module docstring). A file
-    without the section is valid (the website says the list is not published); a section of the wrong type is
-    left to the contract check."""
+    """latest.json todays_list (additive 2.1; W7, audit batch 5, batch 6A). The list is re-checked from the raw
+    sections - watchlist, red_flags, algo (EXIT signals), regime, freshness, pipeline_status, stock_news - and never
+    trusted (module docstring). A file without the section is valid (the website says the list is not published); a
+    section of the wrong type is left to the contract check."""
     t = doc.get("todays_list")
     if not isinstance(t, dict):
         return []
@@ -518,6 +519,13 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     mode = (sources.get("engine_mode") or {}).get("mode")
     if mode is not None and t.get("built_by_mode") != mode:
         errors.append(f"FAIL todays_list.built_by_mode {t.get('built_by_mode')} != engine_mode.mode {mode}")
+    # ---- D40: rank-model BUY rows only on a weekly-check list (unknown = not a weekly check: fail closed)
+    weekly = tl.weekly_check(doc)
+    if t.get("weekly_check") is not weekly:
+        errors.append(f"FAIL todays_list.weekly_check {t.get('weekly_check')} != engine_mode.weekly_check {weekly}")
+    if buy and not weekly:
+        errors.append(f"FAIL todays_list: {len(buy)} BUY row(s) on a list that is not a weekly check (D40: they must "
+                      "be WATCH with NEXT_WEEKLY_CHECK)")
     # ---- global blocks: any of them means an empty BUY list with the reasons
     ranked, min_u = _num(model.get("ranked_count")), _num(model.get("min_universe_for_buy"))
     why_blocked = []
@@ -544,18 +552,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     # ---- the raw sections
     rows = {w.get("symbol"): w for w in doc.get("watchlist") or [] if isinstance(w, dict)}
     top_n = model.get("top_n")
-    algo = doc.get("algo") if isinstance(doc.get("algo"), dict) else {}
-    algo_ok = algo.get("status") == "OK"
-    good_sig, active_sig, exit_sig = set(), set(), set()
-    for s in (algo.get("signals") or []) if algo_ok else []:
-        if not isinstance(s, dict):
-            continue
-        if s.get("side") == "BUY" and s.get("status") == "ACTIVE":
-            active_sig.add(s.get("symbol"))
-            if s.get("actionable") is True and not s.get("blocked_by"):
-                good_sig.add(s.get("symbol"))
-        elif s.get("side") == "EXIT" and s.get("status") == "ACTIVE":
-            exit_sig.add(s.get("symbol"))
+    exit_sig = set(tl.algo_exits(doc))
     ns = t.get("news_status") if isinstance(t.get("news_status"), dict) else {}
     overall = ns.get("overall")
     paper_state = {p.get("paper"): tl._paper_state(p.get("status"))
@@ -571,18 +568,16 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if overall not in ("READ", "PARTIAL", "MISSING") or (overall == "MISSING") == read_any:
         errors.append(f"FAIL todays_list.news_status.overall {overall} does not match its sources "
                       "(MISSING exactly when no paper or magazine was read)")
-    stale = fr.get("is_stale") is True
-    # the rule the list says it applied to an ALGO-only candidate the rank model labels AVOID (QUANT_AVOID)
-    avoid_rule = (t.get("rules") if isinstance(t.get("rules"), dict) else {}).get("algo_only_avoid_is_watch")
-    if not isinstance(avoid_rule, bool):
-        errors.append("FAIL todays_list.rules.algo_only_avoid_is_watch must be true or false (the rule the list "
-                      "applied to an algo-only candidate the rank model labels AVOID)")
     if ns.get("layer") == "FAILED" and (sources.get("news_layer") or {}).get("status") != "failed":
         errors.append("FAIL todays_list.news_status.layer FAILED without pipeline_status news_layer failed")
+    fstate = (sources.get("red_flags_nse_filings_facts") or {}).get("state")
+    if fstate is not None and ns.get("filings_state") not in (None, fstate):
+        errors.append(f"FAIL todays_list.news_status.filings_state {ns.get('filings_state')} != pipeline_status "
+                      f"red_flags_nse_filings_facts {fstate}")
     overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
     sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
     sn_syms = (sn or {}).get("symbols") or {}
-    seen, prev_rank, seen_algo_only, last_algo_key = set(), 0, False, None
+    seen, last_key = set(), None
 
     def news_check(p, r):
         n = r.get("news") if isinstance(r.get("news"), dict) else {}
@@ -597,6 +592,17 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
                     not _PAGE_LABEL.fullmatch(str(it.get("page_label") or "")):
                 errors.append(f"FAIL {p}: news item {j} needs paper, page label (p.N / sec.N) and date")
         return st
+
+    def checks_check(p, r, is_buy):
+        """6A.4: the pills are re-derived from the raw sections; a BUY row has no FAIL pill; nothing upgrades."""
+        want = tl.checks_passed(tl.check_inputs(doc, r.get("symbol"), ns))
+        got = r.get("checks")
+        if got != want:
+            errors.append(f"FAIL {p}: checks {(got or {}).get('passed') if isinstance(got, dict) else got} of "
+                          f"{(got or {}).get('total') if isinstance(got, dict) else '?'} differ from the rule on the raw "
+                          f"sections ({want['passed']} of {want['total']}; failed {want['failed']})")
+        if is_buy and want["failed"]:
+            errors.append(f"FAIL {p}: BUY row with failed check(s) {want['failed']}")
 
     for i, r in enumerate(buy):
         sym = r.get("symbol")
@@ -613,7 +619,8 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
             errors.append(f"FAIL {p}: not in the watchlist (universe)")
         else:
             bad = [x for x in TL_HARD_REASONS if x in (w.get("reasons") or [])]
-            bad += [str(f) for f in (w.get("flags") or []) if str(f).startswith(("DEMERGER_UNADJUSTED_REVIEW", "ADVERSE_EVENT:"))]
+            bad += [str(f) for f in (w.get("flags") or []) if str(f).startswith(
+                ("DEMERGER_UNADJUSTED_REVIEW", "ADVERSE_EVENT:", "SURVEILLANCE_SERIES"))]
             if (w.get("triage_inputs") or {}).get("red_flags"):
                 bad.append("triage_inputs.red_flags")
             if w.get("decision") == "INSUFFICIENT_DATA" or w.get("missing"):
@@ -621,43 +628,26 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
             if bad:
                 errors.append(f"FAIL {p}: BUY despite a hard-rule gate {bad}")
         if tl.BLOCK_ON_ACTIVE_ALGO_EXIT and sym in exit_sig:
-            errors.append(f"FAIL {p}: BUY despite an ACTIVE algo EXIT signal on the stock today")
-        if avoid_rule is True and w is not None and w.get("decision") == "AVOID":
-            errors.append(f"FAIL {p}: BUY although the rank model labels the stock AVOID (rank {w.get('rank')}) and "
-                          "the list says algo_only_avoid_is_watch: it must be a WATCH row with QUANT_AVOID")
+            errors.append(f"FAIL {p}: BUY despite an algo EXIT signal (passed screen) on the stock today")
         if r.get("blocked_by"):
             errors.append(f"FAIL {p}: BUY row with blocked_by {r.get('blocked_by')}")
         src = r.get("sources") if isinstance(r.get("sources"), list) else []
-        if not src or any(x not in ("QUANT", "ALGO") for x in src):
-            errors.append(f"FAIL {p}: BUY row needs a QUANT or ALGO source, got {src}")
         quant_ok = bool(w) and w.get("decision") == "BUY" and isinstance(w.get("rank"), int) \
             and not isinstance(w.get("rank"), bool) and isinstance(top_n, int) and w["rank"] <= top_n
-        if ("QUANT" in src) != quant_ok:
-            errors.append(f"FAIL {p}: QUANT source is {'QUANT' in src} but the watchlist row "
-                          f"{'is' if quant_ok else 'is not'} a BUY inside the buy band")
-        if ("ALGO" in src) != (sym in good_sig):
-            errors.append(f"FAIL {p}: ALGO source is {'ALGO' in src} but an actionable ACTIVE BUY signal "
-                          f"{'exists' if sym in good_sig else 'does not exist'} in algo.signals")
+        if src != ["QUANT"] or not quant_ok:
+            errors.append(f"FAIL {p}: a BUY row must be a rank-model row (sources ['QUANT'], a watchlist BUY inside "
+                          f"the buy band); got sources {src}, watchlist {'BUY in the band' if quant_ok else 'not'}")
         if w is not None and r.get("rank") != w.get("rank"):
             errors.append(f"FAIL {p}: rank {r.get('rank')} != watchlist rank {w.get('rank')}")
         if r.get("position") != i + 1:
             errors.append(f"FAIL {p}: position {r.get('position')} != {i + 1}")
         rk = r.get("rank")
         key = (rk is None, rk or 0, str(sym))
-        if "QUANT" in src:
-            if seen_algo_only or (rk or 0) < prev_rank:
-                errors.append(f"FAIL {p}: order (QUANT rows first, by rank)")
-            prev_rank = rk or 0
-        else:
-            if last_algo_key is not None and key < last_algo_key:
-                errors.append(f"FAIL {p}: order (ALGO-only rows by quant rank, unranked last, then symbol)")
-            seen_algo_only, last_algo_key = True, key
-        st = news_check(p, r)
-        c = r.get("confidence") if isinstance(r.get("confidence"), dict) else {}
-        exp = tl.confidence("QUANT" in src, "ALGO" in src, st, stale, quant_avoid=(w or {}).get("decision") == "AVOID")
-        if c.get("label") != exp["label"] or c.get("downgrades") != exp["downgrades"]:
-            errors.append(f"FAIL {p}: confidence {c.get('label')} {c.get('downgrades')} != rule {exp['label']} "
-                          f"{exp['downgrades']}")
+        if last_key is not None and key < last_key:
+            errors.append(f"FAIL {p}: order (by quant rank, then symbol)")
+        last_key = key
+        news_check(p, r)
+        checks_check(p, r, True)
         why = r.get("reasons") if isinstance(r.get("reasons"), list) else []
         if not why or any(not isinstance(x, dict) or not x.get("rule") or not x.get("text") or not x.get("source")
                           or not x.get("asof") for x in why):
@@ -668,31 +658,33 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         if sym in seen:
             errors.append(f"FAIL {p}: listed more than once")
         seen.add(sym)
-        if r.get("label") != "WATCH" or not r.get("blocked_by") or r.get("confidence") is not None:
-            errors.append(f"FAIL {p}: a WATCH row needs label WATCH, its blocking codes and no confidence label")
+        if r.get("label") != "WATCH" or not r.get("blocked_by"):
+            errors.append(f"FAIL {p}: a WATCH row needs label WATCH and its blocking codes")
         codes = r.get("blocked_by") if isinstance(r.get("blocked_by"), list) else []
+        if ("NEXT_WEEKLY_CHECK" in codes) == weekly:
+            errors.append(f"FAIL {p}: NEXT_WEEKLY_CHECK {'on' if weekly else 'missing from'} a row of a list whose "
+                          f"weekly check is {weekly} (D40)")
         w = rows.get(sym)
-        is_avoid = w is not None and w.get("decision") == "AVOID"
-        if "QUANT_AVOID" in codes and not (avoid_rule is True and is_avoid and sym in good_sig):
-            errors.append(f"FAIL {p}: QUANT_AVOID needs the list rule algo_only_avoid_is_watch, a watchlist label "
-                          "AVOID and an actionable ACTIVE algo BUY signal on the stock")
-        if avoid_rule is True and is_avoid and sym in good_sig and "QUANT_AVOID" not in codes \
-                and not t.get("buy_blocked_reasons"):
-            errors.append(f"FAIL {p}: an algo BUY signal on a stock the rank model labels AVOID must carry QUANT_AVOID")
+        if w is not None and tl.series_of(w) and "SURVEILLANCE_SERIES" not in codes:
+            errors.append(f"FAIL {p}: the latest bar is in series {tl.series_of(w)}: SURVEILLANCE_SERIES is missing")
         news_check(p, r)
-    # ---- nothing dropped: every candidate of the raw sections is on the list
+        checks_check(p, r, False)
+    # ---- nothing dropped, nothing extra: the candidates are exactly the rank-model rows inside the buy band
     cands = {s for s, w in rows.items() if isinstance(w.get("rank"), int) and not isinstance(w.get("rank"), bool)
-             and isinstance(top_n, int) and w["rank"] <= top_n} | active_sig
+             and isinstance(top_n, int) and w["rank"] <= top_n}
     missing = sorted(str(s) for s in cands - seen)
     if missing:
         errors.append(f"FAIL todays_list: {len(missing)} candidate(s) are on neither list ({', '.join(missing[:5])})")
+    extra = sorted(str(s) for s in seen - cands)
+    if extra:
+        errors.append(f"FAIL todays_list: {len(extra)} row(s) are not rank-model candidates (algo signals are research "
+                      f"only, Algo Lab): {', '.join(extra[:5])}")
     c = t.get("counts") if isinstance(t.get("counts"), dict) else {}
     if c.get("buy") != len(buy) or c.get("watch") != len(watch):
         errors.append("FAIL todays_list.counts do not match the lists")
-    n_avoid = sum(1 for r in watch if "QUANT_AVOID" in (r.get("blocked_by") or []))
-    if c.get("watch_quant_avoid") != n_avoid:
-        errors.append(f"FAIL todays_list.counts.watch_quant_avoid {c.get('watch_quant_avoid')} != {n_avoid} WATCH "
-                      "row(s) with QUANT_AVOID")
+    n_week = sum(1 for r in watch if "NEXT_WEEKLY_CHECK" in (r.get("blocked_by") or []))
+    if c.get("watch_next_weekly_check") != n_week:
+        errors.append(f"FAIL todays_list.counts.watch_next_weekly_check {c.get('watch_next_weekly_check')} != {n_week}")
     ur = t.get("unresolved_red_flags")
     if isinstance(ur, dict) and isinstance(doc.get("red_flags_unresolved"), list) \
             and ur.get("shown") != len(doc["red_flags_unresolved"]):

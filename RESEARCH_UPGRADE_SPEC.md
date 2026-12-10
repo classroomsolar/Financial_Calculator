@@ -588,7 +588,7 @@ Momentum 30 (copy hosted by AMFI) [Verified]:
 | Sector rotation | Weak-Medium | Information only |
 | 200-EMA trend, 50/200 and 20/50 crosses, 55-day Donchian | Weak / none out of sample | Information only (20/50 none) |
 | RSI and Bollinger mean reversion, 50-EMA pullback, volume surge | None after costs | Information only |
-| Volatility squeeze, gap-up continuation, gap fill | None found | Drop |
+| Volatility squeeze, gap-up continuation (`gap_up_hold`; its stop type is `gap_fill` - there is no gap-fill strategy) | None found | Drop |
 | Exits: trend break, 52-week-low breakdown, gap-down | Weak / none | Review prompts, not automatic sells |
 | Quality-list half | Medium (weak 5 years to Aug 2026) | Keep |
 | Weekly rebalance, sell at rank worse than 40 | Weak (costly) | Test monthly and half-yearly with a buffer (6.10b) |
@@ -596,7 +596,7 @@ Momentum 30 (copy hosted by AMFI) [Verified]:
 
 Rejected as signals: short-term reversal, RSI and Bollinger as buy triggers (daily scale, costs);
 value (no free fundamentals); post-earnings drift (no surprise data); gaps and squeeze; anything
-intraday, derivative, broker-API or paid. Not found by the research: mid-cap impact cost, primary
+intraday, derivative, broker-API or paid. ("Gaps" here = gap-up continuation and gap-down exits; wording fixed 10 Dec 2026, D38 #6.) Not found by the research: mid-cap impact cost, primary
 documents for the SEBI fee and GST, terms of the NSE bhavcopy archive and of the IIMA factor
 library, limits of outside schedulers, FD / NPS / debt-fund tax rules.
 
@@ -607,10 +607,26 @@ All tests on returns after costs and tax, against the matching TRI: t-statistic 
 with every trial counted (54 grid settings + 17 strategies + variants); placebo percentile at least
 95 out of 1,000 random-entry portfolios with the same holding rules; 90% block-bootstrap interval
 of the yearly excess above 0; at least 10 years of data, else "insufficient history"; beats its TRI
-in at least 60% of calendar years with no single year more than half the total excess. Show
-"expected live edge = backtest excess x 0.42" (58% decay). Failing tests 1-6 = "information only".
+in at least 60% of calendar years with no single year more than half the total excess. Show the
+90% block-bootstrap range of the yearly excess as the realistic range (D38 #7; the earlier publication-decay
+multiplier is no longer shown, PROJECT_MASTER 14.2). Failing tests 1-6 = "information only".
 Thresholds marked judgment calls are the research's, not sourced. Code: `engine/research/evidence.py`
 (standard library; known-answer tests in `engine/tests/test_research_kit.py`).
+
+### 13.7 Probe of 10 Dec 2026: the reader's cloud network
+
+A new Claude Code cloud environment "MarketMind reader (NSE)" with network access to `www.nseindia.com`,
+`nsearchives.nseindia.com`, `economictimes.indiatimes.com`, `www.financialexpress.com`,
+`www.business-standard.com`, `www.livemint.com` and `www.cnbctv18.com` [Verified by the probe run, 10 Dec 2026]:
+
+| Target | Result |
+|---|---|
+| NSE filings RSS feed 1 | HTTP 200, 190,991 bytes |
+| NSE filings RSS feed 2 | HTTP 200, 4,690 bytes |
+| ET, FE, BS, Mint, CNBC-TV18 home pages | HTTP 200 (all five) |
+| `www.nseindia.com` home page | HTTP 403 (NSE's bot block; the RSS feeds do not use it) |
+
+The reader task's filings step needs this environment; Sir switches the task to it (PROJECT_MASTER section 1).
 
 ### 13.6 Sources (round 4)
 
