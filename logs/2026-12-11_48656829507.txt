@@ -1,0 +1,23 @@
+daily-run success | mode evening | event workflow_run | commit 1cf513bde3074f1b47bc184cfc0e4f05bda9430a | run 48656829507 | 2026-12-10T21:57:35Z
+--- pytest
+todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:okeifjnlhnno
+sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=ok, todays_list=ok
+PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
+--- news feeds
+news feeds ok: 10 ok, 3 empty, 0 failed of 13; 298 headlines (345 before de-duplication), 27 with an NSE symbol, 0 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-11/news_feeds_2026-12-11.json
+window 2026-12-10T15:30:00+05:30 .. 2026-12-11T03:26:47+05:30
+  et_markets: ok (14 in window of 50)
+--- run_daily
+red-flag archive: wrote 4 file(s) (2026-12-02/official_2026-12-02.json, 2026-12-07/official_2026-12-07.json, 2026-12-10/official_2026-12-10.json, 2026-12-11/run_2026-12-11_evening.json)
+paper ledger: 0 event(s), head none, anchor checked
+mode evening
+NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (21 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
+data_asof 2026-12-10 (expected session 2026-12-10), regime RISK_ON, paused False, no_new_buys none
+watchlist AVOID 447, BUY 20, HOLD 20, INSUFFICIENT_DATA 13 | ranked 437 | MF NAVs 1 | news 299
+actions none | red flags 2 | newspapers FE=NOT_RUN ET=NOT_RUN Mint=NOT_RUN BS=NOT_RUN
+actions valid PRE_OPEN: session 2026-12-11 (planned 2026-12-11; signal close 2026-12-10; finished 2026-12-11T03:27:16+05:30); paper orders fill at none
+todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news MISSING (FE=MISSING ET=MISSING Mint=MISSING BS=MISSING NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | CLAUDE-FREE | sha256:fepjegekbdld
+sources market_data_store=ok, universe_list=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=failed, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=ok, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=disabled, todays_list=ok
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 1 MF NAVs, 299 news clusters, regime RISK_ON, schema 2.1: 0 actions, 2 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news MISSING
+run_daily exit=0
+PASS website/data/latest.json: 500 watchlist, 1 MF NAVs, 299 news clusters, regime RISK_ON, schema 2.1: 0 actions, 2 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news MISSING
