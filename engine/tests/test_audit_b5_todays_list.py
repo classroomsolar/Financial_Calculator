@@ -1,7 +1,9 @@
-"""Audit batch 5: Today's list (W7) and Claude-free mode (W9). SYNTHETIC data only.
+"""Audit batch 5: Today's list (W7) and Claude-free mode (W9). SYNTHETIC data only. Updated in batch 6A: the
+list holds rank-model rows only (algo signals are research only, Algo Lab), "Checks passed" pills replace the
+confidence label, and rank-model BUY rows appear only on weekly-check lists (D40; the fixture's close is a Friday).
 
-  * the list: BUY rows from the quant rank and the algo engine, WATCH rows with blocking codes, news status,
-    confidence, reasons with source and date, the live-price line, the honest backtest-verdict line;
+  * the list: BUY rows from the quant rank, WATCH rows with blocking codes, news status, checks passed,
+    reasons with source and date, the live-price line, the honest backtest-verdict line;
   * HARD RULES (fail closed): a row with a red flag of either level, a liquidity / price-gap / data / demerger gate,
     an ACTIVE algo exit, or under a global block (regime, paused, no-new-buys, stale data, store incomplete) is
     never BUY - checked in the builder AND re-checked by the validator from the raw sections;
@@ -53,7 +55,8 @@ def base(env):
     assert V.validate(doc, "2.1") == []
     t = doc["todays_list"]
     assert t["buy"], "the baseline needs BUY rows"
-    assert {s for r in t["buy"] for s in r["sources"]} == {"QUANT", "ALGO"}, "the baseline needs both layers"
+    assert t["weekly_check"] is True, "the baseline is a weekly-check list (Friday close, Monday morning)"
+    assert {s for r in t["buy"] for s in r["sources"]} == {"QUANT"}
     return doc
 
 
@@ -86,8 +89,8 @@ def syms(rows):
     return [r["symbol"] for r in rows]
 
 
-def pick(doc, source):
-    return next(r["symbol"] for r in doc["todays_list"]["buy"] if source in r["sources"])
+def pick(doc, n=0):
+    return doc["todays_list"]["buy"][n]["symbol"]
 
 
 # ================================================================ 1. the list itself
@@ -101,47 +104,38 @@ def test_morning_list_is_final_and_every_row_is_traceable(base):
     rows = {w["symbol"]: w for w in base["watchlist"]}
     for r in t["buy"]:
         assert r["label"] == "BUY" and r["blocked_by"] == [] and r["real_trading_authorized"] is False
-        assert r["confidence"]["label"] in ("HIGH", "MEDIUM", "LOW")
+        assert r["checks"]["total"] == 8 and not r["checks"]["failed"] and "confidence" not in r
         assert r["rank"] == rows[r["symbol"]]["rank"] and r["close_asof"] == base["data_asof"]
         assert r["reason"].startswith("BUY candidate:")
         # source, date, number, rule on every statement (CLAUDE.md rule 2)
         assert r["reasons"] and all(x["rule"] and x["text"] and x["source"] and x["asof"] for x in r["reasons"])
         assert {x["layer"] for x in r["reasons"]} >= {"QUANT"}
         assert r["stop_reference"] == round(r["close"] * (1 - base["sell_rules"]["stop_loss_from_entry_pct"] / 100), 2)
-        for a in r["algo"]:
-            assert a["status"] == "ACTIVE" and 0 < a["stop_loss"] < a["reference_close"]
+        assert "algo" not in r
     for r in t["watch"]:
-        assert r["label"] == "WATCH" and r["blocked_by"] and r["confidence"] is None
+        assert r["label"] == "WATCH" and r["blocked_by"] and "confidence" not in r
         assert r["reason"].startswith("WATCH:") and "blocked by" in r["reason"]
     assert t["counts"]["buy"] == len(t["buy"]) and t["counts"]["watch"] == len(t["watch"])
     assert t["hard_rules_evidence"]["source"] and t["hard_rules_evidence"]["asof"] == base["data_asof"]
 
 
-def test_quant_rows_are_exactly_the_watchlist_buys_and_algo_rows_have_an_actionable_signal(base):
+def test_buy_rows_are_exactly_the_watchlist_buys_and_algo_signals_make_no_row(base):
     t = base["todays_list"]
     quant = {w["symbol"] for w in base["watchlist"] if w["decision"] == "BUY"}
-    assert quant == {r["symbol"] for r in t["buy"] if "QUANT" in r["sources"]}
-    good = {s["symbol"] for s in base["algo"]["signals"]
-            if s["side"] == "BUY" and s["status"] == "ACTIVE" and s["actionable"] and not s["blocked_by"]}
-    assert good >= {r["symbol"] for r in t["buy"] if "ALGO" in r["sources"]}
-    # every candidate of the raw sections is on one of the two lists - none is dropped
+    assert quant == {r["symbol"] for r in t["buy"]}
+    # every candidate of the raw sections is on one of the two lists - none dropped, none added
     top_n = base["model"]["top_n"]
-    cands = {w["symbol"] for w in base["watchlist"] if isinstance(w["rank"], int) and w["rank"] <= top_n} | \
-        {s["symbol"] for s in base["algo"]["signals"] if s["side"] == "BUY" and s["status"] == "ACTIVE"}
+    cands = {w["symbol"] for w in base["watchlist"] if isinstance(w["rank"], int) and w["rank"] <= top_n}
     assert cands == set(syms(t["buy"] + t["watch"]))
-    # an INFORMATION_ONLY signal alone never makes a candidate
-    info_only = {s["symbol"] for s in base["algo"]["signals"] if s["side"] == "BUY" and s["status"] != "ACTIVE"} - cands
-    assert not info_only & set(syms(t["buy"] + t["watch"]))
+    # batch 6A.3: an algo BUY signal (passed screen or not) never puts a stock on the list
+    algo_only = {s["symbol"] for s in base["algo"]["signals"] if s["side"] == "BUY"} - cands
+    assert algo_only, "the fixture needs an algo BUY signal outside the buy band"
+    assert not algo_only & set(syms(t["buy"] + t["watch"]))
 
 
-def test_order_quant_rows_by_rank_then_algo_only_rows_by_rank(base):
+def test_order_by_quant_rank(base):
     t = base["todays_list"]
-    q = [r for r in t["buy"] if "QUANT" in r["sources"]]
-    a = [r for r in t["buy"] if "QUANT" not in r["sources"]]
-    assert t["buy"] == q + a
-    assert [r["rank"] for r in q] == sorted(r["rank"] for r in q)
-    assert [(r["rank"] is None, r["rank"] or 0, r["symbol"]) for r in a] == \
-        sorted((r["rank"] is None, r["rank"] or 0, r["symbol"]) for r in a)
+    assert [r["rank"] for r in t["buy"]] == sorted(r["rank"] for r in t["buy"])
     assert "quant rank" in t["rules"]["order"]
 
 
@@ -168,7 +162,7 @@ GATES = [("reasons", "LIQUIDITY_BOTTOM_10PCT"), ("reasons", "LIQUIDITY_DATA_MISS
 @pytest.mark.parametrize("where,code", GATES, ids=[c for _, c in GATES])
 def test_a_hard_rule_failure_is_never_buy(base, where, code):
     d = copy.deepcopy(base)
-    targets = {pick(base, "QUANT"), pick(base, "ALGO")}
+    targets = {pick(base, 0), pick(base, 1)}
     for w in d["watchlist"]:
         if w["symbol"] in targets:                   # the watchlist label is left as it is: the list must refuse it
             if where == "triage":
@@ -181,18 +175,18 @@ def test_a_hard_rule_failure_is_never_buy(base, where, code):
     assert not targets & set(syms(new["buy"]))
     watch = {r["symbol"]: r for r in new["watch"]}
     for s in targets:
-        assert watch[s]["blocked_by"] and watch[s]["confidence"] is None and watch[s]["label"] == "WATCH"
+        assert watch[s]["blocked_by"] and watch[s]["label"] == "WATCH"
     # the validator refuses the ORIGINAL list on the changed sections (it re-checks from the raw sections)
     errs = V.validate(with_list(d, copy.deepcopy(base["todays_list"])), "2.1")
-    assert any("todays_list.buy" in e and ("hard-rule gate" in e or "QUANT source" in e) for e in errs), errs[:5]
+    assert any("todays_list.buy" in e and ("hard-rule gate" in e or "rank-model row" in e) for e in errs), errs[:5]
     # and accepts the rebuilt one as far as the list goes
     assert not [e for e in V._check_todays_list(with_list(d, new), set(), False, False, "RISK_ON")]
 
 
 @pytest.mark.parametrize("level", ["SUSPECTED", "CONFIRMED", None])
-def test_a_red_flag_of_either_level_is_never_buy_even_with_algo_and_positive_news(base, level):
+def test_a_red_flag_of_either_level_is_never_buy_even_with_positive_news(base, level):
     d = copy.deepcopy(base)
-    targets = [pick(base, "QUANT"), pick(base, "ALGO")]
+    targets = [pick(base, 0), pick(base, 1)]
     for s in targets:
         d["red_flags"].append({"symbol": s, "type": "auditor_resignation", **({"level": level} if level else {}),
                                "evidence": [{"source_kind": "newspaper", "source": "SYNTHETIC"}]})
@@ -206,6 +200,8 @@ def test_a_red_flag_of_either_level_is_never_buy_even_with_algo_and_positive_new
     for s in targets:
         assert "RED_FLAG_" + (level or "SUSPECTED") in w[s]["blocked_by"]
         assert w[s]["news"]["status"] == "POSITIVE"             # shown as evidence, never a lift into BUY
+        pills = {p["id"]: p["state"] for p in w[s]["checks"]["pills"]}
+        assert pills["RED_FLAGS"] == ("FAIL" if level == "CONFIRMED" else "WARN")
     flagged = {r["symbol"] for r in d["red_flags"]}
     errs = V._check_todays_list(with_list(d, copy.deepcopy(base["todays_list"])), flagged, False, False, "RISK_ON")
     assert sum("BUY despite a red flag" in e for e in errs) == 2
@@ -214,7 +210,7 @@ def test_a_red_flag_of_either_level_is_never_buy_even_with_algo_and_positive_new
 def test_an_active_algo_exit_signal_keeps_the_stock_out_of_buy(base):
     assert tl.BLOCK_ON_ACTIVE_ALGO_EXIT is True                  # the named conservative default (reported to Sir)
     d = copy.deepcopy(base)
-    s = pick(base, "QUANT")
+    s = pick(base, 0)
     strat = next(x for x in d["algo"]["strategies"] if x["side"] != "BUY")
     strat["status"] = "ACTIVE"
     d["algo"]["signals"].append({"symbol": s, "strategy": strat["id"], "side": "EXIT", "status": "ACTIVE",
@@ -223,7 +219,7 @@ def test_an_active_algo_exit_signal_keeps_the_stock_out_of_buy(base):
     assert s not in syms(new["buy"])
     assert "ALGO_EXIT_ACTIVE" in next(r for r in new["watch"] if r["symbol"] == s)["blocked_by"]
     errs = V._check_todays_list(with_list(d, copy.deepcopy(base["todays_list"])), set(), False, False, "RISK_ON")
-    assert any("ACTIVE algo EXIT" in e for e in errs)
+    assert any("algo EXIT signal" in e for e in errs)
 
 
 BLOCKS = [
@@ -250,7 +246,7 @@ def test_a_global_block_empties_buy_and_says_why(base, change, code):
     assert new["buy"] == [] and new["buy_status"] == "BLOCKED" and code in new["buy_blocked_reasons"]
     assert new["buy_blocked_text"].startswith("No new buys today:")
     assert len(new["watch"]) == len(base["todays_list"]["buy"]) + len(base["todays_list"]["watch"])
-    assert all(code in r["blocked_by"] and r["confidence"] is None for r in new["watch"])
+    assert all(code in r["blocked_by"] for r in new["watch"])
     # the validator refuses the old list (with its BUY rows) on the blocked sections
     fr = d["freshness"]
     errs = V._check_todays_list(with_list(d, copy.deepcopy(base["todays_list"])), set(), d["paused"] is True,
@@ -319,13 +315,7 @@ def test_the_builder_does_not_depend_on_dictionary_or_list_order(base):
     assert a["list_hash"] == b["list_hash"] and a["buy"] == b["buy"] and a["watch"] == b["watch"]
 
 
-# ================================================================ 4. confidence, news status, honest labels
-@pytest.mark.parametrize("v", VEC["todays_confidence"], ids=lambda v: v["id"])
-def test_confidence_vectors(v):
-    c = tl.confidence(v["quant"], v["algo"], v["news"], v["stale"], quant_avoid=v["quant_avoid"])
-    assert {k: c[k] for k in ("label", "base", "layers_agree", "downgrades")} == v["expect"]
-
-
+# ================================================================ 4. news status, honest labels (checks: test_b6a_review_fixes.py)
 @pytest.mark.parametrize("v", VEC["news_signal"], ids=lambda v: v["id"])
 def test_news_signal_vectors(v):
     assert tl.news_signal(v["row"], v["overall"]) == v["expect"]
@@ -413,16 +403,15 @@ def test_honest_labels_come_from_the_dated_verdict_file_and_never_claim_an_edge(
         assert x in line
     assert m["report"] in h["rank_model"]["source"] and h["rank_model"]["asof"] == m["window_to"]
     assert "not proof of an edge" in h["algo"]["line"] and "15-55%" in h["algo"]["line"]
-    assert "not a probability of profit" in h["confidence"]
+    assert "not a probability of profit" in h["checks"] and "nothing upgrades" in h["checks"]
+    assert "Algo Lab" in h["algo"]["line"] and "Passed screen (not proven)" in h["algo"]["line"]
     # no row and no rule text claims a proven or measured edge
-    text = json.dumps(base["todays_list"]).lower()
+    text = json.dumps(base["todays_list"]).lower().replace("(not proven)", "")      # the label itself says "not proven"
     for claim in ("measured edge", "proven", "guarantee", "will rise", "sure "):
         assert claim not in text, claim
     for r in base["todays_list"]["buy"]:
-        for x in r["reasons"]:
-            if x["layer"] == "ALGO":
-                assert "not proof of an edge" in x["text"]
-    assert "agreement count, not a probability" in base["todays_list"]["rules"]["confidence"]
+        assert {x["layer"] for x in r["reasons"]} <= {"QUANT", "NEWS"}
+    assert "nothing upgrades a row" in base["todays_list"]["rules"]["checks"]
     # numbers are never typed: a missing or changed file changes the line
     assert tl.honesty_block(None)["rank_model"] == {
         "available": False, "source": "engine/config/backtest_verdict.json", "asof": None,
@@ -442,122 +431,26 @@ def test_a_run_without_the_verdict_file_says_not_available(env, tmp_path):
     assert h["available"] is False and "not available" in h["line"] and "9.22" not in h["line"]
 
 
-def _avoid_rows(doc, t):
-    """Symbols whose only passing source is ALGO while the rank model labels them AVOID."""
-    rows = {w["symbol"]: w for w in doc["watchlist"]}
-    return [r for r in t["buy"] + t["watch"] if r["sources"] == ["ALGO"] and rows[r["symbol"]]["decision"] == "AVOID"]
-
-
-def test_an_algo_signal_on_a_rank_model_avoid_stock_is_watch_not_buy(base):
-    """Lead's review of batch 5: two layers that contradict each other are 'in doubt' = WATCH (fail closed)."""
-    assert tl.ALGO_ONLY_AVOID_IS_WATCH is True                   # the named conservative default (reported to Sir)
+def test_an_algo_buy_signal_is_research_only_and_an_algo_row_is_refused(base):
+    """Batch 6A.3 (review C1 #4): no algo BUY layer. A row added for an algo signal alone, or a BUY row that claims
+    an ALGO source, is refused by the validator; the list's rules say where algo signals are."""
     t = base["todays_list"]
+    assert "Algo Lab" in t["rules"]["algo"] and "research only" in t["rules"]["algo"]
+    assert not any("ALGO" in r["sources"] or "ALGO" in r["candidate_from"] for r in t["buy"] + t["watch"])
+    top_n = base["model"]["top_n"]
     rows = {w["symbol"]: w for w in base["watchlist"]}
-    hold = base["model"]["hold_rank"]
-    assert t["rules"]["algo_only_avoid_is_watch"] is True
-    assert any(x.startswith("QUANT_AVOID:") for x in t["rules"]["hard_rules"])
-    assert "QUANT_AVOID" in t["rules"]["never"] and "QUANT_AVOID" in t["rules"]["buy_sources"][1]
-    avoid = _avoid_rows(base, t)
-    assert avoid, "the baseline needs an algo-only candidate whose quant label is AVOID"
-    for r in avoid:
-        assert r in t["watch"] and r["label"] == "WATCH" and r["confidence"] is None
-        assert "QUANT_AVOID" in r["blocked_by"] and rows[r["symbol"]]["rank"] > hold
-        strat = r["algo"][0]["strategy"]
-        say = (f"ACTIVE algo BUY signal {strat}" + (f" +{len(r['algo']) - 1} more" if len(r["algo"]) > 1 else "")
-               + f", but the rank model labels the stock AVOID (rank {r['rank']}, worse than the hold rank {hold}): "
-               "shown for information, not a BUY candidate")
-        assert r["reason"].startswith("WATCH: " + say) and r["reason"].endswith("blocked by " + ", ".join(r["blocked_by"]) + ".")
-        first = r["reasons"][0]
-        assert first["layer"] == "QUANT" and first["text"] == say + "." and first["rule"].startswith("QUANT_AVOID")
-        assert first["source"] and first["asof"]
-    assert t["counts"]["watch_quant_avoid"] == sum(1 for r in t["watch"] if "QUANT_AVOID" in r["blocked_by"]) == len(avoid)
-    # no BUY row is labelled AVOID by the rank model, and no BUY row carries the old downgrade
-    for r in t["buy"]:
-        assert rows[r["symbol"]]["decision"] in ("BUY", "HOLD")
-        assert "QUANT_AVOID" not in r["confidence"]["downgrades"]
-    # an algo-only row whose quant label is HOLD (rank between the buy band and the hold rank) stays a BUY candidate
-    d = copy.deepcopy(base)
-    sym = avoid[0]["symbol"]
-    mine = next(x for x in d["watchlist"] if x["symbol"] == sym)
-    other = next(x for x in d["watchlist"] if x["rank"] == hold)             # the two rows swap rank and label
-    other.update(decision="AVOID", rank=mine["rank"])
-    mine.update(decision="HOLD", rank=hold)
-    t2 = rebuild(d)
-    row = next(x for x in t2["buy"] if x["symbol"] == sym)
-    assert row["sources"] == ["ALGO"] and row["decision"] == "HOLD" and row["blocked_by"] == []
-    assert row["confidence"]["label"] == "MEDIUM" and row["confidence"]["downgrades"] == []
-    assert row is t2["buy"][-1] and t2["counts"]["buy_algo_only"] == 1          # after every QUANT row
-    assert t2["counts"]["watch_quant_avoid"] == len(_avoid_rows(d, t2)) >= len(avoid) - 1
-    ok(with_list(d, t2))
+    sig = next(s for s in base["algo"]["signals"] if s["side"] == "BUY" and s["symbol"] in rows
+               and not (isinstance(rows[s["symbol"]]["rank"], int) and rows[s["symbol"]]["rank"] <= top_n))
 
-
-def test_the_earlier_behaviour_is_one_switch_away_and_the_file_says_which_rule_it_applied(base, monkeypatch):
-    monkeypatch.setattr(tl, "ALGO_ONLY_AVOID_IS_WATCH", False)
-    assert tl.DOWNGRADE_WHEN_QUANT_AVOID is True
-    t = rebuild(base)
-    assert t["rules"]["algo_only_avoid_is_watch"] is False
-    assert not any(x.startswith("QUANT_AVOID:") for x in t["rules"]["hard_rules"])
-    avoid = _avoid_rows(base, t)
-    assert avoid and all(r in t["buy"] for r in avoid) and t["counts"]["watch_quant_avoid"] == 0
-    for r in avoid:
-        assert "QUANT_AVOID" in r["confidence"]["downgrades"] and r["confidence"]["label"] != "HIGH"
-    ok(with_list(base, t))                       # the validator checks the rows against the rule the file states
-    assert t["list_hash"] != base["todays_list"]["list_hash"]    # the rule is part of the hashed content
-    # ... so a file that claims the fail-closed rule but breaks it is refused
-    lie = copy.deepcopy(t)
-    lie["rules"]["algo_only_avoid_is_watch"] = True
-    lie["list_hash"] = tl.recompute_hash(lie)
-    errs = V.validate(with_list(base, lie), "2.1")
-    assert sum("BUY although the rank model labels the stock AVOID" in e for e in errs) == len(avoid), errs[:4]
-
-
-def test_validator_refuses_a_broken_quant_avoid_rule(base):
-    t0 = base["todays_list"]
-    i = next(i for i, r in enumerate(t0["watch"]) if r["blocked_by"] == ["QUANT_AVOID"])
-    sym = t0["watch"][i]["symbol"]
-
-    def lift(t):                                 # the row moved into BUY with a tidy confidence label
-        r = t["watch"].pop(i)
-        r.update(label="BUY", blocked_by=[], position=len(t["buy"]) + 1,
-                 confidence=tl.confidence(False, True, r["news"]["status"], False))
-        t["buy"].append(r)
-        t["counts"].update(buy=len(t["buy"]), watch=len(t["watch"]), watch_quant_avoid=t["counts"]["watch_quant_avoid"] - 1)
-    errs = _tamper(base, lift)
-    assert any(sym in e and "BUY although the rank model labels the stock AVOID" in e for e in errs), errs[:4]
-    # the code dropped from a WATCH row, the code on a row it does not belong to, the rule field removed, a wrong count
-    errs = _tamper(base, lambda t: t["watch"][i].update(blocked_by=["ALGO_NOT_ACTIONABLE"]))
-    assert any("must carry QUANT_AVOID" in e for e in errs), errs[:4]
-    other = next(j for j, r in enumerate(t0["watch"]) if "QUANT_AVOID" not in r["blocked_by"])
-    errs = _tamper(base, lambda t: t["watch"][other]["blocked_by"].append("QUANT_AVOID"))
-    assert any("QUANT_AVOID needs" in e for e in errs), errs[:4]
-    errs = _tamper(base, lambda t: t["rules"].pop("algo_only_avoid_is_watch"))
-    assert any("algo_only_avoid_is_watch must be true or false" in e for e in errs), errs[:4]
-    errs = _tamper(base, lambda t: t["rules"].update(algo_only_avoid_is_watch=False))
-    assert any("QUANT_AVOID needs" in e for e in errs), errs[:4]
-    errs = _tamper(base, lambda t: t["counts"].update(watch_quant_avoid=0))
-    assert any("watch_quant_avoid" in e for e in errs), errs[:4]
-
-
-def test_an_algo_only_row_the_rank_model_cannot_rank_stays_watch(base):
-    """Unranked (INSUFFICIENT_DATA) or not in the universe: WATCH by its own gate, never QUANT_AVOID, never BUY."""
-    d = copy.deepcopy(base)
-    r = next(x for x in d["todays_list"]["watch"] if x["blocked_by"] == ["QUANT_AVOID"])
-    w = next(x for x in d["watchlist"] if x["symbol"] == r["symbol"])
-    w.update(rank=None, decision="INSUFFICIENT_DATA", reasons=["COMPLETENESS_GATE"])
-    t = rebuild(d)
-    row = next(x for x in t["watch"] if x["symbol"] == r["symbol"])
-    assert row["blocked_by"] == ["COMPLETENESS_GATE", "INSUFFICIENT_DATA"] and row["confidence"] is None
-    assert row["sources"] == ["ALGO"] and "Not ranked by the quant model" in row["reasons"][0]["text"]
-    ok(with_list(d, t))
-    # unranked but labelled AVOID (the liquidity screen): its own gate AND the code, never BUY
-    w.update(decision="AVOID", reasons=["LIQUIDITY_BOTTOM_10PCT"])
-    t = rebuild(d)
-    row = next(x for x in t["watch"] if x["symbol"] == r["symbol"])
-    assert row["blocked_by"] == ["LIQUIDITY_BOTTOM_10PCT", "QUANT_AVOID"] and "(not ranked)" in row["reason"]
-    ok(with_list(d, t))
-    d["watchlist"] = [x for x in d["watchlist"] if x["symbol"] != r["symbol"]]
-    row = next(x for x in rebuild(d)["watch"] if x["symbol"] == r["symbol"])
-    assert row["blocked_by"] == ["NOT_IN_UNIVERSE"] and row["rank"] is None
+    def add_algo_row(tt):
+        r = copy.deepcopy(tt["watch"][0])
+        r.update(symbol=sig["symbol"], rank=rows[sig["symbol"]]["rank"], candidate_from=["ALGO"], sources=[])
+        tt["watch"].append(r)
+        tt["counts"]["watch"] += 1
+    errs = _tamper(base, add_algo_row)
+    assert any("not rank-model candidates" in e for e in errs), errs[:4]
+    errs = _tamper(base, lambda tt: tt["buy"][0].update(sources=["QUANT", "ALGO"]))
+    assert any("rank-model row" in e for e in errs), errs[:4]
 
 
 # ================================================================ 5. validator: a tampered list is refused
@@ -571,9 +464,9 @@ def _tamper(doc, fn, rehash=True):
 
 def test_validator_catches_a_tampered_list(base):
     t0 = base["todays_list"]
-    flip = "LOW" if t0["buy"][0]["confidence"]["label"] != "LOW" else "HIGH"
     cases = [
-        (lambda t: t["buy"][0]["confidence"].update(label=flip), "confidence"),
+        (lambda t: t["buy"][0]["checks"]["pills"][0].update(state="FAIL"), "checks"),
+        (lambda t: t["buy"][0]["checks"].update(passed=8), "checks"),
         (lambda t: t.update(status="FINAL", built_by_mode="evening"), "FINAL only"),
         (lambda t: t["buy"].reverse(), "order"),
         (lambda t: t["buy"].pop(0), "on neither list"),
@@ -593,10 +486,9 @@ def test_validator_catches_a_tampered_list(base):
         errs = _tamper(base, fn)
         assert any(needle in e for e in errs), (needle, errs[:4])
     assert any("list_hash" in e for e in _tamper(base, lambda t: t["buy"][0].update(score=1.0), rehash=False))
-    # an ALGO source without an actionable ACTIVE BUY signal
-    quant_only = next(i for i, r in enumerate(t0["buy"]) if r["sources"] == ["QUANT"])
-    errs = _tamper(base, lambda t: t["buy"][quant_only].update(sources=["QUANT", "ALGO"]))
-    assert any("ALGO source" in e for e in errs)
+    # the weekly-check flag must match the run's engine_mode
+    errs = _tamper(base, lambda t: t.update(weekly_check=False))
+    assert any("weekly_check" in e for e in errs)
 
 
 def test_contract_has_the_sections_as_optional_and_the_generator_is_up_to_date(base):
@@ -613,10 +505,10 @@ def test_contract_has_the_sections_as_optional_and_the_generator_is_up_to_date(b
     # the contract refuses a wrong shape
     import jsonschema_lite
     bad = copy.deepcopy(base)
-    bad["todays_list"]["buy"][0]["confidence"]["label"] = "CERTAIN"
-    bad["todays_list"]["watch"][0]["confidence"] = {"label": "HIGH"}
+    bad["todays_list"]["buy"][0]["checks"]["pills"][0]["state"] = "CERTAIN"
+    del bad["todays_list"]["watch"][0]["checks"]
     errs = jsonschema_lite.check(bad, c)
-    assert any("CERTAIN" in e for e in errs) and any("watch[0].confidence" in e for e in errs)
+    assert any("CERTAIN" in e for e in errs) and any("watch[0]" in e and "checks" in e for e in errs)
 
 
 def test_a_file_without_the_list_is_still_valid_and_the_pass_line_names_the_list(base, tmp_path, capsys):
@@ -635,7 +527,13 @@ def test_a_file_without_the_list_is_still_valid_and_the_pass_line_names_the_list
 
 
 def test_the_real_file_on_main_still_validates():
+    """The committed file was written by the engine before batch 6A. Its todays_list has the batch 5 shape
+    (confidence, algo rows) and is replaced by the first engine run after the merge; every other section must
+    still validate, and the website shows the old list without pills ("checks not in this file")."""
     doc = json.loads((REPO / "website" / "data" / "latest.json").read_text(encoding="utf-8"))
+    t = doc.get("todays_list")
+    if isinstance(t, dict) and not ("weekly_check" in t and all("checks" in r for r in t.get("buy", []) + t.get("watch", []))):
+        doc.pop("todays_list")
     assert V.validate(doc, "2.1") == []
 
 
@@ -677,10 +575,9 @@ def test_no_holdings_or_profile_ever_reach_the_engine_or_the_file(base):
 
 @pytest.mark.parametrize("v", VEC["holding_verdict"], ids=lambda v: v["id"])
 def test_holding_verdict_vectors(v):
-    r = tl.holding_verdict(v["alerts"], holding_type=v["holding_type"], ranked=v["ranked"], stale=v["stale"],
-                           news_missing=v["news_missing"], trail_partial=v["trail_partial"])
-    assert (r["verdict"], r["confidence"]["label"], r["confidence"]["downgrades"], r["rules"], r["basis"]) == \
-        tuple(v["expect"][k] for k in ("verdict", "confidence", "downgrades", "rules", "basis"))
+    r = tl.holding_verdict(v["alerts"], holding_type=v["holding_type"])
+    assert (r["verdict"], r["rules"], r["basis"]) == tuple(v["expect"][k] for k in ("verdict", "rules", "basis"))
+    assert "confidence" not in r                      # batch 6A.4: the pills replace the label
 
 
 def test_holding_verdict_is_sell_only_for_sirs_rules():
@@ -716,18 +613,14 @@ def _claude_free_checks(doc, *, reader_published, buys=True):
     t = doc["todays_list"]
     ns = t["news_status"]
     assert ns["overall"] == "MISSING" and ns["reader_published"] is reader_published
-    assert ns["note"].startswith("News MISSING:") and "NEWS_MISSING" in ns["note"]
-    assert "quant rank and the algo engine only" in ns["note"]
+    assert ns["note"].startswith("News MISSING:") and "Newspapers: not read today" in ns["note"]
+    assert "quant rank only" in ns["note"]
     for r in t["buy"] + t["watch"]:
         assert r["news"]["status"] == "MISSING" and "could not be checked" in r["news"]["note"]
+        assert {p["id"]: p["state"] for p in r["checks"]["pills"]}["NEWSPAPERS"] == "NOT_CHECKED"
     if buys:
-        assert t["buy"], "quant + algo must still give BUY rows without news"
-        assert {s for r in t["buy"] for s in r["sources"]} == {"QUANT", "ALGO"}
-        for r in t["buy"]:
-            assert "NEWS_MISSING" in r["confidence"]["downgrades"]
-            assert tl.LEVELS.index(r["confidence"]["label"]) < tl.LEVELS.index(r["confidence"]["base"]) or \
-                r["confidence"]["base"] == "LOW"                          # one step down, never below LOW
-        assert t["counts"]["confidence"]["HIGH"] <= sum(1 for r in t["buy"] if len(r["sources"]) == 2)
+        assert t["buy"], "the quant rank must still give BUY rows without news"
+        assert {s for r in t["buy"] for s in r["sources"]} == {"QUANT"}
     assert doc["stock_news"]["status"] == "MISSING" and doc["experts_themes"]["status"] == "MISSING"
     assert doc["pipeline_status"]["sources"]["news_layer"]["state"] == "MISSING"
     assert doc["market_outlook"] is None and doc["market_outlook_reason"]
@@ -750,12 +643,12 @@ def test_w9_no_news_facts_folder_is_claude_free_and_still_lists(env, base):
     # the same quant ranks: news never moves a rank here
     assert {r["symbol"]: r["rank"] for r in base["todays_list"]["buy"]}.items() <= \
         {r["symbol"]: r["rank"] for r in t["buy"]}.items()
-    # confidence is one step lower than with news, row by row
-    conf = {r["symbol"]: r["confidence"] for r in t["buy"]}
+    # D36: "Newspapers: not read today" is its own pill - every other pill of a row is the same as with news
+    now = {r["symbol"]: r["checks"]["pills"] for r in t["buy"]}
     for r in base["todays_list"]["buy"]:
-        if r["news"]["status"] == "NEUTRAL":
-            was, now_ = tl.LEVELS.index(r["confidence"]["label"]), tl.LEVELS.index(conf[r["symbol"]]["label"])
-            assert now_ == max(0, was - 1)
+        if r["news"]["status"] == "NEUTRAL" and r["symbol"] in now:
+            other = lambda ps: [p for p in ps if p["id"] != "NEWSPAPERS"]      # noqa: E731
+            assert other(now[r["symbol"]]) == other(r["checks"]["pills"])
 
 
 def test_w9_an_empty_news_facts_folder(env, tmp_path):
@@ -779,7 +672,7 @@ def test_w9_a_facts_file_with_no_item_is_read_news_not_missing_news(env, tmp_pat
     t = doc["todays_list"]
     assert t["news_status"]["overall"] == "PARTIAL" and t["news_status"]["reader_published"] is True
     assert all(r["news"]["status"] in ("NEUTRAL", "POSITIVE", "NEGATIVE") for r in t["buy"] + t["watch"])
-    assert not any("NEWS_MISSING" in r["confidence"]["downgrades"] for r in t["buy"])
+    assert not any({p["id"]: p["state"] for p in r["checks"]["pills"]}["NEWSPAPERS"] == "NOT_CHECKED" for r in t["buy"])
 
 
 def test_w9_facts_of_an_older_day_only(env, tmp_path):
@@ -896,7 +789,7 @@ def test_w9_algo_stats_missing_gives_a_quant_only_list(env, tmp_path):
     ok(doc)
     assert doc["algo"]["status"] == "NOT_AVAILABLE"
     t = doc["todays_list"]
-    assert t["buy"] and all(r["sources"] == ["QUANT"] and r["algo"] == [] for r in t["buy"])
+    assert t["buy"] and all(r["sources"] == ["QUANT"] for r in t["buy"])
 
 
 def test_w9_news_layer_failure_is_a_status_and_the_list_is_built_without_news(env, monkeypatch):
@@ -912,7 +805,8 @@ def test_w9_news_layer_failure_is_a_status_and_the_list_is_built_without_news(en
     assert doc["pipeline_status"]["sources"]["news_layer"]["status"] == "failed"
     t = doc["todays_list"]
     assert t["news_status"]["layer"] == "FAILED" and t["news_status"]["overall"] == "PARTIAL"   # the papers WERE read
-    assert t["buy"] and all(r["news"]["status"] == "MISSING" and "NEWS_MISSING" in r["confidence"]["downgrades"]
+    assert t["buy"] and all(r["news"]["status"] == "MISSING"
+                            and {p["id"]: p["state"] for p in r["checks"]["pills"]}["NEWSPAPERS"] == "NOT_CHECKED"
                             for r in t["buy"])
     assert "news layer failed" in t["news_status"]["note"]
 
@@ -1023,13 +917,14 @@ def test_a_real_file_without_the_list_says_not_published_and_never_shows_sample(
 
 
 def test_holdings_verdicts_are_worked_out_in_the_browser_only():
-    hv = APP.split("function holdingVerdicts(pf, t) {")[1].split("\n  }\n")[0]
+    hv = APP.split("function holdingVerdicts(pf) {")[1].split("\n  }\n")[0]
     for call in ("W.holdingVerdict(alerts", "W.algoPositionAlerts(h, algo, asof)", "W.newsPositionAlerts(h.id, sn)",
-                 "W.demergerAlert(h, it.row)", "W.triageAlert(it.tri)", "it.alerts.slice()"):
+                 "W.demergerAlert(h, it.row)", "W.triageAlert(it.tri)", "it.alerts.slice()",
+                 "W.checksPassed(W.checkInputs(D, h.id))"):
         assert call in hv, call
     # the D22 rules are not written a second time: the alerts come from computePortfolio -> W.sellAlerts
     assert "W.sellAlerts(h, it.row, it.close" in APP and "stop_loss_from_entry_pct" not in hv
-    for fn in ("function todaysConfidence(", "function newsSignal(", "function holdingVerdict(", "function algoPositionAlerts(",
+    for fn in ("function checksPassed(", "function checkInputs(", "function newsSignal(", "function holdingVerdict(", "function algoPositionAlerts(",
                "function newsPositionAlerts(", "function demergerAlert(", "function triageAlert(", "function positionSizeHint("):
         assert fn in CORE, fn
     assert "var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };" in CORE
@@ -1057,28 +952,31 @@ def test_no_order_button_and_no_broker_link_on_the_site():
 def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
     codes = set(tl.LIQUIDITY_GATES) | set(tl.DATA_GATES) | set(tl.BLOCK_TEXT) | {
         "RED_FLAG_SUSPECTED", "RED_FLAG_CONFIRMED", "NOT_IN_UNIVERSE", "INSUFFICIENT_DATA", "ALGO_EXIT_ACTIVE",
-        "DEMERGER_UNADJUSTED_REVIEW", "QUANT_NOT_BUY", "ALGO_NOT_ACTIONABLE", "BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED"}
+        "DEMERGER_UNADJUSTED_REVIEW", "QUANT_NOT_BUY", "BELOW_OWN_EMA200", "NEWS_VETO_REVIEW_REQUIRED",
+        "NEXT_WEEKLY_CHECK", "SURVEILLANCE_SERIES"}
     codes |= {c for r in base["todays_list"]["watch"] for c in r["blocked_by"]}
     for c in sorted(codes):
         k = _code_term(c)
         assert k and k in GLOSSARY, f"{c}: no glossary entry behind its chip"
-    for name, keys in (("CONF_TERM", tl.LEVELS), ("NEWS_TERM", tl.NEWS_STATES + ("READ", "PARTIAL")),
+    for name, keys in (("CHECK_TERM", tl.CHECK_IDS), ("NEWS_TERM", tl.NEWS_STATES + ("READ", "PARTIAL")),
                        ("VERDICT_TERM", ("SELL", "TRIM", "WATCH", "HOLD", "NOT_RATED")), ("TLSTATUS_TERM", ("FINAL", "PROVISIONAL")),
-                       ("LAYER_TERM", ("QUANT", "ALGO")),
-                       ("DOWN_TERM", ("DATA_STALE", "NEWS_MISSING", "NEWS_NEGATIVE", "QUANT_AVOID", "TRAIL_PARTLY_CHECKED"))):
+                       ("LAYER_TERM", ("QUANT",))):
         m = _js_map(name)
         for k in keys:
             assert m.get(k) in GLOSSARY, f"{name}.{k}"
     alerts = _js_map("ALERT_TERM")
-    for c in tl.ALGO_SELL_CODES + ("ALGO_EXIT_INFO", "NEWS_NEGATIVE", "DEMERGER_CHECK", "TRIAGE_REVIEW", "PRICE_MISSING"):
+    for c in tl.ALGO_SELL_CODES + ("ALGO_EXIT_INFO", "NEWS_NEGATIVE", "DEMERGER_CHECK", "TRIAGE_REVIEW", "PRICE_MISSING",
+                                   "TRAIL_PARTLY_CHECKED"):
         assert alerts.get(c) in GLOSSARY, c
     for term in ("todays_list", "todays_list_not_published", "todays_buy", "todays_watch", "todays_your_stocks", "live_price_note",
                  "buy_blocked", "claude_free_mode", "backtest_verdict_line", "algo_active_honest", "hard_rules_passed",
                  "entry_reference", "stop_reference", "position_size_hint", "list_hash", "news_citation", "news_not_counted",
-                 "algo_strategy_column", "stock_news", "experts_vs_engine", "theme_mention", "todays_sources"):
+                 "algo_strategy_column", "stock_news", "experts_vs_engine", "theme_mention", "todays_sources",
+                 "checks_passed"):
         assert term in GLOSSARY and (f"'{term}'" in APP or f'data-term="{term}"' in INDEX), term
-    # honest wording in the glossary too: confidence is not a forecast, ACTIVE is not proof
-    assert "not a chance of profit" in GLOSSARY["confidence_label"]["plain"]
+    # honest wording in the glossary too: nothing upgrades a row, a passed screen is not proof
+    assert "nothing upgrades a row" in GLOSSARY["checks_passed"]["definition"]
+    assert "confidence_label" not in GLOSSARY and "code_quant_avoid" not in GLOSSARY
     assert "not proof of an edge" in GLOSSARY["algo_active_honest"]["plain"]
     assert "never SELL" in GLOSSARY["verdict_trim"]["definition"] or "Never a full sale" in GLOSSARY["verdict_trim"]["plain"]
     # the glossary never types the backtest numbers (they come from the dated file through latest.json)
@@ -1087,25 +985,24 @@ def test_every_code_and_label_of_the_list_has_a_glossary_entry(base):
         assert "9.22" not in blob and "10.45" not in blob and "15-55" not in blob, k
 
 
-def test_the_page_shows_the_two_kinds_of_row_apart_and_explains_quant_avoid():
-    """Lead's review of batch 5, change 2: separate groups with their own help; Learn text matches the rule."""
+def test_the_page_shows_monday_candidates_apart_and_the_learn_text_matches_the_rules():
+    """Batch 6A: one kind of BUY row (rank model); WATCH shows the Monday candidates (NEXT_WEEKLY_CHECK) first."""
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     html = (SITE / "index.html").read_text(encoding="utf-8")
-    for term, text in (("todays_group_rank", "Rank model candidates"),
-                       ("todays_group_algo_only", "Algo signal only (rank model: "),
-                       ("todays_group_watch_avoid", "Algo signals on stocks the rank model labels AVOID (information only)")):
-        assert term in GLOSSARY and f"'{term}', '{text}" in js, term
-    assert "(hon.algo || {}).line" in js                         # the honesty sentence comes from the file, not typed
+    assert "'todays_group_rank', 'Rank model candidates'" in js
+    assert "'code_next_weekly_check', 'Monday candidates (next weekly check)'" in js
+    assert "todays_group_algo_only" not in js and "QUANT_AVOID" not in js and "confidence" not in js.lower()
+    assert "h.algo.line" in js                                    # the honesty sentence comes from the file, not typed
     assert not re.search(r"15-55|15 ?% ?to ?55", js)
-    assert _code_term("QUANT_AVOID") == "code_quant_avoid" and "conf_quant_avoid" in GLOSSARY
-    assert "hold rank" in GLOSSARY["code_quant_avoid"]["definition"] or "{rule:hold_rank}" in GLOSSARY["code_quant_avoid"]["definition"]
+    assert _code_term("NEXT_WEEKLY_CHECK") == "code_next_weekly_check" and _code_term("SURVEILLANCE_SERIES") == "code_surveillance_series"
     learn = html[html.index('id="learn-todays-list"'):html.index('id="learn-ranks"')]
-    assert "QUANT_AVOID" in learn and "labels it AVOID" in learn and "rank model candidates" in learn
-    assert "or an algo-only row the quant model itself labels AVOID" not in learn
+    for words in ("rank model only", "Monday candidate", "NEXT_WEEKLY_CHECK", "Checks passed", "Algo Lab", "BE or BZ"):
+        assert words in learn, words
+    assert "QUANT_AVOID" not in learn and "confidence" not in learn.lower()
     c = json.loads(V.CONTRACT.read_text(encoding="utf-8"))["properties"]["todays_list"]
     rules = c["properties"]["rules"]
-    assert "algo_only_avoid_is_watch" in rules["required"] and rules["properties"]["algo_only_avoid_is_watch"]["type"] == "boolean"
-    assert "watch_quant_avoid" in c["properties"]["counts"]["properties"]
+    assert {"weekly_check", "checks"} <= set(rules["required"]) and "algo_only_avoid_is_watch" not in rules["properties"]
+    assert "watch_next_weekly_check" in c["properties"]["counts"]["properties"] and "weekly_check" in c["required"]
 
 
 def test_sample_file_has_a_labelled_list_built_by_the_engine():
@@ -1115,10 +1012,11 @@ def test_sample_file_has_a_labelled_list_built_by_the_engine():
     assert t["note"].startswith("SAMPLE DATA - not real")
     assert all(r["symbol"].startswith("SMPL_") for r in t["buy"] + t["watch"])
     assert t["list_hash"] == tl.recompute_hash(t) and V.validate(s) == []
-    assert any(r["sources"] == ["QUANT", "ALGO"] for r in t["buy"]) and any(r["news"]["status"] == "POSITIVE" for r in t["buy"])
-    assert any(r["news"]["status"] == "NEGATIVE" and "NEWS_NEGATIVE" in r["confidence"]["downgrades"] for r in t["buy"])
+    assert all(r["sources"] == ["QUANT"] for r in t["buy"]) and any(r["news"]["status"] == "POSITIVE" for r in t["buy"])
+    assert any(r["news"]["status"] == "NEGATIVE" and {p["id"]: p["state"] for p in r["checks"]["pills"]}["NEWSPAPERS"] == "WARN"
+               for r in t["buy"])
     blocked = {c for r in t["watch"] for c in r["blocked_by"]}
-    assert {"ALGO_EXIT_ACTIVE", "DEMERGER_UNADJUSTED_REVIEW", "RED_FLAG_SUSPECTED"} <= blocked
+    assert {"ALGO_EXIT_ACTIVE", "DEMERGER_UNADJUSTED_REVIEW", "RED_FLAG_SUSPECTED", "SURVEILLANCE_SERIES"} <= blocked
     assert s["stock_news"]["status"] == "OK" and s["experts_themes"]["themes"] and s["experts_themes"]["experts"]
     # the committed file is what the generator gives today (generator + engine builder, nothing typed by hand)
     spec = importlib.util.spec_from_file_location("make_sample_data", SITE / "tests" / "make_sample_data.py")

@@ -173,6 +173,8 @@ def build() -> dict:
             reasons, flags = ["NEWS_VETO_REVIEW_REQUIRED"], ["ADVERSE_EVENT:pledge_increase"]
         if sym == "SMPL_DUNE":     # an unadjusted demerger in the lookback: no BUY until reviewed
             decision, reasons, flags = "HOLD", ["DEMERGER_UNADJUSTED_REVIEW"], ["DEMERGER_UNADJUSTED_REVIEW 2026-10-08"]
+        if sym == "SMPL_ELM":      # batch 6A.7: the latest bar is in series BE (trade-to-trade): no BUY
+            decision, reasons, flags = "HOLD", ["SURVEILLANCE_SERIES"], ["SURVEILLANCE_SERIES BE"]
         if sym == "SMPL_BAY":      # a qualified expert source moved it up (D18)
             flags = ["SCORECARD_TILT_+5"]
         if sym == "SMPL_NU":
@@ -407,7 +409,9 @@ def build() -> dict:
         "pipeline_status": {"expected_session": ASOF, "market_open": True, "sources": {
             "nse_mcp_prices": {"status": "ok", "error": None, "asof": ASOF},
             "newspaper_reader": {"status": "ok", "error": None, "asof": NEXT_OPEN},
-            "red_flags_official": {"status": "ok", "error": None, "asof": ASOF}}},
+            "red_flags_official": {"status": "ok", "error": None, "asof": ASOF},
+            # D40: the sample close is a Friday (the week's last session), so its Monday-morning list is a weekly check
+            "engine_mode": {"status": "ok", "error": None, "mode": "morning", "weekly_check": True}}},
         "disclaimer": SAMPLE_LABEL + ". Fictional companies and numbers for layout only. Research output only; no orders are placed.",
     }
 
@@ -512,11 +516,16 @@ def algo_sample() -> dict:
                      "vs_benchmark": {"index": "Nifty 50 TRI", "kind": "TRI", "from": "2022-12-22", "to": ASOF,
                                       "strategy_return_pct": 40.0, "index_return_pct": 35.0, "excess_return_pct": 5.0},
                      "vs_nifty500_price": {"index": "Nifty 500", "kind": "PRICE", "from": "2024-10-07", "to": ASOF,
-                                           "strategy_return_pct": 9.0, "index_return_pct": 5.0, "excess_return_pct": 4.0}}
+                                           "strategy_return_pct": 9.0, "index_return_pct": 5.0, "excess_return_pct": 4.0},
+                     "excess_return_pct_post_tax": 2.5 if on else -1.0,
+                     "excess_post_tax_source": "SAMPLE (fictional numbers)", "basis": dict(L.BASIS_VIEW_BUY)}
         else:
+            few = st["id"] == "gap_down_hold"     # an exit strategy with too few events in the last 12 months
             stats = {"events": 800 + i, "mean_fwd_return_pct": 0.2, "mean_universe_pct": 0.8,
                      "mean_excess_pct": -0.6 if on else 0.1, "share_below_universe_pct": 55.0, "horizon_sessions": 20,
-                     "last_12m_mean_excess_pct": -0.5 if on else 0.2}
+                     "last_12m_mean_excess_pct": -0.5 if on else 0.2, "last_12m_events": 41 if few else 300 + i,
+                     "min_events": 60, "enough_events": True, "last_12m_enough_events": not few,
+                     "basis": L.BASIS["exit"]}
         strategies.append({"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
                            "status": "ACTIVE" if on else "INFORMATION_ONLY",
                            "status_reasons": [] if on else (["PROFIT_FACTOR_BELOW_1.2", "LAST_12M_NOT_POSITIVE"] if buy
@@ -571,7 +580,9 @@ def algo_sample() -> dict:
             "open_signals_source": "branch paper-ledger algo/open_signals.json (written by the evening run)",
             "counts": {"signals": len(signals), "buy": 4, "exit": 1, "actionable_buy": 2,
                        "active_strategies": len(active), "open_valid": 1},
-            "note": "SAMPLE. Signals use the close of " + ASOF + ". The tool never places an order."}
+            "status_labels": dict(L.STATUS_LABELS),
+            "note": "SAMPLE. Research only (not proven): not part of Today's list. Signals use the close of " + ASOF
+                    + ". The tool never places an order."}
 
 
 def holdings_csv() -> str:

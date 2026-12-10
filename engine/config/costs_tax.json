@@ -187,7 +187,40 @@
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
         "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
       }
+    ],
+    "stt_deductible_in_capital_gains": [
+      {
+        "value": false,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-48-65",
+        "law": "Income-tax Act 1961, s.48, proviso (STT under Chapter VII of the Finance (No. 2) Act 2004): no deduction in computing capital gains for any sum paid as STT. New-Act (Income-tax Act 2025) section: to verify.",
+        "retrieved": "2026-12-10 IST (page of the Income Tax Department, Act 1961 text as shown for 2018)",
+        "note": "Batch 6A.1 (review C1 #1): STT is neither added to the cost of acquisition nor deducted from the sale value (engine/costs_tax.py taxable_gain, tax_deductible_inr). It stays in the trading (cash) cost. Effective date is the start of the 2020-2026 backtest window; the rule is older (2004)."
+      }
     ]
+  },
+  "index_fund_tax_shadow": {
+    "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
+    "_added_on": "2026-12-10",
+    "_status": "TO_FILL at step 6.9",
+    "funds": {
+    "NIFTY 50 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    },
+    "NIFTY200 MOMENTUM 30 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    },
+    "NIFTY200 QUALITY 30 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    }
+    }
   },
   "other_instruments": {
     "ppf_rate": [

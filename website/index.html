@@ -32,7 +32,7 @@
       <button type="button" class="navbtn" data-go="portfolio"><span class="ni" aria-hidden="true">&#9707;</span>My Portfolio</button>
       <button type="button" class="navbtn" data-go="planner"><span class="ni" aria-hidden="true">&#8984;</span>Planner</button>
       <button type="button" class="navbtn" data-go="rankings"><span class="ni" aria-hidden="true">&#8645;</span>Rankings</button>
-      <button type="button" class="navbtn" data-go="algo"><span class="ni" aria-hidden="true">&#8623;</span>Algo signals</button>
+      <button type="button" class="navbtn" data-go="algo"><span class="ni" aria-hidden="true">&#8623;</span>Algo Lab</button>
       <button type="button" class="navbtn" data-go="stock"><span class="ni" aria-hidden="true">&#9671;</span>Stock detail</button>
       <button type="button" class="navbtn" data-go="experts"><span class="ni" aria-hidden="true">&#9998;</span>Experts &amp; Market</button>
       <button type="button" class="navbtn" data-go="performance"><span class="ni" aria-hidden="true">&#8599;</span>Performance</button>
@@ -263,19 +263,19 @@
         </div>
       </section>
 
-      <!-- ===================== ALGO SIGNALS (W5) ===================== -->
+      <!-- ===================== ALGO LAB (W5; renamed from "Algo signals" in batch 6A.3; the URL #/algo is unchanged) ===================== -->
       <section class="page" id="page-algo" aria-labelledby="h-algo">
         <div class="intro">
           <div>
-            <div class="eyebrow">Algo trading rules · you place every order yourself</div>
-            <h1 id="h-algo"><span data-term="algo_page">Algo signals</span></h1>
-            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest. ACTIVE first; INFORMATION_ONLY on grey rows.</p>
+            <div class="eyebrow">Research only · not part of Today's list · you place every order yourself</div>
+            <h1 id="h-algo"><span data-term="algo_page">Algo Lab - research only (not proven)</span></h1>
+            <p class="sub" id="algoSub">Signals at the last close from traditional algo strategies, each with entry, stop-loss, exit rule and its backtest, every number labelled pre-tax or post-tax. "Passed screen (not proven)" first; information-only strategies on grey rows. None of these signals is a BUY candidate on Today's list.</p>
           </div>
           <label class="field"><span data-term="algo_strategy">Show</span>
             <select id="algoFilter" data-term="algo_strategy">
-              <option value="all">Everything (ACTIVE first)</option>
-              <option value="actionable" data-term="algo_actionable">Actionable BUY</option>
-              <option value="active" data-term="algo_status_active">ACTIVE strategies</option>
+              <option value="all">Everything (passed screen first)</option>
+              <option value="actionable" data-term="algo_actionable">Actionable BUY (research)</option>
+              <option value="active" data-term="algo_status_active">Passed screen (not proven)</option>
               <option value="buy">All BUY signals</option>
               <option value="exit" data-term="algo_side_exit">EXIT signals</option>
             </select></label>
@@ -409,14 +409,15 @@
             </ol>
           </article>
           <article class="card learn" id="learn-todays-list">
-            <h2><span data-term="todays_list">Today's list: one list from three layers</span></h2>
+            <h2><span data-term="todays_list">Today's list: the rank model, checked</span></h2>
             <ol>
-              <li><b>BUY candidates</b> come from two layers: the quant rank (the stock is a BUY inside the buy band, every gate passed) and the algo engine (an actionable BUY signal of an ACTIVE strategy). News is the third layer: it never adds or removes a row, it only moves the confidence label. The table shows the two kinds apart, because they are not one ranking: first the rank model candidates (a row with both layers says so), then any stock that has only an algo signal while the rank model labels it HOLD; for those the strategy's own entry, stop and exit rules apply.</li>
-              <li><b>Hard rules, fail closed.</b> A stock with a red flag (suspected or confirmed), a liquidity, price-gap or data gate, a demerger under review or an active algo exit signal is never a BUY. Neither is a stock whose only reason is an algo BUY signal while the rank model labels it AVOID (its rank is worse than the hold rank, where the rank model itself sells): the two layers contradict each other, so it is listed under WATCH with the code QUANT_AVOID, for information. Neither is anything on a day with stale data, an incomplete price store, a market regime that is not RISK_ON, or the kill switch on. Such rows are listed under WATCH with the codes that blocked them.</li>
-              <li><b>Confidence is an agreement count, not a chance of profit.</b> 2 or 3 layers agree = HIGH, 1 = MEDIUM, 0 = LOW; one step lower for each of stale data, missing news and negative news. A WATCH row has no confidence label.</li>
-              <li><b>What the labels do not claim.</b> The card shows the rank model's backtest verdict and says that an ACTIVE algo strategy has passed a screen, which is not proof of an edge. Read them before you rely on a row.</li>
-              <li><b>Your holdings</b> are worked out in this browser tab from your holdings.csv. SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked with <code>algo_strategy</code>. Above the trim level is TRIM, never SELL. A suspected red flag, a pending rank exit, negative news or missing data is WATCH. Nothing leaves the tab.</li>
-              <li><b>News MISSING.</b> If the newspaper reader did not run, the list still appears from the quant rank and the algo engine: every row says news MISSING and every confidence label is one step lower.</li>
+              <li><b>BUY candidates come from the rank model only</b>: the stock is a BUY inside the buy band with every gate passed. Algo signals are research only and live on the <a href="#/algo">Algo Lab</a> page; a BUY signal there never puts a stock on this list. News never adds or removes a row.</li>
+              <li><b>Only at the weekly check.</b> The model buys at the week's last close (the Friday evening list, the Saturday list and the Monday morning list for the Monday open). On any other day a rank-model candidate is a <b>Monday candidate</b>: WATCH with the code NEXT_WEEKLY_CHECK.</li>
+              <li><b>Hard rules, fail closed.</b> A stock with a red flag (suspected or confirmed), a liquidity, price-gap or data gate, a latest bar in a surveillance series (BE or BZ), a demerger under review or an algo exit signal of a strategy that passed its screen is never a BUY. Neither is anything on a day with stale data, an incomplete price store, a market regime that is not RISK_ON, or the kill switch on. Such rows are listed under WATCH with the codes that blocked them.</li>
+              <li><b>Checks passed.</b> Each row shows one pill per fact: rank, regime, red flags, data, liquidity and series, the live-price guard (not checked yet - check the live price yourself), newspapers read today, NSE filings checked. A pill only informs, warns or blocks; nothing upgrades a row. "Newspapers: not read today" is its own pill, not a penalty on the others. Expert calls are shown as information.</li>
+              <li><b>What the labels do not claim.</b> The card shows the rank model's backtest verdict. Read it before you rely on a row.</li>
+              <li><b>Your holdings</b> are worked out in this browser tab from your holdings.csv, with the same pills. SELL only for a stop-loss, a CONFIRMED red flag, a rank exit at the weekly check, or an algo exit on a row you marked with <code>algo_strategy</code>. Above the trim level is TRIM, never SELL. A suspected red flag, a pending rank exit, negative news or missing data is WATCH. Nothing leaves the tab.</li>
+              <li><b>News MISSING.</b> If the newspaper reader did not run, the list still appears from the quant rank: every row says news MISSING and shows the pill "Newspapers: not read today".</li>
               <li>The list appears about 10:30-10:40 IST while the market is open. Its signals use the previous close; prices have moved since, so check the live price before ordering. You place every order yourself; the site places none.</li>
             </ol>
           </article>
@@ -512,13 +513,13 @@
             </ol>
           </article>
           <article class="card learn" id="learn-algo">
-            <h2><span data-term="algo_page">Algo signals: algo trading, you place the order</span></h2>
+            <h2><span data-term="algo_page">Algo Lab: research only (not proven)</span></h2>
             <ol>
               <li>Each strategy is a fixed rule set used by algo traders: entry at the close, a stop-loss level, an exit (target, trailing stop, time or the opposite signal) and sizing by risk.</li>
-              <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Only strategies that passed the backtest screen after costs are ACTIVE (passing the screen is not proof of an edge); the rest are shown greyed for information.</li>
-              <li>An ACTIVE BUY is actionable only when the market regime is RISK_ON, there is no "no new buys" reason and the stock has no red flag.</li>
-              <li>Put "algo": {"capital_inr": ...} in your user_profile.json to see a quantity; it is worked out only in this tab.</li>
-              <li>Signals use the last close; the list appears during market hours, so check the live price. The site never places an order.</li>
+              <li>Every strategy was backtested on the 5-year NSE store with costs and tax. Strategies that passed the backtest screen after costs are marked <b>Passed screen (not proven)</b> - passing the screen is not proof of an edge; the rest are shown greyed, information only.</li>
+              <li>Algo signals are <b>not part of Today's list</b>: a BUY signal never makes a BUY candidate there. The one exception is protective: an EXIT signal of a strategy that passed its screen keeps a stock out of BUY on Today's list, and a holding you marked with the column algo_strategy still gets its algo exit.</li>
+              <li>Every number says its basis: trade figures and the last 12 months are after costs and pre-tax; CAGR, drawdown and the post-tax excess are after tax. EXIT strategies show their own event study (events, mean 20-session return against the other stocks, last 12 months) and say "too few events" below the minimum sample.</li>
+              <li>Put "algo": {"capital_inr": ...} in your user_profile.json to see a research quantity; it is worked out only in this tab. Signals use the last close; check the live price. The site never places an order.</li>
             </ol>
           </article>
           <article class="card learn" id="learn-data">

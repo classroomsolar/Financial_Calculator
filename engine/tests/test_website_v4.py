@@ -738,7 +738,7 @@ def test_no_sample_fallback_once_the_real_file_is_loaded():
     assert "var anySample = S.mode === 'sample' || !S.real;" in APP
     assert "if (sb) sb.hidden = !anySample;" in APP and ".badge[hidden]{display:none}" in (SITE / "assets" / "app.css").read_text()
     assert "function notAvailable(r, what)" in APP and "tm('not_available_today')" in APP and "not_available_today" in GLOSSARY
-    for call in ("notAvailable(mo, 'Market outlook')", "notAvailable(acts, 'Action list')", "notAvailable(A, 'Algo signals')",
+    for call in ("notAvailable(mo, 'Market outlook')", "notAvailable(acts, 'Action list')", "notAvailable(A, 'Algo Lab')",
                  "notAvailable(sc, 'Expert scorecard')", "notAvailable(nv, 'Newspaper views')"):
         assert call in APP, call
     # SAMPLE rows for a holding, a fund NAV, a chart or a stock link: only for the SAMPLE button's own holdings

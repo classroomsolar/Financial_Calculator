@@ -546,6 +546,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": 2.5,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -580,6 +591,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": 2.5,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -636,6 +658,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -670,6 +703,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -726,6 +770,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -760,6 +815,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -816,6 +882,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -850,6 +927,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -906,6 +994,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -940,6 +1039,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -996,6 +1106,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1030,6 +1151,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1086,6 +1218,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1120,6 +1263,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1176,6 +1330,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1210,6 +1375,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1266,6 +1442,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1300,6 +1487,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1356,6 +1554,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1390,6 +1599,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1446,6 +1666,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1480,6 +1711,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1536,6 +1778,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1570,6 +1823,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1623,6 +1887,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": 2.5,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1657,6 +1932,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": 2.5,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1713,6 +1999,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     },
     "stats_vwap": {
@@ -1747,6 +2044,17 @@
       "strategy_return_pct": 9.0,
       "index_return_pct": 5.0,
       "excess_return_pct": 4.0
+     },
+     "excess_return_pct_post_tax": -1.0,
+     "excess_post_tax_source": "SAMPLE (fictional numbers)",
+     "basis": {
+      "trades": "after costs, pre-tax",
+      "cagr_pct_pre_tax": "pre-tax, after costs",
+      "cagr_pct_post_tax": "post-tax, after costs",
+      "max_drawdown_pct_post_tax": "post-tax, after costs",
+      "last_12m_return_pct": "pre-tax, after costs",
+      "excess_return_pct": "pre-tax, after costs",
+      "excess_return_pct_post_tax": "post-tax, after costs"
      }
     }
    },
@@ -1777,7 +2085,12 @@
      "mean_excess_pct": 0.1,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": 0.2
+     "last_12m_mean_excess_pct": 0.2,
+     "last_12m_events": 314,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": true,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
      "events": 814,
@@ -1786,7 +2099,12 @@
      "mean_excess_pct": 0.1,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": 0.2
+     "last_12m_mean_excess_pct": 0.2,
+     "last_12m_events": 314,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": true,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     }
    },
    {
@@ -1814,7 +2132,12 @@
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": -0.5
+     "last_12m_mean_excess_pct": -0.5,
+     "last_12m_events": 315,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": true,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
      "events": 815,
@@ -1823,7 +2146,12 @@
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": -0.5
+     "last_12m_mean_excess_pct": -0.5,
+     "last_12m_events": 315,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": true,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     }
    },
    {
@@ -1851,7 +2179,12 @@
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": -0.5
+     "last_12m_mean_excess_pct": -0.5,
+     "last_12m_events": 41,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": false,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     },
     "stats_vwap": {
      "events": 816,
@@ -1860,7 +2193,12 @@
      "mean_excess_pct": -0.6,
      "share_below_universe_pct": 55.0,
      "horizon_sessions": 20,
-     "last_12m_mean_excess_pct": -0.5
+     "last_12m_mean_excess_pct": -0.5,
+     "last_12m_events": 41,
+     "min_events": 60,
+     "enough_events": true,
+     "last_12m_enough_events": false,
+     "basis": "event study on prices: no costs, no tax (nothing is traded)"
     }
    }
   ],
@@ -2053,7 +2391,11 @@
    "active_strategies": 4,
    "open_valid": 1
   },
-  "note": "SAMPLE. Signals use the close of 2026-12-04. The tool never places an order."
+  "status_labels": {
+   "ACTIVE": "Passed screen (not proven)",
+   "INFORMATION_ONLY": "Information only"
+  },
+  "note": "SAMPLE. Research only (not proven): not part of Today's list. Signals use the close of 2026-12-04. The tool never places an order."
  },
  "newspapers": {
   "date": "2026-12-07",
@@ -3161,10 +3503,14 @@
    "rank": 20,
    "prev_rank": 17,
    "score": 78.0,
-   "decision": "BUY",
+   "decision": "HOLD",
    "missing": [],
-   "reasons": [],
-   "flags": [],
+   "reasons": [
+    "SURVEILLANCE_SERIES"
+   ],
+   "flags": [
+    "SURVEILLANCE_SERIES BE"
+   ],
    "components": {
     "peer_group": "all",
     "quality_score": 0.0,
@@ -12247,6 +12593,12 @@
     "status": "ok",
     "error": null,
     "asof": "2026-12-04"
+   },
+   "engine_mode": {
+    "status": "ok",
+    "error": null,
+    "mode": "morning",
+    "weekly_check": true
    }
   }
  },
@@ -12617,7 +12969,7 @@
      "quality_pct": 0.9615,
      "momentum_pct": 0.8077,
      "algo": [
-      "gap_up_hold BUY ACTIVE"
+      "gap_up_hold BUY Passed screen (not proven) (research only)"
      ]
     }
    },
@@ -12911,6 +13263,8 @@
   "buy_status": "OPEN",
   "buy_blocked_reasons": [],
   "buy_blocked_text": null,
+  "weekly_check": true,
+  "weekly_check_text": null,
   "buy": [
    {
     "symbol": "SMPL_ALPHA",
@@ -12924,27 +13278,11 @@
     "close": 1840.0,
     "close_asof": "2026-12-04",
     "candidate_from": [
-     "QUANT",
-     "ALGO"
+     "QUANT"
     ],
     "sources": [
-     "QUANT",
-     "ALGO"
+     "QUANT"
     ],
-    "algo": [
-     {
-      "strategy": "ma_cross_20_50",
-      "status": "ACTIVE",
-      "actionable": true,
-      "signal_at": "2026-12-04",
-      "reference_close": 1480.0,
-      "stop_loss": 1420.5,
-      "target": null,
-      "risk_per_share": 59.5,
-      "blocked_by": []
-     }
-    ],
-    "algo_signals_total": 1,
     "news": {
      "status": "POSITIVE",
      "mentions": 1,
@@ -12971,35 +13309,71 @@
       }
      ]
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #1 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 1508.8,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "HIGH",
-     "base": "HIGH",
-     "layers_agree": 3,
-     "layers": {
-      "quant": true,
-      "algo": true,
-      "news": "POSITIVE"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 1 in the buy band; algo ma_cross_20_50 BUY signal (ACTIVE); news POSITIVE (1 item(s)); every hard rule passed.",
+    "reason": "BUY candidate: quant rank 1 in the buy band; news POSITIVE (1 item(s)); checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
       "text": "Quant rank 1 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.96; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "ALGO",
-      "rule": "W5 ma_cross_20_50",
-      "text": "Moving-average crossover 20/50: SMA20 1,452.10 crossed above SMA50 1,449.80 (sample). Status ACTIVE: passed the activation screen, not proof of an edge.",
-      "source": "engine/config/algo_stats.json strategies.ma_cross_20_50.next_open (run SAMPLE)",
       "asof": "2026-12-04"
      }
     ],
@@ -13022,8 +13396,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 1,
@@ -13042,22 +13414,65 @@
      ],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #2 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 502.25,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 2 in the buy band; news NEUTRAL (1 item(s)); every hard rule passed.",
+    "reason": "BUY candidate: quant rank 2 in the buy band; news NEUTRAL (1 item(s)); checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13081,27 +13496,11 @@
     "close": 955.0,
     "close_asof": "2026-12-04",
     "candidate_from": [
-     "QUANT",
-     "ALGO"
+     "QUANT"
     ],
     "sources": [
-     "QUANT",
-     "ALGO"
+     "QUANT"
     ],
-    "algo": [
-     {
-      "strategy": "gap_up_hold",
-      "status": "ACTIVE",
-      "actionable": true,
-      "signal_at": "2026-12-04",
-      "reference_close": 960.0,
-      "stop_loss": 905.0,
-      "target": null,
-      "risk_per_share": 55.0,
-      "blocked_by": []
-     }
-    ],
-    "algo_signals_total": 1,
     "news": {
      "status": "NEUTRAL",
      "mentions": 1,
@@ -13120,36 +13519,72 @@
      ],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #3 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 783.1,
     "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "HIGH",
-     "base": "HIGH",
-     "layers_agree": 2,
-     "layers": {
-      "quant": true,
-      "algo": true,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 3 in the buy band; algo gap_up_hold BUY signal (ACTIVE); news NEUTRAL (1 item(s)); every hard rule passed.",
+    "reason": "BUY candidate: quant rank 3 in the buy band; news NEUTRAL (1 item(s)); checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
       "rule": "AD11, D21",
       "text": "Quant rank 3 of 452 (buy band = top 20): quality-list score 1.00 (percentile 0.96), momentum percentile 0.81; quant label BUY; every rank gate passed.",
       "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "ALGO",
-      "rule": "W5 gap_up_hold",
-      "text": "Gap up above 4% that holds 3 sessions: gap up 4.6% (sample); not filled for 3 sessions (sample). Status ACTIVE: passed the activation screen, not proof of an edge.",
-      "source": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
       "asof": "2026-12-04"
      }
     ],
@@ -13172,8 +13607,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13181,22 +13614,65 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #5 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 336.36,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 5 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reason": "BUY candidate: quant rank 5 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13232,8 +13708,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEGATIVE",
      "mentions": 1,
@@ -13252,25 +13726,66 @@
      ],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #7 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today - negative news on this stock"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 1002.04,
     "paper_ledger_action": "BUY at the weekly check (model paper ledger, S5)",
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "LOW",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEGATIVE"
-     },
-     "downgrades": [
-      "NEWS_NEGATIVE"
-     ]
-    },
-    "reason": "BUY candidate: quant rank 7 in the buy band; news NEGATIVE (1 item(s)); every hard rule passed.",
+    "reason": "BUY candidate: quant rank 7 in the buy band; news NEGATIVE (1 item(s)); checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13299,8 +13814,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13308,22 +13821,65 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #11 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 1812.2,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 11 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reason": "BUY candidate: quant rank 11 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13359,8 +13915,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13376,22 +13930,65 @@
       }
      ]
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #12 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 154.49,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 12 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reason": "BUY candidate: quant rank 12 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13427,8 +14024,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13444,22 +14039,65 @@
       }
      ]
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #14 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 627.3,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 14 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reason": "BUY candidate: quant rank 14 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13495,8 +14133,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13504,22 +14140,65 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #15 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 117.01,
     "label": "BUY",
     "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 15 in the buy band; news NEUTRAL; every hard rule passed.",
+    "reason": "BUY candidate: quant rank 15 in the buy band; news NEUTRAL; checks passed 5 of 8; every hard rule passed.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13537,66 +14216,6 @@
      }
     ],
     "position": 9
-   },
-   {
-    "symbol": "SMPL_ELM",
-    "name": "Sample Elm Ltd (fictional)",
-    "sector": "Healthcare",
-    "rank": 20,
-    "score": 78.0,
-    "quality_pct": 0.3654,
-    "momentum_pct": 0.6538,
-    "decision": "BUY",
-    "close": 1490.0,
-    "close_asof": "2026-12-04",
-    "candidate_from": [
-     "QUANT"
-    ],
-    "sources": [
-     "QUANT"
-    ],
-    "algo": [],
-    "algo_signals_total": 0,
-    "news": {
-     "status": "NEUTRAL",
-     "mentions": 0,
-     "score": 0,
-     "items": [],
-     "themes": []
-    },
-    "real_trading_authorized": false,
-    "stop_reference": 1221.8,
-    "label": "BUY",
-    "blocked_by": [],
-    "confidence": {
-     "label": "MEDIUM",
-     "base": "MEDIUM",
-     "layers_agree": 1,
-     "layers": {
-      "quant": true,
-      "algo": false,
-      "news": "NEUTRAL"
-     },
-     "downgrades": []
-    },
-    "reason": "BUY candidate: quant rank 20 in the buy band; news NEUTRAL; every hard rule passed.",
-    "reasons": [
-     {
-      "layer": "QUANT",
-      "rule": "AD11, D21",
-      "text": "Quant rank 20 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.65; quant label BUY; every rank gate passed.",
-      "source": "SAMPLE (fictional)",
-      "asof": "2026-12-04"
-     },
-     {
-      "layer": "NEWS",
-      "rule": "W6",
-      "text": "No news item on this stock in the editions read.",
-      "source": "branch news-facts",
-      "asof": "2026-12-07"
-     }
-    ],
-    "position": 10
    }
   ],
   "watch": [
@@ -13617,8 +14236,6 @@
     "sources": [
      "QUANT"
     ],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13626,14 +14243,67 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #9 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 268.96,
     "label": "WATCH",
     "blocked_by": [
      "ALGO_EXIT_ACTIVE"
     ],
-    "confidence": null,
-    "reason": "WATCH: quant rank 9 in the buy band; news NEUTRAL; blocked by ALGO_EXIT_ACTIVE.",
+    "reason": "WATCH: quant rank 9 in the buy band; news NEUTRAL; checks passed 5 of 8; blocked by ALGO_EXIT_ACTIVE.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13666,8 +14336,6 @@
      "QUANT"
     ],
     "sources": [],
-    "algo": [],
-    "algo_signals_total": 0,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13675,14 +14343,67 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #17 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 5,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 2558.4,
     "label": "WATCH",
     "blocked_by": [
      "DEMERGER_UNADJUSTED_REVIEW"
     ],
-    "confidence": null,
-    "reason": "WATCH: quant rank 17; news NEUTRAL; blocked by DEMERGER_UNADJUSTED_REVIEW.",
+    "reason": "WATCH: quant rank 17; news NEUTRAL; checks passed 5 of 8; blocked by DEMERGER_UNADJUSTED_REVIEW.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13712,26 +14433,9 @@
     "close": 455.0,
     "close_asof": "2026-12-04",
     "candidate_from": [
-     "QUANT",
-     "ALGO"
+     "QUANT"
     ],
     "sources": [],
-    "algo": [
-     {
-      "strategy": "gap_up_hold",
-      "status": "ACTIVE",
-      "actionable": false,
-      "signal_at": "2026-12-04",
-      "reference_close": 330.0,
-      "stop_loss": 312.0,
-      "target": null,
-      "risk_per_share": 18.0,
-      "blocked_by": [
-       "RED_FLAG_SUSPECTED"
-      ]
-     }
-    ],
-    "algo_signals_total": 1,
     "news": {
      "status": "NEUTRAL",
      "mentions": 0,
@@ -13739,15 +14443,68 @@
      "items": [],
      "themes": []
     },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #18 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "WARN",
+       "text": "Red flags: SUSPECTED"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 4,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "RED_FLAGS",
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
     "real_trading_authorized": false,
     "stop_reference": 373.1,
     "label": "WATCH",
     "blocked_by": [
-     "RED_FLAG_SUSPECTED",
-     "ALGO_NOT_ACTIONABLE"
+     "RED_FLAG_SUSPECTED"
     ],
-    "confidence": null,
-    "reason": "WATCH: quant rank 18; algo gap_up_hold BUY signal (ACTIVE, not actionable); news NEUTRAL; blocked by RED_FLAG_SUSPECTED, ALGO_NOT_ACTIONABLE.",
+    "reason": "WATCH: quant rank 18; news NEUTRAL; checks passed 4 of 8; blocked by RED_FLAG_SUSPECTED.",
     "reasons": [
      {
       "layer": "QUANT",
@@ -13757,10 +14514,112 @@
       "asof": "2026-12-04"
      },
      {
-      "layer": "ALGO",
-      "rule": "W5 gap_up_hold",
-      "text": "Gap up above 4% that holds 3 sessions: gap up 5.1% (sample). Status ACTIVE: passed the activation screen, not proof of an edge. Not actionable today: RED_FLAG_SUSPECTED.",
-      "source": "engine/config/algo_stats.json strategies.gap_up_hold.next_open (run SAMPLE)",
+      "layer": "NEWS",
+      "rule": "W6",
+      "text": "No news item on this stock in the editions read.",
+      "source": "branch news-facts",
+      "asof": "2026-12-07"
+     }
+    ]
+   },
+   {
+    "symbol": "SMPL_ELM",
+    "name": "Sample Elm Ltd (fictional)",
+    "sector": "Healthcare",
+    "rank": 20,
+    "score": 78.0,
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.6538,
+    "decision": "HOLD",
+    "close": 1490.0,
+    "close_asof": "2026-12-04",
+    "candidate_from": [
+     "QUANT"
+    ],
+    "sources": [],
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 0,
+     "score": 0,
+     "items": [],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "PASS",
+       "text": "Rank #20 (buy band: top 20)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: clear"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "FAIL",
+       "text": "Liquidity & series: series BE (surveillance)"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 4,
+     "total": 8,
+     "failed": [
+      "LIQUIDITY_SERIES"
+     ],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "real_trading_authorized": false,
+    "stop_reference": 1221.8,
+    "label": "WATCH",
+    "blocked_by": [
+     "SURVEILLANCE_SERIES"
+    ],
+    "reason": "WATCH: quant rank 20; news NEUTRAL; checks passed 4 of 8; blocked by SURVEILLANCE_SERIES.",
+    "reasons": [
+     {
+      "layer": "QUANT",
+      "rule": "AD11, D21",
+      "text": "Quant rank 20 of 452 (buy band = top 20): quality-list score 0.00 (percentile 0.37), momentum percentile 0.65; quant label HOLD.",
+      "source": "SAMPLE (fictional)",
+      "asof": "2026-12-04"
+     },
+     {
+      "layer": "QUANT",
+      "rule": "6A.7 SURVEILLANCE_SERIES",
+      "text": "The latest bar is in series BE (trade-to-trade): no new buy while the exchange keeps the stock in a surveillance series.",
+      "source": "SAMPLE (fictional)",
       "asof": "2026-12-04"
      },
      {
@@ -13774,54 +14633,97 @@
    }
   ],
   "counts": {
-   "buy": 10,
-   "buy_quant": 10,
-   "buy_both": 2,
-   "buy_algo_only": 0,
-   "watch": 3,
-   "watch_quant_avoid": 0,
-   "confidence": {
-    "HIGH": 2,
-    "MEDIUM": 7,
-    "LOW": 1
-   },
+   "buy": 9,
+   "watch": 4,
+   "watch_next_weekly_check": 0,
+   "watch_surveillance_series": 1,
    "news": {
     "POSITIVE": 1,
     "NEGATIVE": 1,
     "NEUTRAL": 11,
     "MISSING": 0
+   },
+   "checks": {
+    "RANK": {
+     "PASS": 13,
+     "WARN": 0,
+     "FAIL": 0,
+     "NOT_CHECKED": 0
+    },
+    "REGIME": {
+     "PASS": 13,
+     "WARN": 0,
+     "FAIL": 0,
+     "NOT_CHECKED": 0
+    },
+    "RED_FLAGS": {
+     "PASS": 12,
+     "WARN": 1,
+     "FAIL": 0,
+     "NOT_CHECKED": 0
+    },
+    "DATA": {
+     "PASS": 13,
+     "WARN": 0,
+     "FAIL": 0,
+     "NOT_CHECKED": 0
+    },
+    "LIQUIDITY_SERIES": {
+     "PASS": 12,
+     "WARN": 0,
+     "FAIL": 1,
+     "NOT_CHECKED": 0
+    },
+    "LIVE_PRICE": {
+     "PASS": 0,
+     "WARN": 0,
+     "FAIL": 0,
+     "NOT_CHECKED": 13
+    },
+    "NEWSPAPERS": {
+     "PASS": 0,
+     "WARN": 13,
+     "FAIL": 0,
+     "NOT_CHECKED": 0
+    },
+    "NSE_FILINGS": {
+     "PASS": 0,
+     "WARN": 0,
+     "FAIL": 0,
+     "NOT_CHECKED": 13
+    }
    }
   },
   "rules": {
    "buy_sources": [
-    "QUANT: the watchlist row is decision BUY with a rank inside the buy band (top 20); every rank-model gate passed (AD11, D21).",
-    "ALGO: an actionable BUY signal of an ACTIVE algo strategy today (W5; activation rule in engine/config/algo.json). A stock with only this source is a BUY candidate only while the rank model does not label it AVOID (QUANT_AVOID)."
+    "QUANT: the watchlist row is decision BUY with a rank inside the buy band (top 20); every rank-model gate passed (AD11, D21)."
    ],
-   "algo_only_avoid_is_watch": true,
+   "weekly_check": "Rank-model BUY rows appear only on the lists of a weekly check (D40, S5): the lists whose signal close is the week's last session - the evening list of that close, the Saturday weekly list and the Monday morning list for the Monday open. On any other day a rank-model candidate is WATCH with the code NEXT_WEEKLY_CHECK (a Monday candidate): the model's paper ledger buys only at the weekly check, and so does the list.",
+   "algo": "Algo signals are research only and are not part of this list (review C1 #4, D38): they are on the Algo Lab page with their evidence; 'Passed screen (not proven)' is not proof of an edge. An algo EXIT signal of a strategy that passed its screen still keeps a stock out of BUY (decision 25), and a holding you tagged with algo_strategy still gets its algo exit in your browser (decision 26).",
    "hard_rules": [
     "REGIME: the NIFTY 50 regime must be RISK_ON (AD11); UNKNOWN or RISK_OFF = no new buys.",
     "PAUSED: kill switch off (D26, S6).",
     "NO_NEW_BUYS: no freshness.no_new_buys reason - stale data, STORE_INCOMPLETE (price store under coverage), red-flag check incomplete, ledger invalid, quality lists stale or missing (D26, S3, S7, audit CODE-01).",
+    "WEEKLY_CHECK: rank-model BUY rows only on a weekly-check list; otherwise NEXT_WEEKLY_CHECK (D40, S5).",
     "LIQUIDITY: the stock passed the liquidity screen (D12).",
+    "SERIES: the latest bar is not in a surveillance series BE (trade-to-trade) or BZ (SURVEILLANCE_SERIES, batch 6A.7).",
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
-    "ALGO_EXIT: no ACTIVE algo EXIT signal on the stock today (conservative default, audit batch 5).",
-    "QUANT_AVOID: a stock whose only passing source is an algo BUY signal is not a BUY candidate while the rank model labels it AVOID (rank worse than the hold rank, where the rank model itself sells - D22a): the two layers contradict each other, so it is shown under WATCH for information (conservative default, audit batch 5; an ACTIVE strategy is not proof of an edge)."
+    "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25)."
    ],
-   "never": "News, expert calls and themes never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed). An algo BUY signal never lifts a stock the rank model labels AVOID into BUY: it is shown under WATCH with the code QUANT_AVOID, for information.",
-   "order": "BUY rows: QUANT rows first, by quant rank (1 = best); then ALGO-only rows by quant rank (unranked last), then symbol A-Z; the two kinds are separate groups, not one ranking. WATCH rows by rank, unranked last, then symbol.",
-   "confidence": "Confidence is an agreement count, not a probability of profit. Layers that agree: QUANT (watchlist BUY: rank in the buy band, every gate passed), ALGO (an actionable BUY signal of an ACTIVE algo strategy today), NEWS (the stock's news over the last 5 editions is POSITIVE). 2 or 3 layers = HIGH, 1 = MEDIUM, 0 = LOW. One step down (never below LOW) for each: DATA_STALE (price data stale), NEWS_MISSING (no paper or magazine of the edition was read, so news could not be checked), NEWS_NEGATIVE (the stock's news is NEGATIVE), and, only in a list whose rules.algo_only_avoid_is_watch is false, QUANT_AVOID (an algo-only BUY row whose quant label is AVOID: its rank is worse than the hold rank, where the rank model itself would sell; when that rule is true such a row is a WATCH row and carries no confidence label). News score = expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news; above 0 = POSITIVE, below 0 = NEGATIVE, else NEUTRAL. Themes are reasons only (D19) and never count.",
-   "position_confidence": "Your holdings (worked out in your browser): the label says how the verdict was reached, not how the stock will do. HIGH = a price or official rule on complete data (D22b stop-loss, D22c CONFIRMED red flag, D22a rank exit at the weekly check, D22d trim), or a ranked stock with no rule firing (HOLD). MEDIUM = an algo signal, a SUSPECTED red flag, a pending rank exit, the LTCG delay, the triage review or negative news (WATCH). LOW = data is missing (not in the data, model inputs missing, cost basis or demerger to check). One step down for DATA_STALE; one step down for NEWS_MISSING on a HOLD or WATCH; one step down on a HOLD when the trailing stop is only partly checked (TRAIL_PARTLY_CHECKED).",
-   "entry": "Entry reference = the last close (close, close_asof). An algo signal's entry rule is its own (at the next open, or during the session at the live price). The tool places no order (AD8).",
-   "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides. An algo signal carries its own stop-loss.",
-   "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount); an algo ticket is sized from algo.capital_inr. Nothing about you is in this file.",
-   "paper_ledger": "The model's paper ledger still buys only at the weekly check (S5); paper_ledger_action says when it buys the stock. Today's list shows candidates every weekday for your own decision.",
+   "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
+   "order": "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.",
+   "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS clear, WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard (NOT_CHECKED until step L.2: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
+   "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
+   "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides.",
+   "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount). Nothing about you is in this file.",
+   "paper_ledger": "The model's paper ledger buys only at the weekly check (S5), and so does this list (D40); paper_ledger_action says when the ledger buys the stock.",
    "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read."
   },
   "hard_rules_evidence": {
-   "rule": "AD11, D12, D20, D26, S4, S12",
-   "text": "Checked for every BUY row: regime RISK_ON (NIFTY 50 close 10,000.00 vs 200-day EMA 9,500.00); kill switch off; no-new-buys reasons none; 3 red-flag row(s) today, none on a BUY row; liquidity screen, price-gap and data gates, demerger review and ACTIVE algo exit signals checked per stock. 0 algo signal(s) on a stock the rank model labels AVOID are under WATCH (QUANT_AVOID).",
+   "rule": "AD11, D12, D20, D26, D40, S4, S12, 6A.7",
+   "text": "Checked for every BUY row: regime RISK_ON (NIFTY 50 close 10,000.00 vs 200-day EMA 9,500.00); kill switch off; no-new-buys reasons none; weekly check yes; 3 red-flag row(s) today, none on a BUY row; liquidity screen, series of the latest bar, price-gap and data gates, demerger review and algo exit signals checked per stock.",
    "source": "SAMPLE (fictional numbers)",
    "asof": "2026-12-04"
   },
@@ -13841,9 +14743,9 @@
    "algo": {
     "available": true,
     "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
-    "line": "ACTIVE means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge. Random entries pass the same screen 15-55% of the time."
+    "line": "'Passed screen (not proven)' (internal status ACTIVE) means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge. Random entries pass the same screen 15-55% of the time. Algo signals are research only (Algo Lab page) and are not part of Today's list."
    },
-   "confidence": "HIGH, MEDIUM and LOW count how many layers agree (quant rank, algo signal, news). They are not a probability of profit and not a forecast."
+   "checks": "The checks are facts about the stock and the data on the signal close - not a probability of profit and not a forecast. A pill can only warn or block; nothing upgrades a row."
   },
   "unresolved_red_flags": {
    "shown": 0,
@@ -13859,16 +14761,18 @@
     "price_history",
     "pipeline_status.sources.engine_mode.weekly_check",
     "algo.signals (EXIT) and algo.open_signals",
-    "stock_news.symbols"
+    "stock_news.symbols",
+    "todays_list.news_status (checks)"
    ],
    "rules": [
-    "SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position you marked as an algo position (optional column algo_strategy), an ACTIVE algo EXIT signal or that strategy's tracked signal closed by its stop, target or exit rule.",
+    "SELL only for: a stop-loss (D22b); a CONFIRMED red flag (D22c); a rank worse than the hold rank at the weekly check (D22a, unless the LTCG delay D22f applies); or, on a position you marked as an algo position (optional column algo_strategy), an algo EXIT signal of a strategy marked 'Passed screen (not proven)' or that strategy's tracked signal closed by its stop, target or exit rule.",
     "TRIM (never SELL): weight above the trim level, back to the target weight (D22d).",
     "WATCH: a SUSPECTED red flag (check before deciding; no new buys), a rank exit pending the weekly check, the LTCG delay, an algo exit on a position not marked as algo, the underwater triage review (D14), negative news, a demerger or cost basis to check, missing data.",
-    "HOLD: no rule fired, with the reason. Mutual funds are NOT_RATED by the stock rules."
+    "HOLD: no rule fired, with the reason. Mutual funds are NOT_RATED by the stock rules.",
+    "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:efajglphpkgadnjgoaelefjodnbfbbpdadkfmidkkkbgcfnnhnelibgpogmdadej",
+  "list_hash": "sha256:imdpmcgojdbjniiijklppeakijglfgiobdofhabknoijlikjbcgobhiffjbnjcce",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering."
  }

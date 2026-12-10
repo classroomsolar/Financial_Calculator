@@ -23,6 +23,6 @@
  "algo": {
   "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",
   "random_entry_pass_share_pct": [15, 55],
-  "label_note": "ACTIVE means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge."
+  "label_note": "'Passed screen (not proven)' (internal status ACTIVE) means the strategy passed the activation screen on the backtest window after costs. It is not proof of an edge."
  }
 }

@@ -7,9 +7,10 @@ Sources (method references, not numbers for the engine):
   * t-statistic hurdle 3.0 ............ Harvey, Liu & Zhu, Review of Financial Studies 29(1), 2016
   * PSR / DSR / MinTRL ................ Bailey & Lopez de Prado, J. Portfolio Management 40(5), 2014
                                          and J. Risk 15(2), 2012 (Sharpe ratio efficient frontier)
-  * publication decay 58% ............. McLean & Pontiff, Journal of Finance 71(1), 2016
   * moving-block bootstrap ............ Kunsch, Annals of Statistics 17(3), 1989
 Thresholds in DEFAULT_BAR are the research proposal (decision R1, Sir's choice, OFF until he says yes).
+Batch 6A.6 (review C1 #7, D38): no publication-decay multiplier is applied or printed any more; the realistic range
+of the edge is the 90% moving-block bootstrap range of the yearly excess (evaluate()["bootstrap_range_yearly_excess"]).
 """
 from __future__ import annotations
 
@@ -31,7 +32,6 @@ DEFAULT_BAR = {
     "min_years": 10.0,               # judgment call
     "years_beaten_share_min": 0.60,  # judgment call
     "max_single_year_share": 0.50,   # judgment call
-    "publication_keep": 0.42,        # 1 - 0.58, McLean & Pontiff
 }
 
 
@@ -194,11 +194,6 @@ def per_year_table(dated_excess):
             "sum_positive_excess": pos_total, "max_single_year_share": top_share}
 
 
-def expected_live_edge(backtest_excess_annual, keep=DEFAULT_BAR["publication_keep"]):
-    """McLean & Pontiff haircut: show backtest excess x 0.42 as the realistic expectation."""
-    return backtest_excess_annual * keep
-
-
 # ---------------------------------------------------------------- the bar itself
 def evaluate(excess, dated, periods_per_year, n_trials, var_trial_sr, placebo_stats,
              published_rule=False, bar=None):
@@ -240,6 +235,7 @@ def evaluate(excess, dated, periods_per_year, n_trials, var_trial_sr, placebo_st
     mintrl = min_track_record_length(d["sr"], d["skew"], d["kurt"], d["sr0"])
     return {"label": label, "tests": tests, "t_stat": t, "t_needed": t_need, "years": years,
             "dsr": d, "placebo_percentile": pp, "bootstrap": bs, "per_year": py,
-            "mean_excess_annual": mean_ann, "expected_live_edge": expected_live_edge(mean_ann),
+            "mean_excess_annual": mean_ann,
+            "bootstrap_range_yearly_excess": {"lo": bs["lo"], "hi": bs["hi"], "level": bs["level"]},
             "min_track_record_periods": mintrl,
             "min_track_record_years": mintrl / periods_per_year, "bar": b}

@@ -84,7 +84,10 @@ def test_evaluate_short_history_is_insufficient():
     r = ev.evaluate(xs, dated, 52, 71, 0.05 ** 2, placebo)
     assert r["label"] == "Insufficient history"
     assert r["tests"]["length"] is False
-    assert r["expected_live_edge"] == pytest.approx(r["mean_excess_annual"] * 0.42)
+    # 6A.6 (C1 #7): no "x 0.42" haircut; the range shown is the 90% block-bootstrap range of the yearly excess
+    assert "expected_live_edge" not in r and "publication_keep" not in r["bar"] and not hasattr(ev, "expected_live_edge")
+    assert r["bootstrap_range_yearly_excess"] == {"lo": r["bootstrap"]["lo"], "hi": r["bootstrap"]["hi"], "level": 0.90}
+    assert "0.42" not in (ev.__file__ and open(ev.__file__, encoding="utf-8").read())
 
 
 def test_evaluate_strong_long_history_is_actionable():

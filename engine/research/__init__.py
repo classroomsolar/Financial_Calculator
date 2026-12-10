@@ -2,7 +2,7 @@
 
 evidence      the evidence bar of PROJECT_MASTER section 7.2 / decision R1: t-statistic, probabilistic and
               deflated Sharpe ratio, minimum track record length, random-entry placebo percentile, seeded
-              moving-block bootstrap, per-year table, publication-decay haircut, evaluate() -> label
+              moving-block bootstrap (the 90% range of the yearly excess), per-year table, evaluate() -> label
 nse_momentum  NSE's Normalised Momentum Score (Methodology Document for Equity Indices), its 15/45 rank
               buffer and weight cap, nearness to the 52-week high, an approximate circuit-hit share
 
