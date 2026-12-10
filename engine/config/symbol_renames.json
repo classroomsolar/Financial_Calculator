@@ -292,16 +292,6 @@
       "new_first_prev_close": 124.0,
       "checked_on": "2026-12-10",
       "basis": "MOTHERSON's first bhavcopy row is 2022-06-09 with prevClose 124.0; get_ltp_by_date(MOTHERSUMI, 2022-06-08) = 124.0. The last-session date is re-checked on the fetched bars by renames.stitch."
-    },
-    {
-      "new": "PIRAMALFIN",
-      "old": "PEL",
-      "last_old_session": "2025-11-06",
-      "first_new_session": "2025-11-07",
-      "old_last_close": 1124.2,
-      "new_first_prev_close": 1124.2,
-      "checked_on": "2026-12-10",
-      "basis": "PIRAMALFIN's first bhavcopy row is 2025-11-07 with prevClose 1124.2; get_ltp_by_date(PEL, 2025-11-06) = 1124.2. The last-session date is re-checked on the fetched bars by renames.stitch. PEL may have stopped trading before the merger; if its last bar is earlier the stitch check rejects the join."
     }
   ],
   "not_joined": [
@@ -314,6 +304,11 @@
       "new": "TMPV",
       "old": "TATAMOTORS",
       "reason": "demerger, not a plain rename; waits for step 6.4"
+    },
+    {
+      "new": "PIRAMALFIN",
+      "old": "PEL",
+      "reason": "merger with a trading gap, not a plain rename: PEL's last NSE bar is 2025-09-22 (close 1124.2), PIRAMALFIN's first is 2025-11-07 (prevClose 1124.2); the trading days between fail the consecutive-session check (fail-closed). Found by the market-data run of 10 Dec 2026 (STITCH_FAILED); checked with nse-bhavcopy get_stock_history on 2026-12-11. Waits for step 6.4 (reviewed override)."
     }
   ]
 }

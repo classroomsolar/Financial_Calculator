@@ -573,3 +573,33 @@ def test_market_data_workflow_guards():
     i_log, i_fail = wf.index("- name: Publish log"), wf.index("- name: Fail the job")
     assert i_log < i_fail and "if: always()" in wf[i_log:i_log + 200] and "if: always()" in wf[i_fail:i_fail + 200]
     assert "NSE Indices Ltd" in wf
+
+
+def test_spot_check_asks_the_old_symbol_for_stitched_dates(tmp_path):
+    """11 Dec 2026: a stitched rename's pre-rename bars are checked against the OLD symbol at NSE."""
+    bars = [{"date": "2022-07-05", "open": 793.05, "high": 793.05, "low": 793.05, "close": 793.05,
+             "prev_close": 793.05, "volume": 1, "traded_value": 1.0, "series": "EQ"},
+            {"date": "2024-06-07", "open": 1200.0, "high": 1200.0, "low": 1200.0, "close": 1200.0,
+             "prev_close": 1200.0, "volume": 1, "traded_value": 1.0, "series": "EQ"}]
+    cols = list(bars[0])
+    store.write_gz(store.raw_path(tmp_path, "UNITDSPR"), store.to_csv_bytes(bars, cols))
+    man = {"symbols": {"UNITDSPR": {"status": "ok", "stitched_from": {
+        "old": "MCDOWELL-N", "last_old_session": "2024-06-06"}}}}
+    closes = {("MCDOWELL-N", "2022-07-05"): 793.05, ("UNITDSPR", "2024-06-07"): 1200.0}
+
+    class Fake:
+        def __init__(self):
+            self.asked = []
+
+        def call(self, tool, a):
+            self.asked.append(a["symbol"])
+            return closes.get((a["symbol"], a["date"]))
+
+    seen = {}
+    for seed in map(str, range(40)):
+        fk = Fake()
+        row = backfill.spot_checks(tmp_path, man, fk, 1, seed)[0]
+        assert row["match"], row
+        seen[row["date"]] = (fk.asked[0], row.get("queried_symbol"))
+    assert seen["2022-07-05"] == ("MCDOWELL-N", "MCDOWELL-N")
+    assert seen["2024-06-07"] == ("UNITDSPR", None)
