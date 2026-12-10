@@ -1,0 +1,245 @@
+"""Evidence bar for MarketMind strategies (Batch 7, step 7.1 / 7.2). Python standard library only.
+
+Every function takes plain lists of floats (period returns or period EXCESS returns vs the matching
+TRI, after costs and tax) so it can sit beside engine/backtest.py without new dependencies.
+
+Sources (method references, not numbers for the engine):
+  * t-statistic hurdle 3.0 ............ Harvey, Liu & Zhu, Review of Financial Studies 29(1), 2016
+  * PSR / DSR / MinTRL ................ Bailey & Lopez de Prado, J. Portfolio Management 40(5), 2014
+                                         and J. Risk 15(2), 2012 (Sharpe ratio efficient frontier)
+  * publication decay 58% ............. McLean & Pontiff, Journal of Finance 71(1), 2016
+  * moving-block bootstrap ............ Kunsch, Annals of Statistics 17(3), 1989
+Thresholds in DEFAULT_BAR are the research proposal (decision R1, Sir's choice, OFF until he says yes).
+"""
+from __future__ import annotations
+
+import math
+import random
+import statistics
+from statistics import NormalDist
+
+_N = NormalDist()
+EULER_GAMMA = 0.5772156649015329
+
+# Decision R1 (pending Sir): research proposal of 10 Dec 2026. Judgment-call items are marked.
+DEFAULT_BAR = {
+    "t_min": 3.0,                    # Harvey-Liu-Zhu
+    "t_min_published_rule": 2.0,     # owner decision: exact copy of a published NSE rule
+    "dsr_min": 0.95,                 # Bailey & Lopez de Prado
+    "placebo_pct_min": 95.0,         # judgment call
+    "bootstrap_level": 0.90,         # judgment call
+    "min_years": 10.0,               # judgment call
+    "years_beaten_share_min": 0.60,  # judgment call
+    "max_single_year_share": 0.50,   # judgment call
+    "publication_keep": 0.42,        # 1 - 0.58, McLean & Pontiff
+}
+
+
+# ---------------------------------------------------------------- basic moments
+def _check(xs, n_min=2):
+    xs = [float(x) for x in xs]
+    if len(xs) < n_min:
+        raise ValueError(f"need at least {n_min} observations, got {len(xs)}")
+    if any(math.isnan(x) or math.isinf(x) for x in xs):
+        raise ValueError("returns contain NaN or inf")
+    return xs
+
+
+def t_stat(xs):
+    """t-statistic of the mean (H0: mean = 0). Sample standard deviation (n-1)."""
+    xs = _check(xs)
+    sd = statistics.stdev(xs)
+    if sd == 0:
+        m = statistics.fmean(xs)
+        return math.inf if m > 0 else (-math.inf if m < 0 else 0.0)
+    return statistics.fmean(xs) / (sd / math.sqrt(len(xs)))
+
+
+def sharpe(xs):
+    """Per-period Sharpe ratio of (excess) returns: mean / sample sd. Not annualised."""
+    xs = _check(xs)
+    sd = statistics.stdev(xs)
+    if sd == 0:
+        raise ValueError("zero volatility: Sharpe undefined")
+    return statistics.fmean(xs) / sd
+
+
+def skew_kurt(xs):
+    """Sample skewness and RAW (non-excess) kurtosis, population moments (as in Bailey & LdP)."""
+    xs = _check(xs, 3)
+    n = len(xs)
+    m = statistics.fmean(xs)
+    m2 = sum((x - m) ** 2 for x in xs) / n
+    if m2 == 0:
+        return 0.0, 3.0
+    m3 = sum((x - m) ** 3 for x in xs) / n
+    m4 = sum((x - m) ** 4 for x in xs) / n
+    return m3 / m2 ** 1.5, m4 / m2 ** 2
+
+
+# ---------------------------------------------------------------- PSR / DSR / MinTRL
+def _sr_denominator(sr, skew, kurt):
+    v = 1.0 - skew * sr + (kurt - 1.0) / 4.0 * sr * sr
+    if v <= 0:
+        raise ValueError("non-positive variance term in PSR (check skew/kurtosis)")
+    return math.sqrt(v)
+
+
+def probabilistic_sharpe(sr, n, skew=0.0, kurt=3.0, sr_star=0.0):
+    """P(true SR > sr_star) given an observed per-period SR over n periods (Bailey & LdP 2012)."""
+    if n < 2:
+        raise ValueError("n must be >= 2")
+    z = (sr - sr_star) * math.sqrt(n - 1) / _sr_denominator(sr, skew, kurt)
+    return _N.cdf(z)
+
+
+def expected_max_sharpe(n_trials, var_trial_sr):
+    """Expected maximum per-period SR among n_trials unskilled variants (False Strategy Theorem).
+
+    var_trial_sr = variance of the per-period Sharpe ratios across the trials actually run.
+    Returns 0 for a single trial.
+    """
+    if n_trials < 1:
+        raise ValueError("n_trials must be >= 1")
+    if n_trials == 1 or var_trial_sr <= 0:
+        return 0.0
+    a = _N.inv_cdf(1.0 - 1.0 / n_trials)
+    b = _N.inv_cdf(1.0 - 1.0 / (n_trials * math.e))
+    return math.sqrt(var_trial_sr) * ((1.0 - EULER_GAMMA) * a + EULER_GAMMA * b)
+
+
+def deflated_sharpe(xs, n_trials, var_trial_sr):
+    """Deflated Sharpe Ratio: PSR against the SR a lucky best-of-n_trials would show by chance."""
+    xs = _check(xs, 3)
+    sr = sharpe(xs)
+    sk, ku = skew_kurt(xs)
+    sr0 = expected_max_sharpe(n_trials, var_trial_sr)
+    return {"sr": sr, "sr0": sr0, "skew": sk, "kurt": ku, "n": len(xs),
+            "dsr": probabilistic_sharpe(sr, len(xs), sk, ku, sr0)}
+
+
+def min_track_record_length(sr, skew=0.0, kurt=3.0, sr_star=0.0, prob=0.95):
+    """Periods needed before PSR(sr_star) reaches `prob` (Bailey & LdP 2012). inf if sr <= sr_star."""
+    if sr <= sr_star:
+        return math.inf
+    z = _N.inv_cdf(prob)
+    return 1.0 + (1.0 - skew * sr + (kurt - 1.0) / 4.0 * sr * sr) * (z / (sr - sr_star)) ** 2
+
+
+# ---------------------------------------------------------------- placebo and bootstrap
+def placebo_percentile(stat, placebo_stats):
+    """Share (0-100) of random-entry placebo runs whose statistic is strictly below `stat`.
+    Ties count half, so a strategy identical to every placebo scores 50."""
+    ps = [float(p) for p in placebo_stats]
+    if not ps:
+        raise ValueError("no placebo runs")
+    below = sum(1 for p in ps if p < stat)
+    ties = sum(1 for p in ps if p == stat)
+    return 100.0 * (below + 0.5 * ties) / len(ps)
+
+
+def block_bootstrap_ci(xs, periods_per_year, level=0.90, block=None, n_boot=2000, seed=20261210):
+    """Moving-block bootstrap interval for the ANNUALISED mean of xs (e.g. weekly excess returns).
+
+    block defaults to round(n ** (1/3)) (a common rule of thumb; the block length is a choice, so
+    the result records it). Seeded, so reruns give the same interval.
+    """
+    xs = _check(xs, 4)
+    n = len(xs)
+    if block is None:
+        block = max(2, round(n ** (1.0 / 3.0)))
+    block = min(block, n)
+    rng = random.Random(seed)
+    starts = n - block + 1
+    k = math.ceil(n / block)
+    means = []
+    for _ in range(n_boot):
+        sample = []
+        for _ in range(k):
+            s = rng.randrange(starts)
+            sample.extend(xs[s:s + block])
+        means.append(statistics.fmean(sample[:n]) * periods_per_year)
+    means.sort()
+    lo_q, hi_q = (1 - level) / 2, 1 - (1 - level) / 2
+    lo = means[min(n_boot - 1, max(0, int(math.floor(lo_q * n_boot))))]
+    hi = means[min(n_boot - 1, max(0, int(math.ceil(hi_q * n_boot)) - 1))]
+    return {"mean_annual": statistics.fmean(xs) * periods_per_year, "lo": lo, "hi": hi,
+            "level": level, "block": block, "n_boot": n_boot, "seed": seed}
+
+
+# ---------------------------------------------------------------- per-year consistency
+def per_year_table(dated_excess):
+    """dated_excess: iterable of (date_or_iso_string, period_excess_return).
+    Returns per-calendar-year compounded excess plus the two consistency checks of the bar."""
+    years = {}
+    for d, x in dated_excess:
+        y = int(str(d)[:4])
+        years.setdefault(y, []).append(float(x))
+    rows = []
+    for y in sorted(years):
+        comp = 1.0
+        for x in years[y]:
+            comp *= 1.0 + x
+        rows.append({"year": y, "excess": comp - 1.0, "periods": len(years[y])})
+    if not rows:
+        raise ValueError("no data")
+    beaten = sum(1 for r in rows if r["excess"] > 0)
+    pos_total = sum(r["excess"] for r in rows if r["excess"] > 0)
+    total = sum(r["excess"] for r in rows)
+    top = max(r["excess"] for r in rows)
+    # Share of the total excess coming from the single best year; inf-safe when total <= 0.
+    top_share = (top / total) if total > 0 else math.inf
+    return {"rows": rows, "years": len(rows), "years_beaten": beaten,
+            "years_beaten_share": beaten / len(rows), "sum_excess": total,
+            "sum_positive_excess": pos_total, "max_single_year_share": top_share}
+
+
+def expected_live_edge(backtest_excess_annual, keep=DEFAULT_BAR["publication_keep"]):
+    """McLean & Pontiff haircut: show backtest excess x 0.42 as the realistic expectation."""
+    return backtest_excess_annual * keep
+
+
+# ---------------------------------------------------------------- the bar itself
+def evaluate(excess, dated, periods_per_year, n_trials, var_trial_sr, placebo_stats,
+             published_rule=False, bar=None):
+    """Run every test of the evidence bar on one strategy's period EXCESS returns (after costs/tax).
+
+    excess        list of period excess returns (strategy minus matching TRI)
+    dated         list of (date, excess) pairs, same data, for the per-year table
+    placebo_stats the same statistic (here: annualised mean excess) from random-entry portfolios
+    Returns every number plus a label:
+      "Actionable (passed evidence bar)" - passed every test
+      "Insufficient history"             - shorter than min_years (whatever else it shows)
+      "Information only"                 - failed at least one of tests 1-6
+    """
+    b = dict(DEFAULT_BAR)
+    b.update(bar or {})
+    years = len(excess) / periods_per_year
+    t = t_stat(excess)
+    d = deflated_sharpe(excess, n_trials, var_trial_sr)
+    mean_ann = statistics.fmean(excess) * periods_per_year
+    pp = placebo_percentile(mean_ann, placebo_stats)
+    bs = block_bootstrap_ci(excess, periods_per_year, level=b["bootstrap_level"])
+    py = per_year_table(dated)
+    t_need = b["t_min_published_rule"] if published_rule else b["t_min"]
+    tests = {
+        "t_stat": t >= t_need,
+        "deflated_sharpe": d["dsr"] >= b["dsr_min"],
+        "placebo": pp >= b["placebo_pct_min"],
+        "bootstrap_lower_bound": bs["lo"] > 0,
+        "length": years >= b["min_years"],
+        "per_year": (py["years_beaten_share"] >= b["years_beaten_share_min"]
+                     and py["max_single_year_share"] <= b["max_single_year_share"]),
+    }
+    if all(tests.values()):
+        label = "Actionable (passed evidence bar)"
+    elif not tests["length"]:
+        label = "Insufficient history"
+    else:
+        label = "Information only"
+    mintrl = min_track_record_length(d["sr"], d["skew"], d["kurt"], d["sr0"])
+    return {"label": label, "tests": tests, "t_stat": t, "t_needed": t_need, "years": years,
+            "dsr": d, "placebo_percentile": pp, "bootstrap": bs, "per_year": py,
+            "mean_excess_annual": mean_ann, "expected_live_edge": expected_live_edge(mean_ann),
+            "min_track_record_periods": mintrl,
+            "min_track_record_years": mintrl / periods_per_year, "bar": b}
