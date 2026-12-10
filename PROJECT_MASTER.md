@@ -36,7 +36,7 @@ stable because code comments and the website glossary cite them.
 | Research round 4 (10 Dec 2026) | Evidence review for batches 6-9 (RESEARCH_UPGRADE_SPEC.md section 13): the model trails free NSE factor indices (NIFTY200 Momentum 30 TRI 12.57% over the W4 window); 4 years cannot prove skill; most classic technical rules lack out-of-sample evidence after costs. NSE's momentum rule re-read: no skipped month; buffer 15 in / 45 out. Step plan: section 7.2; Sir's decisions R1-R12: section 10.7. |
 | Not built yet | Batches 6-9 (section 7.2): order tickets (W8), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
-| Sir's own open items | Sir answered the 28 decisions and R1-R12 on 10 Dec 2026 (section 10.8). Still open: decision 12 (drop the offline shell?) and the sub-point of decision 26. Sir's 2-minute task: untick 17 connectors of the reader task in the Claude desktop app (decision 6; claude.ai on the web shows the list read-only). Earlier note: The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
+| Sir's own open items | Sir answered all 28 decisions and R1-R12 on 10 Dec 2026 (section 10.8); none open. Sir's 2-minute task: untick 17 connectors of the reader task in the Claude desktop app (decision 6; claude.ai on the web shows the list read-only). Earlier note: The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -638,8 +638,8 @@ cash; BT-06 frozen algo stats; BT-07 tested model coverage; BT-08 STT in basis; 
 Batch 7: BT-05 fill label; BT-10 promised metrics; CODE-12 quality-score overlap; CODE-16
 momentum volatility window; OPS-18 scorecard pricing point. Sir: WEB-16 old preview deployments.
 
-**Decisions for Sir (recommendation in brackets; the build uses it where that is safe).** Sir answered on 10 Dec
-2026: section 10.8 (still open: 12 and the sub-point of 26).
+**Decisions for Sir (recommendation in brackets; the build uses it where that is safe).** Sir answered all on 10 Dec
+2026: section 10.8.
 1. `holdings.csv` `avg_cost`: broker's current average or original price [broker's current
    average, optional column for original lots].
 2. Trim alert denominator [stocks plus equity funds; unpriced at cost; cash excluded].
@@ -1329,7 +1329,7 @@ and stays off until Sir says yes [recommendation in brackets].
 
 ### 10.8 Sir's answers of 10 Dec 2026 (decisions 1-28 of section 7.1 and R1-R12)
 
-Given in the build session of 10 Dec 2026 (07:38 IST). Each recommendation of 7.1 and 10.7 is
+Given in the build session of 10 Dec 2026 (07:38 IST; 12 and 26 at 07:46 IST). Each recommendation of 7.1 and 10.7 is
 accepted except where this table says otherwise; code follows in the step named.
 
 | # | Sir's answer | Where it is built |
@@ -1345,7 +1345,7 @@ accepted except where this table says otherwise; code follows in the step named.
 | 9 | Reviewed corporate-action override file: yes. TVSMOTOR is only its first row (the one stock whose NSE MCP series has no adjusted history, audit DATA-07) | Step 6.4 |
 | 10 | Expert scorecard price = the day's average traded price after publication | Step 7.7 |
 | 11 | Overlapping index lists: decide after batch 7 | Step 7.8 |
-| 12 | Open: Sir asked what an offline shell is for; Claude recommends dropping it (he is always online) | Waits for Sir |
+| 12 | Dropped: the offline shell only kept the last list visible without signal; Sir is always online | Not built |
 | 13, 14, 15 | Small official action capped at SUSPECTED; a probe is SUSPECTED; two pledge reports confirm only the same event within 7 days | Unchanged (batch 1) |
 | 16 | Demerger cost basis by a reviewed ratio | Step 6.4 (override file) |
 | 17 | Planner 20% cap via the private profile: keep | Unchanged |
@@ -1354,7 +1354,7 @@ accepted except where this table says otherwise; code follows in the step named.
 | 20, 21, 22, 25, 27, 28 | Keep as recommended (28: automate in batch 6) | 28: step 6.9 |
 | 23 | Add more companies to themes when it improves the list: yes | Step 7.11 (NSE industry classification) |
 | 24 | Algo BUY on a rank-AVOID stock stays WATCH; every strategy's measured strength is shown so each recommendation says how strong it is | Steps 7.4, 7.9 |
-| 26 | Keep. Sub-point still open: a row marked `algo_strategy` also gets the weekly rank-exit SELL (Claude recommends yes, whichever rule fires first) | Waits for Sir |
+| 26 | Keep. A row marked `algo_strategy` also gets the weekly rank-exit SELL (D22a): whichever rule fires first | Unchanged (already the build) |
 | R1-R12 | Accepted as recommended. R10: Sir's own broker (asked in batch 8). R11: keep the 20% cap. R12: Sir's Google Apps Script | Steps as in 7.2 |
 
 Sir also said (10 Dec 2026): Claude may use his own computer for any work that needs it; papers are read once a
@@ -1774,7 +1774,10 @@ quality-lists model, kept for a future free source; text kept as history):**
 
 * Read-only Step 0 at 07:20 IST: `main` `ba4cd83`, no open PRs, no feature branches, CI green on `main`; the
   9 Dec evening chain and the late morning slot succeeded; no failed Vercel deployment since batch 3 except the
-  documented `market-data-prev` one. The 10 Dec reader run (09:37 IST by the task's schedule) and its morning
+  documented `market-data-prev` one.
+* Fresh-clone check note: `test_dry_run_cli_names_the_list_and_runs_claude_free` fails when the clone itself
+  lives under the temporary folder (`/tmp`), because its refused folder is then inside it; fresh clones are run
+  outside `/tmp`, and the test is made path-independent in batch 6 (step 6.8, BT-09 hygiene). The 10 Dec reader run (09:37 IST by the task's schedule) and its morning
   run had not happened yet.
 * Sir answered the open decisions (section 10.8). Decision 19 was switched on in this PR. A paused one-shot
   check-in task from the earlier session ("Check 10 Dec reader run, then batch 6") stays off.
