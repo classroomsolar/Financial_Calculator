@@ -1,40 +1,40 @@
-ci success | commit 9f247690d2e8a1bfe3aa0055195f574f86dcaeb1 | run 48662979637 | 2026-12-10T22:36:39Z
+ci success | commit 669b0ad5ceeed4edfd69ca897db9b0df65ff2fb4 | run 48664201203 | 2026-12-10T22:44:06Z
 --- pytest (last 25 lines)
 ........................................................................ [ 15%]
 ........................................................................ [ 19%]
 ........................................................................ [ 23%]
 ........................................................................ [ 27%]
 ........................................................................ [ 31%]
-........................................................................ [ 35%]
-........................................................................ [ 39%]
-..............................................................s......... [ 43%]
-........s............................................................... [ 47%]
-........................................................................ [ 51%]
-........................................................................ [ 55%]
-........................................................................ [ 59%]
-........................................................................ [ 63%]
-........................................................................ [ 67%]
-........................................................................ [ 71%]
-........................................................................ [ 75%]
-........................................................................ [ 78%]
-........................................................................ [ 82%]
-........................................................................ [ 86%]
-........................................................................ [ 90%]
-........................................................................ [ 94%]
-........................................................................ [ 98%]
-........................                                                 [100%]
-1822 passed, 3 skipped in 386.34s (0:06:26)
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+...................s.................s.................................. [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 54%]
+........................................................................ [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 85%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+........................................................................ [ 97%]
+.....................................................                    [100%]
+1851 passed, 3 skipped in 397.48s (0:06:37)
 pytest exit=0
 --- dry run
 DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.
 paper ledger: appended 2 event(s) (1 orders, 1 fills/cancels)
-paper ledger: 19 event(s), head 0cc9-9026-33d2-db47-ff5b-b2a3-b919-7709-8fbc-c920-5f9d-499f-3a2c-17be-0f28-33b3, anchor checked
+paper ledger: 19 event(s), head 39c7-dc03-24e8-29bd-070b-cba0-2677-b698-fdd6-c48b-c1c2-8ed0-f8b9-54d2-7674-a88a, anchor checked
 mode morning
 NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (21 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
 data_asof 2026-12-10 (expected session 2026-12-10), regime RISK_ON, paused False, no_new_buys none
 watchlist AVOID 98, BUY 17, HOLD 23, INSUFFICIENT_DATA 4 | ranked 122 | MF NAVs 1 | news 7
 actions SELL D22b x1, SELL D22c x1, TRIM D22d x1, WATCH D20 x4 | red flags 5 | newspapers FE=READ ET=READ Mint=PARTIAL BS=READ
-actions valid PRE_OPEN: session 2026-12-11 (planned 2026-12-11; signal close 2026-12-10; finished 2026-12-11T04:06:39+05:30); paper orders fill at 2026-12-11
+actions valid PRE_OPEN: session 2026-12-11 (planned 2026-12-11; signal close 2026-12-10; finished 2026-12-11T04:14:05+05:30); paper orders fill at 2026-12-11
 todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:okeifjnlhnno
 sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=ok, todays_list=ok
 PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
