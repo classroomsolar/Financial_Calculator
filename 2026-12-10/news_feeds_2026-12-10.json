@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-10",
- "generated_at_ist": "2026-12-10T09:58:23+05:30",
+ "generated_at_ist": "2026-12-10T10:21:27+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-09T15:30:00+05:30",
-  "to_ist": "2026-12-10T09:58:23+05:30",
+  "to_ist": "2026-12-10T10:21:27+05:30",
   "previous_session": "2026-12-09",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -26,9 +26,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 50,
-   "items_in_window": 23,
+   "items_in_window": 24,
    "skipped": {
-    "outside_window": 27
+    "outside_window": 26
    }
   },
   {
@@ -80,9 +80,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 20,
+   "items_in_window": 21,
    "skipped": {
-    "outside_window": 15
+    "outside_window": 14
    }
   },
   {
@@ -94,9 +94,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 52,
+   "items_in_window": 55,
    "skipped": {
-    "outside_window": 148
+    "outside_window": 145
    }
   },
   {
@@ -108,9 +108,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 172,
+   "items_in_window": 174,
    "skipped": {
-    "outside_window": 28
+    "outside_window": 26
    }
   },
   {
@@ -150,9 +150,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 60,
-   "items_in_window": 23,
+   "items_in_window": 26,
    "skipped": {
-    "outside_window": 37
+    "outside_window": 34
    }
   },
   {
@@ -178,9 +178,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 100,
-   "items_in_window": 48,
+   "items_in_window": 55,
    "skipped": {
-    "outside_window": 52
+    "outside_window": 45
    }
   },
   {
@@ -192,9 +192,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 100,
-   "items_in_window": 71,
+   "items_in_window": 77,
    "skipped": {
-    "outside_window": 29
+    "outside_window": 23
    }
   }
  ],
@@ -203,13 +203,119 @@
   "ok": 11,
   "empty": 2,
   "failed": 0,
-  "items_in_window": 477,
-  "items": 441,
-  "with_symbol": 41,
+  "items_in_window": 500,
+  "items": 462,
+  "with_symbol": 43,
   "suspected_red_flags": 0,
   "kept_from_earlier_runs": 37
  },
  "items": [
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "Who is Raj Hazra? Indian-origin tech leader betting on quantum computing to transform drug discovery",
+   "link": "https://www.livemint.com/companies/people/who-is-raj-hazra-indian-origin-tech-leader-betting-on-quantum-computing-to-transform-drug-discovery-11796876979601.html",
+   "published_ist": "2026-12-10T10:16:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Why is SAIL share price falling after OFS announcement and what it means for retail investors? Experts decode",
+   "link": "https://www.livemint.com/market/stock-market-news/why-is-sail-share-price-falling-after-ofs-announcement-and-what-it-means-for-retail-investors-experts-decode-11796877424178.html",
+   "published_ist": "2026-12-10T10:16:16+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Ola Electric shares jump 12% in 2 days after Mukul Agrawal's entry; up 20% in 1 week: Is a turnaround coming? Do you own",
+   "link": "https://www.livemint.com/market/stock-market-news/ola-electric-shares-jump-12-in-2-days-after-mukul-agrawals-entry-up-20-in-1-week-is-a-turnaround-coming-do-you-own-11796876173405.html",
+   "published_ist": "2026-12-10T10:14:46+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "SpiceJet shares suspended from trading on BSE - What happens to 4.3 lakh retail shareholders?",
+   "link": "https://www.cnbctv18.com/market/spicejet-share-price-trading-suspension-from-bse-what-happens-to-retail-shareholders-future-explained-20051941.htm",
+   "published_ist": "2026-12-10T10:13:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Krishna GVK Luxury Hotels Share Price",
+   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQbUJ4V051b1pyY3NfazVrazRYRVRTTVBMZk51RUZDOEp5dHR1ZS1vRlhQYVFEaWpBb0tWLUxRd0lOYURFYnpzd3lMdWg1YW5uRTcxOEhITFpHdFF6Q0NFTnBJZGVyV1F1TmNsQk84NnVad0I4TWlacGdld0tuOWwxQXFxSGJrRlZ0bmc?oc=5",
+   "published_ist": "2026-12-10T10:08:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Evervie Health Share Price Today: Evervie Health Stock Price Live NSE/BSE, Evervie Health Share Price, Performance, Share Price Returns, Holdings",
+   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBPU1JhTnEzdklqWERqN21iV1ZsOWRveDMyckFTTVpNSTl0ZktXWll5bnZpTHpRX1hraFBLUXFsZDZEdGhNN09KX3hnXzJ0a1poVDFKZnRiQ0gzMFRHR2FnaTF2QmRyRlFUQnB4ai1wMVBzdmhMMklxMlIxQQ?oc=5",
+   "published_ist": "2026-12-10T10:08:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex today | Stock Market Live Updates: Sensex falls 100 pts, Nifty slips below 25,900 after US Fed hikes rates",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-10-december-2026/article71795276.ece",
+   "published_ist": "2026-12-10T10:06:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "CNBC-TV18",
    "sources": [
@@ -217,7 +323,117 @@
    ],
    "feed_id": "cnbctv18_latest",
    "feed_ids": [
-    "cnbctv18_latest"
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Sensex Today | Stock Market LIVE Updates: Nifty falls below 25,900 again; market volatile",
+   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-nifty-50-sensex-expiry-today-fed-sail-mphasis-hfcl-dcb-sepc-cupid-lenskart-share-price-liveblog-20051814.htm",
+   "published_ist": "2026-12-10T10:05:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "SpiceJet shares suspended from trading on BSE for non-compliance",
+   "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOejlrWER4bVNJNzFNUkl0ZEZZbVhQeXRzeHlBZlBFYXRjRlI3YUcyMlpoQU9ycDl1MktHRkx5RWc3WHJKRUxWblRyb010a1dzY3JrSXRBYmlNT0dQVXBpNW9rXzJoeGdna1gxdXBZWkZBYWgzU2tWbUluRXZGUEtuaGNPZ1pmaDhTVE1ORUxrQzRENzUtZGE2dXQ4UEJXRmRLblhySzRpMVZ1S2JXV2J4MzlKS0pVX0xDeDhWbkk3TkpZemlTT2NSQTFFTdIB0AFBVV95cUxQU19Sc29Idm1DQU1DdHlybEphYi0zeUFKNjlkY0pLZFRkb1d5cUlTUkk2T3JuamtyblJRRFhxdmZFYWlGTXE1R0lrWDhITkc3UFpGRFR2UFh6QmFtdnhCWGZVUlMxaktGQWlQMkdxNnplTDdBUmpackRhc3QzYVI5TXh1anBfTDhyRzNSeGRkV092aU9iandpa05laER0V1E0R2Y5RjA5U2NLUFJRcUVJRkhRLWhRLW12UU5SVFV4VGY3ejY1S0dPc01Na0RXSVM5?oc=5",
+   "published_ist": "2026-12-10T10:03:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Encube Ethicals shares make blockbuster debut, list at up to 44% premium",
+   "link": "https://www.cnbctv18.com/market/encube-ethicals-ipo-listing-share-price-makes-blockbuster-debut-premium-nse-bse-20051919.htm",
+   "published_ist": "2026-12-10T09:58:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sensex, Nifty see modest gains after US Fed move, IT stocks weigh on sentiment",
+   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty-see-modest-gains-after-us-fed-move-it-stocks-weigh-on-sentiment/article71798309.ece",
+   "published_ist": "2026-12-10T09:55:50+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Brent crude oil futures trade flat after US inventory build-up",
+   "link": "https://www.thehindubusinessline.com/markets/commodities/brent-crude-oil-futures-trade-flat-after-us-inventory-build-up/article71798303.ece",
+   "published_ist": "2026-12-10T09:55:42+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "BusinessLine",
+    "ET"
+   ],
+   "feed_id": "et_markets",
+   "feed_ids": [
+    "businessline_markets",
+    "et_markets"
+   ],
+   "title": "Rupee rises 12 paise to 92.46 against US dollar in early trade",
+   "link": "https://economictimes.indiatimes.com/markets/forex/forex-news/rupee-rises-12-paise-to-92-46-against-us-dollar-in-early-trade/articleshow/136610686.cms",
+   "published_ist": "2026-12-10T09:54:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Honda’s leadership change amid EV struggles—Who is Mahito Shikama?",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPNFM1ZlpJYUlkcnVmYm9henhEakgybXpYSmJJcHZsaTFhNVV0UWowNmVfRVpZZUk5V1VCOURuOVpRVWNjQnZ6ZUI0M3RSVGViSlhrYlZBMTZuYVVTRTk2b1RmcFVZVzItMlBWR3VtNm03RUpEVVVXTXRYNmk4UFhyX013Zm5OaTJsUjZhZ3hUTlI2RVIwc0s0VzRDWnVJNEx6UDR5cmE0SWVnNjB4VlVNYTVwdnfSAbsBQVVfeXFMTklKamtIdHoyY0g3b0VfWnJqdTF1Q1ZTbkU1V0xlbnFrY1Z3NGF6S192UWw2eVVMcnRCVjVMOFVoQWtZXzlxc1BJMXFBOVpwNXZ1NnctVV9iaG1vOGw5T3hvSGZBdWlFT1RVRzg2WGxlUEJkTEVKbUZ3Y0l5YndwaFVEbkpyZmtkWVVLOENiOENUaC1TTXh1cjZESDVneFRwS09YRmxIZEZseTRwWFVWMjNlb2FINUFSeHdGaw?oc=5",
+   "published_ist": "2026-12-10T09:53:58+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
    ],
    "title": "Fed may hike rates once more before pausing in 2027, says Yardeni Research's Ed Yardeni",
    "link": "https://www.cnbctv18.com/market/ed-yardeni-us-federal-reserve-one-more-rate-hike-pause-2027-nvidia-gold-prices-jensen-huang-geopolitical-tensions-artificial-intelligence-crude-oil-prices-alpha-article-20051880.htm",
@@ -245,22 +461,6 @@
    "sources": [
     "CNBC-TV18"
    ],
-   "feed_id": "cnbctv18_market",
-   "feed_ids": [
-    "cnbctv18_latest",
-    "cnbctv18_market"
-   ],
-   "title": "Sensex Today | Stock Market LIVE Updates: Nifty falls below 25,900 again; market volatile",
-   "link": "https://www.cnbctv18.com/market/stock-market-live-updates-nifty-50-sensex-expiry-today-fed-sail-mphasis-hfcl-dcb-sepc-cupid-lenskart-share-price-liveblog-20051814.htm",
-   "published_ist": "2026-12-10T09:49:02+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
-   "source": "CNBC-TV18",
-   "sources": [
-    "CNBC-TV18"
-   ],
    "feed_id": "cnbctv18_latest",
    "feed_ids": [
     "cnbctv18_latest"
@@ -269,6 +469,21 @@
    "link": "https://www.cnbctv18.com/india/delhi-police-reiterates-prior-approval-mandatory-for-all-types-of-leave-20051940.htm",
    "published_ist": "2026-12-10T09:48:41+05:30",
    "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "Mphasis shares fall 3% as Blackstone plans 9.5% stake sale worth Rs 4,158 crore",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/mphasis-shares-fall-3-as-blackstone-plans-9-5-stake-sale-worth-rs-4158-crore/articleshow/136610525.cms",
+   "published_ist": "2026-12-10T09:47:01+05:30",
+   "symbol": "MPHASIS",
    "redflag_type": null
   },
   {
@@ -334,21 +549,6 @@
    "redflag_type": null
   },
   {
-   "source": "BusinessLine",
-   "sources": [
-    "BusinessLine"
-   ],
-   "feed_id": "businessline_markets",
-   "feed_ids": [
-    "businessline_markets"
-   ],
-   "title": "Sensex today | Stock Market Live Updates: Sensex rises 100 pts, Nifty near 25,950 after US Fed hikes rates",
-   "link": "https://www.thehindubusinessline.com/markets/sensex-nifty50-today-stock-market-live-updates-10-december-2026/article71795276.ece",
-   "published_ist": "2026-12-10T09:40:09+05:30",
-   "symbol": null,
-   "redflag_type": null
-  },
-  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -360,6 +560,21 @@
    "title": "Customer loses ₹50,000 in failed UPI transfer; bank ordered to pay ₹75,000 in compensation",
    "link": "https://www.cnbctv18.com/india/customer-loses-rs-50000-in-failed-upi-transfer-bank-ordered-to-pay-rs-75000-in-compensation-20051927.htm",
    "published_ist": "2026-12-10T09:37:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Maharashtra’s National Highway connecting Thane to Pardi in Gujarat to expand to 8-lanes",
+   "link": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxQT05qeEpabVNDNHY1Y2RjWXJaUUJKbF9EejFkSGpBQThhRUNIdDN5QWZTa0NIOTNXMFNSWS10WFZDUU9LMHgyd05QVDMtaHZfQjFqYnU1WXp2OFBFN29tWTV0TVlvcmFEbEszQmppWHhWcFdzRGtJcGxSU0xvcHJwc1EwQ2JLbTBlWTdrNVFVbmdTRU5aWkdlWWhXSXpraGZlUjlhOUo1UWxpcUJTUzVEb0xjVG9fS3ZxNHZpbzB5SzVNTkt6TDdiLVRDUXZaMkV5eE55N1BzanV4Y0pTMFlPMdIB5wFBVV95cUxOU0NsQmtRUDY2dTh1QkFsV0VMcU1SX0Q0UFBSQmt5Uk9lWlhaeE4tOG1PX3FQVEE4UW1BTzl2QnUwTEVpSjRucm5BZk12MXA4STRCa1RuR2RBOEJKOWptZ3JMLUVvLS1aM2FYMF9hRkpLT01jNVlscnNCaVQ5czBHa1NzLW1tdEJpUHlTQ0M4ZHRfMGZYNEZ2WGZId3BJSnNBbkFGcExLT29sMTlYNHBMbFRoeFlOXzFILXBuNUVGWC05WHBuX1JOQzZKb1EwNGM4ODVPZnFzRE5IZW03QkY2MEEwT0kxeVU?oc=5",
+   "published_ist": "2026-12-10T09:35:49+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -455,6 +670,51 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Coforge: Motilal, Nomura see up to 26% upside but Jefferies flags execution concerns",
+   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOX2FobDBOcjA5VWdUVlJpanQ5X2c3RFhlSzdvTU42dFppVmRIN2xZcE9VenZTQUd2S3RNWlY3b3hoTm1GY05SUG9wUzBvR1BDb1Nrd2FCbHdVT2hKb0lZeGlaWUNUMkdUMkFwSE1oV3dkMTAya3NWdEFsSE1PZkVlMUIzaDVlRnZvQjh0M2R2dGR6OE5UcnRiazM0cWNZYzVXdDJka0JMQ0J5b19YRUlNaUFiTFJBS3Z0TEl2WWRQXzJBdVUwbzdDdDNn0gHQAUFVX3lxTE13VzM2V0RJYi0xZFU3cFhldGJnc01nbnRKaUI2UjRDTkpBMXVMMzBrTDk0aVl5RW9NT0ZvXzV5SDljdHRHSzhZY2RiWUMzVXphU3hHbmdnRHMtVWpuS0NDZDhBNUY1ZjJPemxFNlFnTVNrbzdqTHhXanZlVEtVUW5CRjNzWUk5S3llTm9adEdvX0lYcllmaVlEN1paUDRHY25lZmRwd1ZJQ3NORXhuTlhsdDQzVGNUWUhPWEZEWnpyWW5XNnRWeGJLd2tKZGVUb3c?oc=5",
+   "published_ist": "2026-12-10T09:30:16+05:30",
+   "symbol": "COFORGE",
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Polycab to Finolex: Jefferies sees 46% upside in 1 stock amid copper slump, Ultravolt push",
+   "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOWHh0alA1U1BmOUc4X2JtalhLMjJyM0JhWmtlQUcxZUFablFoTkZ1YnNNaWQ4V1VrbXJZMHNrOTQxdi1URE4xMzF4NmljU1ZSeXZPWjdncTEyeTlZTVFuMVVQUUhZSDRRbS1hRTAtTFZNVFB3eFVxSi0zTEIySTYyV3ZEZHZpdlB5TkVCdTduYklFcmtIRVBOVzF0MG1iRnliTG40Mk9tbnYtV3VTWV80SDEyWnhweVJlVnhPbXlnUl9DQVhCNHhUdjFRRkFoRm5IX2fSAdgBQVVfeXFMTTdpaEU0dHJZZl9mOGQya0p1QlFPQXoycC04VWdkRkduR0N2NzUwRXc4VEJta1lqV2F2OVlTYkR0VnZnZF9nOUdTbmxTY0pGZktaYm50cnBRMWlEVlZEMHVpZkI2Z0EwczlxYllZaUhvaVdGVkNhZEJJNHI4THZzV3pfbTE4a1JVRndfNXZrbXhWVkNIWEk2bm5Sb0JaaUIyc2hHQ1FXNGlYZ1FLZW8wc2pyTFRzS2hLOHUzeDI3SDNfZjN5U1dzMV9ibkdzdzJHN054RVBNMlEw?oc=5",
+   "published_ist": "2026-12-10T09:29:28+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "ET",
+   "sources": [
+    "ET"
+   ],
+   "feed_id": "et_default",
+   "feed_ids": [
+    "et_default"
+   ],
+   "title": "SAIL shares fall 5% as Rs 4,279 crore OFS opens at 9% discount. Here’s all you need to know",
+   "link": "https://economictimes.indiatimes.com/markets/stocks/news/sail-shares-fall-5-as-rs-4279-crore-ofs-opens-at-9-discount-heres-all-you-need-to-know/articleshow/136610296.cms",
+   "published_ist": "2026-12-10T09:28:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -468,6 +728,21 @@
    "published_ist": "2026-12-10T09:25:39+05:30",
    "symbol": null,
    "redflag_type": "sebi_or_regulator_order"
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Bank to pay Rs 2 lakh to widow after failing to deduct Rs 12 insurance premium",
+   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPTl9PTEk2NGduZHVTUUFyYkpDMXZISThHLW1rcUNWS2xsdnQ3WWlvRERvXzFXamhNRDBZakIxRXlFTC1RZTJTM0JMSG1UOW81dTRISEh3cGJsUm5VWVNOeXd4QzMxcHlYWUUwSXJUSG9sTUd4LTk1NDJRbXBlRzdTY1BvQUZVSHppWE5saEhUeThERmZjTVRGOWpqblBWMzM4OUFBdXpGcTZhNEF2Ny1RYXYzdk9PbkV3MHBKZFNCZVItellR0gHLAUFVX3lxTE15MHBKZ2RsWEMwMHRsYXBLWTNLeG9nbDJBQXlnV3NDdGV1dEhQLUt1a2hWbkEteFRieWQyYlRDWVprQTFwaVRodWVSaUdJNUJvLU1DdmdDOUpNN1dwVzVGNVhncnJPYzFkcTRZQWstMDNwTV9Ld0w4anFrOWI4ckZ6RExtNVNMZDkwRWlMbXNjZGFVRXVuWFRoWFhxR1k5ZExsSklfUkxTQndIN2MtTE5Fb2Fmem5wX3V2Z3NlTG9jXzZ6LXgxMTFGcXhn?oc=5",
+   "published_ist": "2026-12-10T09:24:30+05:30",
+   "symbol": null,
+   "redflag_type": null
   },
   {
    "source": "Mint",
@@ -1365,7 +1640,7 @@
     "et_markets",
     "et_stocks"
    ],
-   "title": "Sensex Today | Nifty 50 | Stock Market Live Updates: Sensex gains over 50 pts, Nifty holds 25,900; IT index drops 2%",
+   "title": "Sensex Today | Nifty 50 | Stock Market Live Updates: Sensex falls over 100 pts, Nifty below 25,900; IT index drops 2%",
    "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-coal-india-sail-share-price-10-december-2026/liveblog/136608534.cms",
    "published_ist": "2026-12-10T07:08:03+05:30",
    "symbol": null,
@@ -1930,6 +2205,21 @@
    "title": "Mukul Agrawal and Vijay Kedia Hold This Pharma Stock. H1 Profit Jumped 80.2%",
    "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPSGxOMW5vbnF4MEVLaFk3T1FmVURNczhPT0xmQXNwMEU1cTExSUJLbHN2YWpXdW1hSHc1aWxyQlBxUmlZNUl2aTF5QU9iRzQ4MFdqVEc4VXFwX3UtWV8zMFhRMWVFZ1F0M1BhNWpSb1JPcWJhWVh4ZTdxZVpYTEQweDNmaGNXWWRwdy1pMHdwZS1tUDZwMm16b1JURjJJTmFWRVgwQ0JkSGJSa3BtMS16NVhadXlueHZfc0V3UGExWHdRdTFIMWc1RERHa3dmQTM00gHXAUFVX3lxTE43QmtJRnFGQkhqcVRWUGxwLWVzRUxhVHV0ZGFOVmRTSGNHX0RjYklUNHVoQVR0OG53RU1McmZYbVNlb0pvVGZ0d2Z3bmZWNzJqdG56dlRpQzgtS0l2OTY3T1VzZ1ZUMHBTQjVKV1B2czRFRi13U2RzVXZtRXNQeVVlT19YY2tGMzQ0bkUyeEJfR3J6UGlIbWNQei1ZaHQyZ1VUd2ZDN3JXaXVQd0tvUnVkZzJhTDBpNmUtd3RDS3dMWTVNdS1MeFpvWEtxWlA5emFGdWY1NkVF?oc=5",
    "published_ist": "2026-12-10T05:10:00+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Forget HAL: These 3 defence stocks just clinched India’s Rs 15,000-cr stealth fighter bid",
+   "link": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxNSXNHcTZRTkNuMnE5ck5ZMXpFM3N4d01ESTNGSE5FcFhURUxqMkJKemN1Sml5d01RdVhqeXJqbERWNmJLN0lSUlBSNGJFQ1JEWUI2UmdPbFA5dnZfMkREVW0zWENPSFhkcmljY2pXQUF4R0YzRE4tNUtFbzVtQ05vVjJFc1BDaXVnZUdkVGZPQXNpWGN6YWJuVkFDeWwtdVJ2bWFGLVZUdndMNkVEZXFmUFJLWVplcmlmVVVaQjQ5dUVjQkUtNDFCQk5ucW11dnVmejVBaG83a2NWWHQtNmpNYnVWQ3jSAesBQVVfeXFMTnBFbG91dU5LemVlRHBGOEhSOE1OV203Ujl6UmNuTjI4NXlLRlRrZjh5czhuek9BeEtHbXJNX2FRcDViTkRXU3BLRDQ1T29VOHV2WnRMUWd6MXBlZmUtWXZ5WjVkNXZ4bFpHaTZUUFlldUc5ZGdKM1NqRGNHUEFWUjRTQUNMRGJ5QTJ6V1lsRWRsMS1URnRsenZiUDVXR1p3TG1BZ3hGVzBFckdpR05LOHNBS3VjeVVUQzE4bHp0ejVKbEdKTURDVktqUjluTWF2dU10V0RmZ2N2S1l2bXM4NHdxUUU5d3U4dTk0MA?oc=5",
+   "published_ist": "2026-12-10T05:05:00+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -4019,6 +4309,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Bihar rejoins crop insurance scheme",
+   "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxNek5waHN2cWhndy1jYk5EQ0Y2R2RHLTdsZE9zMkZJcWNtRjJocWloLUN6X0x3V3owQW53V2tENjYwWmY4UUFhYzdnb1Q2V25Yb1h2YWd6YWR4Q2lreW1TRDVySXBMYnJ0SEFES09jenZBY2VLUVBwMWxQcTNXdVhlNUlyUnlBSzdUa1R4dEhDQ00ycXZ2blVN0gGeAUFVX3lxTE0xSU9UZkZCMWhJTzJjTUxEekpaaHlXZVQ1VGplSTVNQnRjLTlGcDMzeFFEbkM3WGUwWkprcW15clB1bXRjMlBFTFlfUlh5UWxTZ055c1pxcTEzMmU1dGFHYWIzQ2dMUWs4ZXFDZERsWlViNktQT0xHY0NmOW1yZThxMDBjN05ibU5pRWlJcUFRQk9RZEJXZjJkQ05NLXB3?oc=5",
+   "published_ist": "2026-12-09T20:43:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -4046,6 +4351,21 @@
    "title": "Union Cabinet approves Rs 5,451-crore rail project: How Bengal, Jharkhand will benefit",
    "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOR09RSlJpVjZMMEtkQzhPSUpNZUc5TUh3dUw0LXFoMlFQMnRDdXdXVzE4OWVIeGZ0UHRHWHhMR1Mtb2ptYUp5aFM3Z0hsUnJwUmJYSmNZeVRFVFBZX092SERCYXlsS2hkNkswVHJ4VnFqaGRVamRwa1p2NUh5UlpmdThpUVVyYXNBVDFJM2VQSjNvRjFNZEltMk0wNkRCdW16OXdnR25FMzF6elVvTUg2TmRYVnpaV2tKeEQyMTV6d2t3aWxXa0wzZEdlZEI4N0t6SllMaXlBaTFVcWPSAeIBQVVfeXFMUGZOVE9yalRkVFZaT3JqY1RsZ3RwS0pfTGU5SVJ3ZmxrOE5UWXFCOS10TFdZVDNTYUxFZUNtZnpoTTF4NFZfcVlJUTRjME1OYVE0ZnU1LUpMMUptMkZRVFZNWHFORWF2a0tkYmdxRjVpUVJOSTZtODhVX0pQSmdEUTN5bnRfMjFQcmV5MWM3bFN1S1JvZGNWQmpWSXhmeFk4bk91R2VxMmVfb1NXQXF0U1JnaHozTEhXdFh1dUhUUnFlNHBpU0RkX2l1ajFPaDhwNGl2WXFJdU9ac2txV2Q1dndZUQ?oc=5",
    "published_ist": "2026-12-09T20:40:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "SAIL OFS launched at Rs 148 per share; government targets up to Rs 4,279 crore",
+   "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOWlVRMjhiV2EyZ0ZINlZSMDZGanAydWlQZHU3dDFMR2NLMURVY1JqUEluSnYwbmRjSUo1d2VKVWtOZHBSSW1NWm1XcTNUbFVOcGUyV1NzdkVBSnBxRXVMMV9SMDlLNk5kS1IwdnYyUi13a2hqakxHeXBxZUxQWDZVNkFNVWFjdnJhLTZNNFpsVFdWN1NQWjdLZWlZT0E4a245Q2trbU5fQjNBc2NVaFp6UUh4dW9SU0dGaW9NQXI5cDY3Tm_SAcoBQVVfeXFMT2Vwcmw3YzdlWGVBaXl2ekJNZmdZeWQySDJ2N2dlVG5VdzNvcmFLOU8ybGpOY25WYVo2UXVhUm1IU2M5ZnByQnE4ZTVPUWYzM1c2THJ4RGY1MVJDcDB6c3cxN1dhdXNPb3MyWDA5dzE1MV9wMVpwLXVIX2dWZXZCcDZfUnFoazFSdVVaTWhFYUIyUVZfdjBxWVNxVk8xWTNOZGs4dEJJZHRaSUxxdUwtT2VIaVE5R19OQnRMZ0tmeXc1OVg2M0dNZ21Ddw?oc=5",
+   "published_ist": "2026-12-09T20:40:13+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -4180,7 +4500,7 @@
    ],
    "title": "Beyond exam security: Innovatiview plans Rs 1,000 crore infrastructure push",
    "link": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNQ1A4c0FaZjFuaEp0WnV4RGhKNUs5amxGT0VZMVpvMmo4V3JLSHNsQ3REbzJUWHdqcU5ORjFwc001blFSbE5taFJaZW1nb21SdzhtZ0NGT3pkbVliV0Z6M3JBMHRUdFNHTDFsSVlqMmtkcVY3cC1pekZ2azZyRjdRWmV2OTI1YWQ0Y1J1QUQtVTIxSzNIdjNDQ2ZxckkxbGMwRVVRTnVwMzJmMS1VU25mTEZRODhVOWF1eXFIQXpUaUFDUW5QYlhjUkg1TFNZc0trcVRLN0ZHdTJPR1NmbEpfcktPZHAwVGc3Tl9z0gHwAUFVX3lxTE0yZkN2T2JFWV9CT0lqdlg1d1ZkTkl5aEpMSU5uWE1seUt1eWhuSUtPQWQ2alBuTUU2QUxPOExDZmRoTWFhb1psRmFtZVBEREhSUHc3ZkNOaEZBdVdMeTVhbmthNlBqSWJyNDFGVzN3c0VnTUtJV0F0dFBUNmFBMVQ0V3otUlI1VkJPanNWUGM0VEhGbW5tV19ybi1ldHZEbmZKR3JhOC0wcFZ1ZGhkQTFxOGNRZDJBV0pNdHRUMlc2S1dCMFVQM01PQjNGQU5NTDJvek1uRk40MXFHN0VwNkJNUGJhNUNZbHg4ZXdqQjU4SA?oc=5",
-   "published_ist": "2026-12-09T20:23:51+05:30",
+   "published_ist": "2026-12-09T20:23:20+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -6258,7 +6578,7 @@
     "gnews_fe"
    ],
    "title": "Adani Power down 5% in 5 days: 3 reasons why Bernstein rates stock ‘Outperform’",
-   "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UdIB1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UQ?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQbTRYVlZTTFpvZlZOc0JCNlc4V1hmZW5mU2xCZVpXMnFWVHgtcm1ieDBpMjVuT1RqMU1mWDJUeE1xdnQxRkMxd0pKdkI5d3U4LXFOWDJ0bnZUTE9NVVNmZTNWOWNJQ3F3TWR6TUliU25Nc0prc0xsX2wwTUl4T1FVa0luZTRfclVPR2syY00yVW5KZDhXLWZBM3hVZUw2LUNtV3ZfUFhSNGRRb19YNkVZRHpIOHFsdWRlV1VadE1qLTlSWWJmN2wxb3dfNENtWGVj0gHXAUFVX3lxTFBZY1lPOWdJSmhOVEc0TzZuUi0ySDlZQzU3dnV3RU1ScTdFMHBPT0ZOdXBhenJNdHJhdWdhZUpibExIeVlYMUpyWGRza21EbWNfRmJVelJwSXlkTzNScVdKaS1DU2tvYVZEWktpYXB3dDlDTy03aE1oZkRoRUVuQXo5alZpMUo2dHVnclpWNzI1M1NNUTluaDZOUHJaUFZfZ0VsUWFCRU1CSXhraXZfSUE5WktzaE05Q2NqZFJ2SVBqdUh5ZWNsSzU5Q18xLUNienNTNHpGSXRR?oc=5",
    "published_ist": "2026-12-09T16:38:09+05:30",
    "symbol": "ADANIPOWER",
    "redflag_type": null
@@ -6273,7 +6593,7 @@
     "gnews_fe"
    ],
    "title": "Adani Power down 5% in 5 days: 3 reasons why Bernstein rates stock ‘Outperform’",
-   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQbTRYVlZTTFpvZlZOc0JCNlc4V1hmZW5mU2xCZVpXMnFWVHgtcm1ieDBpMjVuT1RqMU1mWDJUeE1xdnQxRkMxd0pKdkI5d3U4LXFOWDJ0bnZUTE9NVVNmZTNWOWNJQ3F3TWR6TUliU25Nc0prc0xsX2wwTUl4T1FVa0luZTRfclVPR2syY00yVW5KZDhXLWZBM3hVZUw2LUNtV3ZfUFhSNGRRb19YNkVZRHpIOHFsdWRlV1VadE1qLTlSWWJmN2wxb3dfNENtWGVj0gHXAUFVX3lxTFBZY1lPOWdJSmhOVEc0TzZuUi0ySDlZQzU3dnV3RU1ScTdFMHBPT0ZOdXBhenJNdHJhdWdhZUpibExIeVlYMUpyWGRza21EbWNfRmJVelJwSXlkTzNScVdKaS1DU2tvYVZEWktpYXB3dDlDTy03aE1oZkRoRUVuQXo5alZpMUo2dHVnclpWNzI1M1NNUTluaDZOUHJaUFZfZ0VsUWFCRU1CSXhraXZfSUE5WktzaE05Q2NqZFJ2SVBqdUh5ZWNsSzU5Q18xLUNienNTNHpGSXRR?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UdIB1wFBVV95cUxQWWNZTzlnSUpoTlRHNE82blItMkg5WUM1N3Z1d0VNUnE3RTBwT09GTnVwYXpyTXRyYXVnYWVKYmxMSHlZWDFKclhkc2ttRG1jX0ZiVXpScEl5ZE8zUnFXSmktQ1Nrb2FWRFpLaWFwd3Q5Q08tN2hNaGZEaEVFbkF6OWpWaTFKNnR1Z3JaVjcyNTNTTVE5bmg2TlByWlBWX2dFbFFhQkVNQkl4a2l2X0lBOVpLc2hNOUNjamRSdklQanVIeWVjbEs1OUNfMS1DYnpzUzR6Rkl0UQ?oc=5",
    "published_ist": "2026-12-09T16:38:09+05:30",
    "symbol": "ADANIPOWER",
    "redflag_type": null
@@ -6544,7 +6864,7 @@
     "gnews_fe"
    ],
    "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOd1JqX21CR3dmcG1PSklqa2duN0pkSUY5WVZ2b1k4Q0JvakRaek1wcUNEMTkyb0ZVNThSZE93aG8zX2EzMGRxUERXS3BtdUVDZExqVGQxUWY5MHZaZGZsS1dkb0ZXZjFCVGJCQ28tOTB0TFRvSkxfcG1lQWdHQUpNU0kyNklNX3VONFpYU3RhclZ1RXJyRjR4cG4zX0RmLVdQUko5SmxDUEdJQ3FRd0I2am92b20xWDdMM1Rham9VQlRBdVZDNFRqTDNtUFHSAdMBQVVfeXFMUE9GUzBLM0dzRlVmTEJINnJDSGZvYkJ5blRRY0hYb3hvMXdNTElvSnoxMVRBRHlqU3lrMXZCQnhRbWVKQXVpNXg0amluSWd5ZHdFTUFkdVRyNVFMTk9iZzdkbVpQYkNCWnYydTBUbU8tNkV2UzZwa0hHZE5IV0duNWd4dFg4dmpFU3Nzc2M1TFgxQjVuYUlxTjZaTXc3S1JkVEdxN2puTjdaekhVYWg5VHhmZmY3MVVJVEJuX0otQ0hGbjlKQlFNWEw4MHdyLVZNdE5jOA?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNVWw1cTZmeDRGNUtmaXR0YjF5LUZ5NHFQUzZnS2ZFTlAyclZ1bzVQcE9yTW14ak1QSXZLYTBQdEU2WmY2dGdqa3FQeGQxNkRhYzBtQkFjUC1VOEY1RktMdGZBbTl3MlRoaS03dkNEX2dtalBRXy1PV0hUdkRhenlrdnJxV1BJanltWlE5ekNDOF81a2w0M2NuTlhqM3ZBS3dtWlZmaGFTcUlTZk5Ya25rTmxKNE10ZnRwNXFJNzE5bnBpZXZpZFBWMHlBSHZQaknSAdYBQVVfeXFMT250ZkFrTmpoR3FsQVJablFWYVp6MmJldmMzY3BORG04ZXQ1elMtN2p2WE12WDZvMEFEWG02MWhBUnl4Y2U1NVNRRnpmR196Qk4taW0zVFRRQ3lVRnJnay1YY1pSbzBwRThvQWZ0TGdnOE9kWnVWT2JuWnhZSEo5Uk9mTVR5eFV6X3NCMmRMdHQyekFIczJaSFgzNXRRWTdDaXRyY0pPUG9Td2tFcmxvamlwR1pleVNOTGtHNW9PZUFNcWtMMlQ0cUVFRmctRExSQjhUdnZ3UQ?oc=5",
    "published_ist": "2026-12-09T16:07:45+05:30",
    "symbol": null,
    "redflag_type": null
@@ -6559,7 +6879,7 @@
     "gnews_fe"
    ],
    "title": "MAS Financial eyes Rs 1 lakh cr AUM: Why Motilal sees 33% upside on housing, MSME push",
-   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNVWw1cTZmeDRGNUtmaXR0YjF5LUZ5NHFQUzZnS2ZFTlAyclZ1bzVQcE9yTW14ak1QSXZLYTBQdEU2WmY2dGdqa3FQeGQxNkRhYzBtQkFjUC1VOEY1RktMdGZBbTl3MlRoaS03dkNEX2dtalBRXy1PV0hUdkRhenlrdnJxV1BJanltWlE5ekNDOF81a2w0M2NuTlhqM3ZBS3dtWlZmaGFTcUlTZk5Ya25rTmxKNE10ZnRwNXFJNzE5bnBpZXZpZFBWMHlBSHZQaknSAdYBQVVfeXFMT250ZkFrTmpoR3FsQVJablFWYVp6MmJldmMzY3BORG04ZXQ1elMtN2p2WE12WDZvMEFEWG02MWhBUnl4Y2U1NVNRRnpmR196Qk4taW0zVFRRQ3lVRnJnay1YY1pSbzBwRThvQWZ0TGdnOE9kWnVWT2JuWnhZSEo5Uk9mTVR5eFV6X3NCMmRMdHQyekFIczJaSFgzNXRRWTdDaXRyY0pPUG9Td2tFcmxvamlwR1pleVNOTGtHNW9PZUFNcWtMMlQ0cUVFRmctRExSQjhUdnZ3UQ?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxOd1JqX21CR3dmcG1PSklqa2duN0pkSUY5WVZ2b1k4Q0JvakRaek1wcUNEMTkyb0ZVNThSZE93aG8zX2EzMGRxUERXS3BtdUVDZExqVGQxUWY5MHZaZGZsS1dkb0ZXZjFCVGJCQ28tOTB0TFRvSkxfcG1lQWdHQUpNU0kyNklNX3VONFpYU3RhclZ1RXJyRjR4cG4zX0RmLVdQUko5SmxDUEdJQ3FRd0I2am92b20xWDdMM1Rham9VQlRBdVZDNFRqTDNtUFHSAdMBQVVfeXFMUE9GUzBLM0dzRlVmTEJINnJDSGZvYkJ5blRRY0hYb3hvMXdNTElvSnoxMVRBRHlqU3lrMXZCQnhRbWVKQXVpNXg0amluSWd5ZHdFTUFkdVRyNVFMTk9iZzdkbVpQYkNCWnYydTBUbU8tNkV2UzZwa0hHZE5IV0duNWd4dFg4dmpFU3Nzc2M1TFgxQjVuYUlxTjZaTXc3S1JkVEdxN2puTjdaekhVYWg5VHhmZmY3MVVJVEJuX0otQ0hGbjlKQlFNWEw4MHdyLVZNdE5jOA?oc=5",
    "published_ist": "2026-12-09T16:07:45+05:30",
    "symbol": null,
    "redflag_type": null
@@ -6914,6 +7234,11 @@
    "generated_at_ist": "2026-12-10T09:58:23+05:30",
    "status": "ok",
    "items": 404
+  },
+  {
+   "generated_at_ist": "2026-12-10T10:21:27+05:30",
+   "status": "ok",
+   "items": 425
   }
  ]
 }
