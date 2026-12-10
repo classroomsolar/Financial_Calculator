@@ -679,8 +679,8 @@ Facts behind PROJECT_MASTER 10.14 (6C-M1..M9). Read with WebFetch / the NSE MCP 
   and 25 Nov 2026 (BS_ViewBulletin Id=24478, 24549, 24620; Jul-Sep 2026 rows); RBI auction-result press releases of
   7, 14, 28 Oct, 4, 18, 25 Nov, 2 Dec 2026 (prid 63747, 63804, 63877, 63918, 63995, 64040, 64103). Checks: every row's
   price reproduces its yield ((100/P - 1) x 365/91, within the price's rounding); rows printed in two editions are
-  identical; each table was transcribed twice and both copies agree. Yields over the window: 6.31-7.05% (2023-24),
-  falling to 5.21-5.56% (Jun-Sep 2026), 5.57-6.14% (Oct-Dec 2026).
+  identical; each table was transcribed twice and both copies agree. Yield ranges: 6.71-7.05% (auctions of FY
+  2023-24), 5.21-5.56% (Jun-Sep 2026), 5.57-6.11% (Oct-2 Dec 2026), then 6.14% on 9 Dec 2026.
 * **Gaps [Verified as printed].** No 91-day auction printed 11 Sep - 3 Oct 2024 and 24 Dec 2025 - 7 Jan 2026; '-'
   (no result) on 29 Mar 2023, 20 Feb 2025, 25 Mar 2026. Not found on RBI's site: the 21 Oct and 11 Nov 2026 results
   (to fill from the December 2026 Bulletin). Every gap is under 91 days.
