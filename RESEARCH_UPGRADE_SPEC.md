@@ -646,3 +646,23 @@ The reader task's filings step needs this environment; Sir switches the task to 
 * IIMA India factor library: https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/
 * Economic Times tips study: https://ideas.repec.org/a/ids/ijbglo/v37y2024i1p111-127.html
 * GitHub Actions schedule delays: https://docs.github.com/en/enterprise-server@3.15/actions/how-tos/monitoring-and-troubleshooting-workflows/troubleshooting-workflows
+
+## 14. Batch R research (started 10 Dec 2026)
+
+Question (PROJECT_MASTER 7.2.2 Batch R, D37): can the NSE-filing red flags be fetched free and Claude-free after 6 Jan 2027?
+
+* **R.2 result [Verified 10 Dec 2026 from this session's connector tool lists]:** the NSE MCP tools (nse-bhavcopy and
+  NSE cm-market) have `get_corporate_actions` but no announcements, board-meeting, encumbrance/pledge or
+  insider-trading tool. So R.2 gives dividends and corporate actions only, not red-flag filings.
+* **R.3 probe design (research only, branch `batch-r-probes`):** `.github/workflows/filings_headline_probe.yml` runs
+  weekdays at 17:43 IST (cron `13 12 * * 1-5`, 12:13 UTC) and by hand. `engine/research/filings_headline_probe.py`
+  (stdlib) reads Google News search RSS for 8 fixed filing red-flag queries (`engine/config/filings_headline_probe.json`,
+  marked "research probe only, not an allowed daily source") and re-tries the six NSE filings RSS URLs of
+  `nse_filings_feeds.json` from the runner with the reader's exact request (the GitHub-side recheck for R.1; expected
+  blocked). One JSON per run: HTTP status, bytes, state, item count, and headlines and links only (title cut to 200
+  characters, source name, pubDate); no article text; failures written as failures. Saved to branch `probe-results`
+  as `filings_headline_probe/<IST date>_<run id>.json` through `push_log.sh` (never deploys). The job skips itself
+  after 2026-12-24 IST. `engine/research/filings_headline_compare.py` then measures offline how many filing red-flag
+  items on `filings-facts` (company name or exact NSE symbol) appear in a headline within -24 h / +72 h.
+  Results come 11-17 Dec 2026 (5 weekdays, once merged). Headlines can only ever give SUSPECTED (D32).
+* **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Sir's Apps Script probe (O.1).
