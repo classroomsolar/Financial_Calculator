@@ -208,3 +208,16 @@ def test_a_complete_store_gets_the_stitch_when_the_row_is_added_later(tmp_path, 
     e = manifest(st)["symbols"]["NEWS"]
     assert e["stitched_from"]["old"] == "OLDS" and e["history_starts_late"] is False
     assert [x for x in mcp.log if x[0] == "get_stock_history" and x[1]["symbol"] == "OLDS"]
+
+
+def test_stitch_refuses_a_boundary_jump_above_10_percent():
+    """Plan v2 C2 (10 Dec 2026): prev_close matches, but the first new close is >10% away -> fail-closed."""
+    old = bars("OLDS", dt.date(2025, 3, 1), RENAME_LAST)
+    new = bars("NEWS", RENAME_FIRST, dt.date(2025, 5, 1))
+    i = [b["date"] for b in new].index(RENAME_FIRST.isoformat())
+    new[i] = dict(new[i], close=round(new[i]["prev_close"] * 1.11, 2))
+    merged, why = renames.stitch(old, new, ROW)
+    assert "boundary jump" in why and merged == new
+    new[i] = dict(new[i], close=round(new[i]["prev_close"] * 1.09, 2))       # 9% is a normal day: stitched
+    merged, why = renames.stitch(old, new, ROW)
+    assert why is None

@@ -1279,9 +1279,14 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
             print(f"publish: git worktree failed: {r.stderr.strip()[:200]}")
             return 1
         (wt / date).mkdir(exist_ok=True)
-        for f in (facts_f, rep_f):
-            if f.exists():
-                shutil.copyfile(f, wt / date / f.name)
+        present = [f for f in (facts_f, rep_f) if f.exists()]
+        if present and all((wt / date / f.name).exists() and (wt / date / f.name).read_bytes() == f.read_bytes()
+                           for f in present):
+            # Step 0, 10 Dec 2026: the task ran publish twice -> two commits. Same files again = nothing to do.
+            print(f"publish: {date} is already on {branch} with identical files - nothing to do (idempotent)")
+            return 0
+        for f in present:
+            shutil.copyfile(f, wt / date / f.name)
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
             fh.write(f"{date} {status} {MODE} {dt.datetime.now(IST).isoformat(timespec='seconds')}\n")
         nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
