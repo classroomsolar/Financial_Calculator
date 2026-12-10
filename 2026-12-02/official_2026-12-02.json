@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-02",
- "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "updated_at_ist": "2026-12-11T03:27:05+05:30",
  "counts": {
-  "items": 3,
+  "items": 5,
   "by_source": {
-   "ibbi_public_announcements": 3
+   "ibbi_public_announcements": 5
   }
  },
  "items": [
@@ -48,6 +48,32 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: GLENDALE ORGANICS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-08-164404-2sghb-9927407a6e3da5f3f8254198e57c93ba.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: GLENDALE ORGANICS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "GLENDALE ORGANICS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-11T03:27:05+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: KARTIKEYA PAPER DISTRIBUTOR PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/7043f538561e7a5a2aa25019b51b21df.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: KARTIKEYA PAPER DISTRIBUTOR PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "KARTIKEYA PAPER DISTRIBUTOR PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-11T03:27:05+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
