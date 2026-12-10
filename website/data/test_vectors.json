@@ -7723,10 +7723,10 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEGATIVE",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {
@@ -7831,10 +7831,10 @@
     "liquidity": "OK",
     "series": "BE",
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {
@@ -7939,10 +7939,10 @@
     "liquidity": "BOTTOM_10PCT",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {
@@ -8047,10 +8047,10 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {
@@ -8155,10 +8155,10 @@
     "liquidity": null,
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {
@@ -8257,10 +8257,10 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "MISSING",
     "news": "MISSING",
-    "filings": "MISSING",
-    "live_why": null
+    "filings": "MISSING"
    }
   },
   {
@@ -8365,10 +8365,10 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "MISSING",
     "news": "MISSING",
-    "filings": "MISSING",
-    "live_why": null
+    "filings": "MISSING"
    }
   },
   {
@@ -8476,10 +8476,10 @@
     "liquidity": "OK",
     "series": "BE",
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
-    "filings": "OK",
-    "live_why": null
+    "filings": "OK"
    }
   },
   {

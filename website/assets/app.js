@@ -1554,7 +1554,7 @@
     el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; renderPage(S.page); });
     el('backupFiles').addEventListener('click', downloadBackup);
-    el('todaysList').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
+    el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
     el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
