@@ -23,7 +23,11 @@ What makes it honest (PROJECT_MASTER section 7 Step 4, spec section 4):
   * data windows (W3a, 9 Dec 2026): a session with no EQ bar is not tradable (a buy into it is cancelled; a
     held stock is valued at its last close and listed); each unadjusted demerger is excluded from 20 sessions
     before to 20 after its ex-date (backtest.json demerger_window); idle cash earns, and Sharpe deducts, the
-    dated RBI 91-day T-bill cut-off yield from costs_tax.json, 0 before the first sourced date (flagged).
+    dated RBI 91-day T-bill cut-off yield from costs_tax.json and its weekly history file tbill_91d_history.json
+    (batch 6C, 6.6), 0 before the first sourced date or beyond a 91-day tenor (flagged).
+  * dividends (batch 6C, 6.5): NSE MCP DIVIDEND rows stored in the manifest (corporate_actions.dividend_events)
+    are credited in cash on the ex-date per raw share held at the previous close, before the investor's slab tax
+    (label DIVIDEND_LABEL); a held stock without rows is flagged DIVIDENDS_NOT_INCLUDED, never zero.
   * every grid run is reported; the verdict basis is fixed: post-tax default_50q_50m, PIT quality,
     percentile ranks, weekly check, regime gate on, model.json sell rules.
   * benchmarks only from niftyindices.com files in engine/config/benchmarks/ with a manifest (W3b format: every

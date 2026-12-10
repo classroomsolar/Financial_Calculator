@@ -666,3 +666,56 @@ Question (PROJECT_MASTER 7.2.2 Batch R, D37): can the NSE-filing red flags be fe
   items on `filings-facts` (company name or exact NSE symbol) appear in a headline within -24 h / +72 h.
   Results come 11-17 Dec 2026 (5 weekdays, once merged). Headlines can only ever give SUSPECTED (D32).
 * **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Sir's Apps Script probe (O.1).
+
+## 15. Batch 6C money facts (11 Dec 2026)
+
+Facts behind PROJECT_MASTER 10.14 (6C-M1..M9). Read with WebFetch / the NSE MCP on 11 Dec 2026 IST; nothing estimated.
+
+* **91-day T-bill history [Verified, RBI pages].** 221 weekly auctions 2022-08-03 .. 2026-12-02 in
+  `engine/config/tbill_91d_history.json`, copied as printed from: RBI Handbook of Statistics on Indian Economy, table
+  "Auctions of 91-Day Government of India Treasury Bills" - editions released 15 Sep 2023 (Table 213,
+  https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=22019), 13 Sep 2024 (Table 213, id=22687), 29 Aug 2025
+  (Table 217, id=23391), 31 Jul 2026 (Table 218, id=24043); RBI Bulletin Current Statistics table 26 of 25 Sep, 23 Oct
+  and 25 Nov 2026 (BS_ViewBulletin Id=24478, 24549, 24620; Jul-Sep 2026 rows); RBI auction-result press releases of
+  7, 14, 28 Oct, 4, 18, 25 Nov, 2 Dec 2026 (prid 63747, 63804, 63877, 63918, 63995, 64040, 64103). Checks: every row's
+  price reproduces its yield ((100/P - 1) x 365/91, within the price's rounding); rows printed in two editions are
+  identical; each table was transcribed twice and both copies agree. Yields over the window: 6.31-7.05% (2023-24),
+  falling to 5.21-5.56% (Jun-Sep 2026), 5.57-6.14% (Oct-Dec 2026).
+* **Gaps [Verified as printed].** No 91-day auction printed 11 Sep - 3 Oct 2024 and 24 Dec 2025 - 7 Jan 2026; '-'
+  (no result) on 29 Mar 2023, 20 Feb 2025, 25 Mar 2026. Not found on RBI's site: the 21 Oct and 11 Nov 2026 results
+  (to fill from the December 2026 Bulletin). Every gap is under 91 days.
+* **In-force constant [Verified].** 9 Dec 2026 auction: cut-off Rs 98.4911, YTM 6.1449%, notified Rs 8,000 crore,
+  Press Release 2026-2027/1678, https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64156; valid to
+  10 Mar 2027 (O-7). The 2 Dec 2026 result (98.5000, 6.1081%) explains the "6.1081%" the RBI home page showed earlier.
+* **PPF [Checked, not announced].** The Jan-Mar 2027 small-savings rates were not on dea.gov.in when searched on
+  11 Dec 2026 (latest Q4 page found: FY 2025-26). The 7.1% entry expires 31 Dec 2026 as planned.
+* **SEBI turnover fee [Verified, sebi.gov.in].** Rs 10 per crore (0.00010%) cash segment: SEBI (Payment of Fees)
+  (Amendment) Regulations 2019, No. SEBI/L.A.D.-N.R.O./G.N./2019/03, 22 Mar 2019, in force 1 Apr 2019
+  (https://www.sebi.gov.in/sebi_data/attachdocs/may-2019/1558953962673.pdf). 50% of it from 1 Jun 2020 to 31 Mar 2021:
+  2020 amendment, No. SEBI/LAD-NRO/GN/2020/011, 8 May 2020
+  (https://www.sebi.gov.in/sebi_data/attachdocs/may-2020/1589196249922.pdf). Same Rs 10 per crore in the SEBI (Stock
+  Brokers) Regulations 2026, No. SEBI/LAD-NRO/GN/2026/291, 7 Jan 2026, reg. 41(1); they repeal the 1992 regulations
+  (https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf).
+* **Stamp duty [Verified].** Finance Act 2019 (No. 7 of 2019, 21 Feb 2019), Chapter IV Part I, s.21: Indian Stamp
+  Act Schedule I Article 56A(b) "transfer of security other than debenture on delivery basis" 0.015%; new s.9A(1)(a):
+  collected by the exchange or clearing corporation "from its buyer"
+  (https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf). In force 1 Jul 2020: Ministry of
+  Finance, PIB 30 Jun 2020 (https://pib.gov.in/PressReleasePage.aspx?PRID=1635399), "vide notifications dated 30th
+  March, 2020" (S.O. number not read). No later change found.
+* **Dividend rows and reconciliation [Verified, NSE MCP get_corporate_actions and get_ltp_by_date, 11 Dec 2026].**
+  Purpose texts look like "Interim Dividend - Rs 6.25 Per Share"; one ex-date can carry two amounts ("Special
+  Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share", INFY 31 May 2024). Plausibility check (6C-M4) against the
+  NIFTY 50 TRI-minus-price gap of the committed niftyindices files (2024: TRI 31933.93 -> 35155.77, price 21731.40 ->
+  23644.80, gap 1.18%; 2025: TRI -> 39333.55, price -> 26129.60, gap 1.24%), band G/4 .. 4G:
+
+  | Stock | Year | Ex-dates (Rs per share; close before ex) | Sum Rs | Stock gap | Ratio to index gap | Verdict |
+  |---|---|---|---|---|---|---|
+  | ITC | 2024 | 08 Feb 6.25 (431.80); 04 Jun 7.50 (430.35) | 13.75 | 3.22% | 2.72 | CONSISTENT |
+  | ITC | 2025 | 12 Feb 6.50 (418.30); 28 May 7.85 (433.90) | 14.35 | 3.39% | 2.73 | CONSISTENT |
+  | INFY | 2024 | 31 May 8+20 (1427.45); 29 Oct 21 (1865.35) | 49.00 | 3.11% | 2.63 | CONSISTENT |
+  | INFY | 2025 | 30 May 22 (1585.60); 27 Oct 23 (1525.40) | 45.00 | 2.92% | 2.34 | CONSISTENT |
+  | HDFCBANK | 2024 | 10 May 19.50 (1447.50) | 19.50 | 1.35% | 1.14 | CONSISTENT |
+  | HDFCBANK | 2025 | 27 Jun 22 (2021.80); 25 Jul 5 special (2014.20) | 27.00 | 1.34% | 1.08 | CONSISTENT |
+
+  A band, not an equality: a single stock is not the index. The NSE MCP lookup failed twice before it answered
+  ("could not be fetched from NSE right now"); the backfill must treat that as missing, never as "no dividends".
