@@ -15,16 +15,21 @@
 # The calling step has `continue-on-error: true`: a log that cannot be pushed is a warning, never a red run.
 #
 # Environment: LOG_REMOTE (git URL; default https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git),
-# GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA; optional LOG_KEEP, LOG_TRIES, LOG_SLEEP_S (first pause, seconds).
+# GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_SHA; optional LOG_KEEP, LOG_TRIES, LOG_SLEEP_S (first pause, seconds),
+# LOG_DIR (folder for the per-run files, default logs) and LOG_EXT (their extension, default txt) - e.g. the filings
+# headline probe (Batch R.3) keeps filings_headline_probe/<IST date>_<run id>.json on probe-results.
 # Writes only to branches named *-log or probe-results; never to main. Exit 0 = pushed, 1 = not pushed, 2 = refused.
 set -u
 BRANCH="${1:-}"; SRC="${2:-}"; LATEST="${3:-}"
 KEEP="${LOG_KEEP:-60}"; TRIES="${LOG_TRIES:-5}"; PAUSE="${LOG_SLEEP_S:-10}"
+DIR="${LOG_DIR:-logs}"; EXT="${LOG_EXT:-txt}"
 case "$BRANCH" in
   *-log|probe-results) ;;
   *) echo "::error::push_log.sh writes only to *-log branches and probe-results (got '$BRANCH')"; exit 2 ;;
 esac
 case "$LATEST" in ""|*/*|.*) echo "::error::push_log.sh: bad latest file name '$LATEST'"; exit 2 ;; esac
+[[ "$DIR" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo "::error::push_log.sh: bad LOG_DIR '$DIR'"; exit 2; }
+[[ "$EXT" =~ ^[a-z0-9]+$ ]] || { echo "::error::push_log.sh: bad LOG_EXT '$EXT'"; exit 2; }
 [ -s "$SRC" ] || { echo "::warning::push_log.sh: log file '$SRC' is missing or empty; nothing pushed"; exit 1; }
 SRC="$(cd "$(dirname "$SRC")" && pwd)/$(basename "$SRC")"
 if [ -z "${LOG_REMOTE:-}" ]; then
@@ -47,16 +52,16 @@ one_try () {
     return 1                                                   # remote not readable right now
   fi
   cd "$w/b" || return 1
-  mkdir -p logs website || return 1
-  cp "$SRC" "logs/$STAMP.txt" && cp "$SRC" "$LATEST" || return 1
+  mkdir -p "$DIR" website || return 1
+  cp "$SRC" "$DIR/$STAMP.$EXT" && cp "$SRC" "$LATEST" || return 1
   echo '{"git":{"deploymentEnabled":false}}' > website/vercel.json || return 1
-  ls -1 logs | LC_ALL=C sort | head -n "-$KEEP" | while IFS= read -r f; do rm -f -- "logs/$f"; done
+  ls -1 "$DIR" | LC_ALL=C sort | head -n "-$KEEP" | while IFS= read -r f; do rm -f -- "$DIR/$f"; done
   git add -A || return 1
   if git diff --cached --quiet; then echo "push_log: $BRANCH already has this log"; return 0; fi
   git -c user.name="log-bot" -c user.email="log-bot@users.noreply.github.com" \
     commit -qm "$BRANCH run ${GITHUB_RUN_ID:-local} (${GITHUB_SHA:-no sha})" || return 1
   git push -q origin "HEAD:refs/heads/$BRANCH" >/dev/null 2>&1 || return 1
-  echo "push_log: $BRANCH <- logs/$STAMP.txt and $LATEST ($(ls -1 logs | wc -l | tr -d ' ') log file(s) kept)"
+  echo "push_log: $BRANCH <- $DIR/$STAMP.$EXT and $LATEST ($(ls -1 "$DIR" | wc -l | tr -d ' ') log file(s) kept)"
 }
 
 i=0

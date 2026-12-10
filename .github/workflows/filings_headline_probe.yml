@@ -1,0 +1,65 @@
+# Filings headline probe (Batch R step R.3 + GitHub-side recheck for R.1; 10 Dec 2026). RESEARCH ONLY.
+# Can free sources reachable from a GitHub runner stand in for the NSE filings feed after 6 Jan 2027?
+#   (a) Google News search RSS for fixed filing red-flag queries (engine/config/filings_headline_probe.json);
+#   (b) the six NSE filings RSS URLs (engine/config/nse_filings_feeds.json), re-tried from the runner.
+# Headlines and links only, no article text. One JSON per run goes to branch probe-results as
+# filings_headline_probe/<IST date>_<run id>.json (+ filings_headline_probe_latest.json), through
+# the shared log script .github/scripts/push_log.sh (retried; never deploys), as every log branch. Compare offline with
+# engine/research/filings_headline_compare.py against the reader's filings-facts files.
+# Auto-stop: the probe skips itself after 2026-12-24 IST (stop_after in the config; --check-window).
+name: filings-headline-probe
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: "13 12 * * 1-5"      # weekdays 17:43 IST (12:13 UTC; odd minute to dodge the top-of-hour queue)
+permissions:
+  contents: read
+concurrency:
+  group: filings-headline-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.window.outputs.run }}
+      json_b64: ${{ steps.probe.outputs.b64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Stop date check (skips after 2026-12-24 IST)
+        id: window
+        run: python engine/research/filings_headline_probe.py --check-window | tee -a "$GITHUB_OUTPUT"
+      - name: Probe Google News queries and NSE filings feeds
+        id: probe
+        if: steps.window.outputs.run == 'true'
+        run: |
+          python engine/research/filings_headline_probe.py --out /tmp/filings_headline_probe.json
+          { echo '### Filings headline probe'; echo '```'
+            python -c "import json; d=json.load(open('/tmp/filings_headline_probe.json')); print(d['run_time_ist']); print(json.dumps(d['summary'], indent=1)); [print(r.get('id') or r.get('name'), r['http_status'], r['bytes'], r['state'], r['item_count']) for r in d['google_news'] + d['nse_feeds']]"
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "b64=$(gzip -9c /tmp/filings_headline_probe.json | base64 -w0)" >> "$GITHUB_OUTPUT"
+  push:
+    # The only job with a write token; it runs no probe code, only push_log.sh (probe-results never deploys).
+    needs: probe
+    if: needs.probe.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Save probe JSON to probe-results branch
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+          B64: ${{ needs.probe.outputs.json_b64 }}
+          LOG_DIR: filings_headline_probe
+          LOG_EXT: json
+        run: |
+          printf '%s' "$B64" | base64 -d | gunzip > /tmp/filings_headline_probe.json
+          bash .github/scripts/push_log.sh probe-results /tmp/filings_headline_probe.json filings_headline_probe_latest.json
