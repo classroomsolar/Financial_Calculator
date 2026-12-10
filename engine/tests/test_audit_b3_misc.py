@@ -137,10 +137,12 @@ def test_ppf_rate_is_published_with_its_end_date_and_expired_flag():
     assert costs_tax.rate_on(COSTS["other_instruments"]["ppf_rate"], "2027-01-05")[1]["expired"] is True
     last_day = latest21.tax_constants_for("2026-12-31", COSTS)["values"]["ppf_rate"]
     assert last_day["expired"] is False
-    # entries without an end date carry neither key
+    # batch O (O.4): every entry in force now has an end date (valid_until or review_by) and an expired flag; on
+    # 2027-01-05 only the PPF rate has run out (FY rates end 31 Mar 2027, fee reviews 6 Dec 2027)
     vals = latest21.tax_constants_for("2027-01-05", COSTS)["values"]
-    assert all(("valid_until" in v) == ("expired" in v) for v in vals.values())
-    assert "valid_until" not in vals["stcg_rate"] and [k for k, v in vals.items() if "expired" in v] == ["ppf_rate"]
+    assert all((("valid_until" in v) or ("review_by" in v)) == ("expired" in v) for v in vals.values())
+    assert vals["stcg_rate"]["valid_until"] == "2027-03-31"
+    assert [k for k, v in vals.items() if v.get("expired")] == ["ppf_rate"]
 
 
 def test_validator_refuses_an_expired_rate_that_looks_current(tmp_path):

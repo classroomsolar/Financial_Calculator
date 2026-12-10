@@ -43,17 +43,22 @@
 # Resumable: every pass saves the manifest; a symbol already at the latest session costs no history
 # call, so a re-run continues where the last one stopped.
 #
-# TWO WEEKDAY SLOTS (W2 reliable scheduling, Sir 9 Dec 2026; GitHub delivers schedules late, 8 Dec: 11-12 h):
-#   "30 13 * * 1-5" 19:00 IST  the main run.
-#   "30 16 * * 1-5" 22:00 IST  BACKUP: job `gate` (engine/ops/schedule_guard.py market-data-gate) reads only the
-#                   head commit and manifest.json of branch market-data (blob-less clone) and skips the run when the
-#                   expected session (holiday-aware, engine definition) is already published: head VERIFIED-OK,
-#                   manifest target_session on or after it, nothing pending (symbols in the manifest's
-#                   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done,
-#                   up to no_bar_limit; DATA-01). Anything else -> the full job runs.
-#                   Every other trigger (19:00 slot, dispatch, pull_request) always runs.
+# TWO WEEKDAY SLOTS, EACH WITH TWO TRIGGERS (W2, Sir 9 Dec 2026; batch O, D41, 10 Dec 2026). GitHub delivers
+# schedules late (8 Dec: 11-12 h), so the OUTSIDE TIMER (Google Apps Script in Sir's own Google account, fine-grained
+# token for this repo only, Actions: write; script in PROJECT_MASTER section 5) dispatches each slot first with input
+# trigger=timer; GitHub's own cron is the idempotent fallback about 20 minutes later on an odd minute:
+#   timer 19:05 IST + "57 13 * * 1-5" 19:27 IST  the main run.
+#   timer 22:05 IST + "57 16 * * 1-5" 22:27 IST  the retry slot.
+#   Job `gate` (engine/ops/schedule_guard.py market-data-gate) runs for every trigger; for the two crons and a
+#   trigger=timer dispatch it reads only the head commit and manifest.json of branch market-data (blob-less clone)
+#   and skips the run when the expected session (holiday-aware, engine definition) is already published: head
+#   VERIFIED-OK, manifest target_session on or after it, nothing pending (symbols in the manifest's
+#   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done, up to
+#   no_bar_limit; DATA-01). Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
+#   pull_request verify runs always run. Two triggers for one slot -> ONE run: the concurrency group below queues
+#   the second until the first has finished, and its gate then finds the session published and skips (success).
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
-# run already succeeded on the same store; so a skipped 22:00 slot does not repeat the evening run.
+# run already succeeded on the same store; so a skipped slot does not repeat the evening run.
 name: market-data
 on:
   pull_request:
@@ -63,10 +68,17 @@ on:
       - "engine/quality_lists.py"
       - "engine/config/quality_lists.json"
       - ".github/workflows/market_data.yml"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      trigger:
+        description: "manual (always runs) | timer (the outside timer: skips when today is already published)"
+        required: false
+        type: choice
+        options: [manual, timer]
+        default: manual
   schedule:
-    - cron: "30 13 * * 1-5"      # 19:00 IST weekdays: incremental update (GitHub runs schedules from main only)
-    - cron: "30 16 * * 1-5"      # 22:00 IST weekdays: backup slot, skipped by job gate when today is already published
+    - cron: "57 13 * * 1-5"      # 19:27 IST weekdays: fallback for the timer's 19:05 (GitHub runs schedules from main only)
+    - cron: "57 16 * * 1-5"      # 22:27 IST weekdays: fallback for the timer's 22:05 retry slot
 permissions:
   contents: write                # used only by publish runs, only for market-data, market-data-prev, market-data-log
 # Concurrency (audit 9 Dec 2026, DATA-09): GitHub keeps ONE pending run per group and cancels an older pending
@@ -91,15 +103,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Skip check (22:00 IST backup slot only; engine/ops/schedule_guard.py)
+      - name: Skip check (both crons and timer dispatches; engine/ops/schedule_guard.py)
         id: gate
         env:
           TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           SCHED: ${{ github.event.schedule }}
+          TRIGGER: ${{ inputs.trigger }}
         run: |
           MAN=""; SUBJ=""
-          if [ "$EVENT" = schedule ] && [ "$SCHED" = "30 16 * * 1-5" ]; then
+          NEED=$(python engine/ops/schedule_guard.py needs-evidence --workflow market-data --event "$EVENT" \
+            --schedule "$SCHED" --trigger "$TRIGGER")
+          if [ "$NEED" = yes ]; then
             URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
               SUBJ=$(git -C /tmp/md log -1 --format=%s); echo "market-data head $(git -C /tmp/md log -1 --format='%h %cI') $SUBJ"
@@ -110,7 +125,7 @@ jobs:
             fi
           fi
           python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED" \
-            ${MAN:+--manifest "$MAN"} --head-subject "$SUBJ" > /tmp/gate.txt
+            --trigger "$TRIGGER" ${MAN:+--manifest "$MAN"} --head-subject "$SUBJ" > /tmp/gate.txt
           cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
           { echo "### market-data gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   data:

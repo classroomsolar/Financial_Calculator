@@ -1,5 +1,7 @@
 {
  "schema": 1,
+ "review_by": "2027-06-08",
+ "expiry_basis": "judgement (batch O, O.4): index history does not change, but the comparison window must be refreshed; review six months after the newest last_date of the files. The 7-session staleness rule (DATA-11) still flags the live comparison earlier.",
  "source": "niftyindices.com (NSE Indices Ltd), Historical Data page backend",
  "page": "https://www.niftyindices.com/reports/historical-data",
  "retrieved_at_ist": "2026-12-09T09:22:59+05:30",

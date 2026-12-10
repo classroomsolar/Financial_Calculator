@@ -65,9 +65,16 @@ def tax_constants_for(day: str, costs: dict | None = None) -> dict:
             e = chosen[-1]
             values[key] = {"value": e["value"], "effective_from": e["effective_from"],
                            "status": e.get("status"), "source": e.get("source")}
-            if e.get("valid_until"):          # same rule as engine/decision/latest21.py (CODE-15)
-                values[key]["valid_until"] = e["valid_until"]
-                values[key]["expired"] = day > e["valid_until"]
+            # same rule as engine/decision/latest21.py (CODE-15 + batch O, O.4): an entry with an end date says so, and says when it has run
+            # out - valid_until (the source's own end) or review_by (judgement date); expired = resolved_for after it,
+            # the same test as costs_tax.rate_on. The value is still the last known one, never a guess; the website
+            # blocks an expired value (wealth_core.js tcv -> null).
+            for end_key in ("valid_until", "review_by"):
+                if e.get(end_key):
+                    values[key][end_key] = e[end_key]
+            ends = [e[k] for k in ("valid_until", "review_by") if e.get(k)]
+            if ends:
+                values[key]["expired"] = day > min(ends)
     sm = costs.get("section_map_1961_to_2025", {})
     return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
             "resolved_for": day, "values": values,

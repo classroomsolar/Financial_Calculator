@@ -1,11 +1,14 @@
 {
   "_about": "India cost and tax constants used by costs.py, tax.py and the backtest. Every value carries an effective date and a source. Change a value ONLY by adding a new dated entry, never by editing an old one, so past backtests stay reproducible. Research basis: RESEARCH_UPGRADE_SPEC.md (Dec 2026).",
   "_reviewed_on": "2026-12-06",
+  "_expiry": "Batch O (O.4, 10 Dec 2026): the entry in force for every key carries valid_until (the source's own end: a financial year's Finance Act rates end on 31 March, the quarterly PPF rate at its quarter's end, a T-bill yield after its tenor) or review_by (a judgement date where the source has no end). After that date the value is out of date: the engine marks it expired, the website shows it as missing with an amber note, and a number it feeds is blocked, never computed with the old value. Superseded entries end at the next entry. Values are never changed by this; a new value is a new dated entry.",
   "trading_costs_equity_delivery_nse": {
     "brokerage_rate": [
       {
         "value": 0.0,
         "effective_from": "2020-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "Zerodha equity delivery brokerage is zero. Other brokers differ; override per broker. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
@@ -15,6 +18,8 @@
       {
         "value": 0.001,
         "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "0.1% on buy value, delivery. Budget 2026 changed only F&O STT. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
@@ -24,6 +29,8 @@
       {
         "value": 0.001,
         "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "0.1% on sell value, delivery. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
@@ -40,6 +47,8 @@
       {
         "value": 3.07e-05,
         "effective_from": "2026-03-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
         "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026."
@@ -49,6 +58,8 @@
       {
         "value": 1e-06,
         "effective_from": "2020-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "SECONDARY",
         "source": "https://zerodha.com/charges/",
         "note": "Rs 10 per crore. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
@@ -58,6 +69,8 @@
       {
         "value": 0.00015,
         "effective_from": "2020-07-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "SECONDARY",
         "source": "https://zerodha.com/charges/",
         "note": "0.015% on buy side, delivery."
@@ -67,6 +80,8 @@
       {
         "value": 0.18,
         "effective_from": "2017-07-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://zerodha.com/charges/",
         "note": "18% on brokerage + SEBI fee + exchange transaction charge."
@@ -76,6 +91,8 @@
       {
         "value": 15.34,
         "effective_from": "2020-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "VERIFIED",
         "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
         "note": "Zerodha: Rs 3.50 CDSL + Rs 9.50 Zerodha + GST, per scrip per sell day. Broker-specific. Current value applied to the whole backtest window; past DP rates not checked."
@@ -88,6 +105,8 @@
           "rank_101_200": 0.0015
         },
         "effective_from": "2000-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
         "status": "ASSUMPTION",
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
         "note": "Design assumption per side. Stress tests double it."
@@ -99,6 +118,8 @@
       {
         "value": 12,
         "effective_from": "2018-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
         "note": "Long-term only if the sale date is after buy date + 12 calendar months."
@@ -115,6 +136,8 @@
       {
         "value": 0.2,
         "effective_from": "2024-07-23",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
         "note": "Finance (No.2) Act 2024, transfers on/after 23 Jul 2024. Now s.196 of the Income-tax Act 2025 (from 1 Apr 2026); rate unchanged."
@@ -131,6 +154,8 @@
       {
         "value": 0.125,
         "effective_from": "2024-07-23",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
         "note": "Transfers on/after 23 Jul 2024. Now s.198 of the Income-tax Act 2025; rate unchanged."
@@ -147,6 +172,8 @@
       {
         "value": 125000,
         "effective_from": "2024-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "SECONDARY",
         "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
         "note": "Raised by Finance (No.2) Act 2024; treated as Rs 1.25 lakh aggregate for FY 2024-25 onwards."
@@ -156,6 +183,8 @@
       {
         "value": 0.04,
         "effective_from": "2018-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
         "note": "4% on tax plus surcharge."
@@ -165,6 +194,8 @@
       {
         "value": 0.15,
         "effective_from": "2022-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-",
         "note": "Surcharge on s.111A/112A (now 196/198) gains capped at 15%. Default model surcharge is 0 (income below Rs 50 lakh)."
@@ -174,6 +205,8 @@
       {
         "value": false,
         "effective_from": "2025-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "SECONDARY",
         "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
         "note": "New-regime rebate (now s.156) is not available against tax on STCG/LTCG at special rates."
@@ -183,6 +216,8 @@
       {
         "value": 8,
         "effective_from": "2000-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "SECONDARY",
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
         "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
@@ -192,6 +227,8 @@
       {
         "value": false,
         "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://www.incometaxindia.gov.in/w/section-48-65",
         "law": "Income-tax Act 1961, s.48, proviso (STT under Chapter VII of the Finance (No. 2) Act 2004): no deduction in computing capital gains for any sum paid as STT. New-Act (Income-tax Act 2025) section: to verify.",
@@ -240,6 +277,8 @@
           "senior_citizen": 100000
         },
         "effective_from": "2025-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
         "status": "VERIFIED",
         "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
         "note": "Per bank per year. FD interest itself is taxed at slab rate."
@@ -266,6 +305,8 @@
         "value": 0.055199,
         "unit": "annual yield as a decimal (5.5199% printed as YTM at the cut-off price)",
         "effective_from": "2026-09-30",
+        "valid_until": "2026-12-30",
+        "expiry_basis": "the bill's own tenor (batch O, O.4): a 91-day T-bill cut-off yield of the 2026-09-30 auction is valid for 91 days (to 2026-12-30); a later auction needs a new dated entry.",
         "status": "VERIFIED",
         "source": "https://www.rbi.org.in/SCRIPTs/BS_PressReleaseDisplay.aspx?prid=63696",
         "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1218, dated Sep 30, 2026",

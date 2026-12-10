@@ -1,5 +1,7 @@
 {
  "snapshot_date": "2026-12-08",
+ "review_by": "2027-07-08",
+ "expiry_basis": "batch O (O.4): effective_from + max_age_months (7, engine/config/quality_lists.json): after this the snapshot has missed a semi-annual reconstitution. The live S3 rule counts from the later of this snapshot and the weekly refresh's verified_on on branch market-data, so a verified snapshot stays usable there.",
  "retrieved_at_ist": "2026-12-08T10:52:02+05:30",
  "retrieved_how": "GitHub Actions fundamentals-probe run 47993552449 (pull_request, PR #10, commit cd913ef): plain GET, honest User-Agent; exact bytes copied from branch fundamentals-probe-log quality_lists/ (sha256 checked against that run's fetch_log.json)",
  "github_run_id": "47993552449",

@@ -7,13 +7,29 @@
 #                      Ranks, algo and sell rules on today's close; records the paper ledger's buys, sells and trims
 #                      (fill at the next open). Skips itself when an evening run already succeeded on the same store
 #                      (same data_asof), e.g. after the 22:00 IST market-data backup slot that found nothing to do.
-#   workflow_dispatch  input mode: the 09:30 IST newspaper reader dispatches mode=morning after publishing its facts
-#                      (news + red flags -> Today's list ~10:30-10:40 IST); Sir may dispatch any mode. Never skips.
-#   "15 5 * * 1-5"     10:45 IST Mon-Fri BACKUP morning run: skips itself when a morning run already succeeded today
-#                      (IST, created at or after 09:00) - i.e. the reader's dispatch worked.
-#   "30 3 * * 6"       09:00 IST Saturday mode weekly: rank-exit list for Monday, expert scorecard and model-portfolio
-#                      summary saved to paper-ledger weekly/<date>.json.
-#   (Removed 9 Dec 2026: the old 07:30 IST "0 2 * * 1-5" morning cron and the 23:30 IST "0 18 * * 1-5" evening cron.)
+#   workflow_dispatch  inputs mode, trigger (manual | reader | timer | retry) and attempt (1 | 2):
+#                      * trigger manual (default; Sir) or reader (the 09:30 IST newspaper reader's mode=morning after
+#                        publishing its facts, D36; a reader prompt that sends only mode counts as manual): never skips.
+#                      * trigger timer: the OUTSIDE TIMER (batch O, D41: Google Apps Script in Sir's Google account,
+#                        script in PROJECT_MASTER section 5) - 10:45 IST Mon-Fri mode morning, 09:05 IST Saturday mode
+#                        weekly; gated exactly like the GitHub cron of the same slot.
+#                      * trigger retry: the automatic retry of a failed morning run (job on-failure below; O.2), gated
+#                        like the morning backup; attempt 2 is never retried again.
+#   "37 5 * * 1-5"     11:07 IST Mon-Fri BACKUP morning run (fallback for the timer's 10:45): skips itself when a
+#                      morning run already succeeded today (IST, created at or after 09:00) or when it starts outside
+#                      09:00-15:30 IST (a late slot).
+#   "57 3 * * 6"       09:27 IST Saturday mode weekly (fallback for the timer's 09:05): rank-exit list for Monday,
+#                      expert scorecard and model-portfolio summary saved to paper-ledger weekly/<date>.json; skips
+#                      itself when a weekly run already succeeded that day.
+#   Two triggers for one slot -> ONE run: concurrency group daily-run queues the second until the first has finished;
+#   its gate then finds the first run's success and skips (the run is green, job `run` is skipped).
+#   (Removed 9 Dec 2026: the old 07:30 IST "0 2 * * 1-5" morning cron and the 23:30 IST "0 18 * * 1-5" evening cron.
+#    Moved 10 Dec 2026, batch O: "15 5 * * 1-5" -> "37 5 * * 1-5" and "30 3 * * 6" -> "57 3 * * 6".)
+# FAILED MORNING RUN (batch O, O.2; decision 18): job on-failure writes website/data/run_status.json (mode, failed
+# step, failed_at_ist, retry_at_ist, attempt; nothing personal; engine/ops/run_status.py) to main, so the Today page
+# names the failed step and the retry time, and dispatches ONE retry (trigger retry, attempt 2) after 5 minutes. A
+# retry that fails is not retried again; the 11:07 IST fallback (and the timer's 10:45) still run if no morning run
+# succeeded.
 # Mode and skip decisions: engine/ops/schedule_guard.py (unit-tested offline). The mode follows the trigger, never
 # the clock (GitHub delivers schedules hours late). Every run carries its mode in its run name ("daily-run mode
 # morning"), which is how the skip checks find earlier runs in the Actions API (GITHUB_TOKEN, actions: read).
@@ -34,15 +50,15 @@
 # The run log is also written to the 'daily-log' branch (appended: logs/<IST date>_<run id>.txt, newest 60 kept;
 # daily_log.txt = the latest run; a failed log push is a warning, never a red run - OPS-09).
 name: daily-run
-run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '30 3 * * 6' && 'weekly' || github.event.schedule == '15 5 * * 1-5' && 'morning' || 'unknown' }}"
+run-name: "daily-run mode ${{ github.event_name == 'workflow_dispatch' && inputs.mode || github.event_name == 'workflow_run' && 'evening' || github.event.schedule == '57 3 * * 6' && 'weekly' || github.event.schedule == '37 5 * * 1-5' && 'morning' || 'unknown' }} trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} attempt ${{ github.event_name == 'workflow_dispatch' && inputs.attempt || '1' }}"
 on:
   workflow_run:
     workflows: [market-data]
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "15 5 * * 1-5"     # 10:45 IST Mon-Fri  -> morning (backup; skips if a morning run succeeded today)
-    - cron: "30 3 * * 6"       # 09:00 IST Saturday -> weekly
+    - cron: "37 5 * * 1-5"     # 11:07 IST Mon-Fri  -> morning (fallback for the timer's 10:45; skips if a morning run succeeded today)
+    - cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly (fallback for the timer's 09:05; skips if a weekly run succeeded today)
   workflow_dispatch:
     inputs:
       mode:
@@ -51,6 +67,18 @@ on:
         type: choice
         options: [morning, evening, weekly]
         default: evening
+      trigger:
+        description: "manual (Sir; never skips) | reader (09:30 reader; never skips) | timer (outside timer; gated) | retry (automatic retry; gated)"
+        required: false
+        type: choice
+        options: [manual, reader, timer, retry]
+        default: manual
+      attempt:
+        description: "1 = first try; 2 = the automatic retry of a failed morning run (never retried again)"
+        required: false
+        type: choice
+        options: ["1", "2"]
+        default: "1"
 # Least privilege (audit 9 Dec 2026, OPS-20): the workflow default is read-only; job `gate` only reads (the store
 # head and this workflow's earlier runs); only job `run` may write (latest.json on main, the data and log branches).
 permissions:
@@ -74,6 +102,8 @@ jobs:
       mode: ${{ steps.gate.outputs.mode }}
       run: ${{ steps.gate.outputs.run }}
       reason: ${{ steps.gate.outputs.reason }}
+      trigger: ${{ steps.gate.outputs.trigger }}
+      attempt: ${{ steps.gate.outputs.attempt }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -87,9 +117,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           SCHED: ${{ github.event.schedule }}
           INPUT_MODE: ${{ inputs.mode }}
+          TRIGGER: ${{ inputs.trigger }}
+          ATTEMPT: ${{ inputs.attempt }}
         run: |
           RUNS=""; COMMIT_TIME=""
-          if [ "$EVENT" = workflow_run ] || { [ "$EVENT" = schedule ] && [ "$SCHED" = "15 5 * * 1-5" ]; }; then
+          NEED=$(python engine/ops/schedule_guard.py needs-evidence --workflow daily --event "$EVENT" --schedule "$SCHED" \
+            --trigger "$TRIGGER" --input-mode "$INPUT_MODE")
+          if [ "$NEED" = yes ]; then
             if gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily_run.yml/runs?status=success&per_page=50" > /tmp/runs.json; then
               RUNS=/tmp/runs.json
             else
@@ -105,9 +139,57 @@ jobs:
             fi
           fi
           python engine/ops/schedule_guard.py daily-gate --event "$EVENT" --schedule "$SCHED" --input-mode "$INPUT_MODE" \
+            --trigger "$TRIGGER" --attempt "${ATTEMPT:-1}" \
             --run-id "$GITHUB_RUN_ID" ${RUNS:+--runs "$RUNS"} --store-commit-time "$COMMIT_TIME" > /tmp/gate.txt
           cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
           { echo "### daily-run gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  # O.2 (batch O; decision 18): a FAILED or KILLED morning run -> website/data/run_status.json on main (the Today page
+  # names the failed step and the retry time) and ONE automatic retry (trigger retry, attempt 2) 5 minutes later,
+  # inside 09:00-15:30 IST only. attempt 2 is never retried (no loop). GITHUB_TOKEN may start a workflow_dispatch
+  # run (GitHub's exception to its no-recursion rule), so this job alone gets actions: write. The retry queues in
+  # concurrency group daily-run until this run ends and goes through the same gate as the backup slot.
+  on-failure:
+    needs: [gate, run]
+    if: >-
+      always() && needs.gate.outputs.mode == 'morning' && needs.gate.outputs.run == 'true' &&
+      (needs.run.result == 'failure' || needs.run.result == 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # website/data/run_status.json on main only
+      actions: write         # dispatch the one retry of daily_run.yml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Write run_status.json (failed step, retry time)
+        id: st
+        env:
+          FAILED_STEP: ${{ needs.run.outputs.failed_step }}
+          RUN_RESULT: ${{ needs.run.result }}
+          ATTEMPT: ${{ needs.gate.outputs.attempt }}
+        run: |
+          python engine/ops/run_status.py failure --mode morning --failed-step "$FAILED_STEP" --result "$RUN_RESULT" \
+            --attempt "${ATTEMPT:-1}" --out website/data/run_status.json > /tmp/status.txt
+          cat /tmp/status.txt; cat /tmp/status.txt >> "$GITHUB_OUTPUT"
+      - name: Commit run_status.json to main
+        run: |
+          git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
+          git add website/data/run_status.json
+          if git diff --cached --quiet; then echo "run_status.json unchanged"; exit 0; fi
+          git commit -q -m "data: run_status.json morning FAILED $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          echo "::warning::run_status.json push failed (the retry still goes ahead)"
+      - name: Dispatch the one retry (attempt 2)
+        if: steps.st.outputs.retry == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAIT_S: ${{ steps.st.outputs.retry_wait_s }}
+        run: |
+          sleep "${WAIT_S:-300}"
+          gh workflow run daily_run.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=morning -f trigger=retry -f attempt=2
+          echo "retry dispatched: mode=morning trigger=retry attempt=2"
   run:
     needs: gate
     if: needs.gate.outputs.run == 'true'
@@ -115,6 +197,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write        # latest.json on main; branches paper-ledger, news-feeds, redflag-archive, daily-log
+    outputs:
+      failed_step: ${{ steps.failed.outputs.step }}     # O.2: read by job on-failure
     env:
       MODE: ${{ needs.gate.outputs.mode }}
       PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
@@ -125,16 +209,20 @@ jobs:
         engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py engine/tests/test_news_feeds.py
     steps:
       - uses: actions/checkout@v7
+        id: checkout
       - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.11"
       - name: Mode
+        id: mode
         env:
           GATE_REASON: ${{ needs.gate.outputs.reason }}
         run: |
           case "$MODE" in morning|evening|weekly) ;; *) echo "::error::bad mode '$MODE' from the gate"; exit 1;; esac
           echo "mode $MODE persist '${PERSIST}' (gate: $GATE_REASON)"
       - name: Smoke tests and offline dry run
+        id: smoke
         run: |
           pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
           python -m pytest -q $SMOKE_TESTS 2>&1 | tee pytest.txt | tail -5
@@ -142,6 +230,7 @@ jobs:
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
       - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds, redflag-archive)
+        id: branches
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -174,15 +263,18 @@ jobs:
           D=$(TZ=Asia/Kolkata date +%F)
           python engine/news/feeds.py fetch --out ".data/news-feeds/$D" --date "$D" 2>&1 | tee feeds.txt
       - name: Build latest.json (real sources, schema 2.1)
+        id: build
         run: |
           rc=0; python engine/run_daily.py --mode "$MODE" $PERSIST --news-feeds .data/news-feeds --redflag-archive .data/redflag-archive --red-flags-out .data/red_flags_run.json > run.txt 2>&1 || rc=$?
           echo "run_daily exit=$rc" >> run.txt; cat run.txt; exit $rc
       - name: Validate again before commit
+        id: validate
         run: python engine/validate_latest_json.py --require 2.1 website/data/latest.json | tee -a run.txt
       # ORDER (audit 9 Dec 2026, CODE-07): the paper ledger is pushed BEFORE latest.json is committed. If this push
       # fails the run stops here (red) and the website keeps the previous file - it can never say "N paper orders
       # recorded" for orders that are not on branch paper-ledger.
       - name: Push paper ledger (evening, morning, weekly)
+        id: ledger
         run: |
           cd .data/paper-ledger
           # Vercel must never build a data branch (audit 9 Dec 2026, WEB-03; engine/ops/nodeploy.py)
@@ -196,6 +288,7 @@ jobs:
           for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/paper-ledger && exit 0; sleep 15; done
           echo "::error::paper-ledger push failed"; exit 1
       - name: Commit latest.json only
+        id: commit
         run: |
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
           git add website/data/latest.json
@@ -203,6 +296,13 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
+      # O.8 (batch O): the free substitute for branch protection on this private free-plan repo. After the evening
+      # run pushed paper-ledger, the annotated tag ledger-<close date> marks that commit; its message holds the chain
+      # head hash, the date, the event count and the MODEL NAV (ledger_anchor.json). Never moved: same content ->
+      # skip; other content -> this step goes red (the list above is already published).
+      - name: Tag the paper ledger (evening)
+        if: env.MODE == 'evening'
+        run: python engine/ops/ledger_tag.py tag --repo .data/paper-ledger --push
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
         if: always() && env.MODE != 'weekly'
         continue-on-error: true
@@ -248,6 +348,31 @@ jobs:
             if ! git pull -q --rebase origin redflag-archive; then echo "pull before retry failed"; fi
           done
           echo "::warning::redflag-archive push failed (the engine run itself is not affected)"
+      # O.2 (batch O): the name of the first step that went red, for website/data/run_status.json (job on-failure).
+      # A killed run (timeout, runner lost) never reaches this step; on-failure then says "run killed or cancelled".
+      - name: Record the failed step
+        id: failed
+        if: failure()
+        env:
+          O_CHECKOUT: ${{ steps.checkout.outcome }}
+          O_PYTHON: ${{ steps.python.outcome }}
+          O_MODE: ${{ steps.mode.outcome }}
+          O_SMOKE: ${{ steps.smoke.outcome }}
+          O_BRANCHES: ${{ steps.branches.outcome }}
+          O_BUILD: ${{ steps.build.outcome }}
+          O_VALIDATE: ${{ steps.validate.outcome }}
+          O_LEDGER: ${{ steps.ledger.outcome }}
+          O_COMMIT: ${{ steps.commit.outcome }}
+        run: |
+          step="unknown step (see the run log)"
+          for pair in "O_CHECKOUT:Check out the code" "O_PYTHON:Set up Python" "O_MODE:Mode" \
+                      "O_SMOKE:Smoke tests and offline dry run" "O_BRANCHES:Check out data branches" \
+                      "O_BUILD:Build latest.json (real sources, schema 2.1)" "O_VALIDATE:Validate again before commit" \
+                      "O_LEDGER:Push paper ledger" "O_COMMIT:Commit latest.json only"; do
+            var=${pair%%:*}; name=${pair#*:}
+            if [ "${!var}" = failure ]; then step=$name; break; fi
+          done
+          echo "failed step: $step"; echo "step=$step" >> "$GITHUB_OUTPUT"
       # OPS-09 (audit 9 Dec 2026): run 48229317599 went red only because one un-retried force-push of this log was
       # rejected by GitHub two seconds after the job had pushed main. The log is now appended on the branch with
       # retries (.github/scripts/push_log.sh: logs/<IST date>_<run id>.txt, newest 60 kept; daily_log.txt = this

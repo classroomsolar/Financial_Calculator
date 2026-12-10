@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
     filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -55,7 +55,7 @@
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
-    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing' };
+    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule' };
@@ -263,6 +263,8 @@
   function renderBanners() {
     var f = freshness(), b = [], p = sec('paused'), g = sec('regime'), vv = W.validFromView(validFrom());
     if (vv.kind === 'banner') b.push('<div class="banner amber" role="alert"><b' + tm('actions_valid_from') + '>' + esc(vv.title) + '</b> ' + esc(vv.text) + ' ' + esc(validFrom().paper_orders_note || '') + '</div>');
+    var rsv = S.mode !== 'sample' ? W.runStatusView(S.runStatus, S.real, todayIst()) : { show: false };
+    if (rsv.show) b.push('<div class="banner red" role="alert" id="runStatusBanner"><b' + tm('run_status_failed') + '>' + esc(rsv.title) + '</b> ' + esc(rsv.text) + ' ' + esc(rsv.note) + '</div>');
     if (f.synthetic) b.push('<div class="banner red" role="alert"><b' + tm('synthetic_banner') + '>SYNTHETIC test data</b> latest.json comes from a test run, not the market.</div>');
     if (f.sampleOnly) b.push('<div class="banner violet"><b' + tm('data_mode_sample') + '>Sample only mode</b> Every section shows fictional SAMPLE data. Switch Data to Auto to see real sections.</div>');
     if (!f.sampleOnly && !S.real) b.push('<div class="banner violet" role="alert"><b' + tm('sample_data') + '>No real data loaded</b> latest.json did not load (' + esc(S.realErr || 'not loaded') + '), so every section below shows fictional SAMPLE data. Nothing here describes today\'s market.</div>');
@@ -1533,7 +1535,9 @@
       });
     }).catch(function (e) { S.realErr = e.message; });
     var sample = getJson('data/sample_latest_2_1.json').then(function (j) { S.sample = j; }).catch(function (e) { S.sampleErr = e.message; });
-    Promise.all([help, real, sample]).then(function () {
+    // Batch O (O.2): the failed-morning-run status (public-safe; written by daily_run.yml job on-failure). Missing = no banner.
+    var rstat = getJson('data/run_status.json').then(function (j) { S.runStatus = j; }).catch(function () { S.runStatus = null; });
+    Promise.all([help, real, sample, rstat]).then(function () {
       S.load.ready_ms = Math.round(now() - t0);
       var T = sec('tax_constants'), R = sec('sell_rules');
       HELP.setContext(T.v || null, R.v || null, T.o);

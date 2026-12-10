@@ -53,9 +53,19 @@ def rate_on(entries: list[dict], on) -> tuple[object, dict]:
             chosen = e
     if chosen is None:
         chosen, approximate = ordered[0], True
-    expired = bool(chosen.get("valid_until")) and day > _d(chosen["valid_until"])
+    end = entry_end(chosen)
+    # batch O (O.4): review_by (a judgement date) ends a value like valid_until; the earlier of the two decides.
+    # Only the entry in force carries an end; a superseded entry ends at the next entry.
+    expired = end is not None and day > end
     return chosen["value"], {"status": chosen.get("status"), "source": chosen.get("source"),
-                             "approximate": approximate, "expired": expired}
+                             "approximate": approximate, "expired": expired,
+                             "expired_since": end.isoformat() if expired else None}
+
+
+def entry_end(e: dict) -> dt.date | None:
+    """The date an entry stops being usable: the earlier of valid_until and review_by (None = no end recorded)."""
+    ends = [_d(e[k]) for k in ("valid_until", "review_by") if e.get(k)]
+    return min(ends) if ends else None
 
 
 def cash_yield_on(on, constants: dict | None = None,
@@ -76,6 +86,11 @@ def cash_yield_on(on, constants: dict | None = None,
             chosen = e
     if chosen is None:
         return None, {"status": "NOT_SOURCED", "source": None, "effective_from": None}
+    end = entry_end(chosen)
+    if end is not None and day > end:
+        # batch O (O.4): after its valid_until (a 91-day bill's tenor) there is no sourced value - None, never stale
+        return None, {"status": "EXPIRED", "source": chosen.get("source"), "effective_from": chosen["effective_from"],
+                      "expired_since": end.isoformat()}
     return float(chosen["value"]), {"status": chosen.get("status"), "source": chosen.get("source"),
                                     "effective_from": chosen["effective_from"]}
 
@@ -113,6 +128,10 @@ def trade_cost(side: str, value_inr: float, on, *, liquidity_bucket: str = "top_
         v, info = rate_on(c[key], on)
         if info["approximate"]:
             flags.append(f"APPROXIMATE_RATE:{key}")
+        if info["expired"]:
+            # batch O (O.4): the caller must not use this total as a current number (rules.py cancels the paper
+            # fill; the website never shows it). The value is never changed here.
+            flags.append(f"EXPIRED_RATE:{key}:{info['expired_since']}")
         return v
 
     brokerage = value * r("brokerage_rate")

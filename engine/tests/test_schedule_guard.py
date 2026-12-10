@@ -41,8 +41,8 @@ def crons(text):
 # ---------------------------------------------------------------- 1. mode per trigger
 @pytest.mark.parametrize("event,schedule,inp,mode", [
     ("workflow_run", "", "", "evening"),                 # market-data completed -> evening
-    ("schedule", "15 5 * * 1-5", "", "morning"),         # 10:45 IST backup
-    ("schedule", "30 3 * * 6", "", "weekly"),            # Saturday 09:00 IST
+    ("schedule", "37 5 * * 1-5", "", "morning"),         # 11:07 IST fallback of the timer's 10:45 (batch O)
+    ("schedule", "57 3 * * 6", "", "weekly"),            # Saturday 09:27 IST fallback of the timer's 09:05
     ("workflow_dispatch", "", "morning", "morning"),     # the 09:30 reader's dispatch
     ("workflow_dispatch", "", "evening", "evening"),
     ("workflow_dispatch", "", "weekly", "weekly"),
@@ -54,6 +54,7 @@ def test_mode_per_trigger(event, schedule, inp, mode):
 @pytest.mark.parametrize("event,schedule,inp", [
     ("schedule", "0 2 * * 1-5", ""),                     # the removed 07:30 IST cron
     ("schedule", "0 18 * * 1-5", ""),                    # the removed 23:30 IST cron
+    ("schedule", "15 5 * * 1-5", ""), ("schedule", "30 3 * * 6", ""),   # the crons moved in batch O
     ("workflow_dispatch", "", ""), ("workflow_dispatch", "", "Morning"), ("push", "", ""),
 ])
 def test_unknown_triggers_are_errors_never_a_guess(event, schedule, inp):
@@ -75,7 +76,7 @@ def test_every_daily_cron_in_the_workflow_has_a_mode_and_the_run_name_agrees():
 def test_only_backup_slots_check_for_an_earlier_run():
     assert g.skip_check_for("schedule", g.CRON_MORNING_BACKUP) == "morning"
     assert g.skip_check_for("workflow_run") == "evening"
-    assert g.skip_check_for("schedule", g.CRON_WEEKLY) is None
+    assert g.skip_check_for("schedule", g.CRON_WEEKLY) == "weekly"      # batch O: timer + cron -> one weekly run
     assert g.skip_check_for("workflow_dispatch") is None                # the reader's / Sir's dispatch always runs
 
 
@@ -133,7 +134,7 @@ def test_api_not_readable_fails_open():
     assert g.daily_gate("workflow_run", "", "", 99, None, "2026-12-10T14:00:00Z", NOW)["run"] is True
 
 
-def test_dispatch_and_weekly_never_skip():
+def test_dispatch_never_skips_and_weekly_runs_when_no_weekly_ran_today():
     runs = [run(1, "morning", utc("2026-12-10", 10, 31))]
     assert g.daily_gate("workflow_dispatch", "", "morning", 99, runs, "", NOW)["run"] is True
     assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 99, runs, "", T("2026-12-12", 9, 5))["run"] is True
@@ -211,8 +212,7 @@ def test_md_backup_runs_unless_today_is_fully_published(manifest, subject, why):
     assert gate["run"] is True and gate["reason"].startswith("RUN"), why
 
 
-@pytest.mark.parametrize("event,schedule", [("schedule", g.CRON_MD_MAIN), ("workflow_dispatch", ""),
-                                            ("pull_request", "")])
+@pytest.mark.parametrize("event,schedule", [("workflow_dispatch", ""), ("pull_request", "")])
 def test_md_other_triggers_always_run(event, schedule):
     gate = g.market_data_gate(event, schedule, man("2026-12-10"), "market data VERIFIED-OK", T("2026-12-10", 19, 5))
     assert gate["run"] is True
@@ -237,9 +237,10 @@ def test_cli_emits_github_output_lines(tmp_path, capsys):
 def test_daily_run_triggers():
     on = DAILY.split("\non:\n")[1].split("\npermissions:")[0]
     assert "workflow_run:\n    workflows: [market-data]\n    types: [completed]\n    branches: [main]" in on
-    assert sorted(crons(on)) == ["15 5 * * 1-5", "30 3 * * 6"]          # 05:15 UTC = 10:45 IST weekdays; Saturday
+    assert sorted(crons(on)) == ["37 5 * * 1-5", "57 3 * * 6"]          # 05:37 UTC = 11:07 IST weekdays; Sat 09:27 IST
     assert "0 2 * * 1-5" not in crons(DAILY) and "0 18 * * 1-5" not in crons(DAILY)
     assert "workflow_dispatch:" in on and "options: [morning, evening, weekly]" in on
+    assert "options: [manual, reader, timer, retry]" in on and "default: manual" in on
     assert "name: market-data\n" in MD                                    # the workflow_run target name exists
 
 
@@ -257,7 +258,8 @@ def test_market_data_backup_cron_and_skip_job():
     assert sorted(crons(MD)) == sorted([g.CRON_MD_MAIN, g.CRON_MD_BACKUP])  # 19:00 and 22:00 IST weekdays
     gate = MD.split("\n  gate:\n")[1].split("\n  data:\n")[0]
     assert 'python engine/ops/schedule_guard.py market-data-gate --event "$EVENT" --schedule "$SCHED"' in gate
-    assert '[ "$SCHED" = "30 16 * * 1-5" ]' in gate and "--filter=blob:none" in gate
+    assert "needs-evidence --workflow market-data" in gate and "--filter=blob:none" in gate
+    assert '--trigger "$TRIGGER"' in gate and "TRIGGER: ${{ inputs.trigger }}" in gate
     assert "git push" not in gate and "contents: read" in gate               # the gate never writes
     assert "\n  data:\n    needs: gate\n    if: needs.gate.outputs.run == 'true'" in MD
     # the Step 4A weekly quality-list refresh and the publish guards stay in the data job
@@ -266,8 +268,13 @@ def test_market_data_backup_cron_and_skip_job():
 
 
 def test_skip_strings_in_the_workflows_match_the_guard():
-    assert f'[ "$SCHED" = "{g.CRON_MORNING_BACKUP}" ]' in DAILY
-    assert f'[ "$SCHED" = "{g.CRON_MD_BACKUP}" ]' in MD
+    # batch O: the workflows ask the guard itself which triggers need evidence (no cron string typed twice)
+    assert "schedule_guard.py needs-evidence --workflow daily" in DAILY
+    assert "schedule_guard.py needs-evidence --workflow market-data" in MD
+    for cron in g.DAILY_CRONS:
+        assert f'- cron: "{cron}"' in DAILY
+    for cron in g.MD_CRONS:
+        assert f'- cron: "{cron}"' in MD
 
 
 def test_failures_stay_red():
