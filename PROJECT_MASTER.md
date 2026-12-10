@@ -34,6 +34,7 @@ stable because code comments and the website glossary cite them.
 | Website | MarketMind v4 on Vercel (private, SSO; Root Directory `website`; only `main` deploys): Today (Today's list first), My Portfolio, Planner, Rankings, Stock detail, Experts & Market, Performance, Learn, Algo signals. Each section shows the real `latest.json` where the engine publishes it, otherwise SAMPLE data with a SAMPLE badge. |
 | Claude side | One scheduled task, "India 09:30 newspaper reader + filings scan" (weekdays 09:30 IST; checked live 9 Dec 2026: enabled, the only task). Six skills (section 6); `india-quant-engine` and `india-wealth-dashboard` describe an older timeline until W12 - the repo docs win. NSE MCP connectors, Google Drive, GitHub, Vercel. |
 | Research round 4 (10 Dec 2026) | Evidence review for batches 6-9 (RESEARCH_UPGRADE_SPEC.md section 13): the model trails free NSE factor indices (NIFTY200 Momentum 30 TRI 12.57% over the W4 window); 4 years cannot prove skill; most classic technical rules lack out-of-sample evidence after costs. NSE's momentum rule re-read: no skipped month; buffer 15 in / 45 out. Step plan: section 7.2; Sir's decisions R1-R12: section 10.7. |
+| Batch 6 | Started 10 Dec 2026 (branch `b6-data-repairs`). Step 6.1: 30 renamed symbols proven against NSE bhavcopy and stitched by the nightly market-data job after the merge (section 10.5, batch 6 choices). DATA-03 confirmed: 106 symbols / 7,913 sessions not re-fetchable (bond series in NSE's MCP). |
 | Not built yet | Batches 6-9 (section 7.2): order tickets (W8), dress rehearsal and audits A2-A6 (W10), live run with per-strategy paper portfolios (W11), skill updates (W12), PC option (W13, later). Plan: section 7. |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
 | Sir's own open items | Sir answered all 28 decisions and R1-R12 on 10 Dec 2026 (section 10.8); none open. Sir's 2-minute task: untick 17 connectors of the reader task in the Claude desktop app (decision 6; claude.ai on the web shows the list read-only). Earlier note: The 12 NBFC rows marked VERIFY were found in RBI's lists by the audit (NBFC-UL release of 6 Aug 2026; registered-NBFC list as on 31 Dec 2024) - Sir may still confirm in a browser. Optional: upload papers in parts under 10 MB if charts matter (otherwise the text route, paper PARTIAL). |
@@ -733,7 +734,7 @@ changes.
 | Step | What | Source | Done when | Sir? |
 |---|---|---|---|---|
 | 6.0 | Research tools `engine/research/` with tests | Round 4 | 22 tests pass in the suite | Done 10 Dec 2026 |
-| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No |
+| 6.1 | Stitch renamed symbols (ICICILIFE, LTM, ETERNAL, TMPV, HEGAM and about 20 more); `symbol_renames.json` (DATA-02) | NSE MCP, old symbols | History joins with no gap at the rename date | No. In progress 10 Dec 2026: code + 30 proven rows (PR for step 6.1); the nightly market-data job joins the histories after the merge |
 | 6.2 | Seven missing sessions: the bar's own previous close in the gap check; re-run algo stats (DATA-04); record the 106 symbols / 5,313 sessions not re-fetchable from GitHub as gated (DATA-03) | Store | Gap test; stats re-run | No |
 | 6.3 | Past members: keep history after empty data (DATA-05); membership sizes and pre-listing rows (DATA-14); DATA-16 | Store, niftyindices lists | Tests on KENNAMET, KIRLFER, CONCORDBIO, NSLNISP | No |
 | 6.4 | Corporate actions: flag a residual above 12% (DATA-08); reviewed override file for TVSMOTOR (DATA-07) | NSE MCP corporate actions | Flag list; override applied | Decision 9 |
@@ -1266,6 +1267,25 @@ section 10 is changed).**
   `todays_list`; a file without the list is valid and the page says "Today's list not published
   yet" (no SAMPLE text); the old branch's legacy files were not brought back; no order button or
   broker link (AD8; order tickets are batch 8).
+
+**Batch 6 choices (10 Dec 2026, branch `b6-data-repairs`; no rule of section 10 changed):**
+* Step 6.1 renames (DATA-02): `engine/config/symbol_renames.json` holds reviewed rows only. A row is used when the
+  old symbol's last session and the new symbol's first session are consecutive NSE sessions and the new symbol's
+  first previous close equals the old symbol's last close (0.01 rupee), read from NSE bhavcopy data; a weekday
+  in a year without a holiday list cannot be proven a holiday, so such a row is rejected (fail closed).
+  `engine/universe/renames.py` re-checks the join on the bars actually fetched; a failed join keeps the
+  new symbol's own history, records `stitch_error` and is tried once per target session. The old bars are
+  stored unchanged under the new symbol; the manifest records `stitched_from`; the old symbol's corporate
+  actions are read for the stitched span. First rows, proven 10 Dec 2026: ETERNAL <- ZOMATO (215.19),
+  LTM <- LTIM (4504.0), ICICILIFE <- ICICIPRULI (431.0), and 27 more the same morning (GVT&D, GMRAIRPORT, HBLENGINE, ZFCVINDIA, CEMPRO, HEGAM, MOTHERSON, PIRAMALFIN, COHANCE, ACUTAAS, ABREL, SWANCORP, AEGISLOG, NAVA, PATANJALI, 360ONE, ADANIENSOL, ARE&M, UNITDSPR, PVRINOX, KPIL, CIEINDIA, TITAGARH, UNOMINDA, ZYDUSLIFE, PCBL, WELSPUNLIV; for these the old close was read with `get_ltp_by_date`, which carries the last close forward, so the exact last-session date is proven only by the stitch check on the fetched bars). SAMMAANCAP <- IBULHSGFIN does not join (166.84 vs 164.4) and stays out; TMPV <- TATAMOTORS is a demerger, not a plain rename
+  (prices do not join), so it waits for step 6.4.
+* DATA-03 confirmed 10 Dec 2026: 106 symbols miss 7,913 sessions (the audit counted 5,313 earlier) because NSE's
+  bhavcopy MCP keeps one row per symbol and date and returns a bond series instead of EQ on those dates (e.g.
+  NTPC 2022-05-20 to 2022-06-20: series ND near Rs 1,265; `get_ltp_by_date` gives the same bond price). Not
+  re-fetchable from the allowed source; recorded as gated in step 6.2. Largest: M&MFIN 642, IIFL 594,
+  NTPC 593, PFC 593, BRITANNIA 591, HUDCO 591, IRFC 590, RECLTD 576, IFCI 571, IREDA 568.
+* Hygiene: a dry run always refuses the repo's real `.data` folders, even when the repo copy sits under the
+  temporary folder (the fresh-clone-under-`/tmp` failure of 10 Dec 2026).
 
 ### 10.6 Open points and verification notes
 
