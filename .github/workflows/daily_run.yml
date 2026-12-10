@@ -296,6 +296,13 @@ jobs:
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
+      # O.8 (batch O): the free substitute for branch protection on this private free-plan repo. After the evening
+      # run pushed paper-ledger, the annotated tag ledger-<close date> marks that commit; its message holds the chain
+      # head hash, the date, the event count and the MODEL NAV (ledger_anchor.json). Never moved: same content ->
+      # skip; other content -> this step goes red (the list above is already published).
+      - name: Tag the paper ledger (evening)
+        if: env.MODE == 'evening'
+        run: python engine/ops/ledger_tag.py tag --repo .data/paper-ledger --push
       - name: Push headline feeds to news-feeds branch (archive; never deploys)
         if: always() && env.MODE != 'weekly'
         continue-on-error: true

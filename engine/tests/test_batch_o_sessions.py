@@ -59,9 +59,13 @@ def test_an_unlisted_weekend_session_is_a_mismatch_and_fails_closed_on_the_day_p
     r = cal.session_check("2026-11-16", store + ["2026-11-16"], "2026-11-16", HOL)
     assert r["status"] == "mismatch" and r["blocking"] is False            # logged; Monday's list is right
     assert r["mismatches"][0]["kind"] == "MCP_SESSION_ON_CLOSED_DAY" and r["mismatches"][0]["date"] == "2026-11-14"
-    # the MCP's own latest session is a listed holiday and the store has it: the day itself is wrong -> blocking
-    r = cal.session_check("2026-12-25", weekdays("2026-12-14", "2026-12-25"), "2026-12-25", HOL)
+    # Christmas evening: the holiday list makes the engine publish 24 Dec, but the MCP has bars on 25 Dec (a
+    # listed holiday): the day being published is the wrong one -> blocking (fail closed)
+    r = cal.session_check("2026-12-24", weekdays("2026-12-14", "2026-12-25"), "2026-12-25", HOL, upto="2026-12-25")
     assert r["blocking"] is True and r["mismatches"][-1]["date"] == "2026-12-25" and "fail closed" in r["text"]
+    # a run for an earlier day never looks at later bars (CODE-13): the same store seen on 24 Dec is fine
+    early = cal.session_check("2026-12-24", weekdays("2026-12-14", "2026-12-25"), "2026-12-25", HOL, upto="2026-12-24")
+    assert early["status"] == "ok" and early["mcp_session"] is None
 
 
 def test_a_listed_session_the_mcp_skipped_is_logged():
@@ -91,7 +95,7 @@ def test_the_committed_list_has_the_special_session_and_no_2027_dates():
 
 def test_pipeline_and_run_daily_wiring():
     src = (ENGINE / "decision" / "pipeline.py").read_text(encoding="utf-8")
-    assert "cal.session_check(asof, calendar, ps.target_session(), holidays)" in src
+    assert "cal.session_check(asof, calendar, ps.target_session(), holidays, upto=naive)" in src
     assert 'nnb.append("SESSION_MISMATCH")' in src and 'status["session_check"]' in src
 
 

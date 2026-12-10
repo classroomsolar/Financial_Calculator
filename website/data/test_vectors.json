@@ -833,49 +833,65 @@
      "value": 0.0,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "stt_buy_rate": {
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "stt_sell_rate": {
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "exchange_txn_rate": {
      "value": 3.07e-05,
      "effective_from": "2026-03-01",
      "status": "VERIFIED",
-     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf"
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "sebi_fee_rate": {
      "value": 1e-06,
      "effective_from": "2020-01-01",
      "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "stamp_duty_buy_rate": {
      "value": 0.00015,
      "effective_from": "2020-07-01",
      "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "gst_rate": {
      "value": 0.18,
      "effective_from": "2017-07-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "dp_charge_per_scrip_sell_inr": {
      "value": 15.34,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean"
+     "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "slippage_rate_assumption": {
      "value": {
@@ -884,55 +900,73 @@
      },
      "effective_from": "2000-01-01",
      "status": "ASSUMPTION",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.3"
+     "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "long_term_if_held_more_than_months": {
      "value": 12,
      "effective_from": "2018-04-01",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-112a-59"
+     "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "stcg_rate": {
      "value": 0.2,
      "effective_from": "2024-07-23",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-111a-21"
+     "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ltcg_rate": {
      "value": 0.125,
      "effective_from": "2024-07-23",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-112a-59"
+     "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ltcg_annual_exemption_inr": {
      "value": 125000,
      "effective_from": "2024-04-01",
      "status": "SECONDARY",
-     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf"
+     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "health_education_cess": {
      "value": 0.04,
      "effective_from": "2018-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B"
+     "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "surcharge_cap_on_these_gains": {
      "value": 0.15,
      "effective_from": "2022-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-"
+     "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "rebate_87a_applies_to_special_rate_gains": {
      "value": false,
      "effective_from": "2025-04-01",
      "status": "SECONDARY",
-     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html"
+     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "loss_carry_forward_years": {
      "value": 8,
      "effective_from": "2000-04-01",
      "status": "SECONDARY",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4"
+     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ppf_rate": {
      "value": 0.071,
@@ -949,7 +983,9 @@
      },
      "effective_from": "2025-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget"
+     "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
+     "valid_until": "2027-03-31",
+     "expired": false
     }
    },
    "section_map": {
@@ -974,49 +1010,65 @@
      "value": 0.0,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "stt_buy_rate": {
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "stt_sell_rate": {
      "value": 0.001,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "exchange_txn_rate": {
      "value": 3.07e-05,
      "effective_from": "2026-03-01",
      "status": "VERIFIED",
-     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf"
+     "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "sebi_fee_rate": {
      "value": 1e-06,
      "effective_from": "2020-01-01",
      "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "stamp_duty_buy_rate": {
      "value": 0.00015,
      "effective_from": "2020-07-01",
      "status": "SECONDARY",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "gst_rate": {
      "value": 0.18,
      "effective_from": "2017-07-01",
      "status": "VERIFIED",
-     "source": "https://zerodha.com/charges/"
+     "source": "https://zerodha.com/charges/",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "dp_charge_per_scrip_sell_inr": {
      "value": 15.34,
      "effective_from": "2020-01-01",
      "status": "VERIFIED",
-     "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean"
+     "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "slippage_rate_assumption": {
      "value": {
@@ -1025,55 +1077,73 @@
      },
      "effective_from": "2000-01-01",
      "status": "ASSUMPTION",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.3"
+     "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
+     "review_by": "2027-12-06",
+     "expired": false
     },
     "long_term_if_held_more_than_months": {
      "value": 12,
      "effective_from": "2018-04-01",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-112a-59"
+     "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "stcg_rate": {
      "value": 0.2,
      "effective_from": "2024-07-23",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-111a-21"
+     "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ltcg_rate": {
      "value": 0.125,
      "effective_from": "2024-07-23",
      "status": "VERIFIED",
-     "source": "https://www.incometaxindia.gov.in/w/section-112a-59"
+     "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ltcg_annual_exemption_inr": {
      "value": 125000,
      "effective_from": "2024-04-01",
      "status": "SECONDARY",
-     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf"
+     "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "health_education_cess": {
      "value": 0.04,
      "effective_from": "2018-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B"
+     "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "surcharge_cap_on_these_gains": {
      "value": 0.15,
      "effective_from": "2022-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-"
+     "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "rebate_87a_applies_to_special_rate_gains": {
      "value": false,
      "effective_from": "2025-04-01",
      "status": "SECONDARY",
-     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html"
+     "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "loss_carry_forward_years": {
      "value": 8,
      "effective_from": "2000-04-01",
      "status": "SECONDARY",
-     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4"
+     "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+     "valid_until": "2027-03-31",
+     "expired": false
     },
     "ppf_rate": {
      "value": 0.071,
@@ -1090,7 +1160,9 @@
      },
      "effective_from": "2025-04-01",
      "status": "VERIFIED",
-     "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget"
+     "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
+     "valid_until": "2027-03-31",
+     "expired": false
     }
    },
    "section_map": {

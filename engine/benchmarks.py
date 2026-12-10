@@ -50,6 +50,9 @@ OUT_DIR = ENGINE / "config" / "benchmarks"
 MCP_TOLERANCE = 0.0001        # 0.01% (NIFTY 50 price vs the NSE MCP index history, overlapping dates)
 
 # key -> (index name as niftyindices names it, kind, start date)
+REVIEW_AFTER_DAYS = 182          # batch O (O.4): review_by = newest last_date + about six months (judgement)
+REVIEW_BASIS = "judgement (batch O, O.4): index history does not change, but the comparison window must be refreshed; review six months after the newest last_date of the files. The 7-session staleness rule (DATA-11) still flags the live comparison earlier."
+
 SERIES = {
     "nifty50_tri": ("NIFTY 50", "tri", "2021-12-01"),
     "nifty200_momentum30_tri": ("NIFTY200 MOMENTUM 30", "tri", "2021-12-01"),
@@ -550,6 +553,11 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
             "requested_from": start, "requested_to": today, "chunks": r["chunks"], "reply_field_mapping": r["mapping"],
             "columns": cols, "rows": len(r["bars"]), "first_date": r["bars"][0]["date"], "last_date": r["bars"][-1]["date"],
             "sha256": sha256(data), "bytes": len(data), "retrieved_at_ist": now}
+    # batch O (O.4): every hand-kept constant carries an end date; see engine/ops/expiry.py
+    lasts = sorted(f["last_date"] for f in man["files"].values() if f.get("last_date"))
+    if lasts:
+        man["review_by"] = (dt.date.fromisoformat(lasts[-1]) + dt.timedelta(days=REVIEW_AFTER_DAYS)).isoformat()
+        man["expiry_basis"] = REVIEW_BASIS
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
     return man
 

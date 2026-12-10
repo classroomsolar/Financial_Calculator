@@ -34,6 +34,7 @@ import quality_lists
 from decision import calendar as cal
 from decision import latest21, ledger as led, newsfeed, prices, redfeed, rules, scorecard
 from decision import todays_list as tl
+from ops import expiry
 from news import feeds as news_feeds
 from scoring import rank_universe
 from sources.nse_mcp import IST, check_session
@@ -262,7 +263,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # Batch O (O.3): confirm the sessions from the NSE MCP data itself (store calendar + the MCP's own latest
     # session) and cross-check the hand-kept holiday list. A mismatch on the day being published fails closed:
     # no new buys here, and run_daily refuses to publish it (exit 5) in a real run.
-    sess = cal.session_check(asof, calendar, ps.target_session(), holidays)
+    sess = cal.session_check(asof, calendar, ps.target_session(), holidays, upto=naive)
     if sess["blocking"]:
         stale_reasons.append(f"SESSION_MISMATCH: {sess['text']}")
     # Store coverage (audit 9 Dec 2026, CODE-01): the store calendar calls a date a session when half the symbols
@@ -610,8 +611,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),
                          **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
+            # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
+            # ledger_tag.py). None when one position cannot be valued (never a guess).
+            nav_now, _ = rules.nav(led.replay(ledger.events + to_persist, start_value), ps, asof)
             side[led.ANCHOR] = {"schema": 1, **after, "written_ist": finished.isoformat(timespec="seconds"),
-                                "written_by": mode, "data_asof": asof, "runs": runs[-led.ANCHOR_RUNS_KEPT:],
+                                "written_by": mode, "data_asof": asof,
+                                "nav_inr": round(nav_now, 2) if nav_now is not None else None,
+                                "runs": runs[-led.ANCHOR_RUNS_KEPT:],
                                 "note": "Paper ledger anchor (MODEL portfolio only): a ledger shorter than `events`, "
                                         "or whose line `events` has another hash, is refused (LEDGER_INVALID)."}
     if mode in ("morning", "weekly") and persist:
@@ -649,6 +655,19 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         fresh_notes.append({"code": hol_note["code"], "text": hol_note["text"]})
         notes.append(f"{hol_note['code']}: {hol_note['text']}")
     status["nse_holiday_calendar"] = hol
+    # Batch O (O.4): every hand-maintained constant's end date (engine/ops/expiry.py). Each expired one is an
+    # amber note "out of date since <date>"; the numbers it feeds are blocked where they are computed (costs_tax,
+    # latest21.benchmark_tri, the website's tcv). The holiday list has its own HOLIDAY_LIST_MISSING note; a quality
+    # snapshot kept fresh by the weekly refresh (S3 verified_on) is not out of date.
+    exp_rows = expiry.report(asof, costs=costs)
+    status["constants_expiry"] = expiry.summary(exp_rows, asof)
+    for r in exp_rows:
+        if not r["expired"] or r["family"] == "holiday_list":
+            continue
+        if r["family"] == "quality_lists" and status.get("quality_lists", {}).get("status") == "ok":
+            continue
+        fresh_notes.append({"code": expiry.note_code(r), "text": expiry.note_text(r)})
+        notes.append(f"{expiry.note_code(r)}: {expiry.note_text(r)}")
     status["session_check"] = {"status": {"ok": "ok", "unchecked": "stale"}.get(sess["status"],
                                                                         "failed" if sess["blocking"] else "stale"),
                                "error": None if sess["status"] == "ok" else sess["text"][:400],
@@ -668,7 +687,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                              "orders_recorded": sum(1 for e in to_persist if e["event"] == "ORDER"),
                              "fills_recorded": sum(1 for e in to_persist if e["event"] in ("FILL", "CANCEL")),
                              "catch_up": catch_up if any(e.get("catch_up") for e in to_persist) else None}
-    bench = latest21.benchmark_tri(benchmarks_dir) if benchmarks_dir is not None else \
+    bench = latest21.benchmark_tri(benchmarks_dir, asof) if benchmarks_dir is not None else \
         {"status": "ok" if (tri_file and Path(tri_file).exists()) else "missing", "error": None}
     perf = latest21.performance_block(bench, asof, calendar)
     if benchmarks_dir is not None:

@@ -90,7 +90,7 @@ def edition_date(today) -> dt.date:
 SESSION_LOOKBACK_DAYS = 10     # calendar days of store history re-checked on every run
 
 
-def session_check(asof, store_dates, mcp_session, holidays: dict | None,
+def session_check(asof, store_dates, mcp_session, holidays: dict | None, upto=None,
                   lookback_days: int = SESSION_LOOKBACK_DAYS) -> dict:
     """Confirm the trading days from the NSE official MCP data the engine already has, and cross-check them with the
     hand-kept holiday list (engine/config/nse_holidays.json). No new source (AD10).
@@ -106,8 +106,11 @@ def session_check(asof, store_dates, mcp_session, holidays: dict | None,
       * a listed special session with bars -> fine (special_sessions_seen);
       * a date in a year the list does not cover (expired) -> not cross-checked: status unchecked (the MCP is used
         alone and the page says so), never a guessed holiday.
-    blocking = a mismatch ON asof (the day this run would publish): the caller fails closed (no publish of a wrong
-    day). A mismatch on an earlier date is logged as an amber note; the day being published is right.
+    upto = the latest date whose data can exist at the run's own time (pipeline: the naive expected session, holidays
+    ignored): nothing after it is looked at, so a research run on an older day never sees later bars (CODE-13).
+    blocking = a mismatch ON asof, or an MCP session on a listed-closed day AFTER asof (the engine skipped a day
+    the market really traded, so the day this run would publish is the wrong one): the caller fails closed (no
+    publish). A mismatch on an earlier date is logged as an amber note; the day being published is right.
     -> {"status": ok | mismatch | unchecked, "blocking", "asof", "mcp_session", "checked_from", "mismatches": [...],
         "special_sessions_seen": [...], "unchecked_years": [...], "text"}"""
     h = holidays or {}
@@ -116,10 +119,15 @@ def session_check(asof, store_dates, mcp_session, holidays: dict | None,
     closed = h.get("dates") or {}
     special = h.get("special") or {}
     a = _d(asof)
-    top = max(a, _d(mcp_session)) if mcp_session else a
+    cap = _d(upto) if upto else None
+    mcp = _d(mcp_session) if mcp_session else None
+    if mcp is not None and cap is not None and mcp > cap:
+        mcp = None                                   # later than this run's own date: not looked at (no look-ahead)
+    top = max(a, mcp) if mcp else a
+    if cap is not None:
+        top = max(a, min(top, cap))
     start = top - dt.timedelta(days=lookback_days)
-    seen = sorted({_d(x) for x in (store_dates or []) if start <= _d(x) <= top}
-                  | ({_d(mcp_session)} if mcp_session else set()))
+    seen = sorted({_d(x) for x in (store_dates or []) if start <= _d(x) <= top} | ({mcp} if mcp else set()))
     mism, spec, unchecked = [], [], set()
     for d in seen:
         if d.year not in years:
@@ -144,7 +152,8 @@ def session_check(asof, store_dates, mcp_session, holidays: dict | None,
                 unchecked.add(d.year)
             d += dt.timedelta(days=1)
     mism.sort(key=lambda m: m["date"])
-    blocking = any(m["date"] == a.isoformat() for m in mism)
+    blocking = any(m["date"] == a.isoformat() or (m["kind"] == "MCP_SESSION_ON_CLOSED_DAY" and m["date"] > a.isoformat())
+                   for m in mism)
     status = "mismatch" if mism else ("unchecked" if unchecked or not usable else "ok")
     if mism:
         text = "; ".join(m["text"] for m in mism[:3]) + (
@@ -155,6 +164,6 @@ def session_check(asof, store_dates, mcp_session, holidays: dict | None,
     else:
         text = f"sessions {start.isoformat()}..{top.isoformat()} agree with the NSE holiday list"
     return {"status": status, "blocking": blocking, "asof": a.isoformat(),
-            "mcp_session": _d(mcp_session).isoformat() if mcp_session else None,
+            "mcp_session": mcp.isoformat() if mcp else None,
             "checked_from": start.isoformat(), "mismatches": mism, "special_sessions_seen": spec,
             "unchecked_years": sorted(unchecked), "text": text}
