@@ -6,7 +6,8 @@ manifest.json of branch market-data, news-facts runs.log, filings-facts runs.log
 the list of `ledger-*` tags. It writes ONE record per trigger, appended to health/<IST date>.json on the daily-log
 branch (never main; a log branch never deploys). Nothing personal is read or written.
 
-Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, or a problem. Every problem is classed:
+Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, UNCONFIRMED_SESSION (AUD-B-05: a weekday of a year
+the holiday list does not cover, so maybe an unlisted holiday - a note), or a problem. Every problem is classed:
   DEV_GAP      a feature that is not built or not live yet (e.g. NSE filings MISSING while the free route is
                pending) - shown, never red;
   OPERATIONAL  something that should have worked and did not (market data not published, a run failed or did not
@@ -158,17 +159,24 @@ def is_session(day: dt.date, holidays: set) -> bool:
 
 def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict], runs: list[dict],
           manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
-          filings: list[dict] | None = None, reader_switch: dict | None = None) -> dict:
+          filings: list[dict] | None = None, reader_switch: dict | None = None,
+          list_years: set | None = None, session_note: str | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
-    reader_switch = load_reader_switch(...) (B4-8); None reads the repo's news_reader.json."""
+    reader_switch = load_reader_switch(...) (B4-8); None reads the repo's news_reader.json.
+    list_years = the years the VERIFIED holiday list covers (None: not known, every year treated as covered). AUD-B-05:
+    on a weekday of a year it does not cover, today may be an unlisted holiday, so a missing reader or morning run is
+    UNCONFIRMED_SESSION (a note), never OPERATIONAL; the market-data, evening and tag checks use the expected session
+    the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note)."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
     S = expected.isoformat()
     store_due = dt.datetime.combine(expected + dt.timedelta(days=1), STORE_DUE, IST)
     problems, notes, checks = [], [], {}
+    if session_note:
+        notes.append(session_note)
 
     # 1. market data for the expected session
     pub, why = market_data_published(manifest, md_subject or "", expected)
@@ -202,6 +210,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
 
     # 4. this morning: reader, filings, morning run, the published list
     session_today = is_session(today, holidays)
+    unconfirmed = session_today and list_years is not None and today.year not in {int(y) for y in list_years}
+    unconfirmed_text = (f"{today} is a weekday of {today.year}, which the VERIFIED NSE holiday list does not cover: it "
+                        f"may be an unlisted holiday, so this is not counted as a failure (AUD-B-05)")
     t = (latest or {}).get("todays_list") if isinstance(latest, dict) else None
     t = t if isinstance(t, dict) else {}
     if not session_today:
@@ -228,6 +239,10 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             notes.append(f"reader {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
         elif now < reader_due:
             st = "PENDING"
+        elif unconfirmed:
+            st = "UNCONFIRMED_SESSION"
+            notes.append(f"reader {today}: " + (f"last status {last}" if last else "no run recorded") + "; "
+                         + unconfirmed_text)
         else:
             st = "PROBLEM"
             problems.append(_prob("OPERATIONAL", "reader", f"newspaper reader {today}: "
@@ -245,6 +260,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         gen = str((latest or {}).get("generated_at_ist") or "") if isinstance(latest, dict) else ""
         superseded = t.get("built_by_mode") in ("evening", "weekly") and gen >= f"{today.isoformat()}T15:30"
         st = "OK" if (mo_ok and (published or superseded)) else ("PENDING" if now < morning_due else "PROBLEM")
+        if st == "PROBLEM" and unconfirmed:
+            st = "UNCONFIRMED_SESSION"
+            notes.append(f"morning list of {today} not published; " + unconfirmed_text)
         checks["morning_run"] = {"state": st, "date": today.isoformat(), "ran": bool(mo), "succeeded": bool(mo_ok),
                                  "list_published": published, "replaced_by_a_later_list": superseded and not published,
                                  "runs": [x["run_id"] for x in mo][-3:]}
@@ -366,15 +384,20 @@ def main(argv=None) -> int:
     ap.add_argument("--append-to", required=True, help="folder: the record goes to <folder>/health/<IST date>.json")
     a = ap.parse_args(argv)
     from build_latest import load_holidays
-    from ops.schedule_guard import expected_session
+    from ops.schedule_guard import expected_session_info
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
-    hol = set((load_holidays().get("dates") or {}).keys())
+    hdoc = load_holidays()
+    hol = set((hdoc.get("dates") or {}).keys())
+    years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else set()
     tags = {x.strip().split("refs/tags/")[-1].removesuffix("^{}") for x in (read_text(a.tags) or "").splitlines() if x.strip()}
-    rec = build(now, expected=expected_session(now), holidays=hol, logs=daily_logs(a.daily_log),
-                runs=reader_runs(read_text(a.news_facts_runs)), manifest=read_json(a.md_manifest),
-                md_subject=(read_text(a.md_subject) or "").strip() or None, latest=read_json(a.latest),
+    manifest, subject = read_json(a.md_manifest), (read_text(a.md_subject) or "").strip() or None
+    expected, note = expected_session_info(now, manifest, subject or "", hdoc)
+    rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
+                runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
+                md_subject=subject, latest=read_json(a.latest),
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
-                filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config))
+                filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
+                list_years=years, session_note=note)
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))

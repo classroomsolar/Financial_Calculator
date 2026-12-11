@@ -10,7 +10,8 @@ through the same gate, so two triggers for one slot do the work once (the second
   market-data retry        22:05 Mon-Fri    "57 16 * * 1-5"     22:27   same check
   daily-run morning backup 10:45 Mon-Fri    "37 5 * * 1-5"      11:07   skips when a morning run succeeded today (IST)
                                                                         or when it starts outside 09:00-15:30 IST
-  daily-run weekly         09:05 Saturday   "57 3 * * 6"        09:27   skips when a weekly run succeeded today (IST)
+  daily-run weekly         09:05 Saturday   "57 3 * * 6"        09:27   skips when a weekly run succeeded this weekend,
+                                                                        and outside Sat 00:00-Mon 09:00 IST (AUD-B-07)
   daily-run    workflow_run     after every completed market-data run on main (success only) -> evening;
                                 skips when an evening run already succeeded on the same store (same data_asof),
                                 and when it starts inside 09:00-15:30 IST on an NSE session (AUD-A-03)
@@ -46,6 +47,7 @@ CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=val
          [--trigger T] [--attempt N] [--runs runs.json] [--store-commit-time ISO] [--store-log FILE] [--now ISO]
   python engine/ops/schedule_guard.py market-data-gate --event E --schedule S [--trigger T]
          [--manifest manifest.json] [--head-subject TEXT] [--now ISO]
+  python engine/ops/schedule_guard.py publish-check --mode M [--now ISO]   -> publish=true|false (AUD-B-04, commit time)
   python engine/ops/schedule_guard.py needs-evidence --workflow daily|market-data --event E --schedule S
          [--trigger T] [--input-mode M]   -> prints yes / no (does the gate need the run list / the store head)
 """
@@ -218,16 +220,39 @@ def morning_slot_out_of_window(now: dt.datetime) -> str | None:
             f"({MORNING_COUNTS_FROM:%H:%M}-{MORNING_BACKUP_UNTIL:%H:%M} IST): late slot, nothing to do")
 
 
+def weekly_window_start(now: dt.datetime) -> dt.datetime | None:
+    """AUD-B-07 (Audit B, 12 Dec 2026): the Saturday weekly slot belongs to its own weekend - from Saturday 00:00 IST
+    to Monday 09:00 IST (GitHub can deliver a cron slot hours late). -> that Saturday 00:00 IST, or None outside the
+    window (a weekly slot delivered on a weekday must never run: it would replace the morning list in market hours)."""
+    t = now.astimezone(IST)
+    back = {5: 0, 6: 1}.get(t.weekday())
+    if back is None and t.weekday() == 0 and t.time() < MORNING_COUNTS_FROM:
+        back = 2
+    if back is None:
+        return None
+    return dt.datetime.combine(t.date() - dt.timedelta(days=back), dt.time(0, 0), IST)
+
+
+def weekly_slot_out_of_window(now: dt.datetime) -> str | None:
+    if weekly_window_start(now) is not None:
+        return None
+    return (f"the Saturday weekly slot was delivered at {now.astimezone(IST).isoformat(timespec='minutes')}, outside "
+            f"its window (Saturday 00:00 to Monday {MORNING_COUNTS_FROM:%H:%M} IST): late slot, nothing to do "
+            f"(AUD-B-07)")
+
+
 def weekly_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[bool, str]:
-    """True when a successful weekly run was created today (IST): the timer's 09:05 dispatch and the 09:27 cron of
-    the same Saturday do the weekly work once."""
-    day = now.astimezone(IST).date()
+    """True when a successful weekly run was created in this weekend's window (from Saturday 00:00 IST; on a day
+    outside the window: today): the timer's 09:05 dispatch, the 09:27 cron and any late delivery of the same
+    Saturday's slot do the weekly work once (AUD-B-07)."""
+    now = now.astimezone(IST)
+    start = weekly_window_start(now) or dt.datetime.combine(now.date(), dt.time(0, 0), IST)
     for r in _successful(runs, "weekly", current_run_id):
         c = _t(r.get("created_at"))
-        if c and c.astimezone(IST).date() == day:
-            return True, (f"weekly run {r.get('id')} succeeded today (created "
+        if c and start <= c.astimezone(IST) <= now:
+            return True, (f"weekly run {r.get('id')} succeeded this weekend (created "
                           f"{c.astimezone(IST).isoformat(timespec='minutes')}, event {r.get('event')})")
-    return False, f"no successful weekly run on {day.isoformat()}"
+    return False, f"no successful weekly run since {start.isoformat(timespec='minutes')}"
 
 
 STORE_VERIFIED_RE = re.compile(r"^market data VERIFIED-OK run \S+")   # market_data.yml's final store commit only
@@ -274,24 +299,25 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
         trig, att = event, 1
     check = skip_check_for(event, schedule, trig if event == "workflow_dispatch" else "", mode)
     extra = {"trigger": trig, "attempt": att, "publish_latest": True}
-    if mode == "evening":
+    if mode in ("evening", "weekly"):
         inside = market_hours_now(now)
-        if inside and check == "evening":
-            # AUD-A-03: the market-data-triggered evening run never starts in market hours
-            return {"mode": mode, "run": False, "reason": "SKIP: evening run " + inside + "; the evening run "
-                    "follows the next market-data run after the close (AUD-A-03)", **extra}
+        if inside and check == mode:
+            # AUD-A-03 / AUD-B-07: an automatic evening or weekly run never starts in market hours
+            return {"mode": mode, "run": False, "reason": f"SKIP: {mode} run " + inside + "; "
+                    + ("the evening run follows the next market-data run after the close (AUD-A-03)"
+                       if mode == "evening" else "the weekly run belongs to its Saturday (AUD-B-07)"), **extra}
         if inside:
-            # Sir's manual evening dispatch runs (paper ledger, run log) but never replaces the published list in
-            # market hours: the commit step keeps latest.json (AUD-A-03, simplest safe rule)
+            # Sir's manual evening / weekly dispatch runs (paper ledger, run log) but never replaces the published
+            # list in market hours: the commit step keeps latest.json (AUD-A-03, AUD-B-07; simplest safe rule)
             extra["publish_latest"] = False
             return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs; " + inside
                     + ": latest.json is NOT replaced (AUD-A-03)", **extra}
     if check is None:
         return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs", **extra}
-    if check == "morning":
-        late = morning_slot_out_of_window(now)
-        if late:
-            return {"mode": mode, "run": False, "reason": "SKIP: " + late, **extra}
+    late = (morning_slot_out_of_window(now) if check == "morning" else
+            weekly_slot_out_of_window(now) if check == "weekly" else None)
+    if late:
+        return {"mode": mode, "run": False, "reason": "SKIP: " + late, **extra}
     if runs is None:
         return {"mode": mode, "run": True, "reason": "Actions run list not readable: run (fail open)", **extra}
     if check == "morning":
@@ -303,14 +329,85 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
     return {"mode": mode, "run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, **extra}
 
 
+def publish_check(mode: str, now: dt.datetime, holidays=None) -> dict:
+    """AUD-B-04 (Audit B, 12 Dec 2026): checked by daily_run.yml's commit step at COMMIT time. "Re-run failed jobs"
+    re-uses the gate job's outputs (publish_latest=true from the evening), so an evening or weekly run re-run inside
+    NSE market hours would replace the morning list. The commit step asks again with the clock of the commit; it
+    fails closed (any error there keeps latest.json). A morning list is meant to publish in market hours."""
+    if mode not in MODES:
+        raise GuardError(f"mode {mode!r} is not one of {MODES}")
+    if mode == "morning":
+        return {"publish": True, "reason": "morning list: publishes in market hours by design"}
+    inside = market_hours_now(now, holidays)
+    if inside:
+        return {"publish": False, "reason": f"{mode} commit {inside}: latest.json kept (AUD-B-04); re-run after "
+                                            f"{MARKET_GUARD_UNTIL:%H:%M} IST"}
+    return {"publish": True, "reason": f"{mode} commit outside NSE market hours"}
+
+
 # ---------------------------------------------------------------- market-data crons + outside timer
-def expected_session(now: dt.datetime) -> dt.date:
-    """The session whose closes should be in the store at `now` - the engine's own definition."""
-    from build_latest import load_holidays
+# AUD-B-05 (Audit B, 12 Dec 2026): in a year the VERIFIED holiday list does not cover, an unlisted weekday holiday
+# looked like a session, so the health check went red and the market-data slots re-ran. For such a year the NSE MCP
+# is asked instead, as calendar.session_check does: a VERIFIED-OK store whose run STARTED on that day at or after
+# 21:30 IST (two hours after the 19:05 timer slot, so the 19:05 run's answer is re-asked once by the 22:05 slot) and
+# whose target_session (the MCP's own latest session, get_index_snapshot) is earlier means the MCP says that day had
+# no session. Never a guessed holiday: without that evidence the day stays expected (a store that is merely late
+# then waits for its due time as before).
+HOLIDAY_EVIDENCE_FROM = dt.time(21, 30)
+HOLIDAY_EVIDENCE_MAX_GAP_DAYS = 7
+
+
+def mcp_no_session_evidence(day: dt.date, manifest, head_subject: str, list_years=(), list_dates=()):
+    """-> (the MCP's latest session, why) when the store says `day` had no session (rules above), else None. Every
+    weekday in between must be in a year the list does not cover (a listed session the MCP skipped is not a
+    holiday: that stays a problem)."""
+    if not isinstance(manifest, dict) or "VERIFIED-OK" not in (head_subject or ""):
+        return None
+    try:
+        tgt = dt.date.fromisoformat(str(manifest.get("target_session") or "")[:10])
+        started = dt.datetime.fromisoformat(str(manifest.get("run_started_at_ist") or ""))
+    except ValueError:
+        return None
+    started = (started if started.tzinfo else started.replace(tzinfo=IST)).astimezone(IST)
+    if not (day - dt.timedelta(days=HOLIDAY_EVIDENCE_MAX_GAP_DAYS) <= tgt < day):
+        return None
+    if started < dt.datetime.combine(day, HOLIDAY_EVIDENCE_FROM, IST):
+        return None
+    years, dates = {int(y) for y in list_years or ()}, set(list_dates or ())
+    d = tgt + dt.timedelta(days=1)
+    while d <= day:
+        if d.weekday() < 5 and d.year in years and d not in dates:
+            return None
+        d += dt.timedelta(days=1)
+    return tgt, (f"the NSE MCP's latest session at {started:%Y-%m-%d %H:%M} IST was {tgt.isoformat()}: "
+                 f"{day.isoformat()} had no session (MCP data; no VERIFIED holiday list for {day.year})")
+
+
+def expected_session_info(now: dt.datetime, manifest=None, head_subject: str = "", holidays=None):
+    """-> (expected session, note or None). The engine's own definition (sources.nse_mcp.expected_session with the
+    VERIFIED holiday list and model.json data_ready_hour_ist); in a year the list does not cover, the NSE MCP's
+    evidence in the store manifest (AUD-B-05, mcp_no_session_evidence) moves it back over a day without a session."""
     from sources.nse_mcp import expected_session as nse_expected
+    if holidays is None:
+        from build_latest import load_holidays
+        holidays = load_holidays()
     model = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))
-    hol = load_holidays()
-    return nse_expected(now.astimezone(IST), int(model.get("data_ready_hour_ist", 18)), set(hol.get("dates") or {}))
+    dates = set(holidays.get("dates") or {})
+    years = {int(y) for y in (holidays.get("years") or ())} if holidays.get("status") == "ok" else set()
+    exp = nse_expected(now.astimezone(IST), int(model.get("data_ready_hour_ist", 18)), dates)
+    if exp.year in years:
+        return exp, None
+    ev = mcp_no_session_evidence(exp, manifest, head_subject, years, dates)
+    if ev:
+        return ev[0], ev[1]
+    return exp, (f"no VERIFIED NSE holiday list for {exp.year}: {exp.isoformat()} is expected as a session until "
+                 f"the NSE MCP data shows otherwise (AUD-B-05)")
+
+
+def expected_session(now: dt.datetime, manifest=None, head_subject: str = "") -> dt.date:
+    """The session whose closes should be in the store at `now` - the engine's own definition (see
+    expected_session_info)."""
+    return expected_session_info(now, manifest, head_subject)[0]
 
 
 def market_data_published(manifest, head_subject: str, expected) -> tuple[bool, str]:
@@ -357,9 +454,12 @@ def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -
     if inside:                          # AUD-A-03: a late cron / timer slot never fetches the store mid-session
         return {"run": False, "reason": "SKIP: market-data " + inside + " (AUD-A-03); the next slot after the "
                 "close runs it"}
-    exp = expected_session(now)
+    exp, note = expected_session_info(now, manifest, head_subject)
     done, why = market_data_published(manifest, head_subject, exp)
-    return {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}
+    out = {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}
+    if note:
+        out["session_note"] = note
+    return out
 
 
 def needs_evidence(workflow: str, event: str, schedule: str = "", trigger: str = "", input_mode: str = "") -> bool:
@@ -415,6 +515,9 @@ def main(argv=None) -> int:
     m.add_argument("--manifest")
     m.add_argument("--head-subject", default="")
     m.add_argument("--now")
+    pc = sub.add_parser("publish-check")
+    pc.add_argument("--mode", required=True)
+    pc.add_argument("--now")
     n = sub.add_parser("needs-evidence")
     n.add_argument("--workflow", required=True, choices=("daily", "market-data"))
     n.add_argument("--event", required=True)
@@ -437,6 +540,8 @@ def main(argv=None) -> int:
             a.store_commit_time = store_time
             _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now),
                              trigger=a.trigger, attempt=a.attempt))
+        elif a.cmd == "publish-check":
+            _emit(publish_check(a.mode.strip(), _now(a.now)))
         elif a.cmd == "needs-evidence":
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:

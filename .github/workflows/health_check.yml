@@ -1,6 +1,8 @@
 # Batch B3, step H (11 Dec 2026): the daily health check - free, on GitHub, without Claude.
-# After every completed market-data and daily-run workflow (workflow_run, on main only), by hand (workflow_dispatch)
-# and once at 11:41 IST on weekdays ("11 6 * * 1-5", the catch-all for a day on which nothing ran at all), it reads
+# After every completed market-data and daily-run workflow (workflow_run, on main only), by hand (workflow_dispatch),
+# by the outside timer's healthCheck() at about 11:45 IST Mon-Fri (workflow_dispatch; AUD-B-03, Audit B 12 Dec 2026:
+# GitHub's own cron can arrive hours late or not at all) and at 11:41 IST on weekdays ("11 6 * * 1-5", GitHub's
+# catch-all for a day on which nothing ran at all), it reads
 # READ-ONLY copies of: branch market-data (head subject + manifest.json, blob-less), daily-log (run logs),
 # news-facts and filings-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
