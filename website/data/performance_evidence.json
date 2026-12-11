@@ -1,7 +1,7 @@
 {
  "schema": "performance-evidence-1.0",
- "report": "backtest_2026-12-08_3285c29fea_a6f08d69.json",
- "report_location": "branch backtest-log",
+ "report": "backtest_2026-12-08_8000129623_8356ac04.json",
+ "report_location": "branch backtest-log, commit fd5e0ba",
  "window": {
   "from": "2022-12-16",
   "to": "2026-12-08",
@@ -10,8 +10,8 @@
  "rows": [
   {
    "name": "Model (after costs and tax)",
-   "cagr": 0.0985,
-   "max_drawdown": -0.2589,
+   "cagr": 0.1097,
+   "max_drawdown": -0.2636,
    "status": "ok",
    "reason": null
   },
@@ -66,27 +66,27 @@
   }
  ],
  "bootstrap_range_yearly_excess": {
-  "lo": -0.0833,
-  "hi": 0.1002,
+  "lo": -0.0758,
+  "hi": 0.1143,
   "level": 0.9
  },
- "t_stat": -0.025,
- "placebo_percentile": 24.2,
- "deflated_sharpe": 0.0301,
+ "t_stat": 0.127,
+ "placebo_percentile": 26.7,
+ "deflated_sharpe": 0.1858,
  "n_trials": 370,
  "evidence_label": "Insufficient history",
  "tier": "PROVISIONAL_LT_10Y_NOT_PASSED",
  "switch_on_test1": {
   "status": "NOT_MET",
   "parts": {
-   "beats_nifty50_tri": false,
+   "beats_nifty50_tri": true,
    "beats_blend": false,
    "drawdown_within_blend_plus_5": true,
    "provisional_tier": false
   }
  },
- "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (Audit A)",
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
  "flags_dividends": [
-  "DIVIDENDS_NOT_INCLUDED:112"
+  "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
  ]
 }

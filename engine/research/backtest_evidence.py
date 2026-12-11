@@ -423,7 +423,7 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
             "window_years": round(doc["window"]["years"], 2), "verdict": v["result"], "failed_criteria": crit,
             "model_return_pct_per_year_after_tax": pct(m["cagr"]), "benchmark": N50,
             "benchmark_return_pct_per_year": pct(b.get("cagr")),
-            "audit": "PENDING (Audit A, india-backtest-auditor)",
+            "audit": "PENDING (backtest audit)",
             "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
             "reading": (f"Evidence: t-statistic {doc['t_stat']:.2f}; 90% range of the yearly excess "
                         f"{100 * doc['bootstrap_range_yearly_excess']['lo']:.1f}% to "
@@ -455,7 +455,7 @@ def site_json(doc: dict, report_location: str) -> dict:
             "evidence_label": doc["evidence_bar"]["label"], "tier": doc["provisional_tier"]["tier"],
             "switch_on_test1": {"status": sw["status"],
                                 "parts": {k: v["met"] for k, v in sw["parts"].items()}},
-            "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (Audit A)",
+            "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
             "flags_dividends": [f for f in doc["flags"] if f.startswith("DIVIDEND")]}
 
 
@@ -505,8 +505,13 @@ def main(argv=None) -> int:
         (out / f"placebo_{report.get('run_id') or rp.stem}.json").write_text(json.dumps(placebo), encoding="utf-8")
     ep.write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
     vp = Path(a.verdict_out) if a.verdict_out else out / "backtest_verdict.json"
-    vp.write_text(json.dumps(_clean(verdict_file(report, doc, rp.name, a.report_location)), indent=1) + "\n",
-                  encoding="utf-8")
+    vdoc = verdict_file(report, doc, rp.name, a.report_location)
+    try:     # keep the blocks this tool does not write (e.g. "algo", BT-02) from the existing file
+        old = json.loads(vp.read_text(encoding="utf-8"))
+        vdoc.update({k: v for k, v in old.items() if k not in vdoc})
+    except (OSError, ValueError):
+        pass
+    vp.write_text(json.dumps(_clean(vdoc), indent=1) + "\n", encoding="utf-8")
     if a.site_json:
         Path(a.site_json).write_text(json.dumps(_clean(site_json(doc, a.report_location)), indent=1) + "\n",
                                      encoding="utf-8")

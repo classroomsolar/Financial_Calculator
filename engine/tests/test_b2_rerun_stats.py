@@ -330,3 +330,14 @@ def test_placebo_engine_keeps_every_rule_but_the_order():
     import inspect
     src = inspect.getsource(Pl)
     assert "super().rows(day, st)" in src and "sha256" in src
+
+
+def test_verdict_file_keeps_the_algo_block_of_the_existing_file(tmp_path):
+    noise = lambda i: 0.03 * ((i * 7919) % 13 - 6) / 6  # noqa: E731
+    rp = tmp_path / "SYN.json"
+    rp.write_text(json.dumps(_report(lambda i: 0.012 + noise(i), lambda i: 0.008 + noise(i))))
+    vp = tmp_path / "verdict.json"
+    vp.write_text(json.dumps({"schema": "backtest-verdict-1.0", "algo": {"label_note": "kept"}}))
+    assert be.main(["--report", str(rp), "--placebos", "0", "--out", str(tmp_path), "--verdict-out", str(vp)]) == 0
+    v = json.loads(vp.read_text())
+    assert v["algo"] == {"label_note": "kept"} and v["rank_model"]["audit"] == "PENDING (backtest audit)"
