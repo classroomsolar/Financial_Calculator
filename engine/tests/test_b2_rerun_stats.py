@@ -106,6 +106,21 @@ def test_failed_reread_keeps_the_adjusted_series_and_is_not_retried_for_the_targ
     assert not [c for c in mcp2.log if c[0] == "get_corporate_actions"]
 
 
+
+def test_dividend_reread_keeps_the_pass_loop_alive_until_every_symbol_is_done(tmp_path):
+    """11 Dec 2026: the run of 11 Dec filled 40 of 500 because exit 10 (one more pass) looked only at `pending`."""
+    backfill.run(tmp_path, ["X", "Y"], F(DivMcp()), log=lambda *_: None)
+    _strip_dividends(tmp_path)
+    rc = backfill.run(tmp_path, ["X", "Y"], F(DivMcp()), max_symbols=1, log=lambda *_: None)
+    m = manifest(tmp_path)
+    assert m["pending"] == [] and len(m["dividend_pending"]) == 1 and rc == 10     # one batch left: loop goes on
+    rc = backfill.run(tmp_path, ["X", "Y"], F(DivMcp()), max_symbols=1, log=lambda *_: None)
+    assert manifest(tmp_path)["dividend_pending"] == [] and rc == 0
+    # a failed re-read is marked tried for the target, so the loop still ends
+    _strip_dividends(tmp_path)
+    rc = backfill.run(tmp_path, ["X", "Y"], F(DivMcp(ca_fail={"X", "Y"})), log=lambda *_: None)
+    assert manifest(tmp_path)["dividend_pending"] == [] and rc == 0
+
 # ------------------------------------------------------------------ step 2: not-traded gap rule (6C-S1) everywhere
 from decision import prices  # noqa: E402
 

@@ -250,7 +250,7 @@ jobs:
             else
               python engine/universe/backfill.py run --store store --universe "$UNIVERSE" --max-symbols "$VERIFY_ONLY_SYMBOLS" >> run.log 2>&1 || rc=$?
             fi
-            left=$(python -c "import json; print(len(json.load(open('store/manifest.json')).get('pending') or []))" 2>/dev/null || echo unknown)
+            left=$(python -c "import json; m=json.load(open('store/manifest.json')); print(len(m.get('pending') or []) + len(m.get('dividend_pending') or []))" 2>/dev/null || echo unknown)
             echo "pass $pass exit $rc pending $left $(date -u +%FT%TZ)" | tee -a run.log
             [ "$PUBLISH" = true ] || break                       # verify-only: one pass, nothing pushed
             bash /tmp/push.sh store market-data "market data pass $pass run $GITHUB_RUN_ID"
