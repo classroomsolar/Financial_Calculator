@@ -521,13 +521,13 @@
     S.tickets = tk;
     if (!tk.length) { box.innerHTML = '<p class="hint">No ticket today: tickets appear for BUY rows and for your holdings marked SELL or TRIM. The site never places an order.</p>'; return; }
     var dpSet = S.profile && S.profile.broker && isNum(S.profile.broker.dp_charge_inr);
-    box.innerHTML = '<p class="hint"><span' + tm('order_ticket') + '>Worked out in this tab from the list and your own files</span>; nothing leaves the browser. <span' + tm('safe_limit') + '>Limit = a safe ceiling (BUY) or floor (SELL), judgement</span>. ' +
+    box.innerHTML = '<p class="hint"><span' + tm('order_ticket') + '>Worked out in this tab from the list and your own files</span>; nothing leaves the browser. <span' + tm('safe_limit') + '>Limit = a safe ceiling (BUY); a SELL limit only from a live price (about 0.5% below it), judgement</span>. ' +
       (dpSet ? '' : '<span class="warntxt"' + tm('dp_charge') + '>DP charge not set</span> (add broker.dp_charge_inr to your profile): it is left out of the sell charges. ') +
       'You place every order yourself in your broker app; the site never asks for a broker login.</p>' +
       rtable([['Order', 'order_ticket'], ['Quantity', 'order_ticket'], ['Limit price', 'safe_limit'], ['Stop-loss (GTT)', 'stop_reference'], ['Charges', 'dp_charge'], ['Tax', 'tax_term']], tk.map(function (x) {
         return [esc(x.side === 'TRIM' ? 'SELL (trim)' : x.side) + ' <a class="sym" href="#/stock/' + encodeURIComponent(x.symbol) + '">' + esc(x.symbol) + '</a>',
           x.quantity === null || x.quantity === undefined ? '<small>' + esc(x.notes.join(' ') || x.reason || 'not known') + '</small>' : '<b>' + esc(x.quantity) + '</b>' + (x.notes.length ? '<br><small>' + esc(x.notes.join(' ')) + '</small>' : ''),
-          x.limit ? '<b>' + nf(x.limit.price) + '</b><br><small>' + esc(x.limit.text) + '</small>' : '<small>' + esc(x.reason || 'n/a') + '</small>',
+          x.limit ? (x.limit.price === null ? '<b class="warntxt">not set</b>' : '<b>' + nf(x.limit.price) + '</b>') + '<br><small>' + esc(x.limit.text) + '</small>' : '<small>' + esc(x.reason || 'n/a') + '</small>',
           '<small>' + esc(x.gtt_stop ? x.gtt_stop.text : '-') + '</small>',
           '<small>' + esc(x.cost ? x.cost.text : '-') + (x.cost && x.cost.dp_text ? '<br>' + esc(x.cost.dp_text) : '') + '</small>',
           '<small>' + esc(x.tax ? x.tax.text : x.side === 'BUY' ? 'a buy: no tax now' : '-') + '</small>'];

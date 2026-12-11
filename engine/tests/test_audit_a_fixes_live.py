@@ -290,3 +290,14 @@ def test_a13_ci_test_job_has_30_minutes():
     ci = (REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     head = ci[ci.index("\n  test:\n"):].split("steps:")[0]          # the test job's own settings
     assert "timeout-minutes: 30" in head
+
+
+# ============================================================================ AUD-A-04 sell limit (JS rule; config + vectors)
+def test_a04_sell_limit_config_and_vectors():
+    cfg = json.loads((REPO / "engine/config/live_guard.json").read_text(encoding="utf-8"))["limit_price"]
+    assert cfg["sell_live_factor"] == 0.995 and cfg["basis"] == "judgement" and "AUD-A-04" in cfg["sell_rule"]
+    vec = {v["id"]: v for v in json.loads((REPO / "website/data/test_vectors.json").read_text())["safe_limit"]}
+    assert vec["SL6"]["expect"]["price"] is None and "check the live price" in vec["SL6"]["expect"]["text"]
+    assert vec["SL7"]["expect"]["price"] <= vec["SL7"]["live"]            # never above the live price after a gap
+    js = (REPO / "website/assets/wealth_core.js").read_text(encoding="utf-8")
+    assert "Math.max(a, b)" not in js                                     # the old previous-close floor is gone

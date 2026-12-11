@@ -1143,24 +1143,35 @@
   /* ---------- batch B3 L.3: minimal order tickets (in this tab only; the site never places an order) ----------
    * Limit price (judgement, engine/config/live_guard.json limit_price; a test keeps the two equal):
    *   BUY  max safe limit = min(prev_close x 1.025, live x 1.005); without a live price prev_close x 1.025 only.
-   *   SELL / TRIM min safe limit = max(prev_close x 0.975, live x 0.995) (the mirror image; judgement).
+   *   SELL / TRIM (AUD-A-04, audit A 12 Dec 2026): with a live price, limit = live x 0.995 (about 0.5% below the
+   *   live price, so the exit fills; judgement, rounded down to paise). Without a live price NO limit is printed
+   *   (a limit worked out from the previous close sits above the market after a gap-down, so a stop-loss or
+   *   CONFIRMED red-flag exit would not fill): "not set - check the live price" plus the urgent-exit line.
    * Prices are rounded to paise toward the safe side (BUY down, SELL up); the broker's tick size is the user's.
    * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
    * used (state PASS or FAIL); otherwise the ticket says the live price is not known.
    * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
    * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
-  var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005 };
+  var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005, sell_live_factor: 0.995 };
+  var SELL_NO_LIVE_TEXT = 'limit not set - check the live price. Urgent exit (stop-loss / CONFIRMED red flag): set the ' +
+    'limit about 0.5% below the live price or use a market order';
   function floor2(x) { return Math.floor(x * 100 + 1e-7) / 100; }
-  function ceil2(x) { return Math.ceil(x * 100 - 1e-7) / 100; }
   function safeLimit(side, prevClose, live, cfg) {
     var c = cfg || LIMIT_CFG, p = num(prevClose), l = num(live), buy = side === 'BUY';
     if (p === null || p <= 0) return { ok: false, reason: 'PREV_CLOSE_MISSING' };
-    var pf = buy ? c.prev_close_factor : 2 - c.prev_close_factor, lf = buy ? c.live_factor : 2 - c.live_factor;
+    if (!buy) {                                  // AUD-A-04: an exit must fill, also after a gap-down
+      var sf = num(c.sell_live_factor) || LIMIT_CFG.sell_live_factor;
+      if (l === null || l <= 0) return { ok: true, price: null, uses_live: false, basis: c.basis || 'judgement', text: SELL_NO_LIVE_TEXT };
+      var sp = floor2(l * sf);
+      return { ok: true, price: sp, uses_live: true, basis: c.basis || 'judgement',
+        text: 'sell limit ' + sp.toFixed(2) + ' = live ' + l.toFixed(2) + ' x ' + round4(sf).toString() +
+          ' (about 0.5% below the live price, so the exit fills) - judgement' };
+    }
+    var pf = c.prev_close_factor, lf = c.live_factor;          // BUY only from here
     var a = p * pf, useLive = l !== null && l > 0, b = useLive ? l * lf : null;
-    var raw = useLive ? (buy ? Math.min(a, b) : Math.max(a, b)) : a;
-    var price = buy ? floor2(raw) : ceil2(raw);
+    var price = floor2(useLive ? Math.min(a, b) : a);
     var f = function (x) { return round4(x).toString(); };
-    var text = (buy ? 'max safe limit ' : 'min safe limit ') + price.toFixed(2) + ' = ' + (useLive ? (buy ? 'min(' : 'max(') +
+    var text = 'max safe limit ' + price.toFixed(2) + ' = ' + (useLive ? 'min(' +
       'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ', live ' + l.toFixed(2) + ' x ' + f(lf) + ')' :
       'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ' (live price not known: previous close only)') + ' - judgement';
     return { ok: true, price: price, uses_live: useLive, basis: c.basis || 'judgement', text: text };
@@ -1186,8 +1197,10 @@
     } else qty = num(o.quantity) !== null ? Math.floor(num(o.quantity)) : null;
     out.quantity = qty;
     if (qty !== null && qty <= 0) out.notes.push(side === 'BUY' ? 'The amount buys less than one share at the limit.' : 'Nothing to sell.');
-    var value = qty ? round2(qty * lim.price) : null;
+    var value = qty && lim.price !== null ? round2(qty * lim.price) : null;
     out.value_inr = value;
+    // AUD-A-04: a sell without a limit still shows its charges, estimated at the previous close (said so)
+    var costBase = value !== null ? value : qty && num(o.prev_close) ? round2(qty * num(o.prev_close)) : null;
     var r = o.rules || {}, pe = num(r.stop_loss_from_entry_pct), ph = num(r.stop_loss_from_high_pct);
     if (side === 'BUY') {
       out.gtt_stop = pe === null ? { price: null, text: 'Stop-loss rule not in the data.' } :
@@ -1195,15 +1208,16 @@
           round2(lim.price * (1 - pe / 100)).toFixed(2) + ' if filled at the limit)' + (ph !== null ? '; later ' + ph + '% below the highest close since entry - a GTT does not trail, move it up yourself' : '') + ' (D22b).' };
     } else out.gtt_stop = { price: null, text: 'No GTT: this ticket is the sale.' };
     var dp = num(o.dp_charge_inr), sideCost = side === 'BUY' ? 'buy' : 'sell';
-    if (value) {
-      var tcost = tradeCost(sideCost, value, o.tc, { includeSlippage: false });
+    if (costBase) {
+      var tcost = tradeCost(sideCost, costBase, o.tc, { includeSlippage: false });
       if (!tcost.ok) out.cost = { ok: false, text: 'Charges not available (' + (tcost.missing || [tcost.reason]).join(', ') + ').' };
       else {
         var statutory = round2(tcost.total_inr - (tcost.parts_inr.dp_charge || 0));
         var dpPart = sideCost === 'sell' ? (dp !== null && dp >= 0 ? dp : null) : 0;
         out.cost = { ok: true, statutory_inr: statutory, dp_charge_inr: dpPart, total_inr: round2(statutory + (dpPart || 0)),
           dp_text: sideCost === 'buy' ? 'no DP charge on a buy' : dpPart === null ? 'DP charge not set (add broker.dp_charge_inr to your profile); left out' : 'DP charge ' + dpPart.toFixed(2) + ' from your profile',
-          text: 'Charges about Rs ' + round2(statutory + (dpPart || 0)).toFixed(2) + ' (statutory ' + statutory.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' };
+          text: 'Charges about Rs ' + round2(statutory + (dpPart || 0)).toFixed(2) + ' (statutory ' + statutory.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' +
+            (value === null ? ' at the previous close (estimate: no limit set)' : '') };
       }
     } else out.cost = { ok: false, text: 'Charges need a quantity.' };
     if (side !== 'BUY') {
@@ -1263,7 +1277,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
+    ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;

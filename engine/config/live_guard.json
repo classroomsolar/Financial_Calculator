@@ -22,6 +22,8 @@
     "basis": "judgement",
     "prev_close_factor": 1.025,
     "live_factor": 1.005,
-    "rule": "max safe limit = min(prev_close x 1.025, live x 1.005); without a live price: prev_close x 1.025 only (said so)"
+    "sell_live_factor": 0.995,
+    "rule": "max safe limit = min(prev_close x 1.025, live x 1.005); without a live price: prev_close x 1.025 only (said so)",
+    "sell_rule": "AUD-A-04 (12 Dec 2026): SELL / TRIM limit = live x 0.995 (about 0.5% below the live price, so the exit fills); without a live price no limit is printed ('limit not set - check the live price'; urgent exit: about 0.5% below the live price or a market order)"
   }
 }
