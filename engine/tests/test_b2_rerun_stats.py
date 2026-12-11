@@ -162,3 +162,40 @@ def test_algo_stats_older_than_the_limit_are_stale_and_information_only():
     wf = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "algo_stats.yml").read_text()
     assert "algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json" in wf
     assert 'cron: "13 5 * * 6"' in wf and "pull_request" not in wf.split("jobs:")[0]
+
+
+# ------------------------------------------------------------------ step 2: membership history (DATA-14)
+import index_history  # noqa: E402
+
+
+def test_three_interim_releases_replace_the_inferred_rows():
+    h = index_history.load_history()
+    ids = {e["id"] for e in h["events"]}
+    assert not ids & {"inferred:PEL:nifty500", "inferred:KIRLFER:nifty500", "inferred:TATAMTRDVR:nifty200"}
+    by = {e["id"]: e for e in h["events"]}
+    assert by["2023-10-17:nifty500"]["effective_date"] == "2023-10-26"
+    assert by["2023-10-17:nifty500"]["excluded"] == ["KIRLFER"] and by["2023-10-17:nifty500"]["included"] == ["CONCORDBIO"]
+    assert by["2025-09-15:nifty500"]["excluded"] == ["PEL"] and by["2025-09-15:nifty500"]["included"] == ["RELINFRA"]
+    assert by["2024-08-23_1:nifty500"]["included"] == [] and by["2024-08-23_1:nifty200"]["excluded"] == ["TATAMTRDVR"]
+    m = index_history.build()
+    assert m.anomalies == []
+    off = {k: [(d, n) for d, n in v if n != index_history.EXPECTED_SIZE[k]] for k, v in m.sizes().items()}
+    # the only size differences left: the Tata Motors DVR share class counted as an extra constituent until its
+    # exclusion without replacement on 2024-08-30 (Nifty 500 501, Nifty 200 201 from its 2023-09-29 entry)
+    assert all(n == 501 and d < "2024-08-30" for d, n in off["nifty500"])
+    assert off["nifty200"] == [("2023-09-29", 201), ("2024-03-28", 201)]
+    assert m.members("nifty500", "2023-10-25") >= {"KIRLFER"} and "CONCORDBIO" not in m.members("nifty500", "2023-10-25")
+    assert "CONCORDBIO" in m.members("nifty500", "2023-10-26") and "KIRLFER" not in m.members("nifty500", "2023-10-26")
+
+
+def test_price_coverage_drops_member_rows_before_a_proven_listing():
+    class M:
+        def members(self, idx, d):
+            return frozenset({"A", "NEW"})
+    days = ["2024-01-01", "2024-01-02", "2024-01-03"]
+    cov = index_history.price_coverage(M(), "nifty500", days, {"A": ("2020-01-01", "2030-01-01"),
+                                                              "NEW": ("2024-01-03", "2030-01-01")},
+                                       listed={"NEW": "2024-01-03"})
+    assert cov["member_days"] == 4 and cov["member_days_without_prices"] == 0 and cov["pre_listing_member_days"] == 2
+    import inspect
+    assert "membership_check.clip" in inspect.getsource(backtest.Engine.members)

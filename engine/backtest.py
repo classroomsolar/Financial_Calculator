@@ -66,7 +66,7 @@ import index_history  # noqa: E402
 import scoring  # noqa: E402
 from decision.prices import GapCounter  # noqa: E402  (batch B2: not-traded gap rule)
 from market_engine import ema  # noqa: E402
-from universe import store  # noqa: E402
+from universe import membership_check, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
 ROOT = ENGINE.parent
@@ -762,6 +762,9 @@ class Engine:
         self.start_value = float(start_value)
         self.today_sets = today_sets
         self.force_universe = force_universe        # tests: fixed universe, no membership history
+        # batch B2 (6C-S5, DATA-14): member rows before a stock's PROVEN listing date are dropped (membership_check)
+        self.listed = membership_check.listing_dates(data.entry, membership_check.renamed_symbols()) \
+            if force_universe is None else {}
         self.cal = data.calendar
         self.weekly_days = [d for i, d in enumerate(self.cal)
                             if i + 1 == len(self.cal) or
@@ -877,7 +880,7 @@ class Engine:
         if self.force_universe is not None:
             mem = list(self.force_universe)
         else:
-            mem = sorted(self.m.members("nifty500", day))
+            mem = sorted(membership_check.clip(self.m.members("nifty500", day), day, self.listed))
         if not past:
             mem = [s for s in mem if s not in self.d.past_member_status]
         return mem
@@ -1759,12 +1762,14 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if eng.force_universe is None:
         cov = index_history.price_coverage(m, "nifty500", win_days,
                                            {s: (ds[0], ds[-1]) for s, ds in eng.d.adj_dates.items() if ds},
-                                           past=set(eng.d.past_member_status))
+                                           past=set(eng.d.past_member_status), listed=eng.listed)
         ever = m.ever_members("nifty500", start, end)
+        pre_listing = membership_check.pre_listing(lambda d_: m.members("nifty500", d_), win_days, eng.listed)
     else:
         cov = {"member_days": 0, "member_days_with_prices": 0, "member_days_without_prices": 0,
                "member_days_with_prices_from_past_members": 0, "symbols_without_prices": {}}
         ever = {}
+        pre_listing = []
     member_days, missing_days = cov["member_days"], cov["member_days_without_prices"]
     not_today = {s: spans for s, spans in sorted(ever.items()) if s not in eng.d.live_symbols}
     still_missing = sorted(s for s in not_today if s not in eng.d.adj_dates or s in cov["symbols_without_prices"])
@@ -1780,6 +1785,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     without_days = missing_days + cov["member_days_with_prices_from_past_members"]
     survivorship = {
         "universe_source": "niftyindices_press_release_reconstruction",
+        "pre_listing_clipped": {"rule": "batch B2 (6C-S5, DATA-14): a Nifty 500 member row before the stock's "
+                                        "proven listing date (universe/membership_check) is not a member that day",
+                                "rows": pre_listing,
+                                "member_days": cov.get("pre_listing_member_days", 0)},
         "member_days": member_days, "member_days_without_prices": missing_days,
         "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
         "member_days_with_prices_from_past_members": cov["member_days_with_prices_from_past_members"],
@@ -1968,6 +1977,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "tax_delay_ranks": sr["ltcg_delay_rank_band"], "tax_delay_days": sr["ltcg_delay_days"],
                    "liquidity_screen": "drop bottom 10% by 6-month average traded value (point-in-time, data up to T)",
                    "universe_source": "niftyindices_press_release_reconstruction",
+        "pre_listing_clipped": {"rule": "batch B2 (6C-S5, DATA-14): a Nifty 500 member row before the stock's "
+                                        "proven listing date (universe/membership_check) is not a member that day",
+                                "rows": pre_listing,
+                                "member_days": cov.get("pre_listing_member_days", 0)},
                    "pit_lag_days": {"annual": None, "quarterly": None,
                                     "note": "no fundamentals are used; quality = NSE quality-list membership in force on T"},
                    "costs_file": "engine/config/costs_tax.json", "slippage_multiplier": 1.0,

@@ -2733,59 +2733,90 @@
    "basis": "IEX was excluded from Nifty Smallcap250 Quality 50 on 2026-06-30 (ind_prs10062026) but is in the 2026-12-08 snapshot; the interim re-inclusion release was not found. Placed at the snapshot date (latest possible), so IEX counts as a non-member from 2026-06-30 until the snapshot. VERIFY."
   },
   {
-   "id": "inferred:PEL:nifty500",
+   "id": "2023-10-17:nifty500",
    "index": "nifty500",
-   "effective_date": "2025-03-28",
-   "excluded": [
-    "PEL"
-   ],
-   "included": [],
-   "kind": "inferred",
-   "basis": "PEL (Piramal Enterprises) was included in Nifty 500 on 2023-03-31 and moved to Smallcap 250 on 2024-09-30 but is not in today's list; its exclusion release (merger) was not found. Exit placed at the next semi-annual review after the last sighting (2025-03-28). The replacing inclusion is unknown. VERIFY."
-  },
-  {
-   "id": "inferred:PEL:smallcap250",
-   "index": "smallcap250",
-   "effective_date": "2025-03-28",
-   "excluded": [
-    "PEL"
-   ],
-   "included": [],
-   "kind": "inferred",
-   "basis": "see inferred:PEL:nifty500. VERIFY."
-  },
-  {
-   "id": "inferred:KIRLFER:nifty500",
-   "index": "nifty500",
-   "effective_date": "2024-03-28",
+   "effective_date": "2023-10-26",
+   "release_date": "2023-10-17",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs17102023.pdf",
    "excluded": [
     "KIRLFER"
    ],
-   "included": [],
-   "kind": "inferred",
-   "basis": "KIRLFER (Kirloskar Ferrous) was included on 2023-09-29 but is not in today's list and is in no exclusion table found; exit placed at the next semi-annual review (2024-03-28). VERIFY."
+   "included": [
+    "CONCORDBIO"
+   ],
+   "kind": "release",
+   "note": "Interim replacement: withdrawal of dealings under Permitted to Trade (batch B2, replaces inferred:KIRLFER)."
   },
   {
-   "id": "inferred:KIRLFER:smallcap250",
+   "id": "2025-09-15:nifty500",
+   "index": "nifty500",
+   "effective_date": "2025-09-23",
+   "release_date": "2025-09-15",
+   "source_url": "https://niftyindices.com/Press_Release/ind_prs15092025_1.pdf",
+   "excluded": [
+    "PEL"
+   ],
+   "included": [
+    "RELINFRA"
+   ],
+   "kind": "release",
+   "note": "Interim replacement on the Piramal amalgamation (batch B2, replaces inferred:PEL)."
+  },
+  {
+   "id": "2023-10-17:smallcap250",
    "index": "smallcap250",
-   "effective_date": "2024-03-28",
+   "effective_date": "2023-10-26",
+   "release_date": "2023-10-17",
+   "source_url": "https://www.niftyindices.com/Press_Release/ind_prs17102023.pdf",
    "excluded": [
     "KIRLFER"
    ],
-   "included": [],
-   "kind": "inferred",
-   "basis": "see inferred:KIRLFER:nifty500. VERIFY."
+   "included": [
+    "CONCORDBIO"
+   ],
+   "kind": "release",
+   "note": "Interim replacement: withdrawal of dealings under Permitted to Trade (batch B2, replaces inferred:KIRLFER)."
   },
   {
-   "id": "inferred:TATAMTRDVR:nifty200",
-   "index": "nifty200",
-   "effective_date": "2024-03-28",
+   "id": "2025-09-15:smallcap250",
+   "index": "smallcap250",
+   "effective_date": "2025-09-23",
+   "release_date": "2025-09-15",
+   "source_url": "https://niftyindices.com/Press_Release/ind_prs15092025_1.pdf",
+   "excluded": [
+    "PEL"
+   ],
+   "included": [
+    "RELINFRA"
+   ],
+   "kind": "release",
+   "note": "Interim replacement on the Piramal amalgamation (batch B2, replaces inferred:PEL)."
+  },
+  {
+   "id": "2024-08-23_1:nifty500",
+   "index": "nifty500",
+   "effective_date": "2024-08-30",
+   "release_date": "2024-08-23",
+   "source_url": "https://niftyindices.com/Press_Release/ind_prs23082024_1.pdf",
    "excluded": [
     "TATAMTRDVR"
    ],
    "included": [],
-   "kind": "inferred",
-   "basis": "TATAMTRDVR (Tata Motors DVR) was included in Nifty 200 on 2023-09-29; DVR shares were later cancelled (scheme with Tata Motors). Exclusion release not found; exit placed at the next semi-annual review (2024-03-28). Not in the Nifty 500 change tables either (it entered Nifty 500 before the window). VERIFY."
+   "kind": "release",
+   "note": "Exclusion only (scheme of arrangement, record date 2024-09-01); the release names no replacement (batch B2, replaces inferred:TATAMTRDVR)."
+  },
+  {
+   "id": "2024-08-23_1:nifty200",
+   "index": "nifty200",
+   "effective_date": "2024-08-30",
+   "release_date": "2024-08-23",
+   "source_url": "https://niftyindices.com/Press_Release/ind_prs23082024_1.pdf",
+   "excluded": [
+    "TATAMTRDVR"
+   ],
+   "included": [],
+   "kind": "release",
+   "note": "Exclusion only (scheme of arrangement, record date 2024-09-01); the release names no replacement (batch B2, replaces inferred:TATAMTRDVR)."
   }
  ]
 }
