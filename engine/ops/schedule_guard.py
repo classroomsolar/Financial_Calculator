@@ -29,8 +29,9 @@ run is harmless because the paper ledger de-duplicates order ids and fills, a mi
     created today in IST at or after 09:00 means the morning list is out. (09:00: a backup slot that GitHub
     delivers many hours late, e.g. at 02:00, must not count as the next day's morning run.)
   * evening: an evening run uses the market-data store as it is when it starts. A successful run named
-    "mode evening" that STARTED after the store's head commit (committer time) has therefore used exactly the
-    current store, i.e. the same data_asof -> skip. The 22:00 market-data backup that skips pushes nothing,
+    "mode evening" that STARTED after the store's last "market data VERIFIED-OK run N" commit (committer time;
+    AUD-A-02b: later past-members or "market data pass N" commits on top do not count) has therefore used exactly
+    the current store, i.e. the same data_asof -> skip. The 22:00 market-data backup that skips pushes nothing,
     so the evening run it triggers finds the earlier evening run and skips too.
   * market-data (both crons and the timer's dispatches, batch O): the store's head commit message carries VERIFIED-OK, its manifest target_session is on
     or after the expected session (engine definition: sources.nse_mcp.expected_session with the VERIFIED NSE
@@ -42,7 +43,7 @@ run is harmless because the paper ledger de-duplicates order ids and fills, a mi
 
 CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=value lines for $GITHUB_OUTPUT):
   python engine/ops/schedule_guard.py daily-gate --event E --schedule S --input-mode M --run-id ID
-         [--trigger T] [--attempt N] [--runs runs.json] [--store-commit-time ISO] [--now ISO]
+         [--trigger T] [--attempt N] [--runs runs.json] [--store-commit-time ISO] [--store-log FILE] [--now ISO]
   python engine/ops/schedule_guard.py market-data-gate --event E --schedule S [--trigger T]
          [--manifest manifest.json] [--head-subject TEXT] [--now ISO]
   python engine/ops/schedule_guard.py needs-evidence --workflow daily|market-data --event E --schedule S
@@ -229,6 +230,25 @@ def weekly_already_ran(runs, now: dt.datetime, current_run_id=None) -> tuple[boo
     return False, f"no successful weekly run on {day.isoformat()}"
 
 
+STORE_VERIFIED_RE = re.compile(r"^market data VERIFIED-OK run \S+")   # market_data.yml's final store commit only
+
+
+def store_time_from_log(text: str | None) -> tuple[str, str]:
+    """market-data `git log --format=%cI%x09%s` (newest first) -> (commit time, why) of the newest commit made by
+    market_data.yml's final step with "market data VERIFIED-OK run N" (AUD-A-02b, 12 Dec 2026). Later pushes on
+    top of the store - past-members commits (their subject also carries the parent's VERIFIED-OK tag) or
+    market_data.yml's own "market data pass N" commits - do not change the data an evening run uses, so they must
+    not make a later evening trigger run again. No such commit in the log -> the head's time (the old rule: run
+    when unsure); unreadable / empty -> ""."""
+    lines = [ln.split("\t", 1) for ln in (text or "").splitlines() if "\t" in ln]
+    for t, subj in lines:
+        if STORE_VERIFIED_RE.match(subj.strip()):
+            return t.strip(), f"last verified store commit: {subj.strip()[:60]}"
+    if lines:
+        return lines[0][0].strip(), "no 'market data VERIFIED-OK' commit in the log: head time used"
+    return "", "market-data log not readable"
+
+
 def evening_already_ran(runs, store_commit_time, current_run_id=None) -> tuple[bool, str]:
     """True when a successful evening run started at or after the market-data head commit, i.e. on the same store
     (same data_asof). Unknown commit time -> False (run)."""
@@ -383,6 +403,8 @@ def main(argv=None) -> int:
     d.add_argument("--run-id", default="")
     d.add_argument("--runs", help="JSON from GET /repos/{repo}/actions/workflows/daily_run.yml/runs")
     d.add_argument("--store-commit-time", default="")
+    d.add_argument("--store-log", help="market-data `git log --format=%%cI%%x09%%s` (newest first); when readable it "
+                                       "decides the store time (store_time_from_log) instead of --store-commit-time")
     d.add_argument("--trigger", default="")
     d.add_argument("--attempt", default="1")
     d.add_argument("--now")
@@ -404,6 +426,15 @@ def main(argv=None) -> int:
         if a.cmd == "daily-gate":
             doc = _load_json(a.runs)
             runs = doc.get("workflow_runs") if isinstance(doc, dict) else None
+            store_time = a.store_commit_time
+            if a.store_log:
+                try:
+                    t, why = store_time_from_log(Path(a.store_log).read_text(encoding="utf-8"))
+                except OSError:
+                    t, why = "", "market-data log not readable"
+                print(f"store_time_source={why}")
+                store_time = t or store_time
+            a.store_commit_time = store_time
             _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now),
                              trigger=a.trigger, attempt=a.attempt))
         elif a.cmd == "needs-evidence":
