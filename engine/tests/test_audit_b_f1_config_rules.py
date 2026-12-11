@@ -252,8 +252,7 @@ def test_a_weekly_benchmark_refresh_keeps_the_suite_rules_green(tmp_path):
         vals = [f"{float(x) * 1.001:.2f}" for x in lines[-1].split(",")[1:]]     # PLACEHOLDER, never committed
         f.write_text("\n".join(lines + [",".join([new.isoformat()] + vals)]) + "\n", encoding="utf-8")
     vp = tmp_path / "validate.json"
-    vp.write_text(json.dumps({"ok": True, "weekend_sessions_consistent": man["validation"]["weekend_sessions_consistent"],
-                              "nifty50_price_vs_nse_mcp": man["validation"]["nifty50_price_vs_nse_mcp"]}))
+    vp.write_text(json.dumps({**man["validation"], "ok": True}))   # what engine/benchmarks.py validate writes
     rc = br.main(["--stored", str(stored), "--fetched", str(fetched), "--validation", str(vp),
                   "--today", (new + dt.timedelta(days=1)).isoformat(), "--holidays", str(LIVE / "nse_holidays.json")])
     assert rc == 0
