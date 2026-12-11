@@ -1194,6 +1194,14 @@ Goal (D37): keep the NSE-filing red flags, and if possible the newspapers, at �
 
 Deliverable: a research entry in `RESEARCH_UPGRADE_SPEC.md` (new section 14) + one decision for Sir. Build the approved route by 5 Jan.
 
+**Batch R status (batch B4, 12 Dec 2026; facts in spec section 14.1):** R.1 waits for Sir's probe log (he runs
+`probeNseFilingsRss` and `probeNseSurveillanceLists` once in the Apps Script editor and pastes the Execution log
+lines; spec 14.1 gives the exact lines and the reading rule). R.2 answered: no NSE MCP filings tool. R.3: 0 runs so
+far (merged after the 10 Dec slot; GitHub did not deliver the 11 Dec cron) - start it by hand on 5 of the 9 weekdays
+left if the cron keeps dropping. R.4: **Sir decides** (a) free-tier AI API (breaks AD12/D9, his call only), (b) keyword
+reader (weak) or (c) nothing; recommended (c), newspaper layer dormant after 6 Jan. The decision for Sir: "R.4 = (c)?"
+and, once the R.1 log is in, "accept a second Contents: write token so the Apps Script can publish filings facts?".
+
 #### Batch L — live guards, paper clock, minimal tickets (≈ 3–4 days)
 | Step | What |
 |---|---|
