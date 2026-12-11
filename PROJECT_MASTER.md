@@ -2695,6 +2695,17 @@ The 10 Dec close run (48596948312) failed on a false spot-check mismatch (UNITDS
 * "Privacy slip | `.gitignore`, latest.json validator, CI scanner (target), audits A1/A5" -> scanner built (O.6).
 * "Scope creep from 140 items | Phase gates; register shows what is deferred" -> the B4 triage.
 
+### 14.18 11 Dec 2026: clean-up of unused files (milestone M3, Sir's yes)
+
+* Method: for every tracked file (tests, workflows and the doc set excluded), search the repo for its path, its file
+  name and, for Python, its module name; then check the hits by hand for files loaded by a pattern (for example
+  `liquidity_*_manifest.json`, the headline-feed fixtures named by feed id in `news_feeds.json`).
+* Removed: `engine/tests/fixtures/recorded_2026_12_07/mfapi_search.json` (a recorded MFapi search answer of 7 Dec
+  2026 that no code or test reads; the history and latest answers beside it stay in use).
+* Kept on purpose: the two `README_SOURCES.txt` fixture notes (they record where each fixture came from, rule 2 of
+  `CLAUDE.md`), `README.md` and `COPYRIGHT.txt` (root files in section 4).
+* Merged work branches: deletion in Sir's Chrome is pending his approval (the auto-mode check refused it for Claude).
+
 ## 15. Where the old documents went (coverage map, 7 Dec 2026)
 
 | Retired file | Content now in |
