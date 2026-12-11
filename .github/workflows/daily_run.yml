@@ -301,6 +301,14 @@ jobs:
             # website shows during the session (the morning list); its ledger and run log are kept
             echo "::notice::latest.json kept: evening run started in NSE market hours (AUD-A-03)"; exit 0
           fi
+          # AUD-B-04: "Re-run failed jobs" re-uses the gate's outputs (publish_latest=true from the evening), so the
+          # market-hours rule is asked again with the clock of the commit. Fail closed: any error keeps latest.json.
+          PC=$(python engine/ops/schedule_guard.py publish-check --mode "$MODE" 2>&1) || PC="publish=false
+          reason=publish-check failed (fail closed): $PC"
+          echo "$PC"
+          if ! printf '%s\n' "$PC" | grep -qx "publish=true"; then
+            echo "::notice::latest.json kept: $(printf '%s\n' "$PC" | sed -n 's/^reason=//p' | head -1)"; exit 0
+          fi
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
           git add website/data/latest.json
           if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi

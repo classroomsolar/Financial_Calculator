@@ -43,7 +43,7 @@ stable because code comments and the website glossary cite them.
 | Not built yet | Plan v2 batches 6C-Z (section 7.2); O.7 Vercel check. Cut: PDF splitter, per-strategy sub-ledgers, batch 7 heavy UI, theme expansion (D43). |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
 | Sir's own open items | (1) Done 10 Dec 2026 12:13 IST: the reader task uses the environment "MarketMind reader (NSE)" and the new step 7 (filings_fetch.py); first run 11 Dec 09:30 IST. (2) Delete branches `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` (Claude in Sir's Chrome, with the Vercel clean-up of O.7). (3) Untick 17 connectors of the old reader task if it is ever resumed (decision 6). (4) GitHub spending limit $0 (O.9): GitHub -> Settings -> Billing and plans -> Spending limits / Budgets -> Actions (and every other product) $0 with "stop usage" on. (5) O.1: create the fine-grained token (this repo only, Actions: Read and write) and the Apps Script project, put the token ONLY in Script Properties `GH_TOKEN`, approve the Google sign-in once, run `install` (steps in section 5). (6) O.2: check that GitHub's failure e-mail is on: GitHub -> Settings -> Notifications -> System -> Actions -> "Notify me" by email, "Only notify for failed workflows" (on by default for the account that triggers the run). (7) Step R.1 probe: done 11 Dec 2026 - NSE timed out for Google's servers (Apps Script route not feasible); a GitHub runner got HTTP 200 on all six feeds the same night (RESEARCH_UPGRADE_SPEC 14.1). Optional: upload papers in parts under 10 MB if charts matter. |
-| Audit B fixes (M4) | Audit B (main c4f9587): 0 critical, 5 high, 3 medium, 4 low. **Batch F1 (AUD-B-01, AUD-B-02; tests only) built 12 Dec 2026** on `claude/quirky-edison-nq1mla`: a routine renewal (PPF, T-bill, 2027 holiday list, weekly benchmark row) no longer turns CI red (planted: 2107 passed, 0 failed). F2 (ops: B-03, B-04, B-05, B-07, B-10, B-12) and F3 (model money: B-06, B-08, B-09; B-11 note) next. Choices: section 10.20. |
+| Audit B fixes (M4) | Audit B (main c4f9587): 0 critical, 5 high, 3 medium, 4 low. **Batch F1 (AUD-B-01, AUD-B-02; tests only) built 12 Dec 2026** on `claude/quirky-edison-nq1mla`: a routine renewal (PPF, T-bill, 2027 holiday list, weekly benchmark row) no longer turns CI red (planted: 2107 passed, 0 failed). **Batch F2 (ops: AUD-B-03, -04, -05, -07, -10, -12) built 12 Dec 2026**: timer starts the health check (Sir re-pastes the script and runs `install` once: 5 triggers), commit-time market-hours re-check, MCP-decided sessions in a year without a holiday list, weekly slot kept to its weekend, two runbook fixes. F3 (model money: B-06, B-08, B-09; B-11 note) next. Choices: section 10.20. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -359,7 +359,8 @@ minutes later, on odd minutes (UTC crons; IST = UTC + 05:30):
 | market-data main | 19:05 Mon-Fri | `57 13 * * 1-5` | 19:27 | skip when the expected session is published (VERIFIED-OK, nothing pending) |
 | market-data retry | 22:05 Mon-Fri | `57 16 * * 1-5` | 22:27 | same |
 | daily-run morning backup | 10:45 Mon-Fri | `37 5 * * 1-5` | 11:07 | skip when a morning run succeeded today, or outside 09:00-15:30 IST (late slot) |
-| daily-run weekly | 09:05 Saturday | `57 3 * * 6` | 09:27 | skip when a weekly run succeeded today |
+| daily-run weekly | 09:05 Saturday | `57 3 * * 6` | 09:27 | skip when a weekly run succeeded this weekend, or outside Saturday 00:00 - Monday 09:00 IST (late slot; AUD-B-07) |
+| health check | 11:45 Mon-Fri | `11 6 * * 1-5` | 11:41 | none: one more record (AUD-B-03: the timer also starts it, so a day with no GitHub cron still gets checked) |
 
 Two triggers for one slot give ONE run: the concurrency group (`market-data`, `daily-run`) queues the second
 until the first has finished, then its gate skips (a green run with the work job skipped). A newer queued run
@@ -372,7 +373,8 @@ The script (copy all of it into the Apps Script editor; the token is NOT in it):
 
 ```javascript
 // MarketMind outside timer (batch O, D41). Google Apps Script in Sir's own Google account.
-// Its timer functions only ask GitHub to START a workflow (workflow_dispatch, trigger=timer). The workflows' own gates decide
+// Its timer functions only ask GitHub to START a workflow (workflow_dispatch, trigger=timer; the health check takes no
+// input and only writes a record, AUD-B-03). The workflows' own gates decide
 // whether there is work (NSE holiday, session already published, run already done, late slot), so NSE holidays
 // need no list here. The GitHub token is read from Script Properties (key GH_TOKEN), never written in this code.
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
@@ -398,6 +400,9 @@ function marketDataMain() { var day = istDay_(); if (day >= 1 && day <= 5) dispa
 function marketDataRetry() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('market_data.yml', { trigger: 'timer' }); }
 function morningBackup() { var day = istDay_(); if (day >= 1 && day <= 5) dispatch_('daily_run.yml', { mode: 'morning', trigger: 'timer' }); }
 function weeklySaturday() { var day = istDay_(); if (day === 6) dispatch_('daily_run.yml', { mode: 'weekly', trigger: 'timer' }); }
+// AUD-B-03: the daily health check (read-only, writes one record to branch daily-log; red = GitHub e-mails Sir).
+function isWeekday_() { var day = istDay_(); return day >= 1 && day <= 5; }
+function healthCheck() { if (isWeekday_()) dispatch_('health_check.yml', {}); }
 
 // Run once by hand: checks the token can see this repo's workflows (starts nothing).
 function checkSetup() {
@@ -450,13 +455,14 @@ function probeNseSurveillanceLists() {
   });
 }
 
-// Run once by hand: (re)creates the four daily time-driven triggers of this project (IST).
+// Run once by hand: (re)creates the five daily time-driven triggers of this project (IST).
 function install() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('morningBackup').timeBased().atHour(10).nearMinute(45).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('healthCheck').timeBased().atHour(11).nearMinute(45).everyDays(1).inTimezone(TZ).create();
   Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers');
 }
 ```
@@ -477,10 +483,12 @@ Setup (Sir does steps 1 and 4 himself; Claude never sees the token):
 5. **Approve once.** Editor -> choose `checkSetup` -> Run -> Google asks to authorise "connect to an external
    service" and "allow this application to run when you are not present" -> Sir approves with his own account.
    The log must say `HTTP 200`.
-6. **Install.** Choose `install` -> Run. Triggers page (clock icon) shows 4 triggers.
+6. **Install.** Choose `install` -> Run. Triggers page (clock icon) shows 5 triggers (the fifth, `healthCheck`, since
+   AUD-B-03). **Installed before this change (Sir did steps 1-6 on 11 Dec 2026):** only step 3 (replace all of
+   `Code.gs` with the script above -> Save) and step 6 again; the token in Script Properties stays as it is.
 7. **Check.** The next weekday: Executions page shows `HTTP 204` lines; GitHub Actions shows runs named
    `... trigger timer ...` and, about 20 minutes later, the cron runs that skipped.
-To stop the timer: delete the 4 triggers (or the project); GitHub's crons keep running on their own.
+To stop the timer: delete the 5 triggers (or the project); GitHub's crons keep running on their own.
 **Step R.1 probe (batch R.1 / plan C2; run once, by hand).** In the same Apps Script project: choose
 `probeNseFilingsRss` -> Run, then `probeNseSurveillanceLists` -> Run, open the Execution log and paste the log
 lines (name, HTTP code, bytes, lastBuildDate - no token is ever in them) to Claude. Both are read-only: no trigger,
@@ -509,7 +517,7 @@ guess a date.**
 **Out-of-date constants (batch O, O.4).** `python engine/ops/expiry.py [--today YYYY-MM-DD]` lists every
 hand-maintained constant in force with its `valid_until` (the source's own end) or `review_by` (judgement) and
 whether it has expired (exit 1 if one has no end date). Today's ends: FY 2026-27 tax rules and STT 31 Mar 2027; PPF
-rate 31 Dec 2026; 91-day T-bill yield 30 Dec 2026; fees and the slippage assumption 6 Dec 2027; holiday list 31 Dec
+rate 31 Dec 2026; 91-day T-bill yield 10 Mar 2027 (RBI auction of 9 Dec 2026, prid=64156; AUD-B-12); fees and the slippage assumption 6 Dec 2027; holiday list 31 Dec
 2026; benchmark files 8 Jun 2027; quality-list snapshot 8 Jul 2027. To renew one, add a NEW dated entry from the
 official source with its own end date (never edit an old value). An expired value shows as missing on the site with
 an amber `CONSTANT_OUT_OF_DATE_<KEY>` note, and every number it feeds is blocked (paper fills at an out-of-date cost
@@ -678,7 +686,7 @@ entry" means: add a new entry with its official source, date and end date; never
 | Union Budget tax change (STCG / LTCG / exemption / cess / STT) | Budget in February; rules end 31 Mar 2027 | `CONSTANT_OUT_OF_DATE_<KEY>` from 1 Apr 2027, red health line; tax previews and every after-tax number blank; paper fills at an out-of-date cost CANCELLED | new dated entries from the Finance Act / CBDT text, valid to the next 31 March |
 | NSE / SEBI fee circular, GST, stamp duty, DP charge, slippage assumption | review by 6 Dec 2027, or when NSE issues a fee circular | `CONSTANT_OUT_OF_DATE_<KEY>` after the review date | new dated entry from NSE's circular (6C-M8, AUD-A-12) |
 | Quality-list snapshot | June and December reconstitutions; review by 8 Jul 2027 | the weekly refresh keeps it fresh; if it fails, `CONSTANT_OUT_OF_DATE_QUALITY_LIST_SNAPSHOT` and the quality half has no score (no buys) | check the `market-data` weekly refresh ran after each reconstitution |
-| Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | nothing while `benchmarks-weekly` runs green each Saturday (B4-9; its `review_by` = oldest last date + 35 days, so a stalled refresh raises the flag after about 5 weeks). If it fails: Actions -> benchmarks-weekly -> Run workflow; if its guard refuses (history changed at niftyindices), run benchmarks-probe with `commit_branch` = a new branch name and merge its pull request after review |
+| Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | nothing while `benchmarks-weekly` runs green each Saturday (B4-9; its `review_by` = oldest last date + 35 days, so a stalled refresh raises the flag after about 5 weeks). If it fails: Actions -> benchmarks-weekly -> Run workflow; if its guard refuses (history changed at niftyindices), run benchmarks-probe with `commit_branch` = a new branch name; it only pushes that branch, so open the pull request yourself (github.com -> the repo -> the yellow "Compare & pull request" bar, or Pull requests -> New -> base `main`, compare = that branch), wait for the green `ci` check, review, then merge (AUD-B-10) |
 | Corporate-action override rows | when the verify report lists `CA_RESIDUAL_ABOVE_12PCT` or a stock is excluded `CORPORATE_ACTIONS_UNVERIFIED` | flag in the market-data verify report; the stock is left out (never guessed) | add a reviewed row to `engine/config/corporate_action_overrides.json` with the company / NSE source (6C-S7) |
 | Live-price guard thresholds | review by 11 Jun 2027 | every quote shows LIVE_PRICE NOT_CHECKED "thresholds out of date" | new `as_of` / `review_by` in `engine/config/live_guard.json` after a review |
 | Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (section 5, O.1 step 1 and 4) |
@@ -697,6 +705,9 @@ individual buttons were not tested on Sir's phone].
 3. Tap **Run workflow**, keep branch `main`; for `daily-run` set `mode` (morning / evening / weekly) and leave
    `trigger` = manual (a manual run is never skipped by a gate); tap Run.
 4. To repeat a failed run instead: Actions -> the red run -> menu -> **Re-run failed jobs** (or Re-run all jobs).
+   An evening or weekly run: re-run it only after 15:30 IST (or on a non-session day). A re-run keeps the first
+   attempt's gate answer; since AUD-B-04 the commit step asks the market-hours rule again and keeps the morning list
+   (latest.json not replaced, notice "latest.json kept"), but its paper ledger still records - so wait for the close.
 5. If the app does not show Run workflow: open github.com in the phone browser (Desktop site) -> Actions -> the
    workflow -> **Run workflow**.
 Order after a missed night: `market-data` first; the evening `daily-run` starts by itself when it ends green. In NSE
@@ -714,7 +725,7 @@ ledger_tag, reader, morning_run, nse_filings, latest, run_status, constants) wit
 |---|---|---|
 | `market_data` - not published by 09:00 the next day | the nightly store run did not run, failed, or is not VERIFIED-OK | Actions -> market-data -> Run workflow (outside 09:00-15:30). If it fails twice, read its last red step; NSE MCP down = wait for the next evening (stale data blocks new buys by itself) |
 | `evening_run` - no successful evening run on the close | market-data was green but the evening run failed or did not start | Actions -> daily-run -> Run workflow, mode `evening` (after 15:30) |
-| `ledger_tag` - tag missing after a good evening run | the `ledger-<date>` tag step failed (the list is not affected) | re-run the failed evening run's jobs; if it fails again with "same name, other content", leave it and report (the tag is never forced) |
+| `ledger_tag` - tag missing after a good evening run | the `ledger-<date>` tag step failed (the list is not affected) | after 15:30 IST (or on a non-session day; AUD-B-04), re-run the failed evening run's jobs; if it fails again with "same name, other content", leave it and report (the tag is never forced) |
 | `reader` - reader FAILED or not run | before 6 Jan: the Claude reader failed (usage limit, connector); after 6 Jan: Claude-free mode (B4-8) | before 6 Jan: nothing urgent - the morning run still publishes with news MISSING; after 6 Jan this line is a `CLAUDE_FREE` note, not a problem (B4-8) |
 | `morning_run` - morning list not published by 11:20 | the 10:45 timer and 11:07 cron did not start it, or both attempts failed | inside 09:00-15:30: Actions -> daily-run -> Run workflow, mode `morning`; after 15:30 wait for the evening list |
 | `latest` - latest.json not readable on main | the website has no valid list | re-run the last daily-run; if it still fails, the previous list stays on the site and nothing is bought |
@@ -2095,6 +2106,12 @@ batches on branch `claude/quirky-edison-nq1mla` (milestone M4); each finding's p
 |---|---|
 | AUD-B-01 | Tests of BEHAVIOUR (expiry, notes, blocking) read a frozen copy of the hand-kept files as on main 298ca24 (`engine/tests/fixtures/frozen_config_2026-12-11/`: costs_tax.json, tbill_91d_history.json, nse_holidays.json, the benchmark and quality-list manifests; never edited; helper `engine/tests/frozen_config.py`, which points the loaders a dry run uses at it). The LIVE files are checked by RULES only (`engine/tests/test_audit_b_f1_config_rules.py`): costs - per key `effective_from` strictly ascending, a value, a source and a `status` the latest.json contract accepts on every entry, the newest entry ends (valid_until / review_by) not before it starts; holidays - VERIFIED, weekdays of their own year, `valid_until` 31 Dec, and every listed year named in the title of a cited NSE circular (`source_title` or `amendments`, URL on nsearchives.nseindia.com/content/circulars/). Planted renewals with obvious placeholders (status UNVERIFIED, example.invalid, "TEST PLACEHOLDER") prove a runbook renewal keeps CI green and clears the flags; the same dry run on the frozen copy still flags PPF and HOLIDAY_LIST_MISSING_2027. Proof: the auditor's case (new PPF quarter + next T-bill entry + a 2027 list + one weekly benchmark row) gives 2107 passed, 0 failed (was 13 + 15 + 4 failed). |
 | AUD-B-02 | Benchmark tests are append-safe: row counts are lower bounds and the 9 Dec 2026 history (1246 TRI rows to 2026-12-08, 7 weekend sessions) must stay intact; the live manifest's `review_by` must follow its own basis (weekly refresh = oldest last_date + 35 days, B4-9; a hand probe = after the newest last_date). A refresh through the real guard is a test. |
+| AUD-B-03 | The outside timer also starts the health check: Apps Script `healthCheck()` dispatches `health_check.yml` (no inputs) at about 11:45 IST Mon-Fri; `install()` makes 5 triggers. GitHub's `11 6 * * 1-5` cron stays as the second catch-all. Sir re-pastes `Code.gs` and runs `install` once (section 5, step 6). Test: the script text in section 5 is checked by `test_audit_b_f2_ops.py`. |
+| AUD-B-04 | `daily_run.yml` "Commit latest.json only" asks `schedule_guard.py publish-check --mode $MODE` with the commit's own clock: an evening or weekly commit inside 09:00-15:30 IST on a session keeps latest.json (the morning list); any error or any answer but the exact line `publish=true` keeps it too (fail closed). Morning lists publish in market hours by design. Runbook 5.2 D.4 and F: re-run evening / weekly jobs only after 15:30 IST (the paper ledger of a re-run still records). |
+| AUD-B-05 | In a year the VERIFIED holiday list does not cover, the NSE MCP decides (as `calendar.session_check` does): a VERIFIED-OK store whose run started on that day at or after 21:30 IST (after the 22:05 slot re-asked the 19:05 answer) with an earlier `target_session` (at most 7 days back, no listed session in between) means that day had no session (`schedule_guard.expected_session_info`, used by the market-data gate and the health check). Without that evidence the day stays expected (a real failure stays red). A missing reader / morning run on a weekday of such a year is `UNCONFIRMED_SESSION`, a note. A covered year trusts the list (a VERIFIED list that is wrong stays red, so it gets fixed). Proof: the auditor's 25 / 26 Dec cases are green with the 2026 list taken out of the frozen copy; with a failed store they stay red. |
+| AUD-B-07 | The Saturday weekly slot belongs to its weekend: it runs only from Saturday 00:00 to Monday 09:00 IST and skips when a weekly run succeeded since that Saturday (`weekly_window_start`); the market-hours rule now covers weekly like evening (an automatic weekly run skips; Sir's manual weekly in market hours runs with `publish_latest=false`). Proof: the auditor's `daily-gate --schedule "57 3 * * 6" --now 2026-12-14T11:30+05:30` now prints `run=false`. |
+| AUD-B-10 | Runbook 5.2 C benchmark row: benchmarks-probe only pushes a branch, so Sir opens the pull request himself ("Compare & pull request"), waits for green `ci`, then merges. |
+| AUD-B-12 | Section 5 O.4 text: the in-force 91-day T-bill entry (RBI prid=64156, auction 9 Dec 2026) ends 10 Mar 2027, not 30 Dec 2026 (`expiry.py --today 2026-12-12` prints 2027-03-10). |
 
 ### 10.11 Active rules today (summary; each line cites its decision; IDs are not renumbered, D43)
 
@@ -2725,6 +2742,12 @@ The 10 Dec close run (48596948312) failed on a false spot-check mismatch (UNITDS
 
 * Runbook 5.2 C, holiday-list row, was: "copy the weekday holidays from NSE's own circular into
   `engine/config/nse_holidays.json` `years` with `valid_until`; never guess a date (section 5, O.3)."
+* Section 5 timer table, weekly row gate, was: "skip when a weekly run succeeded today" (AUD-B-07). The Apps Script
+  had 4 triggers ("Triggers page (clock icon) shows 4 triggers"; "delete the 4 triggers"); now 5 (AUD-B-03).
+* Section 5 O.4 text was: "91-day T-bill yield 30 Dec 2026" (AUD-B-12).
+* Runbook 5.2 C benchmark row ended: "run benchmarks-probe with `commit_branch` = a new branch name and merge its
+  pull request after review" (AUD-B-10).
+* Runbook 5.2 F `ledger_tag` row began: "re-run the failed evening run's jobs" (AUD-B-04).
 * Runbook 5.2 C, last paragraph, was: "A red `ci` check means the entry is malformed: do not merge." (until Audit B
   a correct new entry also turned CI red, AUD-B-01.)
 

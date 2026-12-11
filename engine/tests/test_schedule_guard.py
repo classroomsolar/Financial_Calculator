@@ -126,7 +126,9 @@ def test_backup_slot_inside_its_window_still_runs_when_nothing_ran(hh, mm):
 def test_a_late_slot_never_blocks_the_reader_or_sir():
     late = T("2026-12-10", 0, 28)
     assert g.daily_gate("workflow_dispatch", "", "morning", 99, [], "", late)["run"] is True
-    assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 99, [], "", late)["run"] is True
+    # AUD-B-07 (Audit B, 12 Dec 2026): a weekly slot delivered on a weekday (Thursday 00:28) belongs to no weekend
+    # and skips; before, it ran and could publish over the morning list
+    assert g.daily_gate("schedule", g.CRON_WEEKLY, "", 99, [], "", late)["run"] is False
 
 
 def test_api_not_readable_fails_open():
