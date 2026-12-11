@@ -137,7 +137,8 @@ def dividend_events(entry: dict) -> dict:
     flags DIVIDENDS_NOT_INCLUDED for every session the model holds it - never a silent zero."""
     ca = entry.get("corporate_actions") or {}
     rows = ca.get("dividend_events")
-    if not isinstance(rows, list) or ca.get("status") != "ok":
+    lookup_ok = ca.get("status") == "ok" or (ca.get("dividend_lookup") or {}).get("status") == "ok"
+    if not isinstance(rows, list) or not lookup_ok:
         return {"status": "MISSING", "through": None, "events": [], "unparsed": []}
     events, unparsed = [], []
     for a in rows:
@@ -148,7 +149,8 @@ def dividend_events(entry: dict) -> dict:
             unparsed.append({"exDate": a["exDate"], "purpose": a.get("purpose")})
             continue
         events.append((str(a["exDate"])[:10], amt, a.get("purpose")))
-    return {"status": "OK", "through": entry.get("ca_checked_through"), "events": sorted(events),
+    return {"status": "OK", "through": entry.get("ca_checked_through") or (ca.get("dividend_lookup") or {}).get("target"),
+            "events": sorted(events),
             "unparsed": unparsed}
 
 
