@@ -115,8 +115,11 @@ def _r(x, n=6):
 
 # =====================================================================================  dividends (batch 6C, 6.5)
 DIVIDEND_LABEL = "dividends credited before the investor's slab tax"
-_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?Share",
-                         re.IGNORECASE)
+# Audit A (AUD-A-09): NSE also prints "Rs - 20 Per Share" (360ONE 2022-06-01) and the short "Per Sh" (ALKEM
+# 2022-02-10 "Interim Dividend - Rs 30 Per Sh", ANURAS 2025-07-21 "Rs 0.75 Per Sh", AXISBANK "Re 1 Per Sh").
+# "Per Unit" (REIT / InvIT distributions mixing dividend, interest and repayment) is NOT read: it stays unparsed.
+_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?"
+                         r"Sh(?:ares?)?\b", re.IGNORECASE)
 
 
 def dividend_amount(purpose: str | None) -> float | None:
@@ -1335,6 +1338,47 @@ def grid_summary(rows: list[dict]) -> dict:
                 "by_cell": cmp_}}
 
 
+def exchange_rate_flags(costs: dict, start: str, end: str) -> list[str]:
+    """APPROXIMATE flags of the NSE transaction charge over a backtest window, read from the dated entries of
+    costs_tax.json (Audit A, AUD-A-12): 'APPROXIMATE_RATE:exchange_txn_rate' when the window starts before the earliest
+    entry (that entry is used), and 'APPROXIMATE_RATE:exchange_txn_rate:<from>..<to>' for each stretch after an entry's
+    `verified_until` while it is still the entry in force (a known later change whose value was not readable)."""
+    ents = sorted((costs.get("trading_costs_equity_delivery_nse") or {}).get("exchange_txn_rate") or [],
+                  key=lambda e: e["effective_from"])
+    if not ents:
+        return ["APPROXIMATE_RATE:exchange_txn_rate"]
+    out = ["APPROXIMATE_RATE:exchange_txn_rate"] if str(start) < ents[0]["effective_from"] else []
+    for i, e in enumerate(ents):
+        vu = e.get("verified_until")
+        if not vu:
+            continue
+        a = (dt.date.fromisoformat(vu) + dt.timedelta(days=1)).isoformat()
+        z = (dt.date.fromisoformat(ents[i + 1]["effective_from"]) - dt.timedelta(days=1)).isoformat() \
+            if i + 1 < len(ents) else str(end)
+        lo, hi = max(a, str(start)), min(z, str(end))
+        if lo <= hi:
+            out.append(f"APPROXIMATE_RATE:exchange_txn_rate:{a}..{z}")
+    return out
+
+
+def monthly_returns_of(curve: list) -> dict:
+    """Calendar-month returns {YYYY-MM: r} of an equity curve [[date, value], ...]: each month's last value over the
+    previous month's last value; the first month is measured from the curve's first point (the same rule as
+    research/backtest_evidence.monthly_returns)."""
+    out, prev, last_m, last_v = {}, None, None, None
+    for d, v in curve or []:
+        m, v = str(d)[:7], float(v)
+        if prev is None:
+            prev = v
+        if last_m is not None and m != last_m:
+            out[last_m] = round(last_v / prev - 1.0, 10) if prev else None
+            prev = last_v
+        last_m, last_v = m, v
+    if last_m is not None:
+        out[last_m] = round(last_v / prev - 1.0, 10) if prev else None
+    return out
+
+
 def short_metrics(res, oos_start=None):
     m = res["metrics"]
     out = {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"], "trade_win_rate": m["trade_win_rate"],
@@ -1736,6 +1780,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                       if t["side"] == "buy" and t["symbol"] in eng.d.past_member_status)
         if extra:
             row.update(extra)
+        # Audit A (AUD-A-06): every run keeps its calendar-month post-tax returns, so the deflated Sharpe ratio can put
+        # every trial on the observed basis (monthly excess vs the NIFTY 50 TRI; research/backtest_evidence.py)
+        row["monthly_return_post_tax"] = monthly_returns_of(res["post"]["curve"])
         row["_series"] = res["post"]["member_share_series"]
         return row
 
@@ -1996,8 +2043,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
 
     flags += ["RED_FLAGS_NOT_BACKTESTED", "NEWS_VARIANT_NO_HISTORY",
               "SLIPPAGE_IS_ASSUMPTION", "SLIPPAGE_BUCKET_201_500_USES_101_200",
-              "APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
+              "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
+    flags += exchange_rate_flags(eng.costs, start, end)      # Audit A (AUD-A-12): from the dated entries, not fixed
     regime_detail = eng.regime_detail(win_days, eng.check_days(base))
     if regime_detail["unknown_check_days"]:
         flags.append(f"REGIME_UNKNOWN_CHECK_DAYS:{regime_detail['unknown_check_days']}")

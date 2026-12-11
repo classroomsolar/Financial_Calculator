@@ -294,7 +294,10 @@ def test_trials_count_every_run_once_plus_earlier_ones():
     rep = _report(lambda i: 0.01, lambda i: 0.008)
     t = be.trial_inventory(rep)
     assert t["runs_in_this_report"] == 11                       # 1 variant + 10 grid rows
-    assert t["n_trials"] == 11 + 54 + 17 and t["var_trial_sharpe_per_month"] > 0
+    # Audit A (AUD-A-06): the grid rows of this synthetic report hold no monthly series -> counted in N, not in the
+    # variance; one run with a series is not enough for a same-basis variance (None, the DSR test fails closed)
+    assert t["n_trials"] == 11 + 54 + 17 and t["var_trial_sharpe_per_month"] is None
+    assert t["runs_in_variance"] == 1 and t["runs_without_monthly_series"] == 10 + 54 + 17
 
 
 def test_switch_on_and_tier_are_computed_with_every_number():

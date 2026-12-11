@@ -783,3 +783,31 @@ Facts behind PROJECT_MASTER 10.16 (B2-1..B2-12). Nothing estimated; every number
   4; the NIFTY 50 TRI fall of -15.43% 26 Sep 2024 - 4 Mar 2025 and up-leg of +61.2% are present). **Switch-on test 1:
   NOT MET** (beats NIFTY 50 TRI: no, 9.85% vs 10.45%; beats blend: no, vs 11.96%; drawdown -25.89% within the blend's
   -26.86% - 5 points: yes; tier: not passed).
+
+### 16.1 Audit A fixes, data / backtest part (12 Dec 2026)
+
+* **NSE cash market transaction charge before 1 Oct 2024 [Verified, primary].** NSE circular NSE/FA/56129
+  (Circular 1/2023, 24 Mar 2023, https://nsearchives.nseindia.com/content/circulars/FA56129.pdf, read 12 Dec 2026):
+  cash market, Rs per lakh of traded value, each side, by the member's monthly traded value - existing (set by the
+  circular of 18 Dec 2020) 3.45 / 3.40 / 3.35 / 3.30 / 3.25 / 3.20, revised from 1 Apr 2023 3.25 / 3.20 / 3.15 /
+  3.10 / 3.05 / 3.00 (slabs up to Rs 1,250 crore, then incremental to 2,500, 5,000, 10,000, 15,000 and above). NSE
+  press release of 24 Mar 2023 (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/PR%20NSE%20rolls%20back%20increase%20in%20transaction%20charges.pdf):
+  the 6% increase rolled back from 1 Apr 2023 had taken effect on 1 Jan 2021; the Investor Protection Fund Trust
+  contribution in cash equities rose from Rs 0.01 to Rs 10 per crore at the same time (not modelled: not in
+  costs_tax.json). Entered: 3.45e-05 from 2021-01-01, 3.25e-05 from 2023-04-01 (first slab).
+* **1 Apr 2024 change [Partly verified].** NSE board disclosure of 11 Mar 2024
+  (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Disclosure_11.03.2024_Clean.pdf): overall
+  transaction charges in cash equity and equity derivatives cut by 1% from 1 Apr 2024 (about Rs 130 crore a year); no
+  rate printed. The per-slab circular NSE/FA/61137 was not readable from this session (the fetch was not permitted),
+  so no value is entered for 1 Apr - 30 Sep 2024 (flagged in the backtest; at most about 1% of this charge).
+* **Dividend purpose texts [Verified, store].** market-data head 4f9cccb (11 Dec 2026): 658 NSE DIVIDEND rows in the
+  live store manifest; 25 were unread by the old amount pattern - 8 equity rows in the `Rs - <n> Per Share` / `Per Sh`
+  forms (360ONE 2022-06-01 Rs 20, ALKEM 2022-02-10 Rs 30, ANURAS 2025-07-21 Rs 0.75, APOLLOHOSP 2026-02-16 and
+  2026-08-14 Rs 10, AXISBANK 2025-07-04 Re 1, BSE 2023-08-04 Rs 12, MAHABANK 2026-06-05 Rs 1.20; now read) and 17 REIT /
+  InvIT `Per Unit` distributions (BAGMANE, BIRET; left unread on purpose). No previously read amount changed.
+* **Past-members commit subject [Verified, code].** `past_members.yml` already wrote "... ($PARENT_TAG)" =
+  "(VERIFIED-OK)" when the parent head was verified, so the health check's VERIFIED-OK test still passed after a
+  past-members push; the finding's PROBLEM case needs an unverified parent. The real weekday costs: the shared
+  market-data concurrency group (up to 350 minutes) and the moved head commit time, which
+  `schedule_guard.evening_already_ran` compares with (a later evening dispatch on the same session would run again).
+

@@ -123,36 +123,71 @@ def legs(curve: list) -> dict:
 
 
 # ------------------------------------------------------------------ trials (deflated Sharpe)
-def _runs_in(obj, path="", out=None):
-    """Every run in a report: a dict with post_tax {cagr, sharpe} (variants' metrics, grid rows, studies)."""
+def _runs_in(obj, path="", out=None, parent=None):
+    """Every run in a report: a dict with post_tax {cagr, sharpe} (variants' metrics, grid rows, studies), with its
+    calendar-month post-tax returns when the report holds them: the row's own `monthly_return_post_tax` (studies,
+    grid rows; backtest.py since Audit A) or the parent variant's `equity_curve_post_tax` (variants)."""
     out = [] if out is None else out
     if isinstance(obj, dict):
         pt = obj.get("post_tax")
         if isinstance(pt, dict) and isinstance(pt.get("sharpe"), (int, float)) and isinstance(pt.get("cagr"), (int, float)):
-            out.append({"path": path, "cagr": pt["cagr"], "sharpe_annual": pt["sharpe"], "label": obj.get("label")})
+            monthly = obj.get("monthly_return_post_tax")
+            if not isinstance(monthly, dict) and isinstance(parent, dict) and parent.get("equity_curve_post_tax"):
+                monthly = monthly_returns(parent["equity_curve_post_tax"])
+            out.append({"path": path, "cagr": pt["cagr"], "sharpe_annual": pt["sharpe"], "label": obj.get("label"),
+                        "monthly": monthly if isinstance(monthly, dict) else None})
         for k, v in obj.items():
-            if k in ("equity_curve_post_tax", "equity_curve_pre_tax", "trades", "equity_curve"):
+            if k in ("equity_curve_post_tax", "equity_curve_pre_tax", "trades", "equity_curve",
+                     "monthly_return_post_tax"):
                 continue
-            _runs_in(v, f"{path}/{k}", out)
+            _runs_in(v, f"{path}/{k}", out, obj)
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
-            _runs_in(v, f"{path}[{i}]", out)
+            _runs_in(v, f"{path}[{i}]", out, obj)
     return out
+
+
+def excess_sharpe_per_month(monthly: dict | None, bench_monthly: dict) -> float | None:
+    """Per-month Sharpe ratio of (run's monthly return - NIFTY 50 TRI monthly return) on the months both hold: the
+    SAME basis as the observed model statistic (excess_series + evidence.sharpe). None when fewer than 3 common
+    months, a missing month value or zero spread (no number is made up)."""
+    if not isinstance(monthly, dict) or not bench_monthly:
+        return None
+    xs = []
+    for m in sorted(set(monthly) & set(bench_monthly)):
+        a = monthly[m]
+        if not isinstance(a, (int, float)) or not math.isfinite(a):
+            return None
+        xs.append(float(a) - bench_monthly[m])
+    if len(xs) < 3:
+        return None
+    sd = statistics.stdev(xs)
+    return statistics.fmean(xs) / sd if sd > 0 else None
 
 
 def trial_inventory(report: dict, earlier_report: dict | None = None) -> dict:
     """Every distinct run of the report (+ the earlier Step 4 report when given) + the 17 algo strategies.
-    Duplicates (same post-tax CAGR and Sharpe: the same setting reported in two tables) count once."""
+    Duplicates (same post-tax CAGR and Sharpe: the same setting reported in two tables) count once.
+
+    Audit A (AUD-A-06): the variance of trial Sharpe ratios is taken on the observed statistic's own basis - the
+    per-month Sharpe ratio of the monthly EXCESS return vs the NIFTY 50 TRI (of the report the run belongs to) -
+    computed from each run's monthly series. A run without a monthly series (older reports, the Step 4 report, the
+    algo strategies) counts in n_trials but is left out of the variance (counted in runs_without_monthly_series);
+    absolute post-tax Sharpe ratios are never mixed in. Fewer than 2 runs with a series -> variance None (the
+    deflated Sharpe test then fails closed)."""
     seen, rows = set(), []
     for src, rep in (("this_report", report), ("step4_report", earlier_report)):
         if not rep:
             continue
+        bc = ((rep.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
+        bm = monthly_returns(bc) if bc else {}
         for r in _runs_in({k: v for k, v in rep.items() if k in ("variants", "studies", "execution_variants")}):
             key = (src, round(r["cagr"], 8), round(r["sharpe_annual"], 6))
             if key in seen:
                 continue
             seen.add(key)
-            rows.append({"source": src, **r})
+            sr = excess_sharpe_per_month(r.pop("monthly"), bm)
+            rows.append({"source": src, **r, "sharpe_excess_per_month": sr})
     n_report = sum(1 for r in rows if r["source"] == "this_report")
     n_step4 = sum(1 for r in rows if r["source"] == "step4_report")
     extra = [dict(t) for t in EARLIER_TRIALS]
@@ -161,13 +196,18 @@ def trial_inventory(report: dict, earlier_report: dict | None = None) -> dict:
     else:
         extra[0]["runs"] = 54
     n_total = n_report + sum(int(t["runs"]) for t in extra)
-    srs = [r["sharpe_annual"] / math.sqrt(PERIODS) for r in rows]
-    var = statistics.pvariance(srs) if len(srs) > 1 else 0.0
+    srs = [r["sharpe_excess_per_month"] for r in rows if r["sharpe_excess_per_month"] is not None]
+    var = statistics.pvariance(srs) if len(srs) > 1 else None
+    without = len(rows) - len(srs)
+    without_total = without + sum(int(t["runs"]) for t in extra if not (t["id"].startswith("step4") and earlier_report))
     return {"n_trials": n_total, "runs_in_this_report": n_report, "earlier": extra,
             "var_trial_sharpe_per_month": var,
-            "var_basis": "variance of the post-tax Sharpe ratios (annual / sqrt 12) of the runs with numbers; the algo "
-                         "strategies and runs without a Sharpe count in n_trials only",
-            "runs": [{k: r[k] for k in ("source", "path", "label", "cagr", "sharpe_annual")} for r in rows]}
+            "runs_in_variance": len(srs), "runs_without_monthly_series": without_total,
+            "var_basis": "variance of the per-month Sharpe ratios of the monthly EXCESS return vs the NIFTY 50 TRI "
+                         "(the observed statistic's basis), one per run with a monthly series; runs without one (and "
+                         "the algo strategies) count in n_trials only (Audit A, AUD-A-06)",
+            "runs": [{k: r[k] for k in ("source", "path", "label", "cagr", "sharpe_annual", "sharpe_excess_per_month")}
+                     for r in rows]}
 
 
 # ------------------------------------------------------------------ placebo (same engine, random entries)
@@ -285,12 +325,19 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     xs = [x for _, x in ex]
     trials = trial_inventory(report, earlier_report)
     pl_vals = (placebo or {}).get("values") or []
-    if pl_vals:
-        res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], trials["var_trial_sharpe_per_month"], pl_vals)
-    else:   # placebo not run: every other number, the placebo test NOT RUN (never passed by default)
-        res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], trials["var_trial_sharpe_per_month"], [math.inf])
+    var_t = trials["var_trial_sharpe_per_month"]
+    res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
+                      pl_vals if pl_vals else [math.inf], span=(mcurve[0][0], mcurve[-1][0]))
+    if not pl_vals:   # placebo not run: every other number, the placebo test NOT RUN (never passed by default)
         res["placebo_percentile"] = None
         res["tests"]["placebo"] = False
+    if var_t is None:  # AUD-A-06: no same-basis trial variance -> no deflated Sharpe ratio, the test fails closed
+        res["dsr"] = {**res["dsr"], "dsr": None, "sr0": None,
+                      "note": "NOT_COMPUTED: fewer than 2 trials with a monthly excess series (same basis as the "
+                              "observed statistic); never passed by default"}
+        res["tests"]["deflated_sharpe"] = False
+    if not all(res["tests"].values()) and res["label"].startswith("Actionable"):
+        res["label"] = "Insufficient history" if not res["tests"]["length"] else "Information only"
     years = (dt.date.fromisoformat(mcurve[-1][0]) - dt.date.fromisoformat(mcurve[0][0])).days / 365.25
     tier = tier_check(years, n50c, res["tests"])
     model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
@@ -464,7 +511,8 @@ def main(argv=None) -> int:
         Path(a.site_json).write_text(json.dumps(_clean(site_json(doc, a.report_location)), indent=1) + "\n",
                                      encoding="utf-8")
     sw = doc["switch_on_test1"]
-    print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {doc['deflated_sharpe']['dsr']:.4f} (trials "
+    dsr = doc['deflated_sharpe']['dsr']
+    print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {'NOT_COMPUTED' if dsr is None else f'{dsr:.4f}'} (trials "
           f"{doc['trials']['n_trials']})  placebo pct {doc['placebo']['percentile']}  bootstrap 90% "
           f"{doc['bootstrap_range_yearly_excess']['lo']:.4f}..{doc['bootstrap_range_yearly_excess']['hi']:.4f}  "
           f"tier {doc['provisional_tier']['tier']}  switch-on test 1 {sw['status']}")
