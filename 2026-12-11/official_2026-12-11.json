@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-11",
- "updated_at_ist": "2026-12-11T19:49:30+05:30",
+ "updated_at_ist": "2026-12-11T20:35:56+05:30",
  "counts": {
-  "items": 16,
+  "items": 17,
   "by_source": {
    "rbi_press_releases": 10,
-   "sebi_rss": 6
+   "sebi_rss": 7
   }
  },
  "items": [
@@ -88,6 +88,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Final Order in respect of Oro Financial Consultants Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/final-order-in-respect-of-oro-financial-consultants-private-limited_106253.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Final Order in respect of Oro Financial Consultants Private Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T20:35:56+05:30"
   },
   {
    "source": "rbi_press_releases",
