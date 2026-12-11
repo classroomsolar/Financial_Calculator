@@ -273,3 +273,31 @@ def test_weekly_dates_need_all_twelve_months():
     dated = [(start + dt.timedelta(weeks=i), 0.001) for i in range(52)]               # Jan 6 .. Dec 29 2023
     t = ev.per_year_table(dated)
     assert t["rows"][0]["partial"] is False and t["years_beaten"] == 1
+
+
+# ------------------------------------------------------------------ AUD-A-12: pre-Oct-2024 NSE transaction charge
+def test_pre_october_2024_nse_charge_comes_from_nse_circular_56129():
+    import costs_tax
+    c = costs_tax.load_constants()
+    ents = {e["effective_from"]: e for e in c["trading_costs_equity_delivery_nse"]["exchange_txn_rate"]}
+    for day in ("2021-01-01", "2023-04-01"):
+        assert ents[day]["source"] == "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf"
+        assert ents[day]["status"] == "VERIFIED" and ents[day]["checked_on"] == "2026-12-12"
+    part = lambda day: costs_tax.trade_cost("buy", 1e7, day, include_slippage=False)  # noqa: E731  Rs 1 crore
+    assert part("2022-12-22")["parts_inr"]["exchange_txn"] == pytest.approx(345.0)     # Rs 3.45 per lakh
+    assert part("2023-03-31")["parts_inr"]["exchange_txn"] == pytest.approx(345.0)
+    assert part("2023-04-03")["parts_inr"]["exchange_txn"] == pytest.approx(325.0)     # Rs 3.25 per lakh
+    assert part("2024-10-01")["parts_inr"]["exchange_txn"] == pytest.approx(297.0)     # unchanged later entries
+    assert part("2026-03-02")["parts_inr"]["exchange_txn"] == pytest.approx(307.0)
+    assert not [f for f in part("2022-12-22")["flags"] if f.startswith("APPROXIMATE_RATE:exchange")]
+
+
+def test_backtest_flags_only_the_unread_april_to_september_2024_stretch():
+    import costs_tax
+    c = costs_tax.load_constants()
+    assert backtest.exchange_rate_flags(c, "2022-12-22", "2026-12-08") == [
+        "APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30"]
+    assert backtest.exchange_rate_flags(c, "2022-12-22", "2024-03-28") == []
+    assert backtest.exchange_rate_flags(c, "2020-06-01", "2023-01-31") == ["APPROXIMATE_RATE:exchange_txn_rate"]
+    src = (REPO / "engine" / "backtest.py").read_text(encoding="utf-8")
+    assert '"APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT' not in src                 # no fixed flag any more

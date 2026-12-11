@@ -38,11 +38,29 @@
     ],
     "exchange_txn_rate": [
       {
+        "value": 3.45e-05,
+        "effective_from": "2021-01-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "source_effective_date": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/PR%20NSE%20rolls%20back%20increase%20in%20transaction%20charges.pdf",
+        "checked_on": "2026-12-12",
+        "note": "Audit A (AUD-A-12). NSE cash market Rs 3.45 per lakh of traded value, each side: the 'existing' rate of the first slab (member's monthly traded value up to Rs 1,250 crore; incremental slabs Rs 3.40 to 3.20) in circular NSE/FA/56129 (Circular 1/2023) dated 24 Mar 2023, which says it was set by the circular of 18 Dec 2020; NSE press release of 24 Mar 2023: the 6% increase took effect 1 Jan 2021. The first (highest) slab rate is used: the conservative choice for costs."
+      },
+      {
+        "value": 3.25e-05,
+        "effective_from": "2023-04-01",
+        "verified_until": "2024-03-31",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "checked_on": "2026-12-12",
+        "note": "Audit A (AUD-A-12). NSE cash market Rs 3.25 per lakh, each side, first slab (up to Rs 1,250 crore a month; incremental slabs Rs 3.20 to 3.00), circular NSE/FA/56129 dated 24 Mar 2023, effective 1 Apr 2023. verified_until: NSE's board disclosure of 11 Mar 2024 (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Disclosure_11.03.2024_Clean.pdf) cut overall transaction charges by 1% from 1 Apr 2024, but the per-slab circular (NSE/FA/61137) could not be read from a primary copy in this session, so no 1 Apr 2024 value is entered; 1 Apr - 30 Sep 2024 carries this value and the backtest flags it APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30."
+      },
+      {
         "value": 2.97e-05,
         "effective_from": "2024-10-01",
         "status": "VERIFIED",
         "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
-        "note": "NSE cash 0.00297% from 1 Oct 2024 (as stated in the 2026 revision circular). Earlier rate not verified: backtests before this date use this value and must be flagged APPROXIMATE."
+        "note": "NSE cash 0.00297% from 1 Oct 2024 (as stated in the 2026 revision circular). Earlier rates: the entries above (Audit A, AUD-A-12); dates before 2021-01-01 use the earliest entry and are flagged APPROXIMATE."
       },
       {
         "value": 3.07e-05,

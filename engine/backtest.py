@@ -1338,6 +1338,29 @@ def grid_summary(rows: list[dict]) -> dict:
                 "by_cell": cmp_}}
 
 
+def exchange_rate_flags(costs: dict, start: str, end: str) -> list[str]:
+    """APPROXIMATE flags of the NSE transaction charge over a backtest window, read from the dated entries of
+    costs_tax.json (Audit A, AUD-A-12): 'APPROXIMATE_RATE:exchange_txn_rate' when the window starts before the earliest
+    entry (that entry is used), and 'APPROXIMATE_RATE:exchange_txn_rate:<from>..<to>' for each stretch after an entry's
+    `verified_until` while it is still the entry in force (a known later change whose value was not readable)."""
+    ents = sorted((costs.get("trading_costs_equity_delivery_nse") or {}).get("exchange_txn_rate") or [],
+                  key=lambda e: e["effective_from"])
+    if not ents:
+        return ["APPROXIMATE_RATE:exchange_txn_rate"]
+    out = ["APPROXIMATE_RATE:exchange_txn_rate"] if str(start) < ents[0]["effective_from"] else []
+    for i, e in enumerate(ents):
+        vu = e.get("verified_until")
+        if not vu:
+            continue
+        a = (dt.date.fromisoformat(vu) + dt.timedelta(days=1)).isoformat()
+        z = (dt.date.fromisoformat(ents[i + 1]["effective_from"]) - dt.timedelta(days=1)).isoformat() \
+            if i + 1 < len(ents) else str(end)
+        lo, hi = max(a, str(start)), min(z, str(end))
+        if lo <= hi:
+            out.append(f"APPROXIMATE_RATE:exchange_txn_rate:{a}..{z}")
+    return out
+
+
 def monthly_returns_of(curve: list) -> dict:
     """Calendar-month returns {YYYY-MM: r} of an equity curve [[date, value], ...]: each month's last value over the
     previous month's last value; the first month is measured from the curve's first point (the same rule as
@@ -2020,8 +2043,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
 
     flags += ["RED_FLAGS_NOT_BACKTESTED", "NEWS_VARIANT_NO_HISTORY",
               "SLIPPAGE_IS_ASSUMPTION", "SLIPPAGE_BUCKET_201_500_USES_101_200",
-              "APPROXIMATE_RATE:exchange_txn_rate", "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
+              "QUALITY_PIT_RECONSTRUCTED_VERIFY", "SECTOR_IS_TODAYS_CLASSIFICATION",
               "REGIME_SOURCE:" + ("PRICE_FILE" if (eng.bench.get("PRICE") or {}).get("NIFTY 50") else "STORE_FROM_2024-10-07")]
+    flags += exchange_rate_flags(eng.costs, start, end)      # Audit A (AUD-A-12): from the dated entries, not fixed
     regime_detail = eng.regime_detail(win_days, eng.check_days(base))
     if regime_detail["unknown_check_days"]:
         flags.append(f"REGIME_UNKNOWN_CHECK_DAYS:{regime_detail['unknown_check_days']}")
