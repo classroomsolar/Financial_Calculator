@@ -626,7 +626,15 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         + ("" if accepted else "; over the limit: kept pending") + f"), {f.calls} calls this run")
     # symbols that failed in this pass do not keep the loop alive forever
     left = [s for s in pending if s not in failed_this_target]
-    return 10 if left else 0
+    # 11 Dec 2026 fix: the one-time dividend re-read (batch B2) must also keep the pass loop alive, else only the
+    # first batch of a run gets it (the run of 11 Dec filled 40 of 500). Kept apart from `pending` (the skip gate and
+    # VERIFIED-OK read that); an entry whose re-read failed is marked tried for this target, so this list ends.
+    div_left = [s for s in symbols if _dividends_pending(man["symbols"].get(s, {}), target)]
+    man["dividend_pending"] = div_left
+    store.save_json(st / "manifest.json", man)
+    if div_left:
+        log(f"target {target}: {len(div_left)} symbol(s) still waiting for the one-time dividend re-read")
+    return 10 if (left or div_left) else 0
 
 
 # ---------------- verification / coverage report ----------------
