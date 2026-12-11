@@ -685,6 +685,18 @@ Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and
   feed (Announcements, Board Meetings, Reason For Encumbrance, Insider Trading) -> not feasible, NSE filings stay
   MISSING after 6 Jan (NSE_FILINGS pill NOT_CHECKED). A Drive-only variant (script writes to Sir's Drive) is not
   readable by GitHub without a key file, which rule 12.4 forbids.
+* **R.1 probe result, 11 Dec 2026 (Sir ran it 10:53 PT = 00:23 IST 12 Dec) [Verified from Sir's pasted Execution
+  log]:** `probeNseFilingsRss` -> `Announcements | ERROR Exception: Timeout: https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml`
+  after about 6 minutes, then `Exceeded maximum execution time` (Apps Script's 6-minute limit), so the other five
+  feeds were never tried. Reading (rule above): ERROR on a core feed -> **the Apps Script route is not feasible** on
+  this evidence [Medium - one run; UrlFetchApp has no shorter timeout, so a retry costs another 6 minutes].
+  `probeNseSurveillanceLists` needs no run (no ASM/GSM URL configured).
+* **GitHub-side recheck contradicts "runners blocked" [Verified from branch `probe-results`,
+  `filings_headline_probe/2026-12-11_48830738108.json`, run 11 Dec 2026 22:27 IST by hand]:** all six feeds answered
+  HTTP 200 from a GitHub runner (items: Announcements 1,871, Financial Results 3, Corporate Actions 3, Board Meetings 17,
+  Reason For Encumbrance 20, Insider Trading 101). One run only; the probe repeats each weekday to 24 Dec. If the
+  runner keeps getting HTTP 200, a GitHub-side filings fetch (no Apps Script, no second token) becomes the R.1
+  alternative - a new daily source, so it is Sir's decision in the Batch R report (CLAUDE.md rule 3), not built now.
 * **Reader filings step, 11 Dec 2026 [Verified from branch `filings-facts`, file `2026-12-11/filings_2026-12-11.json`
   and `runs.log`]:** the 09:30 task in the environment "MarketMind reader (NSE)" reached NSE this time for part of
   the feeds: Announcements ok, Corporate Actions ok, Board Meetings empty, Insider Trading empty, Financial Results
