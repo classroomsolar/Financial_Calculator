@@ -595,3 +595,37 @@ test('O.4 an expired tax constant is blocked (null), never the stale value', () 
   assert.deepEqual(W.expiredConstants(tc), [{ key: 'ppf_rate', since: '2026-12-31' }, { key: 'sebi_fee_rate', since: '2026-01-01' }]);
   assert.equal(W.taxFromConstants({ values: { stcg_rate: { value: 0.2, expired: true } } }).stcgRatePct, null);
 });
+
+// Batch B3 L.3 / L.4: order tickets, limit price (judgement), holdings as-of date, backup file (browser only).
+for (const v of V.safe_limit) test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.safeLimit(v.side, v.prev_close, v.live), v.expect));
+for (const v of V.trim_quantity) test(`${v.id}: trim quantity`, () => assert.equal(W.trimQuantity(v.quantity, v.weight_pct, v.trim_to_pct), v.expect));
+for (const v of V.order_ticket) {
+  test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.orderTicket({ ...v.input, tc: V.constants[v.input.constants_date] }), v.expect));
+}
+for (const v of V.holdings_asof) test(`${v.id}: holdings as-of ${v.asof}`, () => assert.deepEqual(W.holdingsAsOfView(v.asof, v.today), v.expect));
+for (const v of V.backup_doc) test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.backupDoc(v.profile, v.holdings, v.saved_ist), v.expect));
+
+test('L.3 tickets: never above the max safe limit, DP charge only from the profile, nothing guessed', () => {
+  const tc = V.constants['2026-12-04'];
+  const buy = W.orderTicket({ side: 'BUY', symbol: 'X', amount: 100000, prev_close: 100, live: 110, tc, rules: { stop_loss_from_entry_pct: 18 } });
+  assert.ok(buy.limit.price <= 100 * 1.025 + 1e-9 && buy.limit.price <= 110 * 1.005 + 1e-9);
+  assert.equal(buy.cost.dp_charge_inr, 0);
+  const sell = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, live: null, tc });
+  assert.equal(sell.cost.dp_charge_inr, null);
+  assert.match(sell.cost.text, /DP charge not set/);
+  assert.match(sell.limit.text, /live price not known/);
+  // the engine's own DP constant is never used in a ticket: the statutory part is the same with or without it
+  const withDp = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, tc, dp_charge_inr: 0 });
+  assert.equal(withDp.cost.statutory_inr, sell.cost.statutory_inr);
+  assert.equal(W.orderTicket({ side: 'HOLD', symbol: 'X' }).reason, 'SIDE_INVALID');
+  const txt = W.ticketListText([buy, sell, { ok: false, text: 'x' }], { signal_close: '2026-12-10' });
+  assert.match(txt, /research only/);
+  assert.equal(txt.split('\n').length, 4);
+});
+
+test('L.3 the browser limit factors equal engine/config/live_guard.json limit_price', () => {
+  const cfg = JSON.parse(readFileSync(join(here, '..', '..', 'engine', 'config', 'live_guard.json'), 'utf8')).limit_price;
+  assert.equal(W.LIMIT_CFG.prev_close_factor, cfg.prev_close_factor);
+  assert.equal(W.LIMIT_CFG.live_factor, cfg.live_factor);
+  assert.equal(cfg.basis, 'judgement');
+});

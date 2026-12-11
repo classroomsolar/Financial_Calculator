@@ -1,0 +1,27 @@
+{
+  "_about": "Batch B3 step L.2 (11 Dec 2026): the live-price guard at publish time. The morning run, when it publishes Today's list during market hours (actions_valid_from.reason MARKET_HOURS), asks the NSE cm-market MCP (cm_get_stock_quote) for each BUY row's live quote. intraday_move = live / previous close - 1 (previous close = the quote's own preClosePrice, else the row's signal close). A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band; see upper_band_fields) turns the row into WATCH with the code PRICE_MOVED_TOO_FAR. A failed, late or stale quote = LIVE_PRICE pill NOT_CHECKED ('price not checked'); it never stops or blocks the list. Every threshold is a judgement, not a measured edge.",
+  "basis": "judgement",
+  "as_of": "2026-12-11",
+  "review_by": "2027-06-11",
+  "review_note": "Judgement thresholds (PROJECT_MASTER 10.15, B3-2): review after about six months of live lists. After review_by the guard reports every quote as NOT_CHECKED ('thresholds out of date') and blocks nothing (rule O-7 / O-8 style: an expired constant never feeds a number).",
+  "source": {
+    "name": "NSE cm-market MCP (official, free, no key)",
+    "url": "https://mcp.nseindia.in/cmmkt/mcp",
+    "tool": "cm_get_stock_quote",
+    "reachable_from_github": "proven: W3.6 intraday probe, run 48222758178 (9 Dec 2026), verdict YES in market hours, 10-139 s behind"
+  },
+  "up_move_pct": 3.5,
+  "down_move_pct": 5.0,
+  "near_upper_band_pct": 1.0,
+  "max_quote_age_s": 900,
+  "timeout_s": 20,
+  "max_symbols": 40,
+  "upper_band_fields": [],
+  "upper_band_fields_note": "The cm_get_stock_quote reply seen on 11 Dec 2026 has no price-band field (keys: openPrice, highPrice, lowPrice, preClosePrice, lastTradedPrice, change, perChange, volume, value, fiftyTwoWeekHigh, fiftyTwoWeekLow, series, latestTimestamp). No field name is invented: the band rule stays off until a band field is seen in a real reply and its name is added here.",
+  "limit_price": {
+    "basis": "judgement",
+    "prev_close_factor": 1.025,
+    "live_factor": 1.005,
+    "rule": "max safe limit = min(prev_close x 1.025, live x 1.005); without a live price: prev_close x 1.025 only (said so)"
+  }
+}

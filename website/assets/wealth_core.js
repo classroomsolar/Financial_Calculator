@@ -906,7 +906,7 @@
    * News score: expert BUY/ACCUMULATE calls of sources that have earned rank weight in the scorecard (D18) minus
    * every expert SELL/REDUCE call, plus POSITIVE minus NEGATIVE company news.
    * "Checks passed" (batch 6A.4, review C1 #5; it replaces the confidence label): one pill per non-overlapping fact
-   * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (not checked until step L.2), NEWSPAPERS,
+   * - RANK, REGIME, RED_FLAGS, DATA, LIQUIDITY_SERIES, LIVE_PRICE (the morning run's live-price guard, L.2), NEWSPAPERS,
    * NSE_FILINGS - each PASS, WARN, FAIL or NOT_CHECKED. A pill only informs, warns or blocks; nothing upgrades. */
   var BUY_CALLS = { BUY: 1, ACCUMULATE: 1 }, SELL_CALLS = { SELL: 1, REDUCE: 1 };
   function newsScore(row) {
@@ -949,7 +949,11 @@
     else if (i.liquidity === 'BOTTOM_10PCT') out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: bottom 10% by traded value'));
     else if (i.liquidity === 'OK') out.push(pill('LIQUIDITY_SERIES', 'PASS', 'Liquidity & series: OK'));
     else out.push(pill('LIQUIDITY_SERIES', 'NOT_CHECKED', 'Liquidity & series: not checked'));
-    out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: not checked - check the live price yourself'));
+    var lp = i.live_price, lw = typeof i.live_why === 'string' && i.live_why ? i.live_why : null;
+    if (lp === 'PASS' && lw) out.push(pill('LIVE_PRICE', 'PASS', 'Live price guard: ' + lw));
+    else if (lp === 'FAIL' && lw) out.push(pill('LIVE_PRICE', 'FAIL', 'Live price guard: ' + lw + ' - moved too far, WATCH'));
+    else if (lw) out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: price not checked (' + lw + ')'));
+    else out.push(pill('LIVE_PRICE', 'NOT_CHECKED', 'Live price guard: not checked - check the live price yourself'));
     var papers = i.newspapers, news = i.news;
     if (papers !== 'READ' && papers !== 'PARTIAL') out.push(pill('NEWSPAPERS', 'NOT_CHECKED', 'Newspapers: not read today'));
     else if (news === 'NEGATIVE') out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: ' + (papers === 'READ' ? 'read' : 'partly read') + ' today - negative news on this stock'));
@@ -982,6 +986,14 @@
     if (need !== null && n !== null && total) return n / total < need;
     return need !== null && share !== null && share < need;
   }
+  // Same as todays_list.live_quote_of: the live-price guard's verdict on one symbol (batch B3, L.2), or null.
+  var LIVE_GUARD_STATES = { PASS: 1, FAIL: 1, NOT_CHECKED: 1 };
+  function liveQuoteOf(latest, symbol) {
+    var t = latest && latest.todays_list, lg = t && typeof t === 'object' ? t.live_guard : null;
+    var q = lg && typeof lg === 'object' && lg.quotes && typeof lg.quotes === 'object' ? lg.quotes[symbol] : null;
+    if (!q || typeof q !== 'object' || !LIVE_GUARD_STATES[q.state] || typeof q.why !== 'string') return null;
+    return { state: q.state, why: q.why };
+  }
   // Same as todays_list.check_inputs: the flat inputs for one symbol from the PUBLIC sections of latest.json only.
   function checkInputs(latest, symbol) {
     var d = latest || {}, w = null;
@@ -999,12 +1011,12 @@
     var liq = !w ? null : reasons.indexOf('LIQUIDITY_BOTTOM_10PCT') >= 0 ? 'BOTTOM_10PCT' : reasons.indexOf('LIQUIDITY_DATA_MISSING') >= 0 ? 'MISSING' : 'OK';
     var ns = (d.todays_list && typeof d.todays_list === 'object') ? d.todays_list.news_status : null;
     var papers = ns ? newsEffective(ns) : 'MISSING';
-    var sn = ((d.stock_news || {}).symbols || {})[symbol];
+    var sn = ((d.stock_news || {}).symbols || {})[symbol], lq = liveQuoteOf(d, symbol);
     return { rank: intOrNull(w ? w.rank : null), top_n: intOrNull(model.top_n), hold_rank: intOrNull(model.hold_rank),
       regime: (d.regime || {}).state === undefined ? null : (d.regime || {}).state, red_flag: lvl,
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
       data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
-      live_price: 'NOT_CHECKED', newspapers: papers, news: newsSignal(sn, papers),
+      live_price: lq ? lq.state : 'NOT_CHECKED', live_why: lq ? lq.why : null, newspapers: papers, news: newsSignal(sn, papers),
       filings: (ns && ns.filings_state) || 'MISSING' };
   }
 
@@ -1118,6 +1130,119 @@
     return out;
   }
 
+  /* ---------- batch B3 L.3: minimal order tickets (in this tab only; the site never places an order) ----------
+   * Limit price (judgement, engine/config/live_guard.json limit_price; a test keeps the two equal):
+   *   BUY  max safe limit = min(prev_close x 1.025, live x 1.005); without a live price prev_close x 1.025 only.
+   *   SELL / TRIM min safe limit = max(prev_close x 0.975, live x 0.995) (the mirror image; judgement).
+   * Prices are rounded to paise toward the safe side (BUY down, SELL up); the broker's tick size is the user's.
+   * live = the morning run's live-price guard quote (latest.json todays_list.live_guard), only when that quote was
+   * used (state PASS or FAIL); otherwise the ticket says the live price is not known.
+   * Charges: the engine's statutory charges (tradeCost without slippage, without the engine's DP constant) plus the
+   * DP charge from YOUR profile only (broker.dp_charge_inr, sell side); empty -> "DP charge not set", left out. */
+  var LIMIT_CFG = { basis: 'judgement', prev_close_factor: 1.025, live_factor: 1.005 };
+  function floor2(x) { return Math.floor(x * 100 + 1e-7) / 100; }
+  function ceil2(x) { return Math.ceil(x * 100 - 1e-7) / 100; }
+  function safeLimit(side, prevClose, live, cfg) {
+    var c = cfg || LIMIT_CFG, p = num(prevClose), l = num(live), buy = side === 'BUY';
+    if (p === null || p <= 0) return { ok: false, reason: 'PREV_CLOSE_MISSING' };
+    var pf = buy ? c.prev_close_factor : 2 - c.prev_close_factor, lf = buy ? c.live_factor : 2 - c.live_factor;
+    var a = p * pf, useLive = l !== null && l > 0, b = useLive ? l * lf : null;
+    var raw = useLive ? (buy ? Math.min(a, b) : Math.max(a, b)) : a;
+    var price = buy ? floor2(raw) : ceil2(raw);
+    var f = function (x) { return round4(x).toString(); };
+    var text = (buy ? 'max safe limit ' : 'min safe limit ') + price.toFixed(2) + ' = ' + (useLive ? (buy ? 'min(' : 'max(') +
+      'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ', live ' + l.toFixed(2) + ' x ' + f(lf) + ')' :
+      'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ' (live price not known: previous close only)') + ' - judgement';
+    return { ok: true, price: price, uses_live: useLive, basis: c.basis || 'judgement', text: text };
+  }
+  // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
+  function trimQuantity(quantity, weightPct, trimToPct) {
+    var q = num(quantity), w = num(weightPct), t = num(trimToPct);
+    if (q === null || q <= 0 || w === null || t === null || w <= t) return 0;
+    return Math.floor(q * (w - t) / w + 1e-9);
+  }
+  function orderTicket(o) {
+    o = o || {};
+    var side = o.side, out = { side: side, symbol: o.symbol, ok: false, notes: [] };
+    if (side !== 'BUY' && side !== 'SELL' && side !== 'TRIM') { out.reason = 'SIDE_INVALID'; return out; }
+    var lim = safeLimit(side === 'BUY' ? 'BUY' : 'SELL', o.prev_close, o.live, o.limit_cfg);
+    if (!lim.ok) { out.reason = lim.reason; return out; }
+    out.limit = lim;
+    var qty = null;
+    if (side === 'BUY') {
+      var amt = num(o.amount);
+      if (amt === null || amt <= 0) out.notes.push('No rupee amount: load your profile (planner stock-model amount) to see a quantity.');
+      else qty = Math.floor(amt / lim.price + 1e-9);
+    } else qty = num(o.quantity) !== null ? Math.floor(num(o.quantity)) : null;
+    out.quantity = qty;
+    if (qty !== null && qty <= 0) out.notes.push(side === 'BUY' ? 'The amount buys less than one share at the limit.' : 'Nothing to sell.');
+    var value = qty ? round2(qty * lim.price) : null;
+    out.value_inr = value;
+    var r = o.rules || {}, pe = num(r.stop_loss_from_entry_pct), ph = num(r.stop_loss_from_high_pct);
+    if (side === 'BUY') {
+      out.gtt_stop = pe === null ? { price: null, text: 'Stop-loss rule not in the data.' } :
+        { price: round2(lim.price * (1 - pe / 100)), text: 'After the fill: GTT sell trigger ' + pe + '% below your fill price (about ' +
+          round2(lim.price * (1 - pe / 100)).toFixed(2) + ' if filled at the limit)' + (ph !== null ? '; later ' + ph + '% below the highest close since entry - a GTT does not trail, move it up yourself' : '') + ' (D22b).' };
+    } else out.gtt_stop = { price: null, text: 'No GTT: this ticket is the sale.' };
+    var dp = num(o.dp_charge_inr), sideCost = side === 'BUY' ? 'buy' : 'sell';
+    if (value) {
+      var tcost = tradeCost(sideCost, value, o.tc, { includeSlippage: false });
+      if (!tcost.ok) out.cost = { ok: false, text: 'Charges not available (' + (tcost.missing || [tcost.reason]).join(', ') + ').' };
+      else {
+        var statutory = round2(tcost.total_inr - (tcost.parts_inr.dp_charge || 0));
+        var dpPart = sideCost === 'sell' ? (dp !== null && dp >= 0 ? dp : null) : 0;
+        out.cost = { ok: true, statutory_inr: statutory, dp_charge_inr: dpPart, total_inr: round2(statutory + (dpPart || 0)),
+          dp_text: sideCost === 'buy' ? 'no DP charge on a buy' : dpPart === null ? 'DP charge not set (add broker.dp_charge_inr to your profile); left out' : 'DP charge ' + dpPart.toFixed(2) + ' from your profile',
+          text: 'Charges about Rs ' + round2(statutory + (dpPart || 0)).toFixed(2) + ' (statutory ' + statutory.toFixed(2) + (sideCost === 'buy' ? '' : dpPart === null ? '; DP charge not set' : '; DP ' + dpPart.toFixed(2)) + ')' };
+      }
+    } else out.cost = { ok: false, text: 'Charges need a quantity.' };
+    if (side !== 'BUY') {
+      var tt = taxTerm(o.buy_date, o.today, o.long_term_months);
+      out.tax = tt.term ? { term: tt.term, days_to_long_term: tt.days_to_long_term, long_term_from: tt.long_term_from,
+        text: tt.term === 'LONG_TERM' ? 'long term (LTCG)' : 'short term (STCG); long term from ' + tt.long_term_from + ' (' + tt.days_to_long_term + ' days)' } :
+        { term: null, text: 'tax term not known (' + tt.reason + ')' };
+    }
+    out.ok = qty !== null && qty > 0;
+    out.text = ticketText(out);
+    return out;
+  }
+  function ticketText(t) {
+    var parts = [(t.side === 'TRIM' ? 'SELL (trim)' : t.side) + ' ' + t.symbol + ' qty ' + (t.quantity === null || t.quantity === undefined ? '?' : t.quantity),
+      'LIMIT ' + (t.limit ? t.limit.text : 'n/a')];
+    if (t.side === 'BUY' && t.gtt_stop) parts.push(t.gtt_stop.text);
+    if (t.cost) parts.push(t.cost.text);
+    if (t.tax) parts.push('tax: ' + t.tax.text);
+    return parts.join(' | ');
+  }
+  function ticketListText(tickets, meta) {
+    var m = meta || {};
+    return ['MarketMind order tickets - research only; you place every order yourself in your broker app.',
+      'Signals use the close of ' + (m.signal_close || '?') + '; check the live price before ordering.']
+      .concat((tickets || []).filter(function (t) { return t && t.ok; }).map(function (t) { return t.text; })).join('\n');
+  }
+
+  /* ---------- batch B3 L.4: holdings as-of date and the 1-click backup (browser only) ---------- */
+  var HOLDINGS_MAX_AGE_DAYS = 3;
+  function holdingsAsOfView(asof, today, maxDays) {
+    var mx = num(maxDays) === null ? HOLDINGS_MAX_AGE_DAYS : num(maxDays);
+    if (!asof) return { state: 'MISSING', days: null, text: 'When is this holdings file from? Set its date (as-of) so old holdings are not taken for today\'s.' };
+    if (!isDate(asof) || !isDate(today)) return { state: 'INVALID', days: null, text: 'The holdings date is not a valid date (YYYY-MM-DD).' };
+    var d = daysBetween(asof, today);
+    if (d < 0) return { state: 'FUTURE', days: d, text: 'The holdings date ' + asof + ' is after today: check it.' };
+    if (d > mx) return { state: 'OLD', days: d, text: 'Holdings as of ' + asof + ' are ' + d + ' days old (more than ' + mx + '): download a fresh file from your broker before acting on SELL / TRIM.' };
+    return { state: 'OK', days: d, text: 'Holdings as of ' + asof + (d === 0 ? ' (today).' : ' (' + d + ' day' + (d === 1 ? '' : 's') + ' old).') };
+  }
+  function backupDoc(profile, holdings, savedIst) {
+    var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind); }).map(function (h) {
+      var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
+      ['algo_strategy', 'cost_basis', 'mf_kind'].forEach(function (k) { if (h[k]) t[k] = h[k]; });
+      return t;
+    });
+    return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,
+      note: 'Your own backup, made in your browser and saved only where you chose. Keep it private.',
+      profile: profile || null, lot_tags: tags };
+  }
+
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
@@ -1127,7 +1252,8 @@
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
-    positionSizeHint: positionSizeHint, runStatusView: runStatusView, expiredConstants: expiredConstants, tcv: tcv,
+    positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
+    ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;

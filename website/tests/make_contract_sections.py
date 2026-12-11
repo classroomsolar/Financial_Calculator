@@ -112,7 +112,7 @@ ROW_NEWS = obj({
     "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the news score (expert calls with "
     "scorecard weight, D18, and company news), "
     "or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.")
-REASON = obj({"layer": {"type": "string", "enum": ["QUANT", "NEWS"]}, "rule": STR, "text": STR,
+REASON = obj({"layer": {"type": "string", "enum": ["QUANT", "NEWS", "LIVE_PRICE"]}, "rule": STR, "text": STR,
               "source": STR_N, "asof": DATE_N}, ["layer", "rule", "text"],
              "One statement of the row with its rule, source and date (every recommendation is traceable).")
 CHECK_PILL = obj({
@@ -155,6 +155,23 @@ WATCH_ROW = obj({**ROW_PROPS, "label": {"const": "WATCH"}, "blocked_by": arr(STR
                 ["symbol", "rank", "label", "sources", "candidate_from", "news", "checks", "blocked_by", "reason",
                  "reasons", "real_trading_authorized"])
 
+LIVE_QUOTE = obj({
+    "ltp": NUM_N, "prev_close": NUM_N, "prev_close_source": STR, "upper_band": NUM_N, "quote_ts": STR_N,
+    "error": STR_N, "state": {"type": "string", "enum": ["PASS", "FAIL", "NOT_CHECKED"]}, "why": STR,
+    "move_pct": NUM_N}, ["ltp", "prev_close", "prev_close_source", "quote_ts", "state", "why", "move_pct"],
+    "One BUY row's live quote at publish time (NSE cm-market MCP cm_get_stock_quote) and the guard's verdict; the "
+    "validator re-derives state, why and move_pct from these numbers (todays_list.guard_eval).")
+LIVE_GUARD = obj({
+    "status": {"type": "string", "enum": ["CHECKED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE"]},
+    "reason": STR_N, "source": STR, "checked_ist": STR, "rule": STR,
+    "config": obj({"basis": {"const": "judgement"}, "as_of": DATE_N, "review_by": DATE_N, "up_move_pct": NUM_N,
+                   "down_move_pct": NUM_N, "near_upper_band_pct": NUM_N, "max_quote_age_s": NUM_N}, ["basis"]),
+    "quotes": {"type": "object", "additionalProperties": LIVE_QUOTE},
+    "moved": arr(STR)}, ["status", "source", "checked_ist", "config", "quotes", "moved"],
+    "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in "
+    "market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
+    "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
+    "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
 TODAYS_LIST = obj({
     "asof": DATE, "built_by_mode": MODE,
     "status": {"type": "string", "enum": ["FINAL", "PROVISIONAL"]},
@@ -177,15 +194,18 @@ TODAYS_LIST = obj({
                                                    "NEXT_WEEKLY_CHECK (D40)."),
                    "watch_surveillance_series": dict({"type": "integer"}, description="WATCH rows with the code "
                                                      "SURVEILLANCE_SERIES (latest bar in series BE / BZ, 6A.7)."),
+                   "watch_price_moved": dict({"type": "integer"}, description="WATCH rows with the code "
+                                             "PRICE_MOVED_TOO_FAR (live-price guard, batch B3 L.2)."),
                    "news": obj({k: {"type": "integer"} for k in ("POSITIVE", "NEGATIVE", "NEUTRAL", "MISSING")}),
                    "checks": {"type": "object", "description": "check id -> {PASS, WARN, FAIL, NOT_CHECKED} counts "
                                                                "over every row"}},
                   ["buy", "watch", "watch_next_weekly_check"]),
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
-                  "paper_ledger": STR, "status": STR},
+                  "paper_ledger": STR, "status": STR, "live_price": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
+    "live_guard": LIVE_GUARD,
     "honesty": obj({
         "rank_model": obj({"available": BOOL, "line": STR, "source": STR_N, "asof": DATE_N, "verdict": STR_N,
                            "failed_criteria": arr(STR)}, ["available", "line"]),
