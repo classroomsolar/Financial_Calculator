@@ -171,3 +171,67 @@ def test_a07_workflow_clones_filings_facts_read_only():
     wf = (REPO / ".github/workflows/health_check.yml").read_text(encoding="utf-8")
     assert "--branch filings-facts" in wf and "--filings-runs /tmp/h/filings_runs.log" in wf
     assert "git -C /tmp/ff push" not in wf and "contents: write" in wf
+
+
+# ============================================================================ AUD-A-02 second evening run
+def test_a02_second_evening_run_without_events_keeps_the_anchor(tmp_path):
+    from decision import ledger as led
+    from test_audit_b3_ledger import FRIDAY, T, env, orders_of, persist, run, valid
+    e = env(tmp_path)
+    first = run(e, now=T(FRIDAY, 20, 0), mode="evening", persist=True)
+    persist(e, first)
+    anchor = (Path(e["ledger"]) / led.ANCHOR).read_text()
+    again = run(e, now=T(FRIDAY, 21, 5), mode="evening", persist=True)
+    assert orders_of(again) == [] and again["ledger_events"] == []
+    assert led.ANCHOR not in again["side_files"]                     # nothing rewritten
+    valid(again)
+    assert any(str(n).startswith("PAPER_LEDGER_ANCHOR_KEPT") for n in again["notes"])     # the run log says so
+    persist(e, again)
+    assert (Path(e["ledger"]) / led.ANCHOR).read_text() == anchor
+    # a first run of another mode on the same close still records its line
+    mor = run(e, now=T("2026-12-07", 7, 30), mode="morning", persist=True)
+    assert led.ANCHOR in mor["side_files"]
+
+
+def _sh(cwd, *args):
+    import os
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+    r = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    return r.stdout.strip()
+
+
+def test_a02_ledger_tag_skips_a_later_commit_with_the_same_ledger(tmp_path):
+    from ops import ledger_tag as lt
+    origin, work = tmp_path / "o.git", tmp_path / "w"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    subprocess.run(["git", "init", "-q", str(work)], check=True)
+    _sh(work, "remote", "add", "origin", str(origin))
+    _sh(work, "checkout", "-q", "-b", "paper-ledger")
+    a = {"schema": 1, "events": 3, "head_sha": "cd" * 32, "data_asof": "2026-12-11", "nav_inr": 1000123.45,
+         "written_ist": "2026-12-11T20:00:00+05:30", "runs": [{"mode": "evening"}]}
+
+    def commit(anchor, ledger_text="l1\nl2\nl3\n", extra=None):
+        (work / "ledger.jsonl").write_text(ledger_text)
+        (work / "ledger_anchor.json").write_text(json.dumps(anchor))
+        if extra:
+            (work / "ranks.json").write_text(extra)
+        _sh(work, "add", "-A")
+        _sh(work, "commit", "-q", "-m", "paper ledger evening")
+        _sh(work, "push", "-q", "origin", "HEAD:refs/heads/paper-ledger")
+    commit(a)
+    assert lt.tag(work, push=True)["status"] == "created"
+    # the second evening run: new time, an extra runs row, another side file - same ledger, same anchor values
+    commit({**a, "written_ist": "2026-12-11T21:05:00+05:30", "runs": [{"mode": "evening"}, {"mode": "evening"}]},
+           extra="{}")
+    fresh = tmp_path / "fresh"                                     # the workflow's depth-1 clone
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", "paper-ledger", f"file://{origin}", str(fresh)],
+                   check=True)
+    out = lt.tag(fresh, push=True)
+    assert out["status"] == "exists-same-ledger" and out["commit"] != out["head"]
+    assert lt.main(["tag", "--repo", str(fresh), "--push"]) == 0
+    # a changed ledger file with the same anchor values is still refused loudly
+    commit({**a, "written_ist": "x"}, ledger_text="l1\nl2\nlX\n")
+    with pytest.raises(lt.TagError, match="OTHER content"):
+        lt.tag(work, push=True)

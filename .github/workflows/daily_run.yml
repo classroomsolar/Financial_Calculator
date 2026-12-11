@@ -299,7 +299,9 @@ jobs:
       # O.8 (batch O): the free substitute for branch protection on this private free-plan repo. After the evening
       # run pushed paper-ledger, the annotated tag ledger-<close date> marks that commit; its message holds the chain
       # head hash, the date, the event count and the MODEL NAV (ledger_anchor.json). Never moved: same content ->
-      # skip; other content -> this step goes red (the list above is already published).
+      # skip; other content -> this step goes red (the list above is already published). AUD-A-02: a second evening
+      # run on the same close that appended no event keeps ledger_anchor.json, and the tool skips (exit 0, status
+      # exists-same-ledger) when the tag's message and the ledger.jsonl file are unchanged.
       - name: Tag the paper ledger (evening)
         if: env.MODE == 'evening'
         run: python engine/ops/ledger_tag.py tag --repo .data/paper-ledger --push
