@@ -1,0 +1,3232 @@
+{
+ "basis": "monthly excess return = model (post-tax default_50q_50m) minus NIFTY 50 TRI, calendar months",
+ "bootstrap_detail": {
+  "block": 4,
+  "hi": 0.11428724428640893,
+  "level": 0.9,
+  "lo": -0.07582936018575842,
+  "mean_annual": 0.00865413586207402,
+  "n_boot": 2000,
+  "seed": 20261210
+ },
+ "bootstrap_range_yearly_excess": {
+  "hi": 0.11428724428640893,
+  "level": 0.9,
+  "lo": -0.07582936018575842
+ },
+ "comparison": {
+  "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": {
+   "cagr": 0.11963907,
+   "max_drawdown": -0.26856931,
+   "status": "ok"
+  },
+  "NIFTY 50 TRI": {
+   "cagr": 0.10445429,
+   "max_drawdown": -0.15433273,
+   "status": "ok"
+  },
+  "NIFTY200 MOMENTUM 30 TRI": {
+   "cagr": 0.12574987,
+   "max_drawdown": -0.31563757,
+   "status": "ok"
+  },
+  "NIFTY200 QUALITY 30 TRI": {
+   "cagr": 0.11040172,
+   "max_drawdown": -0.22364336,
+   "status": "ok"
+  },
+  "index fund shadow (NIFTY 50 TRI)": {
+   "cagr": null,
+   "max_drawdown": null,
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "status": "NOT_COMPUTED"
+  },
+  "index fund shadow (NIFTY200 MOMENTUM 30 TRI)": {
+   "cagr": null,
+   "max_drawdown": null,
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "status": "NOT_COMPUTED"
+  },
+  "index fund shadow (NIFTY200 QUALITY 30 TRI)": {
+   "cagr": null,
+   "max_drawdown": null,
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "status": "NOT_COMPUTED"
+  },
+  "model_after_costs_and_tax": {
+   "cagr": 0.10968355,
+   "max_drawdown": -0.26364112,
+   "status": "ok"
+  }
+ },
+ "deflated_sharpe": {
+  "dsr": 0.18583997147652864,
+  "kurt": 4.729188771945192,
+  "n": 49,
+  "skew": -0.9510712678058604,
+  "sr": 0.01816941824129179,
+  "sr0": 0.1482396199431486
+ },
+ "evidence_bar": {
+  "bar": {
+   "bootstrap_level": 0.9,
+   "dsr_min": 0.95,
+   "max_single_year_share": 0.5,
+   "min_years": 10.0,
+   "placebo_pct_min": 95.0,
+   "t_min": 3.0,
+   "t_min_published_rule": 2.0,
+   "years_beaten_share_min": 0.6
+  },
+  "label": "Insufficient history",
+  "tests": {
+   "bootstrap_lower_bound": false,
+   "deflated_sharpe": false,
+   "length": false,
+   "per_year": false,
+   "placebo": false,
+   "t_stat": false
+  }
+ },
+ "flags": [
+  "ADJUSTED_SERIES_NOT_HUMAN_REVIEWED",
+  "APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30",
+  "BENCHMARK_INDEX_ONLY_SESSIONS:7",
+  "DEMERGER_UNADJUSTED_IN_HISTORY",
+  "DEMERGER_WINDOW_EXCLUDED:20",
+  "DIVIDENDS_CREDITED_PRE_SLAB_TAX",
+  "HISTORY_SHORTER_THAN_5Y:3.98y_signal_window",
+  "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY 50 TRI",
+  "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY200 MOMENTUM 30 TRI",
+  "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY200 QUALITY 30 TRI",
+  "NEWS_VARIANT_NO_HISTORY",
+  "PAST_MEMBERS_LOADED:184",
+  "PAST_MEMBERS_PARTIAL:15",
+  "PAST_MEMBER_SECTOR_UNCLASSIFIED:176",
+  "POSITIONS_VALUED_AT_LAST_CLOSE_ACROSS_GAP:5",
+  "QUALITY_PIT_RECONSTRUCTED_VERIFY",
+  "RED_FLAGS_NOT_BACKTESTED",
+  "REGIME_SOURCE:PRICE_FILE",
+  "SECTOR_IS_TODAYS_CLASSIFICATION",
+  "SLIPPAGE_BUCKET_201_500_USES_101_200",
+  "SLIPPAGE_IS_ASSUMPTION",
+  "SOURCE_GAPS_IN_PRICE_HISTORY",
+  "SURVIVORSHIP_PARTIAL",
+  "TAX_EXCEEDED_CASH:default_50q_50m",
+  "TAX_EXCEEDED_CASH:t1_vwap:default_50q_50m",
+  "TAX_EXCEEDED_CASH:t1_vwap:variant_50q_40m_10lowvol",
+  "TAX_EXCEEDED_CASH:t1_vwap:variant_50q_40m_10news",
+  "TAX_EXCEEDED_CASH:variant_50q_40m_10lowvol",
+  "TAX_EXCEEDED_CASH:variant_50q_40m_10news",
+  "UNEXPLAINED_OVERNIGHT_MOVES_OVER_40PCT:1",
+  "UNIVERSE_APPROXIMATION"
+ ],
+ "index_fund_shadow": {
+  "NIFTY 50 TRI": {
+   "cagr_after_tax": null,
+   "end_value_after_tax": null,
+   "end_value_before_tax": null,
+   "exit_load_inr": null,
+   "gain_inr": null,
+   "index": "NIFTY 50 TRI",
+   "inputs": {
+    "exit_load_pct": null,
+    "exit_load_within_days": null,
+    "expense_ratio_pct": null
+   },
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "rule": "TRI less the expense ratio (daily accrual); investor tax only on redemption at the end (costs_tax.fy_tax by holding period); no tax on the fund's internal rebalancing (6A.8)",
+   "sources": {
+    "exit_load_pct": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "exit_load_within_days": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "expense_ratio_pct": "to fill at step 6.9 from the AMC factsheet"
+   },
+   "status": "NOT_COMPUTED",
+   "tax_inr": null,
+   "term": null
+  },
+  "NIFTY200 MOMENTUM 30 TRI": {
+   "cagr_after_tax": null,
+   "end_value_after_tax": null,
+   "end_value_before_tax": null,
+   "exit_load_inr": null,
+   "gain_inr": null,
+   "index": "NIFTY200 MOMENTUM 30 TRI",
+   "inputs": {
+    "exit_load_pct": null,
+    "exit_load_within_days": null,
+    "expense_ratio_pct": null
+   },
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "rule": "TRI less the expense ratio (daily accrual); investor tax only on redemption at the end (costs_tax.fy_tax by holding period); no tax on the fund's internal rebalancing (6A.8)",
+   "sources": {
+    "exit_load_pct": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "exit_load_within_days": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "expense_ratio_pct": "to fill at step 6.9 from the AMC factsheet"
+   },
+   "status": "NOT_COMPUTED",
+   "tax_inr": null,
+   "term": null
+  },
+  "NIFTY200 QUALITY 30 TRI": {
+   "cagr_after_tax": null,
+   "end_value_after_tax": null,
+   "end_value_before_tax": null,
+   "exit_load_inr": null,
+   "gain_inr": null,
+   "index": "NIFTY200 QUALITY 30 TRI",
+   "inputs": {
+    "exit_load_pct": null,
+    "exit_load_within_days": null,
+    "expense_ratio_pct": null
+   },
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)",
+   "rule": "TRI less the expense ratio (daily accrual); investor tax only on redemption at the end (costs_tax.fy_tax by holding period); no tax on the fund's internal rebalancing (6A.8)",
+   "sources": {
+    "exit_load_pct": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "exit_load_within_days": "to fill at step 6.9 from the AMC factsheet / scheme information document",
+    "expense_ratio_pct": "to fill at step 6.9 from the AMC factsheet"
+   },
+   "status": "NOT_COMPUTED",
+   "tax_inr": null,
+   "term": null
+  }
+ },
+ "mean_excess_annual": 0.00865413586207402,
+ "min_track_record": {
+  "months": null,
+  "note": "infinite: the excess Sharpe ratio is not above the luck threshold, so no length of record at this rate would prove an edge",
+  "years": null
+ },
+ "no_decay_multiplier": "none applied or printed (D38 / 6A.6)",
+ "per_year": {
+  "full_years": 3,
+  "max_single_year_share": 4.481449148238741,
+  "partial_years": [
+   2022,
+   2026
+  ],
+  "rows": [
+   {
+    "excess": -0.01235430999999998,
+    "months": 1,
+    "partial": true,
+    "periods": 1,
+    "year": 2022
+   },
+   {
+    "excess": 0.18853301322906568,
+    "months": 12,
+    "partial": false,
+    "periods": 12,
+    "year": 2023
+   },
+   {
+    "excess": 0.07582242069845258,
+    "months": 12,
+    "partial": false,
+    "periods": 12,
+    "year": 2024
+   },
+   {
+    "excess": -0.2145658242949564,
+    "months": 12,
+    "partial": false,
+    "periods": 12,
+    "year": 2025
+   },
+   {
+    "excess": 0.004634353953301362,
+    "months": 12,
+    "partial": true,
+    "periods": 12,
+    "year": 2026
+   }
+  ],
+  "sum_excess": 0.04206965358586323,
+  "sum_positive_excess": 0.2689897878808196,
+  "years": 5,
+  "years_beaten": 2,
+  "years_beaten_basis": "full calendar years only (12 months of data); partial years shown, not counted",
+  "years_beaten_including_partial": 3,
+  "years_beaten_share": 0.6666666666666666
+ },
+ "placebo": {
+  "n": 1000,
+  "percentile": 26.7,
+  "placebo_cagr_median": 0.13624612,
+  "rule": "B2-7: random order fixed per stock for the whole run (sha256(seed:symbol)); every other rule is the model's own (engine/backtest.py Engine, post-tax)",
+  "seed_first": 20261211,
+  "statistic": "annualised mean monthly excess return vs the NIFTY 50 TRI, after costs and tax (the same statistic as the model's)",
+  "status": "ok"
+ },
+ "provisional_tier": {
+  "nifty50_tri_legs": {
+   "largest_fall": {
+    "from": "2024-09-26",
+    "pct": -0.154333,
+    "to": "2025-03-04"
+   },
+   "largest_up_leg": {
+    "from": "2023-03-24",
+    "pct": 0.612494,
+    "to": "2026-11-30"
+   }
+  },
+  "parts": {
+   "bar_bootstrap_lower_bound": false,
+   "bar_deflated_sharpe": false,
+   "bar_per_year": false,
+   "bar_placebo": false,
+   "bar_t_stat": false,
+   "fall_15pct": true,
+   "length_at_least_4y": false,
+   "up_leg_15pct": true
+  },
+  "passed": false,
+  "rule": "D45 (B2-6): 4 to 10 years of data covering an up-leg and a fall of the NIFTY 50 TRI of 15% or more each, and tests 1-4 and 6 of the evidence bar passed; 10 years or more = full certification",
+  "tier": "PROVISIONAL_LT_10Y_NOT_PASSED",
+  "years": 3.9781
+ },
+ "report": "backtest_2026-12-08_8000129623_8356ac04.json",
+ "report_sha256": "54756a20ba16d905ca7bc4e9a7d65682a42be52e2fdc1e858327c7cc4d2d2cc8",
+ "run_id": "2026-12-08_8000129623_8356ac04",
+ "schema": "backtest-evidence-1.0",
+ "switch_on_test1": {
+  "parts": {
+   "beats_blend": {
+    "blend_cagr": 0.11963907,
+    "met": false,
+    "model_cagr": 0.10968355
+   },
+   "beats_nifty50_tri": {
+    "met": true,
+    "model_cagr": 0.10968355,
+    "nifty50_tri_cagr": 0.10445429
+   },
+   "drawdown_within_blend_plus_5": {
+    "blend_max_drawdown": -0.26856931,
+    "limit": -0.318569,
+    "met": true,
+    "model_max_drawdown": -0.26364112
+   },
+   "provisional_tier": {
+    "met": false,
+    "tier": "PROVISIONAL_LT_10Y_NOT_PASSED"
+   }
+  },
+  "rule": "D39 test 1: the repaired backtest, after all costs and Indian tax, beats the NIFTY 50 TRI and the 50/50 Momentum 30 + Quality 30 TRI blend, has a max drawdown no worse than the blend's + 5 points, and passes the PROVISIONAL < 10Y tier (D45)",
+  "status": "NOT_MET"
+ },
+ "t_needed": 3.0,
+ "t_stat": 0.12718592768904252,
+ "trials": {
+  "earlier": [
+   {
+    "id": "step4_report_2026-12-04",
+    "note": "Step 4 report backtest_2026-12-04_6f83063c5c_f5a2065b.json (backtest-log): its runs are counted when the file is given with --earlier-report; otherwise this row counts as the W4 grid size (54) as a floor",
+    "runs": 111
+   },
+   {
+    "id": "algo_strategies_w5",
+    "note": "17 algo strategies screened on the same window (W5, algo_stats.json)",
+    "runs": 17
+   }
+  ],
+  "n_trials": 370,
+  "runs": [
+   {
+    "cagr": 0.10417519,
+    "label": null,
+    "path": "/execution_variants/t1_vwap/variants/default_50q_50m/metrics",
+    "sharpe_annual": 0.33187,
+    "sharpe_excess_per_month": 0.008860307700415538,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10640546,
+    "label": null,
+    "path": "/execution_variants/t1_vwap/variants/variant_50q_40m_10lowvol/metrics",
+    "sharpe_annual": 0.36194,
+    "sharpe_excess_per_month": 0.00959131400709909,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10713132,
+    "label": null,
+    "path": "/execution_variants/t1_vwap/variants/variant_50q_40m_10news/metrics",
+    "sharpe_annual": 0.353974,
+    "sharpe_excess_per_month": 0.014458666917110789,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11293037,
+    "label": "S4 off: no price-gap gate",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S4_price_gap_gate_off",
+    "sharpe_annual": 0.368927,
+    "sharpe_excess_per_month": 0.033911909965969926,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11176967,
+    "label": "PIT quality (verdict basis)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S4_price_gap_gate_on",
+    "sharpe_annual": 0.362544,
+    "sharpe_excess_per_month": 0.031894528832278043,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12995657,
+    "label": "S5 alternative: a freed slot is refilled at the same close (last weekly ranks, today's 200-EMA test)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S5_refill_on_the_day",
+    "sharpe_annual": 0.452603,
+    "sharpe_excess_per_month": 0.06281074639575898,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10537324,
+    "label": "stress: slippage x 2 (auditor M11)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/stress_slippage_x2",
+    "sharpe_annual": 0.327246,
+    "sharpe_excess_per_month": 0.020629294159870446,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.06952813,
+    "label": "control: momentum only (no quality)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/control_momentum_only",
+    "sharpe_annual": 0.137465,
+    "sharpe_excess_per_month": -0.033156513249894895,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08860434,
+    "label": "alternative: non-members quality 0.5, members 0.5 + 0.5 x pct among members",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/nonmember_neutral",
+    "sharpe_annual": 0.233256,
+    "sharpe_excess_per_month": -0.006155665699903054,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.074147,
+    "label": "default_50q_50m/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/zscore",
+    "sharpe_annual": 0.152201,
+    "sharpe_excess_per_month": -0.03802838116677202,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16952394,
+    "label": "LOOK_AHEAD_BIASED: today's lists applied to past dates",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/quality_pit/today_lookahead",
+    "sharpe_annual": 0.633225,
+    "sharpe_excess_per_month": 0.12944567705484875,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13113684,
+    "label": "variant_50q_40m_10lowvol/percentile",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[2]",
+    "sharpe_annual": 0.495337,
+    "sharpe_excess_per_month": 0.07110007853820773,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0908807,
+    "label": "variant_50q_40m_10lowvol/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[3]",
+    "sharpe_annual": 0.254983,
+    "sharpe_excess_per_month": -0.018425194995182748,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10700978,
+    "label": "variant_50q_40m_10news/percentile",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[4]",
+    "sharpe_annual": 0.337944,
+    "sharpe_excess_per_month": 0.023094453451436178,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10341387,
+    "label": "variant_50q_40m_10news/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[5]",
+    "sharpe_annual": 0.320852,
+    "sharpe_excess_per_month": 0.011918270721731034,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11152957,
+    "label": "hold30/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[0]",
+    "sharpe_annual": 0.360989,
+    "sharpe_excess_per_month": 0.030308269712829402,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11190102,
+    "label": "hold30/stop15/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[1]",
+    "sharpe_annual": 0.435317,
+    "sharpe_excess_per_month": 0.008214869551061784,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11303594,
+    "label": "hold30/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[2]",
+    "sharpe_annual": 0.368076,
+    "sharpe_excess_per_month": 0.0342060139805722,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15422853,
+    "label": "hold30/stop15/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[3]",
+    "sharpe_annual": 0.733785,
+    "sharpe_excess_per_month": 0.10248473274924176,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09764112,
+    "label": "hold30/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[4]",
+    "sharpe_annual": 0.285315,
+    "sharpe_excess_per_month": 0.004109691366176905,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15474026,
+    "label": "hold30/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[5]",
+    "sharpe_annual": 0.749895,
+    "sharpe_excess_per_month": 0.10300909402582151,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11608497,
+    "label": "hold30/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[6]",
+    "sharpe_annual": 0.384165,
+    "sharpe_excess_per_month": 0.03826550290019794,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12059308,
+    "label": "hold30/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[7]",
+    "sharpe_annual": 0.496559,
+    "sharpe_excess_per_month": 0.02627705058959874,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10540831,
+    "label": "hold30/stop18/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[8]",
+    "sharpe_annual": 0.32533,
+    "sharpe_excess_per_month": 0.020505173923434847,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15143002,
+    "label": "hold30/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[9]",
+    "sharpe_annual": 0.710871,
+    "sharpe_excess_per_month": 0.0968949821260576,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10418691,
+    "label": "hold30/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[10]",
+    "sharpe_annual": 0.321101,
+    "sharpe_excess_per_month": 0.01651510271507029,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1519724,
+    "label": "hold30/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[11]",
+    "sharpe_annual": 0.725497,
+    "sharpe_excess_per_month": 0.09841562382973064,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11222476,
+    "label": "hold30/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[12]",
+    "sharpe_annual": 0.361633,
+    "sharpe_excess_per_month": 0.03280049876519469,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12968532,
+    "label": "hold30/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[13]",
+    "sharpe_annual": 0.55488,
+    "sharpe_excess_per_month": 0.04565543024643659,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09748373,
+    "label": "hold30/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[14]",
+    "sharpe_annual": 0.282004,
+    "sharpe_excess_per_month": 0.007187621854448148,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15366724,
+    "label": "hold30/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[15]",
+    "sharpe_annual": 0.715197,
+    "sharpe_excess_per_month": 0.10258435531682863,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10602955,
+    "label": "hold30/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[16]",
+    "sharpe_annual": 0.331071,
+    "sharpe_excess_per_month": 0.020183279625393628,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15584215,
+    "label": "hold30/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[17]",
+    "sharpe_annual": 0.74351,
+    "sharpe_excess_per_month": 0.10646614115382079,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11327528,
+    "label": "hold40/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[18]",
+    "sharpe_annual": 0.368701,
+    "sharpe_excess_per_month": 0.0327913710353491,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14335558,
+    "label": "hold40/stop15/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[19]",
+    "sharpe_annual": 0.654131,
+    "sharpe_excess_per_month": 0.07064249314650882,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11510901,
+    "label": "hold40/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[20]",
+    "sharpe_annual": 0.381206,
+    "sharpe_excess_per_month": 0.03856706853108523,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18281604,
+    "label": "hold40/stop15/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[21]",
+    "sharpe_annual": 0.91409,
+    "sharpe_excess_per_month": 0.15744581417672468,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10051988,
+    "label": "hold40/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[22]",
+    "sharpe_annual": 0.305385,
+    "sharpe_excess_per_month": 0.00937267950936794,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16094476,
+    "label": "hold40/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[23]",
+    "sharpe_annual": 0.791062,
+    "sharpe_excess_per_month": 0.11365867523427185,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10321154,
+    "label": "hold40/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[24]",
+    "sharpe_annual": 0.314449,
+    "sharpe_excess_per_month": 0.017364149643692678,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15276711,
+    "label": "hold40/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[25]",
+    "sharpe_annual": 0.716022,
+    "sharpe_excess_per_month": 0.09000672697273096,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18082026,
+    "label": "hold40/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[27]",
+    "sharpe_annual": 0.898063,
+    "sharpe_excess_per_month": 0.15390519221242474,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11221775,
+    "label": "hold40/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[28]",
+    "sharpe_annual": 0.370655,
+    "sharpe_excess_per_month": 0.031609675162523894,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15877974,
+    "label": "hold40/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[29]",
+    "sharpe_annual": 0.770952,
+    "sharpe_excess_per_month": 0.11062547262425906,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09907499,
+    "label": "hold40/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[30]",
+    "sharpe_annual": 0.291768,
+    "sharpe_excess_per_month": 0.00962752553693875,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16015753,
+    "label": "hold40/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[31]",
+    "sharpe_annual": 0.760186,
+    "sharpe_excess_per_month": 0.10376980736194029,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12807951,
+    "label": "hold40/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[32]",
+    "sharpe_annual": 0.450506,
+    "sharpe_excess_per_month": 0.062115411827072656,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18636524,
+    "label": "hold40/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[33]",
+    "sharpe_annual": 0.924991,
+    "sharpe_excess_per_month": 0.16512499910406958,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10706446,
+    "label": "hold40/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[34]",
+    "sharpe_annual": 0.340083,
+    "sharpe_excess_per_month": 0.021853246154695204,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16182067,
+    "label": "hold40/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[35]",
+    "sharpe_annual": 0.786525,
+    "sharpe_excess_per_month": 0.11824518415558186,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10021475,
+    "label": "hold50/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[36]",
+    "sharpe_annual": 0.2983,
+    "sharpe_excess_per_month": 0.009543763185887991,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1452856,
+    "label": "hold50/stop15/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[37]",
+    "sharpe_annual": 0.672436,
+    "sharpe_excess_per_month": 0.07333017297666575,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09287894,
+    "label": "hold50/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[38]",
+    "sharpe_annual": 0.259313,
+    "sharpe_excess_per_month": -0.0034393583549801507,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18398748,
+    "label": "hold50/stop15/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[39]",
+    "sharpe_annual": 0.922317,
+    "sharpe_excess_per_month": 0.15806157793082165,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0962128,
+    "label": "hold50/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[40]",
+    "sharpe_annual": 0.279099,
+    "sharpe_excess_per_month": -7.228708318499118e-05,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15811806,
+    "label": "hold50/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[41]",
+    "sharpe_annual": 0.768489,
+    "sharpe_excess_per_month": 0.10772268606514972,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08711694,
+    "label": "hold50/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[42]",
+    "sharpe_annual": 0.225739,
+    "sharpe_excess_per_month": -0.013711832419403951,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15452918,
+    "label": "hold50/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[43]",
+    "sharpe_annual": 0.733362,
+    "sharpe_excess_per_month": 0.09204232567667874,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08784851,
+    "label": "hold50/stop18/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[44]",
+    "sharpe_annual": 0.230743,
+    "sharpe_excess_per_month": -0.014285222266086601,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18197674,
+    "label": "hold50/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[45]",
+    "sharpe_annual": 0.906059,
+    "sharpe_excess_per_month": 0.15443873716081824,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09206775,
+    "label": "hold50/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[46]",
+    "sharpe_annual": 0.255298,
+    "sharpe_excess_per_month": -0.008388821407750673,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15569174,
+    "label": "hold50/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[47]",
+    "sharpe_annual": 0.746709,
+    "sharpe_excess_per_month": 0.10411975671627043,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.07161218,
+    "label": "hold50/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[48]",
+    "sharpe_annual": 0.138213,
+    "sharpe_excess_per_month": -0.042266903488885114,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1616538,
+    "label": "hold50/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[49]",
+    "sharpe_annual": 0.765594,
+    "sharpe_excess_per_month": 0.1047710432537265,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09550829,
+    "label": "hold50/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[50]",
+    "sharpe_annual": 0.274393,
+    "sharpe_excess_per_month": 0.0003544457030537533,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18746836,
+    "label": "hold50/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[51]",
+    "sharpe_annual": 0.931891,
+    "sharpe_excess_per_month": 0.16472100383456545,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09926939,
+    "label": "hold50/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[52]",
+    "sharpe_annual": 0.295965,
+    "sharpe_excess_per_month": 0.0044236649093712865,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15965416,
+    "label": "hold50/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[53]",
+    "sharpe_annual": 0.766489,
+    "sharpe_excess_per_month": 0.1133505512966408,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10379601,
+    "label": "hold30/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[0]",
+    "sharpe_annual": 0.317176,
+    "sharpe_excess_per_month": 0.018184032964387507,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12923199,
+    "label": "hold30/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[1]",
+    "sharpe_annual": 0.557573,
+    "sharpe_excess_per_month": 0.043696749616319724,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10271046,
+    "label": "hold30/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[2]",
+    "sharpe_annual": 0.312515,
+    "sharpe_excess_per_month": 0.016181653330083746,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15704859,
+    "label": "hold30/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[3]",
+    "sharpe_annual": 0.755668,
+    "sharpe_excess_per_month": 0.1080895317291378,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09677791,
+    "label": "hold30/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[4]",
+    "sharpe_annual": 0.280383,
+    "sharpe_excess_per_month": 0.003620302277534858,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1573713,
+    "label": "hold30/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[5]",
+    "sharpe_annual": 0.771047,
+    "sharpe_excess_per_month": 0.10874505661523196,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10238306,
+    "label": "hold30/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[6]",
+    "sharpe_annual": 0.307186,
+    "sharpe_excess_per_month": 0.01747597663852925,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12950176,
+    "label": "hold30/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[7]",
+    "sharpe_annual": 0.55605,
+    "sharpe_excess_per_month": 0.04475165627487452,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10137056,
+    "label": "hold30/stop18/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[8]",
+    "sharpe_annual": 0.303047,
+    "sharpe_excess_per_month": 0.014919724738732758,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15678619,
+    "label": "hold30/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[9]",
+    "sharpe_annual": 0.744491,
+    "sharpe_excess_per_month": 0.1082282349879903,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09995753,
+    "label": "hold30/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[10]",
+    "sharpe_annual": 0.297313,
+    "sharpe_excess_per_month": 0.009121115193826058,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15626661,
+    "label": "hold30/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[11]",
+    "sharpe_annual": 0.753068,
+    "sharpe_excess_per_month": 0.10695349925613515,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10189432,
+    "label": "hold30/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[12]",
+    "sharpe_annual": 0.304395,
+    "sharpe_excess_per_month": 0.017110454676034892,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13858492,
+    "label": "hold30/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[13]",
+    "sharpe_annual": 0.607751,
+    "sharpe_excess_per_month": 0.06322902091641928,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09301948,
+    "label": "hold30/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[14]",
+    "sharpe_annual": 0.25731,
+    "sharpe_excess_per_month": -0.00023298039568208137,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15974301,
+    "label": "hold30/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[15]",
+    "sharpe_annual": 0.75065,
+    "sharpe_excess_per_month": 0.11424193605393353,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09974792,
+    "label": "hold30/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[16]",
+    "sharpe_annual": 0.295825,
+    "sharpe_excess_per_month": 0.00892425529694232,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16007826,
+    "label": "hold30/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[17]",
+    "sharpe_annual": 0.768727,
+    "sharpe_excess_per_month": 0.11428216660930005,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09132972,
+    "label": "hold40/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[18]",
+    "sharpe_annual": 0.2482,
+    "sharpe_excess_per_month": -0.0015535662232618228,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15851982,
+    "label": "hold40/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[19]",
+    "sharpe_annual": 0.758082,
+    "sharpe_excess_per_month": 0.10063040929094413,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10172263,
+    "label": "hold40/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[20]",
+    "sharpe_annual": 0.306981,
+    "sharpe_excess_per_month": 0.013222108720902157,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18552439,
+    "label": "hold40/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[21]",
+    "sharpe_annual": 0.935118,
+    "sharpe_excess_per_month": 0.16235971610082295,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0936552,
+    "label": "hold40/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[22]",
+    "sharpe_annual": 0.265298,
+    "sharpe_excess_per_month": -0.002886504011347921,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16427815,
+    "label": "hold40/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[23]",
+    "sharpe_annual": 0.815567,
+    "sharpe_excess_per_month": 0.12055363335010304,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09296378,
+    "label": "hold40/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[24]",
+    "sharpe_annual": 0.255839,
+    "sharpe_excess_per_month": 0.0014226362018826613,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.15907002,
+    "label": "hold40/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[25]",
+    "sharpe_annual": 0.755833,
+    "sharpe_excess_per_month": 0.10265295020817779,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10948758,
+    "label": "hold40/stop18/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[26]",
+    "sharpe_annual": 0.348974,
+    "sharpe_excess_per_month": 0.027639027786230272,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1850923,
+    "label": "hold40/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[27]",
+    "sharpe_annual": 0.92321,
+    "sharpe_excess_per_month": 0.1616341022500771,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10499451,
+    "label": "hold40/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[28]",
+    "sharpe_annual": 0.32966,
+    "sharpe_excess_per_month": 0.017939224553194875,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1633523,
+    "label": "hold40/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[29]",
+    "sharpe_annual": 0.799292,
+    "sharpe_excess_per_month": 0.11911782265597566,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10046402,
+    "label": "hold40/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[30]",
+    "sharpe_annual": 0.297864,
+    "sharpe_excess_per_month": 0.012668029211031823,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16892502,
+    "label": "hold40/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[31]",
+    "sharpe_annual": 0.807738,
+    "sharpe_excess_per_month": 0.119648363233524,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11677841,
+    "label": "hold40/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[32]",
+    "sharpe_annual": 0.388427,
+    "sharpe_excess_per_month": 0.04047687992437371,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.19076104,
+    "label": "hold40/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[33]",
+    "sharpe_annual": 0.947078,
+    "sharpe_excess_per_month": 0.17168385148369278,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10916299,
+    "label": "hold40/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[34]",
+    "sharpe_annual": 0.351066,
+    "sharpe_excess_per_month": 0.025545779575992928,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16700683,
+    "label": "hold40/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[35]",
+    "sharpe_annual": 0.814512,
+    "sharpe_excess_per_month": 0.12708286455583656,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08316305,
+    "label": "hold50/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[36]",
+    "sharpe_annual": 0.203253,
+    "sharpe_excess_per_month": -0.02054285396626392,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16188801,
+    "label": "hold50/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[37]",
+    "sharpe_annual": 0.784394,
+    "sharpe_excess_per_month": 0.1053977402992922,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09486985,
+    "label": "hold50/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[38]",
+    "sharpe_annual": 0.27004,
+    "sharpe_excess_per_month": -0.0009221892052498527,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18688135,
+    "label": "hold50/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[39]",
+    "sharpe_annual": 0.943712,
+    "sharpe_excess_per_month": 0.16308681680412884,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08433383,
+    "label": "hold50/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[40]",
+    "sharpe_annual": 0.211144,
+    "sharpe_excess_per_month": -0.021713643014243045,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1613598,
+    "label": "hold50/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[41]",
+    "sharpe_annual": 0.792838,
+    "sharpe_excess_per_month": 0.11436425547604984,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.07010079,
+    "label": "hold50/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[42]",
+    "sharpe_annual": 0.130741,
+    "sharpe_excess_per_month": -0.039066915983059294,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16231183,
+    "label": "hold50/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[43]",
+    "sharpe_annual": 0.780929,
+    "sharpe_excess_per_month": 0.10719047794114427,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08382923,
+    "label": "hold50/stop18/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[44]",
+    "sharpe_annual": 0.207668,
+    "sharpe_excess_per_month": -0.02004068249344135,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.18629557,
+    "label": "hold50/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[45]",
+    "sharpe_annual": 0.930913,
+    "sharpe_excess_per_month": 0.1621711569167744,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08634711,
+    "label": "hold50/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[46]",
+    "sharpe_annual": 0.22223,
+    "sharpe_excess_per_month": -0.018401125695790343,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16033933,
+    "label": "hold50/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[47]",
+    "sharpe_annual": 0.776349,
+    "sharpe_excess_per_month": 0.11275118748989837,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.07916149,
+    "label": "hold50/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[48]",
+    "sharpe_annual": 0.180592,
+    "sharpe_excess_per_month": -0.026651374544663622,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.17130157,
+    "label": "hold50/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[49]",
+    "sharpe_annual": 0.821793,
+    "sharpe_excess_per_month": 0.12240024175471328,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08829744,
+    "label": "hold50/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[50]",
+    "sharpe_annual": 0.233145,
+    "sharpe_excess_per_month": -0.011588843339692973,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.19247157,
+    "label": "hold50/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[51]",
+    "sharpe_annual": 0.957566,
+    "sharpe_excess_per_month": 0.17247363161068893,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0988739,
+    "label": "hold50/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[52]",
+    "sharpe_annual": 0.292703,
+    "sharpe_excess_per_month": 0.004936742393978484,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1638484,
+    "label": "hold50/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness_t1_vwap[53]",
+    "sharpe_annual": 0.790861,
+    "sharpe_excess_per_month": 0.12057017288237604,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1379663,
+    "label": "survivorship comparison: past members' prices ignored (Step 4 report behaviour)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/survivorship_comparison/without_past_members_step4_behaviour",
+    "sharpe_annual": 0.49588,
+    "sharpe_excess_per_month": 0.07800570802439276,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11028002,
+    "label": "S4 off: no price-gap gate",
+    "path": "/studies/verdict_config/design_choices/S4_price_gap_gate_off",
+    "sharpe_annual": 0.37039,
+    "sharpe_excess_per_month": 0.01926792215563932,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10968355,
+    "label": "PIT quality (verdict basis)",
+    "path": "/studies/verdict_config/design_choices/S4_price_gap_gate_on",
+    "sharpe_annual": 0.366651,
+    "sharpe_excess_per_month": 0.018169418009097917,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12326471,
+    "label": "S5 alternative: a freed slot is refilled at the same close (last weekly ranks, today's 200-EMA test)",
+    "path": "/studies/verdict_config/design_choices/S5_refill_on_the_day",
+    "sharpe_annual": 0.434611,
+    "sharpe_excess_per_month": 0.04782735301432503,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10418538,
+    "label": "stress: slippage x 2 (auditor M11)",
+    "path": "/studies/verdict_config/design_choices/stress_slippage_x2",
+    "sharpe_annual": 0.333804,
+    "sharpe_excess_per_month": 0.008064896229213072,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08758121,
+    "label": "control: momentum only (no quality)",
+    "path": "/studies/verdict_config/member_ceiling/control_momentum_only",
+    "sharpe_annual": 0.224153,
+    "sharpe_excess_per_month": -0.018820069331633858,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11224346,
+    "label": "alternative: non-members quality 0.5, members 0.5 + 0.5 x pct among members",
+    "path": "/studies/verdict_config/member_ceiling/nonmember_neutral",
+    "sharpe_annual": 0.372741,
+    "sharpe_excess_per_month": 0.023185571104043137,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09550382,
+    "label": "default_50q_50m/zscore",
+    "path": "/studies/verdict_config/member_ceiling/zscore",
+    "sharpe_annual": 0.280471,
+    "sharpe_excess_per_month": -0.009421353334529087,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.16541142,
+    "label": "LOOK_AHEAD_BIASED: today's lists applied to past dates",
+    "path": "/studies/verdict_config/quality_pit/today_lookahead",
+    "sharpe_annual": 0.651659,
+    "sharpe_excess_per_month": 0.11989029770018982,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11228698,
+    "label": "variant_50q_40m_10lowvol/percentile",
+    "path": "/studies/verdict_config/rank_methods[2]",
+    "sharpe_annual": 0.401665,
+    "sharpe_excess_per_month": 0.020687978343520926,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10541997,
+    "label": "variant_50q_40m_10lowvol/zscore",
+    "path": "/studies/verdict_config/rank_methods[3]",
+    "sharpe_annual": 0.350883,
+    "sharpe_excess_per_month": 0.00463384096340289,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11295736,
+    "label": "variant_50q_40m_10news/percentile",
+    "path": "/studies/verdict_config/rank_methods[4]",
+    "sharpe_annual": 0.390041,
+    "sharpe_excess_per_month": 0.024959931789638026,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09984585,
+    "label": "variant_50q_40m_10news/zscore",
+    "path": "/studies/verdict_config/rank_methods[5]",
+    "sharpe_annual": 0.307776,
+    "sharpe_excess_per_month": 0.00018754492110744506,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1289244,
+    "label": "hold30/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[0]",
+    "sharpe_annual": 0.472803,
+    "sharpe_excess_per_month": 0.05072304474150185,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12273632,
+    "label": "hold30/stop15/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[1]",
+    "sharpe_annual": 0.5521,
+    "sharpe_excess_per_month": 0.028493673223198884,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11032346,
+    "label": "hold30/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[2]",
+    "sharpe_annual": 0.369373,
+    "sharpe_excess_per_month": 0.018939930709009584,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1095769,
+    "label": "hold30/stop15/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[3]",
+    "sharpe_annual": 0.457367,
+    "sharpe_excess_per_month": -2.6627458135591202e-05,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10308881,
+    "label": "hold30/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[4]",
+    "sharpe_annual": 0.33109,
+    "sharpe_excess_per_month": 0.0036751427305222973,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11629138,
+    "label": "hold30/stop15/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[5]",
+    "sharpe_annual": 0.506118,
+    "sharpe_excess_per_month": 0.01613563196804853,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13073828,
+    "label": "hold30/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[6]",
+    "sharpe_annual": 0.482624,
+    "sharpe_excess_per_month": 0.053703419323154936,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13461711,
+    "label": "hold30/stop18/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[7]",
+    "sharpe_annual": 0.640893,
+    "sharpe_excess_per_month": 0.053873332074573246,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11702036,
+    "label": "hold30/stop18/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[8]",
+    "sharpe_annual": 0.408053,
+    "sharpe_excess_per_month": 0.030613468931660018,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10752897,
+    "label": "hold30/stop18/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[9]",
+    "sharpe_annual": 0.43839,
+    "sharpe_excess_per_month": -0.004379292864639392,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10604981,
+    "label": "hold30/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[10]",
+    "sharpe_annual": 0.349872,
+    "sharpe_excess_per_month": 0.008854773370040443,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11339921,
+    "label": "hold30/stop18/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[11]",
+    "sharpe_annual": 0.479524,
+    "sharpe_excess_per_month": 0.010535960533779793,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13763473,
+    "label": "hold30/stop20/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[12]",
+    "sharpe_annual": 0.521792,
+    "sharpe_excess_per_month": 0.06506735321809971,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14313365,
+    "label": "hold30/stop20/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[13]",
+    "sharpe_annual": 0.692411,
+    "sharpe_excess_per_month": 0.07176474584570466,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11910563,
+    "label": "hold30/stop20/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[14]",
+    "sharpe_annual": 0.42082,
+    "sharpe_excess_per_month": 0.03444568491487902,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11233485,
+    "label": "hold30/stop20/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[15]",
+    "sharpe_annual": 0.470667,
+    "sharpe_excess_per_month": 0.008166918959885167,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10748692,
+    "label": "hold30/stop20/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[16]",
+    "sharpe_annual": 0.358204,
+    "sharpe_excess_per_month": 0.011853399441407337,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11672961,
+    "label": "hold30/stop20/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[17]",
+    "sharpe_annual": 0.498782,
+    "sharpe_excess_per_month": 0.018698060591158888,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11236251,
+    "label": "hold40/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[18]",
+    "sharpe_annual": 0.37874,
+    "sharpe_excess_per_month": 0.023813881919980944,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12218844,
+    "label": "hold40/stop15/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[19]",
+    "sharpe_annual": 0.547684,
+    "sharpe_excess_per_month": 0.027434143879613123,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09834672,
+    "label": "hold40/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[20]",
+    "sharpe_annual": 0.297825,
+    "sharpe_excess_per_month": -0.0020562043740300602,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10935773,
+    "label": "hold40/stop15/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[21]",
+    "sharpe_annual": 0.455491,
+    "sharpe_excess_per_month": -0.0005151027777077097,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09954062,
+    "label": "hold40/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[22]",
+    "sharpe_annual": 0.312032,
+    "sharpe_excess_per_month": -0.0012653952412875983,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11814351,
+    "label": "hold40/stop15/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[23]",
+    "sharpe_annual": 0.524586,
+    "sharpe_excess_per_month": 0.02012768219642652,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12206407,
+    "label": "hold40/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[24]",
+    "sharpe_annual": 0.437562,
+    "sharpe_excess_per_month": 0.04011246014560126,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13456375,
+    "label": "hold40/stop18/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[25]",
+    "sharpe_annual": 0.640237,
+    "sharpe_excess_per_month": 0.05400379587580729,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10737006,
+    "label": "hold40/stop18/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[27]",
+    "sharpe_annual": 0.436951,
+    "sharpe_excess_per_month": -0.00469934243530907,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09975577,
+    "label": "hold40/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[28]",
+    "sharpe_annual": 0.312413,
+    "sharpe_excess_per_month": -0.0014169002825715695,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11538745,
+    "label": "hold40/stop18/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[29]",
+    "sharpe_annual": 0.498616,
+    "sharpe_excess_per_month": 0.014881363169152288,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12061235,
+    "label": "hold40/stop20/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[30]",
+    "sharpe_annual": 0.42541,
+    "sharpe_excess_per_month": 0.03907094767677684,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14282718,
+    "label": "hold40/stop20/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[31]",
+    "sharpe_annual": 0.689769,
+    "sharpe_excess_per_month": 0.07151540320637881,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11265879,
+    "label": "hold40/stop20/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[32]",
+    "sharpe_annual": 0.38277,
+    "sharpe_excess_per_month": 0.024449817469723505,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11217933,
+    "label": "hold40/stop20/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[33]",
+    "sharpe_annual": 0.469278,
+    "sharpe_excess_per_month": 0.007886293076220203,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09676076,
+    "label": "hold40/stop20/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[34]",
+    "sharpe_annual": 0.292346,
+    "sharpe_excess_per_month": -0.006985845878141926,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11853846,
+    "label": "hold40/stop20/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[35]",
+    "sharpe_annual": 0.516376,
+    "sharpe_excess_per_month": 0.02260750320181609,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09504565,
+    "label": "hold50/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[36]",
+    "sharpe_annual": 0.278448,
+    "sharpe_excess_per_month": -0.01239575699380448,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12375344,
+    "label": "hold50/stop15/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[37]",
+    "sharpe_annual": 0.561985,
+    "sharpe_excess_per_month": 0.03076536534672778,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08328399,
+    "label": "hold50/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[38]",
+    "sharpe_annual": 0.207982,
+    "sharpe_excess_per_month": -0.032677704130257064,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11071769,
+    "label": "hold50/stop15/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[39]",
+    "sharpe_annual": 0.466528,
+    "sharpe_excess_per_month": 0.002519481325999385,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10902387,
+    "label": "hold50/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[40]",
+    "sharpe_annual": 0.36788,
+    "sharpe_excess_per_month": 0.013343143702551581,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12137387,
+    "label": "hold50/stop15/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[41]",
+    "sharpe_annual": 0.549995,
+    "sharpe_excess_per_month": 0.02649604456617053,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10406998,
+    "label": "hold50/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[42]",
+    "sharpe_annual": 0.331942,
+    "sharpe_excess_per_month": 0.004613378985106935,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1361491,
+    "label": "hold50/stop18/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[43]",
+    "sharpe_annual": 0.654812,
+    "sharpe_excess_per_month": 0.058129647886823704,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09428237,
+    "label": "hold50/stop18/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[44]",
+    "sharpe_annual": 0.276388,
+    "sharpe_excess_per_month": -0.014033144687238352,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10907606,
+    "label": "hold50/stop18/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[45]",
+    "sharpe_annual": 0.450907,
+    "sharpe_excess_per_month": -0.0008913103039281283,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10129117,
+    "label": "hold50/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[46]",
+    "sharpe_annual": 0.320094,
+    "sharpe_excess_per_month": -0.0015265419000456432,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11949057,
+    "label": "hold50/stop18/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[47]",
+    "sharpe_annual": 0.532208,
+    "sharpe_excess_per_month": 0.022852263904681855,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08864153,
+    "label": "hold50/stop20/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[48]",
+    "sharpe_annual": 0.239756,
+    "sharpe_excess_per_month": -0.023523126382385254,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14440457,
+    "label": "hold50/stop20/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[49]",
+    "sharpe_annual": 0.704119,
+    "sharpe_excess_per_month": 0.07588750387940531,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0945221,
+    "label": "hold50/stop20/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[50]",
+    "sharpe_annual": 0.277888,
+    "sharpe_excess_per_month": -0.012985078600114192,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11447393,
+    "label": "hold50/stop20/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[51]",
+    "sharpe_annual": 0.487962,
+    "sharpe_excess_per_month": 0.012916775401801465,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09751956,
+    "label": "hold50/stop20/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[52]",
+    "sharpe_annual": 0.296248,
+    "sharpe_excess_per_month": -0.007861497857392936,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12297854,
+    "label": "hold50/stop20/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[53]",
+    "sharpe_annual": 0.55249,
+    "sharpe_excess_per_month": 0.031004717909699563,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12405628,
+    "label": "hold30/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[0]",
+    "sharpe_annual": 0.443327,
+    "sharpe_excess_per_month": 0.04294136487133565,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13683336,
+    "label": "hold30/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[1]",
+    "sharpe_annual": 0.658079,
+    "sharpe_excess_per_month": 0.05833177418448651,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09640868,
+    "label": "hold30/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[2]",
+    "sharpe_annual": 0.286834,
+    "sharpe_excess_per_month": -0.003738570137312469,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10870741,
+    "label": "hold30/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[3]",
+    "sharpe_annual": 0.451385,
+    "sharpe_excess_per_month": -0.0021103671459525328,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09694288,
+    "label": "hold30/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[4]",
+    "sharpe_annual": 0.293831,
+    "sharpe_excess_per_month": -0.0059116140845271335,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11439569,
+    "label": "hold30/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[5]",
+    "sharpe_annual": 0.492225,
+    "sharpe_excess_per_month": 0.012124963401955721,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13116585,
+    "label": "hold30/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[6]",
+    "sharpe_annual": 0.482995,
+    "sharpe_excess_per_month": 0.054285862655431144,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13713702,
+    "label": "hold30/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[7]",
+    "sharpe_annual": 0.655955,
+    "sharpe_excess_per_month": 0.05982418508358705,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11017804,
+    "label": "hold30/stop18/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[8]",
+    "sharpe_annual": 0.368071,
+    "sharpe_excess_per_month": 0.019544026978136623,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10923873,
+    "label": "hold30/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[9]",
+    "sharpe_annual": 0.44918,
+    "sharpe_excess_per_month": 7.061196547605993e-05,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10149076,
+    "label": "hold30/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[10]",
+    "sharpe_annual": 0.321268,
+    "sharpe_excess_per_month": 0.0018310063409650952,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1139374,
+    "label": "hold30/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[11]",
+    "sharpe_annual": 0.481344,
+    "sharpe_excess_per_month": 0.011939474423063298,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13916185,
+    "label": "hold30/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[12]",
+    "sharpe_annual": 0.528937,
+    "sharpe_excess_per_month": 0.06709687786007607,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1459466,
+    "label": "hold30/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[13]",
+    "sharpe_annual": 0.70527,
+    "sharpe_excess_per_month": 0.07771541025100874,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1115302,
+    "label": "hold30/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[14]",
+    "sharpe_annual": 0.375859,
+    "sharpe_excess_per_month": 0.02183158700391323,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11421993,
+    "label": "hold30/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[15]",
+    "sharpe_annual": 0.481243,
+    "sharpe_excess_per_month": 0.013206128584544553,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10447908,
+    "label": "hold30/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[16]",
+    "sharpe_annual": 0.33909,
+    "sharpe_excess_per_month": 0.007324547210700325,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11700607,
+    "label": "hold30/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[17]",
+    "sharpe_annual": 0.497947,
+    "sharpe_excess_per_month": 0.01958964653472817,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11672615,
+    "label": "hold40/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[18]",
+    "sharpe_annual": 0.404768,
+    "sharpe_excess_per_month": 0.03159382699093314,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13821195,
+    "label": "hold40/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[19]",
+    "sharpe_annual": 0.668476,
+    "sharpe_excess_per_month": 0.06142847878396293,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09207709,
+    "label": "hold40/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[20]",
+    "sharpe_annual": 0.260745,
+    "sharpe_excess_per_month": -0.013346067677558759,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10888567,
+    "label": "hold40/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[21]",
+    "sharpe_annual": 0.452721,
+    "sharpe_excess_per_month": -0.001631995798856246,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08730009,
+    "label": "hold40/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[22]",
+    "sharpe_annual": 0.234214,
+    "sharpe_excess_per_month": -0.02214759273035983,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11685477,
+    "label": "hold40/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[23]",
+    "sharpe_annual": 0.515442,
+    "sharpe_excess_per_month": 0.017490691895605003,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11665626,
+    "label": "hold40/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[24]",
+    "sharpe_annual": 0.399116,
+    "sharpe_excess_per_month": 0.032876057040338344,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13822547,
+    "label": "hold40/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[25]",
+    "sharpe_annual": 0.663929,
+    "sharpe_excess_per_month": 0.06244276129069467,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10942909,
+    "label": "hold40/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[27]",
+    "sharpe_annual": 0.45059,
+    "sharpe_excess_per_month": 0.0005832414839256175,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09249009,
+    "label": "hold40/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[28]",
+    "sharpe_annual": 0.266572,
+    "sharpe_excess_per_month": -0.0136244366142513,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11644725,
+    "label": "hold40/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[29]",
+    "sharpe_annual": 0.50448,
+    "sharpe_excess_per_month": 0.01742622260301725,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11807319,
+    "label": "hold40/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[30]",
+    "sharpe_annual": 0.40697,
+    "sharpe_excess_per_month": 0.03546635418173739,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14693502,
+    "label": "hold40/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[31]",
+    "sharpe_annual": 0.712101,
+    "sharpe_excess_per_month": 0.08011267710216292,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10651966,
+    "label": "hold40/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[32]",
+    "sharpe_annual": 0.345552,
+    "sharpe_excess_per_month": 0.013603759299797695,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11443204,
+    "label": "hold40/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[33]",
+    "sharpe_annual": 0.482765,
+    "sharpe_excess_per_month": 0.013775027356886392,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09337688,
+    "label": "hold40/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[34]",
+    "sharpe_annual": 0.2708,
+    "sharpe_excess_per_month": -0.012157746318887837,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11948219,
+    "label": "hold40/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[35]",
+    "sharpe_annual": 0.520301,
+    "sharpe_excess_per_month": 0.02488182362568777,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09017457,
+    "label": "hold50/stop15/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[36]",
+    "sharpe_annual": 0.248226,
+    "sharpe_excess_per_month": -0.01967139835076493,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13968152,
+    "label": "hold50/stop15/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[37]",
+    "sharpe_annual": 0.68204,
+    "sharpe_excess_per_month": 0.06541965429704474,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08560246,
+    "label": "hold50/stop15/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[38]",
+    "sharpe_annual": 0.222258,
+    "sharpe_excess_per_month": -0.0286088440289879,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11027363,
+    "label": "hold50/stop15/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[39]",
+    "sharpe_annual": 0.463926,
+    "sharpe_excess_per_month": 0.001457771609959707,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09334331,
+    "label": "hold50/stop15/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[40]",
+    "sharpe_annual": 0.270707,
+    "sharpe_excess_per_month": -0.014034867550819447,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12004372,
+    "label": "hold50/stop15/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[41]",
+    "sharpe_annual": 0.541604,
+    "sharpe_excess_per_month": 0.02374079843605563,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.0806526,
+    "label": "hold50/stop18/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[42]",
+    "sharpe_annual": 0.19122,
+    "sharpe_excess_per_month": -0.03639983287666427,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13974215,
+    "label": "hold50/stop18/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[43]",
+    "sharpe_annual": 0.677845,
+    "sharpe_excess_per_month": 0.06659373918669104,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09125504,
+    "label": "hold50/stop18/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[44]",
+    "sharpe_annual": 0.257387,
+    "sharpe_excess_per_month": -0.017814169963836574,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.11129161,
+    "label": "hold50/stop18/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[45]",
+    "sharpe_annual": 0.465509,
+    "sharpe_excess_per_month": 0.00470634710434638,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09404345,
+    "label": "hold50/stop18/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[46]",
+    "sharpe_annual": 0.274263,
+    "sharpe_excess_per_month": -0.013181615265115703,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12058246,
+    "label": "hold50/stop18/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[47]",
+    "sharpe_annual": 0.53868,
+    "sharpe_excess_per_month": 0.02551146422853968,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.08493623,
+    "label": "hold50/stop20/pos15/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[48]",
+    "sharpe_annual": 0.217095,
+    "sharpe_excess_per_month": -0.028129045900106973,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.14838282,
+    "label": "hold50/stop20/pos15/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[49]",
+    "sharpe_annual": 0.7252,
+    "sharpe_excess_per_month": 0.0843288154940184,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09537144,
+    "label": "hold50/stop20/pos20/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[50]",
+    "sharpe_annual": 0.282507,
+    "sharpe_excess_per_month": -0.00938230361889808,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.1165859,
+    "label": "hold50/stop20/pos20/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[51]",
+    "sharpe_annual": 0.499896,
+    "sharpe_excess_per_month": 0.018429910682170317,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.09607399,
+    "label": "hold50/stop20/pos25/weekly/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[52]",
+    "sharpe_annual": 0.286629,
+    "sharpe_excess_per_month": -0.009309863815878009,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.12373668,
+    "label": "hold50/stop20/pos25/semi-annual/t1_vwap",
+    "path": "/studies/verdict_config/robustness_t1_vwap[53]",
+    "sharpe_annual": 0.555149,
+    "sharpe_excess_per_month": 0.03298510331907782,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.13822573,
+    "label": "survivorship comparison: past members' prices ignored (Step 4 report behaviour)",
+    "path": "/studies/verdict_config/survivorship_comparison/without_past_members_step4_behaviour",
+    "sharpe_annual": 0.525192,
+    "sharpe_excess_per_month": 0.0718934906887684,
+    "source": "this_report"
+   },
+   {
+    "cagr": 0.10104958,
+    "label": "S4 off: no price-gap gate",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S4_price_gap_gate_off",
+    "sharpe_annual": 0.66223,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10377405,
+    "label": "PIT quality (verdict basis)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S4_price_gap_gate_on",
+    "sharpe_annual": 0.67523,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11207337,
+    "label": "S5 alternative: a freed slot is refilled at the same close (last weekly ranks, today's 200-EMA test)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/S5_refill_on_the_day",
+    "sharpe_annual": 0.707898,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09783804,
+    "label": "stress: slippage x 2 (auditor M11)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/design_choices/stress_slippage_x2",
+    "sharpe_annual": 0.643024,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09771626,
+    "label": "control: momentum only (no quality)",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/control_momentum_only",
+    "sharpe_annual": 0.565242,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.0841025,
+    "label": "alternative: non-members quality 0.5, members 0.5 + 0.5 x pct among members",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/nonmember_neutral",
+    "sharpe_annual": 0.561205,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.07975168,
+    "label": "default_50q_50m/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/member_ceiling/zscore",
+    "sharpe_annual": 0.55329,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.16955936,
+    "label": "LOOK_AHEAD_BIASED: today's lists applied to past dates",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/quality_pit/today_lookahead",
+    "sharpe_annual": 0.968426,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.12124836,
+    "label": "variant_50q_40m_10lowvol/percentile",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[2]",
+    "sharpe_annual": 0.814365,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.07453832,
+    "label": "variant_50q_40m_10lowvol/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[3]",
+    "sharpe_annual": 0.550349,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11700807,
+    "label": "variant_50q_40m_10news/percentile",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[4]",
+    "sharpe_annual": 0.751128,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10004455,
+    "label": "variant_50q_40m_10news/zscore",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/rank_methods[5]",
+    "sharpe_annual": 0.684473,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.08076004,
+    "label": "hold30/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[0]",
+    "sharpe_annual": 0.548736,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11029242,
+    "label": "hold30/stop15/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[1]",
+    "sharpe_annual": 0.88666,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09018803,
+    "label": "hold30/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[2]",
+    "sharpe_annual": 0.59561,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14413042,
+    "label": "hold30/stop15/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[3]",
+    "sharpe_annual": 1.094326,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.08763025,
+    "label": "hold30/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[4]",
+    "sharpe_annual": 0.605455,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.15376306,
+    "label": "hold30/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[5]",
+    "sharpe_annual": 1.226533,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.08115263,
+    "label": "hold30/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[6]",
+    "sharpe_annual": 0.547753,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11994656,
+    "label": "hold30/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[7]",
+    "sharpe_annual": 0.949002,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10245048,
+    "label": "hold30/stop18/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[8]",
+    "sharpe_annual": 0.656497,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.142855,
+    "label": "hold30/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[9]",
+    "sharpe_annual": 1.081747,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.08772804,
+    "label": "hold30/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[10]",
+    "sharpe_annual": 0.603285,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.15138793,
+    "label": "hold30/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[11]",
+    "sharpe_annual": 1.202587,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09016445,
+    "label": "hold30/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[12]",
+    "sharpe_annual": 0.595186,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.1274317,
+    "label": "hold30/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[13]",
+    "sharpe_annual": 0.992461,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10486995,
+    "label": "hold30/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[14]",
+    "sharpe_annual": 0.669162,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14826037,
+    "label": "hold30/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[15]",
+    "sharpe_annual": 1.106717,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09124508,
+    "label": "hold30/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[16]",
+    "sharpe_annual": 0.622962,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.15218743,
+    "label": "hold30/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[17]",
+    "sharpe_annual": 1.20497,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09645271,
+    "label": "hold40/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[18]",
+    "sharpe_annual": 0.634268,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11100546,
+    "label": "hold40/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[20]",
+    "sharpe_annual": 0.715624,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09938728,
+    "label": "hold40/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[22]",
+    "sharpe_annual": 0.672328,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.15174098,
+    "label": "hold40/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[23]",
+    "sharpe_annual": 1.20997,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09178039,
+    "label": "hold40/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[24]",
+    "sharpe_annual": 0.604889,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11958397,
+    "label": "hold40/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[25]",
+    "sharpe_annual": 0.94569,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14292284,
+    "label": "hold40/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[27]",
+    "sharpe_annual": 1.081986,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10199205,
+    "label": "hold40/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[28]",
+    "sharpe_annual": 0.682895,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14968316,
+    "label": "hold40/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[29]",
+    "sharpe_annual": 1.187918,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09968899,
+    "label": "hold40/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[30]",
+    "sharpe_annual": 0.651321,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.12716236,
+    "label": "hold40/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[31]",
+    "sharpe_annual": 0.989763,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11078154,
+    "label": "hold40/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[32]",
+    "sharpe_annual": 0.71487,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14833535,
+    "label": "hold40/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[33]",
+    "sharpe_annual": 1.106973,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11114222,
+    "label": "hold40/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[34]",
+    "sharpe_annual": 0.729899,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.15048131,
+    "label": "hold40/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[35]",
+    "sharpe_annual": 1.190346,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.07663789,
+    "label": "hold50/stop15/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[36]",
+    "sharpe_annual": 0.527381,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10903054,
+    "label": "hold50/stop15/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[37]",
+    "sharpe_annual": 0.882679,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.101963,
+    "label": "hold50/stop15/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[38]",
+    "sharpe_annual": 0.671477,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.1300913,
+    "label": "hold50/stop15/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[39]",
+    "sharpe_annual": 1.0022,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10242416,
+    "label": "hold50/stop15/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[40]",
+    "sharpe_annual": 0.687315,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14644811,
+    "label": "hold50/stop15/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[41]",
+    "sharpe_annual": 1.179711,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.07613974,
+    "label": "hold50/stop18/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[42]",
+    "sharpe_annual": 0.524018,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.11817528,
+    "label": "hold50/stop18/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[43]",
+    "sharpe_annual": 0.94161,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.09887409,
+    "label": "hold50/stop18/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[44]",
+    "sharpe_annual": 0.654355,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.13644104,
+    "label": "hold50/stop18/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[45]",
+    "sharpe_annual": 1.034421,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.1066639,
+    "label": "hold50/stop18/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[46]",
+    "sharpe_annual": 0.708727,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14527665,
+    "label": "hold50/stop18/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[47]",
+    "sharpe_annual": 1.164333,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.07898748,
+    "label": "hold50/stop20/pos15/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[48]",
+    "sharpe_annual": 0.544467,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.12879104,
+    "label": "hold50/stop20/pos15/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[49]",
+    "sharpe_annual": 1.002227,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10103955,
+    "label": "hold50/stop20/pos20/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[50]",
+    "sharpe_annual": 0.664274,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14238543,
+    "label": "hold50/stop20/pos20/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[51]",
+    "sharpe_annual": 1.063709,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.10345003,
+    "label": "hold50/stop20/pos25/weekly",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[52]",
+    "sharpe_annual": 0.690497,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.14610727,
+    "label": "hold50/stop20/pos25/semi-annual",
+    "path": "/studies/DIAGNOSTIC_NOT_FOR_VERDICT_regime_off/robustness[53]",
+    "sharpe_annual": 1.167095,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00174648,
+    "label": "S4 off: no price-gap gate",
+    "path": "/studies/verdict_config/design_choices/S4_price_gap_gate_off",
+    "sharpe_annual": 0.017149,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.0028706,
+    "label": "PIT quality (verdict basis)",
+    "path": "/studies/verdict_config/design_choices/S4_price_gap_gate_on",
+    "sharpe_annual": 0.002176,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00282785,
+    "label": "S5 alternative: a freed slot is refilled at the same close (last weekly ranks, today's 200-EMA test)",
+    "path": "/studies/verdict_config/design_choices/S5_refill_on_the_day",
+    "sharpe_annual": 0.002999,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00439398,
+    "label": "stress: slippage x 2 (auditor M11)",
+    "path": "/studies/verdict_config/design_choices/stress_slippage_x2",
+    "sharpe_annual": -0.017671,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.02451468,
+    "label": "control: momentum only (no quality)",
+    "path": "/studies/verdict_config/member_ceiling/control_momentum_only",
+    "sharpe_annual": 0.328821,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00941605,
+    "label": "alternative: non-members quality 0.5, members 0.5 + 0.5 x pct among members",
+    "path": "/studies/verdict_config/member_ceiling/nonmember_neutral",
+    "sharpe_annual": -0.094137,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.02236203,
+    "label": "default_50q_50m/zscore",
+    "path": "/studies/verdict_config/member_ceiling/zscore",
+    "sharpe_annual": -0.275653,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00220304,
+    "label": "LOOK_AHEAD_BIASED: today's lists applied to past dates",
+    "path": "/studies/verdict_config/quality_pit/today_lookahead",
+    "sharpe_annual": 0.013365,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.01311905,
+    "label": "variant_50q_40m_10lowvol/percentile",
+    "path": "/studies/verdict_config/rank_methods[2]",
+    "sharpe_annual": -0.157272,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.02132914,
+    "label": "variant_50q_40m_10lowvol/zscore",
+    "path": "/studies/verdict_config/rank_methods[3]",
+    "sharpe_annual": -0.26958,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.00104775,
+    "label": "variant_50q_40m_10news/percentile",
+    "path": "/studies/verdict_config/rank_methods[4]",
+    "sharpe_annual": 0.053148,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.02750667,
+    "label": "variant_50q_40m_10news/zscore",
+    "path": "/studies/verdict_config/rank_methods[5]",
+    "sharpe_annual": -0.377259,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00601346,
+    "label": "hold30/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[0]",
+    "sharpe_annual": -0.050555,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.00448817,
+    "label": "hold30/stop15/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[1]",
+    "sharpe_annual": 0.132032,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.01401406,
+    "label": "hold30/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[2]",
+    "sharpe_annual": -0.157821,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00030688,
+    "label": "hold30/stop15/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[3]",
+    "sharpe_annual": 0.016153,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00918697,
+    "label": "hold30/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[4]",
+    "sharpe_annual": -0.100729,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00027851,
+    "label": "hold30/stop15/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[5]",
+    "sharpe_annual": 0.016366,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00908299,
+    "label": "hold30/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[6]",
+    "sharpe_annual": -0.097581,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.0038538,
+    "label": "hold30/stop18/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[7]",
+    "sharpe_annual": 0.110972,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.01005897,
+    "label": "hold30/stop18/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[8]",
+    "sharpe_annual": -0.098153,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00078681,
+    "label": "hold30/stop18/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[9]",
+    "sharpe_annual": 0.007337,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00402927,
+    "label": "hold30/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[10]",
+    "sharpe_annual": -0.022117,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00066236,
+    "label": "hold30/stop18/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[11]",
+    "sharpe_annual": 0.009032,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.0035289,
+    "label": "hold30/stop20/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[13]",
+    "sharpe_annual": 0.103332,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.0010285,
+    "label": "hold30/stop20/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[15]",
+    "sharpe_annual": 0.002283,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00085563,
+    "label": "hold30/stop20/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[17]",
+    "sharpe_annual": 0.004871,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00731401,
+    "label": "hold40/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[18]",
+    "sharpe_annual": -0.066974,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00827723,
+    "label": "hold40/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[20]",
+    "sharpe_annual": -0.072906,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00579726,
+    "label": "hold40/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[22]",
+    "sharpe_annual": -0.041819,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00568751,
+    "label": "hold40/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[24]",
+    "sharpe_annual": -0.039522,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.00402691,
+    "label": "hold40/stop18/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[25]",
+    "sharpe_annual": 0.114712,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00065605,
+    "label": "hold40/stop18/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[27]",
+    "sharpe_annual": 0.010196,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00297762,
+    "label": "hold40/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[28]",
+    "sharpe_annual": -0.002275,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00055779,
+    "label": "hold40/stop18/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[29]",
+    "sharpe_annual": 0.011366,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00634541,
+    "label": "hold40/stop20/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[30]",
+    "sharpe_annual": -0.048551,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": 0.00370703,
+    "label": "hold40/stop20/pos15/semi-annual",
+    "path": "/studies/verdict_config/robustness[31]",
+    "sharpe_annual": 0.107209,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00330149,
+    "label": "hold40/stop20/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[32]",
+    "sharpe_annual": -0.003041,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00089765,
+    "label": "hold40/stop20/pos20/semi-annual",
+    "path": "/studies/verdict_config/robustness[33]",
+    "sharpe_annual": 0.005148,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.000751,
+    "label": "hold40/stop20/pos25/semi-annual",
+    "path": "/studies/verdict_config/robustness[35]",
+    "sharpe_annual": 0.007209,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00814154,
+    "label": "hold50/stop15/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[36]",
+    "sharpe_annual": -0.079573,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.01225865,
+    "label": "hold50/stop15/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[38]",
+    "sharpe_annual": -0.129043,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00941076,
+    "label": "hold50/stop15/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[40]",
+    "sharpe_annual": -0.090052,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00944818,
+    "label": "hold50/stop18/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[42]",
+    "sharpe_annual": -0.094804,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00758745,
+    "label": "hold50/stop18/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[44]",
+    "sharpe_annual": -0.061715,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00383295,
+    "label": "hold50/stop18/pos25/weekly",
+    "path": "/studies/verdict_config/robustness[46]",
+    "sharpe_annual": -0.012052,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.01063679,
+    "label": "hold50/stop20/pos15/weekly",
+    "path": "/studies/verdict_config/robustness[48]",
+    "sharpe_annual": -0.110284,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   },
+   {
+    "cagr": -0.00782916,
+    "label": "hold50/stop20/pos20/weekly",
+    "path": "/studies/verdict_config/robustness[50]",
+    "sharpe_annual": -0.064981,
+    "sharpe_excess_per_month": null,
+    "source": "step4_report"
+   }
+  ],
+  "runs_in_this_report": 242,
+  "runs_in_variance": 242,
+  "runs_without_monthly_series": 128,
+  "var_basis": "variance of the per-month Sharpe ratios of the monthly EXCESS return vs the NIFTY 50 TRI (the observed statistic's basis), one per run with a monthly series; runs without one (and the algo strategies) count in n_trials only (Audit A, AUD-A-06)",
+  "var_trial_sharpe_per_month": 0.002506699336076675
+ },
+ "vs_w4": {
+  "annual_turnover": {
+   "now": 2.188489,
+   "w4": 2.184211
+  },
+  "buys": {
+   "now": 204,
+   "w4": 205
+  },
+  "costs_inr": {
+   "now": 58391.12,
+   "w4": 56124.88
+  },
+  "flags_added": [
+   "APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30",
+   "DEMERGER_WINDOW_EXCLUDED:20",
+   "DIVIDENDS_CREDITED_PRE_SLAB_TAX",
+   "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY 50 TRI",
+   "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY200 MOMENTUM 30 TRI",
+   "INDEX_FUND_SHADOW_NOT_COMPUTED:NIFTY200 QUALITY 30 TRI"
+  ],
+  "flags_removed": [
+   "APPROXIMATE_RATE:exchange_txn_rate",
+   "CASH_YIELD_ZERO_BEFORE:2026-09-30",
+   "DEMERGER_WINDOW_EXCLUDED:19",
+   "RISK_FREE_RATE_ZERO_BEFORE:2026-09-30"
+  ],
+  "model_post_tax_cagr": {
+   "now": 0.10968355,
+   "w4": 0.0921674
+  },
+  "model_post_tax_max_drawdown": {
+   "now": -0.26364112,
+   "w4": -0.26069779
+  },
+  "model_pre_tax_cagr": {
+   "now": 0.11449447,
+   "w4": 0.09676739
+  },
+  "nifty50_tri_cagr": {
+   "now": 0.10445429,
+   "w4": 0.10445429
+  },
+  "tax_paid_inr": {
+   "now": 34045.38,
+   "w4": 29521.77
+  },
+  "window": {
+   "now": [
+    "2022-12-16",
+    "2026-12-08"
+   ],
+   "w4": [
+    "2022-12-16",
+    "2026-12-08"
+   ]
+  }
+ },
+ "window": {
+  "from": "2022-12-16",
+  "to": "2026-12-08",
+  "years": 3.9781
+ }
+}

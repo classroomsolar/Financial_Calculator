@@ -1,0 +1,14 @@
+window 2022-12-16 .. 2026-12-08  (OOS from 2025-12-08); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+studies with regime=off
+report ../out/backtest_2026-12-08_8000129623_8356ac04.json
+report_sha256 54756a20ba16d905ca7bc4e9a7d65682a42be52e2fdc1e858327c7cc4d2d2cc8  inputs_sha256 8000129623de168455a9f4ec5f4c3eae1a187ccc8b2820fa48f90ac5b98f9d09
+default_50q_50m post-tax CAGR 0.10968355  max DD -0.26364112
+VERDICT FAIL failed [1, 2, 3] {}  flags 31  (82s)
+evidence evidence_2026-12-08_8000129623_8356ac04.json: t 0.127  DSR 0.1858 (trials 370)  placebo pct 26.7  bootstrap 90% -0.0758..0.1143  tier PROVISIONAL_LT_10Y_NOT_PASSED  switch-on test 1 NOT_MET
