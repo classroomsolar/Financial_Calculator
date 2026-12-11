@@ -7336,6 +7336,288 @@
      "LIVE_PRICE"
     ]
    }
+  },
+  {
+   "id": "CP21",
+   "note": "L.2 guard PASS: the pill quotes the guard's own words",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "PASS",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "+1.20% since the previous close (limits +3.5% / -5%)"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "PASS",
+      "text": "Live price guard: +1.20% since the previous close (limits +3.5% / -5%)"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 8,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": []
+   }
+  },
+  {
+   "id": "CP22",
+   "note": "L.2 guard FAIL: moved too far, the row is WATCH",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "FAIL",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "+4.10% since the previous close (limit +3.5%)"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "FAIL",
+      "text": "Live price guard: +4.10% since the previous close (limit +3.5%) - moved too far, WATCH"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [
+     "LIVE_PRICE"
+    ],
+    "warned": [],
+    "not_checked": []
+   }
+  },
+  {
+   "id": "CP23",
+   "note": "L.2 guard asked but the quote failed: price not checked, blocks nothing",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": "quote failed"
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: price not checked (quote failed)"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
+  },
+  {
+   "id": "CP24",
+   "note": "a state without words falls back to the old default text (never PASS without the guard's words)",
+   "inputs": {
+    "rank": 5,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "PASS",
+    "newspapers": "READ",
+    "news": "NEUTRAL",
+    "filings": "OK",
+    "live_why": null
+   },
+   "expect": {
+    "pills": [
+     {
+      "id": "RANK",
+      "state": "PASS",
+      "text": "Rank #5 (buy band: top 20)"
+     },
+     {
+      "id": "REGIME",
+      "state": "PASS",
+      "text": "Regime: NIFTY 50 above its 200-day EMA"
+     },
+     {
+      "id": "RED_FLAGS",
+      "state": "PASS",
+      "text": "Red flags: clear"
+     },
+     {
+      "id": "DATA",
+      "state": "PASS",
+      "text": "Data: fresh"
+     },
+     {
+      "id": "LIQUIDITY_SERIES",
+      "state": "PASS",
+      "text": "Liquidity & series: OK"
+     },
+     {
+      "id": "LIVE_PRICE",
+      "state": "NOT_CHECKED",
+      "text": "Live price guard: not checked - check the live price yourself"
+     },
+     {
+      "id": "NEWSPAPERS",
+      "state": "PASS",
+      "text": "Newspapers: read today"
+     },
+     {
+      "id": "NSE_FILINGS",
+      "state": "PASS",
+      "text": "NSE filings: checked today"
+     }
+    ],
+    "passed": 7,
+    "total": 8,
+    "failed": [],
+    "warned": [],
+    "not_checked": [
+     "LIVE_PRICE"
+    ]
+   }
   }
  ],
  "check_inputs": [
@@ -7441,6 +7723,7 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEGATIVE",
     "filings": "OK"
@@ -7548,6 +7831,7 @@
     "liquidity": "OK",
     "series": "BE",
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
     "filings": "OK"
@@ -7655,6 +7939,7 @@
     "liquidity": "BOTTOM_10PCT",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
     "filings": "OK"
@@ -7762,6 +8047,7 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
     "filings": "OK"
@@ -7869,6 +8155,7 @@
     "liquidity": null,
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
     "filings": "OK"
@@ -7970,6 +8257,7 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "MISSING",
     "news": "MISSING",
     "filings": "MISSING"
@@ -8077,6 +8365,7 @@
     "liquidity": "OK",
     "series": null,
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "MISSING",
     "news": "MISSING",
     "filings": "MISSING"
@@ -8187,9 +8476,705 @@
     "liquidity": "OK",
     "series": "BE",
     "live_price": "NOT_CHECKED",
+    "live_why": null,
     "newspapers": "READ",
     "news": "NEUTRAL",
     "filings": "OK"
+   }
+  },
+  {
+   "id": "CI9",
+   "note": "L.2: the guard's quote record on SYN_A (FAIL) feeds live_price / live_why",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_A",
+      "rank": 3,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     },
+     {
+      "symbol": "SYN_B",
+      "rank": 12,
+      "decision": "HOLD",
+      "reasons": [
+       "BELOW_OWN_EMA200"
+      ],
+      "flags": [
+       "SURVEILLANCE_SERIES BE"
+      ]
+     },
+     {
+      "symbol": "SYN_C",
+      "rank": null,
+      "decision": "AVOID",
+      "reasons": [
+       "LIQUIDITY_BOTTOM_10PCT"
+      ],
+      "flags": [
+       "ADVERSE_EVENT:auditor_resignation"
+      ]
+     },
+     {
+      "symbol": "SYN_D",
+      "rank": 7,
+      "decision": "INSUFFICIENT_DATA",
+      "reasons": [
+       "STALE_PRICES"
+      ],
+      "flags": []
+     }
+    ],
+    "red_flags": [
+     {
+      "symbol": "SYN_A",
+      "type": "sebi_order",
+      "level": "SUSPECTED"
+     }
+    ],
+    "stock_news": {
+     "symbols": {
+      "SYN_A": {
+       "expert_calls": [],
+       "company_news": [],
+       "news_balance": {
+        "POSITIVE": 0,
+        "NEGATIVE": 2,
+        "NEUTRAL": 0
+       }
+      }
+     }
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     },
+     "live_guard": {
+      "status": "CHECKED",
+      "quotes": {
+       "SYN_A": {
+        "state": "FAIL",
+        "why": "-5.20% since the previous close (limit -5%)"
+       }
+      }
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_A",
+   "expect": {
+    "rank": 3,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "FAIL",
+    "live_why": "-5.20% since the previous close (limit -5%)",
+    "newspapers": "READ",
+    "news": "NEGATIVE",
+    "filings": "OK"
+   }
+  },
+  {
+   "id": "CI10",
+   "note": "L.2: a quote record without words is ignored (NOT_CHECKED, default text)",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_A",
+      "rank": 3,
+      "decision": "BUY",
+      "reasons": [],
+      "flags": []
+     },
+     {
+      "symbol": "SYN_B",
+      "rank": 12,
+      "decision": "HOLD",
+      "reasons": [
+       "BELOW_OWN_EMA200"
+      ],
+      "flags": [
+       "SURVEILLANCE_SERIES BE"
+      ]
+     },
+     {
+      "symbol": "SYN_C",
+      "rank": null,
+      "decision": "AVOID",
+      "reasons": [
+       "LIQUIDITY_BOTTOM_10PCT"
+      ],
+      "flags": [
+       "ADVERSE_EVENT:auditor_resignation"
+      ]
+     },
+     {
+      "symbol": "SYN_D",
+      "rank": 7,
+      "decision": "INSUFFICIENT_DATA",
+      "reasons": [
+       "STALE_PRICES"
+      ],
+      "flags": []
+     }
+    ],
+    "red_flags": [
+     {
+      "symbol": "SYN_A",
+      "type": "sebi_order",
+      "level": "SUSPECTED"
+     }
+    ],
+    "stock_news": {
+     "symbols": {
+      "SYN_A": {
+       "expert_calls": [],
+       "company_news": [],
+       "news_balance": {
+        "POSITIVE": 0,
+        "NEGATIVE": 2,
+        "NEUTRAL": 0
+       }
+      }
+     }
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     },
+     "live_guard": {
+      "status": "CHECKED",
+      "quotes": {
+       "SYN_A": {
+        "state": "PASS"
+       }
+      }
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_A",
+   "expect": {
+    "rank": 3,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": "SUSPECTED",
+    "red_flag_check_complete": true,
+    "data": "FRESH",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEGATIVE",
+    "filings": "OK"
+   }
+  }
+ ],
+ "safe_limit": [
+  {
+   "id": "SL1",
+   "note": "BUY with a live price: the lower of the two",
+   "side": "BUY",
+   "prev_close": 100,
+   "live": 101,
+   "expect": {
+    "ok": true,
+    "price": 101.5,
+    "uses_live": true,
+    "basis": "judgement",
+    "text": "max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement"
+   }
+  },
+  {
+   "id": "SL2",
+   "note": "BUY, live far above: prev close x 1.025 caps it",
+   "side": "BUY",
+   "prev_close": 100,
+   "live": 104,
+   "expect": {
+    "ok": true,
+    "price": 102.5,
+    "uses_live": true,
+    "basis": "judgement",
+    "text": "max safe limit 102.50 = min(prev close 100.00 x 1.025, live 104.00 x 1.005) - judgement"
+   }
+  },
+  {
+   "id": "SL3",
+   "note": "BUY without a live price: previous close only, said so",
+   "side": "BUY",
+   "prev_close": 1234.5,
+   "live": null,
+   "expect": {
+    "ok": true,
+    "price": 1265.36,
+    "uses_live": false,
+    "basis": "judgement",
+    "text": "max safe limit 1265.36 = prev close 1234.50 x 1.025 (live price not known: previous close only) - judgement"
+   }
+  },
+  {
+   "id": "SL4",
+   "note": "SELL mirror: max(prev x 0.975, live x 0.995), rounded up",
+   "side": "SELL",
+   "prev_close": 100,
+   "live": 99,
+   "expect": {
+    "ok": true,
+    "price": 98.51,
+    "uses_live": true,
+    "basis": "judgement",
+    "text": "min safe limit 98.51 = max(prev close 100.00 x 0.975, live 99.00 x 0.995) - judgement"
+   }
+  },
+  {
+   "id": "SL5",
+   "note": "no previous close: no ticket",
+   "side": "BUY",
+   "prev_close": null,
+   "live": 101,
+   "expect": {
+    "ok": false,
+    "reason": "PREV_CLOSE_MISSING"
+   }
+  }
+ ],
+ "trim_quantity": [
+  {
+   "id": "TQ1",
+   "quantity": 100,
+   "weight_pct": 12.5,
+   "trim_to_pct": 10,
+   "expect": 20
+  },
+  {
+   "id": "TQ2",
+   "quantity": 7,
+   "weight_pct": 10.4,
+   "trim_to_pct": 10,
+   "expect": 0
+  },
+  {
+   "id": "TQ3",
+   "quantity": 50,
+   "weight_pct": 9,
+   "trim_to_pct": 10,
+   "expect": 0
+  }
+ ],
+ "order_ticket": [
+  {
+   "id": "OT1",
+   "note": "BUY from the planner amount with the guard live price",
+   "input": {
+    "rules": {
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20
+    },
+    "constants_date": "2026-12-04",
+    "today": "2026-12-11",
+    "long_term_months": 12,
+    "side": "BUY",
+    "symbol": "SYN_A",
+    "amount": 50000,
+    "prev_close": 100,
+    "live": 101
+   },
+   "expect": {
+    "side": "BUY",
+    "symbol": "SYN_A",
+    "ok": true,
+    "notes": [],
+    "limit": {
+     "ok": true,
+     "price": 101.5,
+     "uses_live": true,
+     "basis": "judgement",
+     "text": "max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement"
+    },
+    "quantity": 492,
+    "value_inr": 49938,
+    "gtt_stop": {
+     "price": 83.23,
+     "text": "After the fill: GTT sell trigger 18% below your fill price (about 83.23 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b)."
+    },
+    "cost": {
+     "ok": true,
+     "statutory_inr": 59.3,
+     "dp_charge_inr": 0,
+     "total_inr": 59.3,
+     "dp_text": "no DP charge on a buy",
+     "text": "Charges about Rs 59.30 (statutory 59.30)"
+    },
+    "text": "BUY SYN_A qty 492 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | After the fill: GTT sell trigger 18% below your fill price (about 83.23 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b). | Charges about Rs 59.30 (statutory 59.30)"
+   }
+  },
+  {
+   "id": "OT2",
+   "note": "BUY without a live price and without a profile amount: no quantity, says why",
+   "input": {
+    "rules": {
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20
+    },
+    "constants_date": "2026-12-04",
+    "today": "2026-12-11",
+    "long_term_months": 12,
+    "side": "BUY",
+    "symbol": "SYN_B",
+    "amount": null,
+    "prev_close": 250,
+    "live": null
+   },
+   "expect": {
+    "side": "BUY",
+    "symbol": "SYN_B",
+    "ok": false,
+    "notes": [
+     "No rupee amount: load your profile (planner stock-model amount) to see a quantity."
+    ],
+    "limit": {
+     "ok": true,
+     "price": 256.25,
+     "uses_live": false,
+     "basis": "judgement",
+     "text": "max safe limit 256.25 = prev close 250.00 x 1.025 (live price not known: previous close only) - judgement"
+    },
+    "quantity": null,
+    "value_inr": null,
+    "gtt_stop": {
+     "price": 210.13,
+     "text": "After the fill: GTT sell trigger 18% below your fill price (about 210.13 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b)."
+    },
+    "cost": {
+     "ok": false,
+     "text": "Charges need a quantity."
+    },
+    "text": "BUY SYN_B qty ? | LIMIT max safe limit 256.25 = prev close 250.00 x 1.025 (live price not known: previous close only) - judgement | After the fill: GTT sell trigger 18% below your fill price (about 210.13 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b). | Charges need a quantity."
+   }
+  },
+  {
+   "id": "OT3",
+   "note": "SELL with a DP charge from the profile (10 = a test input, not a tariff); short term, days to long term",
+   "input": {
+    "rules": {
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20
+    },
+    "constants_date": "2026-12-04",
+    "today": "2026-12-11",
+    "long_term_months": 12,
+    "side": "SELL",
+    "symbol": "SYN_C",
+    "quantity": 40,
+    "prev_close": 500,
+    "live": null,
+    "dp_charge_inr": 10,
+    "buy_date": "2026-06-01"
+   },
+   "expect": {
+    "side": "SELL",
+    "symbol": "SYN_C",
+    "ok": true,
+    "notes": [],
+    "limit": {
+     "ok": true,
+     "price": 487.5,
+     "uses_live": false,
+     "basis": "judgement",
+     "text": "min safe limit 487.50 = prev close 500.00 x 0.975 (live price not known: previous close only) - judgement"
+    },
+    "quantity": 40,
+    "value_inr": 19500,
+    "gtt_stop": {
+     "price": null,
+     "text": "No GTT: this ticket is the sale."
+    },
+    "cost": {
+     "ok": true,
+     "statutory_inr": 20.23,
+     "dp_charge_inr": 10,
+     "total_inr": 30.23,
+     "dp_text": "DP charge 10.00 from your profile",
+     "text": "Charges about Rs 30.23 (statutory 20.23; DP 10.00)"
+    },
+    "tax": {
+     "term": "SHORT_TERM",
+     "days_to_long_term": 173,
+     "long_term_from": "2027-06-02",
+     "text": "short term (STCG); long term from 2027-06-02 (173 days)"
+    },
+    "text": "SELL SYN_C qty 40 | LIMIT min safe limit 487.50 = prev close 500.00 x 0.975 (live price not known: previous close only) - judgement | Charges about Rs 30.23 (statutory 20.23; DP 10.00) | tax: short term (STCG); long term from 2027-06-02 (173 days)"
+   }
+  },
+  {
+   "id": "OT4",
+   "note": "TRIM with DP charge not set: left out, never guessed; long term",
+   "input": {
+    "rules": {
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20
+    },
+    "constants_date": "2026-12-04",
+    "today": "2026-12-11",
+    "long_term_months": 12,
+    "side": "TRIM",
+    "symbol": "SYN_D",
+    "quantity": 12,
+    "prev_close": 800,
+    "live": null,
+    "dp_charge_inr": null,
+    "buy_date": "2025-01-15"
+   },
+   "expect": {
+    "side": "TRIM",
+    "symbol": "SYN_D",
+    "ok": true,
+    "notes": [],
+    "limit": {
+     "ok": true,
+     "price": 780,
+     "uses_live": false,
+     "basis": "judgement",
+     "text": "min safe limit 780.00 = prev close 800.00 x 0.975 (live price not known: previous close only) - judgement"
+    },
+    "quantity": 12,
+    "value_inr": 9360,
+    "gtt_stop": {
+     "price": null,
+     "text": "No GTT: this ticket is the sale."
+    },
+    "cost": {
+     "ok": true,
+     "statutory_inr": 9.71,
+     "dp_charge_inr": null,
+     "total_inr": 9.71,
+     "dp_text": "DP charge not set (add broker.dp_charge_inr to your profile); left out",
+     "text": "Charges about Rs 9.71 (statutory 9.71; DP charge not set)"
+    },
+    "tax": {
+     "term": "LONG_TERM",
+     "days_to_long_term": 0,
+     "long_term_from": "2026-01-16",
+     "text": "long term (LTCG)"
+    },
+    "text": "SELL (trim) SYN_D qty 12 | LIMIT min safe limit 780.00 = prev close 800.00 x 0.975 (live price not known: previous close only) - judgement | Charges about Rs 9.71 (statutory 9.71; DP charge not set) | tax: long term (LTCG)"
+   }
+  },
+  {
+   "id": "OT5",
+   "note": "BUY amount below one share",
+   "input": {
+    "rules": {
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20
+    },
+    "constants_date": "2026-12-04",
+    "today": "2026-12-11",
+    "long_term_months": 12,
+    "side": "BUY",
+    "symbol": "SYN_E",
+    "amount": 500,
+    "prev_close": 900,
+    "live": null
+   },
+   "expect": {
+    "side": "BUY",
+    "symbol": "SYN_E",
+    "ok": false,
+    "notes": [
+     "The amount buys less than one share at the limit."
+    ],
+    "limit": {
+     "ok": true,
+     "price": 922.5,
+     "uses_live": false,
+     "basis": "judgement",
+     "text": "max safe limit 922.50 = prev close 900.00 x 1.025 (live price not known: previous close only) - judgement"
+    },
+    "quantity": 0,
+    "value_inr": null,
+    "gtt_stop": {
+     "price": 756.45,
+     "text": "After the fill: GTT sell trigger 18% below your fill price (about 756.45 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b)."
+    },
+    "cost": {
+     "ok": false,
+     "text": "Charges need a quantity."
+    },
+    "text": "BUY SYN_E qty 0 | LIMIT max safe limit 922.50 = prev close 900.00 x 1.025 (live price not known: previous close only) - judgement | After the fill: GTT sell trigger 18% below your fill price (about 756.45 if filled at the limit); later 20% below the highest close since entry - a GTT does not trail, move it up yourself (D22b). | Charges need a quantity."
+   }
+  }
+ ],
+ "holdings_asof": [
+  {
+   "id": "HA1",
+   "asof": null,
+   "today": "2026-12-11",
+   "expect": {
+    "state": "MISSING",
+    "days": null,
+    "text": "When is this holdings file from? Set its date (as-of) so old holdings are not taken for today's."
+   }
+  },
+  {
+   "id": "HA2",
+   "asof": "2026-12-11",
+   "today": "2026-12-11",
+   "expect": {
+    "state": "OK",
+    "days": 0,
+    "text": "Holdings as of 2026-12-11 (today)."
+   }
+  },
+  {
+   "id": "HA3",
+   "asof": "2026-12-08",
+   "today": "2026-12-11",
+   "expect": {
+    "state": "OK",
+    "days": 3,
+    "text": "Holdings as of 2026-12-08 (3 days old)."
+   }
+  },
+  {
+   "id": "HA4",
+   "asof": "2026-12-07",
+   "today": "2026-12-11",
+   "expect": {
+    "state": "OLD",
+    "days": 4,
+    "text": "Holdings as of 2026-12-07 are 4 days old (more than 3): download a fresh file from your broker before acting on SELL / TRIM."
+   }
+  },
+  {
+   "id": "HA5",
+   "asof": "2026-12-12",
+   "today": "2026-12-11",
+   "expect": {
+    "state": "FUTURE",
+    "days": -1,
+    "text": "The holdings date 2026-12-12 is after today: check it."
+   }
+  },
+  {
+   "id": "HA6",
+   "asof": "11/12/2026",
+   "today": "2026-12-11",
+   "expect": {
+    "state": "INVALID",
+    "days": null,
+    "text": "The holdings date is not a valid date (YYYY-MM-DD)."
+   }
+  }
+ ],
+ "backup_doc": [
+  {
+   "id": "BK1",
+   "note": "profile + the tags of tagged rows only; no quantity or cost",
+   "profile": {
+    "broker": {
+     "dp_charge_inr": 10
+    }
+   },
+   "holdings": [
+    {
+     "type": "STOCK",
+     "id": "SYN_A",
+     "name": "A",
+     "quantity": 10,
+     "avg_cost": 100,
+     "buy_date": "2026-01-02",
+     "algo_strategy": "donchian_55"
+    },
+    {
+     "type": "STOCK",
+     "id": "SYN_B",
+     "name": "B",
+     "quantity": 5,
+     "avg_cost": 50,
+     "buy_date": "2026-02-02"
+    },
+    {
+     "type": "MF",
+     "id": "120716",
+     "name": "F",
+     "quantity": 1,
+     "avg_cost": 1,
+     "buy_date": "2025-06-01",
+     "mf_kind": "debt"
+    }
+   ],
+   "saved_ist": "2026-12-11T10:50:00+05:30",
+   "expect": {
+    "schema": "marketmind_backup 1",
+    "saved_ist": "2026-12-11T10:50:00+05:30",
+    "note": "Your own backup, made in your browser and saved only where you chose. Keep it private.",
+    "profile": {
+     "broker": {
+      "dp_charge_inr": 10
+     }
+    },
+    "lot_tags": [
+     {
+      "type": "STOCK",
+      "id": "SYN_A",
+      "buy_date": "2026-01-02",
+      "algo_strategy": "donchian_55"
+     },
+     {
+      "type": "MF",
+      "id": "120716",
+      "buy_date": "2025-06-01",
+      "mf_kind": "debt"
+     }
+    ]
    }
   }
  ]

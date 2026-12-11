@@ -91,7 +91,7 @@ def test_every_data_branch_push_step_writes_the_no_deploy_marker(name):
             assert MARK in before and "website/vercel.json" in before, f"{name}: push without the marker: {ln.strip()}"
             checked += 1
     expected = {"market_data.yml": 1, "past_members.yml": 1, "daily_run.yml": 3, "redflag_probe.yml": 1,
-                "fundamentals_probe.yml": 1}
+                "fundamentals_probe.yml": 1, "health_check.yml": 1}         # B3 step H: health/<date>.json on daily-log
     assert checked >= expected.get(name, 0), f"{name}: expected at least {expected.get(name, 0)} marked push line(s)"
 
 
@@ -100,7 +100,7 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     counts = {n: len([1 for b in steps(t) for _ in push_lines(b)]) for n, t in TEXT.items()}
     # daily_run.yml 5: batch O added job on-failure's push of website/data/run_status.json to main (HEAD:main)
     assert counts == {"benchmarks_probe.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_headline_probe.yml": 0,
-                      "fundamentals_probe.yml": 1, "intraday_probe.yml": 0, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
+                      "fundamentals_probe.yml": 1, "health_check.yml": 1, "intraday_probe.yml": 0, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
                       "probe_sources.yml": 0, "redflag_probe.yml": 1}
 
 

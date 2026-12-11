@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null,
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null, holdingsAsOf: null, backedUp: false,
     filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -51,7 +51,7 @@
     // blocking codes of Today's list (engine/decision/todays_list.py)
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', QUANT_NOT_BUY: 'code_quant_not_buy',
     NOT_IN_UNIVERSE: 'code_not_in_universe', INSUFFICIENT_DATA: 'decision_insufficient', NO_NEW_BUYS: 'no_new_buys', ALGO_EXIT_ACTIVE: 'code_algo_exit_active',
-    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series' };
+    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far' };
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
@@ -492,6 +492,77 @@
       return cells;
     });
   }
+  /* ---------- batch B3 L.3: order tickets, worked out in this tab only (the site never places an order) ---------- */
+  function guardQuote(t, sym) {
+    var q = t && t.live_guard && t.live_guard.quotes ? t.live_guard.quotes[sym] : null;
+    return q && (q.state === 'PASS' || q.state === 'FAIL') && isNum(q.ltp) ? q : null;
+  }
+  function ticketRows(t, pf, rules, sm) {
+    var T = taxCtx(), today = todayIst(), out = [];
+    var dp = S.profile && S.profile.broker ? S.profile.broker.dp_charge_inr : null;
+    var common = { rules: rules, tc: T.tc, today: today, long_term_months: T.tax && T.tax.longTermMonths, dp_charge_inr: isNum(dp) ? dp : null };
+    ((t && t.buy) || []).forEach(function (r) {
+      var q = guardQuote(t, r.symbol), h = W.positionSizeHint(rules, sm.amount);
+      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, amount: h.ok ? h.amount : null,
+        prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
+    });
+    if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
+      var v = x.v.verdict, it = x.it;
+      if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
+      var qty = v === 'SELL' ? it.pos.quantity : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+      out.push(W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null, buy_date: it.h.buy_date })));
+    });
+    return out;
+  }
+  function renderTickets(t, pf, rules, sm) {
+    var box = el('tlTickets');
+    if (!box) return;
+    var tk = ticketRows(t, pf, rules, sm);
+    S.tickets = tk;
+    if (!tk.length) { box.innerHTML = '<p class="hint">No ticket today: tickets appear for BUY rows and for your holdings marked SELL or TRIM. The site never places an order.</p>'; return; }
+    var dpSet = S.profile && S.profile.broker && isNum(S.profile.broker.dp_charge_inr);
+    box.innerHTML = '<p class="hint"><span' + tm('order_ticket') + '>Worked out in this tab from the list and your own files</span>; nothing leaves the browser. <span' + tm('safe_limit') + '>Limit = a safe ceiling (BUY) or floor (SELL), judgement</span>. ' +
+      (dpSet ? '' : '<span class="warntxt"' + tm('dp_charge') + '>DP charge not set</span> (add broker.dp_charge_inr to your profile): it is left out of the sell charges. ') +
+      'You place every order yourself in your broker app; the site never asks for a broker login.</p>' +
+      rtable([['Order', 'order_ticket'], ['Quantity', 'order_ticket'], ['Limit price', 'safe_limit'], ['Stop-loss (GTT)', 'stop_reference'], ['Charges', 'dp_charge'], ['Tax', 'tax_term']], tk.map(function (x) {
+        return [esc(x.side === 'TRIM' ? 'SELL (trim)' : x.side) + ' <a class="sym" href="#/stock/' + encodeURIComponent(x.symbol) + '">' + esc(x.symbol) + '</a>',
+          x.quantity === null || x.quantity === undefined ? '<small>' + esc(x.notes.join(' ') || x.reason || 'not known') + '</small>' : '<b>' + esc(x.quantity) + '</b>' + (x.notes.length ? '<br><small>' + esc(x.notes.join(' ')) + '</small>' : ''),
+          x.limit ? '<b>' + nf(x.limit.price) + '</b><br><small>' + esc(x.limit.text) + '</small>' : '<small>' + esc(x.reason || 'n/a') + '</small>',
+          '<small>' + esc(x.gtt_stop ? x.gtt_stop.text : '-') + '</small>',
+          '<small>' + esc(x.cost ? x.cost.text : '-') + (x.cost && x.cost.dp_text ? '<br>' + esc(x.cost.dp_text) : '') + '</small>',
+          '<small>' + esc(x.tax ? x.tax.text : x.side === 'BUY' ? 'a buy: no tax now' : '-') + '</small>'];
+      }), 'todaystable') +
+      '<div class="btnrow"><button type="button" class="btn ghost" id="copyTickets" data-term="order_ticket">Copy list</button> <span id="copyStatus" role="status"></span></div>';
+  }
+  function copyTickets() {
+    var t = sec('todays_list').v || {}, text = W.ticketListText(S.tickets || [], { signal_close: t.signal_close });
+    var done = function (ok) { var e = el('copyStatus'); if (e) e.textContent = ok ? 'Copied to your clipboard (nothing was sent anywhere).' : 'Copy failed: select the table and copy it yourself.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  /* ---------- batch B3 L.4: holdings as-of date and the backup file (this tab only) ---------- */
+  function renderAsOf() {
+    var n = el('holdingsAsOfNote');
+    if (!n) return;
+    var parts = [];
+    if (S.holdings.length) {
+      var v = W.holdingsAsOfView(S.holdingsAsOf, todayIst());
+      parts.push('<p class="' + (v.state === 'OK' ? 'good' : 'warntxt') + '" id="holdingsAsOfText"><span' + tm('holdings_asof') + '>' + esc(v.text) + '</span></p>');
+    }
+    if ((S.profile || S.holdings.some(function (h) { return h.algo_strategy || h.cost_basis || h.mf_kind; })) && !S.backedUp && S.filesOrigin !== 'SAMPLE')
+      parts.push('<p class="hint" id="backupReminder"><span' + tm('backup_file') + '>Back up your profile and tags</span>: press "Download backup" (a file on your device; nothing is uploaded).</p>');
+    n.innerHTML = parts.join('');
+  }
+  function downloadBackup() {
+    if (!S.profile && !S.holdings.length) { status('Nothing loaded to back up.', true); return; }
+    var now = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 19) + '+05:30';
+    var doc = W.backupDoc(S.profile, S.holdings, now);
+    var blob = new Blob([JSON.stringify(doc, null, 1) + '\n'], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'marketmind_backup_' + now.slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    S.backedUp = true; renderAsOf();
+  }
   function renderTodaysList(pf) {
     var T = sec('todays_list'), t = T.v;
     setBadge('tlBadge', T.o);
@@ -513,6 +584,7 @@
         ' The rank table and the model actions below are still shown.</p>';
       ['tlNews', 'tlBuy', 'tlWatch', 'tlHonesty', 'tlFoot'].forEach(function (id) { el(id).innerHTML = ''; });
       el('tlWatchN').textContent = '0'; el('tlWatchBox').hidden = true; el('tlBuyHead').hidden = true;
+      renderTickets(null, pf, rules, stockModelAmount());
       return;
     }
     el('tlWatchBox').hidden = false; el('tlBuyHead').hidden = false;
@@ -552,6 +624,7 @@
       (ev.text ? '<li><span' + tm('hard_rules_passed') + '>' + esc(ev.text) + '</span> <small>' + esc(ev.source || '') + (ev.asof ? ', ' + esc(ev.asof) : '') + '</small></li>' : '') +
       (isNum(ur.total) && ur.total > 0 ? '<li><span' + tm('red_flags_unresolved') + '>' + esc(ur.total) + ' newspaper red flag(s) on companies outside the engine\'s list</span> are shown under Red flags below. They are not attached to any stock here; check them yourself if you hold the company.</li>' : '') +
       '</ul>';
+    renderTickets(t, pf, rules, sm);
     el('tlFoot').innerHTML = '<span' + tm('research_label') + '>Research list only: you decide and place every order yourself in your broker app. The site places no order.</span> <span' + tm('list_hash') + '>List ' + esc(String(t.list_hash || '').slice(0, 19)) + '</span> · <a href="#/learn/learn-todays-list">How Today\'s list works</a>';
   }
   // Stock detail: the stock's newspaper items of the last editions (latest.json stock_news; evidence only).
@@ -1398,6 +1471,7 @@
       renderBanners(); sideStatus();
       ({ today: renderToday, portfolio: renderPortfolio, planner: renderPlanner, rankings: renderRankings, algo: renderAlgo, stock: renderStock,
         experts: renderExperts, performance: renderPerformance, learn: renderGlossary })[page]();
+      renderAsOf();
     } catch (err) {
       el('banners').insertAdjacentHTML('beforeend', '<div class="banner red" role="alert">Page error: ' + esc(err.message) + '</div>');
       throw err;
@@ -1425,7 +1499,9 @@
   function setHoldings(text, origin) {
     var r = W.parseHoldingsCsv(text);
     S.holdings = r.rows; S.holdErrors = r.errors; S.filesOrigin = origin;
-    status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.', r.errors.length > 0 && !r.rows.length, 'h');
+    status(r.rows.length + ' holdings loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + (r.errors.length ? '; ' + r.errors.length + ' row(s) skipped' : '') + '.' +
+      (origin === 'SAMPLE' ? '' : ' Now set the date of this file (holdings as-of) below the file picker.'), r.errors.length > 0 && !r.rows.length, 'h');
+    S.holdingsAsOf = null; if (el('holdingsAsOf')) el('holdingsAsOf').value = '';
   }
   function setProfile(text, origin) {
     try { S.profile = JSON.parse(text); S.filesOrigin = S.filesOrigin || origin; status('Profile loaded' + (origin === 'SAMPLE' ? ' (SAMPLE, fictional)' : ' from your file, in this tab only') + '.', false, 'p'); }
@@ -1476,9 +1552,12 @@
     el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
     el('profileFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
+    el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; renderPage(S.page); });
+    el('backupFiles').addEventListener('click', downloadBackup);
+    el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.algoMaxPositions = null; el('algoMaxPos').value = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).
     el('algoMaxPos').addEventListener('input', function () { var n = Number(el('algoMaxPos').value); S.algoMaxPositions = el('algoMaxPos').value.trim() !== '' && isFinite(n) && n >= 1 ? Math.floor(n) : null; renderAlgo(); });

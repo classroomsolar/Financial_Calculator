@@ -82,6 +82,10 @@
           <div id="tlHonesty"></div>
           <p class="tiny" id="tlFoot"></p>
         </div>
+        <div class="card" id="ticketsCard">
+          <div class="section-title"><h2><span data-term="order_ticket">Order tickets</span> <small>text to copy; the site places no order</small></h2><span class="badge private">PRIVATE · this tab only</span></div>
+          <div id="tlTickets"></div>
+        </div>
         <div class="kpis" id="todayKpis"></div>
         <div class="card">
           <div class="section-title"><h2><span data-term="market_outlook">Market outlook</span></h2><span id="outlookBadge"></span></div>
@@ -135,9 +139,13 @@
               <input type="file" id="holdingsFile" accept=".csv,text/csv" data-term="holdings_file"></label>
             <label class="field"><span data-term="profile_file">user_profile.json (optional here)</span>
               <input type="file" id="profileFile" accept=".json,application/json" data-term="profile_file"></label>
+            <label class="field"><span data-term="holdings_asof">Holdings as of (the date you downloaded holdings.csv)</span>
+              <input type="date" id="holdingsAsOf" data-term="holdings_asof"></label>
           </div>
+          <div id="holdingsAsOfNote" aria-live="polite"></div>
           <div class="btnrow">
             <button type="button" class="btn" id="loadSample" data-term="load_sample_files">Load SAMPLE files</button>
+            <button type="button" class="btn ghost" id="backupFiles" data-term="backup_file">Download backup</button>
             <button type="button" class="btn ghost" id="forgetFiles" data-term="forget_files">Forget loaded files</button>
           </div>
           <div id="loadStatus" class="loadstatus" aria-live="polite"></div>

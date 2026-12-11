@@ -4070,7 +4070,8 @@
            "type": "string",
            "enum": [
             "QUANT",
-            "NEWS"
+            "NEWS",
+            "LIVE_PRICE"
            ]
           },
           "rule": {
@@ -4477,7 +4478,8 @@
            "type": "string",
            "enum": [
             "QUANT",
-            "NEWS"
+            "NEWS",
+            "LIVE_PRICE"
            ]
           },
           "rule": {
@@ -4542,6 +4544,10 @@
       "watch_surveillance_series": {
        "type": "integer",
        "description": "WATCH rows with the code SURVEILLANCE_SERIES (latest bar in series BE / BZ, 6A.7)."
+      },
+      "watch_price_moved": {
+       "type": "integer",
+       "description": "WATCH rows with the code PRICE_MOVED_TOO_FAR (live-price guard, batch B3 L.2)."
       },
       "news": {
        "type": "object",
@@ -4615,6 +4621,9 @@
       },
       "status": {
        "type": "string"
+      },
+      "live_price": {
+       "type": "string"
       }
      },
      "required": [
@@ -4649,6 +4658,167 @@
      },
      "required": [
       "text"
+     ]
+    },
+    "live_guard": {
+     "type": "object",
+     "description": "Additive (batch B3, step L.2): the live-price guard of the morning run, only when the list is published in market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement (engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.",
+     "properties": {
+      "status": {
+       "type": "string",
+       "enum": [
+        "CHECKED",
+        "PARTIAL",
+        "NOT_CHECKED",
+        "NOT_APPLICABLE"
+       ]
+      },
+      "reason": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": "string"
+      },
+      "checked_ist": {
+       "type": "string"
+      },
+      "rule": {
+       "type": "string"
+      },
+      "config": {
+       "type": "object",
+       "properties": {
+        "basis": {
+         "const": "judgement"
+        },
+        "as_of": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "review_by": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "up_move_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "down_move_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "near_upper_band_pct": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "max_quote_age_s": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "basis"
+       ]
+      },
+      "quotes": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "object",
+        "description": "One BUY row's live quote at publish time (NSE cm-market MCP cm_get_stock_quote) and the guard's verdict; the validator re-derives state, why and move_pct from these numbers (todays_list.guard_eval).",
+        "properties": {
+         "ltp": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "prev_close": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "prev_close_source": {
+          "type": "string"
+         },
+         "upper_band": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "quote_ts": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "error": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "state": {
+          "type": "string",
+          "enum": [
+           "PASS",
+           "FAIL",
+           "NOT_CHECKED"
+          ]
+         },
+         "why": {
+          "type": "string"
+         },
+         "move_pct": {
+          "type": [
+           "number",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "ltp",
+         "prev_close",
+         "prev_close_source",
+         "quote_ts",
+         "state",
+         "why",
+         "move_pct"
+        ]
+       }
+      },
+      "moved": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "status",
+      "source",
+      "checked_ist",
+      "config",
+      "quotes",
+      "moved"
      ]
     },
     "honesty": {
