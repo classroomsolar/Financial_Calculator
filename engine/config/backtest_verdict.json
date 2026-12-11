@@ -19,8 +19,8 @@
   "model_return_pct_per_year_after_tax": 10.97,
   "benchmark": "NIFTY 50 TRI",
   "benchmark_return_pct_per_year": 10.45,
-  "audit": "PENDING (backtest audit)",
-  "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
+  "audit": "AUDIT_CONFIRMED",
+  "audit_source": "independent audit of 11 Dec 2026 (india-backtest-auditor script + manual checks M1-M13; exact re-run; PROJECT_MASTER section 10.19)",
   "reading": "Evidence: t-statistic 0.13; 90% range of the yearly excess -7.6% to 11.4%; switch-on test 1 NOT MET.",
   "use": "A quality score to read, not a lock on your own decisions (D13)."
  },

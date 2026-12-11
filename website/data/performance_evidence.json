@@ -85,7 +85,7 @@
    "provisional_tier": false
   }
  },
- "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (11 Dec 2026)",
  "flags_dividends": [
   "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
  ]
