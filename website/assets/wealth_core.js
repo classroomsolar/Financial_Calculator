@@ -929,6 +929,11 @@
   var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1 };
   function intOrNull(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x ? x : null; }
   function pill(id, state, text) { return { id: id, state: state, text: text }; }
+  // Same as todays_list.filings_failed_text: the failed NSE filing feeds of a PARTIAL day (AUD-A-01).
+  function filingsFailedText(failed) {
+    var names = (Array.isArray(failed) ? failed : []).map(String).filter(function (x) { return x.trim() !== ''; });
+    return names.length ? names.join(', ') : 'some feeds';
+  }
   // Same as todays_list.checks_passed (flat inputs -> pills). See CHECKS_RULE there for the meaning of each state.
   function checksPassed(inp) {
     var i = inp || {}, out = [];
@@ -942,7 +947,9 @@
     if (i.red_flag === 'CONFIRMED') out.push(pill('RED_FLAGS', 'FAIL', 'Red flags: CONFIRMED'));
     else if (i.red_flag === 'SUSPECTED') out.push(pill('RED_FLAGS', 'WARN', 'Red flags: SUSPECTED'));
     else if (i.red_flag_check_complete === false) out.push(pill('RED_FLAGS', 'NOT_CHECKED', 'Red flags: check incomplete'));
-    else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
+    else if (i.filings === 'OK') out.push(pill('RED_FLAGS', 'PASS', 'Red flags: clear'));
+    // AUD-A-01: never "clear" for a check that could not run (the NSE_FILINGS pill carries the state)
+    else out.push(pill('RED_FLAGS', 'PASS', 'Red flags: none found' + (i.filings === 'PARTIAL' ? ' (NSE filings partly checked)' : ' (NSE filings not checked today)')));
     out.push(i.data === 'FRESH' ? pill('DATA', 'PASS', 'Data: fresh')
       : i.data === 'MISSING' ? pill('DATA', 'NOT_CHECKED', "Data: not in the engine's data") : pill('DATA', 'FAIL', 'Data: stale or incomplete'));
     if (SURVEILLANCE_SERIES[i.series]) out.push(pill('LIQUIDITY_SERIES', 'FAIL', 'Liquidity & series: series ' + i.series + ' (surveillance)'));
@@ -960,6 +967,7 @@
     else if (papers === 'READ') out.push(pill('NEWSPAPERS', 'PASS', 'Newspapers: read today'));
     else out.push(pill('NEWSPAPERS', 'WARN', 'Newspapers: partly read today'));
     out.push(i.filings === 'OK' ? pill('NSE_FILINGS', 'PASS', 'NSE filings: checked today')
+      : i.filings === 'PARTIAL' ? pill('NSE_FILINGS', 'WARN', 'NSE filings partly checked: ' + filingsFailedText(i.filings_failed) + ' failed')
       : pill('NSE_FILINGS', 'NOT_CHECKED', 'NSE filings: not checked today' + (i.filings === 'STALE' ? ' (facts from an earlier day)' : '')));
     var by = { PASS: [], WARN: [], FAIL: [], NOT_CHECKED: [] };
     out.forEach(function (x) { by[x.state].push(x.id); });
@@ -1017,7 +1025,9 @@
       red_flag_check_complete: nnb.indexOf('RED_FLAG_CHECK_INCOMPLETE') < 0,
       data: !w ? 'MISSING' : stale ? 'STALE' : 'FRESH', liquidity: liq, series: seriesOf(w),
       live_price: lq ? lq.state : 'NOT_CHECKED', live_why: lq ? lq.why : null, newspapers: papers, news: newsSignal(sn, papers),
-      filings: (ns && ns.filings_state) || 'MISSING' };
+      filings: (ns && ns.filings_state) || 'MISSING',
+      filings_failed: ns && ns.filings_state === 'PARTIAL' && Array.isArray(ns.filings_failed_feeds) && ns.filings_failed_feeds.length
+        ? ns.filings_failed_feeds.map(String) : null };
   }
 
   /* ---------- your holdings on Today's list: SELL / TRIM / WATCH / HOLD (fault 1 of the W7 branch) ----------

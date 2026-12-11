@@ -1,0 +1,173 @@
+"""Audit A fixes, live/ops part (12 Dec 2026; PROJECT_MASTER 10.17): AUD-A-01, -02, -03, -04, -07, -13.
+Fixtures only: no network (a local bare git repo for the publisher)."""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from decision import redfeed
+from decision import todays_list as tl
+from news import filings_mode
+from ops import health_report as H
+from redflags import filings as rf_filings
+import validate_latest_json as V
+from test_w6_news_engine import DATE, NOW, branch_files, filing, repo, write_in  # noqa: F401 (fixture)
+
+REPO = Path(__file__).resolve().parents[2]
+IST = rf_filings.IST
+FAILED2 = {"Announcements": "ok", "Board Meetings": "empty", "Corporate Actions": "ok", "Financial Results": "failed",
+           "Insider Trading": "empty", "Reason For Encumbrance": "failed"}
+
+
+# ============================================================================ AUD-A-01 PARTIAL filings
+def test_a01_run_status_partial_when_any_feed_failed():
+    assert rf_filings.run_status(FAILED2, []) == "PARTIAL"
+    assert rf_filings.run_status({"Announcements": "ok", "Board Meetings": "empty"}, []) == "OK"
+    assert rf_filings.run_status({"A": "failed", "B": "failed"}, []) == "FAILED"
+    assert rf_filings.run_status(None, []) == "OK"
+    assert rf_filings.failed_feeds(FAILED2) == ["Financial Results", "Reason For Encumbrance"]
+
+
+def test_a01_check_doc_accepts_partial_and_needs_the_failed_names():
+    doc = rf_filings.build_doc(DATE, [], FAILED2, NOW)
+    assert doc["status"] == "PARTIAL" and rf_filings.check_doc(doc) == []
+    bad = {**doc, "feeds": {"Announcements": "ok"}}
+    assert any("PARTIAL" in e for e in rf_filings.check_doc(bad))
+
+
+def _write_day(root: Path, day: str, feeds: dict, status: str | None = None, items=()):
+    doc = rf_filings.build_doc(day, list(items), feeds, dt.datetime.fromisoformat(day + "T09:37:00+05:30"))
+    if status:
+        doc["status"] = status                          # a file published before the fix said OK
+    (root / day).mkdir(parents=True, exist_ok=True)
+    rf_filings.file_path(root, day).write_text(json.dumps(doc), encoding="utf-8")
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_a01_load_window_today_partial_keeps_items_and_names(tmp_path, legacy):
+    it = filing(published_ist=DATE + "T08:00:00+05:30")
+    _write_day(tmp_path, DATE, FAILED2, status="OK" if legacy else None, items=[it])
+    now = dt.datetime.fromisoformat(DATE + "T10:35:00+05:30")
+    docs, st = rf_filings.load_window(tmp_path, now, 30)
+    assert st["state"] == "PARTIAL" and st["failed_feeds"] == ["Financial Results", "Reason For Encumbrance"]
+    assert "Reason For Encumbrance" in st["error"] and len(rf_filings.items_from(docs)) == 1
+    # the next day it is simply an earlier day's file (STALE), never OK
+    st2 = rf_filings.load_window(tmp_path, now + dt.timedelta(days=1), 30)[1]
+    assert st2["state"] == "STALE" and st2["failed_feeds"] == []
+
+
+def test_a01_pipeline_entry_and_news_status_carry_partial():
+    fs = {"state": "PARTIAL", "latest": DATE, "files": 1, "items": 0, "bad": [],
+          "failed_feeds": ["Financial Results", "Reason For Encumbrance"], "error": "x"}
+    entry = redfeed.filings_status({"filings": fs})
+    assert entry["status"] == "failed" and entry["state"] == "PARTIAL"
+    assert entry["failed_feeds"] == ["Financial Results", "Reason For Encumbrance"]
+    ns = tl.news_status({"date": DATE, "papers": [{"paper": "FE", "status": "READ"}]}, {"extra_sources": []}, entry,
+                        {"status": "ok"})
+    assert ns["filings_state"] == "PARTIAL" and ns["filings_failed_feeds"] == entry["failed_feeds"]
+    assert ns["filings_published"] is True and ns["claude_free"] is False
+    assert "partly checked today: Financial Results, Reason For Encumbrance failed" in ns["note"]
+    row = next(r for r in ns["sources"] if r["source"] == "NSE_FILINGS")
+    assert row["status"] == "PARTIAL" and row["reader_status"] == "PARTIAL"
+
+
+def test_a01_pills_never_pass_or_say_clear_on_a_partial_day():
+    base = next(v for v in json.loads((REPO / "website/data/test_vectors.json").read_text())["checks_passed"]
+                if v["id"] == "CP1")["inputs"]
+    ok = tl.checks_passed(base)
+    part = tl.checks_passed({**base, "filings": "PARTIAL", "filings_failed": ["Reason For Encumbrance"]})
+    p = {x["id"]: x for x in part["pills"]}
+    assert p["NSE_FILINGS"]["state"] == "WARN"
+    assert p["NSE_FILINGS"]["text"] == "NSE filings partly checked: Reason For Encumbrance failed"
+    assert "clear" not in p["RED_FLAGS"]["text"] and part["passed"] == ok["passed"] - 1
+    for st in ("STALE", "FAILED", "MISSING"):
+        rf = {x["id"]: x for x in tl.checks_passed({**base, "filings": st})["pills"]}["RED_FLAGS"]
+        assert rf["text"] == "Red flags: none found (NSE filings not checked today)"
+    assert {x["id"]: x for x in ok["pills"]}["RED_FLAGS"]["text"] == "Red flags: clear"
+
+
+def test_a01_validator_rules_on_news_status():
+    s = json.loads((REPO / "website/data/sample_latest_2_1.json").read_text(encoding="utf-8"))
+    assert V.validate(s, "2.1") == []
+
+    def with_partial(names_ns, names_src, status="failed"):
+        d = copy.deepcopy(s)
+        d["pipeline_status"]["sources"]["red_flags_nse_filings_facts"] = {
+            "status": status, "state": "PARTIAL", "failed_feeds": names_src, "error": "x", "asof": DATE}
+        t = d["todays_list"]
+        t["news_status"].update(filings_state="PARTIAL", filings_failed_feeds=names_ns)
+        for r in t["buy"] + t["watch"]:
+            r["checks"] = tl.checks_passed(tl.check_inputs(d, r["symbol"], t["news_status"]))
+        t["counts"] = tl.list_counts(t["buy"], t["watch"])
+        t["list_hash"] = tl.recompute_hash(t)
+        return [e for e in V.validate(d, "2.1") if "filings" in e or "PARTIAL" in e]
+    assert with_partial(["Financial Results"], ["Financial Results"]) == []
+    assert any("must name the failed feeds" in e for e in with_partial([], []))
+    assert any("!= pipeline_status" in e for e in with_partial(["Financial Results"], ["Insider Trading"]))
+    assert any("can not be status ok" in e for e in with_partial(["Financial Results"], ["Financial Results"], "ok"))
+
+
+def test_a01_publish_writes_partial_and_names_the_failed_feeds_in_runs_log(tmp_path, repo):  # noqa: F811
+    remote, clone = repo
+    f = write_in(tmp_path, [], feeds=FAILED2)
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None) == 0
+    doc = json.loads(subprocess.run(["git", "show", f"filings-facts:{DATE}/filings_{DATE}.json"], cwd=str(remote),
+                                    capture_output=True, text=True).stdout)
+    assert doc["status"] == "PARTIAL"
+    log = subprocess.run(["git", "show", "filings-facts:runs.log"], cwd=str(remote), capture_output=True,
+                         text=True).stdout
+    assert log.startswith(f"{DATE} PARTIAL claude_digest items=0 ")
+    assert log.rstrip().endswith("failed=Financial Results|Reason For Encumbrance")
+    # the health check reads exactly this line (AUD-A-07)
+    assert H.filings_runs(log) == [{"date": DATE, "status": "PARTIAL",
+                                    "failed": ["Financial Results", "Reason For Encumbrance"]}]
+
+
+def test_a01_js_twin_has_the_same_partial_rule():
+    js = (REPO / "website/assets/wealth_core.js").read_text(encoding="utf-8")
+    assert "'NSE filings partly checked: ' + filingsFailedText(i.filings_failed) + ' failed'" in js
+    assert "(NSE filings partly checked)" in js and "(NSE filings not checked today)" in js
+    vec = json.loads((REPO / "website/data/test_vectors.json").read_text())
+    ids = {v["id"] for v in vec["checks_passed"]} | {v["id"] for v in vec["check_inputs"]}
+    assert {"CP25", "CP26", "CP27", "CI11", "CI12"} <= ids
+
+
+# ============================================================================ AUD-A-07 health reads runs.log
+def _hb(now, **kw):
+    args = dict(expected=dt.date(2026, 12, 10), holidays=set(), logs=[], runs=[], manifest=None, md_subject=None,
+                latest={"todays_list": {"news_status": {"filings_state": "MISSING"}}}, run_status=None, tags=set())
+    args.update(kw)
+    return H.build(now, **args)
+
+
+def test_a07_health_uses_todays_filings_line_not_latest_json():
+    now = dt.datetime(2026, 12, 11, 19, 48, tzinfo=IST)
+    runs = H.filings_runs("2026-12-10 OK claude_digest items=0 2026-12-10T09:40:00+05:30\n"
+                          "2026-12-11 OK claude_digest items=0 2026-12-11T09:37:52+05:30\n")
+    rec = _hb(now, filings=runs)
+    c = rec["checks"]["nse_filings"]
+    assert c["state"] == "OK" and c["list_filings_state"] == "MISSING"
+    assert not [p for p in rec["problems"] if p["check"] == "nse_filings"]
+    part = H.filings_runs("2026-12-11 PARTIAL claude_digest items=0 2026-12-11T09:37:52+05:30 "
+                          "failed=Financial Results|Reason For Encumbrance\n")
+    rec = _hb(now, filings=part)
+    assert rec["checks"]["nse_filings"]["failed_feeds"] == ["Financial Results", "Reason For Encumbrance"]
+    p = [p for p in rec["problems"] if p["check"] == "nse_filings"][0]
+    assert p["class"] == "DEV_GAP" and "PARTIAL" in p["text"] and "Reason For Encumbrance" in p["text"]
+    # no line today: MISSING after the reader's due time, PENDING before, NOT_A_SESSION on a weekend
+    assert _hb(now, filings=[])["checks"]["nse_filings"]["state"] == "MISSING"
+    assert _hb(now.replace(hour=9), filings=[])["checks"]["nse_filings"]["state"] == "PENDING"
+    sat = dt.datetime(2026, 12, 12, 12, 0, tzinfo=IST)
+    assert _hb(sat, filings=None)["checks"]["nse_filings"]["state"] == "NOT_A_SESSION"
+    assert _hb(now, filings=None)["checks"]["nse_filings"]["source"] == "filings-facts runs.log not readable"
+
+
+def test_a07_workflow_clones_filings_facts_read_only():
+    wf = (REPO / ".github/workflows/health_check.yml").read_text(encoding="utf-8")
+    assert "--branch filings-facts" in wf and "--filings-runs /tmp/h/filings_runs.log" in wf
+    assert "git -C /tmp/ff push" not in wf and "contents: write" in wf

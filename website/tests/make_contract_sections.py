@@ -86,7 +86,12 @@ NEWS_STATUS = obj({
               "description": "FAILED = the per-stock news layer failed in this run: every row's news is MISSING."},
     "edition": DATE_N,
     "sources": arr(NEWS_SOURCE_ROW), "reader_published": BOOL, "filings_published": BOOL,
-    "filings_state": {"type": "string", "enum": ["OK", "STALE", "FAILED", "MISSING"]},
+    "filings_state": {"type": "string", "enum": ["OK", "PARTIAL", "STALE", "FAILED", "MISSING"],
+                      "description": "PARTIAL (additive, audit A AUD-A-01, 12 Dec 2026): today's filings file lists at "
+                                     "least one failed NSE feed; the names are in filings_failed_feeds."},
+    "filings_failed_feeds": arr(STR, description="Additive (AUD-A-01): the NSE filing feeds that failed today when "
+                                                 "filings_state is PARTIAL (e.g. Financial Results, Reason For "
+                                                 "Encumbrance); empty otherwise."),
     "claude_free": dict(BOOL, description="true when neither the newspaper facts nor the NSE filing facts of the "
                                           "edition were published (W9: the list is built from the quant rank alone)."),
     "note": dict(STR, description="The plain banner line shown on Today.")},

@@ -19,7 +19,9 @@ ITEM (exactly these fields):
   summary        own words, 40 words or fewer (never pasted filing text)
   source         "NSE-RSS <feed>" (e.g. "NSE-RSS Announcements")
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
-  "claude_digest", synthetic false, status "OK" | "FAILED", feeds, items[], note}.
+  "claude_digest", synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, items[], note}.
+  status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
+  Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today").
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
 Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
@@ -43,6 +45,7 @@ BRANCH = "filings-facts"
 ITEM_FIELDS = ("symbol", "company", "type", "title", "link", "published_ist", "summary", "source")
 ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com", "archives.nseindia.com"}
 FEED_STATES = {"ok", "failed", "empty"}
+STATUSES = ("OK", "PARTIAL", "FAILED")
 MAX_ITEMS = 500
 MAX_AGE_DAYS = 10          # an item published more than 10 days before the file date is refused (window error)
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}$")
@@ -173,10 +176,18 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     return problems, items
 
 
+def failed_feeds(feeds: dict | None) -> list[str]:
+    """Names of the feeds the filings step could not read (sorted; [] when none failed or no feed is listed)."""
+    return sorted(k for k, v in (feeds or {}).items() if v == "failed") if isinstance(feeds, dict) else []
+
+
 def run_status(feeds: dict | None, items: list) -> str:
-    """FAILED when every listed feed failed and nothing was found; otherwise OK (a partly failed run keeps OK and
-    shows each feed's state in `feeds`)."""
-    return "FAILED" if feeds and all(v == "failed" for v in feeds.values()) and not items else "OK"
+    """FAILED when every listed feed failed and nothing was found; PARTIAL when at least one listed feed failed
+    (audit A, AUD-A-01, 12 Dec 2026: before, a run with e.g. the pledge and results feeds failed was OK, and the
+    NSE_FILINGS pill said "checked today"); otherwise OK. The failed names stay in `feeds`."""
+    if feeds and all(v == "failed" for v in feeds.values()) and not items:
+        return "FAILED"
+    return "PARTIAL" if failed_feeds(feeds) else "OK"
 
 
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime) -> dict:
@@ -199,10 +210,12 @@ def check_doc(doc) -> list[str]:
         return ["bad date"]
     if not isinstance(doc.get("items"), list):
         return ["items must be a list"]
-    if doc.get("status", "OK") not in ("OK", "FAILED"):
-        return [f"status {doc.get('status')!r} is not OK or FAILED"]
+    if doc.get("status", "OK") not in STATUSES:
+        return [f"status {doc.get('status')!r} is not one of {list(STATUSES)}"]
     if doc.get("status") == "FAILED" and doc["items"]:
         return ["a FAILED file carries no items"]
+    if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")):
+        return ["a PARTIAL file must name at least one failed feed in feeds"]
     probs = []
     for i, it in enumerate(doc["items"]):
         probs.extend(f"items[{i}]: {e}" for e in check_item(it, doc["date"]))
@@ -217,7 +230,8 @@ def file_path(root, day: str) -> Path:
 def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict], dict]:
     """Every valid filings file with date in (now - lookback, now] -> (docs, status).
 
-    status: {"state": OK | STALE | MISSING | FAILED, "latest": date or None, "files": n, "items": n, "bad": [...]}
+    status: {"state": OK | PARTIAL | STALE | MISSING | FAILED, "latest": date or None, "files": n, "items": n,
+             "bad": [...], "failed_feeds": [...]}  PARTIAL = today's file lists at least one failed feed (AUD-A-01).
       MISSING = no branch checkout or no file in the window (the digest did not publish: news-only gap, never
       "no red flags"); STALE = the newest file is older than today's date; FAILED = files exist but none is valid."""
     if root is None or not Path(root).is_dir():
@@ -259,8 +273,13 @@ def load_window(root, now: dt.datetime, lookback_days: float) -> tuple[list[dict
                               "not publish)")}
     latest = docs[-1]["date"]
     state = "OK" if latest == today.isoformat() else "STALE"
+    failed = failed_feeds(docs[-1].get("feeds")) if state == "OK" else []
+    error = None if state == "OK" else f"newest filings-facts file is {latest}"
+    if failed:                         # AUD-A-01: today's file was read, but not every feed (read from `feeds`,
+                                       # so a file published OK before the fix with a failed feed is PARTIAL too)
+        state, error = "PARTIAL", f"NSE filings partly checked today: {', '.join(failed)} failed"
     return docs, {"state": state, "latest": latest, "files": len(docs), "items": sum(len(d["items"]) for d in docs),
-                  "bad": bad, "failed_days": failed_days, "error": None if state == "OK" else f"newest filings-facts file is {latest}"}
+                  "bad": bad, "failed_days": failed_days, "failed_feeds": failed, "error": error}
 
 
 def items_from(docs: list[dict]) -> list[dict]:

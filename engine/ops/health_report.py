@@ -2,7 +2,7 @@
 
 .github/workflows/health_check.yml runs this after every completed market-data and daily-run workflow (and by hand).
 It reads ONLY copies the workflow fetched read-only: the daily-log branch (run logs), the head commit subject and
-manifest.json of branch market-data, news-facts runs.log, main's website/data/latest.json and run_status.json, and
+manifest.json of branch market-data, news-facts runs.log, filings-facts runs.log (AUD-A-07), main's website/data/latest.json and run_status.json, and
 the list of `ledger-*` tags. It writes ONE record per trigger, appended to health/<IST date>.json on the daily-log
 branch (never main; a log branch never deploys). Nothing personal is read or written.
 
@@ -15,7 +15,7 @@ Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, or a problem. 
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 CLI:
-  python engine/ops/health_report.py --daily-log DIR --news-facts-runs FILE --md-manifest FILE --md-subject FILE
+  python engine/ops/health_report.py --daily-log DIR --news-facts-runs FILE --filings-runs FILE --md-manifest FILE --md-subject FILE
       --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] --append-to FILE
   exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
 """
@@ -85,6 +85,23 @@ def daily_logs(folder) -> list[dict]:
     return out
 
 
+_FILINGS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (OK|PARTIAL|FAILED)\b(?:.* failed=(.+))?")
+
+
+def filings_runs(text: str | None) -> list[dict] | None:
+    """filings-facts runs.log lines (engine/news/filings_mode.py publish: 'D STATUS claude_digest items=N TS
+    [failed=A|B]') -> [{date, status, failed}] oldest first; None when the file was not readable (AUD-A-07)."""
+    if text is None:
+        return None
+    out = []
+    for line in text.splitlines():
+        m = _FILINGS_LINE.match(line.strip())
+        if m:
+            out.append({"date": m.group(1), "status": m.group(2),
+                        "failed": [x for x in (m.group(3) or "").split("|") if x.strip()]})
+    return out
+
+
 def reader_runs(text: str | None) -> list[dict]:
     out = []
     for line in (text or "").splitlines():
@@ -104,9 +121,11 @@ def is_session(day: dt.date, holidays: set) -> bool:
 
 
 def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict], runs: list[dict],
-          manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None) -> dict:
+          manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
+          filings: list[dict] | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
-    own definition, schedule_guard.expected_session)."""
+    own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
+    readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -185,15 +204,27 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                                   + (f" ({len(mo) - len(mo_ok)} failed run(s))" if mo and not mo_ok else
                                      " (no morning run)" if not mo else " (run green but latest.json is not today's morning list)")))
 
-    # 5. NSE filings facts (DEV_GAP until the free route is live)
+    # 5. NSE filings facts of TODAY from filings-facts runs.log (AUD-A-07; DEV_GAP until the free route is live)
     ps = ((latest or {}).get("pipeline_status") or {}).get("sources") or {} if isinstance(latest, dict) else {}
-    fstate = (t.get("news_status") or {}).get("filings_state") or (ps.get("red_flags_nse_filings_facts") or {}).get("state") \
-        or "MISSING"
-    checks["nse_filings"] = {"state": "OK" if fstate == "OK" else fstate}
-    if fstate != "OK":
+    list_fstate = (t.get("news_status") or {}).get("filings_state") or (ps.get("red_flags_nse_filings_facts") or {}).get("state")
+    fr = [x for x in (filings or []) if x["date"] == today.isoformat()]
+    failed = fr[-1]["failed"] if fr else []
+    if fr:
+        fstate = fr[-1]["status"]                       # OK / PARTIAL / FAILED as the reader published it
+    elif not session_today:
+        fstate = "NOT_A_SESSION"
+    elif now < dt.datetime.combine(today, READER_DUE, IST):
+        fstate = "PENDING"
+    else:
+        fstate = "MISSING"
+    checks["nse_filings"] = {"state": fstate, "date": today.isoformat(), "failed_feeds": failed,
+                             "source": "filings-facts runs.log" if filings is not None else
+                             "filings-facts runs.log not readable", "list_filings_state": list_fstate}
+    if fstate in ("PARTIAL", "FAILED", "MISSING"):
         problems.append(_prob("OPERATIONAL" if FILINGS_ROUTE_LIVE else "DEV_GAP", "nse_filings",
-                              f"NSE filings facts {fstate}" + ("" if FILINGS_ROUTE_LIVE else
-                                                              " (the free filings route is pending, batch R)")))
+                              f"NSE filings facts {today} {fstate}"
+                              + (f" ({', '.join(failed)} failed)" if failed else "")
+                              + ("" if FILINGS_ROUTE_LIVE else " (the free filings route is pending, batch R)")))
 
     # 6. the published file
     counts = t.get("counts") or {}
@@ -255,6 +286,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--daily-log")
     ap.add_argument("--news-facts-runs")
+    ap.add_argument("--filings-runs", help="runs.log of branch filings-facts (read-only copy; AUD-A-07)")
     ap.add_argument("--md-manifest")
     ap.add_argument("--md-subject")
     ap.add_argument("--latest")
@@ -272,7 +304,8 @@ def main(argv=None) -> int:
     rec = build(now, expected=expected_session(now), holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=read_json(a.md_manifest),
                 md_subject=(read_text(a.md_subject) or "").strip() or None, latest=read_json(a.latest),
-                run_status=read_json(a.run_status), tags=tags, trigger=a.trigger)
+                run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
+                filings=filings_runs(read_text(a.filings_runs)))
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))

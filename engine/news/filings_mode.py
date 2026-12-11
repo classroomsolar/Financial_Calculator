@@ -124,8 +124,10 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
         (wt / date / f"filings_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n",
                                                         encoding="utf-8")
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
+            failed = filings.failed_feeds(doc["feeds"])     # AUD-A-01: PARTIAL lines name the failed feeds
             fh.write(f"{date} {doc['status']} {filings.MODE} items={len(items)} "
-                     f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}\n")
+                     f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}"
+                     + (f" failed={'|'.join(failed)}" if failed else "") + "\n")
         nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
@@ -146,7 +148,8 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
         for i in range(PUSH_RETRIES):
             p = _git(["-c", "push.negotiate=true", "push", "-q", remote, f"{BRANCH}:{BRANCH}"], wt, runner)
             if p.returncode == 0:
-                print(f"publish: pushed {date}/filings_{date}.json to {BRANCH} ({doc['status']}, {len(items)} item(s))")
+                print(f"publish: pushed {date}/filings_{date}.json to {BRANCH} ({doc['status']}, {len(items)} item(s))"
+                      + (f"; failed feed(s): {', '.join(filings.failed_feeds(doc['feeds']))}" if doc["status"] == "PARTIAL" else ""))
                 return 0
             if "429" not in (p.stderr + p.stdout) or i == PUSH_RETRIES - 1:
                 print(f"publish: push failed: {p.stderr.strip()[:200]}")
