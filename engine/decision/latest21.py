@@ -182,10 +182,16 @@ def market_outlook_reason(edition: str, facts_loaded: bool) -> str:
     return f"No market view in the papers of {edition}: the reader extracted no market view item."
 
 
+_REPORT_NAME = re.compile(r"(backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}\.json)")
+
+
 def _clean(s: str) -> str:
-    for rx in _REDACT:
-        s = rx.sub("[removed]", s)
-    return s
+    # batch B2: a backtest report file name (hex hash prefixes, possibly all digits) is kept whole, never redacted
+    parts = _REPORT_NAME.split(s)
+    for i in range(0, len(parts), 2):
+        for rx in _REDACT:
+            parts[i] = rx.sub("[removed]", parts[i])
+    return "".join(parts)
 
 
 def sanitize(node, max_len: dict | None = None, key: str | None = None):

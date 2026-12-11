@@ -853,3 +853,25 @@ Facts behind PROJECT_MASTER 10.16 (B2-1..B2-12). Nothing estimated; every number
   market-data concurrency group (up to 350 minutes) and the moved head commit time, which
   `schedule_guard.evening_already_ran` compares with (a later evening dispatch on the same session would run again).
 
+### 16.2 Final 6D.2 re-run with dividends (11 Dec 2026, 22:00 IST)
+
+* **Inputs [Verified].** Code `main` 8356ac0 (B2 + Audit A fixes); store = branch market-data 07f151e (live files
+  VERIFIED-OK, dividend rows for 500/500 live symbols; past members' dividend refresh, run 48824150296); same W4
+  config (`--grid full`, window 2022-12-16..2026-12-08, committed benchmark files). Report
+  `backtest_2026-12-08_8000129623_8356ac04.json` (report_sha256 54756a20...) with its evidence and 1,000 placebo runs
+  on branch `backtest-log`, commit fd5e0ba.
+* **Result.** Verdict FAIL on C1, C2, C3. Model 10.97%/yr after tax (pre-tax 11.45%), max drawdown -26.36%, 204
+  buys; NIFTY 50 TRI 10.45%, Momentum 30 TRI 12.57%, Quality 30 TRI 11.04%, 50/50 blend 11.96% (-26.86%); index-fund
+  shadow NOT_COMPUTED. Dividends: Rs 68,164 credited (117 credits, before slab tax), `DIVIDENDS_NOT_INCLUDED` 0
+  (was 112), no unparsed amount.
+* **Change, by cause.** vs the first B2 re-run (9.85%): dividends +1.12 pt (same store and code with the dividend
+  rows emptied: 9.85%); Audit A's dated exchange charge and the other fixes -0.00 pt (costs Rs 58,391 vs Rs 56,670).
+  vs W4 (9.22%): +1.75 pt = dividends +1.12, T-bill cash history +0.69, surveillance no-buy +0.07, membership releases
+  -0.01, W4-store data and tax-basis changes -0.12 (section 16 above).
+* **Evidence.** Mean monthly excess vs NIFTY 50 TRI +0.87%/yr; t-statistic 0.13 (3.0 needed); deflated Sharpe 0.19
+  (370 trials; per-month excess Sharpe 0.018 vs luck threshold 0.148); placebo percentile 26.7 (placebo median CAGR
+  13.62%); 90% block-bootstrap range of the yearly excess -7.58% .. +11.43%; per year 2023 +18.9%, 2024 +7.6%,
+  2025 -21.5%, 2026 +0.5% (Dec 2022 -1.2%); minimum track record infinite. Label: Insufficient history. Tier
+  PROVISIONAL_LT_10Y_NOT_PASSED (3.98 years). **Switch-on test 1: NOT MET** - beats NIFTY 50 TRI yes (10.97% vs
+  10.45%); beats the blend no (vs 11.96%); drawdown -26.36% within -31.86% yes; tier not passed.
+

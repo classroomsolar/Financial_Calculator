@@ -14769,7 +14769,7 @@
   "honesty": {
    "rank_model": {
     "available": true,
-    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-08_788d78dea7_a7476fdb.json (branch backtest-log, commit eefc3e4)",
+    "source": "engine/config/backtest_verdict.json <- backtest_2026-12-08_8000129623_8356ac04.json (branch backtest-log, commit fd5e0ba)",
     "asof": "2026-12-08",
     "verdict": "FAIL",
     "failed_criteria": [
@@ -14777,7 +14777,7 @@
      "C2",
      "C3"
     ],
-    "line": "Backtest verdict of the rank model: FAIL on criteria C1, C2, C3 over 3.98 years (2022-12-16 to 2026-12-08): 9.22% a year after tax against NIFTY 50 TRI 10.45%. Independent audit: AUDIT_CONFIRMED. The test understates the model (no dividends, idle cash at 0) and 3.98 years cannot prove skill either way. A quality score to read, not a lock on your own decisions (D13)."
+    "line": "Backtest verdict of the rank model: FAIL on criteria C1, C2, C3 over 3.98 years (2022-12-16 to 2026-12-08): 10.97% a year after tax against NIFTY 50 TRI 10.45%. Independent audit: PENDING (backtest audit). Evidence: t-statistic 0.13; 90% range of the yearly excess -7.6% to 11.4%; switch-on test 1 NOT MET. A quality score to read, not a lock on your own decisions (D13)."
    },
    "algo": {
     "available": true,
