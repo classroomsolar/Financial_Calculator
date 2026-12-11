@@ -1222,7 +1222,36 @@
   }
 
   /* ---------- PERFORMANCE ---------- */
+  // Batch B2 (6D.4): ONE simple table from data/performance_evidence.json (written by
+  // engine/research/backtest_evidence.py from the published backtest report): model vs the TRIs, the 50/50 blend and
+  // the index-fund shadow, the 90% bootstrap range, the audit result and switch-on test 1. No chart. Missing = said so.
+  function renderPerfEvidence() {
+    var box = el('perfEvidence');
+    if (!box) return;
+    if (S.perfEvidence === undefined) {
+      S.perfEvidence = null;
+      getJson('data/performance_evidence.json').then(function (d) { S.perfEvidence = d; renderPerfEvidence(); })
+        .catch(function () { S.perfEvidence = { missing: true }; renderPerfEvidence(); });
+    }
+    var d = S.perfEvidence;
+    if (!d) { box.innerHTML = empty('Loading the backtest evidence...'); return; }
+    if (d.missing || d.schema !== 'performance-evidence-1.0') { box.innerHTML = empty('The backtest evidence file is not published yet. No number is shown until it is.'); return; }
+    var rows = (d.rows || []).map(function (r) {
+      var val = r.status === 'ok' ? pc(isNum(r.cagr) ? r.cagr * 100 : null) : '<span class="pill">' + esc(r.status || 'missing') + '</span>' + (r.reason ? '<br><small>' + esc(r.reason) + '</small>' : '');
+      return '<tr>' + td(esc(r.name), 'post_tax_return', 'wrap') + td(val, 'post_tax_return', 'num') + td(isNum(r.max_drawdown) ? pc(r.max_drawdown * 100) : '-', 'max_drawdown', 'num') + '</tr>';
+    });
+    var b = d.bootstrap_range_yearly_excess || {}, sw = d.switch_on_test1 || {};
+    var parts = Object.keys(sw.parts || {}).map(function (k) { return esc(k.replace(/_/g, ' ')) + ': ' + (sw.parts[k] === true ? 'met' : sw.parts[k] === false ? 'not met' : 'not evaluated'); }).join('; ');
+    box.innerHTML = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc((d.window || {}).from || '?') + ' to ' + esc((d.window || {}).to || '?') + ', ' + esc((d.window || {}).years || '?') + ' years. Yearly growth; the model is after costs and tax, the indices are total return.</p>' +
+      table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows) +
+      '<p><b' + tm('evidence') + '>Realistic range of the yearly excess over the Nifty 50 TRI (' + esc(Math.round((b.level || 0.9) * 100)) + '% block bootstrap)</b>: ' + pc(isNum(b.lo) ? b.lo * 100 : null) + ' to ' + pc(isNum(b.hi) ? b.hi * 100 : null) +
+      '. t-statistic ' + f2(d.t_stat) + ', placebo percentile ' + (isNum(d.placebo_percentile) ? nf(d.placebo_percentile, 1) : 'n/a') + ', deflated Sharpe ' + f2(d.deflated_sharpe) + ' (' + esc(d.n_trials) + ' trials counted). Evidence label: ' + esc(d.evidence_label || 'n/a') + '; tier ' + esc(d.tier || 'n/a') + '.</p>' +
+      '<p><b' + tm('backtest_verdict_line') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
+      '<p><b' + tm('backtest_pass') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
+      ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
+  }
   function renderPerformance() {
+    renderPerfEvidence();
     var pf = sec('performance');
     setBadge('perfBadge', pf.o);
     // performance is optional in 2.1: the NSE MCP endpoint has no TRI, so until the engine reads the

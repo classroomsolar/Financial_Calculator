@@ -235,3 +235,80 @@ def test_blend_rebalances_monthly_and_matches_hand_numbers():
     # Jan 30 is a month end: reset 500/500. Feb: A +21% -> 605, B flat 500 -> 1105; reset 552.5/552.5 on Feb 27;
     # Mar 2: A flat, B +10% -> 552.5 + 607.75 = 1160.25
     assert c == [["2026-01-30", 1000.0], ["2026-02-02", 1050.0], ["2026-02-27", 1105.0], ["2026-03-02", 1160.25]]
+
+
+# ------------------------------------------------------------------ step 5: evidence statistics (SYNTHETIC curves)
+from research import backtest_evidence as be  # noqa: E402
+
+
+def _curve(start, months, monthly):
+    d, v, out = dt.date.fromisoformat(start), 1_000_000.0, []
+    out.append([d.isoformat(), v])
+    for i in range(months):
+        d = (d.replace(day=1) + dt.timedelta(days=32)).replace(day=28)
+        v *= 1 + monthly(i)
+        out.append([d.isoformat(), round(v, 2)])
+    return out
+
+
+def _report(model_m, bench_m, months=60):
+    m = _curve("2021-01-28", months, model_m)
+    n = _curve("2021-01-28", months, bench_m)
+    blend = _curve("2021-01-28", months, lambda i: bench_m(i) * 0.9)
+    mk = lambda c: {"cagr": be.cagr(c), "max_drawdown": be.max_drawdown(c), "status": "ok", "equity_curve": c}  # noqa: E731
+    return {"run_id": "SYN", "report_sha256": "x", "flags": ["DIVIDENDS_NOT_INCLUDED:3"],
+            "config": {"start": m[0][0], "end": m[-1][0]},
+            "verdict": {"result": "FAIL", "failed_criteria": [1]},
+            "variants": {"default_50q_50m": {"equity_curve_post_tax": m, "metrics": {
+                "post_tax": {"cagr": be.cagr(m), "max_drawdown": be.max_drawdown(m), "sharpe": 0.5},
+                "pre_tax": {"cagr": 0.1, "sharpe": 0.6}}}},
+            "studies": {"verdict_config": {"robustness": [{"post_tax": {"cagr": 0.08 + i / 1000, "sharpe": 0.3 + i / 50}}
+                                                          for i in range(10)]}},
+            "benchmarks": {be.N50: mk(n), be.MOM: mk(n), be.QUAL: mk(n), be.BLEND: mk(blend)}}
+
+
+def test_monthly_excess_and_legs_by_hand():
+    c = [["2024-01-01", 100.0], ["2024-01-31", 110.0], ["2024-02-29", 99.0], ["2024-03-29", 118.8]]
+    assert be.monthly_returns(c) == pytest.approx({"2024-01": 0.10, "2024-02": -0.10, "2024-03": 0.20})
+    lg = be.legs(c)
+    assert lg["largest_fall"]["pct"] == pytest.approx(-0.10) and lg["largest_up_leg"]["pct"] == pytest.approx(0.20)
+    assert be.max_drawdown(c) == pytest.approx(-0.10)
+
+
+def test_trials_count_every_run_once_plus_earlier_ones():
+    rep = _report(lambda i: 0.01, lambda i: 0.008)
+    t = be.trial_inventory(rep)
+    assert t["runs_in_this_report"] == 11                       # 1 variant + 10 grid rows
+    assert t["n_trials"] == 11 + 54 + 17 and t["var_trial_sharpe_per_month"] > 0
+
+
+def test_switch_on_and_tier_are_computed_with_every_number():
+    noise = lambda i: 0.03 * ((i * 7919) % 13 - 6) / 6  # noqa: E731  (SYNTHETIC wiggle with falls and rises)
+    rep = _report(lambda i: 0.012 + noise(i), lambda i: 0.008 + noise(i))
+    doc = be.build(rep, {"values": [0.0] * 999 + [0.01], "cagr_values": [0.05] * 1000}, report_name="SYN.json")
+    assert doc["placebo"]["status"] == "ok" and doc["placebo"]["percentile"] > 95
+    assert doc["t_stat"] > 3 and doc["evidence_bar"]["tests"]["t_stat"]
+    sw = doc["switch_on_test1"]
+    assert set(sw["parts"]) == {"beats_nifty50_tri", "beats_blend", "drawdown_within_blend_plus_5", "provisional_tier"}
+    assert sw["parts"]["beats_nifty50_tri"]["met"] is True
+    assert doc["provisional_tier"]["years"] == pytest.approx(5.0, abs=0.05)
+    assert sw["status"] in ("MET", "NOT_MET")
+    assert "0.42" not in json.dumps(be.site_json(doc, "loc"))
+    v = be.verdict_file(rep, doc, "SYN.json", "loc")
+    assert v["schema"] == "backtest-verdict-1.0" and v["rank_model"]["failed_criteria"] == ["C1"]
+    from decision import todays_list
+    assert todays_list.honesty_block(v)["rank_model"]["available"]
+
+
+def test_without_placebo_the_test_is_not_run_and_never_passes():
+    rep = _report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    doc = be.build(rep, None)
+    assert doc["placebo"]["status"] == "NOT_RUN" and doc["placebo"]["percentile"] is None
+    assert doc["evidence_bar"]["tests"]["placebo"] is False
+
+
+def test_placebo_engine_keeps_every_rule_but_the_order():
+    Pl = be.placebo_engine_class()
+    import inspect
+    src = inspect.getsource(Pl)
+    assert "super().rows(day, st)" in src and "sha256" in src
