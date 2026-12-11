@@ -12,6 +12,8 @@ Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, or a problem. 
   OPERATIONAL  something that should have worked and did not (market data not published, a run failed or did not
                run, no ledger tag, an expired constant, the reader did not run) - the job goes red, so GitHub
                e-mails Sir.
+The NSE holiday list is never OPERATIONAL (B4-7): a past year's list is history; the current year's list missing
+(HOLIDAY_LIST_MISSING_<year>) is a note.
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 CLI:
@@ -48,6 +50,7 @@ READER_NOTE_ONLY = ("NO_PAPERS",)           # Sir uploaded no paper: a note, not
 
 _LOG_HEAD = re.compile(r"^daily-run (\w+) \| mode (\w+)")
 _ASOF = re.compile(r"^data_asof (\d{4}-\d{2}-\d{2})", re.M)
+_HOLIDAY_KEY = re.compile(r"^nse_holidays(?:_(\d{4}))?$")
 _RUNS_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\S+)(?: (\S+))?(?: (\S+))?")
 
 
@@ -245,12 +248,31 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                             "failed_at_ist": rs.get("failed_at_ist"), "banner_showing": showing}
 
     # 8. constants past their date (O-7 / O-8) and the holiday list
+    # B4-7: the NSE holiday list is never OPERATIONAL. A past year's list is history (ignored even if an older
+    # latest.json still lists it as expired); the current year's list missing or past its date is an amber note
+    # (sessions are then confirmed from the NSE MCP data alone, O.3).
     ce = ps.get("constants_expiry") or {}
-    expired = [str(x.get("key") if isinstance(x, dict) else x) for x in ce.get("expired") or []]
-    checks["constants"] = {"expired": expired, "next_end": ce.get("next_end")}
+    expired, holiday = [], []
+    for x in ce.get("expired") or []:
+        k = str(x.get("key") if isinstance(x, dict) else x)
+        fam = x.get("family") if isinstance(x, dict) else None
+        hy = _HOLIDAY_KEY.match(k)
+        if fam == "holiday_list" or hy:
+            if not (hy and hy.group(1) and int(hy.group(1)) < today.year):
+                holiday.append(k)
+            continue
+        expired.append(k)
+    hol_missing = ce.get("holiday_list_missing")
+    checks["constants"] = {"expired": expired, "next_end": ce.get("next_end"),
+                           "holiday_list": hol_missing or (f"out of date: {', '.join(holiday)}" if holiday else "ok")}
     for k in expired:
         problems.append(_prob("OPERATIONAL", "constants", f"CONSTANT_OUT_OF_DATE_{k.upper()}: a hand-kept constant "
                                                           "is past its date and blocks the numbers it feeds"))
+    if hol_missing:
+        notes.append(f"{hol_missing}: the NSE holiday list for this year is not in engine/config/nse_holidays.json; "
+                     "sessions are confirmed from the NSE MCP data alone. Add it from NSE's own circular.")
+    for k in holiday:
+        notes.append(f"NSE holiday list {k} is past its date; sessions are confirmed from the NSE MCP data alone.")
 
     ops = [p for p in problems if p["class"] == "OPERATIONAL"]
     return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
