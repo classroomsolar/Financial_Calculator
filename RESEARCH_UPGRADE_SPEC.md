@@ -875,3 +875,15 @@ Facts behind PROJECT_MASTER 10.16 (B2-1..B2-12). Nothing estimated; every number
   PROVISIONAL_LT_10Y_NOT_PASSED (3.98 years). **Switch-on test 1: NOT MET** - beats NIFTY 50 TRI yes (10.97% vs
   10.45%); beats the blend no (vs 11.96%); drawdown -26.36% within -31.86% yes; tier not passed.
 
+### 16.3 Independent audit of the 6D.2 report (11 Dec 2026)
+
+* **Inputs [Verified].** Report file from `backtest-log` fd5e0ba (file sha256 5b644d0b..., its own `report_sha256`
+  field 54756a20...); costs file from commit 8356ac0 (sha256 474d46c2...); store `market-data` 07f151e.
+* **Re-run [Verified].** `python engine/backtest.py --store .data/market-data --out <dir> --grid full --end
+  2026-12-08` at commit 8356ac0: 53 s, `inputs_sha256` 8000129623de... (identical), post-tax CAGR default
+  0.10968355, low-vol 0.11228698, news 0.11295736 (identical), failed criteria [1, 2, 3]. A run without `--end`
+  uses the store's last session (2026-12-11) and gives 10.98% - not the same window.
+* **Auditor script.** AUDIT_CONFIRMED, independent verdict FAIL, 0 findings, real money false.
+* **Dividend slab-tax sensitivity [Computed by the audit].** Final post-tax value less dividends x (slab x 1.04):
+  10.90% / 10.71% / 10.57% a year at the 5% / 20% / 30% slab (3.978 years). Ignores the interest lost on the tax.
+
