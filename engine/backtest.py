@@ -1534,6 +1534,49 @@ def bench_index_only(eng: "Engine", start: str, end: str) -> dict:
     return out
 
 
+# BT-07 (batch B2): which rules of the LIVE model the backtest replays. TESTED = the same rule runs in the replay;
+# NOT_TESTABLE = no dated history exists for its input; NOT_IN_MODEL_TEST = a live rule outside the stock-model verdict.
+MODEL_COVERAGE = [
+    ("universe_pit_nifty500", "TESTED", "Nifty 500 in force on T (index_history), pre-listing rows clipped (B2)"),
+    ("liquidity_bottom_10pct", "TESTED", "6-month average traded value on data up to T"),
+    ("corporate_actions_unverified", "TESTED", "no adjusted series -> not ranked"),
+    ("stale_prices", "TESTED", "last bar before T -> not ranked"),
+    ("s4_price_gap_gate", "TESTED", "max_price_gap_sessions_12m with the not-traded rule (6C-S1, B2), no look-ahead"),
+    ("demerger_review", "TESTED", "unadjusted demerger window excluded / no buy"),
+    ("surveillance_series_no_buy", "TESTED", "6A.7: a BE/BZ bar on T -> no buy (added in B2, BT-07)"),
+    ("quality_pit_lists", "TESTED", "NSE quality lists in force on T, launch dates respected"),
+    ("momentum_volatility_adjusted", "TESTED", "scoring.price_features, 253 sessions"),
+    ("percentile_rank_50q_50m", "TESTED", "scoring.percentile_ranks, WEIGHT_VARIANTS"),
+    ("regime_nifty50_ema200", "TESTED", "NIFTY 50 price history (niftyindices + store): no new buys below the 200-EMA"),
+    ("weekly_check_d40", "TESTED", "ranks acted on only at the week's last session (D40: midweek = WATCH)"),
+    ("buy_top_n_hold_rank", "TESTED", "model.json sell_rules buy_top_n / hold_rank"),
+    ("stop_loss_entry_and_high", "TESTED", "18% from entry, 20% from high, on the close, filled at the next open"),
+    ("trim_above_weight", "TESTED", "trim above 10% back to 5%"),
+    ("sector_cap", "TESTED", "25% of positions per sector"),
+    ("ltcg_delay_band", "TESTED", "ranks 41-50 wait up to 30 days for LTCG"),
+    ("costs_and_fy_tax", "TESTED", "costs_tax.trade_cost on every fill, fy_tax at each FY end"),
+    ("dividends_cash", "TESTED", "NSE MCP DIVIDEND rows (6C-M1); missing rows flagged DIVIDENDS_NOT_INCLUDED"),
+    ("idle_cash_tbill", "TESTED", "RBI 91-day T-bill history (6C-M5)"),
+    ("red_flag_exit_and_block", "NOT_TESTABLE", "no dated historical SEBI/RBI/IBBI/newspaper red-flag feed"),
+    ("news_and_expert_calls", "NOT_TESTABLE", "no historical newspaper facts (the reader started 9 Dec 2026)"),
+    ("data_freshness_no_new_buys", "NOT_TESTABLE", "live operations guard (store coverage, stale feeds)"),
+    ("live_price_guard", "NOT_TESTABLE", "live quote at order time (B3 step L.2)"),
+    ("algo_exit_blocks_buy", "NOT_IN_MODEL_TEST", "decision 25: algo strategies are research-only (6A.3)"),
+]
+MODEL_JSON_KEYS_USED = ("buy_top_n", "hold_rank", "positions", "position_weight_pct", "sector_cap_pct",
+                        "stop_loss_from_entry_pct", "stop_loss_from_high_pct", "trim_above_weight_pct",
+                        "ltcg_delay_rank_band", "ltcg_delay_days")
+
+
+def model_coverage() -> dict:
+    rows = [{"rule": r, "status": st, "how": how} for r, st, how in MODEL_COVERAGE]
+    return {"rule": "BT-07 (batch B2): every live-model rule and whether this backtest replays it",
+            "rows": rows, "tested": sum(1 for r in rows if r["status"] == "TESTED"),
+            "not_testable": [r["rule"] for r in rows if r["status"] == "NOT_TESTABLE"],
+            "not_in_model_test": [r["rule"] for r in rows if r["status"] == "NOT_IN_MODEL_TEST"],
+            "model_json_sell_rule_keys_used": list(MODEL_JSON_KEYS_USED)}
+
+
 def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
     d0 = main["default_50q_50m"]["metrics"]
     missing = any(bench[k].get("status") != "ok" for k in BENCH_KEYS)
@@ -1982,10 +2025,6 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "tax_delay_ranks": sr["ltcg_delay_rank_band"], "tax_delay_days": sr["ltcg_delay_days"],
                    "liquidity_screen": "drop bottom 10% by 6-month average traded value (point-in-time, data up to T)",
                    "universe_source": "niftyindices_press_release_reconstruction",
-        "pre_listing_clipped": {"rule": "batch B2 (6C-S5, DATA-14): a Nifty 500 member row before the stock's "
-                                        "proven listing date (universe/membership_check) is not a member that day",
-                                "rows": pre_listing,
-                                "member_days": cov.get("pre_listing_member_days", 0)},
                    "pit_lag_days": {"annual": None, "quarterly": None,
                                     "note": "no fundamentals are used; quality = NSE quality-list membership in force on T"},
                    "costs_file": "engine/config/costs_tax.json", "slippage_multiplier": 1.0,
@@ -2016,6 +2055,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                 "forward_replay_matches_today": all(m.forward_replay()[k] == m.today[k]
                                                                     for k in index_history.INDEX_KEYS)},
         "data_review": review,
+        "model_coverage": model_coverage(),
         "not_testable": {
             "S20_D20_red_flag_lookback": "NOT_TESTABLE_IN_PRICE_BACKTEST: no dated historical red-flag feed exists "
                                          "(SEBI/RBI/IBBI readers started Dec 2026); red-flag exits (D22c) cannot be replayed.",

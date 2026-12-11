@@ -199,3 +199,29 @@ def test_price_coverage_drops_member_rows_before_a_proven_listing():
     assert cov["member_days"] == 4 and cov["member_days_without_prices"] == 0 and cov["pre_listing_member_days"] == 2
     import inspect
     assert "membership_check.clip" in inspect.getsource(backtest.Engine.members)
+
+
+# ------------------------------------------------------------------ BT-07 / BT-09
+def test_every_live_sell_rule_key_is_used_by_the_backtest():
+    """A new key in model.json sell_rules must be replayed by the backtest (or listed on purpose) - BT-07."""
+    model = json.loads((Path(backtest.ENGINE) / "config" / "model.json").read_text())
+    keys = {k for k in model["sell_rules"] if k not in ("source", "trim_to_weight_pct")}
+    src = Path(backtest.__file__).read_text()
+    assert keys <= set(backtest.MODEL_JSON_KEYS_USED)
+    assert all(f'sr["{k}"]' in src for k in backtest.MODEL_JSON_KEYS_USED)
+    cov = backtest.model_coverage()
+    assert "surveillance_series_no_buy" in {r["rule"] for r in cov["rows"] if r["status"] == "TESTED"}
+    assert "red_flag_exit_and_block" in cov["not_testable"]
+
+
+def test_surveillance_bar_blocks_a_backtest_buy():
+    import inspect
+    assert 'f.get("surveillance")' in inspect.getsource(backtest.decide)
+
+
+def test_a_test_file_runs_alone_from_another_folder(tmp_path):
+    import subprocess
+    f = Path(__file__).resolve().parent / "test_backtest_w4.py"
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--co", "-p", "no:cacheprovider", str(f)],
+                       cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-500:]
