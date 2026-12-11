@@ -43,6 +43,7 @@ stable because code comments and the website glossary cite them.
 | Not built yet | Plan v2 batches 6C-Z (section 7.2); O.7 Vercel check. Cut: PDF splitter, per-strategy sub-ledgers, batch 7 heavy UI, theme expansion (D43). |
 | Audit of 9 Dec 2026 | 91 findings (4 critical, 19 high). **Batch 1 merged (PR #32):** the wrong ADANIPOWER CONFIRMED flag (OPS-01) and the JMFINANCIL headline flag (OPS-04) no longer come out of the rules; the site file is corrected by the next engine run after the merge. **Batch 2 merged (PR #33):** one cost convention on My Portfolio (WEB-01), honest freshness (WEB-02), no SAMPLE text once a real file is loaded (WEB-05), website tests in CI (WEB-04). **Batch 3 merged (PR #34):** the nightly data loop, failed Vercel deployments from data branches, log pushes, ledger safety, crash paths, the 30-day official red-flag archive; first real evening chain proven the same night (row "Live daily job"). **Batch 4 merged (PR #35):** an unreadable page or text section is never counted as read and a paper more than half unreadable is FAILED (OPS-03); every item must be found in the page or section it cites (OPS-08); on the text route the text is cut at Drive's own page markers, so a citation is the PDF page ("p.N"), or "sec.N" when the text has no markers; red flags on companies outside the engine's list are published (OPS-12); the resolver knows unique short names (OPS-13); sector views map to stocks (OPS-14); the verify step is recorded (OPS-16); the task prompt has the longer wait ladder (OPS-07). Its first real reader run is 10 Dec 2026 (section 7, follow-ups). **Batch 5 merged (PR #36):** Today's list is built by every engine run and shown first on the Today page; holdings verdicts are worked out in the browser; the list comes out without Claude (news MISSING). It appears on the site with the first engine run after the merge. Findings, batches and decisions: section 7.1. |
 | Sir's own open items | (1) Done 10 Dec 2026 12:13 IST: the reader task uses the environment "MarketMind reader (NSE)" and the new step 7 (filings_fetch.py); first run 11 Dec 09:30 IST. (2) Delete branches `b6-data-repairs`, `b6-stitch-fix`, `step0-decisions-2026-12-10` (Claude in Sir's Chrome, with the Vercel clean-up of O.7). (3) Untick 17 connectors of the old reader task if it is ever resumed (decision 6). (4) GitHub spending limit $0 (O.9): GitHub -> Settings -> Billing and plans -> Spending limits / Budgets -> Actions (and every other product) $0 with "stop usage" on. (5) O.1: create the fine-grained token (this repo only, Actions: Read and write) and the Apps Script project, put the token ONLY in Script Properties `GH_TOKEN`, approve the Google sign-in once, run `install` (steps in section 5). (6) O.2: check that GitHub's failure e-mail is on: GitHub -> Settings -> Notifications -> System -> Actions -> "Notify me" by email, "Only notify for failed workflows" (on by default for the account that triggers the run). (7) Step R.1 probe: done 11 Dec 2026 - NSE timed out for Google's servers (Apps Script route not feasible); a GitHub runner got HTTP 200 on all six feeds the same night (RESEARCH_UPGRADE_SPEC 14.1). Optional: upload papers in parts under 10 MB if charts matter. |
+| Audit B fixes (M4) | Audit B (main c4f9587): 0 critical, 5 high, 3 medium, 4 low. **Batch F1 (AUD-B-01, AUD-B-02; tests only) built 12 Dec 2026** on `claude/quirky-edison-nq1mla`: a routine renewal (PPF, T-bill, 2027 holiday list, weekly benchmark row) no longer turns CI red (planted: 2107 passed, 0 failed). F2 (ops: B-03, B-04, B-05, B-07, B-10, B-12) and F3 (model money: B-06, B-08, B-09; B-11 note) next. Choices: section 10.20. |
 | Privacy | All personal data purged from the repo and its history (6 Dec 2026); repo private; rules in section 12. |
 ## 2. Goal and principles
 
@@ -671,7 +672,7 @@ entry" means: add a new entry with its official source, date and end date; never
 
 | Item | When | What raises it | What to do |
 |---|---|---|---|
-| NSE holiday list for the new year | NSE circular, usually December (2027 list: due now) | amber `HOLIDAY_LIST_MISSING_2027` from 1 Jan 2027 (sessions are then confirmed from the NSE MCP alone) | copy the weekday holidays from NSE's own circular into `engine/config/nse_holidays.json` `years` with `valid_until`; never guess a date (section 5, O.3). A finished year's list is history and never raises a flag (B4-7 fixed, M2) |
+| NSE holiday list for the new year | NSE circular, usually December (2027 list: due now) | amber `HOLIDAY_LIST_MISSING_2027` from 1 Jan 2027 (sessions are then confirmed from the NSE MCP alone) | copy the weekday holidays from NSE's own circular into `engine/config/nse_holidays.json` `years` with `valid_until` "<year>-12-31", and cite that circular in `amendments` (its nsearchives.nseindia.com/content/circulars/ URL and a title naming the year: CI refuses a year with no circular cited, AUD-B-01); never guess a date (section 5, O.3). A finished year's list is history and never raises a flag (B4-7 fixed, M2) |
 | PPF rate | every quarter (in force to 31 Dec 2026) | amber `CONSTANT_OUT_OF_DATE_PPF_RATE`, red health line, the planner's PPF number blank | new dated entry in `costs_tax.json` `other_instruments.ppf_rate` from the official notification |
 | 91-day T-bill yield (idle-cash yield) | each entry lasts 91 days (in force to 10 Mar 2027) | `CONSTANT_OUT_OF_DATE_TBILL_91D_CUTOFF_YIELD`, red health line | new dated entry from RBI's "Treasury Bills: Full Auction Result" press release (6C-M6) |
 | Union Budget tax change (STCG / LTCG / exemption / cess / STT) | Budget in February; rules end 31 Mar 2027 | `CONSTANT_OUT_OF_DATE_<KEY>` from 1 Apr 2027, red health line; tax previews and every after-tax number blank; paper fills at an out-of-date cost CANCELLED | new dated entries from the Finance Act / CBDT text, valid to the next 31 March |
@@ -684,7 +685,9 @@ entry" means: add a new entry with its official source, date and end date; never
 
 How Sir adds a dated entry without a PC: phone browser -> github.com/classroomsolar/financial_calculator -> the file
 -> pencil (Edit) -> add the entry -> "Commit changes" -> "Create a new branch ... and start a pull request" -> wait
-for the green `ci` check -> "Merge pull request". A red `ci` check means the entry is malformed: do not merge.
+for the green `ci` check -> "Merge pull request". A red `ci` check means the entry is malformed (for example no end
+date, a date out of order, or a `status` other than VERIFIED / SECONDARY / ASSUMPTION / VERIFY / UNVERIFIED): do not
+merge. A correct new entry never turns CI red (the tests check rules, not today's values; AUD-B-01).
 
 **D. Restart a job from the GitHub app on a phone.** GitHub Mobile can start `workflow_dispatch` workflows from
 Repository -> Actions -> Workflows (GitHub changelog, 30 Jul 2024) [Medium - the menu path is GitHub's; the
@@ -2083,6 +2086,16 @@ real money allowed: no.** No critical finding. Facts: RESEARCH_UPGRADE_SPEC sect
 | BA-2 | FY2023-24 tax of Rs 20,390.90 was paid with Rs 293.04 cash: cash went negative (an interest-free overdraft) until later sales (flag TAX_EXCEEDED_CASH). Effect a few hundred rupees; a real investor pays from outside money or sells. | With BA-1: sell the needed amount (or charge the T-bill rate on a negative balance) |
 | BA-3 | The "out-of-sample" year from 2025-12-08 is not truly unseen: every rule and weight was written 7-10 Dec 2026, after the whole window (git log of `engine/config/model.json`). The only honest out-of-sample record is the paper clock (from 14 Dec 2026, B4-3). | None in code; read the backtest as in-sample. The switch-on rule's 12-/24-month paper marks (D39) are the real test |
 
+### 10.20 Audit B fixes (12 Dec 2026)
+
+Audit B (plan v3, D46, section 7.2.5; main c4f9587, 11 Dec 2026): CRITICAL 0, HIGH 5, MEDIUM 3, LOW 4. Fixed in
+batches on branch `claude/quirky-edison-nq1mla` (milestone M4); each finding's planted case is a test.
+
+| ID | Choice |
+|---|---|
+| AUD-B-01 | Tests of BEHAVIOUR (expiry, notes, blocking) read a frozen copy of the hand-kept files as on main 298ca24 (`engine/tests/fixtures/frozen_config_2026-12-11/`: costs_tax.json, tbill_91d_history.json, nse_holidays.json, the benchmark and quality-list manifests; never edited; helper `engine/tests/frozen_config.py`, which points the loaders a dry run uses at it). The LIVE files are checked by RULES only (`engine/tests/test_audit_b_f1_config_rules.py`): costs - per key `effective_from` strictly ascending, a value, a source and a `status` the latest.json contract accepts on every entry, the newest entry ends (valid_until / review_by) not before it starts; holidays - VERIFIED, weekdays of their own year, `valid_until` 31 Dec, and every listed year named in the title of a cited NSE circular (`source_title` or `amendments`, URL on nsearchives.nseindia.com/content/circulars/). Planted renewals with obvious placeholders (status UNVERIFIED, example.invalid, "TEST PLACEHOLDER") prove a runbook renewal keeps CI green and clears the flags; the same dry run on the frozen copy still flags PPF and HOLIDAY_LIST_MISSING_2027. Proof: the auditor's case (new PPF quarter + next T-bill entry + a 2027 list + one weekly benchmark row) gives 2107 passed, 0 failed (was 13 + 15 + 4 failed). |
+| AUD-B-02 | Benchmark tests are append-safe: row counts are lower bounds and the 9 Dec 2026 history (1246 TRI rows to 2026-12-08, 7 weekend sessions) must stay intact; the live manifest's `review_by` must follow its own basis (weekly refresh = oldest last_date + 35 days, B4-9; a hand probe = after the newest last_date). A refresh through the real guard is a test. |
+
 ### 10.11 Active rules today (summary; each line cites its decision; IDs are not renumbered, D43)
 
 * No order execution by the tool, ever; tickets and lists only (AD8). Sir decides his own amounts (D13); the planner recommends 0% DIY stock picks until the switch-on rule is MET (D39).
@@ -2707,6 +2720,13 @@ The 10 Dec close run (48596948312) failed on a false spot-check mismatch (UNITDS
 * Kept on purpose: the two `README_SOURCES.txt` fixture notes (they record where each fixture came from, rule 2 of
   `CLAUDE.md`), `README.md` and `COPYRIGHT.txt` (root files in section 4).
 * Merged work branches: deletion in Sir's Chrome is pending his approval (the auto-mode check refused it for Claude).
+
+### 14.19 12 Dec 2026: wording replaced by the Audit B fixes
+
+* Runbook 5.2 C, holiday-list row, was: "copy the weekday holidays from NSE's own circular into
+  `engine/config/nse_holidays.json` `years` with `valid_until`; never guess a date (section 5, O.3)."
+* Runbook 5.2 C, last paragraph, was: "A red `ci` check means the entry is malformed: do not merge." (until Audit B
+  a correct new entry also turned CI red, AUD-B-01.)
 
 ## 15. Where the old documents went (coverage map, 7 Dec 2026)
 

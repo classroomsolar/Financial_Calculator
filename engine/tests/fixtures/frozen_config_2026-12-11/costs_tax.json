@@ -1,0 +1,403 @@
+{
+  "_about": "India cost and tax constants used by costs.py, tax.py and the backtest. Every value carries an effective date and a source. Change a value ONLY by adding a new dated entry, never by editing an old one, so past backtests stay reproducible. Research basis: RESEARCH_UPGRADE_SPEC.md (Dec 2026).",
+  "_reviewed_on": "2026-12-06",
+  "_expiry": "Batch O (O.4, 10 Dec 2026): the entry in force for every key carries valid_until (the source's own end: a financial year's Finance Act rates end on 31 March, the quarterly PPF rate at its quarter's end, a T-bill yield after its tenor) or review_by (a judgement date where the source has no end). After that date the value is out of date: the engine marks it expired, the website shows it as missing with an amber note, and a number it feeds is blocked, never computed with the old value. Superseded entries end at the next entry. Values are never changed by this; a new value is a new dated entry.",
+  "trading_costs_equity_delivery_nse": {
+    "brokerage_rate": [
+      {
+        "value": 0.0,
+        "effective_from": "2020-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "Zerodha equity delivery brokerage is zero. Other brokers differ; override per broker. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "stt_buy_rate": [
+      {
+        "value": 0.001,
+        "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "0.1% on buy value, delivery. Budget 2026 changed only F&O STT. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "stt_sell_rate": [
+      {
+        "value": 0.001,
+        "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "0.1% on sell value, delivery. Effective date is the start of the 2020-2026 backtest window; earlier history not checked."
+      }
+    ],
+    "exchange_txn_rate": [
+      {
+        "value": 3.45e-05,
+        "effective_from": "2021-01-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "source_effective_date": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/PR%20NSE%20rolls%20back%20increase%20in%20transaction%20charges.pdf",
+        "checked_on": "2026-12-12",
+        "note": "Audit A (AUD-A-12). NSE cash market Rs 3.45 per lakh of traded value, each side: the 'existing' rate of the first slab (member's monthly traded value up to Rs 1,250 crore; incremental slabs Rs 3.40 to 3.20) in circular NSE/FA/56129 (Circular 1/2023) dated 24 Mar 2023, which says it was set by the circular of 18 Dec 2020; NSE press release of 24 Mar 2023: the 6% increase took effect 1 Jan 2021. The first (highest) slab rate is used: the conservative choice for costs."
+      },
+      {
+        "value": 3.25e-05,
+        "effective_from": "2023-04-01",
+        "verified_until": "2024-03-31",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA56129.pdf",
+        "checked_on": "2026-12-12",
+        "note": "Audit A (AUD-A-12). NSE cash market Rs 3.25 per lakh, each side, first slab (up to Rs 1,250 crore a month; incremental slabs Rs 3.20 to 3.00), circular NSE/FA/56129 dated 24 Mar 2023, effective 1 Apr 2023. verified_until: NSE's board disclosure of 11 Mar 2024 (https://nsearchives.nseindia.com/web/sites/default/files/inline-files/Disclosure_11.03.2024_Clean.pdf) cut overall transaction charges by 1% from 1 Apr 2024, but the per-slab circular (NSE/FA/61137) could not be read from a primary copy in this session, so no 1 Apr 2024 value is entered; 1 Apr - 30 Sep 2024 carries this value and the backtest flags it APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30."
+      },
+      {
+        "value": 2.97e-05,
+        "effective_from": "2024-10-01",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+        "note": "NSE cash 0.00297% from 1 Oct 2024 (as stated in the 2026 revision circular). Earlier rates: the entries above (Audit A, AUD-A-12); dates before 2021-01-01 use the earliest entry and are flagged APPROXIMATE."
+      },
+      {
+        "value": 3.07e-05,
+        "effective_from": "2026-03-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+        "note": "NSE cash 0.00307% (Rs 307 per crore each side), circular NSE/FA/73061 dated 27 Feb 2026."
+      }
+    ],
+    "sebi_fee_rate": [
+      {
+        "value": 1e-06,
+        "effective_from": "2020-01-01",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2019/1558953962673.pdf",
+        "source_title": "SEBI (Payment of Fees) (Amendment) Regulations, 2019, notification No. SEBI/L.A.D.-N.R.O./G.N./2019/03, Mumbai, 22 March 2019 (Gazette of India, Extraordinary, Part III, Section 4); in force from 1 April 2019",
+        "as_printed": "Stock Brokers Regulations 1992, Schedule V, Part B, clause 3(1), cash segment: '0.00010 per cent of his turnover' (Rs 10 per crore)",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/mar-2019/securities-and-exchange-board-of-india-payment-of-fees-amendment-regulations-2019-dated-march-22-2019_42511.html",
+        "also_reproduced_by": "https://nsearchives.nseindia.com/content/circulars/FA40632.pdf (NSE circular 6/2019, NSE/FA/40632, 2 Apr 2019)",
+        "retrieved": "2026-12-11 IST (WebFetch; SEBI PDF as stored by the fetcher 2026-10-12)",
+        "secondary_source_before_6c": "https://zerodha.com/charges/",
+        "note": "Rs 10 per crore. Effective date is the start of the 2020-2026 backtest window (the rate applies from 1 Apr 2019). Superseded on 2020-06-01 by the 50% period below (batch 6C, 6.7: primary source)."
+      },
+      {
+        "value": 5e-07,
+        "effective_from": "2020-06-01",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2020/1589196249922.pdf",
+        "source_title": "SEBI (Payment of Fees) (Amendment) Regulations, 2020, notification No. SEBI/LAD-NRO/GN/2020/011, Mumbai, 8 May 2020; in force from 1 June 2020",
+        "as_printed": "Schedule V, Part B, clause 3(1A): stock brokers in the cash segment 'shall, for the period June 01, 2020 to March 31, 2021, pay only 50% (fifty percent) of fees as calculated therein, including for off-market transactions'",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/may-2020/securities-and-exchange-board-of-india-payment-of-fees-amendment-regulations-2020_46660.html",
+        "also_reproduced_by": "https://nsearchives.nseindia.com/content/circulars/FA44514.pdf (NSE circular 7/2020, NSE/FA/44514, 29 May 2020)",
+        "retrieved": "2026-12-11 IST (WebFetch)",
+        "note": "Batch 6C (6.7): 50% of Rs 10 per crore = Rs 5 per crore from 1 Jun 2020 to 31 Mar 2021, as the primary text says (the old single entry charged Rs 10 here). Before the backtest window (2022-12-16)."
+      },
+      {
+        "value": 1e-06,
+        "effective_from": "2021-04-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf",
+        "source_title": "SEBI (Stock Brokers) Regulations, 2026, notification No. SEBI/LAD-NRO/GN/2026/291, Mumbai, 7 January 2026 (in force on publication in the Official Gazette; repeals the 1992 regulations, regulation 51)",
+        "as_printed": "Regulation 41(1), fee table, cash segment: '0.00010 per cent' of turnover '(Rs. 10 per crore)', all sale and purchase transactions in securities other than debt securities",
+        "source_page": "https://www.sebi.gov.in/legal/regulations/jan-2026/securities-and-exchange-board-of-india-stock-brokers-regulations-2026_98974.html",
+        "basis_2021_to_2026": "From 1 Apr 2021 the 50% period of the 2020 amendment had ended, so clause 3(1) of the 2019 amendment applied again (https://www.sebi.gov.in/sebi_data/attachdocs/may-2019/1558953962673.pdf); the 2026 regulations keep the same Rs 10 per crore.",
+        "retrieved": "2026-12-11 IST (WebFetch; SEBI PDF as stored by the fetcher 2026-10-23)",
+        "note": "Rs 10 per crore of turnover, each side. Batch 6C (6.7): primary sources replace the broker page; value unchanged."
+      }
+    ],
+    "stamp_duty_buy_rate": [
+      {
+        "value": 0.00015,
+        "effective_from": "2020-07-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://gstcouncil.gov.in/sites/default/files/2024-04/finance_act_2019.pdf",
+        "source_title": "The Finance Act, 2019 (No. 7 of 2019, 21 February 2019), Chapter IV, Part I 'Amendments to the Indian Stamp Act, 1899' (sections 11-21); copy of the Act on the GST Council's government site",
+        "as_printed": "Schedule I, Article 56A 'Security other than debentures', (b) 'transfer of security other than debenture on delivery basis' 0.015%; new section 9A(1)(a): on a sale through a stock exchange the duty is collected 'by the stock exchange or a clearing corporation authorised by it, from its buyer'",
+        "commencement": "Section 11: Part I comes into force on the date the Central Government appoints by notification. Ministry of Finance (PIB, 30 Jun 2020): the amendments 'will come into effect from tomorrow, i.e. 1st July, 2020 vide notifications dated 30th March, 2020' - https://pib.gov.in/PressReleasePage.aspx?PRID=1635399 (the notification's own S.O. number was not read; not cited).",
+        "retrieved": "2026-12-11 IST (WebFetch)",
+        "secondary_source_before_6c": "https://zerodha.com/charges/",
+        "note": "0.015% on the buy side only, delivery. Batch 6C (6.7): primary sources replace the broker page; value unchanged. Before 1 Jul 2020 stamp duty was state-wise (not sourced here; rate_on flags such dates APPROXIMATE). No later amendment of Article 56A(b) was found in a web search on 11 Dec 2026."
+      }
+    ],
+    "gst_rate": [
+      {
+        "value": 0.18,
+        "effective_from": "2017-07-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://zerodha.com/charges/",
+        "note": "18% on brokerage + SEBI fee + exchange transaction charge."
+      }
+    ],
+    "dp_charge_per_scrip_sell_inr": [
+      {
+        "value": 15.34,
+        "effective_from": "2020-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "VERIFIED",
+        "source": "https://support.zerodha.com/category/account-opening/resident-individual/ri-charges/articles/what-do-dp-charges-mean",
+        "note": "Zerodha: Rs 3.50 CDSL + Rs 9.50 Zerodha + GST, per scrip per sell day. Broker-specific. Current value applied to the whole backtest window; past DP rates not checked."
+      }
+    ],
+    "slippage_rate_assumption": [
+      {
+        "value": {
+          "top_100": 0.0005,
+          "rank_101_200": 0.0015
+        },
+        "effective_from": "2000-01-01",
+        "review_by": "2027-12-06",
+        "expiry_basis": "judgement (batch O, O.4): the source gives no end date; review one year after the later of the entry's effective date and the last check of this file against its source (_reviewed_on 2026-12-06).",
+        "status": "ASSUMPTION",
+        "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
+        "note": "Design assumption per side. Stress tests double it."
+      }
+    ]
+  },
+  "capital_gains_listed_equity_and_equity_mf": {
+    "long_term_if_held_more_than_months": [
+      {
+        "value": 12,
+        "effective_from": "2018-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Long-term only if the sale date is after buy date + 12 calendar months."
+      }
+    ],
+    "stcg_rate": [
+      {
+        "value": 0.15,
+        "effective_from": "2009-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+        "note": "Old s.111A rate for transfers before 23 Jul 2024."
+      },
+      {
+        "value": 0.2,
+        "effective_from": "2024-07-23",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-111a-21",
+        "note": "Finance (No.2) Act 2024, transfers on/after 23 Jul 2024. Now s.196 of the Income-tax Act 2025 (from 1 Apr 2026); rate unchanged."
+      }
+    ],
+    "ltcg_rate": [
+      {
+        "value": 0.1,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Old s.112A rate for transfers before 23 Jul 2024."
+      },
+      {
+        "value": 0.125,
+        "effective_from": "2024-07-23",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Transfers on/after 23 Jul 2024. Now s.198 of the Income-tax Act 2025; rate unchanged."
+      }
+    ],
+    "ltcg_annual_exemption_inr": [
+      {
+        "value": 100000,
+        "effective_from": "2018-04-01",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-112a-59",
+        "note": "Applies per financial year (April-March)."
+      },
+      {
+        "value": 125000,
+        "effective_from": "2024-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "SECONDARY",
+        "source": "https://freefincal.com/wp-content/uploads/2024/08/Capital-Gains-Taxation-Rules-Ready-Reckoner.pdf",
+        "note": "Raised by Finance (No.2) Act 2024; treated as Rs 1.25 lakh aggregate for FY 2024-25 onwards."
+      }
+    ],
+    "health_education_cess": [
+      {
+        "value": 0.04,
+        "effective_from": "2018-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/w/tax-rates%E2%80%8B",
+        "note": "4% on tax plus surcharge."
+      }
+    ],
+    "surcharge_cap_on_these_gains": [
+      {
+        "value": 0.15,
+        "effective_from": "2022-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/web/guest/w/what-is-surcharge-and-how-it-is-computed-",
+        "note": "Surcharge on s.111A/112A (now 196/198) gains capped at 15%. Default model surcharge is 0 (income below Rs 50 lakh)."
+      }
+    ],
+    "rebate_87a_applies_to_special_rate_gains": [
+      {
+        "value": false,
+        "effective_from": "2025-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "SECONDARY",
+        "source": "https://taxguru.in/income-tax/rebate-section-87a-tax-benefits-updates-fy-2025-26.html",
+        "note": "New-regime rebate (now s.156) is not available against tax on STCG/LTCG at special rates."
+      }
+    ],
+    "loss_carry_forward_years": [
+      {
+        "value": 8,
+        "effective_from": "2000-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "SECONDARY",
+        "source": "RESEARCH_UPGRADE_SPEC.md section 4.4",
+        "note": "Only if the return is filed by the due date. STCL sets off against STCG and LTCG; LTCL only against LTCG."
+      }
+    ],
+    "stt_deductible_in_capital_gains": [
+      {
+        "value": false,
+        "effective_from": "2020-01-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://www.incometaxindia.gov.in/w/section-48-65",
+        "law": "Income-tax Act 1961, s.48, proviso (STT under Chapter VII of the Finance (No. 2) Act 2004): no deduction in computing capital gains for any sum paid as STT. New-Act (Income-tax Act 2025) section: to verify.",
+        "retrieved": "2026-12-10 IST (page of the Income Tax Department, Act 1961 text as shown for 2018)",
+        "note": "Batch 6A.1 (review C1 #1): STT is neither added to the cost of acquisition nor deducted from the sale value (engine/costs_tax.py taxable_gain, tax_deductible_inr). It stays in the trading (cash) cost. Effective date is the start of the 2020-2026 backtest window; the rule is older (2004)."
+      }
+    ]
+  },
+  "index_fund_tax_shadow": {
+    "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
+    "_added_on": "2026-12-10",
+    "_status": "TO_FILL at step 6.9",
+    "funds": {
+    "NIFTY 50 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    },
+    "NIFTY200 MOMENTUM 30 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    },
+    "NIFTY200 QUALITY 30 TRI": {
+      "expense_ratio_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet", "note": "Total expense ratio (% a year, direct plan) of a passive fund that tracks this index. Never guessed: null = shadow not computed."},
+      "exit_load_pct": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Exit load (% of the redemption value) if redeemed within exit_load_within_days; 0 is a valid value once sourced."},
+      "exit_load_within_days": {"value": null, "effective_from": null, "status": "TO_FILL", "source": "to fill at step 6.9 from the AMC factsheet / scheme information document", "note": "Days from purchase within which the exit load applies."}
+    }
+    }
+  },
+  "other_instruments": {
+    "ppf_rate": [
+      {
+        "value": 0.071,
+        "effective_from": "2026-10-01",
+        "valid_until": "2026-12-31",
+        "status": "SECONDARY",
+        "source": "https://www.business-standard.com/amp/finance/personal-finance/ppf-rate-unchanged-at-7-1-what-investors-need-to-know-this-quarter-126100200411_1.html",
+        "note": "Reset every quarter. EXPIRES 31 Dec 2026: re-check the Jan-Mar 2027 rate."
+      }
+    ],
+    "fd_tds_threshold_inr": [
+      {
+        "value": {
+          "general": 50000,
+          "senior_citizen": 100000
+        },
+        "effective_from": "2025-04-01",
+        "valid_until": "2027-03-31",
+        "expiry_basis": "Finance Act rates for FY 2026-27 (1 Apr 2026 - 31 Mar 2027): its own end. A new FY needs the new Finance Act checked and a new dated entry (batch O, O.4).",
+        "status": "VERIFIED",
+        "source": "https://wm.incometaxindia.gov.in/w/brief-on-budget",
+        "note": "Per bank per year. FD interest itself is taxed at slab rate."
+      }
+    ]
+  },
+  "section_map_1961_to_2025": {
+    "_status": "SECONDARY - confirm against the official concordance before quoting in a tax filing",
+    "_source": "https://taxgarden.in/blog/old-vs-new-income-tax-sections-2026-mapping-table",
+    "111A": "196",
+    "112": "197",
+    "112A": "198",
+    "115BAC": "202",
+    "87A": "156",
+    "80C": "123",
+    "45": "67",
+    "192": "392",
+    "194A": "393"
+  },
+  "_about_risk_free_and_cash_yield": "Idle-cash yield and the risk-free rate for the backtest (W3.5). Each entry applies from its effective_from date until a newer entry; BEFORE the earliest entry there is NO sourced value and costs_tax.cash_yield_on() returns None (the backtest then uses 0 for that date and flags it) - an older date never borrows a newer rate. Add each new RBI auction as a new dated entry; never edit an old one. Batch 6C (6.6): the weekly history lives in tbill_91d_history.json (section key _history_file); the newest entry in force is kept here with its valid_until.",
+  "risk_free_and_cash_yield": {
+    "tbill_91d_cutoff_yield": [
+      {
+        "value": 0.055199,
+        "unit": "annual yield as a decimal (5.5199% printed as YTM at the cut-off price)",
+        "effective_from": "2026-09-30",
+        "valid_until": "2026-12-30",
+        "expiry_basis": "the bill's own tenor (batch O, O.4): a 91-day T-bill cut-off yield of the 2026-09-30 auction is valid for 91 days (to 2026-12-30); a later auction needs a new dated entry.",
+        "status": "VERIFIED",
+        "source": "https://www.rbi.org.in/SCRIPTs/BS_PressReleaseDisplay.aspx?prid=63696",
+        "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1218, dated Sep 30, 2026",
+        "as_printed": {
+          "tenor": "91-day",
+          "cut_off_price_inr": "98.6425",
+          "yield": "(YTM: 5.5199%)",
+          "notified_amount_inr_crore": "9,000"
+        },
+        "auction_date": null,
+        "auction_date_note": "The page prints only the release date line 'Date : Sep 30, 2026', not a separate auction date; effective_from uses the release date.",
+        "retrieved_at": "2026-12-08T04:14Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-09 IST by the W3a builder)",
+        "arithmetic_check": "(100 / 98.6425 - 1) x 365 / 91 = 0.0551985 -> agrees with the printed 5.5199% within 0.0001 percentage point (RBI prints 4 decimals)",
+        "note": "One sourced point only. The RBI home page also showed '91 day T-bills: 6.1081%*' ('cut-off at the last auction') with no auction date printed, so it is NOT recorded here. VERIFY / extend: add earlier and later weekly auction results (rbi.org.in press releases 'Treasury Bills: Full Auction Result') as new dated entries to cover the backtest window."
+      },
+      {
+        "value": 0.061449,
+        "unit": "annual yield as a decimal (6.1449% printed as YTM at the cut-off price)",
+        "effective_from": "2026-12-09",
+        "valid_until": "2027-03-10",
+        "expiry_basis": "the bill's own tenor (batch O, O.4): a 91-day T-bill cut-off yield of the 2026-12-09 auction is valid for 91 days (to 2027-03-10); a later auction needs a new dated entry.",
+        "status": "VERIFIED",
+        "source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64156",
+        "source_title": "Reserve Bank of India press release 'Treasury Bills: Full Auction Result', Press Release: 2026-2027/1678, dated Dec 09, 2026",
+        "as_printed": {
+          "tenor": "91-day",
+          "cut_off_price_inr": "98.4911",
+          "yield": "(YTM: 6.1449%)",
+          "notified_amount_inr_crore": "8,000"
+        },
+        "auction_date": "2026-12-09",
+        "auction_date_note": "The page prints the date line 'Date : Dec 09, 2026'; RBI publishes the full result on the auction day (the press-release listing of 1-9 Dec 2026 shows it under Dec 09, 2026).",
+        "retrieved_at": "2026-12-10T00:39Z (WebFetch copy of the RBI page as stored at that time; read 2026-12-11 IST by the batch 6C money builder)",
+        "arithmetic_check": "(100 / 98.4911 - 1) x 365 / 91 = 0.0614490 -> agrees with the printed 6.1449% within 0.0001 percentage point",
+        "note": "Batch 6C step 6.6: the in-force constant refreshed from the latest RBI auction result (the 2026-09-30 entry above is superseded and ends at this entry, O-7). The weekly history 2022-08-03 .. 2026-12-02 is in tbill_91d_history.json (_history_file below)."
+      }
+    ],
+    "_history_file": "tbill_91d_history.json",
+    "_history_note": "Batch 6C step 6.6 (DATA-12, BT-04): weekly RBI 91-day T-bill cut-off yields from RBI's Handbook of Statistics tables, RBI Bulletin table 26 and RBI auction-result press releases, in engine/config/tbill_91d_history.json (one source per entry). costs_tax.cash_yield_on() merges it with the entries above (same date: the entry above wins). A section without _history_file (e.g. a test's synthetic copy) uses only its own entries."
+  }
+}

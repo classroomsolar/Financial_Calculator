@@ -1,0 +1,56 @@
+"""Audit B (AUD-B-01, AUD-B-02): a FROZEN copy of the hand-kept config files, for tests.
+
+Why: tests that pinned the LIVE config's current entries (the PPF rate ends 2026-12-31, "no 2027 holiday list",
+the benchmark files end 2026-12-08 ...) turned CI red the day Sir added a routine new dated entry (runbook 5.2 C),
+and a red CI says "do not merge" - so a constant could never be renewed. Now:
+  * tests of BEHAVIOUR (expiry, notes, blocking) read this frozen copy - the files exactly as on main 298ca24
+    (11 Dec 2026), never edited: engine/tests/fixtures/frozen_config_2026-12-11/;
+  * tests of the LIVE files check RULES only (every entry in force has an end date, entries never overlap, a
+    holiday is a weekday of its own year ...), engine/tests/test_audit_b_f1_config_rules.py, which also proves that
+    a future-dated new entry (obvious PLACEHOLDER values, never a real rate or date) keeps the suite green.
+
+use(monkeypatch) points every loader a dry run touches at the frozen folder: costs_tax.CONFIG_PATH (and so the
+T-bill history file next to it), expiry.report's default config folder (holiday list, benchmark manifest,
+quality-list manifest) and run_daily's holiday file. Nothing in engine/ changes.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+TESTS = Path(__file__).resolve().parent
+ENGINE = TESTS.parent
+FROZEN = TESTS / "fixtures" / "frozen_config_2026-12-11"
+FROZEN_DAY = "2026-12-11"
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+
+def doc(name: str, folder: Path = FROZEN) -> dict:
+    return json.loads((Path(folder) / name).read_text(encoding="utf-8"))
+
+
+def costs(folder: Path = FROZEN) -> dict:
+    return doc("costs_tax.json", folder)
+
+
+def holidays(folder: Path = FROZEN) -> dict:
+    import build_latest as bl
+    return bl.load_holidays(Path(folder) / "nse_holidays.json")
+
+
+def use(monkeypatch, folder: Path = FROZEN) -> Path:
+    """Point the engine's config loaders at `folder` for one test (monkeypatch undoes it)."""
+    import build_latest as bl
+    import costs_tax
+    import run_daily
+    from ops import expiry
+    folder = Path(folder)
+    monkeypatch.setattr(costs_tax, "CONFIG_PATH", folder / "costs_tax.json")
+    monkeypatch.setattr(costs_tax, "_HISTORY_CACHE", {})
+    monkeypatch.setattr(expiry.report, "__defaults__", (folder, None))
+    monkeypatch.setattr(run_daily, "load_holidays",
+                        lambda path=None: bl.load_holidays(folder / "nse_holidays.json"))
+    return folder
+

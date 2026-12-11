@@ -86,10 +86,13 @@ def test_a_year_without_a_list_is_unchecked_never_guessed():
 
 
 def test_the_committed_list_has_the_special_session_and_no_2027_dates():
-    doc = json.loads((ENGINE / "config" / "nse_holidays.json").read_text(encoding="utf-8"))
+    # AUD-B-01: the FROZEN copy of 11 Dec 2026 (the live file may gain the 2027 list from NSE's own circular;
+    # its rules are in test_audit_b_f1_config_rules.py)
+    import frozen_config
+    doc = frozen_config.doc("nse_holidays.json")
     assert set(doc["years"]) == {"2026"} and "2027" not in doc.get("special_sessions", {})   # never invented
     assert doc["valid_until"] == {"2026": "2026-12-31"}
-    h = bl.load_holidays()
+    h = frozen_config.holidays()
     assert h["status"] == "ok" and dt.date(2026, 11, 8) in h["special"] and dt.date(2026, 11, 8) not in h["dates"]
 
 

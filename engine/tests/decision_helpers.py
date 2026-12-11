@@ -18,8 +18,11 @@ from sources.synthetic_mcp import synthetic_nav_get  # noqa: E402
 NOW = dt.datetime(2026, 12, 7, 7, 30, tzinfo=IST)     # Monday 07:30 IST -> data Fri 4 Dec (week-end session)
 ASOF = dt.date(2026, 12, 4)
 MODEL = bl.load_model(ENGINE / "config" / "model.json")
-HOLIDAYS = bl.load_holidays(ENGINE / "config" / "nse_holidays.json")
-COSTS = costs_tax.load_constants()
+# AUD-B-01: the holiday list and the costs/tax file are the FROZEN copies of 11 Dec 2026 (engine/tests/frozen_config.py),
+# so a routine new dated entry in the live files (runbook 5.2 C) never changes what these SYNTHETIC tests expect.
+import frozen_config  # noqa: E402
+HOLIDAYS = frozen_config.holidays()
+COSTS = frozen_config.costs()
 RF_CFG = json.loads((ENGINE / "config" / "redflag_sources.json").read_text(encoding="utf-8"))
 
 

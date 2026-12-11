@@ -13,6 +13,7 @@ ENGINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ENGINE))
 from ops import expiry  # noqa: E402
 from ops import health_report as H  # noqa: E402
+import frozen_config as frozen  # noqa: E402  (AUD-B-01: the config as on 11 Dec 2026, never the live files)
 
 IST = H.IST
 S = dt.date(2027, 1, 4)
@@ -21,13 +22,13 @@ SUBJ = "market data run 7 2027-01-04 VERIFIED-OK"
 HOLIDAY_FAMILY = "holiday_list"
 
 
-def keyed(day, config=expiry.CONFIG):
+def keyed(day, config=frozen.FROZEN):
     return {r["key"]: r for r in expiry.report(day, config=config)}
 
 
 def temp_config(tmp_path, mutate):
     cfg = tmp_path / "config"
-    shutil.copytree(expiry.CONFIG, cfg)
+    shutil.copytree(frozen.FROZEN, cfg)
     doc = json.loads((cfg / "nse_holidays.json").read_text(encoding="utf-8"))
     mutate(doc)
     (cfg / "nse_holidays.json").write_text(json.dumps(doc), encoding="utf-8")
@@ -62,7 +63,7 @@ def test_2026_12_11_with_the_2026_list_is_ok():
 
 def test_2027_01_05_with_only_the_2026_list(tmp_path):
     day = dt.date(2027, 1, 5)
-    rows = expiry.report(day)
+    rows = expiry.report(day, config=frozen.FROZEN)
     rs = {r["key"]: r for r in rows}
     old, new = rs["nse_holidays_2026"], rs["nse_holidays_2027"]
     assert old["expired"] is False and old["out_of_date_since"] is None and old["history"] is True
@@ -82,8 +83,9 @@ def test_2027_01_05_with_only_the_2026_list(tmp_path):
                      "it feeds"]                      # the other families stay as they are (ppf_rate ends 31 Dec 2026)
 
 
-def test_dry_run_on_2027_01_05_has_no_out_of_date_2026_holiday_note(tmp_path):
+def test_dry_run_on_2027_01_05_has_no_out_of_date_2026_holiday_note(tmp_path, monkeypatch):
     import run_daily
+    frozen.use(monkeypatch)
     out = tmp_path / "d.json"
     assert run_daily.main(["--dry-run", "--now", "2027-01-05T19:30:00+05:30", "--out", str(out)]) == 0
     doc = json.loads(out.read_text())

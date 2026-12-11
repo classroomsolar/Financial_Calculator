@@ -52,7 +52,9 @@ def test_history_covers_the_backtest_window_without_a_gap_longer_than_the_tenor(
     valued = [dt.date.fromisoformat(e["effective_from"]) for e in HIST["entries"] if e["value"] is not None]
     valued += [dt.date.fromisoformat(e["effective_from"])
                for e in COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"]]
-    valued = sorted(set(valued))
+    # AUD-B-01: the rule covers the window up to the frozen day (11 Dec 2026); entries Sir adds later (runbook 5.2 C)
+    # are judged by test_audit_b_f1_config_rules.py, so a late renewal never turns this test red
+    valued = sorted(d for d in set(valued) if d <= dt.date(2026, 12, 11))
     assert valued[0] <= dt.date.fromisoformat(BACKTEST_START)
     assert max((b - a).days for a, b in zip(valued, valued[1:])) <= 91
 
@@ -80,11 +82,13 @@ def test_point_in_time_values_and_precedence():
 
 
 def test_in_force_constant_is_the_latest_auction_with_its_tenor_end():
-    e = sorted(COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"], key=lambda x: x["effective_from"])[-1]
+    # AUD-B-01: the entry in force on the frozen day (11 Dec 2026), not the live file's last entry
+    e = [x for x in sorted(COSTS["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"], key=lambda x: x["effective_from"])
+         if x["effective_from"] <= "2026-12-11"][-1]
     assert e["effective_from"] == "2026-12-09" and e["source"].endswith("prid=64156")
     assert dt.date.fromisoformat(e["valid_until"]) == dt.date(2026, 12, 9) + dt.timedelta(days=91)
     assert abs((100 / float(e["as_printed"]["cut_off_price_inr"]) - 1) * 365 / 91 - e["value"]) < 1e-6
-    assert max(x["effective_from"] for x in HIST["entries"]) < e["effective_from"]
+    assert max(x["effective_from"] for x in HIST["entries"] if x["effective_from"] <= "2026-12-11") < e["effective_from"]
 
 
 def test_history_entry_is_not_used_beyond_its_tenor(tmp_path, monkeypatch):

@@ -38,7 +38,11 @@ def valid(res):
 
 # ---------------------------------------------------------------- CODE-11 / DATA-15: the holiday list
 def test_committed_holiday_file_still_lists_2026_only_no_date_was_invented():
-    doc = json.loads((ENGINE / "config" / "nse_holidays.json").read_text(encoding="utf-8"))
+    # AUD-B-01: the FROZEN copy (11 Dec 2026) is the 2026 list only; the LIVE file may gain the 2027 list from NSE's
+    # own circular (runbook 5.2 C) - its rules (circular cited, weekdays of their own year) are in
+    # test_audit_b_f1_config_rules.py
+    import frozen_config
+    doc = frozen_config.doc("nse_holidays.json")
     assert sorted(doc["years"]) == ["2026"] and doc["status"] == "VERIFIED"       # batch 3 added NO 2027 date
     assert HOLIDAYS["years"] == {2026}
 

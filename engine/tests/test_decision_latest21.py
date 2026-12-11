@@ -61,8 +61,10 @@ def test_tax_constants_are_resolved_like_the_website_sample():
     spec = importlib.util.spec_from_file_location("make_sample_data", SITE / "tests" / "make_sample_data.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    import costs_tax                                  # both sides read the LIVE file (the helper's COSTS is frozen)
+    live = costs_tax.load_constants()
     for day in ("2024-07-22", "2024-07-23", "2026-02-27", "2026-03-02", "2026-12-04", "2027-01-04"):
-        assert latest21.tax_constants_for(day, COSTS) == mod.tax_constants_for(day), day
+        assert latest21.tax_constants_for(day, live) == mod.tax_constants_for(day), day
     assert latest21.TAX_KEYS == mod.TAX_KEYS
 
 

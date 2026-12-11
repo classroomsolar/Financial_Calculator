@@ -76,14 +76,20 @@ def test_w3b_file_not_from_niftyindices_is_refused(tmp_path):
     assert "NIFTY 50" not in res["TRI"] and any("niftyindices" in p for p in res["problems"])
 
 
+W3B_WEEKEND_SESSIONS = ("2023-11-12", "2024-01-20", "2024-03-02", "2024-05-18", "2025-02-01", "2026-02-01", "2026-11-08")
+
+
 def test_committed_benchmarks_load_cleanly():
     res = bt.load_benchmarks(bt.ENGINE / "config" / "benchmarks")
     assert res["problems"] == []
+    # AUD-B-02: benchmarks-weekly appends rows every Saturday (append-only guard, B4-9), so counts are lower bounds and
+    # the files as committed on 9 Dec 2026 (1246 TRI rows to 2026-12-08, 7 weekend sessions) must still be inside
     for idx in ("NIFTY 50", "NIFTY200 MOMENTUM 30", "NIFTY200 QUALITY 30"):
         pts = res["TRI"][idx]["points"]
-        assert min(pts) == "2021-12-01" and len(pts) == 1246
+        assert min(pts) == "2021-12-01" and len(pts) >= 1246 and max(pts) >= "2026-12-08"
+        assert len([d for d in pts if d <= "2026-12-08"]) == 1246
     assert min(res["PRICE"]["NIFTY 50"]["points"]) == "2021-01-01"
-    assert len(res["weekend_sessions"]) == 7
+    assert set(W3B_WEEKEND_SESSIONS) <= set(res["weekend_sessions"])
 
 
 # ------------------------------------------------------------------ past members
