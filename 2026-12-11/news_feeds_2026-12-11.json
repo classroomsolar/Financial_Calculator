@@ -2,12 +2,12 @@
  "schema_version": "news-feeds-1.0",
  "kind": "news_feeds",
  "date": "2026-12-11",
- "generated_at_ist": "2026-12-11T20:35:31+05:30",
+ "generated_at_ist": "2026-12-11T21:12:47+05:30",
  "status": "ok",
  "synthetic": false,
  "window": {
   "from_ist": "2026-12-10T15:30:00+05:30",
-  "to_ist": "2026-12-11T20:35:31+05:30",
+  "to_ist": "2026-12-11T21:12:47+05:30",
   "previous_session": "2026-12-10",
   "rule": "from 15:30 IST of the previous NSE session until the run time"
  },
@@ -80,9 +80,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 35,
-   "items_in_window": 32,
+   "items_in_window": 33,
    "skipped": {
-    "outside_window": 3
+    "outside_window": 2
    }
   },
   {
@@ -94,9 +94,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 200,
-   "items_in_window": 118,
+   "items_in_window": 119,
    "skipped": {
-    "outside_window": 82
+    "outside_window": 81
    }
   },
   {
@@ -160,9 +160,9 @@
    "status": "ok",
    "error": null,
    "items_parsed": 25,
-   "items_in_window": 22,
+   "items_in_window": 24,
    "skipped": {
-    "outside_window": 3
+    "outside_window": 1
    }
   },
   {
@@ -197,13 +197,329 @@
   "ok": 11,
   "empty": 2,
   "failed": 0,
-  "items_in_window": 737,
-  "items": 807,
-  "with_symbol": 77,
+  "items_in_window": 741,
+  "items": 843,
+  "with_symbol": 79,
   "suspected_red_flags": 0,
-  "kept_from_earlier_runs": 169
+  "kept_from_earlier_runs": 200
  },
  "items": [
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "IRFC gets its Maharatna crown! Railway PSU secures coveted status in record time; stock in focus on Monday",
+   "link": "https://www.livemint.com/market/stock-market-news/irfc-gets-its-maharatna-crown-railway-psu-secures-coveted-status-in-record-time-stock-in-focus-on-monday-11797002644755.html",
+   "published_ist": "2026-12-11T21:11:02+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "UK accounting regulator probes BDO’s audit of Man City",
+   "link": "https://www.ft.com/content/eec53678-c9f3-48f5-af67-23650be14273?syn-25a6b1a6=1",
+   "published_ist": "2026-12-11T21:08:34+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Large-caps lead recovery as falling crude lifts sentiment; Nifty, Sensex end near day’s high",
+   "link": "https://www.thehindubusinessline.com/markets/large-caps-lead-recovery-as-falling-crude-lifts-sentiment-nifty-sensex-end-near-days-high/article71803992.ece",
+   "published_ist": "2026-12-11T21:04:24+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "‘Mussolini’ soccer chants for dictator's great-grandson stir debate over Italy’s fascist legacy",
+   "link": "https://www.cnbctv18.com/sports/mussolini-soccer-chants-for-dictators-great-grandson-stir-debate-over-italys-fascist-legacy-20053153.htm",
+   "published_ist": "2026-12-11T21:03:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FT",
+   "sources": [
+    "FT"
+   ],
+   "feed_id": "ft_markets",
+   "feed_ids": [
+    "ft_markets"
+   ],
+   "title": "‘High-value’ Hargreaves Lansdown customers at risk of scams",
+   "link": "https://www.ft.com/content/fe7358fe-2bf6-4a9b-9550-ece34196db6c?syn-25a6b1a6=1",
+   "published_ist": "2026-12-11T21:01:30+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI targeting by Russian drones puts Ukrainians in greater peril, experts warn",
+   "link": "https://www.cnbctv18.com/world/ai-targeting-by-russian-drones-puts-ukrainians-in-greater-peril-experts-warn-20053149.htm",
+   "published_ist": "2026-12-11T20:56:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Mind the boundary",
+   "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9YZFE3bDNsci1KQXZGR1J6bmxiTnMyN2pZWDEtcXZ6SGl3LWlTUVBjeW1xRnZrdGQzdnFtb1IwNTF5LUNveGZ5S0pBcUdWTWdkWDNTNTlmVk1QZWo0UEZScWVzNUY1M3lmUTJqZzZ0bWRVN25YVkHSAXxBVV95cUxQLXVtcGxmcThfU2NZVGhmQzhtM3Z5aDU2eWlxVVZQblFrQkprOWVWRjNsN3p5WGRLN2ZMbVEwYlh4eHVBRDM2dHF3LXN1cmNmSkhHaW4ySE84NGNCQksyT0ZEQ0lISHk5ZnBkVUpkdUd5em5GbEwwUndKekJw?oc=5",
+   "published_ist": "2026-12-11T20:54:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "India’s tech layoffs hit 40,000 in 2026: AI, cost cuts reshape the jobs market",
+   "link": "https://www.cnbctv18.com/technology/indias-tech-layoffs-hit-40000-in-2026-ai-cost-cuts-reshape-the-jobs-market-20053039.htm",
+   "published_ist": "2026-12-11T20:53:43+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Special Court rejects anticipatory bail plea of BJP MLA Prabhu Chavan in murder case",
+   "link": "https://www.cnbctv18.com/india/special-court-rejects-anticipatory-bail-plea-of-bjp-mla-prabhu-chavan-in-murder-case-20053144.htm",
+   "published_ist": "2026-12-11T20:50:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_market",
+   "feed_ids": [
+    "cnbctv18_latest",
+    "cnbctv18_market"
+   ],
+   "title": "Early investors cash out ₹12,400 crore from new-age stocks in December; Paytm leads sell-off",
+   "link": "https://www.cnbctv18.com/market/early-investors-cash-out-rs-12400-crore-from-new-age-stocks-in-december-paytm-leads-sell-off-20053137.htm",
+   "published_ist": "2026-12-11T20:47:54+05:30",
+   "symbol": "PAYTM",
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "Bad service, not price, drives 68% of Indian consumers away from brands: Report",
+   "link": "https://www.cnbctv18.com/business/bad-service-not-price-drives-68-pc-of-indian-consumers-away-from-brands-report-20053023.htm",
+   "published_ist": "2026-12-11T20:47:40+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BusinessLine",
+   "sources": [
+    "BusinessLine"
+   ],
+   "feed_id": "businessline_markets",
+   "feed_ids": [
+    "businessline_markets"
+   ],
+   "title": "Sachin Bansal-led Navi plans ₹3,000 crore IPO, entire issue to comprise fresh shares",
+   "link": "https://www.thehindubusinessline.com/markets/sachin-bansal-led-navi-plans-3000-crore-ipo-entire-issue-to-comprise-fresh-shares/article71804557.ece",
+   "published_ist": "2026-12-11T20:46:47+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Battling over icons and identities",
+   "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPYkM1eGNlT1FjeUNVcE5xQk45alcwdE8tb09vN0NpVThoSnJqY1Boa0MzSWNUXzd2eFRPV3hlenBhaGItMHZSOUxMQlZUVm9BNWFoZkREZjhrYUFRV2ZTZGstZlBtY0Zud2JaT2VBRkJuazAzWTdjdzlpUFIwdzNFb1Y1R0dxMmZDLXlIUtIBkwFBVV95cUxObzl5WTlrUkc5b3Jtd25pVVQ2YTNhb1VoSXhOUWQwOW4zM3Q4Yl9lWTNDRklybUZoSmVfVGZjRVZVVzZGMU9IWnpuYW9HWk92T1JoVXJXbUl6S09MdTkycWJxVXptQ09xMi1jalg3ZDNaTVJUQWNXMjFSM3h0bjd0UThrdE81UUVxR0FQVXB5NXdpM28?oc=5",
+   "published_ist": "2026-12-11T20:46:35+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "CNBC-TV18",
+   "sources": [
+    "CNBC-TV18"
+   ],
+   "feed_id": "cnbctv18_latest",
+   "feed_ids": [
+    "cnbctv18_latest"
+   ],
+   "title": "AI is changing campus placements, even at IITs: Which jobs are disappearing and which are emerging",
+   "link": "https://www.cnbctv18.com/education/ai-is-changing-campus-placements-even-at-iits-which-jobs-are-disappearing-and-which-are-emerging-20053015.htm",
+   "published_ist": "2026-12-11T20:41:14+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "Nifty fails to hold 26,000 again, but analysts still see a record high if 25,475 holds",
+   "link": "https://www.livemint.com/market/nifty-50-support-resistance-levels-axis-direct-outlook-11796984608519.html",
+   "published_ist": "2026-12-11T20:39:56+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_markets",
+   "feed_ids": [
+    "mint_markets"
+   ],
+   "title": "IPO jackpots of 2026: 5 IPOs that rewarded investors with 465% return - Indo-MIM, Accretion Nutraveda to Devson Catalyst",
+   "link": "https://www.livemint.com/market/stock-market-news/ipo-jackpots-of-2026-5-ipos-that-rewarded-investors-with-465-return-indo-mim-accretion-nutraveda-to-devson-catalyst-11796998220812.html",
+   "published_ist": "2026-12-11T20:39:52+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "L&T Realty enters Gurugram with luxury project, eyes Delhi-NCR expansion",
+   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxPYTh1MGJObkw5RVlHVVoyUHBfellTX2FfRjdXNW80eUZoSjFFNE1XdlNRZGpTSS1oXy1oX2wzWEVLYXNoSlVkUi0tb05idDgzR1BhRWpDYnRMRkIyX0tSODRBYmJzVklZam5MazFjeF9WcktQNkFibkpVNkVJcUJRbnkxX0lGaEp4QW10MXRkZzBQVG91YXh5RlJ3Nkx2emNvY0l0R3JlSmdmaTFxd2p4TXRpLUR6bnpxSndPS0d5MGt4REIwSDZ3bzBIMFNRc0haTkNJcnVR0gHbAUFVX3lxTE1MbFZLSG9qQk5ISjRLVkZ2NkVSNVFPQWdjc1phZFhKTnJkV0liZ0oySTFZd1NsRGZFT01EU0xITHMwQnFSNUQyTnU1bHREVC0wUExOOEY5Y0FrUkg0NjRvaHBiSEM0ZDJoSUpodUQ0WExSZDZvZ1NueUpSbnFVV1ZRaklXSkc2LU5xX3lSSjJBNUY2aDVpNndmVUpJLUphNUhIWHJpVkNIYWtmY0lydWxQOFYzeFo5YzRRX0JpLWU2V2FoOFotMmg0NlliM0ttdjFaTkQ5TFN5WGFpVQ?oc=5",
+   "published_ist": "2026-12-11T20:35:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "Mint",
+   "sources": [
+    "Mint"
+   ],
+   "feed_id": "mint_companies",
+   "feed_ids": [
+    "mint_companies"
+   ],
+   "title": "RBI cancels registration of 36 NBFCs on December 11 — check full list of affected firms",
+   "link": "https://www.livemint.com/companies/news/rbi-cancels-registration-of-36-nbfcs-on-december-11-check-full-list-of-affected-firms-11796999864956.html",
+   "published_ist": "2026-12-11T20:35:39+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "5 Mutual Funds With the Highest 5-Year Rolling Returns",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNZVlKLUg3cUM3dkZhdDhXeUVkM1Q4T01JeTVIUnpKb0k3UGFPYW41aTV0RnRtclNUbTF1cjAyZW1wWUI4QWZQWlI4OUJjRF84dTBmbEo0Vm5RX0ZzY0toT28tMV9xQ3pNTHZ5THRmWUZ6Z3BRNDlkaWtjZjdDNnYzVmhnWWJZWVZLeC1jSDVnbE1jdnNHYnRMVkl1UGhRU25FZXfSAagBQVVfeXFMTU1fYzNORFFhNjVmMHAyZVJqNTNqSjktN2Z4QnpjNzNSSUhLMDdOWGxQdGRHLVJXWGotRFFEVEFyQUFDVTdVRWdwY1cxX0QyVkxESUppV3Q5ZERrWXVwU0lId0xzNXFqdWJ4c3BUY29YRkV5NVBtcTNReUdSYXRsZXZBbUdrYnNrTnU0aHZOTFhSVm1aQjZPTUVsYWx5VTZXS1N5ZS1LQ3k5?oc=5",
+   "published_ist": "2026-12-11T20:35:04+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Your queries on loans: Pay credit card outstanding in EMIs to trim interest outgo",
+   "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNcGgtUjRlSTMzZjJfSVFfOUFvdHJaZkFldXFiUkZyS0hzN1NtbllmZ0JudjgxcFRhXzR4WkxfejRxNWV0ZEM3cGU1T0lRMFFSX0hSTjMyWF9wRkY1dG1WY3cyNkhfMlJIV3U4eWRlUmRJT050WVhjWHNCaVdWc0VXaGI0dm5yVkFZUUFHY195aThzLTVRcFdaZlA2amRITTYzQVNocEllNVNUb3hoVG5fMVZDZEJnRHl5VExWdGROcHA1MTIzUTFz0gHOAUFVX3lxTFBpbE9YSlliX3ptNHZQMS1NeXNuSFhYU25VcFdLTGxEai1Hdi11c1hZeS03VVpSVE5BT1liLXRuSnp4N1RTdWo2X2cyWkt6bE9jSTlTYm9DTkItT0x2b3pZUXJGWUl6TzJRTU5QNWxRaFkyWVktOUhLNk01RGVFREZyR1RyVFNDeXdsVHdiYnVHenlyRmF3aWlwd09XQVJBOEZPMTVYeU5Xb1R5NzNPOXZCVVcxYkQ1M3hyanZfdVlza0YwX0ZDYkpsdGh6Y3Rn?oc=5",
+   "published_ist": "2026-12-11T20:31:45+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "‘Strongest since 1950’: Should India worry about El Nino’s impact on 2027 monsoon?",
+   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOekRnRmdOWS1JaEVtb01zMThBdF9XX2JQR1NEczlVUzlJa2hUU1k4Vi0xUkJDOVQ2TDBnQTZCMGlqdTJmWk16TE80d0xrQmRSTl81Sm5sMTVyR2xfLUNzX3dXMklNNEMybUNJZjBaTGdheVUzSHVaM204MUJ4eGRTd2doNU9DdHItQk9JYmhhU2hUOXpVRHlTVlB0ZW14V3VWcHh5cHA5VjUzcHVYUW5vUnJPd1VzU2txWjN4Q2NpSl9zZ0tpTFdtcHJ3?oc=5",
+   "published_ist": "2026-12-11T20:31:06+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
   {
    "source": "BusinessLine",
    "sources": [
@@ -247,6 +563,21 @@
    "title": "Nifty prediction for Monday, next week: Breakout above 26,000 or consolidation? Support, resistance, RSI",
    "link": "https://www.livemint.com/market/stock-market-news/nifty-prediction-for-monday-next-week-breakout-above-26-000-or-consolidation-support-resistance-rsi-11797000278487.html",
    "published_ist": "2026-12-11T20:24:03+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Travel insurance not enough, global health rider must for jet-setters",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNbzBxVHdpWXFpYlJKaHdpSkRlN0l4YkJsdEtxTkJHODRQX2Q5TTlpM0k2R0l1LTZQSTF2aXJGcUZDSmJkckhhY3hZRExfTHZLNDg1TjQ0RVl4cmVGZS1ZYlllMVZxTWtleG1BMVdkQWJEdkJuR0ZmT1RQSU91Ujg1SEZnR0E3dzcwY0V6ZVZpUE51ZnZaR00xUzJzZ190QzA1M1g2OFJIM08xNEtZRzgtU1FQQlVxaGPSAb4BQVVfeXFMUGhNTVFQeVZPcVdBTW02VlJQRUhoZ3ZzVFpvcjV1dXVNWDM2U3dVR3VHSE1BSU1nWG9XY3NoOXQ5c3lCOG1rbDhER0RmUG1OQ01mU1ZUd3V6M2pTSC1kS3AyN0RvWWcybGhTX2hRNlctVFRKX1ZJWjhKd3NDWjFMNUgySm5nRGZxVms0cUtpUnQxUDNQaF9WNDJXQ3V1cUpHel9ZS29aNEItUUgwaTl3a2p0SkJMSUZyVXBVSDMwQQ?oc=5",
+   "published_ist": "2026-12-11T20:21:48+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -472,6 +803,21 @@
    "feed_ids": [
     "gnews_fe"
    ],
+   "title": "Dream Act, green card reforms on Senator’s agenda when Democrats regain majority",
+   "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxNblA3eUd0QWFjYUVwdm5KUGpMSXdLNUdBN28wZ2tpMXRwTHlfQzhqSlFhZ2lodVV6cmNfckRtUHc0R1lpZW1mb0JGVGhENFBPSHZONzZEcG5ZeXV6NTZCYWU3cEVVamlRTGo5YjlsSUdZYk16a0xmcWZGaTBGUWUyQkFMZ2RNd3p4amlINkZlQWFtTnNkWllwOThTYVlIaWl0b1ptRFNlX2RvUVVySEZTSkwycGsydnZVU3dQbU9pSU1ESWRZYkVV0gHOAUFVX3lxTE41OWJQakhuS3lYREw4QU5GN2lGVlF4dWFCNE8zSDFfUG5RZGpuTzBXWnduYnZ2TmRvSkY0bmlGRndHTnBDZjNaZy1hYUVFTkU0SUsycnJ2Ul9DRHhmN2k3OHZ3VWpkZGVubTRuVGRmaW1udDhEVzd0Y1Q3Z3c5SEUwZWFERkJjbi0wbzZCWEtwREFlQVJXRlN3TzJlbFJ4YkR4Y0tkaTcxbFFxamljNW1waW1HT0RrNjNORlI4QjA4R1VFZlNSc1Vfa05jRkp3?oc=5",
+   "published_ist": "2026-12-11T19:53:09+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
    "title": "WhatsApp adds Sound Stickers – Here’s how to use these in your chats",
    "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNNnZ6c2FSVVBQLXNUbXpHalBiNEtRWmkwaHI3VjFMMjJONkE0T0M3bmlpMzdBRjFGdHVZRGk4WUREenpSTElPTFlUVE9oRzI5REdqbXdva09rcEQtakhwaUhFaFd3cHBjMkFzZWdDQ2NTMFktTmxqTGQ5UkJ5anNyRFlBUFR1Ym14ektqandqSk1rT0dLWElCVEZpWkFta09VRDFHWll2bVBXWk9nSmljR1dVanNFUTE4TGxoNEJSSUPSAccBQVVfeXFMT2JNc3NJekEwa2pkWjJQQzlCLU5DRUs2a1RXMkNOWlBRQXFPLXF1RWM0elBWSHBVZ2x4eXFVZXIySGk1aFhNbWxNM25aUjhaME9FLW1SRlhxNnpRczNQenVVN0haTlFPRGFvUk9HSWRRN3hZU3Z3Rm5VRmNoWmZXWnJZOW5MemVPTFQ1MnF0UUE1UmpfaHNrOVEzMmttZXBrcS1RdEVoT0E5Vm9NOFhFRTlvVUNuRDBzaXF1Nmx6STl1Q2NwX1ZIWQ?oc=5",
    "published_ist": "2026-12-11T19:52:17+05:30",
@@ -569,6 +915,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Sun Pharma completes $11.75 bn Organon buyout; focus shifts to integration",
+   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPR3ZVa1hRQnlyZ3pqWUpYNW1OTVpXOFk0TE0zeXg3MEczM012UjhqOE5pS09UNm5jWEtJOHFJbFRqME5uTUdmOFFzX3E5XzRnc0FnMHI5dzJhLUhDcHg4clNheldMUWVvVHhYVzVQU1ZUWHNaTDVnWV9BNzBSdTc2VFgyand2WW9GcEhTQnVMMm9BMDZyQW1lSXBhZkFIcldpaG5oUnE1ZGxkaHJkN1pKbEd1OWl6SXI4VnlIQi1yT3JyVnB4VXBWUDladFhmdXN4cUp5NG53VG_SAd4BQVVfeXFMTmxjcmI5Q3dOX0w1bTc2cXRHVFlHb0RFdGxUTVVFZWd3UlpQdTFNR0k2Mi1wcmVTeGlNbXZobmt2MThuUzZlUjUxVjVxUEFfMlMxMTF6cE1hQ0RnT2syeXRBR1JjREtGSk9JU3l3WHh1RndFYm5FNVZvaUJ1bW9LU2dFejlCZkRMaVBUUFdJbVlNWF9WbV9qZ1A2VXZ4SnhNM2lvaXRjenN0d0NtXzF3eldlU0VhLXZLd3pocEdsMWt5bnhXUVR3d0xreVZqNWVnVHBocm02UWdtWlZ5dzZn?oc=5",
+   "published_ist": "2026-12-11T19:46:21+05:30",
+   "symbol": "SUNPHARMA",
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -614,6 +975,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "BOT highway model sweetened to attract private investors",
+   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQR3puZlp0RU9qbEl4MnlhYmlockhUeGZSRTVWd3FBMnZZMzRUeTd0cUtPZXZtaDVSRDlhUUdFX29pcTRrY1hNS0xJTGpkSndIakdXcDhzWFozY29wSl9XMk8zRTgwVTBfX1JKazBhSUR4THBMb1RzS3FubU8wN0l0REV5T1BFN2R1aDNRX29uaEpIM05IbXdEWG1XRXdoOU9CcnpHUXhmcnFYUTk0cXZqY01nZ29hMU5rMGlMS0pWWdIBxgFBVV95cUxQZlQxZUlVVy12MXc5RWhWNG1XUmx4Mk9uZDBEQmY4QVFiY2d1cmE1Tk1za25pdUdrd0tSSWwwbVNlOEtCS3JpSy1QRnlZM0J3ZU1EYlVpNmdFdFYxeUc2NHZxN0d3VDBqa0xTQTJfcndGMEIyWjNPMzlEalE1TzVQVS1tby1OSU1pZ3phbFBoSWJ4SEQybnRiZlN1a2ZObmdVWFBhMWl6ZU91RmEyRzlGSFNQNnpuRjgyN0Q5Q215bW0xdGo3R2c?oc=5",
+   "published_ist": "2026-12-11T19:37:44+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -625,6 +1001,21 @@
    "title": "Interview with French presidential hopeful Lisnard draws record viewership",
    "link": "https://www.cnbctv18.com/world/interview-with-french-presidential-hopeful-lisnard-draws-record-viewership-20053085.htm",
    "published_ist": "2026-12-11T19:37:19+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Air India sets up war rooms at six metros to minimise fog-related flight disruptions",
+   "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPMVBqaVNHbmtnMG5WMWYyTkpFcmRFSzFZb2lFUE9BR0FrY1VRUHlzaGRDNjcyTFVxNVNpVW4xZDBUdjdaclJEdDFxZ0NROVAyak5ybDhYbEY3UE95Q1VyLXVoY0VoaGZTWEx3dmdRRUpYT3Zhb3E2eVpVVzZHU2pJS3lTR0VyNldab1F6UTNZa1RieFpnVlB2U3dKWERsQ2EzeHk1WGJnNDRkTHk5LXh5b1ZjU2lpbFpwbldkVFhhMlR6aTFLTERRYTZCeW51b2diVnNHZFNzU2xiaFMydEY2RmY5aEVzcjNs0gHvAUFVX3lxTE1aemxPd2ZVUThJZFdOSmZKdVFoSThiZUhEZW5rd0g1NWVXZmtvbm1kcTE1dHE3ak1LQ19MOHZlNTlLdVZMZzBxMVo3Vm42bWVkeHJqZ3NHMTNnbERrMk9OOGN6eUVWX0hOMHlSRVNfb2prd3ctNXM0YlNEbDhkRThrZWdnOTNMU0ZiSGVtWktNOXMxX3I5TU5nZC1tV2NlX19jaUp4eGYtQ1RXTGwzVmEwOWNVV2ozdEtsdzhsTzdaaTB1WjRzNHFvVVhmbmM3b3hLeDYwVG5NVWVtRWtheGJLU3NNNl9Nc3FOcDdZb09v?oc=5",
+   "published_ist": "2026-12-11T19:32:23+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -704,6 +1095,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "8th Pay Commission flags employee data gaps; offices told to correct OPS, NPS, UPS figures",
+   "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxONElYbUd4X1A3Z3E3N0NseWdORmg0OWZQd0JOZUMxd2hIdXJfamtrSmhGMUNHZWxEZkRPNkxPRloxN2ZnU3k5LU9oZDMxQzRteTJsd01XeGJYcm9fS1UyS1NxREtUU3A5enBMM0ptdHR5UjJocnd5Rk1tT1RseUdyQlZVN0xqdkd2Z1ZHUjB6dmdMTUNxS0JjUEZhc3d5dmpwc0dkV050VmNwanFxTHZLTnM4ZXBnS1FWMnNWTUMxanl2bTBCMWhpbnJqeklGWmxO0gHXAUFVX3lxTE5vUVdTMzdyUWZ2SXpTMVZnNzlIYThCMWQ4TWNZZ1pxS1FHdUZ6emQzeFhHbUtkUzBaclNkaVhKZUFXVTRFQkxvQndTU1lQSXdxOEk0Tk9GYVlOVHhyNHpteUpHUkZnOHYzbkJWcWFHcTAtbkR4WFI3U1FOZ2RoNm1QcElGM3NxbjZFTU9JZnhMNU52OVRiRXFPSnluUlE2Zk5EVmdRM2lBd1NBNVpqV2ZxUnN4NHlaR0d5ZVo0S0Q0MW93a0hFcDljbWdQajlBcHk2a0tyVUdJ?oc=5",
+   "published_ist": "2026-12-11T19:25:20+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -715,6 +1121,21 @@
    "title": "Japan sets $410 billion defence plan as US presses allies for more",
    "link": "https://www.cnbctv18.com/world/japan-sets-usd-410-billion-defence-plan-as-us-presses-allies-for-more-20053105.htm",
    "published_ist": "2026-12-11T19:24:51+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "IT firms may turn selective on H-1B renewals",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPYlBja05yb1RNLXBBZTQ0a2Z6cUI0TXlxTHlfOWlENGE2U2E5NVV2Q2tnOGdFcGVpRGE0MFFianZOb3NJYzV5WkIzcWx4NUlSSnBiRmNsbl9CX1I2X090MXA1akFrbVNYWk0zeVpVcmI5WThwcDlMbVM4YTYtU3JpT2J6RTFxaWtab2FQb0lpeU43RURrWkZMWUtXUDVHOExBREHSAagBQVVfeXFMTWJ5dzVzNTVLcnNKVW5GWWpkNjJSM3QwcGdlUXVjNzVNNWdjVWRPU01lWXhOUm5fY3VYMnFab2lndkZpd05SdDVwc0dNT1pPa1JmXzdjTXU3S0FzOE5mZ3JCd0IzdXRLVGQ2djdDSW5XVjlrRVpyR2EwZkZsZzdKME5BVF9YSjVfa0NaVmE2SHJQSXRJX0pqM2JXMGVWUjNKZ1BrOUN6WEdY?oc=5",
+   "published_ist": "2026-12-11T19:24:02+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -788,6 +1209,21 @@
    "feed_ids": [
     "gnews_fe"
    ],
+   "title": "Why Mercedes-Benz’s management agreed to 20% bonus cuts – New German jobs deal explained",
+   "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOamxYRnRuNmZCa3JHV0dQWWpVOGJZalBvdUVscGRmdjB6NFJCVWRvQXU4bEEyQUdRSGxnT3M3bXd4WXRhemg0blEzVnNaNHo4ZzNnV1psWjg3MGlWNTVVdFN1UU9MOURmeEZpNjBhbTlMeUFtZUZ5RkJacXlDM2xYc08yUUNza2NkcG0xZ0xzWEFXZ0VLcjhSUGE1TVRqMkNCSDJPYl84LUV3Qmc5c1NHb0xPMjdVMXd1RE96Uy1EamFBVnpsOEdMNXFobmxGR2NlRFA40gHaAUFVX3lxTE9wWWZMWE1VNEdZZjI3X0ZSMkRlRUk4TkVOdGJSeGJ3a0tVYjF3b21VamhFV0ZZLWZ4TkpWUWhjdTNCdktSb0F5dm9fNHlQLTZMZHp4bnExXzR3ZWZBN1VndzA1SWZuQUVMa3FxZlIwTXM1RXUtdS11cUpuSy1DZmtrYnJtWTlhVjBwS1hjc0M2RThob2ZjaFlwekhXaE0wN0RvNlBxcjZVUUM1WmRRVVNBNWxhREJleEltWTEyRTFPVzNLeUd0UkIxZzFCRXh1ME9TSzU1aEpWY3hn?oc=5",
+   "published_ist": "2026-12-11T19:18:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
    "title": "Acquisitions, new beds to squeeze hospital margins through FY28",
    "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOLTRQOUFWLW1uTXp6VE94ekdrSUdIRnRnT1N2blUxRVBWN1hWck1MNXRwd0d2Q1pHNlozU3MxVG9PQ1FFWER3MFNhTXJCRVFELUlGRXBIa3ZlNDlrLXNJT3Y5WkRGODl6WUVTSk9HdjNLTFRTZmc1M3B5d2xjZUFqUDEzUDFQN1ByRE9EeW1RTzZCLVBvbVFPdkhJWmhNVDNkU2c4aUJ3LUlIV1lCQlUwY3VYNDhiYVpaNFHSAcABQVVfeXFMTU5hMnpta2xTdU1mSVgyU19KY1dGbkZiWkl4LWx3Nm9NR0xqV1d4dlg3Tl9PNVpFTmQ3Wi1GU2xoZ1c4YUF2V2ZTd05nRmxRWGJKQUVjMmFRazNheTdwdGpHdlg4c0xPamNsWVlhbGlKeV82dlVaZmxuampTal8zY2JsOG5Ed3hOYV9OZ09xM2QtLUt3STNJMlhidnFMd1dOd3BDVjhpa3hOcjFrYzBqRDBYSnNNMFJJTkZaX1VtdEo0?oc=5",
    "published_ist": "2026-12-11T19:09:36+05:30",
@@ -849,7 +1285,7 @@
    "feed_ids": [
     "et_markets"
    ],
-   "title": "US Stock Market Live Updates: US market opens muted as chip recovery met with AI, rate-hike risks",
+   "title": "US Stock Market Live Updates: US market muted as chip recovery met with AI, rate-hike risks",
    "link": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/stock-market-live-updates-dow-jones-nasdaq-sp-500-fed-meta-tesla-micron-broadcom-dell-meta-treasury-yield-news-11th-december-2026/liveblog/136657375.cms",
    "published_ist": "2026-12-11T19:01:00+05:30",
    "symbol": null,
@@ -1249,6 +1685,21 @@
    "title": "GUF to invest ₹2,700 crore in Hyderabad research university and hospital",
    "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxONHN4VGg4M2NKNHJ6RVZHM3ZPTVdobDgtcFRucThpeVlJWURWMTJWVDRsSVVzYjlnQUp2bnFfbk4wWXN3bVpFeFZrVlV0bHlBVDFVcXE4dFpzOVBod1pXSUR3b0E0Zl9TX1ZJd2NmN25VdnhkV3gxeVp0d2dVSjg4T0g2X3VZelRZSllldDE4dmwta1hZVzdHZ2ctTm5iSVlBb29mRldxWHdnSHRYMWI0OEpkekVWQUtUX2tGX1hRVS1RMXcwNWtOQy0tck1kWlhHTnBnZ9IB2gFBVV95cUxQSHFIUXJQM3hFQlZKY3VFZmdBQ2xuTTFKMkVkWWEyalFrWWFBeXI4YjU3ZVJUbkdlMkNUYi0zckQ0dWY4al9mSW1XR3puRUZ1bUJoRUNVOTBvZ3hOS0RYUzdIWmVHWUZhS0ZseTdUUzlTc25HWmRNSHhISENjSmRPalppR1Bzb2h5cTYxZU94SG5TR0huRHMyRkNWcHh3N0pXV20tOGZhd3NDVnNKRVZQQkZ3U01PdFloRXhrc2hWMjJnMjVITHJIcmVPaFNIcHJjTVgtSmhLQ0sxZw?oc=5",
    "published_ist": "2026-12-11T18:07:19+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Svatantra Microfin IPO: Check price band, date of Ananya Birla-led MFI’s Rs 2,115-cr offer",
+   "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxQUFYzcjVRRTBRZkFLVHZmWU1iakVMbmFZN1BmdTVRMlh1djlqQ3hxX0J5WndIbUNkNlhud1NaWnlxM3hZQUlUbld5VEZpY2duUUFYZld3M1VQOVVTUUpESHRjRi1ReUdIMTFza3RBcFZWTkZfSlRTOXJsRHJ2NkhtMmxTeW95d2tHelZNaFVLMkd0M2M3WGlEWEVzbnJNUjByYU43WmdCaFcyajZHNkZ0c0wwX0RUb2hRQkE2a0Y4T3p3Y19VSTJiZ0dETUtjLXAwa1VWblNqeWJBYlBl0gHjAUFVX3lxTE5IMDF5bWxHOFExUFlwQUNadVNBeDZjMDBsWk9sdmFTLVYtbEVoMVQydHkyTEczSlBwSWlneDdPZWNKbWt5SEV3SnR4a250ajVKRTFFWE9nYkN2cGlNSjVuQmllT2JVbE5jTFpMa0tzQ0JyYzJEU1hQVkx4TFNnOTNQWjJRVVpDMVA1aEViNm1neWgtaUVzVDl3VU01d0FLRmR1QkwzVVZFMUJpTmlybU05SUdvTHRBZ2pMLVRyZmxPZ0p3NGwxVXdzdEhJWkU0UDhDM1ZoU2ZybHJMbUtiSFJpVzNz?oc=5",
+   "published_ist": "2026-12-11T18:06:27+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -2395,6 +2846,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Maldives tops holiday list, Indians pay Rs 3.61 lakh on average: Report",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxPZHQ2Vjk5WTZIZ0wyM1VmbGhlQ0RKOHVqbDlEX0E2WFNGYmpfTGlqSE5NTGVLMTc3b3o1ZmRsWnZMQlNXQjdRUGgtSjR3N0NxWTY1OWRMZC1DZDNDbE5CbXA1S1FCZDJaV2tpQ1NKWm1STlZ5TWx3SWZUempiVlVOeThZaU5UQU43NzlIOEdHdm9vVHB1MnlzUzJycDJYUGhMdkt5S0V6YkJaRE9uaE5hUlBDNENielZaY0tiNzhidXlYN0cyUXBhVXBLMTFLTVlJbzRySnZVa3pXWmdwN1FhSkNn0gHnAUFVX3lxTE1QNG1EOGM3Tlo5ZnFibHBNeWh6X2duLWVJR0hDQnJkQUNoR3EwS1VHeDdEYUloS1BpNHR6NW03N1NsTnpZbVBEWUk4MGpyemdEOUNvSElYZDNkOU9teTVSYXJNb2FxclBiWWpVYmxBZV9XQkZNYTVqMXg4eHlIaTJFamNrTW9DSlB3emJ2bkRTTEhTWXlyYnR1Z0NCaG02dnJscWQtQWZjdXpPdUszQzhaRkY1MTZDa09PZ3VvWFRHSDl6UC1MamNPZTRyclJtUDlLdkhXOVVWUHh4VnJMOXdvb3RzcUNxcw?oc=5",
+   "published_ist": "2026-12-11T15:49:34+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -2743,6 +3209,21 @@
    "title": "Why West Asia tensions could keep oil prices volatile in 2027",
    "link": "https://www.cnbctv18.com/videos/market/strait-of-hormuz-oil-supply-disruptions-middle-east-tensions-20052956.htm",
    "published_ist": "2026-12-11T15:12:17+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "First-time EPFO members can get Rs 15,000: Check eligibility, process",
+   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPd3lXVjg5R2FQUUFJYUhOeXZvS1ktcFpWZTFuYXBSR1FzLXZuY08zMmRtMmVUXzJ3X3VRSmJGa2pxa1NyRURuQkdXVTlvRU9hRElrUEVoWC1jLWdZTXNFY0cxZEUyZXlnLXJ6bGphR1ZldTJfVnBJS3BGS3E3Y3BDcWxjZHRRMjBhVFAySndmX1lJMktzZFl2eld2ZFhtaVVNM0JsRUFHXzB4SWZQN0lwT1g4Qm5ncmVjXy00Sm0waXBqZ0RYNE9iWU5Fa1M2UllnRjVIeHNLS1AxemNJTXdZ0gHkAUFVX3lxTFA1S1VhbTN4V0d5VjRvR2l0andfaDlLNW9UUEhMLVlOaDRXVUZBNElIRm9HWDdTZmxfZ3lpOGhkRzZSZE9IZGxCWXlpM3c5c3pVaXA3S3JDM216S2J5Yl83VjVzcWVrYl9idU9JcjB4NXA0WVlBVFhrYWV6WUJKa0tuUTZRR0tuaUdMbjBrTE1ya3ZVcTl1aUFWblA3VWp3cWJBa1JlQjhmQjI4MEJOOWNlOE9yVVNSNzE1S1E1NG5oTS1ReW93OXdwLVJsVXBiMV9NVTlxRkcwWk9RdUVwTDZvRVVsOA?oc=5",
+   "published_ist": "2026-12-11T15:11:38+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -3231,6 +3712,21 @@
    "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPY3dXR0JFSFhiZjl4by1ZT05teEJRcW5zdUJZcDhVUGh6MjlVRDV3WTk1QS1XQTN5Z3otWm1peWpKNUw0bk1IbnFKUmtWRkFzT3pkT0xtWldNVVNLZ3MybFE5ajR1eE1kLTRNczNEcFRVNU5lVWo0NnNNU3JVUk5PMTVtRW1uckUyMFRabzZlS25nRnV4RXFJT3diLTRoYnYzMTVFeGxZSERJc3ZhWkFfMVItU3ZVTDI2X0tZdzVUN0t6QnN4VlJRT2FtYWI0TU40eWhPTUp0UUw3QdIB4AFBVV95cUxPbnlIZGtlS0hvb0FKaVRGRGFzcWpzbmxrQ2tQc1RzWU5jOGdQc2ctVjBhNXdGOWFqZ29QQ0JHU0ZDOUd2REI0bjVtcDVpU3BLOUlxMTJVY1V2ejVsNW5Lb3o0bVBCNENRSnZKbUExaEVTV3dtbm96OGhuQmVVbXQ1Y0Q3S3RFRE9qZkstaTE3ZHgwbUVibElISFBGTWpIZXhOWkVWVV85eXBmU0ZUUzhFSjNnSFZ0QW9XSXlsZkh3aDl4OFFNclhTSWI5MmVyb1VvWGU3YjZNZDFIOE9TNlBCeQ?oc=5",
    "published_ist": "2026-12-11T14:24:19+05:30",
    "symbol": "RELIANCE",
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "CGHS not mandatory for all central govt staff: Who can opt out and why",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNelFsUmFYNkFYUjJNdWUweDVWZENRSEVJSFhVT3pSMWNWN2cwN1d5Tkg3QnZmbXlBVFFkdmFUNElzWE0yMTZudDMtT1NDY3N0dVpKVmlIZjFlTVg0ak5YZXc3azF4aThlRHZKZlhIbXc5b1pmNWNxSjRWZjRFVC04Rnk0VU1iVndjNXJsY1ZWN0ZDYktCM3hXbXN4NVUyWjFucUVBM0FMLTd5UTloRG9WajU0dklmbGE0MGZmYnZiRV92T1YzajZpSXhoNE9MaVZSUDN1N2tPOXEzdlFkVnlQYWJB0gHnAUFVX3lxTFB0TzlCTVB1M1M1MGhueTlUTFlXRU1xMVc5ZGVyemhFOXVuZnNwdXNNSEd4Skkzc3BDUnBXTTJ3VkFzWmlfNUV6NVhCb2tqVTFGSkFxc28wTnhzQUJkclM5UkMzak80NnVXcVZycUNINERQUFdubHZHSGNuS3RWTTNnSWZGYm9uZmtBQjJuWmtuZUdhNThfWmRQdFJra2JyWXhSTV9iRWJjemtPeVExamdrU2dKbW5NTV9kOHRwN3NwSER6bkNMeEpLclZGbkFMandTaUtRdXdCRHhjbFZYTDl2TlNJUExpbw?oc=5",
+   "published_ist": "2026-12-11T14:22:17+05:30",
+   "symbol": null,
    "redflag_type": null
   },
   {
@@ -6513,6 +7009,21 @@
    "redflag_type": null
   },
   {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Anthropic raises AI self-training risk assessment from 'low' to 'uncertain'",
+   "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQQXEzX0ZzejlRdHJ0QTN4c01odE9VbHJ2bW9GYzdpS0lBcTVNVkg1R18zMmNONDFGcnRndFM5SDQwbVR2Q3Q5bGdGVF9uZm5DSkg1bmwxbWoyMVNVU3o2ZnFyemlVU3FVWnE5VFQ4MkF1dF9zRWNGMVc1cXBzZkYzVUF5dUZ0SHhWSFkyMFFFZEdaN1pnMFdTU3YtU0x4djhTeXNYaVROZXdlTU4tQTBNOGNaS0dwVHpGcExKbndPMkNoVVh4RTNRSElJaUlPVEVmekV4M0MzUEhPc2NWZFlv0gHkAUFVX3lxTFB6XzRObVBLMjJTeHVHejBURENhSmVSUXI4YXhET0lwTnBENExMd0h4d0lvN3pHQlhIdllrQ1dWTkxkeTVZdWN5ZGRuSVJkTExqUXVlcXNxUi1MSmNZbmNiVzdLZ2c2enJHcUl6S1U2RVB2UlBhaEltTk1DNy1kX05vWkwwUG9JY0FmcHVmeDhYTmZCaTVhdWtDVzdaUG1zTEpLbHJPOTNnQWhOdmtERFQ5d1hsdVR3U2c1RXVrTmd5b183a2RMekkzejBycDB4NmFORGtXczBzbW9mLTJrUUR2OFdPdg?oc=5",
+   "published_ist": "2026-12-11T09:02:07+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "CNBC-TV18",
    "sources": [
     "CNBC-TV18"
@@ -7502,6 +8013,21 @@
    "redflag_type": null
   },
   {
+   "source": "FE via Google News",
+   "sources": [
+    "FE via Google News"
+   ],
+   "feed_id": "gnews_fe",
+   "feed_ids": [
+    "gnews_fe"
+   ],
+   "title": "Eisenkot takes charge as Israel PM, Netanyahu may face probe over October 7 attack",
+   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNajR2Y3JhY2VlYXBCSnhyODVNb0JFcE9Yc2cxaU1fNEQ4ZFVMWU9KdWE0eENrYUdZeXV3WUtrbk9KQXhlV0JQd2dBbXNEV3RiTXBVaFNidzFCanhhLWNrWDZjQXNDZEZ0dW5ZWGswdlRidUo0NnpRYmdMZW1mUkl4ZERlVEwtS0hPOUU4UVM0SHphX0I5UGJxZkZmUV9WTm1pcmlrUUM1NDVnSFMxOEZseEE1Wm9oSTVPOXdrWkY3N2UwVG5Dblp1aUVveTZ0RDAxV0Y1RFFB0gHcAUFVX3lxTFByNEZOSDRvQ0VTOVA2UUQzRndaLTZEcmJKTjJHSUF4VDJTbnJ0d3VoaHZoanIwZkVFNzB6cGhvc0d3QlVxS0J2Ni1zZVU0QUdRMjFLZGtnQVB0Z0FwS2x2N3JDQ0NtVEhwaU4tb184LXU0ZU5SdlBIcU9RVmg4MTludkkyanVESFNVZVoxaTNMNV9Tb2U5Rks2QWVMa0FhQl96UlJoVDRuSEktX0s0cHFRd3ZrOGhTYUxaVU9aNGJkQ2pPdkh0dlBBR1lVeUZDZWZfcVlmVGJsSTBfYVQ?oc=5",
+   "published_ist": "2026-12-11T06:36:08+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
    "source": "Mint",
    "sources": [
     "Mint"
@@ -7575,6 +8101,21 @@
    "title": "Global Market Today: Asian stocks slide as AI jitters sink tech firms",
    "link": "https://economictimes.indiatimes.com/markets/us-stocks/news/global-market-today-asian-stocks-slide-as-ai-jitters-sink-tech-firms/articleshow/136639469.cms",
    "published_ist": "2026-12-11T06:11:05+05:30",
+   "symbol": null,
+   "redflag_type": null
+  },
+  {
+   "source": "BS via Google News",
+   "sources": [
+    "BS via Google News"
+   ],
+   "feed_id": "gnews_bs",
+   "feed_ids": [
+    "gnews_bs"
+   ],
+   "title": "Shravin Bharti Mittal's Unbound leads $30 million Series C round in TBX",
+   "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPWFE2bGllZUJ3SFV4amFCWmtTZ3dfQVhtV3FIa050SVdRcUJ5X1owUzBrX0pPOXZMREVCUzJsYlRQQW1EQjVqcW13ZWo4WXNTZXdWaDdoWHVqOHBSeHQwRHhVdng4SmQ1ZkJnN0ZGa1lzUkVyQ3dnLXVmLVRUV1JyMGlDaDM1bWwyV196RFJJZ19EWU5oNUJEcDE4NllmN0E3QWt2OFZEbDhvbF93T0pya3VmSGM2cVdYTFZndnBqdlk3bW1rQzFSR2hYSEtNVi02UVI3cTJPX2NkaXVH0gHiAUFVX3lxTE1IZjJUV2F0NUowaDFLdzlNbWlKVE9fU1h4LS1fOERROGVmOEZSemlCOFFzU20zVzBLdTRfYW9iU0g1ZVVZbk5NVEQ4a19KNTdxdXNYanVCTDhNeEVwM0E1bXU2MlZWT2N2YllUbW9CcWw1S04tN3BkcnNEcUFMLWFUV1F1RTRNRnhVYlFUdFVONnZHemI5cGRTZmdWZ0lEbW5uQnhDLVQxM2ptRVBWYm9qTDBlQWJtMllwckFkdVFaVnAzaEN6YTRkVnZOUmJudWJILXAzQ0g4UG5zTUhrVlhXSEE?oc=5",
+   "published_ist": "2026-12-11T06:05:00+05:30",
    "symbol": null,
    "redflag_type": null
   },
@@ -7693,8 +8234,8 @@
    "feed_ids": [
     "gnews_fe"
    ],
-   "title": "5 Mutual Funds With the Highest 5-Year Rolling Returns",
-   "link": "https://news.google.com/rss/articles/CBMi8gJBVV95cUxNM3h0OVR2Wkg3V19GTURfbm5LY2RaQllrb19vZWxQQ245SUprR1NoVnNQUlRoQm04Uy1hSndDZnFLYWNsS015ejRTV3BnUkxjUFF1TlE3aW15QW9yMkFhTkprdTVRUjlZdkFNSTdPUWhLaTRrLXZwbXhYRVNxT1R1TVlmRDZKRXNReVJ5ZWQyZjQ1TGJYcDVaU1EyVkl5WFBwZDNJOVNoVEN1UmU2MWJIUFVwN2tFbjc3Y2xoLTI4a0I3TGQ0Zk93WFBWeDNBWlFjb012aU1MSGZ4T3I5UmY4UzRnQUZNR2tobDBldWJKOHRXdTZnVXd1dzRncUdHVEQteG5LN0FlX2dxeFdSQW1BVUlTanRLbTFtRDZxVFZhcE40NWtUbF9mNkVZZDRLMjBvM0ZYYVlOaDhEVmtKLV9Ca0w2U19MX0RKY1EwajBLS1Nud2RVa0ZYTTFucUR3R25XaFZEZXBadUQzMVJERHNFSUVB0gH4AkFVX3lxTE9hOG1HTFFmTU5EWmJBZWMwVW4zNjFmTWJFalZ4d1RPcUw3VmRjYTN6YWFkM3VhUTVKRFQ5bzk4bWpPTFNNZVJCOFRLdTZLSTdMZi02UTYtZjRGWEV1UFBEaXR5RU1zUDZadF83ejY5UWxnb0xHYVdsckRGVUlqbS1fV0FsLXdvRE5sUVhjdVo4YlU3cGRnX1ZIVTNiOElJMmhsX2VyUzdOdVZlYlhvT2htX3ZnMkRObGpkRWFHTlhLd05naXlrUktCU2NwbjlIU0l6QWpWZ3RfQWtGeDZhemFKTVZzQW5EZENMRnZscUtnckVaVU5DMEhKVTBFS3JpTkRHUHcySXNyRlpnWW44SUVINXdLUlRLNjNVWjl3bGlwbVRQSmpESEU1RUF0dERzUTMtd05MT2ZwZWVGMHVrYWotUkpmYkxsNHVDdG5tSmRFSnNtZE1QVmJWdElCT2pzNlNIT2l3TEM2ZENqTW1tTm13V2p1Nk80VTQ?oc=5",
+   "title": "2 engineering stocks. One sold 116% more e-scooters. The other has RS 2,040 cr+ in orders",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQdHNDQlYzazRVZEFJTkxoRVM0MUVJRVRuajhYSXpWdXJXWERhYVg2TTYxUERmZzBjR0gzNVFtX1l3MG8tSDk5OU1ERzlOQ0lRVm43QVJjRS1Tb0hpa0hOUEZwa1ZDSDVBbGlxaVgyd3hyRzFaSHliWGhWZUpmWjVkbC1GX1lxLWF2X3ljc0RkNTRncjFfRXFOejdzdlNSUG8zX2o2NU1hUkNTazcwbUE4cjUyeDNPTXlYV3NEMGJRMThrVWY2Yl8xSERrM216MjNXemtBUXVYb0VHd3BtSzRWRHVB0gHoAUFVX3lxTE9ON1hiOVJ1N0ZQdzJYZXJ1QzhYUkpydDV5SE1ncDFwdXJleDhMVkk0T2d6Uldpa3NGQXc2MmRwUEFqRVdOY0gzQk5BUFJxOXdVMGtpSm9nMm5ZQjhzeVFna2ExYkVCdEx2NDRCV3ZfRHNwWkdoVWpaeklZYmZaaDhhQUY5U1dJZFl2eklxdUZvQ0ZNdG4xak1WckpnUnJmQzkzRk9QT1A1SG1EZ21JVXVnWjNfdEprM0ZMUU13UHFzSnh2akhHeEF5R2pJVHJiaWhJSGp6d3FSdVpfZTRpTHFtTlVKamQ1Ti0?oc=5",
    "published_ist": "2026-12-11T05:15:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -7708,8 +8249,8 @@
    "feed_ids": [
     "gnews_fe"
    ],
-   "title": "2 engineering stocks. One sold 116% more e-scooters. The other has RS 2,040 cr+ in orders",
-   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQdHNDQlYzazRVZEFJTkxoRVM0MUVJRVRuajhYSXpWdXJXWERhYVg2TTYxUERmZzBjR0gzNVFtX1l3MG8tSDk5OU1ERzlOQ0lRVm43QVJjRS1Tb0hpa0hOUEZwa1ZDSDVBbGlxaVgyd3hyRzFaSHliWGhWZUpmWjVkbC1GX1lxLWF2X3ljc0RkNTRncjFfRXFOejdzdlNSUG8zX2o2NU1hUkNTazcwbUE4cjUyeDNPTXlYV3NEMGJRMThrVWY2Yl8xSERrM216MjNXemtBUXVYb0VHd3BtSzRWRHVB0gHoAUFVX3lxTE9ON1hiOVJ1N0ZQdzJYZXJ1QzhYUkpydDV5SE1ncDFwdXJleDhMVkk0T2d6Uldpa3NGQXc2MmRwUEFqRVdOY0gzQk5BUFJxOXdVMGtpSm9nMm5ZQjhzeVFna2ExYkVCdEx2NDRCV3ZfRHNwWkdoVWpaeklZYmZaaDhhQUY5U1dJZFl2eklxdUZvQ0ZNdG4xak1WckpnUnJmQzkzRk9QT1A1SG1EZ21JVXVnWjNfdEprM0ZMUU13UHFzSnh2akhHeEF5R2pJVHJiaWhJSGp6d3FSdVpfZTRpTHFtTlVKamQ1Ti0?oc=5",
+   "title": "5 Mutual Funds With the Highest 5-Year Rolling Returns",
+   "link": "https://news.google.com/rss/articles/CBMi8gJBVV95cUxNM3h0OVR2Wkg3V19GTURfbm5LY2RaQllrb19vZWxQQ245SUprR1NoVnNQUlRoQm04Uy1hSndDZnFLYWNsS015ejRTV3BnUkxjUFF1TlE3aW15QW9yMkFhTkprdTVRUjlZdkFNSTdPUWhLaTRrLXZwbXhYRVNxT1R1TVlmRDZKRXNReVJ5ZWQyZjQ1TGJYcDVaU1EyVkl5WFBwZDNJOVNoVEN1UmU2MWJIUFVwN2tFbjc3Y2xoLTI4a0I3TGQ0Zk93WFBWeDNBWlFjb012aU1MSGZ4T3I5UmY4UzRnQUZNR2tobDBldWJKOHRXdTZnVXd1dzRncUdHVEQteG5LN0FlX2dxeFdSQW1BVUlTanRLbTFtRDZxVFZhcE40NWtUbF9mNkVZZDRLMjBvM0ZYYVlOaDhEVmtKLV9Ca0w2U19MX0RKY1EwajBLS1Nud2RVa0ZYTTFucUR3R25XaFZEZXBadUQzMVJERHNFSUVB0gH4AkFVX3lxTE9hOG1HTFFmTU5EWmJBZWMwVW4zNjFmTWJFalZ4d1RPcUw3VmRjYTN6YWFkM3VhUTVKRFQ5bzk4bWpPTFNNZVJCOFRLdTZLSTdMZi02UTYtZjRGWEV1UFBEaXR5RU1zUDZadF83ejY5UWxnb0xHYVdsckRGVUlqbS1fV0FsLXdvRE5sUVhjdVo4YlU3cGRnX1ZIVTNiOElJMmhsX2VyUzdOdVZlYlhvT2htX3ZnMkRObGpkRWFHTlhLd05naXlrUktCU2NwbjlIU0l6QWpWZ3RfQWtGeDZhemFKTVZzQW5EZENMRnZscUtnckVaVU5DMEhKVTBFS3JpTkRHUHcySXNyRlpnWW44SUVINXdLUlRLNjNVWjl3bGlwbVRQSmpESEU1RUF0dERzUTMtd05MT2ZwZWVGMHVrYWotUkpmYkxsNHVDdG5tSmRFSnNtZE1QVmJWdElCT2pzNlNIT2l3TEM2ZENqTW1tTm13V2p1Nk80VTQ?oc=5",
    "published_ist": "2026-12-11T05:15:00+05:30",
    "symbol": null,
    "redflag_type": null
@@ -12478,6 +13019,11 @@
    "generated_at_ist": "2026-12-11T20:35:31+05:30",
    "status": "ok",
    "items": 638
+  },
+  {
+   "generated_at_ist": "2026-12-11T21:12:47+05:30",
+   "status": "ok",
+   "items": 643
   }
  ]
 }
