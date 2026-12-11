@@ -190,7 +190,7 @@ def pass_loop():
 def test_market_data_pass_loop_stops_when_a_pass_makes_no_progress():
     loop = pass_loop()
     assert 'MAX_IDLE_PASSES: "2"' in MD
-    assert "json.load(open('store/manifest.json')).get('pending')" in loop
+    assert "m=json.load(open('store/manifest.json')); print(len(m.get('pending') or []) + len(m.get('dividend_pending') or []))" in loop
     assert 'if [ "$left" = "$left_before" ]; then idle=$((idle+1)); else idle=0; fi; left_before=$left' in loop
     assert '[ "$idle" -lt "$MAX_IDLE_PASSES" ] || {' in loop and "no progress in $idle pass(es)" in loop
     # order inside the loop: push the pass, stop unless exit 10, then the no-progress stop, then the time budget
