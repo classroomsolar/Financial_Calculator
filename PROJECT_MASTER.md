@@ -626,6 +626,105 @@ job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads them; saved wit
 NOT_APPLICABLE>: <reason>` before validation; `todays_list.live_guard` holds each BUY row's quote and verdict.
 Thresholds: `engine/config/live_guard.json` (judgement, review_by). A dry run never asks for a quote.
 
+### 5.2 Running at Rs 0 after 6 Jan 2027 - the runbook for Sir (batch B4, step Z.4; added 12 Dec 2026)
+
+Plain words. Nothing here needs Python, a PC or Claude. Decisions behind it: D36, D37, D41, D42 and section 10.18.
+
+**A. What runs by itself (GitHub Actions + Vercel, free).** Times are IST. "Timer" = the Apps Script outside timer
+in Sir's Google account (section 5, O.1); "cron" = GitHub's own fallback about 20 minutes later. GitHub's cron is often
+hours late or never delivered (section 13), so the timer is the real clock once Sir has installed it.
+
+| Workflow (Actions name) | Starts | What it does | Writes |
+|---|---|---|---|
+| `market-data` | timer 19:05, cron 19:27; retry timer 22:05, cron 22:27 (Mon-Fri) | stores the day's NSE closes from the NSE official MCP for the universe; skips when the session is already stored, on holidays and in market hours (AUD-A-03) | branches `market-data`, `market-data-prev`, `market-data-log` |
+| `daily-run` mode evening | by itself when `market-data` ends green | ranks, sell rules, algo engine, paper-ledger orders for the next open, the paper clock (L.1), `latest.json` | `website/data/latest.json` on `main` (Vercel deploys it), branches `paper-ledger` (+ tag `ledger-<date>`), `daily-log`, `news-feeds`, `redflag-archive` |
+| `daily-run` mode morning | timer 10:45, cron 11:07 (Mon-Fri; after 6 Jan this is the only morning trigger, so the list arrives about 10:45-11:15, not 10:30-10:40); a failed run retries itself once 5 minutes later | Today's list with SEBI / RBI / IBBI red flags, headline feeds and the live-price guard; newspapers and NSE filings MISSING (part B) | same as evening; on failure `website/data/run_status.json` (red banner) |
+| `daily-run` mode weekly | timer Sat 09:05, cron Sat 09:27 | the weekly rank-exit list for Monday, expert scorecard | same as evening |
+| `health-check` | after every `market-data` and `daily-run`, and 11:41 Mon-Fri | checks the whole chain (section 5.1); red = GitHub e-mails Sir | branch `daily-log` `health/<date>.json` |
+| `algo-stats` | Sat 10:43 | re-runs the algo strategy statistics (Algo Lab) | `engine/config/algo_stats.json` on `main` |
+| `probe-sources`, `redflag-probe` | Mon 06:45, Mon 07:10 | early warning that a free source changed | branches `probe-results`, `redflag-probe-log` |
+| `ci` | every push to `main` | all tests + dry run | branch `ci-log` |
+| `filings-headline-probe` | Mon-Fri 17:43 until 24 Dec 2026, then it skips itself | research only (Batch R, R.3) | branch `probe-results` |
+| `benchmarks-probe`, `past-members`, `intraday-probe`, `fundamentals-probe`, `news-reader` | by hand only | maintenance / research | their own branches, never `main` |
+
+The website (Vercel, private sign-in) only shows what is on `main`; it needs no action.
+
+**B. What shows MISSING without Claude (expected, not a fault).**
+* **Newspapers** (FE, ET, Mint, BS, magazines): the 09:30 Claude reader stops when the paid plan ends (Sir disables
+  the task on 6 Jan, or it fails cleanly). The Today page shows the amber "News MISSING today" banner ("Claude-free
+  mode: quant rank + algo engine only"), every row says news MISSING and the NEWSPAPERS pill is NOT_CHECKED. Uploading
+  papers to Drive then does nothing; Sir can stop uploading. R.4 (a free newspaper route) is Sir's decision (spec
+  section 14); until he chooses, the newspaper layer stays dormant.
+* **NSE filings red flags** depend on Batch R, R.1: if Sir's Apps Script probe shows NSE answers Google's servers and
+  he approves the second token, the script publishes filings facts and the NSE_FILINGS pill works again; if not,
+  NSE_FILINGS stays NOT_CHECKED (it is already so today: the reader's network is blocked by NSE). SEBI, RBI and IBBI
+  red flags and the headline feeds keep running on GitHub; if all three official sources fail on a day and no paper
+  was read, rule S7 applies: "No new buys today".
+* **Expected red e-mail after 6 Jan (until the lead's fix B4-8 is merged):** the health check still expects the reader
+  by 10:45, so on every weekday it reports the reader line as an OPERATIONAL problem. That one line is expected; read
+  the other lines of the record.
+
+**C. The yearly (and quarterly) human items.** Each one raises its own flag, so nothing is missed silently. "New dated
+entry" means: add a new entry with its official source, date and end date; never edit an old value (O-7).
+
+| Item | When | What raises it | What to do |
+|---|---|---|---|
+| NSE holiday list for the new year | NSE circular, usually December (2027 list: due now) | amber `HOLIDAY_LIST_MISSING_2027` from 1 Jan 2027 (sessions are then confirmed from the NSE MCP alone) | copy the weekday holidays from NSE's own circular into `engine/config/nse_holidays.json` `years` with `valid_until`; never guess a date (section 5, O.3). Open issue B4-7: the old year's row then still counts as expired (section 10.18) |
+| PPF rate | every quarter (in force to 31 Dec 2026) | amber `CONSTANT_OUT_OF_DATE_PPF_RATE`, red health line, the planner's PPF number blank | new dated entry in `costs_tax.json` `other_instruments.ppf_rate` from the official notification |
+| 91-day T-bill yield (idle-cash yield) | each entry lasts 91 days (in force to 10 Mar 2027) | `CONSTANT_OUT_OF_DATE_TBILL_91D_CUTOFF_YIELD`, red health line | new dated entry from RBI's "Treasury Bills: Full Auction Result" press release (6C-M6) |
+| Union Budget tax change (STCG / LTCG / exemption / cess / STT) | Budget in February; rules end 31 Mar 2027 | `CONSTANT_OUT_OF_DATE_<KEY>` from 1 Apr 2027, red health line; tax previews and every after-tax number blank; paper fills at an out-of-date cost CANCELLED | new dated entries from the Finance Act / CBDT text, valid to the next 31 March |
+| NSE / SEBI fee circular, GST, stamp duty, DP charge, slippage assumption | review by 6 Dec 2027, or when NSE issues a fee circular | `CONSTANT_OUT_OF_DATE_<KEY>` after the review date | new dated entry from NSE's circular (6C-M8, AUD-A-12) |
+| Quality-list snapshot | June and December reconstitutions; review by 8 Jul 2027 | the weekly refresh keeps it fresh; if it fails, `CONSTANT_OUT_OF_DATE_QUALITY_LIST_SNAPSHOT` and the quality half has no score (no buys) | check the `market-data` weekly refresh ran after each reconstitution |
+| Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | Actions -> benchmarks-probe -> Run workflow with `commit_branch` = a new branch name, then open and merge its pull request (open issue B4-9: no automatic refresh) |
+| Corporate-action override rows | when the verify report lists `CA_RESIDUAL_ABOVE_12PCT` or a stock is excluded `CORPORATE_ACTIONS_UNVERIFIED` | flag in the market-data verify report; the stock is left out (never guessed) | add a reviewed row to `engine/config/corporate_action_overrides.json` with the company / NSE source (6C-S7) |
+| Live-price guard thresholds | review by 11 Jun 2027 | every quote shows LIVE_PRICE NOT_CHECKED "thresholds out of date" | new `as_of` / `review_by` in `engine/config/live_guard.json` after a review |
+| Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (section 5, O.1 step 1 and 4) |
+
+How Sir adds a dated entry without a PC: phone browser -> github.com/classroomsolar/financial_calculator -> the file
+-> pencil (Edit) -> add the entry -> "Commit changes" -> "Create a new branch ... and start a pull request" -> wait
+for the green `ci` check -> "Merge pull request". A red `ci` check means the entry is malformed: do not merge.
+
+**D. Restart a job from the GitHub app on a phone.** GitHub Mobile can start `workflow_dispatch` workflows from
+Repository -> Actions -> Workflows (GitHub changelog, 30 Jul 2024) [Medium - the menu path is GitHub's; the
+individual buttons were not tested on Sir's phone].
+1. Open the GitHub app -> search or open `classroomsolar/financial_calculator`.
+2. Tap **Actions** -> **Workflows** -> the workflow (`market-data`, `daily-run`, `health-check`, `algo-stats`).
+3. Tap **Run workflow**, keep branch `main`; for `daily-run` set `mode` (morning / evening / weekly) and leave
+   `trigger` = manual (a manual run is never skipped by a gate); tap Run.
+4. To repeat a failed run instead: Actions -> the red run -> menu -> **Re-run failed jobs** (or Re-run all jobs).
+5. If the app does not show Run workflow: open github.com in the phone browser (Desktop site) -> Actions -> the
+   workflow -> **Run workflow**.
+Order after a missed night: `market-data` first; the evening `daily-run` starts by itself when it ends green. In NSE
+market hours (09:00-15:30 on a session day) a manual evening run does not replace the list shown (AUD-A-03).
+
+**E. Read the health check and the red e-mail.** GitHub e-mails Sir only when `health-check` ends red, i.e. at least
+one OPERATIONAL problem. Open the e-mail's run link -> the run summary lists each check (market_data, evening_run,
+ledger_tag, reader, morning_run, nse_filings, latest, run_status, constants) with OK / PENDING / PROBLEM, then
+`problems[]`: OPERATIONAL (should have worked) or DEV_GAP (not live yet, never red). The same record is in branch
+`daily-log`, file `health/<IST date>.json` (section 5.1). PENDING before the due time is normal.
+
+**F. What to do for each OPERATIONAL problem (engine/ops/health_report.py).**
+
+| Problem (check) | What it means | What Sir does |
+|---|---|---|
+| `market_data` - not published by 09:00 the next day | the nightly store run did not run, failed, or is not VERIFIED-OK | Actions -> market-data -> Run workflow (outside 09:00-15:30). If it fails twice, read its last red step; NSE MCP down = wait for the next evening (stale data blocks new buys by itself) |
+| `evening_run` - no successful evening run on the close | market-data was green but the evening run failed or did not start | Actions -> daily-run -> Run workflow, mode `evening` (after 15:30) |
+| `ledger_tag` - tag missing after a good evening run | the `ledger-<date>` tag step failed (the list is not affected) | re-run the failed evening run's jobs; if it fails again with "same name, other content", leave it and report (the tag is never forced) |
+| `reader` - reader FAILED or not run | before 6 Jan: the Claude reader failed (usage limit, connector); after 6 Jan: expected until fix B4-8 | before 6 Jan: nothing urgent - the morning run still publishes with news MISSING; after 6 Jan: ignore this line |
+| `morning_run` - morning list not published by 11:20 | the 10:45 timer and 11:07 cron did not start it, or both attempts failed | inside 09:00-15:30: Actions -> daily-run -> Run workflow, mode `morning`; after 15:30 wait for the evening list |
+| `latest` - latest.json not readable on main | the website has no valid list | re-run the last daily-run; if it still fails, the previous list stays on the site and nothing is bought |
+| `constants` - `CONSTANT_OUT_OF_DATE_<KEY>` | a hand-kept number passed its end date and is blocked | part C: add the new dated entry for that key |
+| `nse_filings` (DEV_GAP today) | the free filings route is not live | nothing; it becomes OPERATIONAL only if the R.1 route is built and switched on |
+
+**G. When Claude is no longer available.** Everything above is GitHub + Vercel. If a fix needs code, the rule list
+(`CLAUDE.md`) and this file are enough for any future helper; nothing depends on an old account. The reader task is
+the only Claude job: disable it on 6 Jan in Claude -> Code -> Scheduled tasks, or leave it to fail (news MISSING).
+
+**Paper clock (batch B4, L.1).** Every persisted `daily-run` updates `paper_clock.json` on branch `paper-ledger` (the
+start, every session's MODEL value and the three official TRI levels, the marks) and `latest.json`
+`performance.paper_clock` (returns since the start only), shown on the Performance page. Config:
+`engine/config/paper_clock.json`; code `engine/decision/paper_clock.py`; tests `engine/tests/test_b4_paper_clock.py`.
+
 ## 6. Claude skills, connectors and scheduled tasks
 
 | Skill | Use it for |
