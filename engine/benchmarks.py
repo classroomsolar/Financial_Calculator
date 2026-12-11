@@ -607,7 +607,9 @@ def main(argv=None) -> int:
             print(f"{k}: rows {e['rows']} {e['first_date']}..{e['last_date']} sha256 {e['sha256']} url {e['source_url']}")
         for k, e in man["failures"].items():
             print(f"{k}: FAILED {e}")
-        return 0 if not man["failures"] else 2
+        # B4-9: only a REQUIRED series failing makes the exit non-zero; an OPTIONAL series (never required, see
+        # OPTIONAL_SERIES) is recorded in failures but must not stop the four required files from being committed
+        return 0 if not (set(man["failures"]) & set(SERIES)) else 2
     res = validate_dir(Path(a.dir), Path(a.mcp_index_dir) if a.mcp_index_dir else None)
     print(json.dumps(res, indent=1))
     return 0 if res["ok"] else 4

@@ -1,0 +1,132 @@
+# B4-9 (runbook 5.2 part C "Benchmark TRI files"): automatic weekly refresh of the niftyindices.com benchmark files
+# (NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI, NIFTY 50 price) in engine/config/benchmarks/,
+# committed to main, so the paper clock (engine/decision/paper_clock.py) gets fresh official index levels every week.
+#   job fetch  (contents: read):  the SAME engine/benchmarks.py discover / fetch / validate as benchmarks-probe, into
+#                                 /tmp/bm (nothing in the repo is changed); the result goes to a 7-day artifact.
+#   job commit (contents: write): only when discover, fetch and validate all ended with exit 0; runs the append-only
+#                                 guard engine/ops/benchmarks_refresh.py (refuses any change to committed history, a
+#                                 weekend row that is not an NSE special session, a day-on-day move above 15%, a
+#                                 sha256 mismatch; rebuilds manifest.json with review_by = oldest last_date + 35 days)
+#                                 and commits ONLY engine/config/benchmarks/ to main, with the pull-rebase-push retry
+#                                 loop of algo_stats.yml. Nothing new -> no commit.
+# A push to main deploys website/ on Vercel (the site is unchanged by these files). Never a data or log branch.
+# benchmarks_probe.yml stays the hand route (any change of history, a new series, a new review_by basis).
+# Triggers: Saturday 11:13 IST (odd minute, after the 10:43 algo-stats run) and manual dispatch; main only.
+name: benchmarks-weekly
+on:
+  schedule:
+    - cron: "43 5 * * 6"       # 11:13 IST Saturday
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: benchmarks-weekly
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      discover_rc: ${{ steps.rc.outputs.discover_rc }}
+      fetch_rc: ${{ steps.rc.outputs.fetch_rc }}
+      validate_rc: ${{ steps.rc.outputs.validate_rc }}
+    steps:
+      - name: Guard - main only, never on pull_request
+        run: |
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::benchmarks-weekly never runs on pull_request"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::benchmarks-weekly runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Discover the Historical Data endpoints (niftyindices.com)
+        run: |
+          rc=0; python engine/benchmarks.py discover --out /tmp/bm > discover.txt 2>&1 || rc=$?
+          tail -c 4000 discover.txt; echo "DISCOVER_RC=$rc" >> "$GITHUB_ENV"
+      - name: Read-only copy of market-data (NSE MCP index history for the cross-check)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 --branch market-data "$URL" /tmp/md && git -C /tmp/md remote set-url --push origin PUSH-DISABLED \
+            || echo "::warning::market-data not readable; validate will fail and nothing is committed"
+      - name: Fetch and validate (into /tmp/bm, never the repo)
+        run: |
+          frc=1; vrc=1
+          if [ "${DISCOVER_RC:-1}" = 0 ]; then
+            frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json > fetch.txt 2>&1 || frc=$?
+            cat fetch.txt
+            vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index > /tmp/bm/validate.json 2> validate_err.txt || vrc=$?
+            head -c 6000 /tmp/bm/validate.json; cat validate_err.txt
+          fi
+          { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
+      - name: Keep the fetched files for the commit job
+        if: env.DISCOVER_RC == '0' && env.FETCH_RC == '0' && env.VALIDATE_RC == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks-fetched
+          path: |
+            /tmp/bm/out/*.csv
+            /tmp/bm/out/manifest.json
+            /tmp/bm/validate.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Result
+        id: rc
+        if: always()
+        run: |
+          { echo "discover_rc=${DISCOVER_RC:-1}"; echo "fetch_rc=${FETCH_RC:-1}"; echo "validate_rc=${VALIDATE_RC:-1}"; } >> "$GITHUB_OUTPUT"
+          echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run}"
+          { echo "### benchmarks weekly - fetch"; echo "discover ${DISCOVER_RC:-not run} | fetch ${FETCH_RC:-not run} | validate ${VALIDATE_RC:-not run}"; } >> "$GITHUB_STEP_SUMMARY"
+          [ "${DISCOVER_RC:-1}" = 0 ] && [ "${FETCH_RC:-1}" = 0 ] && [ "${VALIDATE_RC:-1}" = 0 ]
+  commit:
+    needs: fetch
+    if: needs.fetch.result == 'success' && needs.fetch.outputs.discover_rc == '0' && needs.fetch.outputs.fetch_rc == '0' && needs.fetch.outputs.validate_rc == '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write            # only this job: the guarded commit of engine/config/benchmarks/ to main
+    env:
+      DISCOVER_RC: ${{ needs.fetch.outputs.discover_rc }}
+      FETCH_RC: ${{ needs.fetch.outputs.fetch_rc }}
+      VALIDATE_RC: ${{ needs.fetch.outputs.validate_rc }}
+    steps:
+      - name: Guard - main only, never on pull_request
+        run: |
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::benchmarks-weekly never runs on pull_request"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::benchmarks-weekly runs only on main (got $GITHUB_REF)"; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmarks-fetched
+          path: /tmp/bm
+      - name: Append-only guard (engine/ops/benchmarks_refresh.py)
+        run: |
+          grc=0; python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out --validation /tmp/bm/validate.json || grc=$?
+          echo "GUARD_RC=$grc" >> "$GITHUB_ENV"
+          [ "$grc" = 0 ] || { echo "::error::guard refused (exit $grc): nothing committed"; exit 1; }
+      - name: Commit engine/config/benchmarks/ to main (those files only)
+        run: |
+          for v in DISCOVER_RC FETCH_RC VALIDATE_RC GUARD_RC; do
+            [ "${!v:-1}" = 0 ] || { echo "::error::not committed: $v=${!v:-not run} (discover, fetch, validate and the guard must all be 0)"; exit 1; }
+          done
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::refused: not main"; exit 1; }
+          git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
+          bad=$(git status --porcelain | grep -v ' engine/config/benchmarks/' || true)
+          if [ -n "$bad" ]; then echo "::error::refused: files outside engine/config/benchmarks/ changed: $bad"; exit 1; fi
+          git add engine/config/benchmarks
+          if [ -n "$(git diff --cached --name-only | grep -v '^engine/config/benchmarks/')" ]; then echo "::error::refused: files outside engine/config/benchmarks/ staged"; exit 1; fi
+          git diff --cached --quiet && { echo "no new rows: nothing committed"; exit 0; }
+          git commit -qm "data: benchmarks weekly $(python -c 'import json;m=json.load(open("engine/config/benchmarks/manifest.json"));print(min(f["last_date"] for f in m["files"].values()), m["refresh"]["appended_rows"])') (run $GITHUB_RUN_ID)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          echo "::error::benchmarks push failed"; exit 1
