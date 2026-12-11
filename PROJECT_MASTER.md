@@ -2039,7 +2039,16 @@ No rule of section 10 changed.
 
 All 140 requirements, in Sir's words, are in the CSV. O042, V069, V070, V072 and V074 were
 withdrawn on 6 Dec 2026, and the remaining IDs are unchanged. Add future instructions as new
-dated rows; never overwrite the baseline. These conflicts and clarifications from the
+dated rows; never overwrite the baseline. **Triage (batch B4, Z.2, D43; 12 Dec 2026):** three columns were added to the CSV
+(`Triage_B4`, `Triage_reason_evidence`, `Triage_date`); Sir's wording in the first six columns is unchanged (checked
+row by row). Result: **69 Done, 47 Keep, 13 Cut, 11 Blocked** (140). Done = built and proven, with the PR / test /
+section named; Keep = still in scope, or a standing rule Sir decided (AD8, privacy, NSE only, the 0.033% goal, D18-D19:
+never cut); Cut = out of scope with the reason (the Telegram route replaced by D8, broker sync excluded by AD8, sources
+outside AD10, moot ChatGPT-era items, hourly refresh V022, international studies V028/V029); Blocked = cannot be done at
+Rs 0 now, with what unblocks it (NSE filings: R.1; newspapers after 6 Jan: R.4; fundamentals: no free official source,
+D3). Choices: section 10.18 B4-1, B4-2.
+
+These conflicts and clarifications from the
 original register must not be lost:
 
 * **0.033% per calendar day** is the final stock goal; it replaced 0.021%.
