@@ -231,9 +231,12 @@ def _evidence_c1(e: dict) -> dict:
 def filings_status(summary: dict) -> dict:
     """pipeline_status entry for the filings facts (validator states: MISSING -> disabled, with state MISSING)."""
     f = summary.get("filings") or {"state": "MISSING", "error": "not read in this run"}
-    st = {"OK": "ok", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
+    # PARTIAL (AUD-A-01: some of today's feeds failed) is "failed" for the source table, with the feed names kept
+    st = {"OK": "ok", "PARTIAL": "failed", "STALE": "stale", "FAILED": "failed", "MISSING": "disabled"}[f["state"]]
     return {"status": st, "state": f["state"], "error": f.get("error"), "asof": f.get("latest"),
-            "files": f.get("files", 0), "items": f.get("items", 0), "source": "branch filings-facts (09:30 reader task, filings step)"}
+            "files": f.get("files", 0), "items": f.get("items", 0),
+            "failed_feeds": list(f.get("failed_feeds") or []) if f["state"] == "PARTIAL" else [],
+            "source": "branch filings-facts (09:30 reader task, filings step)"}
 
 
 def levels_by_symbol(rows: list[dict]) -> dict[str, list[dict]]:

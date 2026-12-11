@@ -2,7 +2,7 @@
 # After every completed market-data and daily-run workflow (workflow_run, on main only), by hand (workflow_dispatch)
 # and once at 11:41 IST on weekdays ("11 6 * * 1-5", the catch-all for a day on which nothing ran at all), it reads
 # READ-ONLY copies of: branch market-data (head subject + manifest.json, blob-less), daily-log (run logs),
-# news-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
+# news-facts and filings-facts (runs.log), main's website/data/latest.json and run_status.json, and the ledger-* tags. It appends ONE
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
 # website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem exists, so GitHub e-mails
 # Sir. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
@@ -46,6 +46,7 @@ jobs:
             git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json || rm -f /tmp/h/md_manifest.json
           fi
           git clone -q --depth 1 --branch news-facts "$URL" /tmp/nf && cp /tmp/nf/runs.log /tmp/h/runs.log || true
+          git clone -q --depth 1 --branch filings-facts "$URL" /tmp/ff && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
           git ls-remote --tags "$URL" 'ledger-*' > /tmp/h/tags.txt || true
           ls -l /tmp/h
       - name: Health report, appended to daily-log health/<IST date>.json (retried like push_log.sh)
@@ -60,6 +61,7 @@ jobs:
             rm -rf /tmp/dl
             if git clone -q --depth 1 --branch daily-log "$URL" /tmp/dl; then
               rc=0; python engine/ops/health_report.py --daily-log /tmp/dl --news-facts-runs /tmp/h/runs.log \
+                --filings-runs /tmp/h/filings_runs.log \
                 --md-manifest /tmp/h/md_manifest.json --md-subject /tmp/h/md_subject.txt \
                 --latest website/data/latest.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
                 --trigger "$TRIGGER" --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?

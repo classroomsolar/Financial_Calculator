@@ -63,7 +63,8 @@ def test_a_good_day_is_green_and_filings_is_a_dev_gap():
 
 
 def test_filings_ok_is_no_problem():
-    assert classes(build(at(11, 11, 30), latest=latest(filings="OK"))) == []
+    # AUD-A-07: today's line in filings-facts runs.log decides, not latest.json
+    assert classes(build(at(11, 11, 30), filings=[{"date": "2026-12-11", "status": "OK", "failed": []}])) == []
 
 
 def test_before_the_due_times_everything_is_pending_not_red():
@@ -71,7 +72,8 @@ def test_before_the_due_times_everything_is_pending_not_red():
     c = rec["checks"]
     assert c["market_data"]["state"] == c["evening_run"]["state"] == c["ledger_tag"]["state"] == "PENDING"
     assert c["reader"]["state"] == "PENDING" and c["morning_run"]["state"] == "PENDING"
-    assert classes(rec) == [("DEV_GAP", "nse_filings"), ("OPERATIONAL", "latest")]     # only the unreadable file
+    assert classes(rec) == [("OPERATIONAL", "latest")]     # only the unreadable file (filings PENDING, AUD-A-07)
+    assert c["nse_filings"]["state"] == "PENDING"
 
 
 @pytest.mark.parametrize("change,check", [
