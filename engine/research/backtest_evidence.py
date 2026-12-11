@@ -319,7 +319,10 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
                     "status": "ok" if pl_vals else "NOT_RUN"},
         "bootstrap_range_yearly_excess": bs, "bootstrap_detail": res["bootstrap"],
         "mean_excess_annual": res["mean_excess_annual"],
-        "min_track_record": {"months": res["min_track_record_periods"], "years": res["min_track_record_years"]},
+        "min_track_record": {"months": res["min_track_record_periods"], "years": res["min_track_record_years"],
+                             "note": None if math.isfinite(res["min_track_record_periods"]) else
+                             "infinite: the excess Sharpe ratio is not above the luck threshold, so no length of record "
+                             "at this rate would prove an edge"},
         "per_year": res["per_year"],
         "evidence_bar": {"tests": res["tests"], "label": res["label"], "bar": res["bar"]},
         "provisional_tier": tier,
@@ -424,6 +427,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(ENGINE / "reports"))
     ap.add_argument("--placebos", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--placebo-file", help="reuse the placebo_<run>.json of an earlier call (same report)")
     ap.add_argument("--earlier-report", help="the Step 4 report (its runs count as trials)")
     ap.add_argument("--w4", help="the W4 report, for the comparison block")
     ap.add_argument("--report-location", default="branch backtest-log")
@@ -433,7 +437,9 @@ def main(argv=None) -> int:
     rp = Path(a.report)
     report = json.loads(rp.read_text(encoding="utf-8"))
     placebo = None
-    if a.placebos > 0:
+    if a.placebo_file:
+        placebo = json.loads(Path(a.placebo_file).read_text(encoding="utf-8"))
+    elif a.placebos > 0:
         if not a.store:
             print("--store is needed for the placebo runs (or --placebos 0)")
             return 2
