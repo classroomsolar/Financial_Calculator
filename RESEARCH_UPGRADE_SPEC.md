@@ -705,7 +705,7 @@ Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and
   items on `filings-facts` to compare against (11 Dec had 0). Headlines can only give SUSPECTED (D32).
 * **R.4 - Sir's decision** (options and recommendation unchanged from PROJECT_MASTER 7.2.2): (a) a free-tier AI API
   reads the papers - breaks Sir's rules (no AI API key, AD12 / D9; free tiers may keep the text), so only Sir can
-  choose it; (b) a keyword reader on GitHub - weak (research round 2: misses calls, cannot cite pages reliably);
+  choose it; (b) a keyword reader on GitHub - weak (research round 2);
   (c) nothing - the newspaper layer goes dormant (news MISSING). Recommendation: (c), dormant after 6 Jan unless Sir
   chooses (a).
 
