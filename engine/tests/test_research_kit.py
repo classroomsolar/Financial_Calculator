@@ -72,7 +72,10 @@ def test_per_year_table_and_years_add_up():
     assert [r["year"] for r in t["rows"]] == [2022, 2023, 2024]
     assert t["rows"][0]["excess"] == pytest.approx(1.01 * 0.98 - 1)
     assert sum(r["periods"] for r in t["rows"]) == 4
-    assert t["years_beaten"] == 2
+    # Audit A (AUD-A-10): each of these years has fewer than 12 months -> shown as partial, not counted as a year
+    assert t["partial_years"] == [2022, 2023, 2024] and t["full_years"] == 0
+    assert t["years_beaten"] == 0 and t["years_beaten_share"] == 0.0
+    assert t["years_beaten_including_partial"] == 2
 
 
 def test_evaluate_short_history_is_insufficient():

@@ -42,8 +42,13 @@ class CostsTests(unittest.TestCase):
         self.assertAlmostEqual(old["parts_inr"]["exchange_txn"], 2.97, places=4)
 
     def test_pre_history_is_flagged_approximate(self):
-        r = trade_cost("buy", 100000, "2023-01-02", include_slippage=False)
+        # Audit A (AUD-A-12): NSE's own circular NSE/FA/56129 gives the rates from 1 Jan 2021, so only earlier dates
+        # fall before the earliest entry (2023 now uses the sourced Rs 3.45 per lakh, not the 2024 rate)
+        r = trade_cost("buy", 100000, "2020-12-31", include_slippage=False)
         self.assertIn("APPROXIMATE_RATE:exchange_txn_rate", r["flags"])
+        r = trade_cost("buy", 100000, "2023-01-02", include_slippage=False)
+        self.assertNotIn("APPROXIMATE_RATE:exchange_txn_rate", r["flags"])
+        self.assertAlmostEqual(r["parts_inr"]["exchange_txn"], 3.45, places=4)
 
     def test_slippage_is_flagged_assumption(self):
         r = trade_cost("buy", 100000, "2026-03-02", liquidity_bucket="rank_101_200")
