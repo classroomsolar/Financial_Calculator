@@ -104,9 +104,10 @@ def test_trading_fees_have_a_review_date_and_an_out_of_date_fee_cancels_the_pape
     why = rules._expired_cost(late)
     assert why.startswith("CONSTANT_OUT_OF_DATE ") and "sebi_fee_rate since 2027-12-06" in why
     assert rules._expired_cost(ok) is None
-    # the ledger code books a CANCEL with that reason instead of a FILL at an old cost
+    # the ledger code books a CANCEL with that reason instead of a BUY fill at an old cost; an exit fills and carries
+    # the reason as cost_note (AUD-B-08, test_audit_b_f3_money.py)
     src = (ENGINE / "decision" / "rules.py").read_text(encoding="utf-8")
-    assert src.count("if _expired_cost(tc):") == 2
+    assert src.count("if _expired_cost(tc):") == 1 and "stale = _expired_cost(tc)" in src
 
 
 # ---------------------------------------------------------------- family: PPF / FD threshold

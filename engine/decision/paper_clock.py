@@ -97,13 +97,17 @@ def load_levels(bench_dir, lines: dict, asof: str | None = None) -> tuple[dict, 
 
 
 def default_nav_at(events: list[dict], ps, start_value: float):
-    """nav_at(date) -> MODEL value in rupees on that close (ledger replayed with the fills dated up to it), or None."""
+    """nav_at(date) -> MODEL value in rupees on that close (ledger replayed with the fills dated up to it), or None.
+    AUD-B-06 (Audit B, 12 Dec 2026): None (MISSING) also when any position held has no close ON that date -
+    rules.nav would carry its last close forward, and the clock would show a value nobody priced."""
     from decision import ledger as led, rules
 
     def nav_at(d: str):
         state = led.replay([e for e in events if e.get("event") != "FILL" or str(e.get("date") or "") <= d],
                            start_value)
-        total, _ = rules.nav(state, ps, d)
+        total, marks = rules.nav(state, ps, d)
+        if total is not None and any(m is not None and not m.get("fresh") for m in marks.values()):
+            return None
         return total
     return nav_at
 

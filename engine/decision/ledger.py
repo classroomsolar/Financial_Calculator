@@ -16,7 +16,8 @@ Events
            sector, recorded_ist (when the run recorded it; execute_date's 09:15 open is after it),
            recorded_by (evening | morning)}   (orders written before 9 Dec 2026 have no recorded_* fields)
   FILL    {order_id, symbol, side, date, raw_open, adj_open, value_inr (BUY invested / SELL+TRIM proceeds),
-           cost_inr, fraction}
+           cost_inr, fraction; an exit whose cost used an out-of-date constant also carries cost_status OUT_OF_DATE
+           and cost_note (AUD-B-08)}
   CANCEL  {order_id, symbol, reason}
 Nothing is ever rewritten; append() refuses when the file on disk no longer matches what was loaded, and writes
 the longer file through a temporary file + os.replace, so a crash cannot leave half a line (audit 9 Dec 2026,
