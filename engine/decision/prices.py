@@ -33,6 +33,7 @@ Nothing here fetches anything or invents a number.
 """
 from __future__ import annotations
 
+import bisect
 import csv
 from pathlib import Path
 
@@ -185,6 +186,61 @@ def corporate_actions_block(entry: dict) -> dict | None:
             "events": sorted(events, key=lambda e: e["ex_date"])}
 
 
+def not_traded_map(bars: list[dict], calendar: list[str], tol: float = store.PREV_CLOSE_TOL) -> dict[str, str]:
+    """Batch B2: the not-traded gap rule of batch 6C (6C-S1, store.prev_close_gaps) with its proof date.
+
+    For two stored raw bars p -> c with calendar sessions between them, the sessions are NOT_TRADED (no bar lost:
+    nothing traded) when c's own previous close (NSE PREVCLOSE) equals p's close within `tol`. -> {session: c's
+    date}: the date of the bar that proves it. A caller replaying the past (backtest, algo statistics) may use a
+    session as not-traded on `day` only when its proof date is on or before `day` (no look-ahead). An unknown
+    previous close proves nothing (the session stays missing: fail closed)."""
+    cal = list(calendar)
+    out: dict[str, str] = {}
+    for p, c in zip(bars, bars[1:]):
+        lo, hi = bisect.bisect_right(cal, p["date"]), bisect.bisect_left(cal, c["date"])
+        if lo >= hi:
+            continue
+        pc, pclose = store._num(c.get("prev_close")), store._num(p.get("close"))
+        if pc is not None and pclose is not None and abs(pc - pclose) <= tol:
+            for d in cal[lo:hi]:
+                out[d] = c["date"]
+    return out
+
+
+class GapCounter:
+    """S4 price-gap count over a replayed calendar with the not-traded rule and no look-ahead (batch B2).
+
+    count(day, n) = sessions among the last n calendar sessions up to `day`, on or after the symbol's first bar,
+    without a bar - minus the sessions proven NOT_TRADED by a bar dated on or before `day`. O(log n) per call."""
+
+    def __init__(self, calendar: list[str], have: set | dict, raw_bars: list[dict], first: str | None = None):
+        self.cal = list(calendar)
+        self.raw_dates = [b["date"] for b in raw_bars]
+        self.nt = not_traded_map(raw_bars, self.cal) if raw_bars else {}
+        first = first if first is not None else (min(have) if have else None)
+        pre, n = [0], 0
+        for d in self.cal:
+            if first is not None and d >= first and d not in have and d not in self.nt:
+                n += 1
+            pre.append(n)
+        self.pre = pre
+        self.empty = first is None
+
+    def count(self, day: str, n: int) -> int:
+        k = bisect.bisect_right(self.cal, day)                 # sessions <= day
+        lo = max(0, k - n)
+        if self.empty:
+            return k - lo
+        base = self.pre[k] - self.pre[lo]
+        # sessions after the last bar on/before `day` whose proof is a LATER bar: not known on `day` -> missing
+        j = bisect.bisect_right(self.raw_dates, day) - 1
+        if 0 <= j and j + 1 < len(self.raw_dates):
+            c = self.raw_dates[j + 1]
+            a = max(lo, bisect.bisect_right(self.cal, self.raw_dates[j]))
+            base += sum(1 for d in self.cal[a:k] if self.nt.get(d) == c)
+        return base
+
+
 def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
     """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "last_close", "gaps"} for one symbol.
 
@@ -219,6 +275,12 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     have = {b["date"] for b in adj}
     first = adj[0]["date"]
     gaps = [d for d in window if d >= first and d not in have]
+    if gaps:
+        # batch B2 (6C-S1): a session proven NOT_TRADED by the next bar's own previous close is no lost bar
+        raw = [b for b in ps.raw(sym) if b["date"] <= asof]
+        nt = not_traded_map(raw[-(n + len(gaps) + 2):], upto) if raw else {}
+        out["not_traded_sessions"] = sum(1 for d in gaps if d in nt)
+        gaps = [d for d in gaps if d not in nt]
     out["gaps"] = len(gaps)
     limit = int(cfg.get("max_price_gap_sessions_12m", 5))
     if len(gaps) > limit:

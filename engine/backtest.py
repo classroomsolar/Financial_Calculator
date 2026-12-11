@@ -64,6 +64,7 @@ if str(ENGINE) not in sys.path:
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
+from decision.prices import GapCounter  # noqa: E402  (batch B2: not-traded gap rule)
 from market_engine import ema  # noqa: E402
 from universe import store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
@@ -278,6 +279,8 @@ class Data:
         self.vwap: dict[str, dict[str, tuple]] = {}           # symbol -> {date: (raw VWAP, adjusted VWAP)}
         self.adj_factor: dict[str, dict[str, float]] = {}    # symbol -> {date: adj_factor of the adjusted bar}
         self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
+        self._raw_pc: dict[str, list] = {}                     # batch B2: raw date/close/prev_close (gap rule)
+        self._gapc: dict = {}                                  # symbol -> decision.prices.GapCounter (lazy)
         for s in self.symbols:
             rp, ap = paths[s]
             adj = [b for b in store.read_bars(ap) if b.get("close")]
@@ -287,6 +290,8 @@ class Data:
             self.adj_by_date[s] = {b["date"]: (b.get("open"), float(b["close"])) for b in adj}
             raw = store.read_bars(rp)
             self.raw_dates[s] = [b["date"] for b in raw]
+            self._raw_pc[s] = [{"date": b["date"], "close": b.get("close"), "prev_close": b.get("prev_close")}
+                               for b in raw]
             self.raw_first[s] = raw[0]["date"] if raw else None
             self.raw_open[s] = {b["date"]: b.get("open") for b in raw}
             fac = {b["date"]: (b.get("adj_factor") if isinstance(b.get("adj_factor"), (int, float)) else 1.0)
@@ -369,14 +374,16 @@ class Data:
         return 1.0
 
     def gaps_in_lookback(self, s: str, day: str, n: int = 253) -> int:
-        i = self.cal_pos.get(day)
-        if i is None:
-            i = bisect.bisect_right(self.calendar, day) - 1
-        window = self.calendar[max(0, i - n + 1): i + 1]
+        """S4 gap count on `day` (batch B2): sessions without a bar in the last n sessions, minus the sessions proven
+        NOT_TRADED (6C-S1) by a bar dated on or before `day` (decision/prices.GapCounter; no look-ahead)."""
         if not self.adj_dates[s]:
-            return len(window)
-        first, have = self.adj_dates[s][0], self.adj_by_date[s]
-        return sum(1 for d in window if d >= first and d not in have)
+            i = bisect.bisect_right(self.calendar, day)
+            return i - max(0, i - n)
+        g = self._gapc.get(s)
+        if g is None:
+            g = self._gapc[s] = GapCounter(self.calendar, self.adj_by_date[s], self._raw_pc.pop(s, []),
+                                           self.adj_dates[s][0])
+        return g.count(day, n)
 
     def demerger_in_window(self, s: str, day: str, n: int = 253) -> bool:
         i = bisect.bisect_right(self.calendar, day) - 1

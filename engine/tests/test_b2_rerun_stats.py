@@ -104,3 +104,61 @@ def test_failed_reread_keeps_the_adjusted_series_and_is_not_retried_for_the_targ
     mcp2 = DivMcp(ca_fail={"X"})
     backfill.run(tmp_path, ["X"], F(mcp2), log=lambda *_: None)
     assert not [c for c in mcp2.log if c[0] == "get_corporate_actions"]
+
+
+# ------------------------------------------------------------------ step 2: not-traded gap rule (6C-S1) everywhere
+from decision import prices  # noqa: E402
+
+CAL = [f"2026-01-{d:02d}" for d in range(1, 21)]
+
+
+def _bars(dates, lost=()):
+    """SYNTHETIC bars on `dates`; close = day number. prev_close = the last stored close (nothing traded in a
+    gap), except after a date in `lost` (a trade the store lacks: prev_close = 999)."""
+    out = []
+    for i, d in enumerate(dates):
+        pc = out[-1]["close"] if out else float(i)
+        if out and any(out[-1]["date"] < x < d for x in lost):
+            pc = 999.0
+        out.append({"date": d, "close": float(int(d[-2:])), "prev_close": pc})
+    return out
+
+
+def test_not_traded_map_matches_store_rule_and_names_the_proof_bar():
+    dates = [d for d in CAL if d not in ("2026-01-05", "2026-01-06", "2026-01-12")]
+    bars = _bars(dates, lost=("2026-01-12",))
+    nt = prices.not_traded_map(bars, CAL)
+    assert nt == {"2026-01-05": "2026-01-07", "2026-01-06": "2026-01-07"}
+    pg = store.prev_close_gaps(bars, CAL)
+    assert set(nt) == set(pg["not_traded"]) and pg["missing"] == ["2026-01-12"]
+
+
+def test_gap_counter_has_no_look_ahead():
+    dates = [d for d in CAL if d not in ("2026-01-05", "2026-01-06", "2026-01-12")]
+    bars = _bars(dates, lost=("2026-01-12",))
+    g = prices.GapCounter(CAL, set(dates), bars, dates[0])
+    assert g.count("2026-01-04", 20) == 0
+    assert g.count("2026-01-06", 20) == 2      # proof bar (01-07) not known yet: missing on the day
+    assert g.count("2026-01-07", 20) == 0      # proven NOT_TRADED once 01-07 is known
+    assert g.count("2026-01-20", 20) == 1      # 01-12 is a proven lost bar
+    assert g.count("2026-01-20", 5) == 0       # outside the 5-session window
+
+
+def test_backtest_and_algo_use_the_same_gap_count():
+    import inspect
+    from algo import data as algo_data
+    assert "GapCounter" in inspect.getsource(algo_data.AlgoData.__init__)
+    assert "GapCounter" in inspect.getsource(backtest.Data.gaps_in_lookback)
+
+
+# ------------------------------------------------------------------ step 2: BT-06 staleness guard
+def test_algo_stats_older_than_the_limit_are_stale_and_information_only():
+    from algo import live
+    st = {"data_window": {"from": "2022-12-22", "to": "2026-12-08"}}
+    assert live.stats_staleness(st, "2026-12-18")["stale"] is False          # 10 days: still fresh
+    s = live.stats_staleness(st, "2026-12-19")
+    assert s["stale"] and s["age_days"] == 11 and "STATS_STALE" in s["label"]
+    assert live.stats_staleness(None, "2026-12-19")["stale"] is False
+    wf = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "algo_stats.yml").read_text()
+    assert "algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json" in wf
+    assert 'cron: "13 5 * * 6"' in wf and "pull_request" not in wf.split("jobs:")[0]
