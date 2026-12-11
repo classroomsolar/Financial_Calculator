@@ -2,15 +2,42 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-10",
- "updated_at_ist": "2026-12-11T03:27:05+05:30",
+ "updated_at_ist": "2026-12-11T19:49:30+05:30",
  "counts": {
-  "items": 20,
+  "items": 26,
   "by_source": {
+   "ibbi_public_announcements": 2,
    "rbi_press_releases": 11,
-   "sebi_rss": 9
+   "sebi_rss": 13
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ASAHI INFRASTRUCTURE AND PROJECTS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-10-192620-crsou-63911b0b34ebf2a1fbc8f960d1d5cbcb.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: ASAHI INFRASTRUCTURE AND PROJECTS LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "ASAHI INFRASTRUCTURE AND PROJECTS LIMITED",
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: PODDAR HOUSING AND DEVELOPMENT LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2eef5d2dcc02d5a4aa698954caa9436f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: PODDAR HOUSING AND DEVELOPMENT LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "PODDAR HOUSING AND DEVELOPMENT LIMITED",
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
@@ -36,6 +63,58 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-11T03:27:05+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Order against Chennai Commodities [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7470 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-chennai-commodities-defaulter-pan-agopg2342m-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7470-of-2023_106240.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Order against Chennai Commodities [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7470 of 2023",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Order against First Futures and Stocks Private Limited [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7469 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-first-futures-and-stocks-private-limited-defaulter-pan-aabcf1127b-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7469-of-2-_106238.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Order against First Futures and Stocks Private Limited [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7469 of 2023",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Order against R Ravichandran [Defaulter] PAN: [PAN removed] in the matter of Teledata Technology Solutions Limited under Recovery Certificate No. 6735 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-r-ravichandran-defaulter-pan-ahjpr6079c-in-the-matter-of-teledata-technology-solutions-limited-under-recovery-certificate-no-6735-of-2023_106236.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Order against R Ravichandran [Defaulter] PAN: [PAN removed] in the matter of Teledata Technology Solutions Limited under Recovery Certificate No. 6735 of 2023",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "General Remittance Order against Secunderabad Healthcare Limited [Defaulter] PAN: [PAN removed] in the matter of Secunderabad Healthcare Limited under Recovery Certificate No. 7734 of 2024",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-secunderabad-healthcare-limited-defaulter-pan-aaccs8246b-in-the-matter-of-secunderabad-healthcare-limited-under-recovery-certificate-no-7734-of-2024_106242.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "General Remittance Order against Secunderabad Healthcare Limited [Defaulter] PAN: [PAN removed] in the matter of Secunderabad Healthcare Limited under Recovery Certificate No. 7734 of 2024",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
   },
   {
    "source": "sebi_rss",
