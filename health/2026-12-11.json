@@ -265,6 +265,93 @@
    "operational": 2,
    "dev_gaps": 0,
    "ok": false
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-11T20:36:48+05:30",
+   "trigger": "workflow_run daily-run mode evening trigger workflow_run attempt 1 failure run 48809360451",
+   "expected_session": "2026-12-11",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2026-12-11",
+     "verified_ok": true,
+     "target_session": "2026-12-11",
+     "detail": "session 2026-12-11 already published and VERIFIED-OK (expected 2026-12-11)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2026-12-11",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "48800883133"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2026-12-11"
+    },
+    "reader": {
+     "state": "PROBLEM",
+     "date": "2026-12-11",
+     "last_status": null,
+     "runs": []
+    },
+    "morning_run": {
+     "state": "PROBLEM",
+     "date": "2026-12-11",
+     "ran": false,
+     "succeeded": false,
+     "list_published": false,
+     "replaced_by_a_later_list": true,
+     "runs": []
+    },
+    "nse_filings": {
+     "state": "OK"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-11T20:35:56+05:30",
+     "data_asof": "2026-12-11",
+     "list_mode": "evening",
+     "list_status": "PROVISIONAL",
+     "buy": 20,
+     "watch": 0,
+     "list_hash": "sha256:jplchflicadjiiipieampfkdcgkgepfkpppdebajlcaliicabeibabjgenhofhki",
+     "live_guard": null,
+     "red_flags": 2
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     }
+    }
+   },
+   "problems": [
+    {
+     "class": "OPERATIONAL",
+     "check": "reader",
+     "text": "newspaper reader 2026-12-11: no run recorded in news-facts runs.log"
+    },
+    {
+     "class": "OPERATIONAL",
+     "check": "morning_run",
+     "text": "morning list of 2026-12-11 not published (no morning run)"
+    }
+   ],
+   "notes": [],
+   "operational": 2,
+   "dev_gaps": 0,
+   "ok": false
   }
  ]
 }
