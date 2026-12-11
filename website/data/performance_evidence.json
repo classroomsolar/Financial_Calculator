@@ -1,0 +1,92 @@
+{
+ "schema": "performance-evidence-1.0",
+ "report": "backtest_2026-12-08_3285c29fea_a6f08d69.json",
+ "report_location": "branch backtest-log",
+ "window": {
+  "from": "2022-12-16",
+  "to": "2026-12-08",
+  "years": 3.9781
+ },
+ "rows": [
+  {
+   "name": "Model (after costs and tax)",
+   "cagr": 0.0985,
+   "max_drawdown": -0.2589,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "name": "NIFTY 50 TRI",
+   "cagr": 0.1045,
+   "max_drawdown": -0.1543,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "name": "NIFTY200 MOMENTUM 30 TRI",
+   "cagr": 0.1257,
+   "max_drawdown": -0.3156,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "name": "NIFTY200 QUALITY 30 TRI",
+   "cagr": 0.1104,
+   "max_drawdown": -0.2236,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "name": "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI",
+   "cagr": 0.1196,
+   "max_drawdown": -0.2686,
+   "status": "ok",
+   "reason": null
+  },
+  {
+   "name": "index fund shadow (NIFTY 50 TRI)",
+   "cagr": null,
+   "max_drawdown": null,
+   "status": "NOT_COMPUTED",
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+  },
+  {
+   "name": "index fund shadow (NIFTY200 MOMENTUM 30 TRI)",
+   "cagr": null,
+   "max_drawdown": null,
+   "status": "NOT_COMPUTED",
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+  },
+  {
+   "name": "index fund shadow (NIFTY200 QUALITY 30 TRI)",
+   "cagr": null,
+   "max_drawdown": null,
+   "status": "NOT_COMPUTED",
+   "reason": "not computed: expense_ratio_pct, exit_load_pct, exit_load_within_days missing in engine/config/costs_tax.json index_fund_tax_shadow (to fill at step 6.9 from the AMC factsheet)"
+  }
+ ],
+ "bootstrap_range_yearly_excess": {
+  "lo": -0.0833,
+  "hi": 0.1002,
+  "level": 0.9
+ },
+ "t_stat": -0.025,
+ "placebo_percentile": 24.2,
+ "deflated_sharpe": 0.0301,
+ "n_trials": 370,
+ "evidence_label": "Insufficient history",
+ "tier": "PROVISIONAL_LT_10Y_NOT_PASSED",
+ "switch_on_test1": {
+  "status": "NOT_MET",
+  "parts": {
+   "beats_nifty50_tri": false,
+   "beats_blend": false,
+   "drawdown_within_blend_plus_5": true,
+   "provisional_tier": false
+  }
+ },
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (Audit A)",
+ "flags_dividends": [
+  "DIVIDENDS_NOT_INCLUDED:112"
+ ]
+}
