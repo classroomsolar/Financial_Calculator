@@ -1,6 +1,12 @@
 {
   "_note": "Settings for the newspaper reader (engine/news/session_mode.py). Public, no secrets. The reader is the Claude scheduled task, mode claude_session, permanently (Sir's decision, 8 Dec 2026): it downloads the PDFs with its Google Drive connector under Sir's own login and reads them itself. No AI API key, no service account, no paid API.",
   "mode": "claude_session",
+  "reader_expected": {
+    "last_expected_day": "2027-01-05",
+    "claude_free": false,
+    "source": "PROJECT_MASTER.md section 10: D37 (Rs 0/month after 6 Jan 2027; the paid Claude plan ends 6 Jan 2027, so the 09:30 reader task is disabled) and section 10.18 row B4-8 (open item: a dated switch so the health check stops calling a missing reader run OPERATIONAL).",
+    "why": "Read only by engine/ops/health_report.py. On or before last_expected_day the reader run is expected every weekday by 10:45 IST (missing or FAILED = OPERATIONAL, red). After it, or whenever claude_free is true, a missing, FAILED or NO_PAPERS reader run is only a note (Claude-free mode, newspapers MISSING) and a successful run still shows OK. To switch Claude-free mode on earlier set claude_free to true; to keep the reader expected for longer move last_expected_day (YYYY-MM-DD, IST). If this block is missing or unreadable the check fails safe: the reader stays expected and a note says so."
+  },
   "session": {
     "drive_folder_id": "1pHiIDEBo_ivhjd9d9srs8K4j0gYb-ARg",
     "drive_folder_note": "Read only by the scheduled task through its Google Drive connector; no code in this repo talks to Drive.",

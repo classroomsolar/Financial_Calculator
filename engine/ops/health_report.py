@@ -14,11 +14,13 @@ Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, or a problem. 
                e-mails Sir.
 The NSE holiday list is never OPERATIONAL (B4-7): a past year's list is history; the current year's list missing
 (HOLIDAY_LIST_MISSING_<year>) is a note.
+Claude-free mode (B4-8, D37): after news_reader.json reader_expected.last_expected_day (2027-01-05), or with
+claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_FREE), never OPERATIONAL.
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 CLI:
   python engine/ops/health_report.py --daily-log DIR --news-facts-runs FILE --filings-runs FILE --md-manifest FILE --md-subject FILE
-      --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] --append-to FILE
+      --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] [--reader-config FILE] --append-to FILE
   exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
 """
 from __future__ import annotations
@@ -47,6 +49,10 @@ MORNING_DUE = dt.time(11, 20)
 FILINGS_ROUTE_LIVE = False
 READER_OK = ("READ", "OK", "PARTIAL")
 READER_NOTE_ONLY = ("NO_PAPERS",)           # Sir uploaded no paper: a note, not a fault of the system
+# B4-8 / D37: the paid Claude plan ends 6 Jan 2027 and the reader task is then disabled. The dated switch lives in
+# news_reader.json "reader_expected"; after its last_expected_day (or with claude_free true) a missing reader run is a
+# note, never OPERATIONAL. A missing or unreadable switch fails safe: the reader stays expected.
+READER_SWITCH_FILE = ENGINE / "config" / "news_reader.json"
 
 _LOG_HEAD = re.compile(r"^daily-run (\w+) \| mode (\w+)")
 _ASOF = re.compile(r"^data_asof (\d{4}-\d{2}-\d{2})", re.M)
@@ -105,6 +111,33 @@ def filings_runs(text: str | None) -> list[dict] | None:
     return out
 
 
+def load_reader_switch(path=None) -> dict:
+    """The B4-8 switch from news_reader.json "reader_expected": {"ok", "last_expected_day" (date or None),
+    "claude_free" (bool), "note" (None, or why it failed safe)}. Never raises: any fault = reader expected."""
+    path = Path(path) if path else READER_SWITCH_FILE
+    try:
+        blk = json.loads(path.read_text(encoding="utf-8")).get("reader_expected")
+        if not isinstance(blk, dict):
+            raise ValueError("no 'reader_expected' block")
+        last = dt.date.fromisoformat(str(blk["last_expected_day"]))
+        cf = blk.get("claude_free", False)
+        if not isinstance(cf, bool):
+            raise ValueError("'claude_free' is not true/false")
+        return {"ok": True, "last_expected_day": last, "claude_free": cf, "note": None}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return {"ok": False, "last_expected_day": None, "claude_free": False,
+                "note": f"reader switch ({path.name} reader_expected) not readable: {e}; failing safe - "
+                        "the reader is expected as before (B4-8)"}
+
+
+def claude_free_today(switch: dict, today: dt.date) -> bool:
+    """True when the reader is NOT expected today: claude_free set, or today is after last_expected_day."""
+    if not switch.get("ok"):
+        return False
+    last = switch.get("last_expected_day")
+    return bool(switch.get("claude_free")) or (last is not None and today > last)
+
+
 def reader_runs(text: str | None) -> list[dict]:
     out = []
     for line in (text or "").splitlines():
@@ -125,10 +158,11 @@ def is_session(day: dt.date, holidays: set) -> bool:
 
 def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict], runs: list[dict],
           manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
-          filings: list[dict] | None = None) -> dict:
+          filings: list[dict] | None = None, reader_switch: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
-    readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds."""
+    readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
+    reader_switch = load_reader_switch(...) (B4-8); None reads the repo's news_reader.json."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -177,8 +211,18 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         rr = [x for x in runs if x["date"] == today.isoformat()]
         last = rr[-1]["status"] if rr else None
         reader_due = dt.datetime.combine(today, READER_DUE, IST)
+        sw = reader_switch if isinstance(reader_switch, dict) else load_reader_switch()
+        if sw.get("note"):
+            notes.append(sw["note"])
+        claude_free = claude_free_today(sw, today)
         if last in READER_OK:
             st = "OK"
+        elif claude_free:                                   # B4-8 / D37: no reader expected; never OPERATIONAL
+            st = "CLAUDE_FREE"
+            notes.append(f"reader {today}: Claude-free mode (D37) - newspapers MISSING, expected"
+                         + (f" (last status {last})" if last else " (no run recorded)")
+                         + (" [claude_free switch on]" if sw.get("claude_free") else
+                            f" [reader last expected {sw.get('last_expected_day')}]"))
         elif last in READER_NOTE_ONLY:
             st = "NO_PAPERS"
             notes.append(f"reader {today}: NO_PAPERS (no newspaper uploaded to Drive; news shows MISSING)")
@@ -189,7 +233,9 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             problems.append(_prob("OPERATIONAL", "reader", f"newspaper reader {today}: "
                                   + (f"last status {last}" if last else "no run recorded in news-facts runs.log")))
         checks["reader"] = {"state": st, "date": today.isoformat(), "last_status": last,
-                            "runs": [x["status"] for x in rr][-5:]}
+                            "runs": [x["status"] for x in rr][-5:], "claude_free": claude_free,
+                            "last_expected_day": (sw.get("last_expected_day").isoformat()
+                                                  if sw.get("last_expected_day") else None)}
         mo = [x for x in logs if x["mode"] == "morning" and x["date"] == today.isoformat()]
         mo_ok = [x for x in mo if x["status"] == "success"]
         morning_due = dt.datetime.combine(today, MORNING_DUE, IST)
@@ -316,6 +362,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tags")
     ap.add_argument("--now")
     ap.add_argument("--trigger")
+    ap.add_argument("--reader-config", help="news_reader.json with the B4-8 reader_expected switch (default: repo copy)")
     ap.add_argument("--append-to", required=True, help="folder: the record goes to <folder>/health/<IST date>.json")
     a = ap.parse_args(argv)
     from build_latest import load_holidays
@@ -327,7 +374,7 @@ def main(argv=None) -> int:
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=read_json(a.md_manifest),
                 md_subject=(read_text(a.md_subject) or "").strip() or None, latest=read_json(a.latest),
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
-                filings=filings_runs(read_text(a.filings_runs)))
+                filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config))
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))
