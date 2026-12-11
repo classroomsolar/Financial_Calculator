@@ -18,8 +18,9 @@ import re
 import subprocess
 from pathlib import Path
 
+import textwrap
+
 import pytest
-import yaml
 
 import frozen_config as frozen
 from build_latest import load_holidays
@@ -109,9 +110,18 @@ def test_publish_check_cli_and_bad_mode(capsys):
 
 
 def _commit_step() -> str:
-    doc = yaml.safe_load((WF / "daily_run.yml").read_text(encoding="utf-8"))
-    steps = doc["jobs"]["run"]["steps"]
-    return next(s["run"] for s in steps if s.get("id") == "commit")
+    """The `run: |` block of daily_run.yml's step "Commit latest.json only" (plain text: CI installs no YAML
+    library, only pytest and pypdf)."""
+    lines = (WF / "daily_run.yml").read_text(encoding="utf-8").splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.strip() == "- name: Commit latest.json only")
+    r = next(n for n in range(i, len(lines)) if lines[n].strip() == "run: |")
+    key_indent = len(lines[r]) - len(lines[r].lstrip())
+    body = []
+    for ln in lines[r + 1:]:
+        if ln.strip() and len(ln) - len(ln.lstrip()) <= key_indent:
+            break
+        body.append(ln)
+    return textwrap.dedent("\n".join(body)) + "\n"
 
 
 def test_commit_step_rechecks_before_it_stages_latest_json():
@@ -304,9 +314,9 @@ def _section5() -> str:
 
 
 def test_health_check_can_be_dispatched_and_keeps_its_github_catch_all():
-    on = yaml.safe_load((WF / "health_check.yml").read_text(encoding="utf-8"))
-    on = on.get("on", on.get(True))
-    assert "workflow_dispatch" in on and on["schedule"][0]["cron"] == "11 6 * * 1-5"
+    text = (WF / "health_check.yml").read_text(encoding="utf-8")
+    on = text[text.index("\non:"):text.index("\npermissions:")]
+    assert "\n  workflow_dispatch:" in on and '- cron: "11 6 * * 1-5"' in on
 
 
 def test_apps_script_dispatches_the_health_check_on_weekdays():
