@@ -647,6 +647,24 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                     round(100 * (total / start_value - 1), 3) if total is not None else None,
                                 "note": "Paper ledger only; tax and the Nifty 50 TRI comparison come in Steps 4/6."}}
 
+    # Batch B4 (L.1, 10.18 B4-3..B4-6): the forward paper clock - MODEL value + the official TRI levels, the 50/50
+    # blend and the index-fund tax shadow from its start session; side file paper_clock.json on paper-ledger and
+    # latest.json performance.paper_clock (returns only). Never stops the run.
+    clock_block = None
+    if ledger is not None:
+        try:
+            from decision import paper_clock
+            pc = paper_clock.build(ledger_dir=ledger_dir, calendar=calendar, asof=asof, persist=persist, costs=costs,
+                                   bench_dir=benchmarks_dir, events=ledger.events + to_persist, ps=ps,
+                                   start_value=start_value, now=finished)
+            if pc["side"] is not None:
+                side[paper_clock.FILE] = pc["side"]
+            clock_block = pc["public"]
+        except Exception as e:                       # noqa: BLE001 - the clock must never stop the list
+            clock_block = {"schema": "paper-clock-1", "status": "FAILED", "asof": asof,
+                           "reason": f"paper clock not worked out ({type(e).__name__}: {str(e)[:160]})"}
+            notes.append("PAPER_CLOCK_FAILED: " + clock_block["reason"])
+
     # ---------- 9. assemble ----------
     navs, nav_status = bl.fetch_navs(list(mf_codes), get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
@@ -701,6 +719,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     bench = latest21.benchmark_tri(benchmarks_dir, asof) if benchmarks_dir is not None else \
         {"status": "ok" if (tri_file and Path(tri_file).exists()) else "missing", "error": None}
     perf = latest21.performance_block(bench, asof, calendar)
+    if clock_block is not None and isinstance(perf, dict):
+        perf["paper_clock"] = clock_block
     if benchmarks_dir is not None:
         status["benchmark_tri"] = latest21.benchmark_status(bench, perf)
     doc = {
