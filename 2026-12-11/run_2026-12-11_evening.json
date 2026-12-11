@@ -3,7 +3,7 @@
  "kind": "redflag_run_report",
  "date": "2026-12-11",
  "mode": "evening",
- "generated_at_ist": "2026-12-11T20:35:56+05:30",
+ "generated_at_ist": "2026-12-11T21:13:18+05:30",
  "counts": {
   "official_items": 113,
   "newspaper_facts": 13,
@@ -50,7 +50,7 @@
  "archive": {
   "state": "OK",
   "files": 10,
-  "items_in_window": 112,
+  "items_in_window": 113,
   "added_to_live": 53,
   "rejected": []
  },
