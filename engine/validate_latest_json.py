@@ -85,6 +85,10 @@ PATTERNS = {
                                                         r"\d{4}\s\d{4}\s\d{4}(?![\d.])"),
 }
 _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaar-like")
+# Batch B2 (final re-run): a backtest report's file name carries hex hash prefixes that can be all digits by chance
+# (backtest_2026-12-08_8000129623_8356ac04.json); the exact name format is not a private number. Only that format is
+# taken out before the value patterns run; any other digit run is still reported.
+REPORT_NAME = re.compile(r"backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}\.json")
 MAX_SUMMARY_WORDS = 60
 
 
@@ -113,6 +117,7 @@ def _walk(node, path, errors):
             _walk(v, f"{path}[{i}]", errors)
     elif isinstance(node, str):
         is_url = node.startswith(("https://", "http://"))
+        node = REPORT_NAME.sub("backtest_report.json", node)
         for name, rx in PATTERNS.items():
             if is_url and name.startswith(_NOT_IN_LINKS):
                 continue  # article IDs and slugs in news URLs are not account numbers

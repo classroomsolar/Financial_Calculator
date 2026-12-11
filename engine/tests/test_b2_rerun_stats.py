@@ -341,3 +341,16 @@ def test_verdict_file_keeps_the_algo_block_of_the_existing_file(tmp_path):
     assert be.main(["--report", str(rp), "--placebos", "0", "--out", str(tmp_path), "--verdict-out", str(vp)]) == 0
     v = json.loads(vp.read_text())
     assert v["algo"] == {"label_note": "kept"} and v["rank_model"]["audit"] == "PENDING (backtest audit)"
+
+
+def test_a_report_file_name_with_an_all_digit_hash_is_not_a_private_number():
+    import validate_latest_json as V
+    from decision import latest21
+    name = "backtest_2026-12-08_8000129623_8356ac04.json"
+    assert latest21._clean(f"x <- {name} (y)") == f"x <- {name} (y)"
+    assert latest21._clean("acct 8000129623 x") == "acct [removed] x"
+    errs = []
+    V._walk({"a": f"src {name}"}, "", errs)
+    assert errs == []
+    V._walk({"a": "folio 8000129623"}, "", errs)
+    assert errs and "long digit" in errs[0]
