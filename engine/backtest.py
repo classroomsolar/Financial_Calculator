@@ -1451,7 +1451,45 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
         out[key]["index_fund_shadow"] = {k: v for k, v in sh.items() if k != "equity_curve"}
         if sh["status"] != "ok":
             flags.append(f"INDEX_FUND_SHADOW_NOT_COMPUTED:{key}")
+    # batch B2 (6D.5, D39 test 1): the 50/50 NIFTY200 Momentum 30 + Quality 30 TRI blend, rebalanced monthly
+    mom, qual = out.get("NIFTY200 MOMENTUM 30 TRI") or {}, out.get("NIFTY200 QUALITY 30 TRI") or {}
+    if mom.get("status") == "ok" and qual.get("status") == "ok":
+        curve = blend_curve(mom["equity_curve"], qual["equity_curve"], start_value=eng.start_value)
+        m = curve_metrics(curve, rf)
+        out[BLEND_KEY] = {"source": "computed from the two niftyindices TRI files above", "status": "ok",
+                          "rule": BLEND_RULE, "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+                          "coverage_sessions": len(curve), "window_sessions": len(days), "equity_curve": curve}
+    else:
+        out[BLEND_KEY] = {"source": None, "status": "MISSING", "rule": BLEND_RULE, "equity_curve": [],
+                          "note": "needs both factor TRI files"}
+        flags.append(f"BENCHMARK_MISSING:{BLEND_KEY}")
     return out, flags
+
+
+BLEND_KEY = "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI"
+BLEND_RULE = ("50% NIFTY200 Momentum 30 TRI + 50% NIFTY200 Quality 30 TRI, reset to 50/50 at the close of the "
+              "last common session of each calendar month (batch B2 design choice B2-4); no costs, no tax - an index "
+              "line like the TRIs; the index-fund shadow is the after-cost, after-tax comparison")
+
+
+def blend_curve(a: list, b: list, *, start_value: float, weight: float = 0.5) -> list:
+    """Two TRI equity curves [[date, value]] -> the blend curve on their common dates, rebalanced to `weight` /
+    1 - weight at the last common session of every calendar month (BLEND_RULE)."""
+    pa, pb = {d: float(v) for d, v in a}, {d: float(v) for d, v in b}
+    days = sorted(set(pa) & set(pb))
+    if len(days) < 2:
+        return []
+    va, vb = start_value * weight, start_value * (1 - weight)
+    out = [[days[0], round(va + vb, 2)]]
+    for i in range(1, len(days)):
+        prev, d = days[i - 1], days[i]
+        va *= pa[d] / pa[prev]
+        vb *= pb[d] / pb[prev]
+        out.append([d, round(va + vb, 2)])
+        if i + 1 == len(days) or days[i + 1][:7] != d[:7]:
+            tot = va + vb
+            va, vb = tot * weight, tot * (1 - weight)
+    return out
 
 
 SHADOW_FIELDS = ("expense_ratio_pct", "exit_load_pct", "exit_load_within_days")

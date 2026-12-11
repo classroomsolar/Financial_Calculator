@@ -225,3 +225,13 @@ def test_a_test_file_runs_alone_from_another_folder(tmp_path):
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--co", "-p", "no:cacheprovider", str(f)],
                        cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout[-500:]
+
+
+# ------------------------------------------------------------------ step 3: 50/50 blend line
+def test_blend_rebalances_monthly_and_matches_hand_numbers():
+    a = [["2026-01-30", 100.0], ["2026-02-02", 110.0], ["2026-02-27", 121.0], ["2026-03-02", 121.0]]
+    b = [["2026-01-30", 100.0], ["2026-02-02", 100.0], ["2026-02-27", 100.0], ["2026-03-02", 110.0]]
+    c = backtest.blend_curve(a, b, start_value=1000.0)
+    # Jan 30 is a month end: reset 500/500. Feb: A +21% -> 605, B flat 500 -> 1105; reset 552.5/552.5 on Feb 27;
+    # Mar 2: A flat, B +10% -> 552.5 + 607.75 = 1160.25
+    assert c == [["2026-01-30", 1000.0], ["2026-02-02", 1050.0], ["2026-02-27", 1105.0], ["2026-03-02", 1160.25]]
