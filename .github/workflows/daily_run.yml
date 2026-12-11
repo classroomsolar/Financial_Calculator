@@ -133,15 +133,19 @@ jobs:
           fi
           if [ "$EVENT" = workflow_run ]; then
             URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-            if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
+            # AUD-A-02b: the evening skip compares with the last "market data VERIFIED-OK run N" commit, not the
+            # head (past-members and "market data pass N" commits on top do not change the store's data)
+            if git clone -q --depth 50 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
               COMMIT_TIME=$(git -C /tmp/md log -1 --format=%cI); echo "market-data head $(git -C /tmp/md log -1 --format='%h %cI %s')"
+              git -C /tmp/md log -50 --format='%cI%x09%s' > /tmp/md_log.txt || rm -f /tmp/md_log.txt
             else
               echo "::warning::market-data head not readable; the run goes ahead (fail open)"
             fi
           fi
           python engine/ops/schedule_guard.py daily-gate --event "$EVENT" --schedule "$SCHED" --input-mode "$INPUT_MODE" \
             --trigger "$TRIGGER" --attempt "${ATTEMPT:-1}" \
-            --run-id "$GITHUB_RUN_ID" ${RUNS:+--runs "$RUNS"} --store-commit-time "$COMMIT_TIME" > /tmp/gate.txt
+            --run-id "$GITHUB_RUN_ID" ${RUNS:+--runs "$RUNS"} --store-commit-time "$COMMIT_TIME" \
+            $( [ -s /tmp/md_log.txt ] && echo --store-log /tmp/md_log.txt ) > /tmp/gate.txt
           cat /tmp/gate.txt; cat /tmp/gate.txt >> "$GITHUB_OUTPUT"
           { echo "### daily-run gate"; echo '```'; cat /tmp/gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
   # O.2 (batch O; decision 18): a FAILED or KILLED morning run -> website/data/run_status.json on main (the Today page

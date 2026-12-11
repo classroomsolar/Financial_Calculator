@@ -301,3 +301,33 @@ def test_a04_sell_limit_config_and_vectors():
     assert vec["SL7"]["expect"]["price"] <= vec["SL7"]["live"]            # never above the live price after a gap
     js = (REPO / "website/assets/wealth_core.js").read_text(encoding="utf-8")
     assert "Math.max(a, b)" not in js                                     # the old previous-close floor is gone
+
+
+# ============================================================================ AUD-A-02b evening guard vs store pushes
+def test_a02b_evening_skip_uses_the_last_verified_store_commit(tmp_path, capsys):
+    from ops import schedule_guard as g
+    log = ("2026-12-11T21:40:00+05:30\tpast_members pass 3 run 99; live store files unchanged from abc (VERIFIED-OK)\n"
+           "2026-12-11T20:10:00+05:30\tpast_members pass 2 run 99; live store files unchanged from abc (VERIFIED-OK)\n"
+           "2026-12-11T19:20:00+05:30\tmarket data VERIFIED-OK run 48809360451\n")
+    t, why = g.store_time_from_log(log)
+    assert t == "2026-12-11T19:20:00+05:30" and "last verified store commit" in why
+    runs = [{"id": 5, "conclusion": "success", "display_title": "daily-run mode evening",
+             "run_started_at": "2026-12-11T14:00:00Z", "created_at": "2026-12-11T14:00:00Z"}]     # 19:30 IST
+    now = dt.datetime(2026, 12, 11, 21, 45, tzinfo=IST)
+    head = g.daily_gate("workflow_run", "", "", 6, runs, "2026-12-11T21:40:00+05:30", now)
+    assert head["run"] is True                                     # the old rule: head time -> runs again
+    assert g.daily_gate("workflow_run", "", "", 6, runs, t, now)["run"] is False
+    # no verified commit in the log (e.g. an orphan 'market data pass N' head with new data): head time, runs
+    assert g.store_time_from_log("2026-12-11T21:00:00+05:30\tmarket data pass 2 run 7\n")[0] == "2026-12-11T21:00:00+05:30"
+    assert g.store_time_from_log("") == ("", "market-data log not readable")
+    # the CLI: --store-log decides over --store-commit-time
+    f = tmp_path / "md_log.txt"
+    f.write_text(log)
+    rj = tmp_path / "runs.json"
+    rj.write_text(json.dumps({"workflow_runs": runs}))
+    assert g.main(["daily-gate", "--event", "workflow_run", "--run-id", "6", "--runs", str(rj), "--store-commit-time",
+                   "2026-12-11T21:40:00+05:30", "--store-log", str(f), "--now", now.isoformat()]) == 0
+    out = capsys.readouterr().out
+    assert "run=false" in out and "store_time_source=last verified store commit" in out
+    wf = (REPO / ".github/workflows/daily_run.yml").read_text(encoding="utf-8")
+    assert "--format='%cI%x09%s' > /tmp/md_log.txt" in wf and "--store-log /tmp/md_log.txt" in wf
