@@ -28,6 +28,7 @@ _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
+from decision.prices import GapCounter  # noqa: E402  (batch B2: not-traded gap rule)
 from universe import store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
@@ -39,7 +40,7 @@ class Series:
     """One symbol's bars (adjusted for signals, raw for traded value / VWAP)."""
 
     __slots__ = ("sym", "dates", "pos", "o", "h", "l", "c", "v", "vwap", "raw_dates", "raw_tv", "raw_tv_prefix",
-                 "first", "entry", "past_member", "adj_from_raw")
+                 "first", "entry", "past_member", "adj_from_raw", "raw_pc")
 
     def __init__(self, sym: str, adj: list[dict], raw: list[dict], entry: dict | None, *, past_member=False,
                  adj_from_raw=False):
@@ -60,6 +61,8 @@ class Series:
             f = b.get("adj_factor") if isinstance(b.get("adj_factor"), (int, float)) else 1.0
             self.vwap.append(float(tv) / float(vol) * float(f) if tv and vol else None)
         self.raw_dates = [b["date"] for b in raw]
+        # batch B2: what the not-traded gap rule needs (decision/prices.GapCounter)
+        self.raw_pc = [{"date": b["date"], "close": b.get("close"), "prev_close": b.get("prev_close")} for b in raw]
         self.raw_tv, pre, tot = [], [0.0], 0.0
         for b in raw:
             tv = b.get("traded_value")
@@ -118,17 +121,10 @@ class AlgoData:
         self.cal_pos = {d: i for i, d in enumerate(self.calendar)}
         self.max_gaps = int(self.model.get("max_price_gap_sessions_12m", 5))
         self.lookback = int(self.model.get("lookback_sessions", 253))
-        # S4 helper: per symbol, prefix count over the calendar of sessions (on/after its first bar) without a bar
-        self._miss_prefix = {}
-        for s, x in series.items():
-            pre, n = [0], 0
-            have = x.pos
-            first = x.dates[0] if x.dates else None
-            for d in self.calendar:
-                if first is not None and d >= first and d not in have:
-                    n += 1
-                pre.append(n)
-            self._miss_prefix[s] = pre
+        # S4 helper: per symbol, sessions (on/after its first bar) without a bar, minus the sessions proven
+        # NOT_TRADED by a bar known on the day (batch B2, 6C-S1 not-traded rule; decision/prices.GapCounter)
+        self._gaps = {s: GapCounter(self.calendar, x.pos, x.raw_pc, x.dates[0] if x.dates else None)
+                      for s, x in series.items()}
         self._known_gaps = {}
         for s, x in series.items():
             g = {d for k in GAP_KEYS for d in (x.entry.get(k) or [])}
@@ -244,10 +240,8 @@ class AlgoData:
         return None
 
     def gaps_in_lookback(self, s: str, day: str) -> int:
-        k = bisect.bisect_right(self.calendar, day)          # sessions <= day
-        lo = max(0, k - self.lookback)
-        pre = self._miss_prefix.get(s)
-        return (pre[k] - pre[lo]) if pre else self.lookback
+        g = self._gaps.get(s)
+        return g.count(day, self.lookback) if g else self.lookback
 
     def liquidity(self, day: str) -> dict:
         """engine/universe/liquidity.screen rule on data up to `day` for the members of `day`:

@@ -183,6 +183,10 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     ren = _rename_row(sym)
     if ren and _stitch_pending(entry, ren, start, target):         # DATA-02: join the old symbol's history once
         return _stitch_symbol(st, man, f, sym, target, start, old, entry, ren)
+    if old and old[-1]["date"] >= target and _dividends_pending(entry, target):
+        # batch B2 (contract 6C-M1): an entry stored before dividend rows were kept gets ONE full-window
+        # corporate-action re-read, so the next market-data run fills dividend_events for every symbol
+        return _dividend_refresh(st, man, f, sym, target, [b for b in old if b["date"] <= target], entry)
     if old and old[-1]["date"] >= target and entry.get("ca_checked_through") == target \
             and _rev_ok(entry):
         return entry                                       # already complete: no call at all
@@ -215,8 +219,38 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
 
 
+def _dividends_pending(entry: dict, target: str) -> bool:
+    """A stored, adjusted entry whose manifest has no dividend list yet (written before batch B2) and that has not
+    been re-read for this target: it needs one corporate-action lookup (6C-M1). A failed lookup is not retried for
+    the same target (the backtest shows it as DIVIDENDS_NOT_INCLUDED, never as 'no dividends')."""
+    ca = entry.get("corporate_actions") or {}
+    return (entry.get("status") == "ok" and bool(ca) and "dividend_events" not in ca
+            and entry.get("dividend_refresh_tried_for") != target)
+
+
+def _dividend_refresh(st: Path, man: dict, f: Fetcher, sym: str, target: str, bars: list[dict],
+                      entry: dict) -> dict:
+    """One full-window corporate-action re-read for an entry without dividend_events. Success: the entry is rebuilt
+    exactly as a daily update would (same split/bonus checks, dividend rows kept). Failure: the entry is left as it
+    was (adjusted series kept) and the failed lookup is recorded; dividends stay missing."""
+    entry["dividend_refresh_tried_for"] = target
+    if not bars:
+        man["symbols"][sym] = entry
+        return entry
+    try:
+        actions = _corporate_actions(f, sym, bars[0]["date"], target)
+    except (SourceDataError, McpError, net.HttpError) as e:
+        entry.setdefault("corporate_actions", {})["dividend_lookup"] = {
+            "status": "FAILED", "target": target, "error": str(e)[:300]}
+        man["symbols"][sym] = entry
+        return entry
+    # the lookup answered: rebuild the entry on the normal path with these rows (no second call for the symbol)
+    return _store_and_adjust(st, man, f, sym, target, months_back(dt.date.fromisoformat(target), HISTORY_MONTHS)
+                             .isoformat(), bars, entry, list(entry.get("notes") or [])[-5:], {}, actions_main=actions)
+
+
 def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, start: str, merged: list[dict],
-                      entry: dict, notes: list, repairs: dict) -> dict:
+                      entry: dict, notes: list, repairs: dict, actions_main: list | None = None) -> dict:
     """Write the raw series, its manifest fields and the adjusted series (one path for update and stitch)."""
     if not merged:
         entry.update(status="failed", error="no history rows", notes=notes[-5:], updated_at_ist=now_ist())
@@ -236,7 +270,7 @@ def _store_and_adjust(st: Path, man: dict, f: Fetcher, sym: str, target: str, st
     # ---- corporate actions -> adjusted series (D15) ----
     ca = {"checked_from": merged[0]["date"], "checked_to": target, "source": store.SOURCE + " tool get_corporate_actions"}
     try:
-        actions = _corporate_actions(f, sym, merged[0]["date"], target)
+        actions = actions_main if actions_main is not None else _corporate_actions(f, sym, merged[0]["date"], target)
         sf = entry.get("stitched_from")
         if sf and merged[0]["date"] <= sf["last_old_session"]:
             # the old symbol's own split/bonus rows cover the stitched span (DATA-02)
@@ -327,6 +361,11 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     CORPORATE_ACTIONS_UNVERIFIED (lookup failed, factor unusable, or factor contradicted by prices)."""
     flags = []
     if actions is not None:
+        # batch B2 (contract 6C-M1): the NSE MCP DIVIDEND rows of the whole window, read by
+        # backtest.dividend_events(); kept even when a split/bonus factor fails its price check below
+        ca["dividend_events"] = [{k: a.get(k) for k in ("exDate", "actionType", "purpose")}
+                                 for a in actions if a.get("actionType") == "DIVIDEND"]
+        ca["dividend_lookup"] = {"status": "ok", "target": target}
         # batch 6C step 6.4 (decision 9, DATA-07): reviewed overrides first; NSE's own list is kept beside them
         rows = _ca_override_rows(sym)
         if rows:
@@ -528,8 +567,9 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         ren = _rename_row(sym)
         if ren and _stitch_pending(e, ren, start, target):
             pass                                   # DATA-02: a complete symbol still gets its rename stitch once
-        elif _complete(e, target) or (len(marked) <= limit and _no_bar(e, target)):
-            continue
+        elif (_complete(e, target) or (len(marked) <= limit and _no_bar(e, target))) \
+                and not _dividends_pending(e, target):
+            continue                               # batch B2: an entry without dividend rows is read once more
         (retry if e.get("attempted_target") == target else fresh).append(sym)
     retry.sort(key=lambda s: int(man["symbols"].get(s, {}).get("attempt_seq") or 0))     # oldest attempt first
     seq0 = int(man.get("attempt_seq") or 0)       # attempts are numbered across runs (timestamps tie within a second)

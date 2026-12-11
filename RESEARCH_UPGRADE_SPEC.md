@@ -740,3 +740,46 @@ Facts behind PROJECT_MASTER 10.14 (6C-M1..M9). Read with WebFetch / the NSE MCP 
 
   A band, not an equality: a single stock is not the index. The NSE MCP lookup failed twice before it answered
   ("could not be fetched from NSE right now"); the backfill must treat that as missing, never as "no dividends".
+
+## 16. Batch B2 facts: re-run, evidence, sources (11 Dec 2026)
+
+Facts behind PROJECT_MASTER 10.16 (B2-1..B2-12). Nothing estimated; every number below is copied from the named file.
+
+* **Index membership releases [Verified, niftyindices.com PDFs read 11 Dec 2026].**
+  https://www.niftyindices.com/Press_Release/ind_prs17102023.pdf (17 Oct 2023, effective 26 Oct 2023): Nifty 500 and
+  Nifty Smallcap 250 exclude Kirloskar Ferrous Industries (KIRLFER, withdrawal of dealings under Permitted to Trade),
+  include Concord Biotech (CONCORDBIO). https://niftyindices.com/Press_Release/ind_prs15092025_1.pdf (15 Sep 2025,
+  effective 23 Sep 2025): Nifty 500 and Smallcap 250 exclude Piramal Enterprises (PEL), include Reliance
+  Infrastructure (RELINFRA). https://niftyindices.com/Press_Release/ind_prs23082024_1.pdf (23 Aug 2024, effective
+  30 Aug 2024): TATAMTRDVR excluded from 14 indices incl. Nifty 200 and Nifty 500 (scheme of arrangement, record date
+  1 Sep 2024), no replacement named. With these, the rebuild has 0 anomalies; Nifty 500 = 501 and Nifty 200 = 201
+  only while the DVR class was a constituent [Medium - the size is inferred from the releases' in/out counts].
+* **Factor TRI files [Verified, existing].** `engine/config/benchmarks/` (niftyindices backend, retrieved
+  9 Dec 2026 by the benchmarks-probe job, manifest sha256 per file) already hold NIFTY200 Momentum 30 TRI and NIFTY200
+  Quality 30 TRI 2021-12-01..2026-12-08. niftyindices.com is not reachable from this session (proxy 403), so the
+  optional NIFTY Alpha Low-Volatility 30 TRI waits for the next benchmarks-probe run on GitHub.
+* **Index-fund factsheets [Not read].** Web search returned only aggregator pages for the candidate funds (e.g. UTI
+  Nifty200 Momentum 30 Index Fund); the AMC's own factsheet was not reachable. TER and exit load stay null (6A-8).
+* **Re-run of 11 Dec 2026 [Verified, local run].** Same config as W4 (`--grid full`, window 2022-12-16..2026-12-08,
+  benchmarks as committed), store = branch market-data at b888530 (tonight's run in progress, `--end 2026-12-08`), code
+  = this branch. Report `backtest_2026-12-08_3285c29fea_a6f08d69.json` (report_sha256 8dd942cf...): verdict FAIL on
+  C1, C2, C3; model 9.85%/yr after tax (pre-tax 10.47%), max drawdown -25.89%; NIFTY 50 TRI 10.45% (-15.43%),
+  Momentum 30 TRI 12.57% (-31.56%), Quality 30 TRI 11.04% (-22.36%), 50/50 blend 11.96% (-26.86%); index-fund shadow
+  NOT_COMPUTED. Flag `DIVIDENDS_NOT_INCLUDED:112` (no dividend rows in the store yet: B2-1 fills them at the next
+  market-data run after merge).
+* **Change vs W4 (9.22% -> 9.85%, +0.63 pt), by cause** (cumulative switch-off on the same store, default
+  setting, post-tax): T-bill cash history (6C-M5; idle cash earned 0 before 30 Sep 2026 in W4) +0.69 pt; surveillance
+  no-buy (BT-07) +0.07 pt; three membership releases -0.01 pt; not-traded gap rule 0.00; pre-listing clip 0.00
+  (only NSLNISP, 45 member-days, in the window); remaining -0.12 pt = data and tax-basis changes between the W4
+  store and today's (6C store repairs: 29 renames stitched, past-member re-walk, TVSMOTOR override; 6A.1 STT out of
+  the tax basis) - not separable without the W4 store snapshot. Buys 204 (W4 205), turnover 2.18 (2.18), tax paid
+  Rs 34,666 (Rs 29,522).
+* **Evidence (B2-5..B2-9) [Verified, local run].** Monthly excess vs NIFTY 50 TRI: mean -0.17%/yr, t-statistic
+  -0.02 (needed 3.0); deflated Sharpe 0.03 with 370 trials (242 runs in this report, 111 in the Step 4 report, 17 algo
+  strategies); placebo percentile 24.2 of 1,000 random-entry runs (placebo median CAGR 12.80%, middle 90% of the
+  placebo excess -3.06% .. +7.18%/yr); 90% block-bootstrap range of the yearly excess -8.33% .. +10.02%; per year
+  2023 +16.3%, 2024 +6.9%, 2025 -21.3%, 2026 -0.9% (Dec 2022 -1.2%), 40% of years beaten; minimum track record
+  infinite (no positive excess Sharpe). Label: Insufficient history. Tier PROVISIONAL_LT_10Y_NOT_PASSED (3.98 years <
+  4; the NIFTY 50 TRI fall of -15.43% 26 Sep 2024 - 4 Mar 2025 and up-leg of +61.2% are present). **Switch-on test 1:
+  NOT MET** (beats NIFTY 50 TRI: no, 9.85% vs 10.45%; beats blend: no, vs 11.96%; drawdown -25.89% within the blend's
+  -26.86% - 5 points: yes; tier: not passed).
