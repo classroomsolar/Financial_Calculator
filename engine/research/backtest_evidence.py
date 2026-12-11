@@ -386,13 +386,16 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
     }
 
 
+SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and tax)"}
+
+
 def site_json(doc: dict, report_location: str) -> dict:
     """Public-safe summary for the Performance page: model-level numbers only (no holdings, no trades)."""
     def r(x, n=4):
         return None if x is None or (isinstance(x, float) and not math.isfinite(x)) else round(x, n)
     rows = []
     for k, v in doc["comparison"].items():
-        rows.append({"name": k, "cagr": r(v.get("cagr")), "max_drawdown": r(v.get("max_drawdown")),
+        rows.append({"name": SITE_NAMES.get(k, k), "cagr": r(v.get("cagr")), "max_drawdown": r(v.get("max_drawdown")),
                      "status": v.get("status"), "reason": v.get("reason")})
     sw = doc["switch_on_test1"]
     return {"schema": "performance-evidence-1.0", "report": doc["report"], "report_location": report_location,
