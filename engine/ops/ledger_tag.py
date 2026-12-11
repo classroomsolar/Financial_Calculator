@@ -13,7 +13,8 @@ close date, the number of events and the MODEL portfolio's NAV (from ledger_anch
 
 A later rewrite of the branch cannot also rewrite the tag without a visible failure: the tag is never moved.
 Idempotent: the tag already exists (here or on origin) with the same target commit and the same message -> skip
-(exit 0). Same name with other content -> FAIL loudly (exit 1) and change nothing; never `git tag -f`, never a
+(exit 0). Also skipped (exit 0, logged "exists-same-ledger"; AUD-A-02): same message and the HEAD commit holds the
+identical ledger.jsonl as the tagged commit (a second evening run on the same close that appended nothing). Same name with other content -> FAIL loudly (exit 1) and change nothing; never `git tag -f`, never a
 force push. The tag holds no personal data (MODEL ledger only).
 
 CLI:  python engine/ops/ledger_tag.py tag --repo .data/paper-ledger [--push]
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 
 ANCHOR = "ledger_anchor.json"
+LEDGER = "ledger.jsonl"
 PREFIX = "ledger-"
 
 
@@ -70,6 +72,14 @@ def _existing(repo, name: str, push: bool) -> tuple[str, str] | None:
     return target, msg
 
 
+def _same_ledger(repo, a: str, b: str) -> bool:
+    """True when commits a and b hold the byte-identical ledger.jsonl (same blob id). No ancestry test: the daily
+    run clones paper-ledger with depth 1, and an identical ledger file with the same anchor values is the same
+    ledger whatever else changed in the commit."""
+    blobs = [git(repo, "rev-parse", "-q", "--verify", f"{c}:{LEDGER}", check=False) for c in (a, b)]
+    return all(r.returncode == 0 and r.stdout.strip() for r in blobs) and blobs[0].stdout.strip() == blobs[1].stdout.strip()
+
+
 def tag(repo, push: bool = False) -> dict:
     repo = Path(repo)
     head = git(repo, "rev-parse", "HEAD").stdout.strip()
@@ -83,6 +93,11 @@ def tag(repo, push: bool = False) -> dict:
     if old is not None:
         if old[0] == head and old[1].strip() == msg.strip():
             return {"tag": name, "status": "exists-same", "commit": head}
+        if old[1].strip() == msg.strip() and _same_ledger(repo, old[0], head):
+            # AUD-A-02: a second evening run on the same close moved the branch head (side files, anchor time) but
+            # the ledger file and its chain head, events, date and NAV are what the tag already holds: skip, logged.
+            return {"tag": name, "status": "exists-same-ledger", "commit": old[0], "head": head,
+                    "note": "a later paper-ledger commit with the same ledger.jsonl and anchor values; tag kept"}
         raise TagError(f"tag {name} already exists with OTHER content (commit {old[0][:12]} vs {head[:12]}, "
                        f"message {'same' if old[1].strip() == msg.strip() else 'different'}): never overwritten - "
                        "the paper-ledger history or its anchor changed after the tag; check branch paper-ledger")

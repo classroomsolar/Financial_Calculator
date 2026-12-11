@@ -13293,6 +13293,7 @@
    "reader_published": true,
    "filings_published": false,
    "filings_state": "MISSING",
+   "filings_failed_feeds": [],
    "claude_free": false,
    "note": "News is PARTIAL for the 2026-12-07 edition: some papers or pages were not read (BS MISSING); news evidence is incomplete. NSE filing facts are MISSING today."
   },
@@ -13360,7 +13361,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13465,7 +13466,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13570,7 +13571,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13665,7 +13666,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13777,7 +13778,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13872,7 +13873,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -13981,7 +13982,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14090,7 +14091,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14191,7 +14192,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14294,7 +14295,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14394,7 +14395,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14595,7 +14596,7 @@
       {
        "id": "RED_FLAGS",
        "state": "PASS",
-       "text": "Red flags: clear"
+       "text": "Red flags: none found (NSE filings not checked today)"
       },
       {
        "id": "DATA",
@@ -14751,7 +14752,7 @@
    ],
    "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
    "order": "BUY rows by quant rank (1 = best), then symbol A-Z. WATCH rows by rank, unranked last, then symbol.",
-   "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS clear, WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or it failed: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
+   "checks": "Checks passed: one pill per fact, none counted twice. RANK = the quant rank (PASS inside the buy band, WARN up to the hold rank, FAIL worse than the hold rank, NOT_CHECKED when not ranked). REGIME = NIFTY 50 against its 200-day EMA (PASS above, FAIL below, NOT_CHECKED when unknown). RED_FLAGS = PASS none found (\"clear\" only when the NSE filings were checked in full today), WARN SUSPECTED, FAIL CONFIRMED, NOT_CHECKED when the red-flag check was incomplete. DATA = the stock's price data (PASS fresh, FAIL stale or incomplete). LIQUIDITY_SERIES = the liquidity screen and the series of the latest bar (FAIL for the bottom 10% by traded value or series BE / BZ, NOT_CHECKED when the liquidity data is missing). LIVE_PRICE = the live-price guard of the morning run in market hours, BUY rows only (PASS inside the limits, FAIL moved too far since the previous close: the row is WATCH with PRICE_MOVED_TOO_FAR; NOT_CHECKED when no live quote was taken or it failed: check the live price yourself). NEWSPAPERS = PASS read today, WARN partly read today or negative news on the stock, NOT_CHECKED not read today. NSE_FILINGS = PASS checked today, WARN partly checked (the failed feeds are named, e.g. the pledge or results feed), NOT_CHECKED otherwise. A pill only informs, warns or blocks: nothing upgrades a row, and every FAIL pill is also a hard rule, so a BUY row has none. Expert calls are information only (D18).",
    "live_price": "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = live / previous close - 1. A move of +up_move_pct or more, -down_move_pct or less, or a live price within near_upper_band_pct of the upper price band (only when the quote carries a band) makes the row WATCH with PRICE_MOVED_TOO_FAR. A failed, late or stale quote leaves the LIVE_PRICE pill NOT_CHECKED (price not checked) and blocks nothing: check the live price yourself.",
    "entry": "Entry reference = the last close (close, close_asof). The tool places no order (AD8).",
    "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides.",
@@ -14810,7 +14811,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:ipdfoliedipmkniknkbidegkidnpoooejfhggalplgddeomkifemimmdlamhabka",
+  "list_hash": "sha256:ldjdiimbiaojopioddjfkhchdbgffapojjleailbcmfkaibmhpbebfmdgaedjkdc",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {

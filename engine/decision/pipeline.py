@@ -605,8 +605,19 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         after = ledger.anchor_after(to_persist)
         status["paper_ledger"].update(events=after["events"], head_sha=led.grouped(after["head_sha"]) or None,
                                       anchor="checked" if ledger.anchor is not None else "none (first run)")
-        if persist:
-            runs = [r for r in (ledger.anchor or {}).get("runs") or [] if isinstance(r, dict)]
+        prev_runs = [r for r in (ledger.anchor or {}).get("runs") or [] if isinstance(r, dict)]
+        # AUD-A-02 (audit A, 12 Dec 2026): a repeat run of the same mode on the same close that appends no event
+        # leaves ledger_anchor.json as it is (a rewrite with only a new time and an extra 'runs' row made the
+        # evening ledger tag fail with "same name, other content").
+        repeat_no_event = (not to_persist and ledger.anchor is not None
+                           and ledger.anchor.get("events") == after["events"]
+                           and ledger.anchor.get("head_sha") == after["head_sha"]
+                           and any(r.get("data_asof") == asof and r.get("mode") == mode for r in prev_runs))
+        if repeat_no_event and persist:
+            notes.append(f"PAPER_LEDGER_ANCHOR_KEPT: a repeat {mode} run on the close of {asof} added no ledger event; "
+                         "ledger_anchor.json is not rewritten (AUD-A-02)")
+        if persist and not repeat_no_event:
+            runs = list(prev_runs)
             runs.append({"data_asof": asof, "mode": mode, "recorded_ist": finished.isoformat(timespec="seconds"),
                          "orders": sum(1 for e in to_persist if e["event"] == "ORDER"),
                          "fills": sum(1 for e in to_persist if e["event"] != "ORDER"),

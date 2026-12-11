@@ -19,7 +19,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30          # AUD-A-13: pytest took 6:16 -> 7:58 on GitHub in two days; headroom
     permissions:
       contents: read
     outputs:

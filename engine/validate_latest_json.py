@@ -570,10 +570,23 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
                       "(MISSING exactly when no paper or magazine was read)")
     if ns.get("layer") == "FAILED" and (sources.get("news_layer") or {}).get("status") != "failed":
         errors.append("FAIL todays_list.news_status.layer FAILED without pipeline_status news_layer failed")
-    fstate = (sources.get("red_flags_nse_filings_facts") or {}).get("state")
+    fsrc = sources.get("red_flags_nse_filings_facts") or {}
+    fstate = fsrc.get("state")
     if fstate is not None and ns.get("filings_state") not in (None, fstate):
         errors.append(f"FAIL todays_list.news_status.filings_state {ns.get('filings_state')} != pipeline_status "
                       f"red_flags_nse_filings_facts {fstate}")
+    # AUD-A-01: a PARTIAL filings day names its failed feeds, the same in both places, and never reads "ok"
+    nfail = ns.get("filings_failed_feeds")
+    if ns.get("filings_state") == "PARTIAL" and not (isinstance(nfail, list) and nfail):
+        errors.append("FAIL todays_list.news_status: filings_state PARTIAL must name the failed feeds "
+                      "(filings_failed_feeds)")
+    if ns.get("filings_state") not in (None, "PARTIAL") and nfail:
+        errors.append("FAIL todays_list.news_status.filings_failed_feeds given but filings_state is not PARTIAL")
+    if fstate == "PARTIAL" and fsrc.get("status") == "ok":
+        errors.append("FAIL pipeline_status red_flags_nse_filings_facts: PARTIAL can not be status ok")
+    if fstate is not None and nfail is not None and list(fsrc.get("failed_feeds") or []) != list(nfail or []):
+        errors.append(f"FAIL todays_list.news_status.filings_failed_feeds {nfail} != pipeline_status "
+                      f"red_flags_nse_filings_facts failed_feeds {fsrc.get('failed_feeds')}")
     overall = tl.news_effective(ns)              # MISSING also when the per-stock news layer failed in the run
     sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else None
     sn_syms = (sn or {}).get("symbols") or {}

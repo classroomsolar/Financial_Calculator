@@ -131,7 +131,8 @@ def test_a_late_slot_never_blocks_the_reader_or_sir():
 
 def test_api_not_readable_fails_open():
     assert g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 99, None, "", NOW)["run"] is True
-    assert g.daily_gate("workflow_run", "", "", 99, None, "2026-12-10T14:00:00Z", NOW)["run"] is True
+    # an evening run after the close (10:46 is market hours: skipped since AUD-A-03, without any API)
+    assert g.daily_gate("workflow_run", "", "", 99, None, "2026-12-10T14:00:00Z", T("2026-12-10", 20, 0))["run"] is True
 
 
 def test_dispatch_never_skips_and_weekly_runs_when_no_weekly_ran_today():

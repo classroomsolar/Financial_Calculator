@@ -3661,10 +3661,19 @@
        "type": "string",
        "enum": [
         "OK",
+        "PARTIAL",
         "STALE",
         "FAILED",
         "MISSING"
-       ]
+       ],
+       "description": "PARTIAL (additive, audit A AUD-A-01, 12 Dec 2026): today's filings file lists at least one failed NSE feed; the names are in filings_failed_feeds."
+      },
+      "filings_failed_feeds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "Additive (AUD-A-01): the NSE filing feeds that failed today when filings_state is PARTIAL (e.g. Financial Results, Reason For Encumbrance); empty otherwise."
       },
       "claude_free": {
        "type": "boolean",

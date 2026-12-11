@@ -1848,7 +1848,7 @@ t("theme_mention", "Theme", "experts", "learn-experts",
 t("checks_passed", "Checks passed", "today", TL,
   "One pill per fact about the stock and the data: rank, regime, red flags, data, liquidity and series, live price, newspapers, NSE filings.",
   "Batch 6A.4 (review C1 #5) replaced the confidence label with these pills. Each pill is PASS, WARN, FAIL or NOT CHECKED, and no fact is counted twice. A pill only informs, warns or blocks: nothing upgrades a row (positive news or an expert call adds no pass), and every FAIL pill is also a hard rule, so a BUY row has none. 'Newspapers: not read today' is its own pill and changes no other pill. The engine and this page work out the same pills from the same public data (shared test vectors); the validator re-checks them.",
-  "Illustration: Rank #4, regime above the 200-day EMA, red flags clear, data fresh, liquidity and series OK, live price not checked, newspapers read, NSE filings not checked -> 6 of 8 checks passed.",
+  "Illustration: Rank #4, regime above the 200-day EMA, red flags none found, data fresh, liquidity and series OK, live price not checked, newspapers read, NSE filings not checked -> 6 of 8 checks passed.",
   "Facts you can check one by one, instead of one label that mixes them.",
   formula="checks passed = number of PASS pills out of 8")
 t("check_rank", "Check: rank", "today", TL,
@@ -1863,7 +1863,7 @@ t("check_regime", "Check: regime (NIFTY 50 vs 200-day EMA)", "today", TL,
   "New buys only in a rising market, a rule kept as a risk control.")
 t("check_red_flags", "Check: red flags", "today", TL,
   "Whether a red flag is on the stock: clear, SUSPECTED or CONFIRMED.",
-  "PASS = no red flag; WARN = a SUSPECTED flag (blocks new buys; check before deciding); FAIL = a CONFIRMED flag (D22c: sell at the next open if held); NOT CHECKED = the red-flag check was incomplete today (no official source answered and no paper was read), so 'clear' cannot be said.",
+  "PASS = no red flag found; it reads 'clear' only when today's NSE filings were checked in full, otherwise 'none found (NSE filings partly checked)' or 'none found (NSE filings not checked today)' (audit A, AUD-A-01: never 'clear' for a check that could not run); WARN = a SUSPECTED flag (blocks new buys; check before deciding); FAIL = a CONFIRMED flag (D22c: sell at the next open if held); NOT CHECKED = the red-flag check was incomplete today (no official source answered and no paper was read), so 'clear' cannot be said.",
   "Illustration: one paper reports an auditor resignation -> 'Red flags: SUSPECTED' (WARN).",
   "Bad news can only warn or block; it never helps a row.")
 t("check_data", "Check: data", "today", TL,
@@ -1892,10 +1892,10 @@ t("order_ticket", "Order ticket (yours)", "today", TL,
   "Illustration: 'BUY SYN_A qty 492 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
 t("safe_limit", "Safe limit price", "today", TL,
-  "The highest price to bid on a BUY (or the lowest to ask on a SELL), so a limit order does not chase the price.",
-  "BUY: max safe limit = min(previous close x 1.025, live x 1.005); SELL / TRIM: min safe limit = max(previous close x 0.975, live x 0.995). The live price is the morning guard's quote when it was used; otherwise only the previous close is used and the ticket says so. Rounded to paise toward the safe side; use your stock's tick size in the broker app. The factors are judgement (engine/config/live_guard.json limit_price).",
-  "Illustration: previous close 100, live 101 -> max safe limit 101.50.",
-  "A limit order with a ceiling stops a fast market from filling you far above the signal.")
+  "The highest price to bid on a BUY, so a limit order does not chase the price; on a SELL, a limit just below the live price so the exit fills.",
+  "BUY: max safe limit = min(previous close x 1.025, live x 1.005), rounded down to paise; without a live price the previous close only, and the ticket says so. SELL / TRIM (audit A, AUD-A-04): with a live price, limit = live x 0.995 (about 0.5% below it, rounded down); without a live price no limit is printed - 'limit not set - check the live price', because a limit worked out from the previous close sits above the market after a gap-down and a stop-loss or CONFIRMED red-flag exit would not fill. Urgent exit: set the limit about 0.5% below the live price or use a market order. The live price is the morning guard's quote when it was used (holdings have none). Use your stock's tick size in the broker app. The factors are judgement (engine/config/live_guard.json limit_price).",
+  "Illustration: BUY previous close 100, live 101 -> max safe limit 101.50; SELL live 99 -> sell limit 98.50.",
+  "A buy limit with a ceiling stops a fast market from filling you far above the signal; an exit limit below the live price makes sure the sale happens.")
 t("holdings_asof", "Holdings as-of date", "portfolio", "learn-privacy",
   "The date your holdings.csv was downloaded from your broker.",
   "Batch B3 step L.4: the site asks for it when you load the file and shows it; older than 3 days -> an amber warning, because SELL / TRIM on old holdings can be wrong (a sale already made, a new buy missing). It is kept in this tab only.",
@@ -1913,8 +1913,8 @@ t("check_newspapers", "Check: newspapers", "today", TL,
   "You know how complete the news check was, without it hiding the other facts.")
 t("check_nse_filings", "Check: NSE filings", "today", TL,
   "Whether today's NSE exchange filings were checked for red flags.",
-  "PASS = the reader task's filings step published today's filing facts; NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
-  "Illustration: the filings step failed on the reader's network -> 'NSE filings: not checked today'.",
+  "PASS = the reader task's filings step published today's filing facts and every NSE feed was read; WARN = partly checked: at least one feed failed, named in the pill (e.g. the pledge feed 'Reason For Encumbrance' or 'Financial Results'; status PARTIAL, audit A AUD-A-01); NOT CHECKED = it failed or did not run (status FAILED or MISSING), or only an earlier day's facts exist (STALE).",
+  "Illustration: the results and pledge feeds failed this morning -> 'NSE filings partly checked: Financial Results, Reason For Encumbrance failed' (WARN).",
   "A red-flag check that did not run must not look clear.")
 code("code_next_weekly_check", "NEXT_WEEKLY_CHECK",
      "A Monday candidate: the rank model would buy it, but this list is not a weekly check.",

@@ -54,7 +54,9 @@
 #   and skips the run when the expected session (holiday-aware, engine definition) is already published: head
 #   VERIFIED-OK, manifest target_session on or after it, nothing pending (symbols in the manifest's
 #   no_bar_for_target - fetched, but the source has no bar for them on that session - count as done, up to
-#   no_bar_limit; DATA-01). Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
+#   no_bar_limit; DATA-01). Those gated triggers also skip when they start inside 09:00-15:30 IST on an NSE
+#   session (AUD-A-03: a late cron or timer slot never fetches the store and starts the evening chain mid-session).
+#   Anything else -> the full job runs. A manual dispatch (trigger=manual, the default) and
 #   pull_request verify runs always run. Two triggers for one slot -> ONE run: the concurrency group below queues
 #   the second until the first has finished, and its gate then finds the session published and skips (success).
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening

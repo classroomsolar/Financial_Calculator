@@ -613,7 +613,9 @@ test('L.3 tickets: never above the max safe limit, DP charge only from the profi
   const sell = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, live: null, tc });
   assert.equal(sell.cost.dp_charge_inr, null);
   assert.match(sell.cost.text, /DP charge not set/);
-  assert.match(sell.limit.text, /live price not known/);
+  assert.equal(sell.limit.price, null);                                    // AUD-A-04: no limit above a gap-down
+  assert.match(sell.limit.text, /limit not set - check the live price/);
+  assert.match(sell.cost.text, /at the previous close \(estimate: no limit set\)/);
   // the engine's own DP constant is never used in a ticket: the statutory part is the same with or without it
   const withDp = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, tc, dp_charge_inr: 0 });
   assert.equal(withDp.cost.statutory_inr, sell.cost.statutory_inr);
@@ -627,5 +629,23 @@ test('L.3 the browser limit factors equal engine/config/live_guard.json limit_pr
   const cfg = JSON.parse(readFileSync(join(here, '..', '..', 'engine', 'config', 'live_guard.json'), 'utf8')).limit_price;
   assert.equal(W.LIMIT_CFG.prev_close_factor, cfg.prev_close_factor);
   assert.equal(W.LIMIT_CFG.live_factor, cfg.live_factor);
+  assert.equal(W.LIMIT_CFG.sell_live_factor, cfg.sell_live_factor);                  // AUD-A-04
   assert.equal(cfg.basis, 'judgement');
+});
+
+// AUD-A-04 (audit A, 12 Dec 2026): a SELL / TRIM limit never sits above a possible gap-down.
+test('AUD-A-04 sell limit: live x 0.995 with a live price; not set without one; never from the previous close', () => {
+  for (const prev of [100, 500, 1234.5]) {
+    const none = W.safeLimit('SELL', prev, null);
+    assert.equal(none.price, null);
+    assert.equal(none.text, W.SELL_NO_LIVE_TEXT);
+    assert.match(none.text, /urgent exit \(stop-loss \/ CONFIRMED red flag\): set the limit about 0\.5% below the live price or use a market order/i);
+  }
+  // a 6% gap-down: the limit follows the live price, below it, so the exit fills
+  const gap = W.safeLimit('SELL', 100, 94);
+  assert.ok(gap.price <= 94 && gap.price === 93.53, String(gap.price));
+  const t = W.orderTicket({ side: 'TRIM', symbol: 'X', quantity: 7, prev_close: 100, live: 94, tc: V.constants['2026-12-04'] });
+  assert.equal(t.limit.price, 93.53);
+  assert.equal(t.value_inr, 654.71);
+  assert.doesNotMatch(t.cost.text, /estimate/);
 });
