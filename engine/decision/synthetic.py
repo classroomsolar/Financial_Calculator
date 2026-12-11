@@ -135,7 +135,9 @@ def write_store(root: Path, asof: dt.date, holidays, n_sessions: int = 330, seed
             vol = 2_000 if sym.startswith("SYNILQ") else 1_000_000 + rng.randint(0, 500_000)
             bars.append({"date": d, "series": "EQ", "open": o, "high": round(max(o, c) * 1.01, 2),
                          "low": round(min(o, c) * 0.99, 2), "close": c,
-                         "prev_close": bars[-1]["close"] if bars else c, "volume": vol,
+                         # the real previous session's close (NSE PREVCLOSE): a skipped SYNGAPPY session is a LOST
+                         # bar, not a not-traded one (batch B2 gap rule)
+                         "prev_close": closes[k - 1] if k else c, "volume": vol,
                          "traded_value": round(c * vol, 2)})
         raw = store.to_csv_bytes(bars, store.RAW_COLUMNS)
         store.write_gz(store.raw_path(root, sym), raw)

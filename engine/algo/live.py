@@ -26,6 +26,30 @@ from .signals import SignalEngine
 ENGINE = Path(__file__).resolve().parents[1]
 CONFIG = ENGINE / "config" / "algo.json"
 STATS = ENGINE / "config" / "algo_stats.json"
+# batch B2 (BT-06): the weekly algo-stats job (.github/workflows/algo_stats.yml, Saturday) refreshes the stats; stats
+# whose window ends more than this many calendar days before the signal date are STALE: every strategy is shown
+# "Information only" (reason STATS_STALE) until the job runs again (one missed Saturday run + slack).
+STATS_STALE_DAYS = 10
+
+
+def stats_staleness(stats: dict | None, asof: str | None) -> dict:
+    """-> {"stale": bool, "age_days": int | None, "window_to": str | None, "limit_days": int, "label": str | None}.
+    No stats, no window end or no asof = not judged here (the section is NOT_AVAILABLE or carries NO_STATS)."""
+    to = ((stats or {}).get("data_window") or {}).get("to")
+    out = {"stale": False, "age_days": None, "window_to": to, "limit_days": STATS_STALE_DAYS, "label": None}
+    if not to or not asof:
+        return out
+    import datetime as _dt
+    try:
+        age = (_dt.date.fromisoformat(str(asof)[:10]) - _dt.date.fromisoformat(str(to)[:10])).days
+    except ValueError:
+        return out                         # not a date (hand-made test stats): not judged here
+    out["age_days"] = age
+    if age > STATS_STALE_DAYS:
+        out["stale"] = True
+        out["label"] = (f"STATS_STALE: the strategy statistics end {to}, {age} days before {asof} (limit "
+                        f"{STATS_STALE_DAYS}); every strategy is Information only until the weekly algo-stats job runs")
+    return out
 OPEN_FILE = "algo/open_signals.json"
 STAT_KEYS_BUY = ("trades", "win_rate_pct", "avg_win_pct", "avg_loss_pct", "profit_factor", "expectancy_inr",
                  "expectancy_pct", "trades_per_year", "exposure_pct", "cagr_pct_pre_tax", "cagr_pct_post_tax",
@@ -235,12 +259,16 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
                                         bench=bench, universe=list(universe) if universe else None)
     eng = SignalEngine(data, cfg, restrict=set(eligible) if eligible is not None else None)
     strat_rows = []
+    stale = stats_staleness(stats, asof)
     for st in cfg["strategies"]:
         rec = srec.get(st["id"])
         status = rec.get("status") if rec and rec.get("status") in ("ACTIVE", "INFORMATION_ONLY") else "INFORMATION_ONLY"
+        reasons = list((rec or {}).get("status_reasons") or (["NO_STATS"] if not rec else []))
+        if stale["stale"]:
+            status, reasons = "INFORMATION_ONLY", reasons + ["STATS_STALE"]
         strat_rows.append({"id": st["id"], "name": st["name"], "family": st["family"], "side": st["side"],
                            "status": status,
-                           "status_reasons": list((rec or {}).get("status_reasons") or (["NO_STATS"] if not rec else [])),
+                           "status_reasons": reasons,
                            "rules_summary": rules_summary(st),
                            "stats": _stats_view(rec, "next_open", st["side"], stats),
                            "stats_vwap": _stats_view(rec, "vwap", st["side"], stats)})
@@ -298,7 +326,7 @@ def build(*, store_ps=None, data: AlgoData | None = None, asof: str, eligible: s
         "asof": asof,
         "stats_run_date": stats_date,
         "stats_window": (stats or {}).get("data_window") and {k: stats["data_window"].get(k) for k in ("from", "to")},
-        "stats_labels": list((stats or {}).get("labels") or []),
+        "stats_labels": list((stats or {}).get("labels") or []) + ([stale["label"]] if stale["stale"] else []),
         "stats_source": "engine/config/algo_stats.json (engine/algo/algo_backtest.py)",
         "sizing": {k: cfg["sizing"][k] for k in ("risk_per_trade_pct", "max_position_weight_pct", "rule")},
         "activation_rule": cfg["activation"]["rule"],

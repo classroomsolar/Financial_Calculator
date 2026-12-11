@@ -1,0 +1,475 @@
+"""Batch B2 (old 6D.3): honest evidence statistics for one backtest report, as JSON. Standard library only.
+
+Plain words: the backtest says what the model WOULD have earned. This file asks how sure we can be that it was skill
+and not luck, with the tests of the evidence bar (RESEARCH_UPGRADE_SPEC 13.5, engine/research/evidence.py):
+  * t-statistic of the monthly excess return (model after costs and tax minus the NIFTY 50 TRI);
+  * deflated Sharpe ratio with EVERY trial ever run counted (trial_inventory() lists them);
+  * placebo percentile against 1,000 random-entry portfolios (seeded) run through the SAME engine and rules;
+  * 90% moving-block bootstrap range of the yearly excess (no publication-decay multiplier anywhere, D38);
+  * minimum track record length; per-calendar-year table;
+  * the PROVISIONAL < 10Y tier (D45) and switch-on test 1 of D39 (MET / NOT MET with every number);
+  * the comparison table: model vs NIFTY 50 TRI, Momentum 30 TRI, Quality 30 TRI, the 50/50 blend and the
+    index-fund tax shadow (NOT_COMPUTED while its inputs are null in costs_tax.json).
+It also writes the verdict file of decision 28 (schema backtest-verdict-1.0, as engine/config/backtest_verdict.json)
+from the report's own fields, and a small public-safe JSON for the Performance page.
+
+CLI:
+  python engine/research/backtest_evidence.py --report engine/reports/backtest_<run>.json \
+      --store <market-data checkout> --benchmarks engine/config/benchmarks --out engine/reports/ \
+      [--placebos 1000] [--workers 2] [--site-json website/data/performance_evidence.json]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import math
+import random
+import statistics
+import sys
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+
+from research import evidence as ev  # noqa: E402
+
+MODEL_KEY = "default_50q_50m"
+N50, MOM, QUAL = "NIFTY 50 TRI", "NIFTY200 MOMENTUM 30 TRI", "NIFTY200 QUALITY 30 TRI"
+BLEND = "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI"
+PERIODS = 12                       # monthly excess returns (B2 design choice B2-5)
+PLACEBO_SEED = 20261211
+TIER = {"min_years": 4.0, "max_years": 10.0, "up_leg_min": 0.15, "fall_min": 0.15}   # D45 (B2-6)
+SWITCH_DD_SLACK = 0.05             # D39 test 1: max drawdown no worse than the blend's + 5 points
+# Trials run before this report that are not inside it (counted in the deflated Sharpe ratio, D44 "every trial").
+EARLIER_TRIALS = [
+    {"id": "step4_report_2026-12-04", "runs": None,
+     "note": "Step 4 report backtest_2026-12-04_6f83063c5c_f5a2065b.json (backtest-log): its runs are counted when "
+             "the file is given with --earlier-report; otherwise this row counts as the W4 grid size (54) as a floor"},
+    {"id": "algo_strategies_w5", "runs": 17, "note": "17 algo strategies screened on the same window (W5, algo_stats.json)"},
+]
+
+
+# ------------------------------------------------------------------ curves -> returns
+def month_end_values(curve: list) -> list[tuple[str, float]]:
+    """[[date, value], ...] -> [(YYYY-MM, last value of that month)] (first point kept as the start)."""
+    out: list[tuple[str, float]] = []
+    for d, v in curve:
+        m = str(d)[:7]
+        if out and out[-1][0] == m:
+            out[-1] = (m, float(v))
+        else:
+            out.append((m, float(v)))
+    return out
+
+
+def monthly_returns(curve: list, start_value: float | None = None) -> dict[str, float]:
+    """Calendar-month returns of an equity curve; the first month is measured from the curve's first point."""
+    pts = month_end_values(curve)
+    if not pts:
+        return {}
+    prev = float(start_value if start_value is not None else curve[0][1])
+    out = {}
+    for m, v in pts:
+        out[m] = v / prev - 1.0
+        prev = v
+    return out
+
+
+def excess_series(model_curve: list, bench_curve: list) -> list[tuple[str, float]]:
+    """Monthly (model return - benchmark return) on the months both curves cover, both from their own first point."""
+    a = monthly_returns(model_curve)
+    b = monthly_returns(bench_curve)
+    return [(m, a[m] - b[m]) for m in sorted(set(a) & set(b))]
+
+
+def cagr(curve: list) -> float | None:
+    if len(curve) < 2:
+        return None
+    d0, d1 = dt.date.fromisoformat(curve[0][0]), dt.date.fromisoformat(curve[-1][0])
+    yrs = (d1 - d0).days / 365.25
+    v0, v1 = float(curve[0][1]), float(curve[-1][1])
+    return (v1 / v0) ** (1 / yrs) - 1 if yrs > 0 and v0 > 0 and v1 > 0 else None
+
+
+def max_drawdown(curve: list) -> float | None:
+    peak, worst = None, 0.0
+    for _, v in curve:
+        v = float(v)
+        peak = v if peak is None or v > peak else peak
+        worst = min(worst, v / peak - 1.0)
+    return worst if curve else None
+
+
+def legs(curve: list) -> dict:
+    """Largest fall (peak to later trough) and largest up-leg (trough to later peak) of a curve, with dates."""
+    best_up, worst_dn = (0.0, None, None), (0.0, None, None)
+    lo = hi = None
+    for d, v in curve:
+        v = float(v)
+        if lo is None or v < lo[1]:
+            lo = (d, v)
+        if hi is None or v > hi[1]:
+            hi = (d, v)
+        up, dn = v / lo[1] - 1.0, v / hi[1] - 1.0
+        if up > best_up[0]:
+            best_up = (up, lo[0], d)
+        if dn < worst_dn[0]:
+            worst_dn = (dn, hi[0], d)
+    return {"largest_up_leg": {"pct": round(best_up[0], 6), "from": best_up[1], "to": best_up[2]},
+            "largest_fall": {"pct": round(worst_dn[0], 6), "from": worst_dn[1], "to": worst_dn[2]}}
+
+
+# ------------------------------------------------------------------ trials (deflated Sharpe)
+def _runs_in(obj, path="", out=None):
+    """Every run in a report: a dict with post_tax {cagr, sharpe} (variants' metrics, grid rows, studies)."""
+    out = [] if out is None else out
+    if isinstance(obj, dict):
+        pt = obj.get("post_tax")
+        if isinstance(pt, dict) and isinstance(pt.get("sharpe"), (int, float)) and isinstance(pt.get("cagr"), (int, float)):
+            out.append({"path": path, "cagr": pt["cagr"], "sharpe_annual": pt["sharpe"], "label": obj.get("label")})
+        for k, v in obj.items():
+            if k in ("equity_curve_post_tax", "equity_curve_pre_tax", "trades", "equity_curve"):
+                continue
+            _runs_in(v, f"{path}/{k}", out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _runs_in(v, f"{path}[{i}]", out)
+    return out
+
+
+def trial_inventory(report: dict, earlier_report: dict | None = None) -> dict:
+    """Every distinct run of the report (+ the earlier Step 4 report when given) + the 17 algo strategies.
+    Duplicates (same post-tax CAGR and Sharpe: the same setting reported in two tables) count once."""
+    seen, rows = set(), []
+    for src, rep in (("this_report", report), ("step4_report", earlier_report)):
+        if not rep:
+            continue
+        for r in _runs_in({k: v for k, v in rep.items() if k in ("variants", "studies", "execution_variants")}):
+            key = (src, round(r["cagr"], 8), round(r["sharpe_annual"], 6))
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({"source": src, **r})
+    n_report = sum(1 for r in rows if r["source"] == "this_report")
+    n_step4 = sum(1 for r in rows if r["source"] == "step4_report")
+    extra = [dict(t) for t in EARLIER_TRIALS]
+    if earlier_report:
+        extra[0]["runs"] = n_step4
+    else:
+        extra[0]["runs"] = 54
+    n_total = n_report + sum(int(t["runs"]) for t in extra)
+    srs = [r["sharpe_annual"] / math.sqrt(PERIODS) for r in rows]
+    var = statistics.pvariance(srs) if len(srs) > 1 else 0.0
+    return {"n_trials": n_total, "runs_in_this_report": n_report, "earlier": extra,
+            "var_trial_sharpe_per_month": var,
+            "var_basis": "variance of the post-tax Sharpe ratios (annual / sqrt 12) of the runs with numbers; the algo "
+                         "strategies and runs without a Sharpe count in n_trials only",
+            "runs": [{k: r[k] for k in ("source", "path", "label", "cagr", "sharpe_annual")} for r in rows]}
+
+
+# ------------------------------------------------------------------ placebo (same engine, random entries)
+def placebo_engine_class():
+    import backtest
+
+    class PlaceboEngine(backtest.Engine):
+        """The real Engine with one change: the rank order is a seeded random order, fixed per stock for the whole
+        run (a random but persistent 'rank'), so entries are random among the stocks that pass every screen and
+        every other rule (regime, stops, trims, sector cap, rank exit, costs, tax) is the model's own (B2-7)."""
+        placebo_seed = 0
+
+        def rows(self, day, st):
+            r = super().rows(day, st)
+            seed = self.placebo_seed
+
+            def score(s):
+                return hashlib.sha256(f"{seed}:{s}".encode()).hexdigest()
+            order = sorted(r["order"], key=score)
+            return {**r, "order": order, "rank": {s: i for i, s in enumerate(order, start=1)}}
+    return PlaceboEngine
+
+
+_PL = {}
+
+
+def _placebo_worker(seeds):
+    import backtest
+    eng, st, n50 = _PL["eng"], _PL["st"], _PL["n50"]
+    out = []
+    for k in seeds:
+        eng.placebo_seed = k
+        res = eng.simulate(st, pay_tax=True, record_trades=False)
+        ex = excess_series(res["curve"], n50)
+        out.append((k, statistics.fmean([x for _, x in ex]) * PERIODS if ex else None, cagr(res["curve"])))
+    return out
+
+
+def run_placebos(store: Path, bench_dir: Path, start: str, end: str, n: int, workers: int = 1, log=print) -> dict:
+    import backtest
+    Pl = placebo_engine_class()
+    base = backtest.build_engine(store, bench_dir)
+    eng = Pl(base.d, base.m, base.model, base.bcfg, base.costs, base.bench, start_value=base.start_value,
+             today_sets=base.today_sets)
+    eng.set_window(start, end)
+    st = backtest.Settings({**backtest.default_settings(eng.model), **eng.overrides})
+    n50_bench, _ = backtest.bench_section(eng, start, end, eng.rf_rate)
+    _PL.update(eng=eng, st=st, n50=n50_bench[N50]["equity_curve"])
+    seeds = [PLACEBO_SEED + i for i in range(n)]
+    if workers > 1:
+        import multiprocessing as mp
+        ctx = mp.get_context("fork")
+        chunks = [seeds[i::workers] for i in range(workers)]
+        with ctx.Pool(workers) as pool:
+            parts = pool.map(_placebo_worker, chunks)
+        res = sorted(x for p in parts for x in p)
+    else:
+        res = _placebo_worker(seeds)
+    log(f"placebos: {len(res)} runs")
+    return {"n": len(res), "seed_first": seeds[0] if seeds else None, "statistic": "annualised mean monthly excess "
+            "return vs the NIFTY 50 TRI, after costs and tax (the same statistic as the model's)",
+            "rule": "B2-7: random order fixed per stock for the whole run (sha256(seed:symbol)); every other rule "
+                    "is the model's own (engine/backtest.py Engine, post-tax)",
+            "values": [round(v, 8) for _, v, _ in res if v is not None],
+            "cagr_values": [round(c, 8) for _, _, c in res if c is not None]}
+
+
+# ------------------------------------------------------------------ the evidence document
+def tier_check(years: float, n50_curve: list, bar_tests: dict) -> dict:
+    lg = legs(n50_curve)
+    up, fall = lg["largest_up_leg"]["pct"], -lg["largest_fall"]["pct"]
+    need = ("t_stat", "deflated_sharpe", "placebo", "bootstrap_lower_bound", "per_year")
+    parts = {"length_at_least_4y": years >= TIER["min_years"], "up_leg_15pct": up >= TIER["up_leg_min"],
+             "fall_15pct": fall >= TIER["fall_min"], **{f"bar_{k}": bool(bar_tests.get(k)) for k in need}}
+    if years >= TIER["max_years"]:
+        tier = "FULL_10Y"
+    elif all(parts.values()):
+        tier = "PROVISIONAL_LT_10Y_PASSED"
+    else:
+        tier = "PROVISIONAL_LT_10Y_NOT_PASSED"
+    return {"rule": "D45 (B2-6): 4 to 10 years of data covering an up-leg and a fall of the NIFTY 50 TRI of 15% or "
+                    "more each, and tests 1-4 and 6 of the evidence bar passed; 10 years or more = full certification",
+            "years": round(years, 4), "nifty50_tri_legs": lg, "parts": parts, "tier": tier,
+            "passed": tier in ("PROVISIONAL_LT_10Y_PASSED",) or (tier == "FULL_10Y" and all(bar_tests.values()))}
+
+
+def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict) -> dict:
+    mc, nc, bc = model.get("cagr"), n50.get("cagr"), blend.get("cagr")
+    md, bd = model.get("max_drawdown"), blend.get("max_drawdown")
+    parts = {
+        "beats_nifty50_tri": {"model_cagr": mc, "nifty50_tri_cagr": nc,
+                              "met": None if mc is None or nc is None else mc > nc},
+        "beats_blend": {"model_cagr": mc, "blend_cagr": bc, "met": None if mc is None or bc is None else mc > bc},
+        "drawdown_within_blend_plus_5": {"model_max_drawdown": md, "blend_max_drawdown": bd,
+                                         "limit": None if bd is None else round(bd - SWITCH_DD_SLACK, 6),
+                                         "met": None if md is None or bd is None else md >= bd - SWITCH_DD_SLACK},
+        "provisional_tier": {"tier": tier["tier"], "met": bool(tier["passed"])},
+    }
+    vals = [p["met"] for p in parts.values()]
+    status = "MET" if all(v is True for v in vals) else ("NOT_EVALUATED" if any(v is None for v in vals) else "NOT_MET")
+    return {"rule": "D39 test 1: the repaired backtest, after all costs and Indian tax, beats the NIFTY 50 TRI and the "
+                    "50/50 Momentum 30 + Quality 30 TRI blend, has a max drawdown no worse than the blend's + 5 "
+                    "points, and passes the PROVISIONAL < 10Y tier (D45)", "parts": parts, "status": status}
+
+
+def build(report: dict, placebo: dict | None, earlier_report: dict | None = None, *, report_name: str = "",
+          w4: dict | None = None) -> dict:
+    var = report["variants"][MODEL_KEY]
+    mcurve = var["equity_curve_post_tax"]
+    bench = report["benchmarks"]
+    n50c = (bench.get(N50) or {}).get("equity_curve") or []
+    if not n50c:
+        raise ValueError("the report has no NIFTY 50 TRI curve: no evidence statistics (BENCHMARK_MISSING)")
+    ex = excess_series(mcurve, n50c)
+    xs = [x for _, x in ex]
+    trials = trial_inventory(report, earlier_report)
+    pl_vals = (placebo or {}).get("values") or []
+    if pl_vals:
+        res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], trials["var_trial_sharpe_per_month"], pl_vals)
+    else:   # placebo not run: every other number, the placebo test NOT RUN (never passed by default)
+        res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], trials["var_trial_sharpe_per_month"], [math.inf])
+        res["placebo_percentile"] = None
+        res["tests"]["placebo"] = False
+    years = (dt.date.fromisoformat(mcurve[-1][0]) - dt.date.fromisoformat(mcurve[0][0])).days / 365.25
+    tier = tier_check(years, n50c, res["tests"])
+    model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
+    rows = {"model_after_costs_and_tax": {**model, "status": "ok"}}
+    for k in (N50, MOM, QUAL, BLEND):
+        b = bench.get(k) or {}
+        rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING")}
+    shadows = {k: (bench.get(k) or {}).get("index_fund_shadow") or {"status": "NOT_COMPUTED"} for k in (N50, MOM, QUAL)}
+    for k, sh in shadows.items():
+        rows[f"index fund shadow ({k})"] = {"cagr": sh.get("cagr_after_tax"), "max_drawdown": None,
+                                            "status": sh.get("status"), "reason": sh.get("reason")}
+    sw = switch_on_test1(model, rows[N50], rows[BLEND], tier)
+    bs = res["bootstrap_range_yearly_excess"]
+    doc = {
+        "schema": "backtest-evidence-1.0",
+        "report": report_name, "report_sha256": report.get("report_sha256"), "run_id": report.get("run_id"),
+        "window": {"from": mcurve[0][0], "to": mcurve[-1][0], "years": round(years, 4)},
+        "basis": "monthly excess return = model (post-tax default_50q_50m) minus NIFTY 50 TRI, calendar months",
+        "flags": report.get("flags") or [],
+        "t_stat": res["t_stat"], "t_needed": res["t_needed"],
+        "deflated_sharpe": res["dsr"], "trials": trials,
+        "placebo": {"percentile": res["placebo_percentile"], "n": len(pl_vals),
+                    **{k: v for k, v in (placebo or {}).items() if k not in ("values", "cagr_values")},
+                    "placebo_cagr_median": statistics.median((placebo or {}).get("cagr_values") or [math.nan])
+                    if (placebo or {}).get("cagr_values") else None,
+                    "status": "ok" if pl_vals else "NOT_RUN"},
+        "bootstrap_range_yearly_excess": bs, "bootstrap_detail": res["bootstrap"],
+        "mean_excess_annual": res["mean_excess_annual"],
+        "min_track_record": {"months": res["min_track_record_periods"], "years": res["min_track_record_years"],
+                             "note": None if math.isfinite(res["min_track_record_periods"]) else
+                             "infinite: the excess Sharpe ratio is not above the luck threshold, so no length of record "
+                             "at this rate would prove an edge"},
+        "per_year": res["per_year"],
+        "evidence_bar": {"tests": res["tests"], "label": res["label"], "bar": res["bar"]},
+        "provisional_tier": tier,
+        "comparison": rows, "index_fund_shadow": shadows,
+        "switch_on_test1": sw,
+        "no_decay_multiplier": "none applied or printed (D38 / 6A.6)",
+    }
+    if w4:
+        doc["vs_w4"] = compare_w4(report, w4)
+    return doc
+
+
+def compare_w4(new: dict, old: dict) -> dict:
+    def g(r, *path):
+        for p in path:
+            r = (r or {}).get(p) if isinstance(r, dict) else None
+        return r
+    keys = {"model_post_tax_cagr": ("variants", MODEL_KEY, "metrics", "post_tax", "cagr"),
+            "model_post_tax_max_drawdown": ("variants", MODEL_KEY, "metrics", "post_tax", "max_drawdown"),
+            "model_pre_tax_cagr": ("variants", MODEL_KEY, "metrics", "pre_tax", "cagr"),
+            "nifty50_tri_cagr": ("benchmarks", N50, "cagr"),
+            "buys": ("variants", MODEL_KEY, "metrics", "buys"),
+            "annual_turnover": ("variants", MODEL_KEY, "metrics", "annual_turnover"),
+            "tax_paid_inr": ("variants", MODEL_KEY, "metrics", "tax_paid_inr"),
+            "costs_inr": ("variants", MODEL_KEY, "metrics", "costs_inr")}
+    out = {k: {"w4": g(old, *p), "now": g(new, *p)} for k, p in keys.items()}
+    out["flags_added"] = sorted(set(new.get("flags") or []) - set(old.get("flags") or []))
+    out["flags_removed"] = sorted(set(old.get("flags") or []) - set(new.get("flags") or []))
+    out["window"] = {"w4": [g(old, "config", "start"), g(old, "config", "end")],
+                     "now": [g(new, "config", "start"), g(new, "config", "end")]}
+    return out
+
+
+def verdict_file(report: dict, doc: dict, report_name: str, report_location: str) -> dict:
+    """Decision 28: the verdict file Today's list quotes, every number copied from the report / evidence."""
+    v, b = report["verdict"], report["benchmarks"].get(N50) or {}
+    m = report["variants"][MODEL_KEY]["metrics"]["post_tax"]
+    crit = [f"C{c}" for c in v.get("failed_criteria") or []]
+    pct = (lambda x: None if x is None else round(100 * x, 2))
+    return {
+        "schema": "backtest-verdict-1.0",
+        "about": "Written by engine/research/backtest_evidence.py from the report named below (decision 28; batch B2). "
+                 "Every number is copied from that report or its evidence file.",
+        "reviewed_on": dt.date.today().isoformat(),
+        "rank_model": {
+            "report": report_name, "report_location": report_location,
+            "report_fields": "verdict.result, verdict.failed_criteria, variants.default_50q_50m.metrics.post_tax.cagr, "
+                             "benchmarks['NIFTY 50 TRI'].cagr, config.start / config.end",
+            "basis": "post-tax default_50q_50m, point-in-time quality lists, percentile ranks, weekly check, regime gate on",
+            "window_from": report["config"]["start"], "window_to": report["config"]["end"],
+            "window_years": round(doc["window"]["years"], 2), "verdict": v["result"], "failed_criteria": crit,
+            "model_return_pct_per_year_after_tax": pct(m["cagr"]), "benchmark": N50,
+            "benchmark_return_pct_per_year": pct(b.get("cagr")),
+            "audit": "PENDING (Audit A, india-backtest-auditor)",
+            "audit_source": "plan v3 (D46): independent audit of the 6D.2 report",
+            "reading": (f"Evidence: t-statistic {doc['t_stat']:.2f}; 90% range of the yearly excess "
+                        f"{100 * doc['bootstrap_range_yearly_excess']['lo']:.1f}% to "
+                        f"{100 * doc['bootstrap_range_yearly_excess']['hi']:.1f}%; switch-on test 1 "
+                        f"{doc['switch_on_test1']['status'].replace('_', ' ')}."),
+            "use": "A quality score to read, not a lock on your own decisions (D13)."},
+    }
+
+
+SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and tax)"}
+
+
+def site_json(doc: dict, report_location: str) -> dict:
+    """Public-safe summary for the Performance page: model-level numbers only (no holdings, no trades)."""
+    def r(x, n=4):
+        return None if x is None or (isinstance(x, float) and not math.isfinite(x)) else round(x, n)
+    rows = []
+    for k, v in doc["comparison"].items():
+        rows.append({"name": SITE_NAMES.get(k, k), "cagr": r(v.get("cagr")), "max_drawdown": r(v.get("max_drawdown")),
+                     "status": v.get("status"), "reason": v.get("reason")})
+    sw = doc["switch_on_test1"]
+    return {"schema": "performance-evidence-1.0", "report": doc["report"], "report_location": report_location,
+            "window": doc["window"], "rows": rows,
+            "bootstrap_range_yearly_excess": {"lo": r(doc["bootstrap_range_yearly_excess"]["lo"]),
+                                              "hi": r(doc["bootstrap_range_yearly_excess"]["hi"]),
+                                              "level": doc["bootstrap_range_yearly_excess"]["level"]},
+            "t_stat": r(doc["t_stat"], 3), "placebo_percentile": r(doc["placebo"]["percentile"], 1),
+            "deflated_sharpe": r(doc["deflated_sharpe"]["dsr"]), "n_trials": doc["trials"]["n_trials"],
+            "evidence_label": doc["evidence_bar"]["label"], "tier": doc["provisional_tier"]["tier"],
+            "switch_on_test1": {"status": sw["status"],
+                                "parts": {k: v["met"] for k, v in sw["parts"].items()}},
+            "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (Audit A)",
+            "flags_dividends": [f for f in doc["flags"] if f.startswith("DIVIDEND")]}
+
+
+def _clean(o):
+    if isinstance(o, float):
+        return None if not math.isfinite(o) else o
+    if isinstance(o, dict):
+        return {k: _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_clean(v) for v in o]
+    return o
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--report", required=True)
+    ap.add_argument("--store", help="market-data checkout (needed for the placebo runs)")
+    ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
+    ap.add_argument("--out", default=str(ENGINE / "reports"))
+    ap.add_argument("--placebos", type=int, default=1000)
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--placebo-file", help="reuse the placebo_<run>.json of an earlier call (same report)")
+    ap.add_argument("--earlier-report", help="the Step 4 report (its runs count as trials)")
+    ap.add_argument("--w4", help="the W4 report, for the comparison block")
+    ap.add_argument("--report-location", default="branch backtest-log")
+    ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
+    ap.add_argument("--verdict-out", help="write the decision-28 verdict file here (default: next to the evidence)")
+    a = ap.parse_args(argv)
+    rp = Path(a.report)
+    report = json.loads(rp.read_text(encoding="utf-8"))
+    placebo = None
+    if a.placebo_file:
+        placebo = json.loads(Path(a.placebo_file).read_text(encoding="utf-8"))
+    elif a.placebos > 0:
+        if not a.store:
+            print("--store is needed for the placebo runs (or --placebos 0)")
+            return 2
+        placebo = run_placebos(Path(a.store), Path(a.benchmarks), report["config"]["start"], report["config"]["end"],
+                               a.placebos, a.workers)
+    earlier = json.loads(Path(a.earlier_report).read_text(encoding="utf-8")) if a.earlier_report else None
+    w4 = json.loads(Path(a.w4).read_text(encoding="utf-8")) if a.w4 else None
+    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4))
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"
+    if placebo:
+        (out / f"placebo_{report.get('run_id') or rp.stem}.json").write_text(json.dumps(placebo), encoding="utf-8")
+    ep.write_text(json.dumps(doc, indent=1, sort_keys=True), encoding="utf-8")
+    vp = Path(a.verdict_out) if a.verdict_out else out / "backtest_verdict.json"
+    vp.write_text(json.dumps(_clean(verdict_file(report, doc, rp.name, a.report_location)), indent=1) + "\n",
+                  encoding="utf-8")
+    if a.site_json:
+        Path(a.site_json).write_text(json.dumps(_clean(site_json(doc, a.report_location)), indent=1) + "\n",
+                                     encoding="utf-8")
+    sw = doc["switch_on_test1"]
+    print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {doc['deflated_sharpe']['dsr']:.4f} (trials "
+          f"{doc['trials']['n_trials']})  placebo pct {doc['placebo']['percentile']}  bootstrap 90% "
+          f"{doc['bootstrap_range_yearly_excess']['lo']:.4f}..{doc['bootstrap_range_yearly_excess']['hi']:.4f}  "
+          f"tier {doc['provisional_tier']['tier']}  switch-on test 1 {sw['status']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

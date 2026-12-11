@@ -164,7 +164,8 @@ class Membership:
         return spans
 
 
-def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None = None) -> dict:
+def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None = None,
+                   listed: dict | None = None) -> dict:
     """Member-days of `idx` over `days` (store sessions) split by whether the backtest has prices for the member
     on that day (`have`: {symbol: (first bar date, last bar date)}; a day inside that span counts as priced, a
     single missing bar inside it is a source gap, not survivorship). `past`: symbols priced from market-data
@@ -172,10 +173,15 @@ def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None =
     -> {member_days, member_days_with_prices, member_days_without_prices,
         member_days_with_prices_from_past_members, symbols_without_prices: {symbol: member-days}}"""
     past = past or set()
-    tot = with_p = from_past = 0
+    listed = listed or {}
+    tot = with_p = from_past = pre = 0
     missing: dict[str, int] = {}
     for d in days:
         mem = m.members(idx, d) or frozenset()
+        if listed:   # batch B2: rows before a proven listing date (universe/membership_check.clip) are not members
+            kept = frozenset(s for s in mem if not (s in listed and d < listed[s]))
+            pre += len(mem) - len(kept)
+            mem = kept
         tot += len(mem)
         for s in mem:
             span = have.get(s)
@@ -186,7 +192,7 @@ def price_coverage(m: Membership, idx: str, days, have: dict, past: set | None =
             else:
                 missing[s] = missing.get(s, 0) + 1
     return {"member_days": tot, "member_days_with_prices": with_p, "member_days_without_prices": tot - with_p,
-            "member_days_with_prices_from_past_members": from_past,
+            "member_days_with_prices_from_past_members": from_past, "pre_listing_member_days": pre,
             "symbols_without_prices": dict(sorted(missing.items()))}
 
 

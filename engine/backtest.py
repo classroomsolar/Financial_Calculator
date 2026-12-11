@@ -64,8 +64,9 @@ if str(ENGINE) not in sys.path:
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
+from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
 from market_engine import ema  # noqa: E402
-from universe import store  # noqa: E402
+from universe import membership_check, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
 ROOT = ENGINE.parent
@@ -137,7 +138,8 @@ def dividend_events(entry: dict) -> dict:
     flags DIVIDENDS_NOT_INCLUDED for every session the model holds it - never a silent zero."""
     ca = entry.get("corporate_actions") or {}
     rows = ca.get("dividend_events")
-    if not isinstance(rows, list) or ca.get("status") != "ok":
+    lookup_ok = ca.get("status") == "ok" or (ca.get("dividend_lookup") or {}).get("status") == "ok"
+    if not isinstance(rows, list) or not lookup_ok:
         return {"status": "MISSING", "through": None, "events": [], "unparsed": []}
     events, unparsed = [], []
     for a in rows:
@@ -148,7 +150,8 @@ def dividend_events(entry: dict) -> dict:
             unparsed.append({"exDate": a["exDate"], "purpose": a.get("purpose")})
             continue
         events.append((str(a["exDate"])[:10], amt, a.get("purpose")))
-    return {"status": "OK", "through": entry.get("ca_checked_through"), "events": sorted(events),
+    return {"status": "OK", "through": entry.get("ca_checked_through") or (ca.get("dividend_lookup") or {}).get("target"),
+            "events": sorted(events),
             "unparsed": unparsed}
 
 
@@ -276,6 +279,9 @@ class Data:
         self.vwap: dict[str, dict[str, tuple]] = {}           # symbol -> {date: (raw VWAP, adjusted VWAP)}
         self.adj_factor: dict[str, dict[str, float]] = {}    # symbol -> {date: adj_factor of the adjusted bar}
         self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
+        self._raw_pc: dict[str, list] = {}                     # batch B2: raw date/close/prev_close (gap rule)
+        self._gapc: dict = {}                                  # symbol -> decision.prices.GapCounter (lazy)
+        self.surveillance: dict[str, set] = {}                # symbol -> dates of BE/BZ bars (BT-07, 6A.7)
         for s in self.symbols:
             rp, ap = paths[s]
             adj = [b for b in store.read_bars(ap) if b.get("close")]
@@ -285,6 +291,11 @@ class Data:
             self.adj_by_date[s] = {b["date"]: (b.get("open"), float(b["close"])) for b in adj}
             raw = store.read_bars(rp)
             self.raw_dates[s] = [b["date"] for b in raw]
+            self._raw_pc[s] = [{"date": b["date"], "close": b.get("close"), "prev_close": b.get("prev_close")}
+                               for b in raw]
+            # BT-07 (batch B2): the live 6A.7 rule - a bar in series BE / BZ (surveillance) on the check day = no buy
+            self.surveillance[s] = {b["date"] for b in raw
+                                    if str(b.get("series") or "").strip().upper() in SURVEILLANCE_SERIES}
             self.raw_first[s] = raw[0]["date"] if raw else None
             self.raw_open[s] = {b["date"]: b.get("open") for b in raw}
             fac = {b["date"]: (b.get("adj_factor") if isinstance(b.get("adj_factor"), (int, float)) else 1.0)
@@ -367,14 +378,16 @@ class Data:
         return 1.0
 
     def gaps_in_lookback(self, s: str, day: str, n: int = 253) -> int:
-        i = self.cal_pos.get(day)
-        if i is None:
-            i = bisect.bisect_right(self.calendar, day) - 1
-        window = self.calendar[max(0, i - n + 1): i + 1]
+        """S4 gap count on `day` (batch B2): sessions without a bar in the last n sessions, minus the sessions proven
+        NOT_TRADED (6C-S1) by a bar dated on or before `day` (decision/prices.GapCounter; no look-ahead)."""
         if not self.adj_dates[s]:
-            return len(window)
-        first, have = self.adj_dates[s][0], self.adj_by_date[s]
-        return sum(1 for d in window if d >= first and d not in have)
+            i = bisect.bisect_right(self.calendar, day)
+            return i - max(0, i - n)
+        g = self._gapc.get(s)
+        if g is None:
+            g = self._gapc[s] = GapCounter(self.calendar, self.adj_by_date[s], self._raw_pc.pop(s, []),
+                                           self.adj_dates[s][0])
+        return g.count(day, n)
 
     def demerger_in_window(self, s: str, day: str, n: int = 253) -> bool:
         i = bisect.bisect_right(self.calendar, day) - 1
@@ -729,7 +742,7 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             if free <= 0:
                 break
             f = rows["feats"][s]
-            if s in view or s in pend_sym or not f["above_ema200"] or f["demerger"]:
+            if s in view or s in pend_sym or not f["above_ema200"] or f["demerger"] or f.get("surveillance"):
                 continue
             if not is_check and (today_ok is None or not today_ok(s)):
                 continue
@@ -753,6 +766,9 @@ class Engine:
         self.start_value = float(start_value)
         self.today_sets = today_sets
         self.force_universe = force_universe        # tests: fixed universe, no membership history
+        # batch B2 (6C-S5, DATA-14): member rows before a stock's PROVEN listing date are dropped (membership_check)
+        self.listed = membership_check.listing_dates(data.entry, membership_check.renamed_symbols()) \
+            if force_universe is None else {}
         self.cal = data.calendar
         self.weekly_days = [d for i, d in enumerate(self.cal)
                             if i + 1 == len(self.cal) or
@@ -868,7 +884,7 @@ class Engine:
         if self.force_universe is not None:
             mem = list(self.force_universe)
         else:
-            mem = sorted(self.m.members("nifty500", day))
+            mem = sorted(membership_check.clip(self.m.members("nifty500", day), day, self.listed))
         if not past:
             mem = [s for s in mem if s not in self.d.past_member_status]
         return mem
@@ -911,6 +927,7 @@ class Engine:
                 insuff[s] = why
                 continue
             f["demerger"] = self.d.demerger_in_window(s, day)
+            f["surveillance"] = day in self.d.surveillance.get(s, ())
             feats[s] = f
         out = {"day": day, "members": len(mem), "members_with_prices": len(have),
                "missing_members": sorted(set(mem) - set(have)), "liq": liq, "feats": feats, "insuff": insuff,
@@ -1434,7 +1451,45 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
         out[key]["index_fund_shadow"] = {k: v for k, v in sh.items() if k != "equity_curve"}
         if sh["status"] != "ok":
             flags.append(f"INDEX_FUND_SHADOW_NOT_COMPUTED:{key}")
+    # batch B2 (6D.5, D39 test 1): the 50/50 NIFTY200 Momentum 30 + Quality 30 TRI blend, rebalanced monthly
+    mom, qual = out.get("NIFTY200 MOMENTUM 30 TRI") or {}, out.get("NIFTY200 QUALITY 30 TRI") or {}
+    if mom.get("status") == "ok" and qual.get("status") == "ok":
+        curve = blend_curve(mom["equity_curve"], qual["equity_curve"], start_value=eng.start_value)
+        m = curve_metrics(curve, rf)
+        out[BLEND_KEY] = {"source": "computed from the two niftyindices TRI files above", "status": "ok",
+                          "rule": BLEND_RULE, "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+                          "coverage_sessions": len(curve), "window_sessions": len(days), "equity_curve": curve}
+    else:
+        out[BLEND_KEY] = {"source": None, "status": "MISSING", "rule": BLEND_RULE, "equity_curve": [],
+                          "note": "needs both factor TRI files"}
+        flags.append(f"BENCHMARK_MISSING:{BLEND_KEY}")
     return out, flags
+
+
+BLEND_KEY = "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI"
+BLEND_RULE = ("50% NIFTY200 Momentum 30 TRI + 50% NIFTY200 Quality 30 TRI, reset to 50/50 at the close of the "
+              "last common session of each calendar month (batch B2 design choice B2-4); no costs, no tax - an index "
+              "line like the TRIs; the index-fund shadow is the after-cost, after-tax comparison")
+
+
+def blend_curve(a: list, b: list, *, start_value: float, weight: float = 0.5) -> list:
+    """Two TRI equity curves [[date, value]] -> the blend curve on their common dates, rebalanced to `weight` /
+    1 - weight at the last common session of every calendar month (BLEND_RULE)."""
+    pa, pb = {d: float(v) for d, v in a}, {d: float(v) for d, v in b}
+    days = sorted(set(pa) & set(pb))
+    if len(days) < 2:
+        return []
+    va, vb = start_value * weight, start_value * (1 - weight)
+    out = [[days[0], round(va + vb, 2)]]
+    for i in range(1, len(days)):
+        prev, d = days[i - 1], days[i]
+        va *= pa[d] / pa[prev]
+        vb *= pb[d] / pb[prev]
+        out.append([d, round(va + vb, 2)])
+        if i + 1 == len(days) or days[i + 1][:7] != d[:7]:
+            tot = va + vb
+            va, vb = tot * weight, tot * (1 - weight)
+    return out
 
 
 SHADOW_FIELDS = ("expense_ratio_pct", "exit_load_pct", "exit_load_within_days")
@@ -1515,6 +1570,49 @@ def bench_index_only(eng: "Engine", start: str, end: str) -> dict:
                 out["store_sessions_missing_in_file"][f"{idx} {kind}"] = miss
     out["index_only_sessions_in_window"] = sorted(seen)
     return out
+
+
+# BT-07 (batch B2): which rules of the LIVE model the backtest replays. TESTED = the same rule runs in the replay;
+# NOT_TESTABLE = no dated history exists for its input; NOT_IN_MODEL_TEST = a live rule outside the stock-model verdict.
+MODEL_COVERAGE = [
+    ("universe_pit_nifty500", "TESTED", "Nifty 500 in force on T (index_history), pre-listing rows clipped (B2)"),
+    ("liquidity_bottom_10pct", "TESTED", "6-month average traded value on data up to T"),
+    ("corporate_actions_unverified", "TESTED", "no adjusted series -> not ranked"),
+    ("stale_prices", "TESTED", "last bar before T -> not ranked"),
+    ("s4_price_gap_gate", "TESTED", "max_price_gap_sessions_12m with the not-traded rule (6C-S1, B2), no look-ahead"),
+    ("demerger_review", "TESTED", "unadjusted demerger window excluded / no buy"),
+    ("surveillance_series_no_buy", "TESTED", "6A.7: a BE/BZ bar on T -> no buy (added in B2, BT-07)"),
+    ("quality_pit_lists", "TESTED", "NSE quality lists in force on T, launch dates respected"),
+    ("momentum_volatility_adjusted", "TESTED", "scoring.price_features, 253 sessions"),
+    ("percentile_rank_50q_50m", "TESTED", "scoring.percentile_ranks, WEIGHT_VARIANTS"),
+    ("regime_nifty50_ema200", "TESTED", "NIFTY 50 price history (niftyindices + store): no new buys below the 200-EMA"),
+    ("weekly_check_d40", "TESTED", "ranks acted on only at the week's last session (D40: midweek = WATCH)"),
+    ("buy_top_n_hold_rank", "TESTED", "model.json sell_rules buy_top_n / hold_rank"),
+    ("stop_loss_entry_and_high", "TESTED", "18% from entry, 20% from high, on the close, filled at the next open"),
+    ("trim_above_weight", "TESTED", "trim above 10% back to 5%"),
+    ("sector_cap", "TESTED", "25% of positions per sector"),
+    ("ltcg_delay_band", "TESTED", "ranks 41-50 wait up to 30 days for LTCG"),
+    ("costs_and_fy_tax", "TESTED", "costs_tax.trade_cost on every fill, fy_tax at each FY end"),
+    ("dividends_cash", "TESTED", "NSE MCP DIVIDEND rows (6C-M1); missing rows flagged DIVIDENDS_NOT_INCLUDED"),
+    ("idle_cash_tbill", "TESTED", "RBI 91-day T-bill history (6C-M5)"),
+    ("red_flag_exit_and_block", "NOT_TESTABLE", "no dated historical SEBI/RBI/IBBI/newspaper red-flag feed"),
+    ("news_and_expert_calls", "NOT_TESTABLE", "no historical newspaper facts (the reader started 9 Dec 2026)"),
+    ("data_freshness_no_new_buys", "NOT_TESTABLE", "live operations guard (store coverage, stale feeds)"),
+    ("live_price_guard", "NOT_TESTABLE", "live quote at order time (B3 step L.2)"),
+    ("algo_exit_blocks_buy", "NOT_IN_MODEL_TEST", "decision 25: algo strategies are research-only (6A.3)"),
+]
+MODEL_JSON_KEYS_USED = ("buy_top_n", "hold_rank", "positions", "position_weight_pct", "sector_cap_pct",
+                        "stop_loss_from_entry_pct", "stop_loss_from_high_pct", "trim_above_weight_pct",
+                        "ltcg_delay_rank_band", "ltcg_delay_days")
+
+
+def model_coverage() -> dict:
+    rows = [{"rule": r, "status": st, "how": how} for r, st, how in MODEL_COVERAGE]
+    return {"rule": "BT-07 (batch B2): every live-model rule and whether this backtest replays it",
+            "rows": rows, "tested": sum(1 for r in rows if r["status"] == "TESTED"),
+            "not_testable": [r["rule"] for r in rows if r["status"] == "NOT_TESTABLE"],
+            "not_in_model_test": [r["rule"] for r in rows if r["status"] == "NOT_IN_MODEL_TEST"],
+            "model_json_sell_rule_keys_used": list(MODEL_JSON_KEYS_USED)}
 
 
 def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
@@ -1750,12 +1848,14 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if eng.force_universe is None:
         cov = index_history.price_coverage(m, "nifty500", win_days,
                                            {s: (ds[0], ds[-1]) for s, ds in eng.d.adj_dates.items() if ds},
-                                           past=set(eng.d.past_member_status))
+                                           past=set(eng.d.past_member_status), listed=eng.listed)
         ever = m.ever_members("nifty500", start, end)
+        pre_listing = membership_check.pre_listing(lambda d_: m.members("nifty500", d_), win_days, eng.listed)
     else:
         cov = {"member_days": 0, "member_days_with_prices": 0, "member_days_without_prices": 0,
                "member_days_with_prices_from_past_members": 0, "symbols_without_prices": {}}
         ever = {}
+        pre_listing = []
     member_days, missing_days = cov["member_days"], cov["member_days_without_prices"]
     not_today = {s: spans for s, spans in sorted(ever.items()) if s not in eng.d.live_symbols}
     still_missing = sorted(s for s in not_today if s not in eng.d.adj_dates or s in cov["symbols_without_prices"])
@@ -1771,6 +1871,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     without_days = missing_days + cov["member_days_with_prices_from_past_members"]
     survivorship = {
         "universe_source": "niftyindices_press_release_reconstruction",
+        "pre_listing_clipped": {"rule": "batch B2 (6C-S5, DATA-14): a Nifty 500 member row before the stock's "
+                                        "proven listing date (universe/membership_check) is not a member that day",
+                                "rows": pre_listing,
+                                "member_days": cov.get("pre_listing_member_days", 0)},
         "member_days": member_days, "member_days_without_prices": missing_days,
         "share_without_prices": round(missing_days / member_days, 6) if member_days else None,
         "member_days_with_prices_from_past_members": cov["member_days_with_prices_from_past_members"],
@@ -1989,6 +2093,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                 "forward_replay_matches_today": all(m.forward_replay()[k] == m.today[k]
                                                                     for k in index_history.INDEX_KEYS)},
         "data_review": review,
+        "model_coverage": model_coverage(),
         "not_testable": {
             "S20_D20_red_flag_lookback": "NOT_TESTABLE_IN_PRICE_BACKTEST: no dated historical red-flag feed exists "
                                          "(SEBI/RBI/IBBI readers started Dec 2026); red-flag exits (D22c) cannot be replayed.",

@@ -1,0 +1,56 @@
+# Weekly algo-strategy statistics (batch B2, BT-06 "frozen algo stats"): re-runs engine/algo/algo_backtest.py on the
+# current market-data store every Saturday after the weekly list, and commits ONLY engine/config/algo_stats.json to
+# main (a push to main deploys website/ on Vercel; the site is unchanged by this file). The live engine labels stats
+# older than STATS_STALE_DAYS (engine/algo/live.py, 10 calendar days) as STALE and shows every strategy as
+# "Information only" until this job runs again - a missed run is visible, never silent.
+# Reads: branch market-data (read-only clone). Writes: main, engine/config/algo_stats.json only (refused otherwise).
+# Triggers: Saturday 10:43 IST (odd minute, after the 09:05 timer / 09:27 cron weekly run) and manual dispatch.
+name: algo-stats
+on:
+  schedule:
+    - cron: "13 5 * * 6"       # 10:43 IST Saturday
+  workflow_dispatch: {}
+permissions:
+  contents: write                # only for the one-file commit to main (see the guard in the step)
+concurrency:
+  group: algo-stats
+  cancel-in-progress: false
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Guard - never on pull_request
+        run: |
+          [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::algo-stats never runs on pull_request"; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Offline tests of the algo engine
+        run: |
+          pip install -q pytest
+          python -m pytest -q engine/tests/test_algo.py
+      - name: Read-only clone of market-data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 --branch market-data "$URL" .data/market-data
+          echo "market-data head $(git -C .data/market-data log -1 --format='%h %cI %s')"
+      - name: Algo backtest -> engine/config/algo_stats.json
+        run: |
+          python engine/algo/algo_backtest.py --store .data/market-data --out engine/config/algo_stats.json \
+            --benchmarks engine/config/benchmarks
+      - name: Commit algo_stats.json to main (that file only)
+        run: |
+          git config user.name "algo-stats-bot"; git config user.email "algo-stats-bot@users.noreply.github.com"
+          bad=$(git status --porcelain | grep -v ' engine/config/algo_stats.json$' | grep -v ' \.data/' || true)
+          if [ -n "$bad" ]; then echo "::error::refused: files other than algo_stats.json changed: $bad"; exit 1; fi
+          git add engine/config/algo_stats.json
+          git diff --cached --quiet && { echo "algo_stats.json unchanged"; exit 0; }
+          git commit -qm "data: algo_stats weekly $(python -c 'import json;d=json.load(open("engine/config/algo_stats.json"));print(d["data_window"]["to"], d["stats_hash"][:12])')"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          echo "::error::algo_stats.json push failed"; exit 1
