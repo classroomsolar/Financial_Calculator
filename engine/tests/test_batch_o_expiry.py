@@ -36,7 +36,9 @@ def test_every_constant_in_force_has_an_end_date_today():
 
 
 def test_o4_changed_no_value():
-    """Only end dates (valid_until / review_by / expiry_basis) were added: every value is what it was."""
+    """Only end dates (valid_until / review_by / expiry_basis) were added: every value is what it was.
+    Batch 6C: later batches may ADD dated entries, notes and (6.7) primary citations, so the check is that every
+    dated value of the base commit is still there unchanged (same key, same effective_from, same value)."""
     old = json.loads(subprocess.run(["git", "show", "2d049aa:engine/config/costs_tax.json"], cwd=REPO,
                                     capture_output=True, text=True).stdout or "null")
     if old is None:
@@ -48,7 +50,20 @@ def test_o4_changed_no_value():
         if isinstance(x, list):
             return [strip(y) for y in x]
         return x
-    assert strip(COSTS) == strip(old)
+    def dated(doc):
+        out = {}
+        for sec, block in doc.items():
+            if not isinstance(block, dict):
+                continue
+            for key, entries in block.items():
+                if isinstance(entries, list):
+                    for e in entries:
+                        if isinstance(e, dict) and "effective_from" in e:
+                            out[(sec, key, e["effective_from"])] = e.get("value")
+        return out
+    now, base = dated(COSTS), dated(old)
+    assert base and all(now.get(k, "MISSING") == v for k, v in base.items())
+    assert strip(COSTS)["index_fund_tax_shadow"] == strip(old)["index_fund_tax_shadow"]
 
 
 # ---------------------------------------------------------------- family: tax rates (FY end)
@@ -97,9 +112,12 @@ def test_ppf_rate_blocks_after_its_quarter():
 
 # ---------------------------------------------------------------- family: idle-cash yield (T-bill tenor)
 def test_tbill_yield_is_none_after_its_tenor():
-    assert costs_tax.cash_yield_on("2026-12-30", COSTS)[0] == pytest.approx(0.055199)
-    val, info = costs_tax.cash_yield_on("2026-12-31", COSTS)
-    assert val is None and info["status"] == "EXPIRED" and info["expired_since"] == "2026-12-30"
+    # batch 6C (6.6): the in-force entry is now the 2026-12-09 auction (6.1449%), valid 91 days to 2027-03-10
+    assert costs_tax.cash_yield_on("2027-03-10", COSTS)[0] == pytest.approx(0.061449)
+    val, info = costs_tax.cash_yield_on("2027-03-11", COSTS)
+    assert val is None and info["status"] == "EXPIRED" and info["expired_since"] == "2027-03-10"
+    r = rows()["tbill_91d_cutoff_yield"]
+    assert r["end"] == "2027-03-10" and r["expired"] is False
 
 
 # ---------------------------------------------------------------- family: holiday list

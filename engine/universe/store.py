@@ -302,29 +302,139 @@ def trading_calendar(st: Path, symbols: list[str], min_share: float = 0.5, raw=N
     return cal
 
 
-def gaps(dates: list[str], calendar: list[str]) -> dict:
-    """Sessions of the reference calendar (NIFTY 50 trading days) missing for a symbol between its
-    first and last stored date, as date ranges; plus how it sits against the calendar ends."""
-    if not dates:
-        return {"missing_sessions": None, "ranges": [], "note": "no data"}
-    have = set(dates)
-    first, last = dates[0], dates[-1]
-    inside = [d for d in calendar if first <= d <= last]
-    missing = [d for d in inside if d not in have]
+PREV_CLOSE_TOL = 0.005   # rupees: NSE prices have 2 decimals, so equal closes agree to within half a paisa
+
+
+def prev_close_gaps(bars: list[dict], calendar: list[str], extra_sessions=None,
+                    tol: float = PREV_CLOSE_TOL) -> dict:
+    """Batch 6C step 6.2 (audit DATA-04): which calendar sessions a symbol really misses, proven by the data.
+
+    Every NSE bar carries its own previous close (bhavcopy PREVCLOSE = the last traded close before that bar).
+    For two stored bars p -> c with calendar sessions between them:
+      * c.prev_close == p.close (within `tol`): nothing traded in between (suspension, no trade) - no bar is
+        lost, so those sessions are NOT_TRADED, not missing (the "false gaps" of DATA-04);
+      * c.prev_close != p.close: a trade happened that the store does not hold - the sessions are MISSING
+        (proven);
+      * c.prev_close unknown: MISSING but UNPROVEN (counted as missing: fail closed).
+    For two bars with NO calendar session between them but a differing previous close, the store calendar
+    itself lacks a session: when a date of `extra_sessions` (official NSE Indices trading days the store has
+    no bars for, e.g. the 7 special weekend sessions) lies between them it is listed in
+    `sessions_without_source_bars` (the "seven missing sessions" of DATA-04). A differing previous close with
+    no such date is not counted (NSE's MCP keeps PREVCLOSE unadjusted, so it cannot be read as a corporate
+    action either; the residual check of step 6.4 covers price jumps).
+    -> {"missing": [...], "not_traded": [...], "unproven": [...], "sessions_without_source_bars": [...]}"""
+    extra = sorted(set(extra_sessions or ()))
+    cal = list(calendar)
+    out = {"missing": [], "not_traded": [], "unproven": [], "sessions_without_source_bars": []}
+    import bisect
+    for p, c in zip(bars, bars[1:]):
+        lo = bisect.bisect_right(cal, p["date"])
+        hi = bisect.bisect_left(cal, c["date"])
+        between = cal[lo:hi]
+        pc, pclose = _num(c.get("prev_close")), _num(p.get("close"))
+        same = pc is not None and pclose is not None and abs(pc - pclose) <= tol
+        if between:
+            if same:
+                out["not_traded"] += between
+            else:
+                out["missing"] += between
+                if pc is None or pclose is None:
+                    out["unproven"] += between
+        elif not same and pc is not None and pclose is not None:
+            a, z = bisect.bisect_right(extra, p["date"]), bisect.bisect_left(extra, c["date"])
+            out["sessions_without_source_bars"] += extra[a:z]
+    return out
+
+
+def _ranges(days: list[str], calendar: list[str]) -> list[list[str]]:
     ranges, start, prev = [], None, None
     pos = {d: i for i, d in enumerate(calendar)}
-    for d in missing:
+    for d in days:
         if start is None:
             start = prev = d
-        elif pos[d] == pos[prev] + 1:
+        elif pos.get(d, -9) == pos.get(prev, -9) + 1:
             prev = d
         else:
             ranges.append([start, prev])
             start = prev = d
     if start is not None:
         ranges.append([start, prev])
+    return ranges
+
+
+def gaps(dates: list[str], calendar: list[str], bars: list[dict] | None = None, extra_sessions=None) -> dict:
+    """Sessions of the reference calendar missing for a symbol between its first and last stored date, as date
+    ranges; plus how it sits against the calendar ends.
+
+    With `bars` (the stored raw bars, batch 6C step 6.2): a session counts as missing only when the data proves
+    it (store.prev_close_gaps): sessions before a bar whose previous close equals the last stored close are
+    NOT_TRADED (listed apart, not missing). Without `bars` every calendar session without a bar is missing
+    (the old rule)."""
+    if not dates:
+        return {"missing_sessions": None, "ranges": [], "note": "no data"}
+    have = set(dates)
+    first, last = dates[0], dates[-1]
+    inside = [d for d in calendar if first <= d <= last]
+    pg = prev_close_gaps(bars, calendar, extra_sessions) if bars else None
+    not_traded = set(pg["not_traded"]) if pg else set()
+    missing = [d for d in inside if d not in have and d not in not_traded]
     extra = sorted(have - set(calendar)) if calendar else []
-    return {"missing_sessions": len(missing), "ranges": ranges,
-            "starts_after_calendar_start": bool(calendar) and first > calendar[0],
-            "ends_before_calendar_end": bool(calendar) and last < calendar[-1],
-            "dates_not_in_calendar": extra[:50]}
+    out = {"missing_sessions": len(missing), "ranges": _ranges(missing, calendar),
+           "starts_after_calendar_start": bool(calendar) and first > calendar[0],
+           "ends_before_calendar_end": bool(calendar) and last < calendar[-1],
+           "dates_not_in_calendar": extra[:50]}
+    if pg is not None:
+        nt = sorted(not_traded)
+        out.update(gap_rule="prev_close", not_traded_sessions=len(nt), not_traded_ranges=_ranges(nt, calendar)[:20],
+                   unproven_missing_sessions=len(pg["unproven"]),
+                   sessions_without_source_bars=sorted(set(pg["sessions_without_source_bars"])))
+    return out
+
+
+RESIDUAL_LIMIT = 0.12   # batch 6C step 6.4 (audit DATA-08): 12% move left after the applied factor
+
+
+def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | None = None,
+              limit: float = RESIDUAL_LIMIT, tol: float = PREV_CLOSE_TOL) -> list[dict]:
+    """Corporate-action ex-dates whose close-to-close move, after the applied split/bonus factor, is still more
+    than `limit` (audit DATA-08). Checked on every ex-date of an applied SPLIT/BONUS and of every other listed
+    event (demerger, rights, scheme ...; dividends are not passed in). The two bars must be adjacent: the later
+    bar's own previous close must equal the earlier close (no proven missing session between), else the date is
+    returned as UNCHECKED_GAP, never guessed. A flag is information for a human (and for the reviewed override
+    file); it does not change the series.
+    -> [{"ex_date", "kind", "purpose", "from", "to", "raw_move", "factor", "residual_pct", "status"}]"""
+    events: dict[str, dict] = {}
+    for a in applied or []:
+        e = events.setdefault(a["exDate"], {"factor": 1.0, "kinds": [], "purposes": []})
+        e["factor"] *= float(a["factor"])
+        e["kinds"].append(a.get("actionType") or "SPLIT/BONUS")
+        e["purposes"].append(a.get("purpose"))
+    for a in other_events or []:
+        if not a.get("exDate"):
+            continue
+        e = events.setdefault(a["exDate"], {"factor": 1.0, "kinds": [], "purposes": []})
+        e["kinds"].append(a.get("actionType") or "OTHER")
+        e["purposes"].append(a.get("purpose"))
+    out = []
+    if not raw:
+        return out
+    for ex, e in sorted(events.items()):
+        if not (raw[0]["date"] < ex <= raw[-1]["date"]):
+            continue
+        prev = next((b for b in reversed(raw) if b["date"] < ex), None)
+        cur = next((b for b in raw if b["date"] >= ex), None)
+        row = {"ex_date": ex, "kind": "+".join(sorted(set(e["kinds"]))),
+               "purpose": "; ".join(str(p) for p in e["purposes"] if p)[:200],
+               "from": prev["date"] if prev else None, "to": cur["date"] if cur else None,
+               "factor": round(e["factor"], 6)}
+        pc, p, c = (_num(cur.get("prev_close")) if cur else None, _num(prev.get("close")) if prev else None,
+                    _num(cur.get("close")) if cur else None)
+        if not p or not c or pc is None or abs(pc - p) > tol:
+            out.append(dict(row, raw_move=None, residual_pct=None, status="UNCHECKED_GAP"))
+            continue
+        move = c / p
+        res = move / e["factor"] - 1.0
+        if abs(res) > limit:
+            out.append(dict(row, raw_move=round(move, 4), residual_pct=round(res * 100, 2),
+                            status="RESIDUAL_ABOVE_LIMIT"))
+    return out

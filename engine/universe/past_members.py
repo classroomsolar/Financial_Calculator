@@ -73,11 +73,18 @@ def load_list(path: Path = LIST_FILE) -> dict:
     return doc
 
 
-def walk_history(f: backfill.Fetcher, sym: str, target: str, start: str) -> tuple[list[dict], list[str], int]:
-    """All rows of every 3-month window from `target` back to `start`. -> (rows, notes, windows called)."""
+def walk_history(f: backfill.Fetcher, sym: str, target: str, start: str,
+                 need_from: str | None = None) -> tuple[list[dict], list[str], int]:
+    """All rows of every 3-month window from `target` back to `start`. -> (rows, notes, windows called).
+
+    Batch 6C step 6.3 (audit DATA-05): NSE's MCP can answer "Symbol not found" for a stretch of windows and still
+    hold older bars (KENNAMET and KIRLFER: empty windows 2025-09..2026-03, EQ bars again in 2023 inside their member
+    spans). So "3 empty windows after data = listing reached" may stop the walk only once it is already before
+    `need_from` (the earliest member-span start, not before `start`); until then every window is asked."""
     rows, notes = [], []
     cur = dt.date.fromisoformat(target)
     stop = dt.date.fromisoformat(start)
+    need = max(dt.date.fromisoformat(need_from), stop) if need_from else None
     seen_data, empty_after, windows = False, 0, 0
     while cur >= stop:
         windows += 1
@@ -93,7 +100,7 @@ def walk_history(f: backfill.Fetcher, sym: str, target: str, start: str) -> tupl
             rows.extend(got)
         elif seen_data:
             empty_after += 1
-            if empty_after >= EMPTY_AFTER_DATA:
+            if empty_after >= EMPTY_AFTER_DATA and (need is None or cur < need):
                 notes.append(f"stopped at {cur}: {EMPTY_AFTER_DATA} empty windows in a row after data (listing reached)")
                 break
         nxt = data.get("next_end_date") if isinstance(data, dict) else None
@@ -124,7 +131,8 @@ def coverage(bars: list[dict], spans: list[list[str]], window_start: str) -> lis
 def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list, target: str) -> dict:
     start = backfill.months_back(dt.date.fromisoformat(target), HISTORY_MONTHS).isoformat()
     calls0 = f.calls
-    rows, notes, windows = walk_history(f, sym, target, start)
+    need_from = min((a for a, _ in spans), default=None) if spans else None
+    rows, notes, windows = walk_history(f, sym, target, start, need_from)
     all_bars = store.bars_from_mcp(rows)
     series_all: dict[str, int] = {}
     for r in rows:
@@ -137,10 +145,12 @@ def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list,
     entry = man["symbols"].get(sym, {})
     merged, repairs = backfill._repair_series(f, sym, all_bars, entry)
     merged = [b for b in merged if b["date"] <= target]
-    if old:                                        # append-only: keep stored rows, add only later dates
-        merged, revisions = store.merge_bars(old, merged)
+    if old:                                        # append-only: a stored bar is never changed or dropped
+        merged, revisions, gained = merge_keep(old, merged)
         if revisions:
             e["revisions_seen"] = revisions[:5]
+        if gained:
+            e["earlier_bars_gained"] = gained
     e.update({k: v for k, v in repairs.items() if k != "flags_series"})
     if not merged:
         e.update(status="NOT_IN_MCP", rows=0, first_date=None, last_date=None, calls=f.calls - calls0,
@@ -173,9 +183,25 @@ def fetch_symbol(d: Path, man: dict, f: backfill.Fetcher, sym: str, spans: list,
         problems.append({"series_unresolved_dates": len(repairs["series_unresolved_dates"])})
     if repairs.get("series_repair_pending"):
         problems.append({"series_repair_pending": len(repairs["series_repair_pending"])})
-    e.update(status="PARTIAL" if problems else "OK", problems=problems, calls=f.calls - calls0)
+    e.update(status="PARTIAL" if problems else "OK", problems=problems, calls=f.calls - calls0, walk_rev=WALK_REV)
     man["symbols"][sym] = e
     return e
+
+
+def merge_keep(old: list[dict], new: list[dict]) -> tuple[list[dict], list[str], int]:
+    """6C step 6.3 (DATA-05): keep every stored bar as it is (an empty or shorter answer never removes history);
+    add the new answer's dates that are not stored - later ones AND earlier ones (a second walk that reaches past
+    a source hole). -> (bars by date, revisions seen on stored dates, earlier dates gained)."""
+    by = {b["date"]: b for b in old}
+    revisions = [f"{b['date']}: stored close {by[b['date']]['close']} vs new {b['close']}" for b in new
+                 if b["date"] in by and by[b["date"]].get("close") != b.get("close")]
+    first = old[0]["date"] if old else None
+    gained = 0
+    for b in new:
+        if b["date"] not in by:
+            by[b["date"]] = b
+            gained += 1 if first and b["date"] < first else 0
+    return [by[d] for d in sorted(by)], revisions, gained
 
 
 def load_calendar(path: Path = CALENDAR_FILE) -> list[str]:
@@ -202,8 +228,9 @@ def add_gaps(d: Path, man: dict, calendar: list[str]) -> None:
         if not bars:
             continue
         dates = [b["date"] for b in bars]
-        g = store.gaps(dates, calendar)
-        have = set(dates)
+        g = store.gaps(dates, calendar, bars=bars)           # 6C step 6.2: NOT_TRADED sessions are no gap
+        nt = set(store.prev_close_gaps(bars, calendar)["not_traded"]) if g.get("not_traded_sessions") else set()
+        have = set(dates) | nt
         in_span = 0
         for a, z in e.get("member_spans") or []:
             lo, hi = max(a, dates[0]), min(z or dates[-1], dates[-1])
@@ -211,12 +238,21 @@ def add_gaps(d: Path, man: dict, calendar: list[str]) -> None:
         e["missing_sessions"] = g["missing_sessions"]
         e["missing_ranges"] = g["ranges"][:20]
         e["missing_sessions_in_member_spans"] = in_span
+        e["not_traded_sessions"] = g.get("not_traded_sessions", 0)
         total += g["missing_sessions"] or 0
     man["gap_check"] = {"calendar": f"engine/config/benchmarks/{CALENDAR_FILE.name} weekday sessions "
                         f"({calendar[0]}..{calendar[-1]}, {len(calendar)} sessions)",
                         "missing_sessions_total": total,
                         "symbols_with_missing_sessions_in_spans": sorted(
                             s for s, e in man["symbols"].items() if e.get("missing_sessions_in_member_spans"))}
+
+
+WALK_REV = 2     # 2 = batch 6C walker (DATA-05): no early stop before the member spans; stored bars never dropped
+
+
+def _rewalk(e: dict) -> bool:
+    """A PARTIAL entry written by the old walker (rev < 2) gets ONE new walk (KENNAMET, KIRLFER ...)."""
+    return e.get("status") == "PARTIAL" and int(e.get("walk_rev") or 1) < WALK_REV
 
 
 def new_manifest(listing: dict) -> dict:
@@ -251,7 +287,8 @@ def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None 
     symbols, spans = listing["symbols"], listing.get("spans", {})
     done = 0
     for sym in symbols:
-        if not refresh and man["symbols"].get(sym, {}).get("status") in FINAL:
+        prev = man["symbols"].get(sym, {})
+        if not refresh and prev.get("status") in FINAL and not _rewalk(prev):
             continue
         if (max_symbols is not None and done >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
             break

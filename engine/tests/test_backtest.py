@@ -23,6 +23,7 @@ from universe import liquidity
 MODEL = json.loads(bt.MODEL.read_text(encoding="utf-8"))
 BCFG = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
 COSTS = costs_tax.load_constants()
+ENGINE_COSTS = fx.costs_without_tbill_history(COSTS)   # batch 6C: synthetic 2023 dates earn no real RBI history
 SMALL = {"min_universe": 1}
 
 
@@ -35,7 +36,7 @@ def make_engine(tmp_path, *, events=None, overrides=None, name="store", today=No
     if today:
         cur = today(cur)
     mem = index_history.Membership(fx.membership_doc(events), cur, "2099-12-31")
-    eng = bt.Engine(data, mem, MODEL, BCFG, COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
+    eng = bt.Engine(data, mem, MODEL, BCFG, ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0,
                     today_sets=cur, overrides={**SMALL, **(overrides or {})})
     return eng, info
 
