@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-03",
- "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "updated_at_ist": "2026-12-11T19:49:30+05:30",
  "counts": {
-  "items": 14,
+  "items": 15,
   "by_source": {
-   "ibbi_public_announcements": 10,
+   "ibbi_public_announcements": 11,
    "sebi_rss": 4
   }
  },
@@ -127,6 +127,19 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "Petal Infrastructure LLP",
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: INDITRADE CAPITAL LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f2e2b6511f44e96d2f159410c40206fd.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: INDITRADE CAPITAL LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "INDITRADE CAPITAL LIMITED",
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
   },
   {
    "source": "ibbi_public_announcements",

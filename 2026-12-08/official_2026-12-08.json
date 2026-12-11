@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-08",
- "updated_at_ist": "2026-12-09T22:47:10+05:30",
+ "updated_at_ist": "2026-12-11T19:49:30+05:30",
  "counts": {
-  "items": 4,
+  "items": 5,
   "by_source": {
-   "sebi_rss": 4
+   "sebi_rss": 5
   }
  },
  "items": [
@@ -22,6 +22,19 @@
    "category": "enforcement/recovery-proceedings",
    "subject": null,
    "first_seen_ist": "2026-12-09T22:47:10+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery Certificate No. 9334 of 2026 issued against Bhupal Nanavath ([PAN removed]) in the matter of Shares Bazaar Pvt. Ltd.- Research Analyst.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-no-9334-of-2026-issued-against-bhupal-nanavath-panremoved-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst-_106230.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand under Recovery Certificate No. 9334 of 2026 issued against Bhupal Nanavath ([PAN removed]) in the matter of Shares Bazaar Pvt. Ltd.- Research Analyst.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-11T19:49:30+05:30"
   },
   {
    "source": "sebi_rss",

@@ -3,20 +3,20 @@
  "kind": "redflag_run_report",
  "date": "2026-12-11",
  "mode": "evening",
- "generated_at_ist": "2026-12-11T03:27:05+05:30",
+ "generated_at_ist": "2026-12-11T19:49:30+05:30",
  "counts": {
-  "official_items": 84,
+  "official_items": 112,
   "newspaper_facts": 13,
   "filing_items": 0,
   "headlines": 0,
-  "not_adverse": 20,
+  "not_adverse": 24,
   "evidence": 2,
   "duplicates_merged": 0,
   "flags": 2,
   "confirmed": 0,
   "suspected": 2,
-  "unresolved": 36,
-  "ignored": 45,
+  "unresolved": 44,
+  "ignored": 61,
   "items": 2,
   "newspaper_only": 0
  },
@@ -50,8 +50,8 @@
  "archive": {
   "state": "OK",
   "files": 9,
-  "items_in_window": 61,
-  "added_to_live": 24,
+  "items_in_window": 84,
+  "added_to_live": 52,
   "rejected": []
  },
  "unresolved": [
@@ -67,44 +67,44 @@
    "reason": "no universe name in text"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "Ex-Parte Interim Order-cum-Show Cause Notice in the matter of Spice Islands Industries Limited",
-   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/ex-parte-interim-order-cum-show-cause-notice-in-the-matter-of-spice-islands-industries-limited_106115.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
+   "title": "RBI cancels Certificate of Registration of 36 NBFCs",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64186",
+   "published_ist": "2026-12-11T17:40:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
    "reason": "no universe name in text"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "Adjudication order in the matter of trading activities of Jatesh Jain suspected to be front running the trades of Big Client",
-   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/adjudication-order-in-the-matter-of-trading-activities-of-jatesh-jain-suspected-to-be-front-running-the-trades-of-big-client_106114.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
+   "title": "Reserve Bank of India imposes monetary penalty on Globe Fincap Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64184",
+   "published_ist": "2026-12-11T17:35:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
    "reason": "no universe name in text"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "SETTLEMENT ORDER In respect of Summary Settlement Applications In the matter of Karnataka Information Technology Venture Capital Fund",
-   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-summary-settlement-applications-in-the-matter-of-karnataka-information-technology-venture-capital-fund_106158.html",
-   "published_ist": "2026-12-04T00:00:00+05:30",
+   "title": "Reserve Bank of India imposes monetary penalty on SRG Housing Finance Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64183",
+   "published_ist": "2026-12-11T17:35:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
    "reason": "no universe name in text"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "Settlement Order in the matter of Trafiksol ITS Technologies Limited",
-   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-trafiksol-its-technologies-limited_106138.html",
-   "published_ist": "2026-12-04T00:00:00+05:30",
+   "title": "Reserve Bank of India imposes monetary penalty on Consolidated Finvest and Holdings Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64181",
+   "published_ist": "2026-12-11T17:35:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
@@ -113,9 +113,31 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECH4BILLION MEDIA PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/7f2f7635de0d9807728bd4903e740e7f.pdf",
-   "published_ist": "2026-12-06T00:00:00+05:30",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ASAHI INFRASTRUCTURE AND PROJECTS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-10-192620-crsou-63911b0b34ebf2a1fbc8f960d1d5cbcb.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: PODDAR HOUSING AND DEVELOPMENT LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2eef5d2dcc02d5a4aa698954caa9436f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: IMPACT THERAPEUTICS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/170d5e7716344f61e5f0e5cbf0d08926.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
    ],
@@ -126,6 +148,17 @@
    "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: MAMATA MILK AND MILK PRODUCTS PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/2026-12-07-151516-qotge-fafd1a6e67d272bfbb9eea52cf765815.pdf",
+   "published_ist": "2026-12-06T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECH4BILLION MEDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/7f2f7635de0d9807728bd4903e740e7f.pdf",
    "published_ist": "2026-12-06T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
@@ -168,63 +201,8 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: BHARANI PROPERTIES AND DEVELOPERS PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/f5435dd5b073d2f7d033e2ab69a21939.pdf",
-   "published_ist": "2026-12-03T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: DELIUS PHARMACEUTICALS PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-05-133812-z8bn6-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
-   "published_ist": "2026-12-03T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: CHENDHOOR MURUGHAN YARN TEX INDIA PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/2026-12-07-211006-0hnud-7388fa8bf129112372e7a8b77955c33d.pdf",
-   "published_ist": "2026-12-03T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: INTERNATIONAL AMUSEMENT LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/4e6ac67198d7c986e1f34871cfa890a8.pdf",
-   "published_ist": "2026-12-03T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: BASUTI SALES AND TRADING PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/6f940677c0f0d8266805baa0369a1ee3.pdf",
-   "published_ist": "2026-12-03T00:00:00+05:30",
-   "types": [
-    "insolvency_or_nclt"
-   ],
-   "reason": "subject not in universe"
-  },
-  {
-   "source": "ibbi_public_announcements",
-   "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECKNOWELD ALLOYS (INDIA) PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/c53d6fe43b638cc4adca4be83473ef49.pdf",
    "published_ist": "2026-12-03T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
@@ -245,9 +223,64 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: DELIUS PHARMACEUTICALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-05-133812-z8bn6-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: INDITRADE CAPITAL LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f2e2b6511f44e96d2f159410c40206fd.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BASUTI SALES AND TRADING PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/6f940677c0f0d8266805baa0369a1ee3.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: ADINATH PORT AND LOGISTICS PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/2026-12-05-120115-wqox1-e1f2a04de9951ee2177336926fe6fca6.pdf",
    "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: INTERNATIONAL AMUSEMENT LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/4e6ac67198d7c986e1f34871cfa890a8.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MIRADOR CONSTRUCTION PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-02-165138-y0jgd-96e9d17d7d38ab75db0335e63861d283.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
    ],
@@ -278,13 +311,46 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Corporate Insolvency Resolution Process: MIRADOR CONSTRUCTION PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-02-165138-y0jgd-96e9d17d7d38ab75db0335e63861d283.pdf",
-   "published_ist": "2026-12-02T00:00:00+05:30",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECKNOWELD ALLOYS (INDIA) PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/c53d6fe43b638cc4adca4be83473ef49.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
    "types": [
     "insolvency_or_nclt"
    ],
    "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BHARANI PROPERTIES AND DEVELOPERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5435dd5b073d2f7d033e2ab69a21939.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "SETTLEMENT ORDER In respect of Summary Settlement Applications In the matter of Karnataka Information Technology Venture Capital Fund",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-summary-settlement-applications-in-the-matter-of-karnataka-information-technology-venture-capital-fund_106158.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of Trafiksol ITS Technologies Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-trafiksol-its-technologies-limited_106138.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
   },
   {
    "source": "sebi_rss",
@@ -303,6 +369,28 @@
    "title": "Initiation of prosecution and cognizance of offence punishable under Section 24(2) of the SEBI Act, 1992 by the Special Court, Mumbai in the matter of SEBI v. Avadhut Sathe Trading Academy Pvt. Ltd. & Anr. (Special Case 1376/2026)",
    "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/initiation-of-prosecution-and-cognizance-of-offence-punishable-under-section-24-2-of-the-sebi-act-1992-by-the-special-court-mumbai-in-the-matter-of-sebi-v-avadhut-sathe-trading-academy-pvt-ltd-_106060.html",
    "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Adjudication order in the matter of trading activities of Jatesh Jain suspected to be front running the trades of Big Client",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/adjudication-order-in-the-matter-of-trading-activities-of-jatesh-jain-suspected-to-be-front-running-the-trades-of-big-client_106114.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Ex-Parte Interim Order-cum-Show Cause Notice in the matter of Spice Islands Industries Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/ex-parte-interim-order-cum-show-cause-notice-in-the-matter-of-spice-islands-industries-limited_106115.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
    "types": [
     "sebi_or_regulator_order"
    ],
@@ -543,6 +631,86 @@
   {
    "source": "sebi_rss",
    "source_kind": "official",
+   "title": "Appeal No. 7184 of 2026 filed by Sahundala",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7184-of-2026-filed-by-sahundala_106229.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7183 of 2026 filed by Sristi Nimodia",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7183-of-2026-filed-by-sristi-nimodia_106228.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7182 of 2026 filed by Surajit Rout",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7182-of-2026-filed-by-surajit-rout_106227.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7181 of 2026 filed by Abhishek Kumar Shaw",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7181-of-2026-filed-by-abhishek-kumar-shaw_106225.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7180 of 2026 filed by Ajay Pratap Singh",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7180-of-2026-filed-by-ajay-pratap-singh_106223.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7179 of 2026 filed by Ajay Pratap Singh",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7179-of-2026-filed-by-ajay-pratap-singh_106222.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against Secunderabad Healthcare Limited [Defaulter] PAN: [PAN removed] in the matter of Secunderabad Healthcare Limited under Recovery Certificate No. 7734 of 2024",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-secunderabad-healthcare-limited-defaulter-pan-panremoved-in-the-matter-of-secunderabad-healthcare-limited-under-recovery-certificate-no-7734-of-2024_106242.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against Chennai Commodities [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7470 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-chennai-commodities-defaulter-pan-panremoved-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7470-of-2023_106240.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against First Futures and Stocks Private Limited [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7469 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-first-futures-and-stocks-private-limited-defaulter-pan-panremoved-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7469-of-2-_106238.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against R Ravichandran [Defaulter] PAN: [PAN removed] in the matter of Teledata Technology Solutions Limited under Recovery Certificate No. 6735 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-r-ravichandran-defaulter-pan-panremoved-in-the-matter-of-teledata-technology-solutions-limited-under-recovery-certificate-no-6735-of-2023_106236.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
    "title": "Release Order – Priyanka Jain [Defaulter] PAN: [PAN removed] in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Certificate No. 9318 of 2026.",
    "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-priyanka-jain-defaulter-pan-panremoved-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-under-certificate-no-9318-of-2026-_106207.html",
    "published_ist": "2026-12-10T00:00:00+05:30",
@@ -607,10 +775,34 @@
   {
    "source": "sebi_rss",
    "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 09, 2026, against Sarang Wadhawan [Defaulter] (PAN: [PAN removed]) in the matter of Dewan Housing Finance Corporation Ltd (DHFL) under Recovery Certificat...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-09-2026-against-sarang-wadhawan-defaulter-pan-panremoved-in-the-matter-of-dewan-housing-finance-corporation-lt-_106234.html",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 09, 2026, against Sarang Wadhawan [Defaulter] (PAN: [PAN removed]) in the matter of Dewan Housing Finance Corporation Ltd (DHFL) under Recovery Certificat...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-09-2026-against-sarang-wadhawan-defaulter-pan-panremoved-in-the-matter-of-dewan-housing-finance-corporation-lt-_106232.html",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
    "title": "Appeal No. 7176 of 2026 filed by Amit Jain",
    "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207176%20of%202026%20filed%20by%20Amit%20Jain%20-420_p.pdf",
    "published_ist": "2026-12-09T00:00:00+05:30",
    "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery Certificate No. 9334 of 2026 issued against Bhupal Nanavath ([PAN removed]) in the matter of Shares Bazaar Pvt. Ltd.- Research Analyst.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-no-9334-of-2026-issued-against-bhupal-nanavath-panremoved-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst-_106230.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
   },
   {
    "source": "sebi_rss",
@@ -637,82 +829,34 @@
    "reason": "not a company red flag: recovery proceedings against individuals"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "Notice of Attachment of Demat Accounts 15926 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No....",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-15926-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-panremoved-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-_106179.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
+   "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 14, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64189",
+   "published_ist": "2026-12-11T19:10:00+05:30",
+   "reason": "not a company red flag: market operation"
   },
   {
-   "source": "sebi_rss",
+   "source": "rbi_press_releases",
    "source_kind": "official",
-   "title": "Certificate No. RC9331 of 2026 Notice of Demand in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-no-rc9331-of-2026-notice-of-demand-in-respect-of-vck-share-and-stock-broking-services-ltd-pan-panremoved-in-the-matter-of-vck-share-and-stock-broking-services-ltd-_106124.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "General Remittance Advice against: Alka Jain [Defaulter] PAN: [PAN removed] in the matter of front running by Alka Jain (Big Client-Sapphire Intrex Limited): under Recovery Certificate No. 8966 of 2025.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-alka-jain-defaulter-pan-panremoved-in-the-matter-of-front-running-by-alka-jain-big-client-sapphire-intrex-limited-under-recovery-certificate-no-8966-of-2025-_106123.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Release Order dated December 07, 2026 issued under RC No. 9322 of 2026 drawn against First Overseas Capital Limited (PAN: [PAN removed]) in the matter of Veerkrupa Jewellers Limited.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-9322-of-2026-drawn-against-first-overseas-capital-limited-pan-panremoved-in-the-matter-of-veerkrupa-jewellers-limited-_106121.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of market manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9302 of 2026.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-panremoved-in-the-matter-of-market-manipulation-using-social-media-in-the-scrip-of-moksh-ornaments-limited-under-recovery-certificate-_106119.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of Superior Finlease Ltd.: under Recovery Certificate No. 9278 of 2026.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-panremoved-in-the-matter-of-superior-finlease-ltd-under-recovery-certificate-no-9278-of-2026-_106117.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Release Order dated December 07, 2026 issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106112.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Certificate of Completion issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
-   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-of-completion-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106106.html",
-   "published_ist": "2026-12-07T00:00:00+05:30",
-   "reason": "not a company red flag: recovery proceedings against individuals"
-  },
-  {
-   "source": "sebi_rss",
-   "source_kind": "official",
-   "title": "Appeal No. 7172 of 2026 filed by Chander Mohan Mehra",
-   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207172%20of%202026_p.pdf",
-   "published_ist": "2026-12-04T00:00:00+05:30",
-   "reason": "not a company red flag: RTI appeal"
+   "title": "Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64188",
+   "published_ist": "2026-12-11T18:40:00+05:30",
+   "reason": "not a company red flag: market operation"
   },
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
    "title": "Public Announcement of Voluntary Liquidation Process: ISRA VISION INDIA PRIVATE LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/5e8e73591e3070d00b81f4e59ab9fbfd.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: IMC TOYS INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/295f41eb086db6f1a6b570eeedf5f650.pdf",
    "published_ist": "2026-12-09T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
@@ -743,16 +887,16 @@
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-03-184403-yimz6-1172d942ec0558d9df747f766cbcbe2b.pdf",
+   "title": "Public Announcement of Voluntary Liquidation Process: PAVNI (GUJ) SOLAR PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/06a109b6535815fc044141a2a5db472c.pdf",
    "published_ist": "2026-12-02T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
   {
    "source": "ibbi_public_announcements",
    "source_kind": "official",
-   "title": "Public Announcement of Voluntary Liquidation Process: PAVNI (GUJ) SOLAR PRIVATE LIMITED",
-   "link": "https://ibbi.gov.in/uploads/announcement/06a109b6535815fc044141a2a5db472c.pdf",
+   "title": "Public Announcement of Voluntary Liquidation Process: SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-03-184403-yimz6-1172d942ec0558d9df747f766cbcbe2b.pdf",
    "published_ist": "2026-12-02T00:00:00+05:30",
    "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
   },
@@ -807,6 +951,14 @@
   {
    "source": "sebi_rss",
    "source_kind": "official",
+   "title": "Appeal No. 7172 of 2026 filed by Chander Mohan Mehra",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207172%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
    "title": "Appeal No. 7173 of 2026 filed by Amit Jain",
    "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207173%20of%202026_p.pdf",
    "published_ist": "2026-12-04T00:00:00+05:30",
@@ -827,6 +979,70 @@
    "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/order%20Appeal%20No.%207174%20of%202026_p.pdf",
    "published_ist": "2026-12-04T00:00:00+05:30",
    "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Certificate No. RC9331 of 2026 Notice of Demand in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-no-rc9331-of-2026-notice-of-demand-in-respect-of-vck-share-and-stock-broking-services-ltd-pan-panremoved-in-the-matter-of-vck-share-and-stock-broking-services-ltd-_106124.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Certificate of Completion issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-of-completion-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106106.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Alka Jain [Defaulter] PAN: [PAN removed] in the matter of front running by Alka Jain (Big Client-Sapphire Intrex Limited): under Recovery Certificate No. 8966 of 2025.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-alka-jain-defaulter-pan-panremoved-in-the-matter-of-front-running-by-alka-jain-big-client-sapphire-intrex-limited-under-recovery-certificate-no-8966-of-2025-_106123.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of market manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9302 of 2026.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-panremoved-in-the-matter-of-market-manipulation-using-social-media-in-the-scrip-of-moksh-ornaments-limited-under-recovery-certificate-_106119.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of Superior Finlease Ltd.: under Recovery Certificate No. 9278 of 2026.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-panremoved-in-the-matter-of-superior-finlease-ltd-under-recovery-certificate-no-9278-of-2026-_106117.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Accounts 15926 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No....",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-15926-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-panremoved-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-_106179.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 07, 2026 issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106112.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 07, 2026 issued under RC No. 9322 of 2026 drawn against First Overseas Capital Limited (PAN: [PAN removed]) in the matter of Veerkrupa Jewellers Limited.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-9322-of-2026-drawn-against-first-overseas-capital-limited-pan-panremoved-in-the-matter-of-veerkrupa-jewellers-limited-_106121.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
   },
   {
    "source": "rbi_press_releases",
