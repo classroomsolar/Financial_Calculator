@@ -241,6 +241,20 @@ def main(argv=None) -> int:
         print(f"SESSION_MISMATCH: {sc.get('error')}")
         print(f"RESULT not written; previous {out} kept (exit 5: session check failed closed)")
         return 5
+    # Batch B3 (L.2): live-price guard at publish time, morning run only. Live quotes are asked only by a real run
+    # whose list is published in market hours; a failed quote says "price not checked" and never blocks the list.
+    if mode == "morning" and isinstance(doc.get("todays_list"), dict):
+        from decision import live_quotes, todays_list as tl_mod
+        checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
+        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=live_quotes.load_cfg(), checked_ist=checked.isoformat(timespec="seconds"),
+                                                  fetch=live_quotes.fetch, dry_run=a.dry_run)
+        st_tl = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
+        if isinstance(st_tl, dict) and st_tl.get("status") == "ok":
+            st_tl.update(buy=doc["todays_list"]["counts"]["buy"], watch=doc["todays_list"]["counts"]["watch"],
+                         list_hash=doc["todays_list"]["list_hash"])
+        lg = doc["todays_list"].get("live_guard") or {}
+        print(f"live-price guard {lg.get('status')}: {lg.get('reason')}"
+              + (f"; moved too far: {', '.join(lg.get('moved') or [])}" if lg.get("moved") else ""))
     if a.red_flags_out:
         redfeed.write(res["red_flags_doc"], a.red_flags_out)
     errors = validate_latest_json.validate(doc, require_version="2.1")

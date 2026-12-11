@@ -495,6 +495,11 @@ def news_sections(doc: dict) -> dict:
     status = tl.news_status(doc["newspapers"], {}, {"state": "MISSING"}, src.get("red_flags_official"))
     todays = tl.build({**doc, "stock_news": stock_news}, mode="morning", finished_ist=GENERATED, stock_news=stock_news,
                       themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict())
+    # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
+    # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
+    from decision import live_quotes
+    todays = tl.publish_guard({**doc, "stock_news": stock_news, "todays_list": todays}, cfg=live_quotes.load_cfg(),
+                              checked_ist=GENERATED, fetch=None)
     todays["note"] = SAMPLE_LABEL + ". " + todays["note"]
     return {"stock_news": stock_news, "experts_themes": experts_themes, "todays_list": todays}
 
@@ -621,6 +626,8 @@ def profile() -> dict:
                   "PPF": {"value": 7.1, "source": ex + " (quarterly small-savings notification)", "asof": "2026-10-01"}},
         "tax": {"slabRatePct": 30, "ltcgExemptionRemaining": 125000, "ppfAnnualCap": 150000,
                 "source": "EXAMPLE ONLY - your own slab and what remains of this FY's LTCG exemption", "asof": "2026-12-01"},
+        "broker": {"dp_charge_inr": None,
+                   "_note": "Your own broker's DP charge per scrip per sell day, in rupees, from your broker's tariff page. Left empty here on purpose: the order ticket then says 'DP charge not set' and leaves it out (never guessed)."},
         "algo": {"capital_inr": 500000, "risk_per_trade_pct": 1.0, "max_position_weight_pct": 10.0,
                  "_note": "EXAMPLE ONLY - the rupee amount you assign to algo trades; the site sizes order tickets from it in this tab only"},
     }
