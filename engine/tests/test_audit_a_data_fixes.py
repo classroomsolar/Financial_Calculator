@@ -268,6 +268,19 @@ def test_partial_years_are_shown_but_not_counted_as_years_beaten():
     assert t["years_beaten_including_partial"] == 3                                  # the old 3/4 count
 
 
+def test_stub_and_unfinished_years_of_a_daily_curve_are_partial():
+    """The B2 re-run window 2022-12-16..2026-12-08 (spec 16): Dec 2022 and 2026 (ends 8 Dec) are partial."""
+    dated = [(f"{y}-{m:02d}", 0.001) for y, m in [(2022, 12)] + [(y, m) for y in (2023, 2024, 2025, 2026)
+                                                                  for m in range(1, 13)]]
+    t = ev.per_year_table(dated, span=("2022-12-16", "2026-12-08"))
+    assert t["partial_years"] == [2022, 2026] and t["full_years"] == 3 and t["years_beaten"] == 3
+    t = ev.per_year_table(dated, span=("2022-12-16", "2026-12-31"))
+    assert t["partial_years"] == [2022]
+    rep = _report()
+    doc = be.build(rep, None)
+    assert doc["per_year"]["rows"][0]["year"] == 2022 and doc["per_year"]["rows"][0]["partial"] is True
+
+
 def test_weekly_dates_need_all_twelve_months():
     start = dt.date(2023, 1, 6)
     dated = [(start + dt.timedelta(weeks=i), 0.001) for i in range(52)]               # Jan 6 .. Dec 29 2023

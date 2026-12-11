@@ -327,7 +327,7 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     pl_vals = (placebo or {}).get("values") or []
     var_t = trials["var_trial_sharpe_per_month"]
     res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
-                      pl_vals if pl_vals else [math.inf])
+                      pl_vals if pl_vals else [math.inf], span=(mcurve[0][0], mcurve[-1][0]))
     if not pl_vals:   # placebo not run: every other number, the placebo test NOT RUN (never passed by default)
         res["placebo_percentile"] = None
         res["tests"]["placebo"] = False
