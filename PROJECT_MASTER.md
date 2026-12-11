@@ -626,6 +626,105 @@ job, route 2 Claude in Chrome on Sir's PC, route 3 Sir downloads them; saved wit
 NOT_APPLICABLE>: <reason>` before validation; `todays_list.live_guard` holds each BUY row's quote and verdict.
 Thresholds: `engine/config/live_guard.json` (judgement, review_by). A dry run never asks for a quote.
 
+### 5.2 Running at Rs 0 after 6 Jan 2027 - the runbook for Sir (batch B4, step Z.4; added 12 Dec 2026)
+
+Plain words. Nothing here needs Python, a PC or Claude. Decisions behind it: D36, D37, D41, D42 and section 10.18.
+
+**A. What runs by itself (GitHub Actions + Vercel, free).** Times are IST. "Timer" = the Apps Script outside timer
+in Sir's Google account (section 5, O.1); "cron" = GitHub's own fallback about 20 minutes later. GitHub's cron is often
+hours late or never delivered (section 13), so the timer is the real clock once Sir has installed it.
+
+| Workflow (Actions name) | Starts | What it does | Writes |
+|---|---|---|---|
+| `market-data` | timer 19:05, cron 19:27; retry timer 22:05, cron 22:27 (Mon-Fri) | stores the day's NSE closes from the NSE official MCP for the universe; skips when the session is already stored, on holidays and in market hours (AUD-A-03) | branches `market-data`, `market-data-prev`, `market-data-log` |
+| `daily-run` mode evening | by itself when `market-data` ends green | ranks, sell rules, algo engine, paper-ledger orders for the next open, the paper clock (L.1), `latest.json` | `website/data/latest.json` on `main` (Vercel deploys it), branches `paper-ledger` (+ tag `ledger-<date>`), `daily-log`, `news-feeds`, `redflag-archive` |
+| `daily-run` mode morning | timer 10:45, cron 11:07 (Mon-Fri; after 6 Jan this is the only morning trigger, so the list arrives about 10:45-11:15, not 10:30-10:40); a failed run retries itself once 5 minutes later | Today's list with SEBI / RBI / IBBI red flags, headline feeds and the live-price guard; newspapers and NSE filings MISSING (part B) | same as evening; on failure `website/data/run_status.json` (red banner) |
+| `daily-run` mode weekly | timer Sat 09:05, cron Sat 09:27 | the weekly rank-exit list for Monday, expert scorecard | same as evening |
+| `health-check` | after every `market-data` and `daily-run`, and 11:41 Mon-Fri | checks the whole chain (section 5.1); red = GitHub e-mails Sir | branch `daily-log` `health/<date>.json` |
+| `algo-stats` | Sat 10:43 | re-runs the algo strategy statistics (Algo Lab) | `engine/config/algo_stats.json` on `main` |
+| `probe-sources`, `redflag-probe` | Mon 06:45, Mon 07:10 | early warning that a free source changed | branches `probe-results`, `redflag-probe-log` |
+| `ci` | every push to `main` | all tests + dry run | branch `ci-log` |
+| `filings-headline-probe` | Mon-Fri 17:43 until 24 Dec 2026, then it skips itself | research only (Batch R, R.3) | branch `probe-results` |
+| `benchmarks-probe`, `past-members`, `intraday-probe`, `fundamentals-probe`, `news-reader` | by hand only | maintenance / research | their own branches, never `main` |
+
+The website (Vercel, private sign-in) only shows what is on `main`; it needs no action.
+
+**B. What shows MISSING without Claude (expected, not a fault).**
+* **Newspapers** (FE, ET, Mint, BS, magazines): the 09:30 Claude reader stops when the paid plan ends (Sir disables
+  the task on 6 Jan, or it fails cleanly). The Today page shows the amber "News MISSING today" banner ("Claude-free
+  mode: quant rank + algo engine only"), every row says news MISSING and the NEWSPAPERS pill is NOT_CHECKED. Uploading
+  papers to Drive then does nothing; Sir can stop uploading. R.4 (a free newspaper route) is Sir's decision (spec
+  section 14); until he chooses, the newspaper layer stays dormant.
+* **NSE filings red flags** depend on Batch R, R.1: if Sir's Apps Script probe shows NSE answers Google's servers and
+  he approves the second token, the script publishes filings facts and the NSE_FILINGS pill works again; if not,
+  NSE_FILINGS stays NOT_CHECKED (it is already so today: the reader's network is blocked by NSE). SEBI, RBI and IBBI
+  red flags and the headline feeds keep running on GitHub; if all three official sources fail on a day and no paper
+  was read, rule S7 applies: "No new buys today".
+* **Expected red e-mail after 6 Jan (until the lead's fix B4-8 is merged):** the health check still expects the reader
+  by 10:45, so on every weekday it reports the reader line as an OPERATIONAL problem. That one line is expected; read
+  the other lines of the record.
+
+**C. The yearly (and quarterly) human items.** Each one raises its own flag, so nothing is missed silently. "New dated
+entry" means: add a new entry with its official source, date and end date; never edit an old value (O-7).
+
+| Item | When | What raises it | What to do |
+|---|---|---|---|
+| NSE holiday list for the new year | NSE circular, usually December (2027 list: due now) | amber `HOLIDAY_LIST_MISSING_2027` from 1 Jan 2027 (sessions are then confirmed from the NSE MCP alone) | copy the weekday holidays from NSE's own circular into `engine/config/nse_holidays.json` `years` with `valid_until`; never guess a date (section 5, O.3). Open issue B4-7: the old year's row then still counts as expired (section 10.18) |
+| PPF rate | every quarter (in force to 31 Dec 2026) | amber `CONSTANT_OUT_OF_DATE_PPF_RATE`, red health line, the planner's PPF number blank | new dated entry in `costs_tax.json` `other_instruments.ppf_rate` from the official notification |
+| 91-day T-bill yield (idle-cash yield) | each entry lasts 91 days (in force to 10 Mar 2027) | `CONSTANT_OUT_OF_DATE_TBILL_91D_CUTOFF_YIELD`, red health line | new dated entry from RBI's "Treasury Bills: Full Auction Result" press release (6C-M6) |
+| Union Budget tax change (STCG / LTCG / exemption / cess / STT) | Budget in February; rules end 31 Mar 2027 | `CONSTANT_OUT_OF_DATE_<KEY>` from 1 Apr 2027, red health line; tax previews and every after-tax number blank; paper fills at an out-of-date cost CANCELLED | new dated entries from the Finance Act / CBDT text, valid to the next 31 March |
+| NSE / SEBI fee circular, GST, stamp duty, DP charge, slippage assumption | review by 6 Dec 2027, or when NSE issues a fee circular | `CONSTANT_OUT_OF_DATE_<KEY>` after the review date | new dated entry from NSE's circular (6C-M8, AUD-A-12) |
+| Quality-list snapshot | June and December reconstitutions; review by 8 Jul 2027 | the weekly refresh keeps it fresh; if it fails, `CONSTANT_OUT_OF_DATE_QUALITY_LIST_SNAPSHOT` and the quality half has no score (no buys) | check the `market-data` weekly refresh ran after each reconstitution |
+| Benchmark TRI files (and the paper clock) | review by 8 Jun 2027; the paper clock needs them refreshed to have index marks | Performance page NOT_AVAILABLE / paper-clock lines MISSING; benchmark "out of date" pill | Actions -> benchmarks-probe -> Run workflow with `commit_branch` = a new branch name, then open and merge its pull request (open issue B4-9: no automatic refresh) |
+| Corporate-action override rows | when the verify report lists `CA_RESIDUAL_ABOVE_12PCT` or a stock is excluded `CORPORATE_ACTIONS_UNVERIFIED` | flag in the market-data verify report; the stock is left out (never guessed) | add a reviewed row to `engine/config/corporate_action_overrides.json` with the company / NSE source (6C-S7) |
+| Live-price guard thresholds | review by 11 Jun 2027 | every quote shows LIVE_PRICE NOT_CHECKED "thresholds out of date" | new `as_of` / `review_by` in `engine/config/live_guard.json` after a review |
+| Apps Script token | a week before it expires | timer log `HTTP 401`; GitHub's late crons still run | make a new token, replace `GH_TOKEN` in Script Properties (section 5, O.1 step 1 and 4) |
+
+How Sir adds a dated entry without a PC: phone browser -> github.com/classroomsolar/financial_calculator -> the file
+-> pencil (Edit) -> add the entry -> "Commit changes" -> "Create a new branch ... and start a pull request" -> wait
+for the green `ci` check -> "Merge pull request". A red `ci` check means the entry is malformed: do not merge.
+
+**D. Restart a job from the GitHub app on a phone.** GitHub Mobile can start `workflow_dispatch` workflows from
+Repository -> Actions -> Workflows (GitHub changelog, 30 Jul 2024) [Medium - the menu path is GitHub's; the
+individual buttons were not tested on Sir's phone].
+1. Open the GitHub app -> search or open `classroomsolar/financial_calculator`.
+2. Tap **Actions** -> **Workflows** -> the workflow (`market-data`, `daily-run`, `health-check`, `algo-stats`).
+3. Tap **Run workflow**, keep branch `main`; for `daily-run` set `mode` (morning / evening / weekly) and leave
+   `trigger` = manual (a manual run is never skipped by a gate); tap Run.
+4. To repeat a failed run instead: Actions -> the red run -> menu -> **Re-run failed jobs** (or Re-run all jobs).
+5. If the app does not show Run workflow: open github.com in the phone browser (Desktop site) -> Actions -> the
+   workflow -> **Run workflow**.
+Order after a missed night: `market-data` first; the evening `daily-run` starts by itself when it ends green. In NSE
+market hours (09:00-15:30 on a session day) a manual evening run does not replace the list shown (AUD-A-03).
+
+**E. Read the health check and the red e-mail.** GitHub e-mails Sir only when `health-check` ends red, i.e. at least
+one OPERATIONAL problem. Open the e-mail's run link -> the run summary lists each check (market_data, evening_run,
+ledger_tag, reader, morning_run, nse_filings, latest, run_status, constants) with OK / PENDING / PROBLEM, then
+`problems[]`: OPERATIONAL (should have worked) or DEV_GAP (not live yet, never red). The same record is in branch
+`daily-log`, file `health/<IST date>.json` (section 5.1). PENDING before the due time is normal.
+
+**F. What to do for each OPERATIONAL problem (engine/ops/health_report.py).**
+
+| Problem (check) | What it means | What Sir does |
+|---|---|---|
+| `market_data` - not published by 09:00 the next day | the nightly store run did not run, failed, or is not VERIFIED-OK | Actions -> market-data -> Run workflow (outside 09:00-15:30). If it fails twice, read its last red step; NSE MCP down = wait for the next evening (stale data blocks new buys by itself) |
+| `evening_run` - no successful evening run on the close | market-data was green but the evening run failed or did not start | Actions -> daily-run -> Run workflow, mode `evening` (after 15:30) |
+| `ledger_tag` - tag missing after a good evening run | the `ledger-<date>` tag step failed (the list is not affected) | re-run the failed evening run's jobs; if it fails again with "same name, other content", leave it and report (the tag is never forced) |
+| `reader` - reader FAILED or not run | before 6 Jan: the Claude reader failed (usage limit, connector); after 6 Jan: expected until fix B4-8 | before 6 Jan: nothing urgent - the morning run still publishes with news MISSING; after 6 Jan: ignore this line |
+| `morning_run` - morning list not published by 11:20 | the 10:45 timer and 11:07 cron did not start it, or both attempts failed | inside 09:00-15:30: Actions -> daily-run -> Run workflow, mode `morning`; after 15:30 wait for the evening list |
+| `latest` - latest.json not readable on main | the website has no valid list | re-run the last daily-run; if it still fails, the previous list stays on the site and nothing is bought |
+| `constants` - `CONSTANT_OUT_OF_DATE_<KEY>` | a hand-kept number passed its end date and is blocked | part C: add the new dated entry for that key |
+| `nse_filings` (DEV_GAP today) | the free filings route is not live | nothing; it becomes OPERATIONAL only if the R.1 route is built and switched on |
+
+**G. When Claude is no longer available.** Everything above is GitHub + Vercel. If a fix needs code, the rule list
+(`CLAUDE.md`) and this file are enough for any future helper; nothing depends on an old account. The reader task is
+the only Claude job: disable it on 6 Jan in Claude -> Code -> Scheduled tasks, or leave it to fail (news MISSING).
+
+**Paper clock (batch B4, L.1).** Every persisted `daily-run` updates `paper_clock.json` on branch `paper-ledger` (the
+start, every session's MODEL value and the three official TRI levels, the marks) and `latest.json`
+`performance.paper_clock` (returns since the start only), shown on the Performance page. Config:
+`engine/config/paper_clock.json`; code `engine/decision/paper_clock.py`; tests `engine/tests/test_b4_paper_clock.py`.
+
 ## 6. Claude skills, connectors and scheduled tasks
 
 | Skill | Use it for |
@@ -1094,6 +1193,14 @@ Goal (D37): keep the NSE-filing red flags, and if possible the newspapers, at �
 | R.4 Newspapers: is there any free, allowed way? (a) a free-tier AI API; (b) a keyword reader on GitHub; (c) nothing | (a) breaks Sir's rules (no AI API key, AD12/D9 dropped AI Studio; free tiers may keep the text), so it is **Sir's decision only**; (b) is weak (round 2) | Recommend: newspaper layer dormant after 6 Jan unless Sir chooses (a) |
 
 Deliverable: a research entry in `RESEARCH_UPGRADE_SPEC.md` (new section 14) + one decision for Sir. Build the approved route by 5 Jan.
+
+**Batch R status (batch B4, 12 Dec 2026; facts in spec section 14.1):** R.1 waits for Sir's probe log (he runs
+`probeNseFilingsRss` and `probeNseSurveillanceLists` once in the Apps Script editor and pastes the Execution log
+lines; spec 14.1 gives the exact lines and the reading rule). R.2 answered: no NSE MCP filings tool. R.3: 0 runs so
+far (merged after the 10 Dec slot; GitHub did not deliver the 11 Dec cron) - start it by hand on 5 of the 9 weekdays
+left if the cron keeps dropping. R.4: **Sir decides** (a) free-tier AI API (breaks AD12/D9, his call only), (b) keyword
+reader (weak) or (c) nothing; recommended (c), newspaper layer dormant after 6 Jan. The decision for Sir: "R.4 = (c)?"
+and, once the R.1 log is in, "accept a second Contents: write token so the Apps Script can publish filings facts?".
 
 #### Batch L — live guards, paper clock, minimal tickets (≈ 3–4 days)
 | Step | What |
@@ -1921,6 +2028,28 @@ No rule of section 10 changed.
 | AUD-A-12 | NSE cash transaction charge before 1 Oct 2024 from NSE's own circular NSE/FA/56129 (24 Mar 2023): Rs 3.45 per lakh each side from 1 Jan 2021 (effective date: NSE press release of 24 Mar 2023) and Rs 3.25 from 1 Apr 2023, first (highest) slab. The 1% cut of 1 Apr 2024 (NSE board disclosure 11 Mar 2024) has no value entered (its circular NSE/FA/61137 was not readable from a primary copy): that entry carries `verified_until 2024-03-31` and the backtest flag is now derived from the dated entries - `APPROXIMATE_RATE:exchange_txn_rate:2024-04-01..2024-09-30` instead of the fixed `APPROXIMATE_RATE:exchange_txn_rate`. `costs_tax.trade_cost` itself does not read `verified_until` (file of another fixer; noted for the lead). |
 | AUD-A-02b | Evening skip vs later store pushes (MED, lead follow-up): `schedule_guard.evening_already_ran` compares with the committer time of the newest market-data commit whose subject is "market data VERIFIED-OK run N" (market_data.yml's final store commit; `store_time_from_log`, CLI `--store-log`), not the head. `daily_run.yml` clones market-data blob-less with depth 50 and passes `git log --format=%cI%x09%s`. Past-members commits (their subject carries the parent's VERIFIED-OK tag, so a plain "contains VERIFIED-OK" test would be wrong) no longer make a later evening trigger run again. No such commit in the log (e.g. an orphan "market data pass N" head, which does carry new data) -> the head time, i.e. run (fail open, as before). |
 
+### 10.18 Batch B4 choices (12 Dec 2026)
+
+Batch B4 "hand-over pack" (plan v3, section 7.2.5), branch `b4-handover`: Z.2 triage, Z.4 runbook (section 5.2), L.1
+paper clock, glossary terms, Batch R report (spec section 14.1), section 13 refresh. Tests:
+`engine/tests/test_b4_paper_clock.py`, `engine/tests/test_website_v4.py` (glossary coverage). No rule of section 10
+changed.
+
+| ID | Choice |
+|---|---|
+| B4-1 | Requirements triage (Z.2, D43): three columns added to `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (`Triage_B4`, `Triage_reason_evidence`, `Triage_date`); Sir's six original columns untouched. Done only with a named PR, test file or section as evidence; partly built items are Keep with what is missing. Count: 69 Done, 47 Keep, 13 Cut, 11 Blocked. |
+| B4-2 | A rule Sir decided is never cut: AD8 (O038, V058), privacy (O050), NSE only (V027), 0.033% goal (V046, V051), D18-D19 experts (V035, V045), no fabrication (O055) are Keep. Requirements that conflict with a decided rule are Cut with that rule named (O005, O037, O039/O040, V060/V061). Cuts taken by Claude under D43/D46 that Sir may reverse: V022 hourly refresh, V028 / V029 studies of other sites and calculators, V026 old Sheets data, V019 / V071 moot ChatGPT-era items. |
+| B4-3 | Paper clock start (L.1): `engine/config/paper_clock.json` `start_not_before` 2026-12-14; the clock starts on the data date of the first persisted engine run on or after it - the first session closed after the B4 merge (if B4 merges later than 14 Dec, the first persisted run after the merge). The start is written once to `paper_clock.json` on branch `paper-ledger` and never moved (a later config change is ignored once recorded). A dry run or a read-only run never records a start. |
+| B4-4 | Marks: every session from the start, the MODEL value = `rules.nav` of the ledger replayed with the fills dated up to that session (pre-tax, after costs) and the NIFTY 50 / NIFTY200 Momentum 30 / NIFTY200 Quality 30 TRI levels from the committed niftyindices files (manifest + sha256; after the manifest's `review_by` not used, O-8). A missing level or value is MISSING (never interpolated or carried forward). Every mark is recomputed from the ledger and the files at each persisted run, so a later TRI refresh fills earlier sessions with official levels. Levels and rupee values stay on the data branch; `latest.json` `performance.paper_clock` has returns since the start, statuses and mark dates only. A clock error never stops the list (`PAPER_CLOCK_FAILED` note). |
+| B4-5 | One rule each: the 50/50 blend = `backtest.blend_curve` (B2-4, monthly reset) and the index-fund tax shadow = `backtest.index_fund_shadow` (6A-8), both from the start session. Research variants: none (`research_variants` []; 6E is after launch, D43 allows at most 2, Sir picks). |
+| B4-6 | The 12- and 24-month marks (D39 section B): due on the same day number 12 / 24 months after the start (2027-12-14 and 2028-12-14 for a 14 Dec start), taken at the first session on or after it; the page shows NOT_REACHED until then. Test 2 needs the model after simulated investor tax, which is not built: at a reached mark `test2` is NOT_COMPUTED with that reason. **Open item:** build the model's after-tax value (realised lots by FY + tax on redeeming the open positions, `costs_tax.fy_tax`) before the 12-month mark. |
+| B4-7 | **Open item for the lead (HIGH for Rs 0 operation; not a B4 file):** `engine/ops/expiry.py` `holiday_rows` gives each past year's holiday list its own end, so from 1 Jan 2027 `nse_holidays_2026` is expired for ever (checked: with a 2027 list added, `summary` on 2027-01-05 still lists it) and `health_report` turns every record red (`CONSTANT_OUT_OF_DATE_NSE_HOLIDAYS_2026`). Suggested fix: only the list of the year in force (and a missing current year as `HOLIDAY_LIST_MISSING_<year>`) may count as expired. Due before 1 Jan 2027. |
+| B4-8 | **Open item for the lead (not a B4 file):** after the reader is disabled on 6 Jan the health check's `reader` line is OPERATIONAL every weekday. Suggested fix: a dated switch (reader live until 2027-01-06, or a Claude-free flag) after which a missing reader run is a note "Claude-free mode", not OPERATIONAL. Due before 6 Jan 2027. |
+| B4-9 | **Open item:** the TRI files have no automatic refresh (benchmarks-probe commits only to a named non-main branch, DATA-18), so the paper clock's index lines stay MISSING from the start until files are refreshed and merged. Options for the lead: a weekly refresh to a data branch read by the clock, or a monthly hand-run + PR (runbook 5.2 part C). Until then MISSING is shown. |
+| B4-10 | Index-fund shadow inputs (6A-8, left null by B2): **still null** (status TO_FILL). The rule needs the largest-AUM direct plan per index with a dated TER and exit load from the AMC's own page. Read on 11 Dec 2026 (WebFetch of AMC pages; aggregators not used): utimf.com UTI Nifty 50 Index Fund page - TER field empty in the page text (filled by a script), exit load "Nil", month-end AUM Rs 32,931.31 cr with no date shown; utimf.com UTI Nifty200 Momentum 30 Index Fund page (stored copy of 18 Nov 2026) - TER empty, exit load "Nil", month-end AUM Rs 7,583.21 cr, no date; hdfcfund.com HDFC Nifty 50 Index Fund direct page - TER 0.29% (not labelled direct, no date), exit load 0.25% within 3 days, AUM Rs 25,666.97 cr as of 30/11/2026 (smaller than UTI's, so not the largest). NIFTY200 Quality 30 has several index funds (UTI, SBI, ICICI Prudential, Kotak); the largest could not be told from AMC pages. UTI's monthly factsheet is behind a selector (no direct link). No value entered; the shadow stays NOT_COMPUTED. Next try: the AMC factsheet PDF (TER by plan, dated) for each candidate. |
+| B4-11 | Runbook (Z.4) = section 5.2, written for Sir with no Python, PC or Claude. Phone restart: GitHub Mobile runs `workflow_dispatch` workflows from Repository -> Actions -> Workflows (GitHub changelog 30 Jul 2024); the browser "Desktop site" route is the fallback. Every human item names the flag that raises it (O-7 / O-8 codes, HOLIDAY_LIST_MISSING, live-guard NOT_CHECKED, timer HTTP 401). |
+| B4-12 | Glossary (D43 build rule for user-facing pages): 12 terms added through `website/tests/make_glossary.py` (bootstrap_range, switch_on_rule, blend_50_50_tri, index_fund_shadow, momentum30_tri, quality30_tri, placebo_percentile, deflated_sharpe, provisional_tier, step5_audit, stats_stale, paper_clock); the Performance page's evidence line now points its "i" buttons at them, and a new "Paper clock" card shows `performance.paper_clock`. The repo map (section 4) is not a B4 section: `engine/decision/paper_clock.py` and `engine/config/paper_clock.json` are to be added there by the lead. |
+
 ### 10.11 Active rules today (summary; each line cites its decision; IDs are not renumbered, D43)
 
 * No order execution by the tool, ever; tickets and lists only (AD8). Sir decides his own amounts (D13); the planner recommends 0% DIY stock picks until the switch-on rule is MET (D39).
@@ -1941,7 +2070,16 @@ No rule of section 10 changed.
 
 All 140 requirements, in Sir's words, are in the CSV. O042, V069, V070, V072 and V074 were
 withdrawn on 6 Dec 2026, and the remaining IDs are unchanged. Add future instructions as new
-dated rows; never overwrite the baseline. These conflicts and clarifications from the
+dated rows; never overwrite the baseline. **Triage (batch B4, Z.2, D43; 12 Dec 2026):** three columns were added to the CSV
+(`Triage_B4`, `Triage_reason_evidence`, `Triage_date`); Sir's wording in the first six columns is unchanged (checked
+row by row). Result: **69 Done, 47 Keep, 13 Cut, 11 Blocked** (140). Done = built and proven, with the PR / test /
+section named; Keep = still in scope, or a standing rule Sir decided (AD8, privacy, NSE only, the 0.033% goal, D18-D19:
+never cut); Cut = out of scope with the reason (the Telegram route replaced by D8, broker sync excluded by AD8, sources
+outside AD10, moot ChatGPT-era items, hourly refresh V022, international studies V028/V029); Blocked = cannot be done at
+Rs 0 now, with what unblocks it (NSE filings: R.1; newspapers after 6 Jan: R.4; fundamentals: no free official source,
+D3). Choices: section 10.18 B4-1, B4-2.
+
+These conflicts and clarifications from the
 original register must not be lost:
 
 * **0.033% per calendar day** is the final stock goal; it replaced 0.021%.
@@ -2022,14 +2160,14 @@ original register must not be lost:
 | **List published during market hours** (9 Dec 2026 timeline): Today's list arrives ~10:30-10:40 IST, after the open, so prices have moved since the signal close | Normal mode, not a late run: `actions_valid_from` MARKET_HOURS with the live-price note (W1); ledger orders recorded in the evening run and filled at the next open (S9 amended); backtest T+1 VWAP variant measures the cost of buying during the day (W4). The reader has no time box (W6.0); a missing or late facts file = each paper NOT_RUN (C2), never "no red flags"; if the official red-flag sources also failed, no new buys (S7) |
 | **Red-flag sources only reachable from GitHub** (8 Dec 2026): SEBI, RBI and IBBI cannot be reached from the Claude sandbox, so the official red-flag path has only been checked in GitHub probe runs, not end-to-end in a real daily run | First real run 9 Dec 2026; the PR live check and `redflag_probe.yml` (weekly) are the early warnings; all sources failing + no paper read = no new buys (S7) |
 | NSE blocks cloud downloads (archives ARE blocked, tested 7 Dec 2026) | Use the official MCP endpoint (works); cache everything; stale data = no new buys; manual browser download + attest as last resort; weekly probe-sources run as an early warning |
-| Scheduled runs start late (9 Dec 2026: the 19:00 market_data job ran at 06:00) | W2: evening run on `workflow_run`, morning run dispatched by the reader with a 10:45 IST backup cron, a 22:00 IST second market_data cron; stale data = no new buys and a banner |
+| **GitHub's cron is late or never delivered** (refreshed 12 Dec 2026). 9 Dec: the 19:00 market-data slot ran at 06:00 and the 10:45 backup at 00:28 the next day. 10-11 Dec (Actions API, all `schedule` runs of the repo): only 3 market-data cron runs arrived (10 Dec 09:56 and 11:53 IST, 11 Dec 13:51 IST - each many hours late), and none of the daily-run 11:07, health-check 11:41 or filings-probe 17:43 slots; the 10 Dec 19:27 / 22:27 slots were not delivered (section 1) | The Apps Script outside timer is the real clock (D41; not live until Sir installs it, section 1 open item 5); crons are only the idempotent fallback; gates make a late slot skip (late morning slot, market hours AUD-A-03); the health check (5.1) e-mails Sir when a run is missing by its due time; stale data = no new buys and a banner. Research probes that rely on cron (R.3) must be started by hand |
 | **Data gaps that remain after W3** (9 Dec 2026): 106 symbols miss 5,313 store sessions (the NSE MCP returns a bond or T0 row instead of the EQ row; not re-fetchable from GitHub); 15 of 184 past members are PARTIAL; renamed symbols lack old history (10,735 member-days unpriced); 10 demergers are excluded +-20 sessions | Gated and flagged, never guessed: S4 gap gate, RED coverage check above 5 missing sessions, backtest flags (section 10.5). Route to fix: NSE archive bhavcopies from Sir's PC (W13 or Claude in Chrome) |
 | Algo strategies overfit or show no edge after costs | Each strategy backtested as a strategy with costs, tax, next-open and T+1 VWAP fills and past members; only a measured edge (positive expectancy after costs, enough trades, acceptable drawdown, still positive in the last 12 months) gives ACTIVE signals (W5) |
 | GitHub MCP connector unreliable for this private repo (9 Dec 2026: 404 in the morning; HTTP 400 "header mismatch" at 13:00 IST) | `git` and the `gh` CLI work and are used for merges and for reading Actions runs |
 | Overfitting | 3 frozen variants, out-of-sample year, independent auditor, paper tracking |
 | Tax or cost rules change | Dated entries in `costs_tax.json`; check every April, after each Budget, and each quarter for PPF |
-| Privacy slip | `.gitignore`, latest.json validator, CI scanner (target), audits A1/A5 |
-| Scope creep from 140 items | Phase gates; register shows what is deferred |
+| Privacy slip | `.gitignore`, latest.json validator (also on `performance.paper_clock`: returns only, no levels or rupees), CI secret / PAN scanner (O.6, PR #45), audits A1/A5 |
+| Scope creep from 140 items | Triaged 12 Dec 2026 (section 11: 69 Done, 47 Keep, 13 Cut, 11 Blocked); new ideas as dated rows; plan v3 batches only |
 | Momentum crashes (e.g. Sep 2024 - Apr 2025) | Satellite cap; regime "no new buys"; stop-loss D22; core in index funds |
 | Newspaper reader misreads a call or a company name | Fixed schema, copy check, resolver with an unresolved bucket, Claude spot-check in Step 6, expert weight only via the scorecard (D18) |
 | Newspaper tips have weak, fast-fading value (research rounds 1-3) | Next-open pricing, scorecard gate before any weight, views never create a BUY alone |
@@ -2041,6 +2179,11 @@ original register must not be lost:
 
 | Outside timer (batch O): the fine-grained token expires, or Google's trigger fires outside its +-15 minute window | An expired token gives HTTP 401 in the Apps Script log and GitHub's own crons still run 20 minutes later (fallback); Sir sets a reminder before the expiry date (section 5, step 1) |
 | A failed morning run's `run_status.json` push to `main` starts one extra Vercel production deploy | Accepted: the banner must reach the site; at most two such pushes a day (attempt 1 and 2) |
+| **The model has no proven edge** (B2 re-run, 11 Dec 2026, spec section 16): 9.85%/yr after tax vs NIFTY 50 TRI 10.45% and the 50/50 blend 11.96%; t-statistic -0.02; deflated Sharpe 0.03 over 370 trials; **random-pick placebos beat it** (placebo percentile 24.2: about three in four random-entry runs with the same rules did better; placebo median 12.80%) | D39: 0% real money in DIY picks until the switch-on rule is MET; index funds stay the core; the paper clock (L.1, from the first session after the B4 merge) is the only fair forward test; sunset rule at 24 months. The final re-run with dividends replaces these numbers (section 1, row Backtest) |
+| **Reader lost to the shared usage limit** (11 Dec 2026: no news-facts line that day; the build session and the reader share Sir's Claude plan) | Weekday quiet window 05:00-11:15 IST for Claude build work (section 1, plan v3); the morning run still publishes with news MISSING; after 6 Jan the reader is gone anyway (D37) |
+| **Rs 0 operation raises false red e-mails** (found in batch B4, 12 Dec 2026): (1) after 6 Jan the health check still expects the reader by 10:45, so every weekday is red; (2) from 1 Jan 2027 the row `nse_holidays_2026` counts as an expired constant and stays expired even after the 2027 list is added (engine/ops/expiry.py `holiday_rows` gives every past year its own end), so every health record is red | Open items B4-7 and B4-8 for the lead (section 10.18), to fix before 1 Jan 2027; until then the runbook (5.2) names both as expected lines. A red e-mail that is always red teaches Sir to ignore it - fix before launch |
+| **TRI files have no automatic refresh** (12 Dec 2026): the committed niftyindices files end 8 Dec 2026, so the paper clock's index lines are MISSING from its start until someone runs benchmarks-probe and merges the files | Never filled in (MISSING shown); marks are recomputed from the files, so a later refresh fills earlier sessions; open item B4-9; runbook 5.2 part C |
+| **Quarterly constants turn the health check red by design** (PPF each quarter, the 91-day T-bill entry after 91 days) | Each is a real human item with its own `CONSTANT_OUT_OF_DATE_<KEY>`; runbook 5.2 part C says what to add and from which official source |
 
 Assumptions: the repo stays private; Sir does not run code; free official sources remain
 available; no order is ever placed by the tool.
@@ -2512,6 +2655,14 @@ The 10 Dec close run (48596948312) failed on a false spot-check mismatch (UNITDS
 * 6A-4 (10.10), NSE_FILINGS: "only OK passes; STALE / FAILED / MISSING = NOT_CHECKED" - PARTIAL = WARN added (AUD-A-01). The RED_FLAGS pill text "Red flags: clear" is now used only when the NSE filings were checked in full.
 * `redflags/filings.run_status` docstring: "a partly failed run keeps OK and shows each feed's state in `feeds`" - now PARTIAL (AUD-A-01).
 * 5.1: the health check's NSE filings state came from latest.json - now from filings-facts `runs.log` (AUD-A-07).
+
+### 14.17 12 Dec 2026: section 13 wording replaced in batch B4
+
+* Risk "Scheduled runs start late (9 Dec 2026: the 19:00 market_data job ran at 06:00)" with mitigation "W2: evening
+  run on `workflow_run`, morning run dispatched by the reader with a 10:45 IST backup cron, a 22:00 IST second
+  market_data cron; stale data = no new buys and a banner" -> the cron-loss row of 12 Dec 2026.
+* "Privacy slip | `.gitignore`, latest.json validator, CI scanner (target), audits A1/A5" -> scanner built (O.6).
+* "Scope creep from 140 items | Phase gates; register shows what is deferred" -> the B4 triage.
 
 ## 15. Where the old documents went (coverage map, 7 Dec 2026)
 

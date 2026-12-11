@@ -1244,14 +1244,40 @@
     var parts = Object.keys(sw.parts || {}).map(function (k) { return esc(k.replace(/_/g, ' ')) + ': ' + (sw.parts[k] === true ? 'met' : sw.parts[k] === false ? 'not met' : 'not evaluated'); }).join('; ');
     box.innerHTML = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc((d.window || {}).from || '?') + ' to ' + esc((d.window || {}).to || '?') + ', ' + esc((d.window || {}).years || '?') + ' years. Yearly growth; the model is after costs and tax, the indices are total return.</p>' +
       table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows) +
-      '<p><b' + tm('evidence') + '>Realistic range of the yearly excess over the Nifty 50 TRI (' + esc(Math.round((b.level || 0.9) * 100)) + '% block bootstrap)</b>: ' + pc(isNum(b.lo) ? b.lo * 100 : null) + ' to ' + pc(isNum(b.hi) ? b.hi * 100 : null) +
-      '. t-statistic ' + f2(d.t_stat) + ', placebo percentile ' + (isNum(d.placebo_percentile) ? nf(d.placebo_percentile, 1) : 'n/a') + ', deflated Sharpe ' + f2(d.deflated_sharpe) + ' (' + esc(d.n_trials) + ' trials counted). Evidence label: ' + esc(d.evidence_label || 'n/a') + '; tier ' + esc(d.tier || 'n/a') + '.</p>' +
-      '<p><b' + tm('backtest_verdict_line') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
-      '<p><b' + tm('backtest_pass') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
+      '<p><b' + tm('bootstrap_range') + '>Realistic range of the yearly excess over the Nifty 50 TRI (' + esc(Math.round((b.level || 0.9) * 100)) + '% block bootstrap)</b>: ' + pc(isNum(b.lo) ? b.lo * 100 : null) + ' to ' + pc(isNum(b.hi) ? b.hi * 100 : null) +
+      '. t-statistic ' + f2(d.t_stat) + ', <span' + tm('placebo_percentile') + '>placebo percentile</span> ' + (isNum(d.placebo_percentile) ? nf(d.placebo_percentile, 1) : 'n/a') + ', <span' + tm('deflated_sharpe') + '>deflated Sharpe</span> ' + f2(d.deflated_sharpe) + ' (' + esc(d.n_trials) + ' trials counted). Evidence label: ' + esc(d.evidence_label || 'n/a') + '; <span' + tm('provisional_tier') + '>tier</span> ' + esc(d.tier || 'n/a') + '.</p>' +
+      '<p><b' + tm('step5_audit') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
+      '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
       ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
+  }
+  // Batch B4 (L.1, 10.18): latest.json performance.paper_clock - returns since the clock's start session for the
+  // MODEL paper ledger, the three TRIs, the 50/50 blend and the index-fund tax shadows, plus the 12/24-month marks.
+  // Missing = said so; no index level or rupee value is ever shown here.
+  function renderPaperClock() {
+    var box = el('perfClock');
+    if (!box) return;
+    var pf = sec('performance'), c = pf.v && pf.v.paper_clock;
+    if (!c) { box.innerHTML = empty('The paper clock is not in this file yet.'); return; }
+    if (c.status !== 'RUNNING') {
+      box.innerHTML = '<p><span class="pill">' + esc(String(c.status || 'n/a').replace(/_/g, ' ')) + '</span> ' + esc(c.reason || '') + '</p>' +
+        '<p class="hint"' + tm('paper_clock') + '>' + esc(c.start_rule || '') + '</p>';
+      return;
+    }
+    var rows = (c.lines || []).map(function (l) {
+      var val = l.status === 'ok' ? pc(l.return_since_start_pct) : '<span class="pill">' + esc(l.status || 'MISSING') + '</span>' + (l.reason ? '<br><small>' + esc(l.reason) + '</small>' : '');
+      return '<tr>' + td('<span' + tm(l.glossary || 'paper_clock') + '>' + esc(l.label || l.key) + '</span>', l.glossary || 'paper_clock', 'wrap') + td(val, 'paper_clock', 'num') + '</tr>';
+    });
+    var marks = (c.marks || []).map(function (m) {
+      return esc(m.months) + '-month mark (on or after ' + esc(m.due_on_or_after) + '): ' + esc(String(m.state || '').replace(/_/g, ' ')) +
+        (m.test2 ? ' - switch-on test 2 ' + esc(String(m.test2.status || '').replace(/_/g, ' ')) : '');
+    }).join('; ');
+    box.innerHTML = '<p class="hint">Start ' + esc(c.start_session) + ', last session ' + esc(c.last_session) + ' (' + esc(c.sessions) + ' sessions). ' + esc(c.note || '') + '</p>' +
+      table([['Line', 'paper_clock'], ['Since start', 'paper_clock', 'num']], rows) +
+      '<p><b' + tm('switch_on_rule') + '>Marks</b>: ' + marks + '. Research variants: ' + ((c.research_variants || []).length ? esc(c.research_variants.join(', ')) : 'none') + '.</p>';
   }
   function renderPerformance() {
     renderPerfEvidence();
+    renderPaperClock();
     var pf = sec('performance');
     setBadge('perfBadge', pf.o);
     // performance is optional in 2.1: the NSE MCP endpoint has no TRI, so until the engine reads the

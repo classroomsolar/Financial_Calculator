@@ -667,6 +667,48 @@ Question (PROJECT_MASTER 7.2.2 Batch R, D37): can the NSE-filing red flags be fe
   Results come 11-17 Dec 2026 (5 weekdays, once merged). Headlines can only ever give SUSPECTED (D32).
 * **R.1** (Google Apps Script fetching the NSE filings RSS from Google's servers) waits for Sir's Apps Script probe (O.1).
 
+### 14.1 Batch R report (batch B4, written 11-12 Dec 2026; due to Sir by 24 Dec)
+
+Facts only; the decision for Sir is in PROJECT_MASTER 7.2.2 (Batch R status) and 10.18.
+
+* **R.1 - waits for Sir's one-time Apps Script probe.** Nothing can be measured from here: this sandbox and GitHub's
+  runners are both blocked by NSE's archive host. What Sir does (no token needed for the probe): in the `MarketMind
+  timer` Apps Script project (PROJECT_MASTER section 5, O.1 steps 2-3), choose `probeNseFilingsRss` -> Run, then
+  `probeNseSurveillanceLists` -> Run, open **Execution log**, and paste every log line to Claude. The expected shape
+  (one line per feed, names from `engine/config/nse_filings_feeds.json`):
+  `Announcements | HTTP <code> | <n> bytes | lastBuildDate <date>` for Announcements, Financial Results, Corporate
+  Actions, Board Meetings, Reason For Encumbrance and Insider Trading, then
+  `ASM/GSM probe: not configured (no URL from NSE's own page yet)`. A line `<feed> | ERROR <text>` is pasted as it is.
+  Best on two different weekdays after 18:00 IST. Reading rule: all six HTTP 200 with a lastBuildDate of that day on
+  both days -> R.1 is feasible (build only after Sir's yes, because the script then needs a second fine-grained
+  token with Contents: write, which GitHub cannot limit to one branch); HTTP 403 / 429 / 0 bytes / ERROR on any core
+  feed (Announcements, Board Meetings, Reason For Encumbrance, Insider Trading) -> not feasible, NSE filings stay
+  MISSING after 6 Jan (NSE_FILINGS pill NOT_CHECKED). A Drive-only variant (script writes to Sir's Drive) is not
+  readable by GitHub without a key file, which rule 12.4 forbids.
+* **Reader filings step, 11 Dec 2026 [Verified from branch `filings-facts`, file `2026-12-11/filings_2026-12-11.json`
+  and `runs.log`]:** the 09:30 task in the environment "MarketMind reader (NSE)" reached NSE this time for part of
+  the feeds: Announcements ok, Corporate Actions ok, Board Meetings empty, Insider Trading empty, Financial Results
+  failed, Reason For Encumbrance failed; 0 red-flag items; published `OK` (before the AUD-A-01 fix, which now marks
+  such a day PARTIAL). This route ends with the Claude plan on 6 Jan 2027.
+* **R.2 - answered [Verified 10 Dec 2026; re-checked 11 Dec 2026 from this session's connector tool lists]:** the NSE
+  cm-market MCP tools are gainers / losers, stock quotes, equity / SME / bond / call-auction lists, live indices,
+  index quote, market wrap and data status; nse-bhavcopy has `get_corporate_actions`, history, breadth and movers.
+  Neither has an announcements, board-meeting, pledge / encumbrance or insider-trading tool. R.2 gives dividends and
+  corporate actions only (already used, 6C-M1), not red-flag filings.
+* **R.3 - no results yet [Verified 11 Dec 2026 ~22:30 IST with the GitHub Actions API and the branch]:** workflow
+  `filings-headline-probe` has **0 runs**. PR #44 merged on 10 Dec 2026 at 13:30 UTC (19:00 IST), after that day's
+  17:43 IST slot; GitHub did not deliver the 11 Dec 17:43 IST cron. Branch `probe-results` has no
+  `filings_headline_probe/` folder (head `40f33fc`, 9 Dec 2026). This matches the wider cron loss of 10-11 Dec
+  (PROJECT_MASTER section 13). Weekdays left before the probe stops itself (24 Dec): 9 (14-18 and 21-24 Dec); 5 are
+  needed. If the cron keeps dropping, the probe must be started by hand (Actions -> filings-headline-probe -> Run
+  workflow) on 5 of those days; the compare tool (`engine/research/filings_headline_compare.py`) then needs filing
+  items on `filings-facts` to compare against (11 Dec had 0). Headlines can only give SUSPECTED (D32).
+* **R.4 - Sir's decision** (options and recommendation unchanged from PROJECT_MASTER 7.2.2): (a) a free-tier AI API
+  reads the papers - breaks Sir's rules (no AI API key, AD12 / D9; free tiers may keep the text), so only Sir can
+  choose it; (b) a keyword reader on GitHub - weak (research round 2);
+  (c) nothing - the newspaper layer goes dormant (news MISSING). Recommendation: (c), dormant after 6 Jan unless Sir
+  chooses (a).
+
 ## Store facts found in batch 6C part A (11 Dec 2026)
 
 * NSE MCP special sessions: the 7 weekend/holiday sessions in the niftyindices NIFTY 50 file (2023-11-12,

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "_about": "Batch B4, step L.1 (D39 test 2, PROJECT_MASTER section 10.18 B4-3..B4-6): the forward paper clock. It marks, for every NSE session from its start, the MODEL paper ledger's value and the official niftyindices TRI levels of NIFTY 50, NIFTY200 Momentum 30 and NIFTY200 Quality 30 (committed files in engine/config/benchmarks/, manifest + sha256), the 50/50 blend (backtest.blend_curve, rule B2-4) and the index-fund tax shadow of each TRI (backtest.index_fund_shadow, rule 6A-8). A level the files do not hold is MISSING, never filled in. Engine code: engine/decision/paper_clock.py; marks are written to branch paper-ledger as paper_clock.json; latest.json performance.paper_clock carries returns since the start only (no index levels).",
+  "start_not_before": "2026-12-14",
+  "start_rule": "The clock starts on the close of the first persisted engine run (evening, morning or weekly) whose data date is on or after start_not_before - in practice the first session closed after the batch B4 merge. The start is written once to paper_clock.json on branch paper-ledger and is never moved; changing start_not_before later changes nothing once a start is recorded.",
+  "marks_months": [12, 24],
+  "lines": {
+    "NIFTY 50 TRI": {"manifest_index_name": "NIFTY 50", "label": "NIFTY 50 TRI", "glossary": "nifty50_tri"},
+    "NIFTY200 MOMENTUM 30 TRI": {"manifest_index_name": "NIFTY200 MOMENTUM 30", "label": "NIFTY200 Momentum 30 TRI", "glossary": "momentum30_tri"},
+    "NIFTY200 QUALITY 30 TRI": {"manifest_index_name": "NIFTY200 QUALITY 30", "label": "NIFTY200 Quality 30 TRI", "glossary": "quality30_tri"}
+  },
+  "research_variants": [],
+  "research_variants_note": "None: the 6E research variants are after launch (plan v3, section 7.2.5); D43 allows at most 2 and Sir picks them."
+}
