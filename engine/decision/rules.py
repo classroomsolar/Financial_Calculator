@@ -137,17 +137,23 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
             frac = float(o.get("fraction") or 1.0)
             value = pos["invested_inr"] * pos["fraction"] * frac * b["open"] / e
             tc = costs_tax.trade_cost("sell", value, b["date"], liquidity_bucket=bucket, constants=costs)
-            if _expired_cost(tc):
-                new.append({"event": "CANCEL", "order_id": o["order_id"], "symbol": o["symbol"],
-                            "reason": _expired_cost(tc)})
-                continue
-            new.append({**fill, "value_inr": round(value, 2), "cost_inr": round(tc["total_inr"], 2), "fraction": frac})
+            row = {**fill, "value_inr": round(value, 2), "cost_inr": round(tc["total_inr"], 2), "fraction": frac}
+            stale = _expired_cost(tc)
+            if stale:
+                # AUD-B-08 (Audit B, 12 Dec 2026): an exit (stop-loss, red flag, rank exit, trim) always fills - a
+                # dated fee must never keep the MODEL in a position its rules sold. The cost is booked with the last
+                # value in force and marked OUT_OF_DATE on the fill; only a BUY is cancelled.
+                row.update(cost_status="OUT_OF_DATE",
+                           cost_note=stale.replace("no fill at an out-of-date cost",
+                                                   "exit filled; cost booked with the last value in force (AUD-B-08)"))
+            new.append(row)
     return new
 
 
 def _expired_cost(tc: dict) -> str | None:
-    """Batch O (O.4): a fill whose cost uses an out-of-date constant (valid_until / review_by passed) is not booked
-    with the old value: the order is cancelled with this reason, never filled at a stale cost."""
+    """Batch O (O.4): a BUY whose cost uses an out-of-date constant (valid_until / review_by passed) is not booked
+    with the old value: the order is cancelled with this reason. An exit fills and carries this text as its
+    cost_note (AUD-B-08)."""
     bad = [f.split(":", 2)[1:] for f in tc.get("flags") or [] if f.startswith("EXPIRED_RATE:")]
     if not bad:
         return None
@@ -159,9 +165,10 @@ def _term(entry_date: str, execute_at: str, costs: dict) -> dict:
     months, _ = costs_tax.rate_on(costs["capital_gains_listed_equity_and_equity_mf"]
                                   ["long_term_if_held_more_than_months"], execute_at)
     lt_from = costs_tax.add_months(dt.date.fromisoformat(entry_date), int(months)) + dt.timedelta(days=1)
-    short = not costs_tax.is_long_term(entry_date, execute_at, costs)
-    return {"short_term": short, "long_term_from": lt_from.isoformat(),
-            "days_to_long_term": (lt_from - dt.date.fromisoformat(execute_at)).days}
+    lt, flags = costs_tax.is_long_term_info(entry_date, execute_at, costs)
+    # AUD-B-09: an out-of-date holding-period constant is shown, and the tax-aware delay (D22f) is not applied on it
+    return {"short_term": not lt, "long_term_from": lt_from.isoformat(),
+            "days_to_long_term": (lt_from - dt.date.fromisoformat(execute_at)).days, "out_of_date": flags}
 
 
 def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
@@ -274,7 +281,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 term = _term(pos["entry_date"], ex, ctx["costs"])
                 band = sr["ltcg_delay_rank_band"]
                 if rank is not None and band[0] <= rank <= band[1] and term["short_term"] and \
-                        0 < term["days_to_long_term"] <= sr["ltcg_delay_days"]:
+                        not term["out_of_date"] and 0 < term["days_to_long_term"] <= sr["ltcg_delay_days"]:
                     emit(sym, "WATCH", "D22f", f"Rank {rank} (worse than {hold_rank}) but the holding turns long-term "
                          f"on {term['long_term_from']} ({term['days_to_long_term']} days): the rank exit waits for LTCG.",
                          [_ev("RANK", f"Rank {rank} at the weekly check.", src, asof),

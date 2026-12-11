@@ -225,13 +225,26 @@ def add_months(day: dt.date, months: int) -> dt.date:
     return dt.date(y, m, min(day.day, last))
 
 
-def is_long_term(buy_date, sell_date, constants: dict | None = None) -> bool:
+def _expired_flag(key: str, info: dict) -> list[str]:
+    """AUD-B-09 (Audit B, 12 Dec 2026): the same EXPIRED_RATE flag trade_cost() raises, for the tax helpers."""
+    return [f"EXPIRED_RATE:{key}:{info['expired_since']}"] if info.get("expired") else []
+
+
+def is_long_term_info(buy_date, sell_date, constants: dict | None = None) -> tuple[bool, list[str]]:
+    """-> (long-term?, flags). flags holds EXPIRED_RATE:long_term_if_held_more_than_months:<date> when the holding
+    period in force on sell_date is past its valid_until / review_by (AUD-B-09): the answer then rests on an
+    out-of-date constant and the caller must show that, never present it as current."""
     buy, sell = _d(buy_date), _d(sell_date)
     if sell < buy:
         raise ValueError("sell_date is before buy_date")
     cg = (constants or load_constants())["capital_gains_listed_equity_and_equity_mf"]
-    months, _ = rate_on(cg["long_term_if_held_more_than_months"], sell)
-    return sell > add_months(buy, months)
+    months, info = rate_on(cg["long_term_if_held_more_than_months"], sell)
+    return sell > add_months(buy, months), _expired_flag("long_term_if_held_more_than_months", info)
+
+
+def is_long_term(buy_date, sell_date, constants: dict | None = None) -> bool:
+    """Bool only; is_long_term_info() also says whether the holding-period constant is out of date (AUD-B-09)."""
+    return is_long_term_info(buy_date, sell_date, constants)[0]
 
 
 def financial_year(day) -> str:
@@ -273,8 +286,15 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     fy = fys.pop() if fys else None
     if surcharge_rate < 0:
         raise ValueError("surcharge_rate cannot be negative")
+    expired: set[str] = set()                     # AUD-B-09: EXPIRED_RATE flags of every constant used
+
+    def rate(key, day):
+        v, info = rate_on(cg[key], day)
+        expired.update(_expired_flag(key, info))
+        return v
+
     cap_day = on or max((r["sell_date"] for r in realised), default=None) or dt.date.today()
-    cap, _ = rate_on(cg["surcharge_cap_on_these_gains"], cap_day)
+    cap = rate("surcharge_cap_on_these_gains", cap_day)
     surcharge = min(surcharge_rate, cap)
 
     # buckets keyed by (term, rate)
@@ -288,16 +308,18 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
             raise ValueError("gain_inr must be finite")
         sell = _d(r["sell_date"])
         last_sell = max(last_sell, sell) if last_sell else sell
-        term = "LT" if is_long_term(r["buy_date"], sell, k) else "ST"
-        rate, _ = rate_on(cg["ltcg_rate" if term == "LT" else "stcg_rate"], sell)
-        detail.append({"sell_date": str(sell), "term": term, "rate": rate, "gain_inr": g})
+        lt, lt_flags = is_long_term_info(r["buy_date"], sell, k)
+        expired.update(lt_flags)
+        term = "LT" if lt else "ST"
+        pct = rate("ltcg_rate" if term == "LT" else "stcg_rate", sell)
+        detail.append({"sell_date": str(sell), "term": term, "rate": pct, "gain_inr": g})
         if g < 0:
             if term == "ST":
                 st_loss += -g
             else:
                 lt_loss += -g
         else:
-            gains[(term, rate)] = gains.get((term, rate), 0.0) + g
+            gains[(term, pct)] = gains.get((term, pct), 0.0) + g
 
     def absorb(term_order, loss):
         # Use the loss against the highest-rate bucket first (saves the most tax).
@@ -313,7 +335,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
     st_loss = absorb(["ST", "LT"], st_loss)
     lt_loss = absorb(["LT"], lt_loss)
 
-    exemption, _ = rate_on(cg["ltcg_annual_exemption_inr"], last_sell or dt.date.today())
+    exemption = rate("ltcg_annual_exemption_inr", last_sell or dt.date.today())
     remaining = float(exemption)
     for key in sorted([x for x in gains if x[0] == "LT"], key=lambda x: -x[1]):
         use = min(gains[key], remaining)
@@ -321,7 +343,7 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
         remaining -= use
 
     base_tax = sum(v * key[1] for key, v in gains.items())
-    cess, _ = rate_on(cg["health_education_cess"], last_sell or dt.date.today())
+    cess = rate("health_education_cess", last_sell or dt.date.today())
     tax = base_tax * (1 + surcharge) * (1 + cess)
     return {"fy": fy,
             "stcg_taxable": round(sum(v for key, v in gains.items() if key[0] == "ST"), 2),
@@ -331,7 +353,9 @@ def fy_tax(realised: list[dict], *, carried_stcl: float = 0.0, carried_ltcl: flo
             "tax_inr": round(tax, 2),
             "carry_forward_stcl": round(st_loss, 2), "carry_forward_ltcl": round(lt_loss, 2),
             "detail": detail,
-            "flags": ["GRANDFATHERING_NOT_MODELLED", "87A_REBATE_NOT_APPLIED_TO_SPECIAL_RATE_GAINS"]}
+            "flags": ["GRANDFATHERING_NOT_MODELLED", "87A_REBATE_NOT_APPLIED_TO_SPECIAL_RATE_GAINS"]
+                     + sorted(expired),
+            "out_of_date": bool(expired)}
 
 
 def harvest_value(loss_inr: float, offsets: str, *, loss_term: str = "ST",
