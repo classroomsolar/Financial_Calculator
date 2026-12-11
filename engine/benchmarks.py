@@ -59,6 +59,11 @@ SERIES = {
     "nifty200_quality30_tri": ("NIFTY200 QUALITY 30", "tri", "2021-12-01"),
     "nifty50_price": ("NIFTY 50", "price", "2021-01-01"),
 }
+# batch B2 (6D.5, D44 family 5): fetched when the site answers for it, never required - a failure is recorded in the
+# manifest's failures and the other files are still committed; validated only when the file exists
+OPTIONAL_SERIES = {
+    "nifty_alpha_lowvol30_tri": ("NIFTY ALPHA LOW-VOLATILITY 30", "tri", "2021-12-01"),
+}
 PRICE_COLUMNS = ["date", "open", "high", "low", "close"]
 TRI_COLUMNS = ["date", "tri"]
 
@@ -478,7 +483,8 @@ def validate_dir(d: Path, mcp_index_dir: Path | None = None) -> dict:
     """All checks; `mcp_index_dir` = the index/ folder of branch market-data (NSE MCP price-index history,
     from 2024-10-07): NIFTY 50 price must match it within 0.01%, and each TRI must stay >= its price index."""
     res, weekends = {}, {}
-    for key, (_, kind, start) in SERIES.items():
+    opt = {k: v for k, v in OPTIONAL_SERIES.items() if (d / f"{k}.csv").exists()}
+    for key, (_, kind, start) in list(SERIES.items()) + list(opt.items()):
         f = d / f"{key}.csv"
         if not f.exists():
             res[key] = {"ok": False, "problems": ["file missing"]}
@@ -489,7 +495,7 @@ def validate_dir(d: Path, mcp_index_dir: Path | None = None) -> dict:
         res[key] = {"ok": not probs, "problems": probs, "rows": len(bars), "weekend_sessions": wk,
                     "first_date": bars[0]["date"] if bars else None, "last_date": bars[-1]["date"] if bars else None}
     if weekends:
-        common_from = max(SERIES[k][2] for k in weekends)
+        common_from = max({**SERIES, **OPTIONAL_SERIES}[k][2] for k in weekends)
         sets = {k: {x for x in v if x >= common_from} for k, v in weekends.items()}
         same = len({frozenset(v) for v in sets.values()}) == 1
         res["weekend_sessions_consistent"] = {"ok": same, "from": common_from,
@@ -535,13 +541,13 @@ def cmd_fetch(out: Path, discovery: dict, today: str, http: Http | None = None, 
             break
         except (net.HttpError, ValueError) as e:
             man.setdefault("index_mapping_errors", []).append(f"{mu}: {str(e)[:200]}")
-    for key, (name, kind, start) in SERIES.items():
+    for key, (name, kind, start) in list(SERIES.items()) + list(OPTIONAL_SERIES.items()):
         urls = discovery.get("picked", {}).get(kind, [])
         try:
             names = map_name(mapping, name) if mapping else None
             r = fetch_series(http, urls, key, today, sleep=sleep, names=names)
         except BenchmarkError as e:
-            man["failures"][key] = str(e)[:1500]
+            man["failures"][key] = str(e)[:1500] + (" (optional series: not required)" if key in OPTIONAL_SERIES else "")
             continue
         cols = TRI_COLUMNS if kind == "tri" else PRICE_COLUMNS
         data = to_csv(r["bars"], cols)

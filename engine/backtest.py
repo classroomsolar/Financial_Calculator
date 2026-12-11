@@ -64,7 +64,7 @@ if str(ENGINE) not in sys.path:
 import costs_tax  # noqa: E402
 import index_history  # noqa: E402
 import scoring  # noqa: E402
-from decision.prices import GapCounter  # noqa: E402  (batch B2: not-traded gap rule)
+from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
 from market_engine import ema  # noqa: E402
 from universe import membership_check, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
@@ -281,6 +281,7 @@ class Data:
         self.dividends: dict[str, dict] = {}                  # symbol -> dividend_events() (batch 6C, 6.5)
         self._raw_pc: dict[str, list] = {}                     # batch B2: raw date/close/prev_close (gap rule)
         self._gapc: dict = {}                                  # symbol -> decision.prices.GapCounter (lazy)
+        self.surveillance: dict[str, set] = {}                # symbol -> dates of BE/BZ bars (BT-07, 6A.7)
         for s in self.symbols:
             rp, ap = paths[s]
             adj = [b for b in store.read_bars(ap) if b.get("close")]
@@ -292,6 +293,9 @@ class Data:
             self.raw_dates[s] = [b["date"] for b in raw]
             self._raw_pc[s] = [{"date": b["date"], "close": b.get("close"), "prev_close": b.get("prev_close")}
                                for b in raw]
+            # BT-07 (batch B2): the live 6A.7 rule - a bar in series BE / BZ (surveillance) on the check day = no buy
+            self.surveillance[s] = {b["date"] for b in raw
+                                    if str(b.get("series") or "").strip().upper() in SURVEILLANCE_SERIES}
             self.raw_first[s] = raw[0]["date"] if raw else None
             self.raw_open[s] = {b["date"]: b.get("open") for b in raw}
             fac = {b["date"]: (b.get("adj_factor") if isinstance(b.get("adj_factor"), (int, float)) else 1.0)
@@ -738,7 +742,7 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             if free <= 0:
                 break
             f = rows["feats"][s]
-            if s in view or s in pend_sym or not f["above_ema200"] or f["demerger"]:
+            if s in view or s in pend_sym or not f["above_ema200"] or f["demerger"] or f.get("surveillance"):
                 continue
             if not is_check and (today_ok is None or not today_ok(s)):
                 continue
@@ -923,6 +927,7 @@ class Engine:
                 insuff[s] = why
                 continue
             f["demerger"] = self.d.demerger_in_window(s, day)
+            f["surveillance"] = day in self.d.surveillance.get(s, ())
             feats[s] = f
         out = {"day": day, "members": len(mem), "members_with_prices": len(have),
                "missing_members": sorted(set(mem) - set(have)), "liq": liq, "feats": feats, "insuff": insuff,
