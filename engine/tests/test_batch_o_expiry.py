@@ -124,7 +124,10 @@ def test_tbill_yield_is_none_after_its_tenor():
 def test_holiday_list_valid_until_31_december_of_its_year():
     r = rows()["nse_holidays_2026"]
     assert r["family"] == "holiday_list" and r["end"] == "2026-12-31" and r["expired"] is False
-    assert rows(dt.date(2027, 1, 4))["nse_holidays_2026"]["expired"] is True
+    # B4-7: once 2026 is over its list is history, never expired (this line asserted `expired is True` - the bug)
+    late = rows(dt.date(2027, 1, 4))
+    assert late["nse_holidays_2026"]["expired"] is False and late["nse_holidays_2026"]["history"] is True
+    assert late["nse_holidays_2027"]["missing"] is True and late["nse_holidays_2027"]["expired"] is False
 
 
 # ---------------------------------------------------------------- family: benchmark files

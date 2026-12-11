@@ -5,7 +5,10 @@ Families (each date lives in its own config file, next to the value; values are 
   tax_rates       engine/config/costs_tax.json capital_gains_listed_equity_and_equity_mf   valid_until = FY end
   other_rates     engine/config/costs_tax.json other_instruments (PPF quarter end, FD TDS threshold FY end)
   cash_yield      engine/config/costs_tax.json risk_free_and_cash_yield (91-day T-bill: 91 days)
-  holiday_list    engine/config/nse_holidays.json valid_until per year (31 Dec of that year)
+  holiday_list    engine/config/nse_holidays.json valid_until per year (31 Dec of that year). Only the CURRENT
+                  calendar year counts (B4-7): a list of a year that is over is history (never expired); the
+                  current year's list missing is a row with missing=True and the HOLIDAY_LIST_MISSING_<year> note
+                  code (amber, never CONSTANT_OUT_OF_DATE, never a red health line).
   benchmarks      engine/config/benchmarks/manifest.json review_by
   quality_lists   engine/config/quality_lists/<newest>/manifest.json review_by (= effective_from + max_age_months)
 
@@ -71,12 +74,27 @@ def costs_rows(costs: dict, day: dt.date) -> list[dict]:
 
 
 def holiday_rows(doc: dict, day: dt.date) -> list[dict]:
+    """B4-7: only the list of the CURRENT calendar year matters.
+      * a year before day.year: history (history=True, never expired, whatever its valid_until says);
+      * the current year present: its own valid_until (31 Dec) as before;
+      * the current year missing: one row missing=True, expired False, note HOLIDAY_LIST_MISSING_<year> (the session
+        check O.3 then confirms sessions from the NSE MCP data alone). Dates are never guessed;
+      * a later year (published in advance): listed, judged on its own valid_until."""
     rows = []
+    src = "engine/config/nse_holidays.json"
     vu = doc.get("valid_until") or {}
-    for year in sorted(doc.get("years") or {}):
+    years = sorted(str(y) for y in (doc.get("years") or {}))
+    for year in years:
         end = _d(vu[year]) if vu.get(year) else None
-        rows.append(_row("holiday_list", f"nse_holidays_{year}", end, "valid_until" if end else None, day,
-                         "engine/config/nse_holidays.json", doc.get("valid_until_note")))
+        r = _row("holiday_list", f"nse_holidays_{year}", end, "valid_until" if end else None, day, src,
+                 doc.get("valid_until_note"))
+        if year.isdigit() and int(year) < day.year:
+            r.update(expired=False, out_of_date_since=None, history=True)
+        rows.append(r)
+    if str(day.year) not in years:
+        r = _row("holiday_list", f"nse_holidays_{day.year}", None, None, day, src, doc.get("valid_until_note"))
+        r.update(missing=True, note_code=f"HOLIDAY_LIST_MISSING_{day.year}")
+        rows.append(r)
     return rows
 
 
@@ -139,15 +157,19 @@ def summary(rows: list[dict], day) -> dict:
     """pipeline_status.sources.constants_expiry: ok | stale (something expired), the expired rows, the next end."""
     day = _d(day)
     exp = [r for r in rows if r["expired"]]
-    upcoming = sorted((r["end"], r["key"]) for r in rows if r["end"] and not r["expired"])
-    no_end = [r["key"] for r in rows if r["end"] is None]
+    live = [r for r in rows if not r.get("history") and not r.get("missing")]
+    upcoming = sorted((r["end"], r["key"]) for r in live if r["end"] and not r["expired"])
+    no_end = [r["key"] for r in live if r["end"] is None]
+    hol_missing = [r["note_code"] for r in rows if r.get("missing")]
     return {"status": "stale" if exp else "ok",
             "error": ("; ".join(f"{r['key']} since {r['out_of_date_since']}" for r in exp)[:400] or None),
             "asof": day.isoformat(),
             "expired": [{"family": r["family"], "key": r["key"], "since": r["out_of_date_since"], "kind": r["kind"]}
                         for r in exp],
             "next_end": {"date": upcoming[0][0], "key": upcoming[0][1]} if upcoming else None,
-            "without_end_date": no_end}
+            "without_end_date": no_end,
+            # B4-7 (additive): the current year's NSE holiday list is not in the config -> amber note, not expired
+            "holiday_list_missing": hol_missing[0] if hol_missing else None}
 
 
 def main(argv=None) -> int:
@@ -157,9 +179,11 @@ def main(argv=None) -> int:
     day = _d(a.today) if a.today else dt.date.today()
     rows = report(day)
     for r in rows:
-        state = f"EXPIRED since {r['out_of_date_since']}" if r["expired"] else ("NO END DATE" if not r["end"] else "ok")
+        state = (f"MISSING ({r['note_code']}, amber note)" if r.get("missing") else
+                 f"EXPIRED since {r['out_of_date_since']}" if r["expired"] else
+                 "history (past year)" if r.get("history") else ("NO END DATE" if not r["end"] else "ok"))
         print(f"{r['family']:14} {r['key']:42} {r['kind'] or '-':12} {r['end'] or '-':10}  {state}")
-    return 1 if any(r["end"] is None for r in rows) else 0
+    return 1 if any(r["end"] is None and not r.get("missing") and not r.get("history") for r in rows) else 0
 
 
 if __name__ == "__main__":
