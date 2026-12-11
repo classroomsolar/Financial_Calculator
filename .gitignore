@@ -19,3 +19,7 @@ __pycache__/
 news_pdfs_*/
 # Data-branch checkouts used by the daily job (market-data, news-facts, paper-ledger); never on main
 .data/
+# Google Cloud service-account keys must never be committed
+financial-calculator-reader-*.json
+*service-account*.json
+*-credentials.json
