@@ -168,35 +168,65 @@ def block_bootstrap_ci(xs, periods_per_year, level=0.90, block=None, n_boot=2000
 
 
 # ---------------------------------------------------------------- per-year consistency
-def per_year_table(dated_excess):
+YEAR_EDGE_DAYS = 7      # judgement (Audit A, AUD-A-10): data from Jan 1-7 to Dec 25-31 covers a calendar year
+
+
+def per_year_table(dated_excess, span=None):
     """dated_excess: iterable of (date_or_iso_string, period_excess_return).
-    Returns per-calendar-year compounded excess plus the two consistency checks of the bar."""
-    years = {}
+    Returns per-calendar-year compounded excess plus the two consistency checks of the bar.
+
+    Audit A (AUD-A-10): a year that the data does not cover from start to end is shown with partial = True, but it is
+    NOT a year in the "share of years beaten" count (years_beaten and years_beaten_share use full years only; no full
+    year -> share 0.0, the test fails closed). Partial = fewer than 12 calendar months with data, or (first / last
+    year) the data starts after 7 Jan / ends before 25 Dec. span = (first date, last date) of the underlying daily
+    curve (a monthly series 'YYYY-MM' has no day: the 1-month Dec 2022 stub and an unfinished current year are found
+    from it); without span the dated items' own first and last full dates are used. The best-year share still uses
+    every year's excess."""
+    years, months, dates = {}, {}, []
     for d, x in dated_excess:
-        y = int(str(d)[:4])
+        ds = str(d)
+        y = int(ds[:4])
         years.setdefault(y, []).append(float(x))
+        months.setdefault(y, set()).add(ds[5:7])
+        if len(ds) >= 10:
+            dates.append(ds[:10])
+    if span:
+        first, last = str(span[0])[:10], str(span[1])[:10]
+    else:
+        first, last = (min(dates), max(dates)) if dates else (None, None)
     rows = []
     for y in sorted(years):
         comp = 1.0
         for x in years[y]:
             comp *= 1.0 + x
-        rows.append({"year": y, "excess": comp - 1.0, "periods": len(years[y])})
+        n_m = len(months[y])
+        partial = n_m < 12
+        if first and int(first[:4]) == y and first > f"{y}-01-{YEAR_EDGE_DAYS:02d}":
+            partial = True
+        if last and int(last[:4]) == y and last < f"{y}-12-{31 - YEAR_EDGE_DAYS + 1:02d}":
+            partial = True
+        rows.append({"year": y, "excess": comp - 1.0, "periods": len(years[y]), "months": n_m,
+                     "partial": partial})
     if not rows:
         raise ValueError("no data")
-    beaten = sum(1 for r in rows if r["excess"] > 0)
+    full = [r for r in rows if not r["partial"]]
+    beaten = sum(1 for r in full if r["excess"] > 0)
     pos_total = sum(r["excess"] for r in rows if r["excess"] > 0)
     total = sum(r["excess"] for r in rows)
     top = max(r["excess"] for r in rows)
     # Share of the total excess coming from the single best year; inf-safe when total <= 0.
     top_share = (top / total) if total > 0 else math.inf
-    return {"rows": rows, "years": len(rows), "years_beaten": beaten,
-            "years_beaten_share": beaten / len(rows), "sum_excess": total,
-            "sum_positive_excess": pos_total, "max_single_year_share": top_share}
+    return {"rows": rows, "years": len(rows), "full_years": len(full),
+            "partial_years": [r["year"] for r in rows if r["partial"]],
+            "years_beaten": beaten, "years_beaten_share": (beaten / len(full)) if full else 0.0,
+            "years_beaten_basis": "full calendar years only (12 months of data); partial years shown, not counted",
+            "years_beaten_including_partial": sum(1 for r in rows if r["excess"] > 0),
+            "sum_excess": total, "sum_positive_excess": pos_total, "max_single_year_share": top_share}
 
 
 # ---------------------------------------------------------------- the bar itself
 def evaluate(excess, dated, periods_per_year, n_trials, var_trial_sr, placebo_stats,
-             published_rule=False, bar=None):
+             published_rule=False, bar=None, span=None):
     """Run every test of the evidence bar on one strategy's period EXCESS returns (after costs/tax).
 
     excess        list of period excess returns (strategy minus matching TRI)
@@ -215,7 +245,7 @@ def evaluate(excess, dated, periods_per_year, n_trials, var_trial_sr, placebo_st
     mean_ann = statistics.fmean(excess) * periods_per_year
     pp = placebo_percentile(mean_ann, placebo_stats)
     bs = block_bootstrap_ci(excess, periods_per_year, level=b["bootstrap_level"])
-    py = per_year_table(dated)
+    py = per_year_table(dated, span)
     t_need = b["t_min_published_rule"] if published_rule else b["t_min"]
     tests = {
         "t_stat": t >= t_need,
