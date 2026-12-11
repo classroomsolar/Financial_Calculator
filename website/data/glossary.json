@@ -4202,6 +4202,138 @@
    "why": "What you would have kept, compared with simply holding the index.",
    "india": null,
    "learn": "learn-algo"
+  },
+  "bootstrap_range": {
+   "title": "Realistic range (bootstrap)",
+   "category": "performance",
+   "plain": "The band the model's yearly lead or lag over the Nifty 50 TRI could reasonably fall in, given how bumpy the months were.",
+   "definition": "The backtest's monthly excess returns (model after tax minus the NIFTY 50 TRI) are re-drawn many times in blocks of neighbouring months (a moving-block bootstrap, so calm and stormy spells stay together); the middle 90% of the yearly results is the range shown (batch B2, B2-5). If the low end is below zero, the backtest cannot rule out that the model trails the index.",
+   "formula": "range = 5th to 95th percentile of the re-drawn yearly excess",
+   "example": "Illustration: a range of -4% to +3% a year means the evidence fits a model that lags by 4 points just as well as one that leads by 3.",
+   "why": "One average hides luck; a range shows how sure (or unsure) the evidence is.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "switch_on_rule": {
+   "title": "Switch-on rule",
+   "category": "performance",
+   "plain": "The three tests the stock model must pass before the planner suggests any real money for it.",
+   "definition": "D39 (Sir's decision, 10 Dec 2026). All three must hold: (1) the repaired backtest beats the NIFTY 50 TRI and the 50/50 Momentum 30 + Quality 30 blend after costs and tax, with a drawdown no worse than the blend's plus 5 points, and passes the PROVISIONAL < 10Y tier; (2) at least 24 months of untouched forward paper tracking (the paper clock) beats the index-fund tax shadow by 1.5% a year after simulated tax and is ahead in at least 5 of 8 quarters; (3) no critical bug open or fixed in the last 90 days. Until then the planner shows 0% for DIY stock picks. Sir still decides his own amounts (D13).",
+   "formula": null,
+   "example": "Illustration: test 1 NOT MET (the backtest trails the index), so the page says NOT MET whatever tests 2 and 3 show.",
+   "why": "Real money only follows evidence, not hope.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "blend_50_50_tri": {
+   "title": "50/50 Momentum 30 + Quality 30 TRI blend",
+   "category": "performance",
+   "plain": "Half in the NIFTY200 Momentum 30 index and half in the NIFTY200 Quality 30 index, with dividends, reset to half and half every month.",
+   "definition": "An index line, not a fund: 50% NIFTY200 Momentum 30 TRI + 50% NIFTY200 Quality 30 TRI from niftyindices.com, put back to 50/50 at the last common session of each calendar month; no costs and no tax (B2-4). It is the free, passive version of what the model tries to do (quality + momentum), so the model must beat it to be worth the effort.",
+   "formula": null,
+   "example": "Illustration: momentum up 8% and quality up 2% in one month -> the blend is up about 5% that month.",
+   "why": "If a simple index mix does as well, the stock picker adds nothing.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "index_fund_shadow": {
+   "title": "Index-fund tax shadow",
+   "category": "performance",
+   "plain": "What a real index fund on the same index would have left you with after its yearly fee and your tax on selling.",
+   "definition": "6A-8 (D38/D39): the matching TRI less the fund's expense ratio (charged day by day), an exit load if sold within its days, and capital-gains tax once at the end when you redeem (short or long term by holding period, rates from the tax constants). No tax while the fund holds, because the fund's own trading is not taxed in your hands. Its inputs (expense ratio and exit load of a real direct-plan index fund, from the fund company's own page) are blank until sourced; until then it shows NOT_COMPUTED, never zero.",
+   "formula": null,
+   "example": "Illustration: an index up 10% with a fund fee of a fraction of a percent and tax on the gain at the end leaves you less than 10%.",
+   "why": "The fair after-cost, after-tax yardstick for a stock model.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "momentum30_tri": {
+   "title": "NIFTY200 Momentum 30 TRI",
+   "category": "performance",
+   "plain": "An NSE index of the 30 stocks from the Nifty 200 with the strongest recent price trend, with dividends reinvested.",
+   "definition": "Total return index (TRI) published by NSE Indices (niftyindices.com); the levels are read from the file committed in engine/config/benchmarks/ (manifest with sha256). A date the file does not hold is MISSING, never filled in.",
+   "formula": null,
+   "example": "Illustration: the index level rising from 100 to 112 over a year is a 12% total return.",
+   "why": "The free momentum benchmark the model's momentum half must beat.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "quality30_tri": {
+   "title": "NIFTY200 Quality 30 TRI",
+   "category": "performance",
+   "plain": "An NSE index of 30 high-quality Nifty 200 companies (high return on equity, low debt, steady profits), with dividends reinvested.",
+   "definition": "Total return index (TRI) published by NSE Indices (niftyindices.com); the levels are read from the file committed in engine/config/benchmarks/ (manifest with sha256). A date the file does not hold is MISSING, never filled in.",
+   "formula": null,
+   "example": "Illustration: the index level rising from 100 to 108 over a year is an 8% total return.",
+   "why": "The free quality benchmark the model's quality half must beat.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "placebo_percentile": {
+   "title": "Placebo percentile",
+   "category": "performance",
+   "plain": "Where the real model lands among 1,000 copies of itself that pick stocks at random.",
+   "definition": "B2-7: the same engine is run 1,000 times with one change - the rank order is a fixed random order per stock - so regime, stops, trims, sector cap, costs and tax stay the model's own. The percentile is the share of those random runs that the real model beats. Near 50 means the ranking added nothing beyond the rules around it; a skilled model should sit near the top.",
+   "formula": null,
+   "example": "Illustration: placebo percentile 20 means 80% of the random-pick copies did better than the real model.",
+   "why": "Separates skill in picking stocks from luck and from the rules around the picks.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "deflated_sharpe": {
+   "title": "Deflated Sharpe ratio",
+   "category": "performance",
+   "plain": "A Sharpe ratio marked down for how many versions were tried before this one.",
+   "definition": "Trying many variants and keeping the best one makes a good result likely by chance. The deflated Sharpe ratio (Bailey and Lopez de Prado) gives the probability that the true Sharpe ratio is above zero after counting every trial run (B2-8, AUD-A-06: all on the same monthly-excess basis). Few months or many trials push it down.",
+   "formula": null,
+   "example": "Illustration: 0.30 means about a 30% chance that the model's edge is real after counting all the versions tried.",
+   "why": "Guards against picking the luckiest of many tries.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "provisional_tier": {
+   "title": "PROVISIONAL < 10Y tier",
+   "category": "performance",
+   "plain": "A lower evidence grade for a backtest of 4 to 10 years, used because ten years of clean data do not exist yet.",
+   "definition": "D45 / B2-6: passed when the window holds at least 4.0 years, includes a NIFTY 50 TRI rise and a fall of 15% or more, and the evidence tests (t-statistic, deflated Sharpe, placebo, bootstrap low end above 0, per-year) pass. Ten years or more is full certification. Passing the provisional tier is one part of switch-on test 1, not a green light on its own.",
+   "formula": null,
+   "example": "Illustration: 4 years with one 16% fall and one rise, but a placebo percentile of 20 -> tier NOT PASSED.",
+   "why": "Short history can mislead; the tier says how much weight it can carry.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "step5_audit": {
+   "title": "Independent backtest audit",
+   "category": "performance",
+   "plain": "A second check of the backtest by a separate reviewer, who recomputes the numbers from the raw report.",
+   "definition": "Decision 28 / the india-backtest-auditor: an independent agent recomputes yearly growth, drawdown, Sharpe, costs and financial-year tax from the report, looks for look-ahead, survivorship and cherry-picking, and returns AUDIT_CONFIRMED, AUDIT_NOT_CONFIRMED or AUDIT_BLOCKED. PENDING means it has not been done for this report yet. It is a quality score Sir reads, not a lock on his decisions.",
+   "formula": null,
+   "example": "Illustration: AUDIT_CONFIRMED - the reviewer got the same numbers from the raw report.",
+   "why": "A result checked by someone else is worth more than one checked by its author.",
+   "india": null,
+   "learn": "learn-performance"
+  },
+  "stats_stale": {
+   "title": "STATS_STALE",
+   "category": "algo",
+   "plain": "The algo statistics are more than 10 days old, so every strategy is shown as Information only until they are run again.",
+   "definition": "Batch B2 (BT-06): the weekly algo-stats job (Saturday 10:43 IST) re-runs the strategy backtests on the store. When the statistics end more than 10 calendar days before the signal date (one missed Saturday plus slack), engine/algo/live.py adds the reason STATS_STALE and no strategy shows 'Passed screen (not proven)'. Restart: GitHub -> Actions -> algo-stats -> Run workflow.",
+   "formula": null,
+   "example": "Illustration: statistics ending 28 Nov on a 12 Dec list -> 14 days old -> STATS_STALE.",
+   "why": "Old statistics must not look current.",
+   "india": null,
+   "learn": "learn-algo"
+  },
+  "paper_clock": {
+   "title": "Paper clock",
+   "category": "performance",
+   "plain": "The forward test: from a fixed start day, the model's paper ledger and the free index lines are marked every session and compared.",
+   "definition": "Batch B4 (L.1, D39 test 2): from its start session (the first session closed after the B4 merge, recorded once and never moved) the clock marks the MODEL paper ledger's value (pre-tax, after costs) and the official NIFTY 50, Momentum 30 and Quality 30 TRI levels, the 50/50 blend and the index-fund tax shadows. The page shows returns since the start; a level the committed files do not hold is MISSING, never filled in. The 12-month mark is the early-warning line and the 24-month mark decides switch-on test 2 (after simulated tax). Research variants: none.",
+   "formula": null,
+   "example": "Illustration: after 3 months the model is up 2% and the NIFTY 50 TRI up 3% -> the model trails by 1 point so far, far too early to judge.",
+   "why": "Only results on days after the rules were frozen can show real skill.",
+   "india": null,
+   "learn": "learn-performance"
   }
  }
 }
