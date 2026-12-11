@@ -17,13 +17,22 @@ import costs_tax  # noqa: E402
 from decision import latest21, rules  # noqa: E402
 from ops import expiry  # noqa: E402
 import validate_latest_json as v  # noqa: E402
+import frozen_config as frozen  # noqa: E402
 
-COSTS = costs_tax.load_constants()
+# AUD-B-01 / AUD-B-02: behaviour is tested on the FROZEN config (main 298ca24, 11 Dec 2026), so a routine new dated
+# entry in the live files (runbook 5.2 C) never turns these tests red. Live-file rules: test_audit_b_f1_config_rules.py
+COSTS = frozen.costs()
+LIVE_COSTS = costs_tax.load_constants()
 TODAY = dt.date(2026, 12, 10)
 
 
+@pytest.fixture(autouse=True)
+def _frozen_config(monkeypatch):
+    frozen.use(monkeypatch)
+
+
 def rows(day=TODAY):
-    return {r["key"]: r for r in expiry.report(day)}
+    return {r["key"]: r for r in expiry.report(day, config=frozen.FROZEN)}
 
 
 def test_every_constant_in_force_has_an_end_date_today():
@@ -61,9 +70,9 @@ def test_o4_changed_no_value():
                         if isinstance(e, dict) and "effective_from" in e:
                             out[(sec, key, e["effective_from"])] = e.get("value")
         return out
-    now, base = dated(COSTS), dated(old)
+    now, base = dated(LIVE_COSTS), dated(old)                     # the LIVE file: an old value is never edited (O-7)
     assert base and all(now.get(k, "MISSING") == v for k, v in base.items())
-    assert strip(COSTS)["index_fund_tax_shadow"] == strip(old)["index_fund_tax_shadow"]
+    assert strip(LIVE_COSTS)["index_fund_tax_shadow"] == strip(old)["index_fund_tax_shadow"]
 
 
 # ---------------------------------------------------------------- family: tax rates (FY end)
@@ -131,10 +140,17 @@ def test_holiday_list_valid_until_31_december_of_its_year():
 
 
 # ---------------------------------------------------------------- family: benchmark files
-def test_benchmark_files_are_blocked_after_review_by():
-    r = rows()["benchmark_files"]
+def test_benchmark_files_are_blocked_after_review_by(tmp_path):
+    r = rows()["benchmark_files"]                                  # frozen manifest (AUD-B-02)
     assert r["kind"] == "review_by" and r["end"] == "2027-06-08"
-    folder = ENGINE / "config" / "benchmarks"
+    # the mechanism on a copy of the live files with the frozen review_by (a weekly refresh moves the live date;
+    # its rule - oldest last_date + 35 days - is checked in test_audit_b_f1_config_rules.py)
+    import shutil
+    folder = tmp_path / "benchmarks"
+    shutil.copytree(ENGINE / "config" / "benchmarks", folder)
+    man = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    man["review_by"] = "2027-06-08"
+    (folder / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
     assert latest21.benchmark_tri(folder, "2026-12-10")["status"] == "ok"
     late = latest21.benchmark_tri(folder, "2027-06-09")
     assert late["status"] == "failed" and "out of date since 2027-06-08" in late["error"]
@@ -147,7 +163,7 @@ def test_benchmark_files_are_blocked_after_review_by():
 def test_quality_snapshot_review_by_matches_the_7_month_rule():
     r = rows()["quality_list_snapshot"]
     cfg = json.loads((ENGINE / "config" / "quality_lists.json").read_text(encoding="utf-8"))
-    snap = expiry.newest_quality_snapshot()
+    snap = expiry.newest_quality_snapshot(frozen.FROZEN / "quality_lists")
     eff = json.loads(snap.read_text(encoding="utf-8"))["effective_from"]
     y, m, d = (int(x) for x in eff.split("-"))
     m += cfg["max_age_months"]

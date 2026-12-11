@@ -92,10 +92,13 @@ def test_data_ready_hour_is_configuration():
 
 # ---- 3d holidays ----
 def test_real_holiday_file_is_verified_and_weekdays():
-    h = bl.load_holidays()
+    h = bl.load_holidays()                                  # the LIVE file: rules only (AUD-B-01)
     assert h["status"] == "ok" and h["source_url"].startswith("https://nsearchives.nseindia.com/content/circulars/")
-    assert h["dates"][dt.date(2026, 12, 25)] == "Christmas" and len(h["dates"]) == 16
     assert all(d.weekday() < 5 for d in h["dates"])
+    assert h["dates"][dt.date(2026, 12, 25)] == "Christmas"               # a past year's list is never edited
+    import frozen_config                                    # the 2026 list as copied on 7 Dec 2026: 16 weekdays
+    assert len(frozen_config.holidays()["dates"]) == 16
+    assert {d: t for d, t in h["dates"].items() if d.year == 2026} == frozen_config.holidays()["dates"]
 
 
 def test_expected_session_skips_listed_holidays():
@@ -137,7 +140,9 @@ def test_unverified_holiday_file_is_not_used(tmp_path):
 
 
 def test_holiday_list_missing_next_year_is_stale():
-    doc = build(now=dt.datetime(2027, 1, 5, 20, 0, tzinfo=IST), asof=dt.date(2027, 1, 5))
+    import frozen_config                                    # AUD-B-01: the list as on 11 Dec 2026 (no 2027 list)
+    doc = build(now=dt.datetime(2027, 1, 5, 20, 0, tzinfo=IST), asof=dt.date(2027, 1, 5),
+                holidays=frozen_config.holidays())
     st = doc["pipeline_status"]["sources"]["nse_holiday_calendar"]
     assert st["status"] == "stale" and "2027" in st["error"]
 

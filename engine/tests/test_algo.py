@@ -468,7 +468,7 @@ def test_benchmark_dir_loads_the_w3b_niftyindices_files_and_refuses_a_changed_fi
     b = load_benchmark_dir(real)
     assert b["problems"] == []
     assert b["TRI"]["NIFTY 50"]["points"] and b["PRICE"]["NIFTY 50"]["points"]
-    assert min(b["PRICE"]["NIFTY 50"]["points"]) <= "2021-01-04" and len(b["weekend_sessions"]) == 7
+    assert min(b["PRICE"]["NIFTY 50"]["points"]) <= "2021-01-04" and len(b["weekend_sessions"]) >= 7   # AUD-B-02
     idx = merge_benchmarks({"Nifty 50": {"dates": [], "close": []}}, b)
     assert idx["Nifty 50 TRI"]["kind"] == "TRI" and idx["Nifty 50"]["dates"][0] <= "2021-01-04"
     import shutil

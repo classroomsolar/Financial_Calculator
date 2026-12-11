@@ -78,7 +78,8 @@ class CostsTests(unittest.TestCase):
                     self.assertIn("status", e, name)
 
     def test_ppf_rate_expiry_is_detected(self):
-        k = load_constants()["other_instruments"]["ppf_rate"]
+        import frozen_config  # AUD-B-01: the config as on 11 Dec 2026 (a new live PPF entry must not break this)
+        k = load_constants(frozen_config.FROZEN / "costs_tax.json")["other_instruments"]["ppf_rate"]
         self.assertFalse(rate_on(k, "2026-12-06")[1]["expired"])
         self.assertTrue(rate_on(k, "2027-01-05")[1]["expired"])
 
