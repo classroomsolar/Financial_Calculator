@@ -115,8 +115,11 @@ def _r(x, n=6):
 
 # =====================================================================================  dividends (batch 6C, 6.5)
 DIVIDEND_LABEL = "dividends credited before the investor's slab tax"
-_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?Share",
-                         re.IGNORECASE)
+# Audit A (AUD-A-09): NSE also prints "Rs - 20 Per Share" (360ONE 2022-06-01) and the short "Per Sh" (ALKEM
+# 2022-02-10 "Interim Dividend - Rs 30 Per Sh", ANURAS 2025-07-21 "Rs 0.75 Per Sh", AXISBANK "Re 1 Per Sh").
+# "Per Unit" (REIT / InvIT distributions mixing dividend, interest and repayment) is NOT read: it stays unparsed.
+_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?"
+                         r"Sh(?:ares?)?\b", re.IGNORECASE)
 
 
 def dividend_amount(purpose: str | None) -> float | None:
@@ -1335,6 +1338,24 @@ def grid_summary(rows: list[dict]) -> dict:
                 "by_cell": cmp_}}
 
 
+def monthly_returns_of(curve: list) -> dict:
+    """Calendar-month returns {YYYY-MM: r} of an equity curve [[date, value], ...]: each month's last value over the
+    previous month's last value; the first month is measured from the curve's first point (the same rule as
+    research/backtest_evidence.monthly_returns)."""
+    out, prev, last_m, last_v = {}, None, None, None
+    for d, v in curve or []:
+        m, v = str(d)[:7], float(v)
+        if prev is None:
+            prev = v
+        if last_m is not None and m != last_m:
+            out[last_m] = round(last_v / prev - 1.0, 10) if prev else None
+            prev = last_v
+        last_m, last_v = m, v
+    if last_m is not None:
+        out[last_m] = round(last_v / prev - 1.0, 10) if prev else None
+    return out
+
+
 def short_metrics(res, oos_start=None):
     m = res["metrics"]
     out = {"pre_tax": m["pre_tax"], "post_tax": m["post_tax"], "trade_win_rate": m["trade_win_rate"],
@@ -1736,6 +1757,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                       if t["side"] == "buy" and t["symbol"] in eng.d.past_member_status)
         if extra:
             row.update(extra)
+        # Audit A (AUD-A-06): every run keeps its calendar-month post-tax returns, so the deflated Sharpe ratio can put
+        # every trial on the observed basis (monthly excess vs the NIFTY 50 TRI; research/backtest_evidence.py)
+        row["monthly_return_post_tax"] = monthly_returns_of(res["post"]["curve"])
         row["_series"] = res["post"]["member_share_series"]
         return row
 

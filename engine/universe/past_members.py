@@ -36,8 +36,13 @@ an existing raw file only ever gains later dates (store.merge_bars). The live st
 index/, manifest.json at the branch root) are never touched; the workflow refuses to push otherwise.
 
 CLI:  python engine/universe/past_members.py run --dir DIR [--list JSON] [--max-symbols N]
-                                                 [--budget-minutes M] [--refresh]
-Exit: 0 = every listed symbol has a final status; 10 = symbols left (run again); 3 = NSE MCP unreachable.
+                                                 [--budget-minutes M] [--refresh] [--dividends-only]
+      python engine/universe/past_members.py push-message --pass N --run ID --base SHA --parent-subject S
+      python engine/universe/past_members.py weekend-check [--allow-weekday true]
+Exit: 0 = every listed symbol has a final status; 10 = symbols left (run again); 3 = NSE MCP unreachable;
+      weekend-check 4 = weekday (skip).
+--dividends-only (Audit A, AUD-A-05): entries walked before batch B2 have no corporate_actions.dividend_events; each
+gets ONE full-window corporate-action read per target session, no price call (contract 6C-M1 / B2-1).
 """
 from __future__ import annotations
 
@@ -313,6 +318,108 @@ def run(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None 
     return 0 if not s["pending"] else 10
 
 
+# ---------------------------------------------------------------- Audit A (AUD-A-05): dividend-only refresh
+def _dividends_pending(e: dict, target: str) -> bool:
+    """A past-member entry with stored bars (OK / PARTIAL) whose manifest has no dividend list yet (walked before
+    batch B2 kept dividend rows) and that has not been re-read for this target. A failed re-read is not retried for
+    the same target (contract 6C-M1 / B2-1: the backtest shows it as DIVIDENDS_NOT_INCLUDED, never as no dividends)."""
+    ca = e.get("corporate_actions") or {}
+    return (e.get("status") in ("OK", "PARTIAL") and bool(e.get("rows")) and "dividend_events" not in ca
+            and e.get("dividend_refresh_tried_for") != target)
+
+
+def refresh_dividends(d: Path, man: dict, f: backfill.Fetcher, sym: str, target: str) -> dict:
+    """ONE full-window corporate-action read (first to last stored bar) for an entry without dividend_events, with no
+    price call: the stored raw bars are reused as they are. Success: dividend_events + dividend_lookup {ok} and the
+    adjusted series rebuilt by the store's own code from the same read (universe/backfill.py `_adjusted`, as the walk
+    does). Failure: the entry is left as it was (bars, adjusted series and status kept) and the failed lookup is
+    recorded; dividends stay missing."""
+    e = man["symbols"][sym]
+    e["dividend_refresh_tried_for"] = target
+    bars = store.read_bars(store.raw_path(d, sym))
+    if not bars:
+        e["dividend_refresh_note"] = "no stored raw bars: nothing to read dividends for"
+        return e
+    calls0 = f.calls
+    try:
+        actions = backfill._corporate_actions(f, sym, bars[0]["date"], bars[-1]["date"])
+    except (SourceDataError, McpError, net.HttpError) as ex:
+        e.setdefault("corporate_actions", {})["dividend_lookup"] = {
+            "status": "FAILED", "target": target, "error": str(ex)[:300]}
+        e["dividend_refresh_calls"] = f.calls - calls0
+        return e
+    ca = {"checked_from": bars[0]["date"], "checked_to": bars[-1]["date"],
+          "source": store.SOURCE + " tool get_corporate_actions"}
+    backfill._adjusted(d, sym, bars, actions, e, ca, bars[-1]["date"])
+    e.pop("ca_checked_through", None)              # past members carry no live-store field (as fetch_symbol)
+    e["dividend_refresh_calls"] = f.calls - calls0
+    e["dividends_refreshed_at_ist"] = backfill.now_ist()
+    return e
+
+
+def run_dividends(d: Path, listing: dict, f: backfill.Fetcher, *, max_symbols: int | None = None,
+                  budget_s: float | None = None, clock=time.monotonic, log=print) -> int:
+    """Dividend-only pass over the listed past members (workflow input dividends_only). Exit 0 = no entry waits for
+    its one re-read for this target; 10 = entries left (batch limit or time budget: run again)."""
+    d = Path(d)
+    man = store.load_json(d / "manifest.json", new_manifest(listing))
+    man.setdefault("symbols", {})
+    t0 = clock()
+    target = backfill.latest_session(f)
+    done = 0
+    for sym in listing["symbols"]:
+        e = man["symbols"].get(sym)
+        if not e or not _dividends_pending(e, target):
+            continue
+        if (max_symbols is not None and done >= max_symbols) or (budget_s is not None and clock() - t0 > budget_s):
+            break
+        e = refresh_dividends(d, man, f, sym, target)
+        lk = (e.get("corporate_actions") or {}).get("dividend_lookup") or {}
+        log(f"{sym}: dividends {lk.get('status', 'not read')} "
+            f"rows {len((e.get('corporate_actions') or {}).get('dividend_events') or [])}")
+        done += 1
+        man["updated_at_ist"] = backfill.now_ist()
+        store.save_json(d / "manifest.json", man)
+    left = [s for s in listing["symbols"] if _dividends_pending(man["symbols"].get(s) or {}, target)]
+    failed = [s for s in listing["symbols"]
+              if ((man["symbols"].get(s) or {}).get("corporate_actions") or {}).get("dividend_lookup", {}).get("status")
+              == "FAILED" and "dividend_events" not in (man["symbols"][s].get("corporate_actions") or {})]
+    man["dividend_refresh"] = {"target": target, "pending": left, "failed_lookups": failed,
+                               "rule": "Audit A AUD-A-05: one full-window corporate-action read per entry and target, "
+                                       "no price call; a failed read = dividends missing, never zero"}
+    man["updated_at_ist"] = backfill.now_ist()
+    store.save_json(d / "manifest.json", man)
+    log(f"DIVIDENDS target {target}: read {done} | still pending {len(left)} | failed lookups {len(failed)}")
+    return 0 if not left else 10
+
+
+# ---------------------------------------------------------------- Audit A (AUD-A-08): commit marker and run days
+MARKER = "VERIFIED-OK"
+
+
+def push_message(pass_no: int, run_id: str, base_sha: str, parent_subject: str, dividends_only: bool = False) -> str:
+    """Commit subject of a past-members push. It only adds files under past_members/ on top of the cloned head (the
+    push script refuses anything else), so the live store is the parent's: the parent's VERIFIED-OK marker is carried
+    exactly when the parent had it (engine/ops/schedule_guard.market_data_published and health_report read the
+    head subject), else 'parent-not-verified'."""
+    tag = MARKER if MARKER in (parent_subject or "") else "parent-not-verified"
+    what = "past_members dividends" if dividends_only else "past_members"
+    return f"{what} pass {pass_no} run {run_id}; live store files unchanged from {base_sha} ({tag})"
+
+
+def weekend_check(now: dt.datetime | None = None, allow_weekday: bool = False) -> tuple[bool, str]:
+    """Past-members runs are for weekends (IST): the job shares the market-data concurrency group (a weekday run can
+    hold the 19:05 / 19:27 / 22:05 store slots for hours) and its push moves the market-data head time that the
+    daily-run evening gate compares with. A weekday run needs the explicit allow_weekday input."""
+    now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    if now.weekday() >= 5:
+        return True, f"RUN: {now:%a %Y-%m-%d %H:%M} IST is a weekend"
+    if allow_weekday:
+        return True, f"RUN: {now:%a %Y-%m-%d %H:%M} IST is a weekday, allowed by the allow_weekday input"
+    return False, (f"SKIP: {now:%a %Y-%m-%d %H:%M} IST is a weekday; past-members runs are for weekends "
+                   "(dispatch again on Saturday/Sunday, or set allow_weekday)")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="past Nifty 500 members: NSE MCP price history")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -322,10 +429,30 @@ def main(argv=None) -> int:
     r.add_argument("--max-symbols", type=int, default=None)
     r.add_argument("--budget-minutes", type=float, default=None)
     r.add_argument("--refresh", action="store_true")
+    r.add_argument("--dividends-only", action="store_true",
+                   help="AUD-A-05: only the one-time dividend re-read of entries without dividend_events (no prices)")
+    m = sub.add_parser("push-message")
+    m.add_argument("--pass", dest="pass_no", type=int, required=True)
+    m.add_argument("--run", required=True)
+    m.add_argument("--base", required=True)
+    m.add_argument("--parent-subject", default="")
+    m.add_argument("--dividends-only", action="store_true")
+    w = sub.add_parser("weekend-check")
+    w.add_argument("--allow-weekday", default="false")
     a = ap.parse_args(argv)
+    if a.cmd == "push-message":
+        print(push_message(a.pass_no, a.run, a.base, a.parent_subject, a.dividends_only))
+        return 0
+    if a.cmd == "weekend-check":
+        ok, why = weekend_check(allow_weekday=str(a.allow_weekday).lower() == "true")
+        print(why)
+        return 0 if ok else 4
     listing = load_list(Path(a.list))
     f = backfill.Fetcher(NseMcpClient())
     try:
+        if a.dividends_only:
+            return run_dividends(Path(a.dir), listing, f, max_symbols=a.max_symbols,
+                                 budget_s=a.budget_minutes * 60 if a.budget_minutes else None)
         return run(Path(a.dir), listing, f, max_symbols=a.max_symbols, refresh=a.refresh,
                    budget_s=a.budget_minutes * 60 if a.budget_minutes else None)
     except (McpError, net.HttpError) as e:

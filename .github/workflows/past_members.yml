@@ -11,7 +11,15 @@
 #     if anything outside past_members/ changed, or if market-data moved during the run.
 #   * rollback: before the first push, if the current head is VERIFIED-OK it is copied to market-data-prev
 #     (the same rule as market_data.yml), so the last verified store stays restorable.
-#   * the commit message keeps the parent's VERIFIED-OK tag only when the parent had it (live files unchanged).
+#   * the commit message keeps the parent's VERIFIED-OK tag only when the parent had it (live files unchanged);
+#     the subject is written by `past_members.py push-message` (tested; Audit A AUD-A-08), so the health check
+#     and the market-data gate still see a VERIFIED-OK head after a past-members push on a verified store.
+# WHEN: weekends (IST) only - the job shares the market-data concurrency group (a weekday run can hold the
+#   19:05 / 19:27 / 22:05 store slots for hours) and its push moves the market-data head time that the daily-run
+#   evening gate compares with. A weekday run needs the input allow_weekday: true (Audit A AUD-A-08).
+# dividends_only: true (Audit A AUD-A-05): no walk, no price call - each entry walked before batch B2 (no
+#   corporate_actions.dividend_events) gets ONE full-window corporate-action read per target session (contract
+#   6C-M1 / B2-1); a failed read leaves the entry as it was (dividends missing, never zero).
 # Writes: market-data only (never main, never market-data-log). Resumable: symbols with a final status are
 # skipped; a run that hits its time budget is continued by running it again.
 #
@@ -19,7 +27,16 @@
 # NO schedule: past members do not change daily (a one-off backfill).
 name: past-members
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dividends_only:
+        description: "Only read dividend rows for past members that lack them (no prices; Audit A AUD-A-05)"
+        type: boolean
+        default: false
+      allow_weekday:
+        description: "Run on a weekday anyway (past-members runs are for weekends; Audit A AUD-A-08)"
+        type: boolean
+        default: false
 permissions:
   contents: write                # only for market-data and market-data-prev (see push guard)
 concurrency:
@@ -41,11 +58,22 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Weekend check (past-members runs are for weekends, IST)
+        id: when
+        env:
+          ALLOW_WEEKDAY: ${{ inputs.allow_weekday }}
+        run: |
+          rc=0; python engine/universe/past_members.py weekend-check --allow-weekday "${ALLOW_WEEKDAY:-false}" || rc=$?
+          if [ "$rc" -eq 0 ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [ "$rc" -eq 4 ]; then echo "run=false" >> "$GITHUB_OUTPUT"; echo "::notice::past-members skipped: weekday (see the line above)"
+          else echo "::error::weekend check failed (exit $rc)"; exit 1; fi
       - name: Offline tests of the module
+        if: steps.when.outputs.run == 'true'
         run: |
           pip install -q pytest
           python -m pytest -q engine/tests/test_past_members.py
       - name: Check out market-data (depth 1) and keep the rollback copy
+        if: steps.when.outputs.run == 'true'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -54,6 +82,7 @@ jobs:
           git -C md config user.name "past-members-bot"; git -C md config user.email "past-members-bot@users.noreply.github.com"
           base=$(git -C md rev-parse HEAD); msg=$(git -C md log -1 --format=%s)
           echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+          echo "PARENT_SUBJECT=$(printf '%s' "$msg" | tr -d '\r\n' | cut -c1-200)" >> "$GITHUB_ENV"
           echo "market-data head $base: $msg"
           if [[ "$msg" == *VERIFIED-OK* ]]; then
             for i in 1 2 3 4 5; do git -C md push -qf origin HEAD:refs/heads/market-data-prev && break; sleep 15; done
@@ -80,19 +109,26 @@ jobs:
           for i in 1 2 3 4 5; do git push -q origin HEAD:refs/heads/market-data && exit 0; sleep 15; done; exit 1
           EOF
       - name: Fetch past members (NSE official MCP)
+        if: steps.when.outputs.run == 'true'
+        env:
+          DIVIDENDS_ONLY: ${{ inputs.dividends_only }}
         run: |
           end=$(( $(date +%s) + BUDGET_MINUTES * 60 )); pass=0; rc=0
+          mode=(); [ "${DIVIDENDS_ONLY:-false}" = true ] && mode=(--dividends-only)
+          echo "mode: ${mode[*]:-walk} | parent tag $PARENT_TAG" | tee -a run.log
           while true; do
             pass=$((pass+1)); rc=0
-            python engine/universe/past_members.py run --dir md/past_members --max-symbols "$BATCH" >> run.log 2>&1 || rc=$?
+            python engine/universe/past_members.py run --dir md/past_members --max-symbols "$BATCH" "${mode[@]}" >> run.log 2>&1 || rc=$?
             echo "pass $pass exit $rc $(date -u +%FT%TZ)" | tee -a run.log; tail -3 run.log
-            bash /tmp/push_pm.sh "past_members pass $pass run $GITHUB_RUN_ID; live store files unchanged from $BASE_SHA ($PARENT_TAG)"
+            msg=$(python engine/universe/past_members.py push-message --pass "$pass" --run "$GITHUB_RUN_ID" --base "$BASE_SHA" \
+                  --parent-subject "$PARENT_SUBJECT" "${mode[@]}")
+            bash /tmp/push_pm.sh "$msg"
             [ "$rc" -eq 10 ] || break
             [ "$(date +%s)" -lt "$end" ] || { echo "time budget used; run again to continue" | tee -a run.log; break; }
           done
           echo "RUN_RC=$rc" >> "$GITHUB_ENV"
       - name: Result
-        if: always()
+        if: always() && steps.when.outputs.run == 'true'
         run: |
           cat run.log 2>/dev/null | tail -250
           python - <<'EOF' || true
@@ -103,6 +139,7 @@ jobs:
           print("NOT_IN_MCP", s.get("not_in_mcp"))
           print("PARTIAL", s.get("partial"))
           print("FAILED", s.get("failed"))
+          print("DIVIDEND_REFRESH", json.dumps(m.get("dividend_refresh")))
           EOF
-          { echo "### past members (run exit ${RUN_RC:-not run})"; echo '```'; grep -E '^SUMMARY|^pass ' run.log 2>/dev/null | tail -20; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### past members (run exit ${RUN_RC:-not run})"; echo '```'; grep -E '^SUMMARY|^DIVIDENDS|^pass ' run.log 2>/dev/null | tail -20; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           case "${RUN_RC:-missing}" in 0|10) exit 0;; *) echo "::error::past_members exit ${RUN_RC:-missing} (3 = NSE MCP unreachable)"; exit 1;; esac
