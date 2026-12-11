@@ -104,6 +104,7 @@ jobs:
       reason: ${{ steps.gate.outputs.reason }}
       trigger: ${{ steps.gate.outputs.trigger }}
       attempt: ${{ steps.gate.outputs.attempt }}
+      publish_latest: ${{ steps.gate.outputs.publish_latest }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -201,6 +202,7 @@ jobs:
       failed_step: ${{ steps.failed.outputs.step }}     # O.2: read by job on-failure
     env:
       MODE: ${{ needs.gate.outputs.mode }}
+      PUBLISH_LATEST: ${{ needs.gate.outputs.publish_latest }}   # false = manual evening run in market hours (AUD-A-03)
       PERSIST: "--persist"     # evening: buys/sells/trims; morning: red-flag exits; weekly: rank/weekly files
       # fast smoke subset (< 30 s); the full suite runs in ci.yml on every pull request and push to main
       SMOKE_TESTS: >-
@@ -290,6 +292,11 @@ jobs:
       - name: Commit latest.json only
         id: commit
         run: |
+          if [ "$PUBLISH_LATEST" = false ]; then
+            # AUD-A-03: an evening run started in market hours (Sir's manual dispatch) never replaces the list the
+            # website shows during the session (the morning list); its ledger and run log are kept
+            echo "::notice::latest.json kept: evening run started in NSE market hours (AUD-A-03)"; exit 0
+          fi
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
           git add website/data/latest.json
           if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi

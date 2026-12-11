@@ -12,7 +12,11 @@ through the same gate, so two triggers for one slot do the work once (the second
                                                                         or when it starts outside 09:00-15:30 IST
   daily-run weekly         09:05 Saturday   "57 3 * * 6"        09:27   skips when a weekly run succeeded today (IST)
   daily-run    workflow_run     after every completed market-data run on main (success only) -> evening;
-                                skips when an evening run already succeeded on the same store (same data_asof)
+                                skips when an evening run already succeeded on the same store (same data_asof),
+                                and when it starts inside 09:00-15:30 IST on an NSE session (AUD-A-03)
+  market-data  gated triggers (both crons, timer) skip inside 09:00-15:30 IST on an NSE session (AUD-A-03);
+               Sir's manual dispatch always runs. A manual evening dispatch in market hours runs but prints
+               publish_latest=false: daily_run.yml then keeps latest.json (never replaces the morning list).
   daily-run    workflow_dispatch  input trigger: manual (Sir, default) and reader (the 09:30 newspaper reader's
                                 mode=morning, D36) never skip; timer = the outside timer (gated like the cron of its
                                 slot); retry = the automatic retry of a failed morning run (O.2, input attempt; gated
@@ -80,6 +84,30 @@ MAX_ATTEMPTS = 2                       # O.2: a failed morning run is retried on
 MORNING_COUNTS_FROM = dt.time(9, 0)    # IST; see module docstring
 MORNING_BACKUP_UNTIL = dt.time(15, 30)  # the close: a 10:45 IST backup slot delivered later than this skips
 RUN_NAME_RE = re.compile(r"\bmode (morning|evening|weekly)\b")
+
+
+MARKET_GUARD_FROM = dt.time(9, 0)       # AUD-A-03: no market-data fetch or evening chain in market hours (IST)
+MARKET_GUARD_UNTIL = dt.time(15, 30)
+
+
+def market_hours_now(now: dt.datetime, holidays=None) -> str | None:
+    """AUD-A-03 (audit A, 12 Dec 2026): a text when `now` is inside 09:00-15:30 IST on an NSE session (weekday not
+    in the VERIFIED holiday list), else None. A late GitHub cron or the outside timer must not run the evening
+    chain mid-session: its evening list would replace the morning list with BUY rows that never passed the
+    live-price guard and record paper orders in market hours."""
+    t = now.astimezone(IST)
+    if holidays is None:
+        try:
+            from build_latest import load_holidays
+            holidays = set((load_holidays().get("dates") or {}).keys())
+        except Exception:  # noqa: BLE001 - no list: weekdays count as sessions (the safe side: skip)
+            holidays = set()
+    if t.weekday() >= 5 or t.date().isoformat() in {str(h) for h in holidays}:
+        return None
+    if MARKET_GUARD_FROM <= t.time() <= MARKET_GUARD_UNTIL:
+        return (f"started {t.isoformat(timespec='minutes')}, inside NSE market hours "
+                f"({MARKET_GUARD_FROM:%H:%M}-{MARKET_GUARD_UNTIL:%H:%M} IST on a session)")
+    return None
 
 
 class GuardError(ValueError):
@@ -225,7 +253,19 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
     else:
         trig, att = event, 1
     check = skip_check_for(event, schedule, trig if event == "workflow_dispatch" else "", mode)
-    extra = {"trigger": trig, "attempt": att}
+    extra = {"trigger": trig, "attempt": att, "publish_latest": True}
+    if mode == "evening":
+        inside = market_hours_now(now)
+        if inside and check == "evening":
+            # AUD-A-03: the market-data-triggered evening run never starts in market hours
+            return {"mode": mode, "run": False, "reason": "SKIP: evening run " + inside + "; the evening run "
+                    "follows the next market-data run after the close (AUD-A-03)", **extra}
+        if inside:
+            # Sir's manual evening dispatch runs (paper ledger, run log) but never replaces the published list in
+            # market hours: the commit step keeps latest.json (AUD-A-03, simplest safe rule)
+            extra["publish_latest"] = False
+            return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs; " + inside
+                    + ": latest.json is NOT replaced (AUD-A-03)", **extra}
     if check is None:
         return {"mode": mode, "run": True, "reason": f"{event} {mode} ({trig}): always runs", **extra}
     if check == "morning":
@@ -293,6 +333,10 @@ def market_data_gate(event, schedule, manifest, head_subject, now, trigger="") -
     if not market_data_gated(event, schedule, trigger):
         what = f"{event} {schedule or ''}".strip() + (f" ({trigger or 'manual'})" if event == "workflow_dispatch" else "")
         return {"run": True, "reason": what + ": always runs"}
+    inside = market_hours_now(now)
+    if inside:                          # AUD-A-03: a late cron / timer slot never fetches the store mid-session
+        return {"run": False, "reason": "SKIP: market-data " + inside + " (AUD-A-03); the next slot after the "
+                "close runs it"}
     exp = expected_session(now)
     done, why = market_data_published(manifest, head_subject, exp)
     return {"run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, "expected_session": exp.isoformat()}

@@ -235,3 +235,58 @@ def test_a02_ledger_tag_skips_a_later_commit_with_the_same_ledger(tmp_path):
     commit({**a, "written_ist": "x"}, ledger_text="l1\nl2\nlX\n")
     with pytest.raises(lt.TagError, match="OTHER content"):
         lt.tag(work, push=True)
+
+
+# ============================================================================ AUD-A-03 market-hours guard
+def _T(day, h, m=0):
+    return dt.datetime.combine(dt.date.fromisoformat(day), dt.time(h, m), IST)
+
+
+MAN = {"target_session": "2026-12-09", "pending": [], "no_bar_for_target": [], "no_bar_limit": 15}
+
+
+def test_a03_market_data_gated_triggers_skip_in_market_hours():
+    from ops import schedule_guard as g
+    for event, sched, trig in (("schedule", g.CRON_MD_MAIN, ""), ("schedule", g.CRON_MD_BACKUP, ""),
+                               ("workflow_dispatch", "", "timer")):
+        for h, m in ((9, 0), (11, 7), (15, 30)):
+            gate = g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", h, m), trigger=trig)   # Thursday
+            assert gate["run"] is False and "market hours" in gate["reason"] and "AUD-A-03" in gate["reason"]
+        # outside the hours the old check decides (store behind -> run)
+        assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 8, 59), trigger=trig)["run"] is True
+        assert g.market_data_gate(event, sched, MAN, "x", _T("2026-12-10", 15, 31), trigger=trig)["run"] is True
+    # Sir's manual dispatch always runs; a weekend or an NSE holiday is not a session
+    assert g.market_data_gate("workflow_dispatch", "", MAN, "x", _T("2026-12-10", 11, 0))["run"] is True
+    assert g.market_data_gated("schedule", g.CRON_MD_MAIN) and g.market_data_gate(
+        "schedule", g.CRON_MD_MAIN, MAN, "x", _T("2026-12-12", 11, 0))["run"] is True
+    assert g.market_hours_now(_T("2026-12-10", 11, 0), holidays={"2026-12-10"}) is None
+
+
+def test_a03_evening_chain_skips_in_market_hours_and_manual_keeps_the_list():
+    from ops import schedule_guard as g
+    gate = g.daily_gate("workflow_run", "", "", 7, [], "2026-12-10T03:00:00Z", _T("2026-12-10", 11, 0))
+    assert gate["run"] is False and "market hours" in gate["reason"]
+    assert gate["publish_latest"] is True
+    eve = g.daily_gate("workflow_run", "", "", 7, [], "2026-12-10T14:00:00Z", _T("2026-12-10", 19, 40))
+    assert eve["run"] is True and eve["publish_latest"] is True
+    man = g.daily_gate("workflow_dispatch", "", "evening", 7, None, "", _T("2026-12-10", 11, 0))
+    assert man["run"] is True and man["publish_latest"] is False and "NOT replaced" in man["reason"]
+    assert g.daily_gate("workflow_dispatch", "", "evening", 7, None, "", _T("2026-12-10", 20, 0))["publish_latest"] is True
+    # the morning run is meant for market hours: untouched
+    mor = g.daily_gate("workflow_dispatch", "", "morning", 7, None, "", _T("2026-12-10", 10, 35), trigger="reader")
+    assert mor["run"] is True and mor["publish_latest"] is True
+
+
+def test_a03_workflow_keeps_latest_json_when_the_gate_says_so():
+    wf = (REPO / ".github/workflows/daily_run.yml").read_text(encoding="utf-8")
+    assert "publish_latest: ${{ steps.gate.outputs.publish_latest }}" in wf
+    assert "PUBLISH_LATEST: ${{ needs.gate.outputs.publish_latest }}" in wf
+    blk = wf[wf.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
+    assert blk.index('if [ "$PUBLISH_LATEST" = false ]') < blk.index("git add website/data/latest.json")
+
+
+# ============================================================================ AUD-A-13 CI timeout
+def test_a13_ci_test_job_has_30_minutes():
+    ci = (REPO / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    head = ci[ci.index("\n  test:\n"):].split("steps:")[0]          # the test job's own settings
+    assert "timeout-minutes: 30" in head
