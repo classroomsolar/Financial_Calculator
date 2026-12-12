@@ -1,0 +1,145 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-11-23",
+ "updated_at_ist": "2026-12-12T10:05:19+05:30",
+ "counts": {
+  "items": 10,
+  "by_source": {
+   "rbi_press_releases": 10
+  }
+ },
+ "items": [
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 2-day Variable Rate Repo (VRR) auction held on November 23, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64021",
+   "published_ist": "2026-11-23T11:35:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 2-day Notified Amount (in ₹ crore) 50,000 Total amount of bids received (in ₹ crore) 1,37,612 Amount allotted (in ₹ crore) 50,003 Cut off Rate (%) 5.64 Weighted Average Rate (%) 5.65 Partial Allotment Percentage of bids received at cut off rate (%) 89.95 Ajit Prasad Deputy General Manager (...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on November 21, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64022",
+   "published_ist": "2026-11-23T11:40:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 10,954.47 5.69 4.75-6.50 I. Call Money 2,098.75 5.45 4.80-5.85 II. Triparty Repo 8,753.45 5.75 4.75-6.50 III. Market Repo 102.27 5.70 5.70-5.70...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on November 22, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64023",
+   "published_ist": "2026-11-23T11:45:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 0.00 - - I. Call Money 0.00 - - II. Triparty Repo 0.00 - - III. Market Repo 0.00 - - IV. Repo in Corporate Bond 0.00 - - B. Term Segment I. Not...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64024",
+   "published_ist": "2026-11-23T15:05:00+05:30",
+   "date_only": false,
+   "raw_text": "Sr. No State/UT Amount to be raised (₹ Crore) Amount Accepted (₹ Crore) Cut off Price (₹)/ Yield (%) Tenor (Year) 1. Assam 1000 1000 98.00/7.9615 Re-issue of 7.66% Assam SGS 2036, issued on June 17, 2026 2. Bihar* 1000 941.919 101.51/7.9390 Re-issue of 8.18% Bihar SGS 2035, issued on October 28,...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI releases 2026 list of Domestic Systemically Important Banks (D-SIBs)",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64025",
+   "published_ist": "2026-11-23T16:30:00+05:30",
+   "date_only": false,
+   "raw_text": "State Bank of India, HDFC Bank, and ICICI Bank continue to be identified as Domestic Systemically Important Banks (D-SIBs) under the same bucketing structure as in the 2025 list of D-SIBs . The additional Common Equity Tier 1 (CET1) requirement for these D-SIBs will be in addition to the capital...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI issues Draft Amendment Directions for ‘Preventive Safeguards for Electronic Banking Transactions (EBTs)’",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64026",
+   "published_ist": "2026-11-23T16:35:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank had issued the Amendment Directions dated June 24, 2026 on ‘ Customer Protection in Fraudulent Electronic Banking Transactions ’ which, inter alia, strengthened the existing framework for limiting liability of customers in unauthorised Electronic Banking Transactions (EBTs). Whil...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "State Government Securities - Full Auction Result",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64027",
+   "published_ist": "2026-11-23T16:50:00+05:30",
+   "date_only": false,
+   "raw_text": "The result of the auction of State Government Securities held on November 23, 2026 is as under: (Amount in ₹ Crore) ASSAM SGS 2036 BIHAR SGS 2035* BIHAR SGS 2041 CHHATTISGARH SGS 2038 @ Notified Amount [removed] 900 Tenor Re-issue of 7.66% ASSAM SGS 2036 issued on 17-JUN-2026 Re-issue of 8.1...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Reserve Bank (Securitisation Transactions) Amendment Directions, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64028",
+   "published_ist": "2026-11-23T17:00:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India had, on July 27, 2026 , issued the Draft (Securitisation Transactions) Amendment Directions for stakeholder feedback. 2. Feedback received on the draft Directions has been examined and consequent modifications, as deemed appropriate, have been suitably incorporated in th...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "published_ist": "2026-11-23T17:45:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India (GoI) has announced the sale (re-issue) of four dated securities for a notified amount of ₹33,000 crore as per the following details: Sr No Security Date of Repayment Notified Amount (₹ Crore) GoI specific Notification Auction Date Settlement Date 1 6.20% GS 2029 Aug 17, 2029...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Premature redemption under Sovereign Gold Bond (SGB) Scheme - Redemption Price for premature redemption of SGB 2021-22 Series I due on November 25, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64030",
+   "published_ist": "2026-11-23T18:10:00+05:30",
+   "date_only": false,
+   "raw_text": "In terms of GOI notification F. No. 4(5)-B(W&M)/2021 dated May 12, 2021 (SGB 2021-22 Series I - Issue date May 25, 2021) on Sovereign Gold Bond Scheme, premature redemption of Gold Bond may be permitted after fifth year from the date of issue of such Gold Bond on the date on which interest is pay...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T10:05:19+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}
