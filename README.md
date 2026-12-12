@@ -6,7 +6,7 @@ website. It never places an order.
 
 **Documents (Sir's 14-step workflow of 12 Dec 2026; rules in [CLAUDE.md](CLAUDE.md)):**
 * [`plan/`](plan/): the live documents - `Development_Report.md` (everything built so far),
-  `Decision_Register.md` (all decisions), `Audit_report.md`, the gaps list, `Development_SoFar.md`
+  `Decision_Register.md` (all decisions), `Audit_report.md`, `Gaps_list.md`, `Development_SoFar.md`
   (plan to correct what is built) and `Future_development.md` (future plan), added step by step.
 * [CLAUDE.md](CLAUDE.md): the rule list Claude reads first, including the workflow.
 * [PROJECT_MASTER.md](PROJECT_MASTER.md) and [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md):

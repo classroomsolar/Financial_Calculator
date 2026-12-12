@@ -13,7 +13,7 @@ kept only as a source while its content moves into the `plan/` files, and wherev
 | Everything built so far, status, timeline (step 3) | `plan/Development_Report.md` | sections 1, 4, 14 = old record |
 | All decisions, current wording + history (step 4) | `plan/Decision_Register.md` | section 10 = old record, NOT the register |
 | Unresolved audit issues + proposed fixes (step 5) | `plan/Audit_report.md` | sections 7.1, 8 = old record |
-| Gaps between decisions and what was built (step 6) | the gaps list in `plan/` (step 6) | - |
+| Gaps between decisions and what was built (step 6) | `plan/Gaps_list.md` | - |
 | Plan to correct what is built (step 8) | `plan/Development_SoFar.md` | section 7 = old plan, superseded |
 | Plan for the future steps (steps 9-10) | `plan/Future_development.md` | section 7 = old plan, superseded |
 | Research facts | `RESEARCH_UPGRADE_SPEC.md` (until moved into `plan/`) | - |
