@@ -1,0 +1,4009 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-12",
+ "generated_at_ist": "2026-12-12T10:03:51+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "READ",
+   "pages_total": 20,
+   "pages_read": 20,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 82,
+    "fixed": 4,
+    "deleted": 0
+   },
+   "partial_reasons": [],
+   "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+   "unit": "pages"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": 28,
+   "pages_read": 28,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 62,
+    "fixed": 1,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE"
+   ],
+   "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "PARTIAL",
+   "pages_total": 16,
+   "pages_read": 16,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 32,
+    "fixed": 10,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE"
+   ],
+   "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 31,
+   "pages_read": 31,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 69,
+    "fixed": 1,
+    "deleted": 1
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE"
+   ],
+   "uploaded_at_ist": "2026-12-12T09:35:48+05:30",
+   "unit": "text sections"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 95,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "paper": "FE",
+   "file_name": "Delhi_FE_12-12-2026.pdf",
+   "route": "pdf",
+   "status": "OPENED",
+   "pages": 20,
+   "created_time": "2026-12-12T04:05:49.200Z",
+   "time_source": "drive",
+   "printed_page_headers": null
+  },
+  {
+   "paper": "ET",
+   "file_name": "ET Delhi 12-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 28,
+   "created_time": "2026-12-12T04:05:49.459Z",
+   "time_source": "drive",
+   "printed_page_headers": 14
+  },
+  {
+   "paper": "Mint",
+   "file_name": "Mint_LiveMint DELHI_20261212.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 16,
+   "created_time": "2026-12-12T04:05:49.654Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "BS",
+   "file_name": "Business Standard  - English Delhi - 20261212.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 31,
+   "created_time": "2026-12-12T04:05:48.939Z",
+   "time_source": "drive",
+   "printed_page_headers": 14
+  }
+ ],
+ "items_kept": {
+  "market_views": 16,
+  "views": 79,
+  "stock_calls": 3,
+  "company_news": 61,
+  "red_flags": 20,
+  "macro_figures": 66
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "UNVERIFIABLE_SCANNED": 81,
+   "PASS": 154,
+   "REMOVED_COPY_RUN": 3,
+   "NO_SUMMARY": 7
+  },
+  "log": [
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "market_views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "market_views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 14,
+    "kind": "market_views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 14 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 3,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 3 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 3,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 3 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 6,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 6 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 8,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 8 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 8,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 8 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 9,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 9 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 10,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 10 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 10,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 10 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 10,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 10 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 14,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 14 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 20,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 20 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 20,
+    "kind": "views",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 20 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 3,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 3 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 4,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 4 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 6,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 6 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 6,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 6 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 6,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 6 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 9,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 9 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 12,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 12 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 14,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 14 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 15,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 15 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 20,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 20 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 20,
+    "kind": "company_news",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 20 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 11,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 11 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 14,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 14 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 15,
+    "kind": "red_flags",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 15 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "FE",
+    "page": 1,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 1 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 2,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 2 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 7 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 10,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 10 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "FE",
+    "page": 10,
+    "kind": "macro_figures",
+    "status": "UNVERIFIABLE_SCANNED",
+    "detail": "page 10 has no extractable text; summary kept to 25 words, run check not possible"
+   },
+   {
+    "paper": "ET",
+    "page": 21,
+    "kind": "red_flags",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 15,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 15,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 15,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 15,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "BS",
+    "page": 11,
+    "kind": "views",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "BS",
+    "page": 27,
+    "kind": "company_news",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "BS",
+    "page": 2,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "BS",
+    "page": 27,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   }
+  ]
+ },
+ "resolver": {
+  "master_loaded": true,
+  "counts": {
+   "EXACT_NAME": 40,
+   "UNRESOLVED": 34,
+   "ALIAS": 1,
+   "SHORT_NAME": 2,
+   "EXACT_SYMBOL": 6,
+   "FUZZY": 1
+  }
+ },
+ "pdfs_downloaded": 4,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-12",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "READ",
+    "pages_read": 20,
+    "pages_total": 20,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 82,
+     "fixed": 4,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+    "items": 82
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "PARTIAL",
+    "pages_read": 28,
+    "pages_total": 28,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 62,
+     "fixed": 1,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+    "items": 62
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "PARTIAL",
+    "pages_read": 16,
+    "pages_total": 16,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 32,
+     "fixed": 10,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-12T09:35:49+05:30",
+    "items": 32
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "PARTIAL",
+    "pages_read": 31,
+    "pages_total": 31,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 69,
+     "fixed": 1,
+     "deleted": 1
+    },
+    "uploaded_at_ist": "2026-12-12T09:35:48+05:30",
+    "items": 69
+   }
+  ],
+  "red_flags": {
+   "total": 20,
+   "by_source": {
+    "FE": 11,
+    "ET": 3,
+    "Mint": 2,
+    "BS": 4
+   }
+  },
+  "expert_calls": 3,
+  "expert_stocks": 1,
+  "expert_calls_unresolved": 0,
+  "themes": [
+   "auto_ev",
+   "aviation",
+   "banking",
+   "chemicals",
+   "copper",
+   "crude_oil",
+   "defence",
+   "fertiliser",
+   "gold",
+   "infrastructure",
+   "it_services",
+   "nbfc",
+   "pharma",
+   "power",
+   "shipping_ports"
+  ],
+  "theme_mentions": 32
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "BS-p28-call-1",
+    "symbol": "BLUESTARCO",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Blue Star",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Rabindra Nath Nayak",
+    "firm": "Nirmal Bang Research",
+    "source_id": "rabindra-nath-nayak--nirmal-bang-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 2075.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "Rs 2,075",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 28,
+    "page_label": "p.13",
+    "date": "2026-12-12",
+    "summary": "Maintained buy with target raised from Rs 1,971; sees Blue Star riding room AC tailwinds with 18 per cent volume growth over five years and a better project mix from data centres.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p28-call-2",
+    "symbol": "BLUESTARCO",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Blue Star",
+    "action": "HOLD",
+    "call": "HOLD",
+    "expert": "Sanjeev Kumar Singh",
+    "firm": "Motilal Oswal Research",
+    "source_id": "sanjeev-kumar-singh--motilal-oswal-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 1830.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "Rs 1,830",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 28,
+    "page_label": "p.13",
+    "date": "2026-12-12",
+    "summary": "Raised FY28 earnings estimate by 7 per cent on lower copper/aluminium costs and rupee gains but keeps neutral rating as valuations already price in margin recovery; stock at about Rs 1,755.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p28-call-3",
+    "symbol": "BLUESTARCO",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Blue Star",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Kotak Securities",
+    "source_id": "none--kotak-securities",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 1700.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "Rs 1,700",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 28,
+    "page_label": "p.13",
+    "date": "2026-12-12",
+    "summary": "Raised FY28 and FY29 earnings by 5-7 per cent, expecting a very strong H1CY27 for room AC sales as El Nino peaks; no rating printed.",
+    "scorecard": null
+   }
+  ],
+  "themes": [
+   {
+    "theme": "nbfc",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "RBI draft rules on NBFC ownership and control; Tata Trusts",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 1,
+    "page_label": "p.1",
+    "date": "2026-12-12",
+    "summary": "Tata Trusts is studying RBI draft norms that would need prior RBI approval for trustee changes in trusts holding 25% or more of an NBFC...",
+    "expert": null,
+    "firm": null,
+    "item_id": "FE-p1-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "fertiliser",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Fertiliser sales under digital farmer ID pilot",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 2,
+    "page_label": "p.2",
+    "date": "2026-12-12",
+    "summary": "Pilot linking subsidised fertiliser sales to farmer land records in 440 districts led to a 21% fall in urea and 13% fall in DAP sales...",
+    "expert": null,
+    "firm": null,
+    "item_id": "FE-p2-view-2",
+    "label": "Fertilisers",
+    "stocks": [
+     {
+      "symbol": "CHAMBLFERT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DEEPAKFERT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "FACT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PARADEEP",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "BOT (toll-annuity) highway PPP model",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 2,
+    "page_label": "p.2",
+    "date": "2026-12-12",
+    "summary": "Government proposed a hybrid BOT-toll and annuity highway model where it bears up to a quarter of project cost upfront, aimed at drawing private developers...",
+    "expert": null,
+    "firm": null,
+    "item_id": "FE-p2-view-4",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian IT services and US H-1B wage rules",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 4,
+    "page_label": "p.4",
+    "date": "2026-12-12",
+    "summary": "US Labour Department revised prevailing wage method for H-1B, possibly raising wages 20-33% from February 2027; Indian IT firms may become selective on visa renewals...",
+    "expert": "Achyuta Ghosh",
+    "firm": "HFS",
+    "item_id": "FE-p4-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "THEME",
+    "subject_text": "AI-led cybersecurity demand for IT services firms",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 4,
+    "page_label": "p.4",
+    "date": "2026-12-12",
+    "summary": "Rising agentic AI cyberattacks are creating new business for Indian IT firms such as Infosys, HCLTech and Wipro, which deploy autonomous AI agents to detect...",
+    "expert": null,
+    "firm": null,
+    "item_id": "FE-p4-view-2",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "aviation",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Indian airlines international air cargo share",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 4,
+    "page_label": "p.4",
+    "date": "2026-12-12",
+    "summary": "Indian carriers carry only about 20% of the country's international air cargo; Boeing expects India's freighter fleet to grow from under 20 to over 100...",
+    "expert": "Ashwin Naidu",
+    "firm": "Boeing",
+    "item_id": "FE-p4-view-3",
+    "label": "Aviation",
+    "stocks": [
+     {
+      "symbol": "GMRAIRPORT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INDIGO",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "shipping_ports",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Indian airlines international air cargo share",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 4,
+    "page_label": "p.4",
+    "date": "2026-12-12",
+    "summary": "Indian carriers carry only about 20% of the country's international air cargo; Boeing expects India's freighter fleet to grow from under 20 to over 100...",
+    "expert": "Ashwin Naidu",
+    "firm": "Boeing",
+    "item_id": "FE-p4-view-3",
+    "label": "Shipping and ports",
+    "stocks": [
+     {
+      "symbol": "ADANIPORTS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GESHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCI",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "MIXED",
+    "kind": "POLICY",
+    "subject_text": "RBI draft NBFC shareholding and control norms",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 7,
+    "page_label": "p.7",
+    "date": "2026-12-12",
+    "summary": "RBI's draft norms would compute shareholding changes at shareholder level and require approval for indirect changes, which may push strategic investors to reassess NBFC stakes...",
+    "expert": "Anjani Sharma",
+    "firm": "Deloitte India",
+    "item_id": "FE-p7-view-2",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "POLICY",
+    "subject_text": "RBI oversight of trustees of NBFC-owning trusts (editorial)",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 8,
+    "page_label": "p.8",
+    "date": "2026-12-12",
+    "summary": "FE editorial argues RBI's proposed prior approval for trustee appointments in trusts controlling NBFCs extends regulation too far and should be limited to changes that...",
+    "expert": null,
+    "firm": "Financial Express",
+    "item_id": "FE-p8-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "copper",
+    "direction": "BULLISH",
+    "kind": "COMMODITY",
+    "subject_text": "Copper supply and AI data centre demand",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 8,
+    "page_label": "p.8",
+    "date": "2026-12-12",
+    "summary": "Columnist says AI data centres need much copper while new deposits are scarce, lower grade and often in unstable regions, citing an attack at Pakistan's...",
+    "expert": "David Fickling",
+    "firm": "Bloomberg",
+    "item_id": "FE-p8-view-2",
+    "label": "Copper",
+    "stocks": [
+     {
+      "symbol": "HINDCOPPER",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDALCO",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "crude_oil",
+    "direction": "BEARISH",
+    "kind": "COMMODITY",
+    "subject_text": "Crude oil prices",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 10,
+    "page_label": "p.10",
+    "date": "2026-12-12",
+    "summary": "Oil fell more than 5% to its lowest since August after the US House voted to curb the Iran war and Netanyahu was replaced as...",
+    "expert": null,
+    "firm": "Reuters",
+    "item_id": "FE-p10-view-1",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Supreme Court order on bank retiree pension updation",
+    "paper": "FE",
+    "paper_name": "Financial Express",
+    "page": 20,
+    "page_label": "p.20",
+    "date": "2026-12-12",
+    "summary": "Supreme Court directed some banks that are Indian Banks' Association members to revise pensions in line with RBI's updation formula, saying banks are bound by...",
+    "expert": null,
+    "firm": "Supreme Court",
+    "item_id": "FE-p20-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold-loan lenders",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-12",
+    "summary": "A 35% fall in gold prices from the January peak has raised default risk; gold-loan firms are speeding collections, issuing auction notices, offering staff incentives for extra collateral and slowing new lending.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p4-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "gold",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold-loan lenders",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-12",
+    "summary": "A 35% fall in gold prices from the January peak has raised default risk; gold-loan firms are speeding collections, issuing auction notices, offering staff incentives for extra collateral and slowing new lending.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p4-view-1",
+    "label": "Gold",
+    "stocks": [
+     {
+      "symbol": "KALYANKJIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "THANGAMAYL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TITAN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "RBI draft norms on NBFC ownership and control",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-12",
+    "summary": "RBI proposed that any trust or entity holding 25% or more of an NBFC needs prior approval before inducting new trustees or beneficiaries; Tata Trusts and Tata Sons are seeking legal advice on the implications.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p4-view-2",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "BULLISH",
+    "kind": "GLOBAL",
+    "subject_text": "India-Czech Republic trade and defence ties",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 8,
+    "page_label": "p.5",
+    "date": "2026-12-12",
+    "summary": "India and the Czech Republic became strategic partners, signed seven agreements and aim to triple yearly bilateral trade from about $4 billion within five years, with wider defence co-production.",
+    "expert": "Narendra Modi",
+    "firm": null,
+    "item_id": "ET-p8-view-1",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "aviation",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Indian domestic aviation competition",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 9,
+    "page_label": "p.6",
+    "date": "2026-12-12",
+    "summary": "ET editorial says SpiceJet's troubles reflect consolidation and Indian barriers such as jet fuel taxes and congested airports; IndiGo and Air India hold over 90% share; it urges support for new low-cost carriers.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p9-view-1",
+    "label": "Aviation",
+    "stocks": [
+     {
+      "symbol": "GMRAIRPORT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INDIGO",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Nutraceutical manufacturing in drug facilities",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 12,
+    "page_label": "p.7",
+    "date": "2026-12-12",
+    "summary": "The DCC suggested pharma firms may make nutraceuticals in existing facilities in a separate block with safeguards; botanical extracts and unapproved ingredients need segregated blocks.",
+    "expert": null,
+    "firm": "Drugs Consultative Committee",
+    "item_id": "ET-p12-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Highway BOT toll-cum-annuity model",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 18,
+    "page_label": "p.9",
+    "date": "2026-12-12",
+    "summary": "The road ministry finalised a model concession for a BOT toll-cum-annuity model giving developers 25% of project cost as risk-free annuity beyond 40% viability gap funding, to attract private highway investment.",
+    "expert": null,
+    "firm": "Ministry of Road Transport and Highways",
+    "item_id": "ET-p18-view-1",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold loan financiers",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 22,
+    "page_label": "p.11",
+    "date": "2026-12-12",
+    "summary": "Moody's warned that falling gold prices raise default risk and profit pressure for gold-loan lenders, with loans above 90% LTV most vulnerable; RBI urged auctions only as a last resort.",
+    "expert": null,
+    "firm": "Moody's Ratings",
+    "item_id": "ET-p22-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Drug regulator online complaint portals for spurious medicines",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 11,
+    "page_label": "sec.11",
+    "date": "2026-12-12",
+    "summary": "The drugs regulator asked states and Union territories to set up web pages where patients, doctors and chemists can report substandard or spurious medicines, after quality lapses and cough syrup deaths.",
+    "expert": null,
+    "firm": "Central Drugs Standard Control Organisation",
+    "item_id": "Mint-p11-view-1",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Information technology stocks",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 13,
+    "page_label": "sec.13",
+    "date": "2026-12-12",
+    "summary": "The BSE IT index was the best performer of the week as foreign capital rotated from AI-heavy markets towards India, though worries over AI-led pricing pressure on IT services persist.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p13-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "power",
+    "direction": "BULLISH",
+    "kind": "THEME",
+    "subject_text": "Data centres and power demand",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 14,
+    "page_label": "sec.14",
+    "date": "2026-12-12",
+    "summary": "Moody's says data centres could take about a third of power consumption in Mumbai, Chennai and Hyderabad by FY30, raising concerns about power infrastructure; it sees national power demand growing 6-7% a year.",
+    "expert": null,
+    "firm": "Moody's",
+    "item_id": "Mint-p14-view-1",
+    "label": "Power and power tariffs",
+    "stocks": [
+     {
+      "symbol": "ACMESOLAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ADANIENSOL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ADANIGREEN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ADANIPOWER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CESC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CLEANMAX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JPPOWER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWENERGY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NAVA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NHPC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NLCINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NTPC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NTPCGREEN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POWERGRID",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RPOWER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SJVN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAPOWER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TORNTPOWER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VEDPOWER",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "chemicals",
+    "direction": "BULLISH",
+    "kind": "POLICY",
+    "subject_text": "Chemical parks in coastal states",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 14,
+    "page_label": "sec.14",
+    "date": "2026-12-12",
+    "summary": "The Centre asked coastal states to offer land, power, water, faster clearances and other incentives for chemical parks, to raise domestic chemical output and cut import dependence.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p14-view-2",
+    "label": "Chemicals",
+    "stocks": [
+     {
+      "symbol": "AARTIIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AETHER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ANURAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATUL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHAMBLFERT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CLEAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COROMANDEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DEEPAKFERT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DEEPAKNTR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FACT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FLUOROCHEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HSCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JUBLINGREA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LINDEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NAVINFLUOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PARADEEP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PCBL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIDILITIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PRIVISCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SOLARINDS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUMICHEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SWANCORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACHEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UPL",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "NOT_STATED",
+    "kind": "THEME",
+    "subject_text": "IT sector and job creation",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 3,
+    "page_label": "p.1",
+    "date": "2026-12-12",
+    "summary": "CEA said IT including GCCs is too small to meet employment needs and urged focus on trade skills, human-centric services and agro-processing.",
+    "expert": "V Anantha Nageswaran",
+    "firm": "Chief Economic Advisor",
+    "item_id": "BS-p3-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NOT_STATED",
+    "kind": "SECTOR",
+    "subject_text": "Cancer immunotherapy drug pricing in India",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 11,
+    "page_label": "p.6",
+    "date": "2026-12-12",
+    "summary": null,
+    "expert": null,
+    "firm": "M|O|C Cancer Care",
+    "item_id": "BS-p11-view-1",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Bank credit growth",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.8",
+    "date": "2026-12-12",
+    "summary": "Credit growth above 20 per cent reflects a low base, shift from bond market to bank loans ahead of rate hikes and rising underlying demand; expected to moderate but stay elevated around 16 per cent, possibly near 17 per cent.",
+    "expert": "Saurabh Bhalerao",
+    "firm": "CareEdge",
+    "item_id": "BS-p17-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "OTHER",
+    "subject_text": "Bank system liquidity",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.8",
+    "date": "2026-12-12",
+    "summary": "IDFC First Bank Research expects system liquidity to stay persistently negative as deposit competition intensifies and banks raise deposit rates on select tenures.",
+    "expert": null,
+    "firm": "IDFC First Bank Research",
+    "item_id": "BS-p17-view-4",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "RBI draft grievance redress norms for banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.8",
+    "date": "2026-12-12",
+    "summary": "RBI proposed monthly grievance days at branches, 30-day resolution where no timeline exists and board-approved redress policies across banks and NBFCs; comments due by January 1, 2027.",
+    "expert": null,
+    "firm": "Reserve Bank of India",
+    "item_id": "BS-p17-view-5",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "IT, autos and public sector banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 27,
+    "page_label": "p.12",
+    "date": "2026-12-12",
+    "summary": "IT gained as overseas funds rotated from AI hardware to asset-light service providers, autos on lower input costs, and PSU banks on robust credit growth, healthy asset quality and higher-rate margin tailwind.",
+    "expert": "Vinod Nair",
+    "firm": "Geojit Investments",
+    "item_id": "BS-p27-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "IT, autos and public sector banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 27,
+    "page_label": "p.12",
+    "date": "2026-12-12",
+    "summary": "IT gained as overseas funds rotated from AI hardware to asset-light service providers, autos on lower input costs, and PSU banks on robust credit growth, healthy asset quality and higher-rate margin tailwind.",
+    "expert": "Vinod Nair",
+    "firm": "Geojit Investments",
+    "item_id": "BS-p27-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "IT, autos and public sector banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 27,
+    "page_label": "p.12",
+    "date": "2026-12-12",
+    "summary": "IT gained as overseas funds rotated from AI hardware to asset-light service providers, autos on lower input costs, and PSU banks on robust credit growth, healthy asset quality and higher-rate margin tailwind.",
+    "expert": "Vinod Nair",
+    "firm": "Geojit Investments",
+    "item_id": "BS-p27-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   }
+  ]
+ },
+ "papers_kept": null
+}
