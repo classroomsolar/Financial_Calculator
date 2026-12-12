@@ -459,7 +459,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 1 | Delete the merged branches `step6-gaps-list` and the step 7 branches in his laptop Chrome (Claude in Chrome) - branch deletion is refused from the cloud session | After each PR merges | - | D59 |
 | 2 | ~~Delete the 29 old Vercel preview deployments and the placeholder~~ - done (Vercel API 12 Dec 2026) | - | G083 (closed) | Dec5, D71 |
 | 3 | Optional: open the production address signed out once to see the Vercel login page (settings already confirmed by the Vercel API, 12 Dec 2026) | Any time | G078 (closed) | D4, PLAN-C3-2 |
-| 4 | Confirm the GitHub $0 spending limit on the Billing page | Any time | G092 | PLAN-C3-1 |
+| 4 | ~~Confirm the GitHub $0 spending limit on the Billing page~~ - **done 13 Dec 2026 (D81):** no card saved, $10.51 / $12 used; the code part (minutes line) is build PR B2-2 | - | G092 | PLAN-C3-1, D81 |
 | 5 | Re-paste the Apps Script timer and run `install()` (5 triggers); confirm on the Triggers page | Any time | G085 | AUD-B-03, D41 |
 | 6 | Confirm the 19 VERIFY lender rows in the RBI NBFC XLSX (list from Claude) | After Claude gives the list | G103 | PLAN-C3-11 |
 | 7 | Approve the PDF splitter script once at his Google sign-in | When the splitter is built (step 13) | G004 | Dec8 |
@@ -468,6 +468,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 10 | Allow the one-time PC backfill and sign in himself where a page asks | When planned (step 13) | G042 | PLAN-PC, D69 |
 | 11 | Load a Groww export in his own browser for the mapping test (the file never leaves his device) | When the guide exists | G080 | PLAN-O001 |
 | 12 | Have both plans reviewed independently in AI Studio (workflow step 11; no personal data in what he gives it, D77) | Step 11 | G110 | D48, D77 |
+| 13 | NEW (step 8): after build PR B6-1 merges, tick repository Settings -> Actions -> General -> "require actions to be pinned to a full-length commit SHA" | After B6-1 (step 13) | G097 | PLAN-6 |
+| 14 | NEW (step 8): if decision #17 is (b), press "Run workflow" once on the GitHub Actions page (daily-run, mode morning, trigger manual, `simulate_failure` on) at about 09:20 on one Z.1 day | B8 (step 13) | G091 | D74, B3-3 |
 
 ## 15. Register changes made with this list (same PR)
 
@@ -479,6 +481,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 * D49 evidence: `plan/Gaps_list.md` is the workflow's step 6 file (named in CLAUDE.md step 6); 8 tracked `.md` files.
 * REQ-4 note: listed as gap G109; the CSV re-class moves to the step 13 document fixes (no fixes in step 6).
 * Counts table updated after merging `848b344` (DONE 278, PARTIAL 56, NOT DONE 41, INVESTIGATE 10, CUT 2; total 387).
+
+**Step 8 (13 Dec 2026, `plan/Development_SoFar.md`):** register section I.8 (ST8-1..ST8-4: CI minutes first in B2, Dependabot monthly, build PRs after the Actions reset with one CI run per PR, G040 review PR from Claude's session) and the D48 note; new gap rows G128 (AR-O25), G129 (AR-A08); decision #17 (section 13) and Sir's tasks #13, #14 (section 14); #4 marked done (D81).
 
 Pointers to this file: CLAUDE.md (workflow step 6), README.md, the header table of `PROJECT_MASTER.md` (the part
 above section 1 that Sir calls "section 0"), `RESEARCH_UPGRADE_SPEC.md` header.
@@ -553,7 +557,7 @@ Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and
 | my choice needed | 6 |
 
 Coverage: 116 of 116 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new; AR-O25, AR-A08 new in step 8); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
-Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8); 11 open manual tasks (section 14; #2 done, #3 optional). Step 7 (section 18): 123 of 123 open rows
+Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8); 12 open manual tasks (section 14; #2 and #4 done, #3 optional; #13, #14 new in step 8). Step 7 (section 18): 123 of 123 open rows
 answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11.
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
@@ -735,7 +739,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 
 G110 (umbrella) closes when every row above is built and verified or decided by Sir (D50 DONE only at the end of step 14).
 
-**Step 8 (13 Dec 2026, `plan/Development_SoFar.md`):** the batch order is kept - no dependency conflict found (every dependency on a later batch is a planned split). Moved for Actions minutes only (D81, ST8-1): G116 rest and the new G128 to the first PR of B2; G092's minutes line from B6 to B2. New rows G127 (found 13 Dec), G128 and G129 (step 8) are planned in B6, B2 and B6.
+**Step 8 (13 Dec 2026, `plan/Development_SoFar.md`):** the batch order is kept - no dependency conflict found (every dependency on a later batch is a planned split). Moved for Actions minutes only (D81, ST8-1): G116 rest and the new G128 to the first PR of B2; G092's minutes line from B6 to B2. New rows G127 (found 13 Dec), G128 and G129 (step 8) are planned in B6, B2 and B6. Design adjustment (ST8-4): G040's quality-snapshot review PR is opened by Claude's session, not by the market-data job with `GITHUB_TOKEN` (such a PR starts no workflow, so it could never show green checks). Build order inside each batch, PR split and minutes: `plan/Development_SoFar.md`.
 
 ### 18.3 Where one fix solves or breaks another
 
