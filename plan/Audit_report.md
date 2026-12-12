@@ -41,10 +41,10 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | Severity | Open rows |
 |---|---|
 | critical | 2 |
-| high | 16 |
-| medium | 54 |
+| high | 18 |
+| medium | 55 |
 | low | 41 |
-| **Total open** | **113** |
+| **Total open** | **116** |
 
 Closed since the audits (fixed, with evidence): section 9 (112 rows; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -91,6 +91,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N27 | NSE Announcements feed holds only the current day (179 items at 11:17 on 12 Dec, all from 00:03 that day); the 09:30 fetch misses filings made after the close. | BUG | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json` | Fetch also in the evening and ~23:40; merge by seen-set (with R.1b) | D30, R.1b | step 7 research |
 | AR-N28 | Filings items without a link (Encumbrance 20 of 20, Announcements 166 of 179 on 12 Dec) can never pass `check_item`, which needs an https NSE link: pledge flags are impossible. | BUG | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | Allow `link_kind: feed` with the filing's identifiers, SUSPECTED unless a filing link exists | D30, D20 | step 7 research |
 | AR-N29 | Financial Results feed frozen (same 3 items of 3 Nov 2026 on 11 and 12 Dec); counted failed, not stale. | BUG | medium | probe runs 48830738108, 48938092591 | State `stale_source`; results flags from Announcements | D30 | step 7 research |
+| AR-N30 | NSE serves filing PDFs from `nsearchives.nseindia.in`, which `ALLOWED_HOSTS` lacks: no linked Announcements filing can pass `check_item`. | BUG | high | `engine/redflags/filings.py:46, 79-81`; probe runs 48830738108, 48938092591 | Add the `.in` hosts (rule 3 / AD13 note) | D30, D20, AD13 | step 7 verifier |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
 
@@ -140,6 +141,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D23 | 6E research families (D44), R3, R4, R8 and the one-time IIMA factor-data download not scheduled (IIMA window closes 6 Jan); walk-forward validation (O034) not applied to the rank model. | GAP | medium | register D44, D45, R3, R4, R8; `engine/market_engine.py:442` (walk-forward only in the legacy engine) | Schedule before 6 Jan (IIMA); plan walk-forward for the model backtest; Sir decides each rejected research item (RES-2) | D44, D45, R3, R4, R8, RES-2 | HO-C37, HO-C34 |
 | AR-D24 | Dividend reconciliation built as a plausibility band, not the planned 3 stocks x 2 years equality check (changed without Sir's yes). Sir decides. | WRONG_BUILD | low | `engine/backtest.py:161-192` | Put band vs equality to Sir (step 12) | 6C-M4 | HO-C46 |
 | AR-D25 | Tests missing for working backtest choices: semi-annual check days (March / September), ranks 201-500 slippage mapping, TAX_EXCEEDED_CASH. | GAP | low | `engine/backtest.py:779-784`, `:677-679`, `:2062, 2087`; no test (grep `engine/tests`) | Add three tests | B3, B5, B7 | REG-B3, REG-B5, REG-B7 |
+| AR-D26 | Paper ledger / clock value a holding across an unadjusted demerger on the unadjusted series: false NAV loss. | WRONG_BUILD | medium | `engine/decision/rules.py:68-77`; `engine/decision/paper_clock.py:99-112` | Value at the last pre-ex close (ESTIMATED_DEMERGER) until a price-factor row exists | B4-4, D39, S9 | step 7 verifier |
 
 ## 5. Algo engine (AR-A)
 
@@ -150,6 +152,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-A03 | R2 (demote about 12 strategies, drop gap-up continuation and squeeze) waits for the per-strategy numbers. | GAP | low | register R2 NOT DONE | Decide from AR-A02's numbers; change `algo.json` | R2 | HO-C18 |
 | AR-A04 | Per-strategy algo paper trading / sub-ledgers (O035, W11) not built (cut by D43 without Sir's own yes). | GAP | medium | no sub-ledger code in `engine/` (grep) | Build per-strategy sub-ledgers on `paper-ledger` | PLAN-5 | HO-C31 |
 | AR-A05 | `algo_stats.json` stores an absolute sandbox path (`benchmarks.dir`). | DOC | low | `engine/algo/algo_backtest.py:589`; `engine/config/algo_stats.json` | Write it repo-relative | PLAN-6 | step 7 research |
+| AR-A06 | An open algo signal across an unadjusted demerger is closed STOPPED by the false fall; a holding Sir marked as an algo position then shows SELL. | BUG | high | `engine/algo/live.py:280-300`; `website/assets/wealth_core.js:1113-1115` | `state_reason DEMERGER_UNADJUSTED`; ALGO_* suppressed under DEMERGER_CHECK | D79, AB1-5 | step 7 verifier |
 
 ## 6. Website (AR-W)
 
@@ -349,7 +352,8 @@ key is deleted ("No keys"); then, with Sir's yes, the unused service account was
 ## 12. Verification
 
 **Step 7 (12 Dec 2026):** eight new issues found while researching how each gap is solved were added with the next
-free IDs (AR-N27, AR-N28, AR-N29, AR-A05, AR-W14, AR-O22, AR-O23, AR-O24; gap rows G116-G123) and AR-D18 was
+free IDs (AR-N27, AR-N28, AR-N29, AR-A05, AR-W14, AR-O22, AR-O23, AR-O24; gap rows G116-G123), plus three found by
+the step 7 verifiers (AR-N30, AR-A06, AR-D26; gap rows G124-G126) and AR-D18 was
 corrected (IPFT dates). How each issue is solved: `plan/Gaps_list.md` section 18.
 
 **Step 7 PART A (12 Dec 2026, `main` 85519af):** two independent verifier agents (they wrote neither this report nor the
