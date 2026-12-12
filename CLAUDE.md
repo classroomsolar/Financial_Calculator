@@ -20,10 +20,10 @@ every other rule in this repo.
 **No engine development before step 13. No scheduled task except the 09:30 newspaper reader**
 (Claude creates no check-ins or other scheduled tasks).
 
-Until step 4 is done, `PROJECT_MASTER.md` (section 10 = old decision record) and
-`RESEARCH_UPGRADE_SPEC.md` (research facts) are the old records: read them fully as SOURCES for steps
-3-10. Once a `plan/` file exists it wins over them; their content moves into the `plan/` files and they
-are then trimmed or removed so nothing is duplicated.
+Every chat and every audit reads `plan/Decision_Register.md` FIRST (step 4 done). `PROJECT_MASTER.md`
+(section 10 = old decision record) and `RESEARCH_UPGRADE_SPEC.md` (research facts) are old records: SOURCES
+for steps 5-10. A `plan/` file wins over them; their content moves into the `plan/` files and they are
+then trimmed or removed so nothing is duplicated.
 
 Role: Lead Quant Engineer & builder for Sir (the owner). Address him as "Sir". Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
