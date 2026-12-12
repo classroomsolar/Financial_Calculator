@@ -3,26 +3,32 @@
 Owner: Sir (Jay). Project importance: 10/10. Private repo `classroomsolar/Financial_Calculator`
 (MarketMind). Consolidated into one documentation set on 9 Dec 2026 (section 15).
 
-**The documentation set (one home per topic, no duplicates):**
+**Sir's workflow of 12 Dec 2026 (strict, one step at a time; full text in `CLAUDE.md`).** The
+project's live documents are the files in the `plan/` folder. This file is now an OLD RECORD: it is
+kept only as a source while its content moves into the `plan/` files, and wherever this file and a
+`plan/` file differ, the `plan/` file wins.
 
-| File | Holds | Never holds |
+| Topic | Live home (Sir's workflow) | This file |
 |---|---|---|
-| `PROJECT_MASTER.md` (this file) | summary, status (section 1 only), how it works (one timeline, section 3), repo map, how to run, skills and the scheduled task, plan, verification, the decision register (section 10), privacy rules, risks, history | research evidence |
-| `RESEARCH_UPGRADE_SPEC.md` | research facts only: data-source probes, factor evidence, backtest design, tax and cost rules, sources | status, plan, decisions (it points here) |
-| `CLAUDE.md` | the short rule list Claude reads automatically + pointers | anything not also decided in section 10 here |
-| `README.md` | the GitHub landing pointer | - |
+| Everything built so far, status, timeline (step 3) | `plan/Development_Report.md` | sections 1, 4, 14 = old record |
+| All decisions, current wording + history (step 4) | `plan/Decision_Register.md` | section 10 = old record, NOT the register |
+| Unresolved audit issues + proposed fixes (step 5) | `plan/Audit_report.md` | sections 7.1, 8 = old record |
+| Gaps between decisions and what was built (step 6) | the gaps list in `plan/` (step 6) | - |
+| Plan to correct what is built (step 8) | `plan/Development_SoFar.md` | section 7 = old plan, superseded |
+| Plan for the future steps (steps 9-10) | `plan/Future_development.md` | section 7 = old plan, superseded |
+| Research facts | `RESEARCH_UPGRADE_SPEC.md` (until moved into `plan/`) | - |
+| Rules Claude reads first | `CLAUDE.md` | - |
 
-Rules for the set: every PR updates it in the same PR; status is written only in section 1; a
-decision is written only in section 10 (other places cite its ID); superseded wording goes to
-section 14, never left inline; no other `.md` files in the repo. The 140 requirements, in Sir's
-own words, live in `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`.
+Still live here until moved: how to run things and the Apps Script outside timer (section 5; tests
+read it), skills and the scheduled task (section 6), privacy rules (section 12). The 140
+requirements, in Sir's own words, live in `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`.
 
 Section numbers 5, 6, 7, 8, 10, 11, 12 and 13 and all decision IDs (AD, D, S, B, C, W) are kept
 stable because code comments and the website glossary cite them.
 
 ---
 
-## 1. Status at a glance (the only place status is written; updated 11 Dec 2026, after #57 and the 6D.2 audit)
+## 1. Old status record (live status: `plan/Development_Report.md`, Sir 12 Dec 2026; updated 11 Dec 2026, after #57 and the 6D.2 audit)
 
 | Area | State |
 |---|---|
@@ -1363,7 +1369,9 @@ Batch O branch (10 Dec 2026): `1833 passed, 1 skipped` (new: `test_batch_o_timer
 | D-21 | Claude skills in step with the code | 6 skills; india-quant-engine and india-wealth-dashboard behind the code until W12 |
 | D-22 | Project Instructions updated | Done 9 Dec 2026 (Sir pasted the text; digest line removed in the clean-up) |
 
-## 10. Decision register (the only place a decision is written)
+## 10. Old decision record (superseded as the register by `plan/Decision_Register.md`, Sir 12 Dec 2026)
+
+OLD RECORD, kept as a source for `plan/Decision_Register.md`. The live register is `plan/Decision_Register.md`; where they differ, the `plan/` file wins.
 
 Current wording only. What a rule replaced is in section 14 ("Superseded wording"). IDs: AD =
 architecture, D = Sir's decisions and the design decisions taken from them, C = shared
