@@ -53,6 +53,7 @@ and build plan"). Code checked on `main` at `aabc7b4`. All times IST.
 | D62 | Weekends: Friday's list stays live on the website; a new list comes on Monday. | No weekend run replaces Friday's list (weekly/evening runs on Sat-Sun publish nothing over it); test | Test + a real weekend | 12 Dec 2026 | Sir | NOT DONE | `daily_run.yml` Saturday weekly run publishes latest.json (S10; D40 "Saturday weekly list"); 12 Dec: weekly list 09:13 (`5994a01`), evening list 12:23 (`e612b62`) replaced the morning list (DevRep obs 2) | Changes D40 and S10 (History). The weekly ledger check itself can still run (S5, S9). |
 | D63 | The 6 project skills are updated as a fixed task of `plan/Development_SoFar.md`: planned in step 8, done in step 13 right after the engine fixes, delivered to Sir as skill cards to save. | 6 updated skills proposed as skill cards | Cards delivered | 12 Dec 2026 | Sir | NOT DONE | DevRep obs 27 (4 skills describe the old timeline) | Replaces "Z.3 skills updated" (HO C26). |
 | D64 | Fix every reader failure of the Saturday 12 Dec run: BS pages 15-20 not read; Mint completeness unprovable; ET/Mint/BS PARTIAL by the text route; FE scanned (81 items unverifiable) - free OCR on the runner; 3 of 6 filing feeds failed; SpiceJet not matched (look up NSE symbols outside the list); alert when a weekday has no news-facts by 10:30; run stopped mid-way once; reader wrongly said no website check exists. | Each failure fixed with a test or a live proof | Live reader run + tests | 12 Dec 2026 | Sir | NOT DONE | HO D1-D9; DevRep obs 16, 18, 21, 24 | "All to fix" (HO D). |
+| D78 | Items cut with Sir's own yes (the CUT rows: REQ-1 and Dec12, plus D38-4, D38-5, D9, R16 named there) are out of scope: they are kept here only as a record and are NOT carried into the audit report, gaps list, research or plans (steps 5-14). Every item cut without Sir's own yes is back in scope and is worked on like any other open item. Every PARTIAL, NOT DONE and INVESTIGATE row goes into step 5 (audit issues) / step 6 (gaps list), is researched in step 7, planned in step 8 (or 9-10) and built in step 13 (or 14). | CUT rows absent from steps 5-14 outputs; every open row present in the gaps list | Gaps list checked against this register | 12 Dec 2026 16:11 | Sir | DONE | This row; D50 | Choices only Sir can make (R.1b, R.4, D74, REQ-3, RES-1..3, PLAN-C3-1) are put to him as options inside the step 7/8 plans. |
 
 ## B. Sir's decisions found outside PM section 10 (Project memory, Sir's docs)
 
@@ -569,11 +570,11 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 276 |
+| DONE | 277 |
 | PARTIAL | 55 |
 | NOT DONE | 39 |
 | INVESTIGATE | 11 |
 | CUT | 2 |
-| Total | 383 |
+| Total | 384 |
 
 History rows (old wording): 51.
