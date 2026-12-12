@@ -43,7 +43,11 @@ KIND = "nse_filing_facts"
 MODE = "claude_digest"
 BRANCH = "filings-facts"
 ITEM_FIELDS = ("symbol", "company", "type", "title", "link", "published_ist", "summary", "source")
-ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com", "archives.nseindia.com"}
+# NSE hosts a filing link may point to. NSE now serves filing PDFs from nsearchives.nseindia.in and redirects
+# www.nseindia.com to www.nseindia.in (probe runs 48830738108 / 48938092591; step 7 gap G124, Sir's yes 13 Dec 2026):
+# the same NSE source on its new .in hosts, so both are allowed (CLAUDE.md rule 3 / AD13 note).
+ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com", "archives.nseindia.com",
+                 "nsearchives.nseindia.in", "www.nseindia.in"}
 FEED_STATES = {"ok", "failed", "empty"}
 STATUSES = ("OK", "PARTIAL", "FAILED")
 MAX_ITEMS = 500
@@ -78,7 +82,7 @@ def check_item(it, date: str) -> list[str]:
         errs.append("title longer than 200 characters (shorten it)")
     u = urlparse(it["link"])
     if u.scheme != "https" or (u.hostname or "").lower() not in ALLOWED_HOSTS:
-        errs.append("link must be https on an NSE host (nsearchives.nseindia.com / www.nseindia.com)")
+        errs.append("link must be https on an NSE host (nsearchives.nseindia.com / .in, www.nseindia.com / .in)")
     if not IST_RE.match(it["published_ist"]):
         errs.append("published_ist must look like 2026-12-09T10:05:00+05:30")
     else:

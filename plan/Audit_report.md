@@ -41,12 +41,12 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | Severity | Open rows |
 |---|---|
 | critical | 2 |
-| high | 18 |
+| high | 17 |
 | medium | 55 |
 | low | 41 |
-| **Total open** | **116** |
+| **Total open** | **115** |
 
-Closed since the audits (fixed, with evidence): section 9 (112 rows; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
+Closed since the audits (fixed, with evidence): section 9 (113 rows; AR-N30 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
 **The two critical issues** - Sir, 12 Dec 2026 (register D79): named in the step 6 gaps list, researched in step 7,
 put in the FIRST batch of `plan/Development_SoFar.md` (step 8) and built first in step 13, each with a test that
@@ -91,7 +91,6 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N27 | NSE Announcements feed holds only the current day (179 items at 11:17 on 12 Dec, all from 00:03 that day); the 09:30 fetch misses filings made after the close. | BUG | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json` | Fetch also in the evening and ~23:40; merge by seen-set (with R.1b) | D30, R.1b | step 7 research |
 | AR-N28 | Filings items without a link (Encumbrance 20 of 20, Announcements 166 of 179 on 12 Dec) can never pass `check_item`, which needs an https NSE link: pledge flags are impossible. | BUG | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | Allow `link_kind: feed` with the filing's identifiers, SUSPECTED unless a filing link exists | D30, D20 | step 7 research |
 | AR-N29 | Financial Results feed frozen (same 3 items of 3 Nov 2026 on 11 and 12 Dec); counted failed, not stale. | BUG | medium | probe runs 48830738108, 48938092591 | State `stale_source`; results flags from Announcements | D30 | step 7 research |
-| AR-N30 | NSE serves filing PDFs from `nsearchives.nseindia.in`, which `ALLOWED_HOSTS` lacks: no linked Announcements filing can pass `check_item`. | BUG | high | `engine/redflags/filings.py:46, 79-81`; probe runs 48830738108, 48938092591 | Add the `.in` hosts (rule 3 / AD13 note) | D30, D20, AD13 | step 7 verifier |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
 
@@ -195,7 +194,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-O19 | Some work went straight to `main` without a PR (e.g. `9b7cdb6`); branch protection is not available on this private plan. | OPS | low | commit `9b7cdb6`; `gh api .../branches/main/protection` -> HTTP 403 | Keep the PR rule (CLAUDE.md rule 9); CI on every push | AD16 | OBS-39 |
 | AR-O20 | 19 VERIFY lender rows (12 nbfc, 7 other_financial) not confirmed. Sir's task. | OPS | low | register PLAN-C3-11 NOT DONE; `PROJECT_MASTER.md` 10.6 | Give Sir the list; he confirms in the RBI NBFC XLSX | PLAN-C3-11 | HO-C47 |
 | AR-O21 | Requirements cut by Claude without Sir's yes: V022 hourly refresh, V028 / V029 studies of other sites and calculators (REQ-2); V019 / V071 called moot (REQ-3). | GAP | low | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` rows V022, V028, V029, V019, V071 | Restore V022 (within free minutes, D37), V028 / V029; Sir's yes to close V019 / V071 | REQ-2, REQ-3 | HO-C33, OBS-43 |
-| AR-O22 | GitHub Actions free allowance mostly used (about 1,335 wall-clock / 1,708 billed job-minutes since 1 Dec of about 2,000; CI the largest share); without a payment method Actions are blocked when it runs out - the daily chain would stop. | OPS | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing | CI `paths-ignore` for docs, no repeat test run after merge, `ubuntu-slim` for light jobs, monthly minutes line; Sir checks billing | D37, PLAN-C3-1 | step 7 research |
+| AR-O22 | GitHub Actions free allowance mostly used (about 1,335 wall-clock / 1,708 billed job-minutes since 1 Dec of about 2,000; CI the largest share); without a payment method Actions are blocked when it runs out - the daily chain would stop. | OPS | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing | Docs-only changes skip the heavy jobs (DONE 13 Dec 2026, D80); still open: monthly minutes line, Sir checks billing | D37, PLAN-C3-1 | step 7 research |
 | AR-O23 | CI never runs `test_workflows_parse.py` (no PyYAML): 14 tests collapse to one skip. | BUG | medium | `engine/tests/test_workflows_parse.py:8`; `.github/workflows/ci.yml:38`; ci-log run 48976840899 | Install pinned pyyaml; fail, not skip, when CI=true | P7, AD16 | step 7 research |
 | AR-O24 | Apps Script text expects HTTP 204 from a workflow dispatch; GitHub now returns 200 with the run ID. | DOC | low | PM section 5 Apps Script; docs.github.com REST | Accept 200 and 204 | O-1, AUD-B-03 | step 7 research |
 
@@ -322,6 +321,7 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 | HO-C44a | PM section 1 stale (relabelled as old record) | `PROJECT_MASTER.md:5-9, 31` (PR #69) |
 | REG-PLAN-S0 | Empty filings publish never seen live | `filings-facts` commits `e6b468c` (11 Dec, OK, 0 items) and `0f7ffe5` (12 Dec, PARTIAL, 0 items) |
 | REG-S3 | December quality-list refresh to check | Weekly refresh built: `.github/workflows/market_data.yml:8-16`; `engine/quality_lists.py:412` (pick-up of NSE's end-December change: re-check early January) |
+| AR-N30 (step 7 verifier, G124) | NSE filing links on `nsearchives.nseindia.in` rejected by `ALLOWED_HOSTS` | Fixed 13 Dec 2026 (D80, Sir's yes before step 13): both `.in` hosts allowed; test `test_filings_check_accepts_nse_in_hosts_g124` |
 | AR-W12 (OBS-41b, REG-AD3, REG-D4) | Vercel SSO on the production address not confirmed | Vercel API `get_project` 12 Dec 2026 (step 7 PART A): Vercel Authentication on, deployment type "all" (incl. production domains); password protection off; register D4, AD3, PLAN-C3-2 DONE |
 | AR-W13 (9D WEB-16, HO-C39) | 29 old Vercel previews and the placeholder not deleted | Vercel API `list_projects` / `list_deployments` 12 Dec 2026: one project, 28 deployments, oldest = #57 merge of 11 Dec 23:18 IST; register Dec5, D71 DONE |
 | AR-O03 (REG-PR4, REG-AD15, OBS-37, OBS-38) | Leaked service-account key of 8 Dec; unused service account against AD15 | Google Cloud console 12 Dec 2026: key already deleted ("No keys", so GitHub's cached commit cannot be used; risk of the old commit accepted, D75); service account `newspaper-reader` deleted with Sir's yes; register AD15 DONE |

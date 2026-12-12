@@ -321,3 +321,25 @@ def test_pypdf_is_pinned_to_one_version_everywhere():
     pins = {n: v for n, v in pins.items() if v}
     assert set(pins) == {"ci.yml", "daily_run.yml", "news_reader.yml", "probe_sources.yml"}
     assert {x for v in pins.values() for x in v} == {"==7.3.0"}, pins
+
+
+def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
+    """G116 (step 7, Sir's yes 13 Dec 2026): documents-only changes skip test / website / live-check to save Actions
+    minutes, but job `changes` still runs the secret scan (one green check per PR); docs tests read stay 'code'."""
+    ch = job(CI, "changes")
+    assert "python3 engine/ops/secret_scan.py" in ch and "code: ${{ steps.diff.outputs.code }}" in ch
+    assert "    permissions:\n      contents: read" in ch and "contents: write" not in ch
+    pattern = re.search(r"grep -Evq '(\^\([^']*\))'", ch).group(1)
+    assert pattern == r"^(plan/|requirements/|CLAUDE\.md$|README\.md$)"
+    for doc in ("plan/Gaps_list.md", "CLAUDE.md", "README.md", "requirements/COMPLETE_REQUIREMENTS_REGISTER.csv"):
+        assert re.match(pattern, doc), doc
+    for code in ("PROJECT_MASTER.md", "RESEARCH_UPGRADE_SPEC.md", "engine/run_daily.py", "website/index.html",
+                 ".github/workflows/ci.yml", "plan.py"):
+        assert not re.match(pattern, code), code
+    test = job(CI, "test")
+    assert test.startswith("\n  test:\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n") or \
+        "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in test
+    assert "python engine/ops/secret_scan.py" in test               # the full test job still scans too
+    assert "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in job(CI + "\n  end:\n", "website")
+    assert "if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'" in job(CI + "\n  end:\n", "live-check")
+    assert 'base="" ;;' in ch and "code=true" in ch                 # unknown base = run everything
