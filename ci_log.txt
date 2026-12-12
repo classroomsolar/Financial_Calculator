@@ -1,4 +1,4 @@
-ci success | commit 85519afde9d1409a56948148c401abc64f794784 | run 48976840899 | 2026-12-12T13:04:13Z
+ci success | commit 4ce03c2e80929ec1e4cc83e538584b2d6d37828b | run 49001185145 | 2026-12-12T17:09:10Z
 --- pytest (last 25 lines)
 ........................................................................ [ 26%]
 ........................................................................ [ 30%]
@@ -23,7 +23,7 @@ ci success | commit 85519afde9d1409a56948148c401abc64f794784 | run 48976840899 |
 ........................................................................ [ 93%]
 ........................................................................ [ 97%]
 ..........................................................               [100%]
-2144 passed, 3 skipped in 455.33s (0:07:35)
+2144 passed, 3 skipped in 416.47s (0:06:56)
 pytest exit=0
 --- dry run
 DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.
@@ -33,7 +33,7 @@ NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/c
 data_asof 2026-12-11 (expected session 2026-12-11), regime RISK_ON, paused False, no_new_buys none
 watchlist AVOID 98, BUY 17, HOLD 23, INSUFFICIENT_DATA 4 | ranked 122 | MF NAVs 1 | news 7
 actions BUY D21 x17, SELL D22a x5, SELL D22b x1, SELL D22c x1, TRIM D22d x1, WATCH D20 x4 | red flags 5 | newspapers FE=READ ET=READ Mint=PARTIAL BS=READ
-actions valid PRE_OPEN: session 2026-12-14 (planned 2026-12-14; signal close 2026-12-11; finished 2026-12-12T18:34:12+05:30); paper orders fill at none
+actions valid PRE_OPEN: session 2026-12-14 (planned 2026-12-14; signal close 2026-12-11; finished 2026-12-12T22:39:09+05:30); paper orders fill at none
 todays_list PROVISIONAL (weekly): BUY 17 [SYN104:5/8, SYN067:5/8, SYN096:5/8, SYN113:5/8, SYN111:5/8, SYN109:5/8, SYN108:5/8, SYN055:5/8, SYN081:5/8, SYN075:5/8 ...] (checks passed) | weekly check yes | WATCH 3 (NEXT_WEEKLY_CHECK 0, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:dieobjbibkha
 sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=ok, todays_list=ok
 PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 29 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 17 BUY, 3 WATCH, news PARTIAL
