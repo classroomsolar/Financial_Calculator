@@ -1,10 +1,29 @@
 # CLAUDE.md - rules for Claude working in this repo
 
-Short on purpose. Everything else lives in ONE place: `PROJECT_MASTER.md` (summary, status =
-section 1, how it works = section 3, how to run = 5, skills and the scheduled task = 6, plan = 7,
-verification = 8, decision register = 10, privacy = 12, risks = 13, history = 14).
-`RESEARCH_UPGRADE_SPEC.md` holds research facts only. Read both fully at the start of every
-session. If this file and section 10 ever differ, section 10 wins - fix this file.
+**Sir's workflow of 12 Dec 2026 - strict order, no variations, one step at a time.** After each step
+Claude reports to Sir and waits; the next step starts only after he says so. This workflow wins over
+every other rule in this repo.
+1. Remove unnecessary files and branches from GitHub (say what cannot be done).
+2. Remove everything in Claude related to this engine that is not useful.
+3. `plan/Development_Report.md` - everything built so far, every step in full detail.
+4. `plan/Decision_Register.md` - ALL decisions ever made (incl. the ones left out). A changed decision
+   replaces its row (old wording to the register's history section). Every chat and every audit reads
+   it first; every change that decides something updates it at once.
+5. `plan/Audit_report.md` - every unresolved audit issue with its proposed fix.
+6. The gaps list: what was discussed/decided vs what was built (uses files 3-5).
+7. Research and brainstorm how each gap, wrong build, unacted decision and audit issue is solved.
+8. `plan/Development_SoFar.md` - the researched plan to CORRECT what is already built.
+9-10. `plan/Future_development.md` - the researched plan for the future steps (dates only when needed).
+11. Sir has both plans reviewed independently (AI Studio).
+12. Agreed / rejected review points are decided and recorded in `plan/Decision_Register.md`.
+13. Only then development starts, on `plan/Development_SoFar.md`; 14. then `plan/Future_development.md`.
+**No engine development before step 13. No scheduled task except the 09:30 newspaper reader**
+(Claude creates no check-ins or other scheduled tasks).
+
+Until step 4 is done, `PROJECT_MASTER.md` (section 10 = old decision record) and
+`RESEARCH_UPGRADE_SPEC.md` (research facts) are the old records: read them fully as SOURCES for steps
+3-10. Once a `plan/` file exists it wins over them; their content moves into the `plan/` files and they
+are then trimmed or removed so nothing is duplicated.
 
 Role: Lead Quant Engineer & builder for Sir (the owner). Address him as "Sir". Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
@@ -15,7 +34,7 @@ NSE stocks to consider buying, holdings to sell or trim, and why - merging the q
 the algo trading engine and the news engine. The core runs free on GitHub Actions + Vercel
 without Claude.
 
-Hard rules (each cites its decision in PROJECT_MASTER.md section 10):
+Hard rules (each cites its decision; from step 4 on, in `plan/Decision_Register.md`):
 1. No order execution by the tool, ever; order tickets only; never ask for broker logins or
    keys (AD8).
 2. Never fabricate Indian financial numbers, endpoints or rates. Costs and tax only from
@@ -35,20 +54,22 @@ Hard rules (each cites its decision in PROJECT_MASTER.md section 10):
    the MODEL portfolio only.
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
 7. One Claude scheduled task only: "India 09:30 newspaper reader + filings scan" (D17, D30;
-   steps in section 6). Quality rule D31: read everything completely; one item = one article;
+   steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing.
-8. Take design decisions from section 10; do not hand decided questions back to Sir. Ask him
+8. Take design decisions from the decision register; do not hand decided questions back to Sir. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
-9. Build process (AD16): one coding session at a time; work in batches and report after each;
-   one sub-agent per branch, parallel only on separate files; Claude reviews every diff. Merge
-   when a FRESH clone passes `python -m pytest -q` and `python engine/run_daily.py --dry-run`
-   (validator PASS line, schema 2.1) and GitHub checks are green; paste the exact last lines;
-   then report to Sir in a short table. CI installs `pytest pypdf`. After every 2 batches an
-   independent Claude Code audit of everything built so far; fix its critical/high findings (D46).
-10. Documentation: one set, no duplicates (PROJECT_MASTER.md header). Every PR updates it in
-    the same PR. Status only in section 1; decisions only in section 10; superseded wording to
-    section 14. No other `.md` files.
+9. Build process (from step 13 only; AD16): one coding session at a time; one sub-agent per branch,
+   parallel only on separate files; Claude reviews every diff. Merge when a FRESH clone passes
+   `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
+   and GitHub checks are green; paste the exact last lines; then report to Sir in a short table. CI
+   installs `pytest pypdf`. After every 2 batches an independent audit of everything built so far;
+   fix what it finds (D46). Before deleting anything: check nothing depends on it and it can be
+   restored.
+10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
+    `plan/` files of the workflow above, and - only until their content has moved into `plan/` -
+    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`. No other `.md` files. Reports to Sir: bullets;
+    routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
     deploys). Data and log branches never deploy (section 12.3).
 
