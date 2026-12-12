@@ -445,7 +445,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 12 | Extra NSE MCP tools (market mood, index P/E, stock vs index, delivery quantity) | (a) accept the rejection; (b) plan them | G114 | RES-3 |
 | 13 | ~~If the Vercel check finds the production address or `/data/latest.json` open to anyone~~ | **Answered in step 7 PART A:** the Vercel API shows protection on all deployments incl. production; nothing to decide | G078 (closed) | D4, PLAN-C3-2 |
 | 15 | NEW (step 7): allow the dated keep-alive items before step 13 (batch B0) | **Part answered 13 Dec 2026 (D80): yes to the CI minutes fix (G116) and the NSE `.in` hosts (G124), both done.** Still open: G052 renewals (by 31 Dec), G054 IIMA download (before 6 Jan) | G116, G052, G054, G020, G086 | D48, D37 |
-| 16 | NEW (step 7): GitHub Actions money | (a) no payment method / $0 budget (Actions stop at the free allowance); (b) payment method + small budget (spending); (c) public repo (privacy) | G116, G092 | D37, PLAN-C3-1 |
+| 16 | NEW (step 7): GitHub Actions money | **Answered 13 Dec 2026 (D81): (a) - no card saved, Rs 0; the daily list pauses when the free allowance runs out (about 17-18 Dec) until the reset (about 1 Jan), accepted for now.** | G116, G092 | D37, PLAN-C3-1 |
 | 14 | Later, once the numbers exist (not answerable today) | R2 strategy demotions (after G067); R3 NSE momentum score, R4 rebalance cadence, R8 circuit-hit rule, D44 families (after the variant runs, G054); D70 running on Sir's PC (after the cloud system is complete) | G069, G054, G112 | R2, R3, R4, R8, D44, D70 |
 
 ## 14. Sir's own manual tasks (only he can do them; Claude prepares each one and drives Chrome on his laptop where it can)
@@ -549,8 +549,7 @@ Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and
 | my choice needed | 6 |
 
 Coverage: 114 of 114 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
-Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5 and #13 answered; #15, #16
-new in step 7); 11 open manual tasks (section 14; #2 done, #3 optional). Step 7 (section 18): 123 of 123 open rows
+Done; 21 cut-without-yes items (section 10); 13 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered); 11 open manual tasks (section 14; #2 done, #3 optional). Step 7 (section 18): 123 of 123 open rows
 answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80).
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
