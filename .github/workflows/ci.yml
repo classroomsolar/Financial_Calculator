@@ -17,7 +17,47 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    # G116 (step 7, Sir's yes 13 Dec 2026): save GitHub Actions minutes. A change that touches ONLY documents no test
+    # reads (plan/, CLAUDE.md, README.md, requirements/) skips the test, website and live-check jobs; this job still
+    # runs the privacy/secret scan on every change, so a docs-only PR keeps one green GitHub check (CLAUDE.md rule 9).
+    # PROJECT_MASTER.md and RESEARCH_UPGRADE_SPEC.md are NOT docs-only here: tests read them. Unknown base (manual
+    # run, new branch, fetch failed) = run everything. Plain git, no third-party action.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Privacy and secret scan on every change (engine/ops/secret_scan.py)
+        run: python3 engine/ops/secret_scan.py
+      - name: Code or documents only?
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          code=true
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ] \
+             && git fetch -q --no-tags --depth=1 origin "$base" 2>/dev/null; then
+            files="$(git diff --name-only "$base" HEAD)"
+            sed -n '1,50s/^/changed: /p' <<< "$files"
+            # here-strings, not pipes (pipefail); docs-only = every changed file matches the docs pattern
+            if [ -n "$files" ] && ! grep -Evq '^(plan/|requirements/|CLAUDE\.md$|README\.md$)' <<< "$files"; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code changed: $code"
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30          # AUD-A-13: pytest took 6:16 -> 7:58 on GitHub in two days; headroom
     permissions:
@@ -82,7 +122,9 @@ jobs:
     # 390 px and 1440 px, console errors, outside requests, glossary coverage, the same vectors inside the page,
     # the RENDERED-NUMBER assertion on the SAMPLE holdings, the missing-section, freshness and ?today= scenarios.
     # Pinned: Playwright 1.63.0, which fixes the Chromium build it downloads. Node is the runner's own (18+).
-    # No secrets, nothing committed, read-only token.
+    # No secrets, nothing committed, read-only token. Skipped for a documents-only change (job changes, G116).
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -137,7 +179,9 @@ jobs:
     # written to /tmp, then the
     # validator. Nothing is committed and website/data/latest.json is never written.
     # run_daily.py exit 3 (no price store) = warning, PR not blocked; validator FAIL (exit 1) = failure.
-    if: github.event_name == 'pull_request'
+    # Skipped for a documents-only change (job changes, G116).
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

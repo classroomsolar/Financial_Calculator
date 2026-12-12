@@ -45,7 +45,7 @@ Hard rules (each cites its decision; from step 4 on, in `plan/Decision_Register.
    official MCP endpoint, AMFI NAVAll, MFapi.in, niftyindices.com lists and benchmarks, facts on
    branches `news-facts` and `filings-facts`, SEBI RSS, RBI press releases RSS, IBBI public
    announcements, the RBI scheduled-banks page, the headline feeds in
-   `engine/config/news_feeds.json`). NSE only, no BSE. No yfinance, bfinance, financeindia,
+   `engine/config/news_feeds.json`). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key, no service account, never a key file
    in the repo. Firecrawl is never used (D34).

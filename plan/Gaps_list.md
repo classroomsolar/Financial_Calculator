@@ -80,7 +80,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G119 | NSE filings fetched and published every weekday by the reader; failures fixed (D30, D64). | The NSE Announcements feed holds only the current day's items: at 11:17 on 12 Dec all 179 items were from 12 Dec, starting 00:03. The reader fetches at about 09:30. | Filings made after the close and before midnight (most results and board outcomes) are never seen. | audit issue | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json`; 11 Dec run kept only the newest 300 of 1,871 items | D30, R.1b, D64 | AR-N27 (found in step 7) |
 | G120 | A filings red flag is published with its NSE link so it can be checked (D30; filings contract). | `filings.check_item` requires an https NSE link, but Reason For Encumbrance items carry no link and no date (20 of 20 on 12 Dec) and 166 of 179 Announcements items had no link. | Pledge flags (and most Announcements flags) can never pass the check: structurally impossible today. | audit issue | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | D30, D20 | AR-N28 (found in step 7) |
 | G121 | Results flags from NSE filings (D30). | The Financial Results feed is frozen: the same 3 items of 3 Nov 2026 (2,084 bytes) on 11 and 12 Dec. | Results flags cannot come from that feed; it is counted 'failed' rather than 'stale source'. | audit issue | medium | probe runs 48830738108, 48938092591 | D30 | AR-N29 (found in step 7) |
-| G124 | NSE filings red flags checked on their own NSE link (D30, D20); allowed sources (rule 3, AD13). | `engine/redflags/filings.py:46` allows only the `.com` NSE hosts; NSE now serves filing PDFs from `nsearchives.nseindia.in` (283 of 300 Announcements links on 11 Dec, 13 of 13 on 12 Dec) and `www.nseindia.com` redirects to `www.nseindia.in`. | No linked Announcements filing can pass `check_item`: results, auditor and default flags from the main feed are impossible by any route. | audit issue | high | `engine/redflags/filings.py:46, 79-81`; probe runs 48830738108, 48938092591 | D30, D20, AD13 | AR-N30 (found by the step 7 verifier) |
+| G124 | NSE filings red flags checked on their own NSE link (D30, D20); allowed sources (rule 3, AD13). | **CLOSED 13 Dec 2026 (D80, Sir's yes before step 13):** `engine/redflags/filings.py` `ALLOWED_HOSTS` now includes `nsearchives.nseindia.in` and `www.nseindia.in`; test `test_filings_check_accepts_nse_in_hosts_g124` (failed before, passes now; look-alike hosts and http still refused). | None. Kept so the gap IDs stay stable; not counted. | closed | - | PR "Keep-alive before step 13" (13 Dec 2026) | D30, D20, AD13, D80 | AR-N30 (closed) |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard
 
@@ -135,12 +135,13 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 
 | ID | What was decided | What exists now | The gap | Type | Severity | Evidence | Register row | Audit ID |
 |---|---|---|---|---|---|---|---|---|
-| G066 | Weekly job re-runs the algo statistics; stale stats -> Information only (B2-12, W5-1). | Job never ran; `algo_stats.json` from 8 Dec (before the STT, gap-rule and dividend fixes); every strategy STATS_STALE from data date 19 Dec. | Job never run. | unacted decision | medium | `gh api .../workflows/algo_stats.yml/runs` total_count 0; `engine/config/algo_stats.json`; `engine/algo/live.py:32, 48` | B2-12, W5-1 | AR-A01 |
+| G066 | Weekly job re-runs the algo statistics; stale stats -> Information only (B2-12, W5-1). | **CLOSED 13 Dec 2026:** the weekly job ran on its own schedule and committed fresh statistics (run_date 2026-12-12). | None. Kept so the gap IDs stay stable; not counted. | closed | - | algo-stats run 49023761492 (schedule, 12 Dec 2026 20:41 UTC = 13 Dec 02:11 IST, success) -> commit 5f3b591 `engine/config/algo_stats.json` run_date 2026-12-12, `benchmarks.dir` = `engine/config/benchmarks` | B2-12, W5-1 | AR-A01 (closed) |
 | G067 | Evidence bar (R1) applied to every strategy; every strategy's measured strength shown (Dec24). | Model-level evidence only; `algo_stats.json` has win rate, PF, CAGR. | Per-strategy evidence not computed or shown (cut without Sir's own yes). | not built | medium | `engine/config/algo_stats.json`; `engine/research/backtest_evidence.py:214` | R1, Dec24 | AR-A02 |
 | G068 | Per-strategy algo paper trading / sub-ledgers (PLAN-5; O035, W11). | Model ledger only. | Not built (cut by D43 without Sir's own yes). | not built | medium | grep in `engine/` (no sub-ledger code) | PLAN-5 | AR-A04 |
 | G069 | Demote about 12 strategies, drop gap-up continuation and squeeze after each one's numbers are shown (R2). | Waits for G067. | Not done. | not built | low | register R2 NOT DONE | R2 | AR-A03 |
-| G122 | Remove unneeded content; no runner or sandbox paths in published files (PLAN-6, WEB-20). | `engine/config/algo_stats.json` on `main` stores an absolute sandbox path (`benchmarks.dir` = `/home/claude/w5/...`); the weekly job would write the runner's path. | Absolute path in a tracked config file. | audit issue | low | `engine/algo/algo_backtest.py:589`; `engine/config/algo_stats.json` | PLAN-6 | AR-A05 (found in step 7) |
+| G122 | Remove unneeded content; no runner or sandbox paths in published files (PLAN-6, WEB-20). | **CLOSED 13 Dec 2026:** the weekly run rewrote `algo_stats.json` with `benchmarks.dir` = `engine/config/benchmarks` (repo-relative). | None. Kept so the gap IDs stay stable; not counted. | closed | - | algo-stats run 49023761492 (schedule, 12 Dec 2026 20:41 UTC = 13 Dec 02:11 IST, success) -> commit 5f3b591 `engine/config/algo_stats.json` run_date 2026-12-12, `benchmarks.dir` = `engine/config/benchmarks` | PLAN-6 | AR-A05 (closed) |
 | G125 | No false SELL from an unadjusted demerger (D79, AB1-5); algo exits count as Sir's sell rules only on positions he marks (D38-4 notes). | `engine/algo/live.py:280-300` (`update_open`) closes a tracked algo signal as STOPPED on the adjusted series' false fall; the browser and `todays_list.holding_verdict` suppress only stop-loss and trim under DEMERGER_CHECK. | A holding Sir marked as an algo position gets ALGO_STOPPED = SELL across an unadjusted ex-date. No open signal on a flagged stock today (42 open). | audit issue | high | `engine/algo/live.py:280-300`; `website/assets/wealth_core.js:1113-1115`; `engine/decision/todays_list.py:1258-1260`; `origin/paper-ledger:algo/open_signals.json` | D79, AB1-5 | AR-A06 (found by the step 7 verifier) |
+| G127 | Every number traceable and derived honestly (P5, 6A.5); tests independent of live data (AUD-B-01). | The derived post-tax excess fallback (`engine/algo/live.py:95-104`: end value / capital - 1 minus index return) gives -2.5223 for ma_cross_20_50 while the stats file's own post-tax comparison gives -3.6947 for the same window (strategy return 45.94% vs 47.11% derived). The weekly run now writes the field, so the live page uses the file's value; and `test_post_tax_excess...` read the live config, so the 13 Dec bot commit turned that test red (fixed on 13 Dec by pinning both paths on a copy). | The fallback's assumption (curve starts at capital on the comparison's first day) is not exact; any older stats file shown through it would overstate the post-tax excess by about 1.2 points. | audit issue | low | `engine/algo/live.py:88-104`; `engine/config/algo_stats.json` (ma_cross_20_50 next_open); `engine/tests/test_b6a_review_fixes.py` | 6A.5, P5 | AR-A07 (found 13 Dec 2026) |
 
 ## 6. Website, planner, mutual funds
 
@@ -187,7 +188,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G102 | Every change through a PR (AD16). | Some work went straight to `main` (e.g. `9b7cdb6`); branch protection unavailable on this plan (HTTP 403). | Rule not enforceable by GitHub; kept by discipline only. | audit issue | low | commit `9b7cdb6`; `gh api .../branches/main/protection` -> 403 | AD16 | AR-O19 |
 | G103 | 19 VERIFY lender rows listed for Sir to confirm in the RBI NBFC XLSX (PLAN-C3-11; D16, D34 notes). | Not given to Sir; not confirmed. | Not done. | unacted decision | low | register PLAN-C3-11; `PROJECT_MASTER.md` 10.6 | PLAN-C3-11 | AR-O20 |
 | G104 | A requirement is cut only with Sir's own yes (B4-2, HO A8): V022 hourly refresh, V028 / V029 studies to be built or cut by Sir (REQ-2); V019 / V071 closed only with Sir's yes (REQ-3). | All five marked Cut by Claude in the CSV. | Restored in scope; not built; Sir's yes missing for V019 / V071. | my choice needed | low | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` rows V022, V028, V029, V019, V071 | REQ-2, REQ-3, B4-2, D10 | AR-O21 |
-| G116 | Rs 0 core on GitHub Actions + Vercel (D37); GitHub $0 spending limit (PLAN-C3-1). | Since 1 Dec the repo used about 1,335 wall-clock minutes (1,708 job-minutes rounded per job, GitHub's billing rule) of the GitHub Free allowance of $12 a month (about 2,000 Linux minutes); CI is the largest share (every PR runs the tests twice). Without a payment method GitHub blocks Actions once the allowance is used. Reset date not readable from the cloud session. | The daily chain itself can be blocked this month; every doc PR burns more minutes. | audit issue | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing and runner pricing (read 12 Dec 2026) | D37, PLAN-C3-1 | AR-O22 (found in step 7) |
+| G116 | Rs 0 core on GitHub Actions + Vercel (D37); GitHub $0 spending limit (PLAN-C3-1). | Since 1 Dec the repo used about 1,335 wall-clock minutes (1,708 job-minutes rounded per job, GitHub's billing rule) of the GitHub Free allowance of $12 a month (about 2,000 Linux minutes); CI is the largest share (every PR runs the tests twice). Without a payment method GitHub blocks Actions once the allowance is used. Reset date not readable from the cloud session. | The daily chain itself can be blocked this month. **Part done 13 Dec 2026 (D80):** documents-only PRs and pushes now skip the test / website / live-check jobs (job `changes` in `ci.yml`, secret scan kept). Still open: the monthly minutes line in the health record (G092) and Sir's billing check. | audit issue | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing and runner pricing (read 12 Dec 2026) | D37, PLAN-C3-1 | AR-O22 (found in step 7) |
 | G117 | Honest test counts; CI runs every test (P7, AD16). | CI installs only `pytest pypdf`, so `test_workflows_parse.py` (14 tests, `importorskip("yaml")`) collapses to one skip: 2160 collected locally - 14 + 1 = 2147 = CI's 2144 passed + 3 skipped. | The workflow-file tests never run in CI (explains G101). | audit issue | medium | `engine/tests/test_workflows_parse.py:8`; `.github/workflows/ci.yml:38`; ci-log run 48976840899 | P7, AD16 | AR-O23 (found in step 7) |
 | G118 | Outside timer documented correctly (O-1, AUD-B-03). | The Apps Script comment and setup step 7 tell Sir to expect HTTP 204 from a workflow dispatch; GitHub's REST docs now return 200 with the run ID. | Sir may read a good dispatch as a failure. | audit issue | low | `PROJECT_MASTER.md` section 5 (Apps Script text); docs.github.com REST create-workflow-dispatch (read 12 Dec 2026) | O-1, AUD-B-03 | AR-O24 (found in step 7) |
 
@@ -310,7 +311,6 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (105 rows on `84
 | O-1 | PARTIAL | G085 |
 | 6C-S4 | PARTIAL | G043 |
 | B2-10 | PARTIAL | G049, G086 |
-| B2-12 | PARTIAL | G066 |
 | B4-2 | PARTIAL | G104 |
 | B4-5 | PARTIAL | G053 |
 | B4-6 | PARTIAL | G047 |
@@ -444,7 +444,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 11 | Each research item Claude rejected (walk-forward optimisation, volatility-scaled / residual momentum, Frog-in-the-Pan, segment quotas, new backtest libraries, more strategies, chart libraries) | For each: (a) accept the rejection; (b) plan it (broker basket links stay out under AD8) | G054 | RES-2, D44 |
 | 12 | Extra NSE MCP tools (market mood, index P/E, stock vs index, delivery quantity) | (a) accept the rejection; (b) plan them | G114 | RES-3 |
 | 13 | ~~If the Vercel check finds the production address or `/data/latest.json` open to anyone~~ | **Answered in step 7 PART A:** the Vercel API shows protection on all deployments incl. production; nothing to decide | G078 (closed) | D4, PLAN-C3-2 |
-| 15 | NEW (step 7): allow the dated keep-alive items before step 13 (batch B0) | (a) yes: G116 CI minutes, G052 renewals, G054 IIMA download, G020 probe dispatches, G086 one dispatch; (b) wait for step 13 | G116, G052, G054, G020, G086 | D48, D37 |
+| 15 | NEW (step 7): allow the dated keep-alive items before step 13 (batch B0) | **Part answered 13 Dec 2026 (D80): yes to the CI minutes fix (G116) and the NSE `.in` hosts (G124), both done.** Still open: G052 renewals (by 31 Dec), G054 IIMA download (before 6 Jan) | G116, G052, G054, G020, G086 | D48, D37 |
 | 16 | NEW (step 7): GitHub Actions money | (a) no payment method / $0 budget (Actions stop at the free allowance); (b) payment method + small budget (spending); (c) public repo (privacy) | G116, G092 | D37, PLAN-C3-1 |
 | 14 | Later, once the numbers exist (not answerable today) | R2 strategy demotions (after G067); R3 NSE momentum score, R4 rebalance cadence, R8 circuit-hit rule, D44 families (after the variant runs, G054); D70 running on Sir's PC (after the cloud system is complete) | G069, G054, G112 | R2, R3, R4, R8, D44, D70 |
 
@@ -529,29 +529,29 @@ with the rule that newspaper PDFs never leave the reader session.
 
 ## 17. Counts
 
-Open gap rows (G078, G083 and G094 are closed placeholders and are not counted):
+Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and are not counted):
 
 | Severity | Gap rows |
 |---|---|
 | critical | 2 |
-| high | 19 |
-| medium | 56 |
+| high | 18 |
+| medium | 55 |
 | low | 46 |
-| **Total** | **123** |
+| **Total** | **121** |
 
 | Type | Gap rows |
 |---|---|
-| audit issue | 40 |
+| audit issue | 39 |
 | partly built | 21 |
 | not built | 20 |
 | wrong build | 20 |
-| unacted decision | 16 |
+| unacted decision | 15 |
 | my choice needed | 6 |
 
-Coverage: 116 of 116 open audit issues (one row each); 112 of 112 open register rows; 63 of 63 requirements not
+Coverage: 114 of 114 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
 Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5 and #13 answered; #15, #16
 new in step 7); 11 open manual tasks (section 14; #2 done, #3 optional). Step 7 (section 18): 123 of 123 open rows
-answered - 106 to step 8, 12 to steps 9-10, 5 split.
+answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80).
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
 
