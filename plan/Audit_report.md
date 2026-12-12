@@ -41,10 +41,10 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | Severity | Open rows |
 |---|---|
 | critical | 2 |
-| high | 13 |
-| medium | 51 |
-| low | 39 |
-| **Total open** | **105** |
+| high | 16 |
+| medium | 54 |
+| low | 41 |
+| **Total open** | **113** |
 
 Closed since the audits (fixed, with evidence): section 9 (112 rows; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -88,6 +88,9 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N24 | Reader task vs docs: the task has 4 connectors (GitHub, Drive, NSE cm-market, nse-bhavcopy), its prompt allows 3, PM 6 lists 2, the register (Dec6) names 5 incl. Claude Code Remote; the prompt installs `pypdf` unpinned (CI pins 7.3.0); the handover said the task is not agent-editable, the live record shows Sir's account owns it with an updatable prompt; on 12 Dec the reader wrongly said no website check exists. | DOC | low | DevRep obs 23, 28; `PROJECT_MASTER.md:42` vs `:813` (2 connectors) and `:1032` (3); `.github/workflows/ci.yml:39` (pin); `.github/workflows/ci.yml:134` (`playwright_check.py`) | Align task, prompt v2 and docs to Dec6 in the ONE final prompt change (D52, D53); pin pypdf; name the website checks in the prompt | Dec6, D52, D53 | 9D OPS-06b, OBS-23, OBS-28, HO-D9, REG-Dec6 |
 | AR-N25 | Reader prompt v2 ("read every line, not headings"; splitter parts; web facts) not yet pasted into the 09:30 task. | GAP | medium | register D52 NOT DONE; Project doc `claude/READER_TASK_PROMPT_v2_2026-12-12.txt` | Extend the draft, paste once at the end of the build (D53) | D52, D53 | REG-D52 |
 | AR-N26 | Code and config still say NSE blocks GitHub (filings modules, feeds config), though a runner got HTTP 200 on all six feeds on 11 Dec. | DOC | low | `engine/redflags/filings.py:3, 55`; `engine/news/filings_mode.py:4`; `engine/news/filings_fetch.py:16`; `engine/config/nse_filings_feeds.json:2`; `RESEARCH_UPGRADE_SPEC.md:676, 712` | Correct the code and config texts with the R.1b decision (requirement rows: AR-G06) | AD13, R.1b | OBS-22, HO-C44b |
+| AR-N27 | NSE Announcements feed holds only the current day (179 items at 11:17 on 12 Dec, all from 00:03 that day); the 09:30 fetch misses filings made after the close. | BUG | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json` | Fetch also in the evening and ~23:40; merge by seen-set (with R.1b) | D30, R.1b | step 7 research |
+| AR-N28 | Filings items without a link (Encumbrance 20 of 20, Announcements 166 of 179 on 12 Dec) can never pass `check_item`, which needs an https NSE link: pledge flags are impossible. | BUG | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | Allow `link_kind: feed` with the filing's identifiers, SUSPECTED unless a filing link exists | D30, D20 | step 7 research |
+| AR-N29 | Financial Results feed frozen (same 3 items of 3 Nov 2026 on 11 and 12 Dec); counted failed, not stale. | BUG | medium | probe runs 48830738108, 48938092591 | State `stale_source`; results flags from Announcements | D30 | step 7 research |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
 
@@ -129,7 +132,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D15 | 2027 NSE holiday list and the Jan-Mar 2027 PPF rate not added (due 31 Dec): every 2027 weekday counts as a session (stale data after each holiday from 26 Jan); the PPF rate expires on the first run whose data date is after 2026-12-31 (2027-01-01 if that is a session) and the health check goes red (`engine/ops/expiry.py:54`; `engine/ops/health_report.py:332-334`). | OPS | medium | `engine/config/nse_holidays.json` (2026 only); `engine/decision/calendar.py:67-73`; `engine/config/costs_tax.json:316-322` (valid_until 2026-12-31); live note HOLIDAY_LIST_MISSING_2027 | Add both from official sources (NSE circular; Finance Ministry notification) as dated, sourced entries before 31 Dec | PLAN-REN, AUD-B-11 | 9D CODE-11b, 9D DATA-15, AB AUD-B-11, HO-C40a, SPEC-15 |
 | AR-D16 | Statutory rates sourced to a broker or news page (STT, GST: zerodha.com; LTCG exemption: freefincal; 87A: taxguru; PPF: Business Standard, SECONDARY); stamp-duty notification S.O. number not read. | DOC | low | `engine/config/costs_tax.json:24, 35, 139, 231, 264, 322`; spec 15 stamp duty | Re-source each to the Act / CBDT / gazette / Finance Ministry notification | P5, AUD-B-11 | 9D DATA-16, HO-C40b, SPEC-15-c |
 | AR-D17 | NSE exchange charge for 1 Apr - 30 Sep 2024 has no value of its own (2023 rate used, flagged APPROXIMATE); `costs_tax.trade_cost` does not read `verified_until` (only the backtest derives the flag). | GAP | low | `engine/config/costs_tax.json:56`; `engine/costs_tax.py:164-172` vs `engine/backtest.py:1345-1352` | Read circular NSE/FA/61137 from a primary copy; move the verified_until check into `rate_on` so every caller gets the flag | AUD-A-12 | AA AUD-A-12 remainders, OBS-13a |
-| AR-D18 | Investor Protection Fund contribution (Rs 10 per crore from 1 Jan 2021) not in the pre-Oct-2024 cost entries. | GAP | low | `RESEARCH_UPGRADE_SPEC.md:850-852` ("not modelled") | Verify from the primary circular; add a dated entry or record why it is left out | P5 | SPEC-16.1-a |
+| AR-D18 | Investor Protection Fund (IPFT) contribution not modelled: Rs 10 per crore each side from 1 Apr 2023 (NSE/FA/56129) to 28 Feb 2026 (NSE/FA/73061), missing from the 2023-24 and the 1 Oct 2024 - 28 Feb 2026 entries (step 7: the earlier "from 1 Jan 2021" was wrong). | GAP | low | `RESEARCH_UPGRADE_SPEC.md:850-852` ("not modelled"); NSE circulars FA56129, FA73061 | Separate dated `ipft_contribution_rate` key added in `trade_cost` | P5 | SPEC-16.1-a |
 | AR-D19 | Two weekly T-bill results (21 Oct, 11 Nov 2026) not entered. | GAP | low | `engine/config/tbill_91d_history.json:11-14` | Fill from the December 2026 RBI Bulletin table | 6C-M6 | SPEC-15-a |
 | AR-D20 | Backtest, algo backtest and index-fund shadow call `fy_tax` / `is_long_term` and drop the new out-of-date tax flags (AUD-B-09 says callers must show them). No effect until 31 Mar 2027. | WRONG_BUILD | low | `engine/backtest.py:725, 1016-1019, 1587-1592`; `engine/algo/algo_backtest.py:142-144`; `engine/costs_tax.py:233-247` | Carry EXPIRED_RATE flags into the report flags | AUD-B-09 | NEW-04 |
 | AR-D21 | An exit filled at an out-of-date cost is marked `cost_status` OUT_OF_DATE in the ledger, but nothing reads it (not in latest.json, Performance or the clock). | GAP | low | `engine/decision/rules.py:141-149`; `cost_status` only in `rules.py` and `engine/decision/ledger.py:19` (grep) | Count OUT_OF_DATE fills in the paper-ledger status | AUD-B-08 | NEW-05 |
@@ -146,6 +149,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-A02 | Each strategy's evidence (R1 bar: t-stat, placebo percentile, deflated Sharpe, bootstrap) is not computed or shown; decision 24 (every strategy's measured strength shown) not built (cut without Sir's own yes). | GAP | medium | `engine/config/algo_stats.json` (win rate, PF, CAGR only); `engine/research/backtest_evidence.py:214` (model-level placebo only) | Compute the R1 bar per strategy in the weekly job; show it on the Algo Lab | R1, Dec24 | 9D BT-02b, HO-C16, HO-C17 |
 | AR-A03 | R2 (demote about 12 strategies, drop gap-up continuation and squeeze) waits for the per-strategy numbers. | GAP | low | register R2 NOT DONE | Decide from AR-A02's numbers; change `algo.json` | R2 | HO-C18 |
 | AR-A04 | Per-strategy algo paper trading / sub-ledgers (O035, W11) not built (cut by D43 without Sir's own yes). | GAP | medium | no sub-ledger code in `engine/` (grep) | Build per-strategy sub-ledgers on `paper-ledger` | PLAN-5 | HO-C31 |
+| AR-A05 | `algo_stats.json` stores an absolute sandbox path (`benchmarks.dir`). | DOC | low | `engine/algo/algo_backtest.py:589`; `engine/config/algo_stats.json` | Write it repo-relative | PLAN-6 | step 7 research |
 
 ## 6. Website (AR-W)
 
@@ -162,6 +166,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-W09 | Groww statement -> holdings.csv mapping never tested on a real export. | GAP | low | register PLAN-O001 PARTIAL | Mapping guide + test on an anonymised export | PLAN-O001, D6 | HO-C42 |
 | AR-W10 | 5-minute morning guide (D-17) and dated latest.json history (D-08) not built. | GAP | low | no guide or history path (`git ls-files`) | Write the guide; keep dated latest.json copies on a data branch | DL-01..22 | HO-C48 |
 | AR-W11 | latest.json is 2.1 MB and fetched with `no-store` on every visit; it also publishes the GitHub runner's absolute folder path (`watchlist[].components.quality_source`). | BUG | low | `website/data/latest.json` (2,121,104 bytes); `website/assets/app.js:1573-1574`; `website/vercel.json` (`/data/` no-store); `engine/quality_lists.py:487` | Repo-relative path; trim or split price history; revalidate (ETag) instead of no-store | PLAN-6 | 9D WEB-20 |
+| AR-W14 | MF NAV step does not check the NAVAll scheme name / plan / option of a listed code: a wrong code publishes another fund's NAV silently. | BUG | medium | `engine/sources/mf_nav.py`; `engine/config/mf_watchlist.csv` | `tracks` / `expect` columns; NAME_MISMATCH -> MISSING | PLAN-MF, D66, P5 | step 7 research |
 
 ## 7. Operations, workflows, schedules, security (AR-O)
 
@@ -187,6 +192,9 @@ reproduces it; no plan or build is complete while either is open:
 | AR-O19 | Some work went straight to `main` without a PR (e.g. `9b7cdb6`); branch protection is not available on this private plan. | OPS | low | commit `9b7cdb6`; `gh api .../branches/main/protection` -> HTTP 403 | Keep the PR rule (CLAUDE.md rule 9); CI on every push | AD16 | OBS-39 |
 | AR-O20 | 19 VERIFY lender rows (12 nbfc, 7 other_financial) not confirmed. Sir's task. | OPS | low | register PLAN-C3-11 NOT DONE; `PROJECT_MASTER.md` 10.6 | Give Sir the list; he confirms in the RBI NBFC XLSX | PLAN-C3-11 | HO-C47 |
 | AR-O21 | Requirements cut by Claude without Sir's yes: V022 hourly refresh, V028 / V029 studies of other sites and calculators (REQ-2); V019 / V071 called moot (REQ-3). | GAP | low | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` rows V022, V028, V029, V019, V071 | Restore V022 (within free minutes, D37), V028 / V029; Sir's yes to close V019 / V071 | REQ-2, REQ-3 | HO-C33, OBS-43 |
+| AR-O22 | GitHub Actions free allowance mostly used (about 1,335 wall-clock / 1,708 billed job-minutes since 1 Dec of about 2,000; CI the largest share); without a payment method Actions are blocked when it runs out - the daily chain would stop. | OPS | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing | CI `paths-ignore` for docs, no repeat test run after merge, `ubuntu-slim` for light jobs, monthly minutes line; Sir checks billing | D37, PLAN-C3-1 | step 7 research |
+| AR-O23 | CI never runs `test_workflows_parse.py` (no PyYAML): 14 tests collapse to one skip. | BUG | medium | `engine/tests/test_workflows_parse.py:8`; `.github/workflows/ci.yml:38`; ci-log run 48976840899 | Install pinned pyyaml; fail, not skip, when CI=true | P7, AD16 | step 7 research |
+| AR-O24 | Apps Script text expects HTTP 204 from a workflow dispatch; GitHub now returns 200 with the run ID. | DOC | low | PM section 5 Apps Script; docs.github.com REST | Accept 200 and 204 | O-1, AUD-B-03 | step 7 research |
 
 ## 8. Documents and records (AR-G)
 
@@ -339,6 +347,10 @@ aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03
 key is deleted ("No keys"); then, with Sir's yes, the unused service account was deleted (AD15 DONE; AR-O03 closed).
 
 ## 12. Verification
+
+**Step 7 (12 Dec 2026):** eight new issues found while researching how each gap is solved were added with the next
+free IDs (AR-N27, AR-N28, AR-N29, AR-A05, AR-W14, AR-O22, AR-O23, AR-O24; gap rows G116-G123) and AR-D18 was
+corrected (IPFT dates). How each issue is solved: `plan/Gaps_list.md` section 18.
 
 **Step 7 PART A (12 Dec 2026, `main` 85519af):** two independent verifier agents (they wrote neither this report nor the
 gaps list) checked every item of handover section C (49 rows) and section D (9 items) against code, data branches,

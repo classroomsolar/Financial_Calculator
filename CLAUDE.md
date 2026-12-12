@@ -11,7 +11,8 @@ every other rule in this repo.
    it first; every change that decides something updates it at once.
 5. `plan/Audit_report.md` - every unresolved audit issue with its proposed fix.
 6. `plan/Gaps_list.md` - the gaps list: what was discussed/decided vs what was built (uses files 3-5).
-7. Research and brainstorm how each gap, wrong build, unacted decision and audit issue is solved.
+7. Research and brainstorm how each gap, wrong build, unacted decision and audit issue is solved -
+   `plan/Gaps_list.md` section 18 "How each gap is solved" (one row per gap ID; build batches; Sir's choices).
 8. `plan/Development_SoFar.md` - the researched plan to CORRECT what is already built.
 9-10. `plan/Future_development.md` - the researched plan for the future steps (dates only when needed).
 11. Sir has both plans reviewed independently (AI Studio).
