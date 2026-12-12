@@ -2,7 +2,7 @@
 
 Research facts only: data-source probes, factor evidence, the backtest design, tax and cost rules,
 sources. **Status, plan and decisions are not written here**: they live in the `plan/` files (Sir's workflow
-of 12 Dec 2026: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit_report.md`, `plan/Development_SoFar.md`,
+of 12 Dec 2026: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit_report.md`, `plan/Gaps_list.md`, `plan/Development_SoFar.md`,
 `plan/Future_development.md`; `PROJECT_MASTER.md` is the old record). Where a
 fact below led to a decision, the decision ID is cited.
 

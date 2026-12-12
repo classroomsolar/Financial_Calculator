@@ -10,7 +10,7 @@ every other rule in this repo.
    replaces its row (old wording to the register's history section). Every chat and every audit reads
    it first; every change that decides something updates it at once.
 5. `plan/Audit_report.md` - every unresolved audit issue with its proposed fix.
-6. The gaps list: what was discussed/decided vs what was built (uses files 3-5).
+6. `plan/Gaps_list.md` - the gaps list: what was discussed/decided vs what was built (uses files 3-5).
 7. Research and brainstorm how each gap, wrong build, unacted decision and audit issue is solved.
 8. `plan/Development_SoFar.md` - the researched plan to CORRECT what is already built.
 9-10. `plan/Future_development.md` - the researched plan for the future steps (dates only when needed).
