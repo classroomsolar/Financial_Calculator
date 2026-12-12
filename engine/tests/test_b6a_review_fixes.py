@@ -349,13 +349,26 @@ def test_algo_buy_signals_are_research_only_and_exits_still_block(base):
 
 # ============================================================================ 6A.5 algo stats basis + EXIT stats
 def test_post_tax_excess_is_derived_only_from_the_stats_files_own_numbers():
+    # The weekly algo-stats job (first run 12 Dec 2026) now writes excess_return_pct_post_tax itself, so the live file
+    # no longer exercises the derived path. Both paths are pinned on a copy of the live record (13 Dec 2026, found
+    # while merging D80): without the field -> derived from the file's own numbers; with it -> the file's value wins.
+    import copy
     from algo import live
-    stats = json.loads((ENGINE / "config" / "algo_stats.json").read_text(encoding="utf-8"))
+    live_stats = json.loads((ENGINE / "config" / "algo_stats.json").read_text(encoding="utf-8"))
+    stats = copy.deepcopy(live_stats)
     rec = stats["strategies"]["ma_cross_20_50"]
-    v = live._stats_view(rec, "next_open", "BUY", stats)
     n = rec["next_open"]
+    n.pop("excess_return_pct_post_tax", None)
+    n.pop("vs_benchmark_post_tax", None)
+    stats["data_window"] = {**(stats.get("data_window") or {}), "from": n["vs_benchmark"]["from"], "to": n["vs_benchmark"]["to"]}
+    v = live._stats_view(rec, "next_open", "BUY", stats)
     want = round(100 * (n["end_value_inr_post_tax"] / stats["capital_inr"] - 1) - n["vs_benchmark"]["index_return_pct"], 4)
     assert v["excess_return_pct_post_tax"] == want and "derived" in v["excess_post_tax_source"]
+    lrec = live_stats["strategies"]["ma_cross_20_50"]
+    if isinstance(lrec["next_open"].get("excess_return_pct_post_tax"), (int, float)):
+        lv = live._stats_view(lrec, "next_open", "BUY", live_stats)
+        assert lv["excess_return_pct_post_tax"] == lrec["next_open"]["excess_return_pct_post_tax"]
+        assert lv["excess_post_tax_source"] == "algo_stats.json excess_return_pct_post_tax"
     assert v["basis"]["excess_return_pct"].startswith("pre-tax") and v["basis"]["excess_return_pct_post_tax"].startswith("post-tax")
     assert v["vs_benchmark"]["basis"].startswith("pre-tax")
     # a window that does not match: missing, never a guess

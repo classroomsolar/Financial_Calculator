@@ -135,12 +135,13 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 
 | ID | What was decided | What exists now | The gap | Type | Severity | Evidence | Register row | Audit ID |
 |---|---|---|---|---|---|---|---|---|
-| G066 | Weekly job re-runs the algo statistics; stale stats -> Information only (B2-12, W5-1). | Job never ran; `algo_stats.json` from 8 Dec (before the STT, gap-rule and dividend fixes); every strategy STATS_STALE from data date 19 Dec. | Job never run. | unacted decision | medium | `gh api .../workflows/algo_stats.yml/runs` total_count 0; `engine/config/algo_stats.json`; `engine/algo/live.py:32, 48` | B2-12, W5-1 | AR-A01 |
+| G066 | Weekly job re-runs the algo statistics; stale stats -> Information only (B2-12, W5-1). | **CLOSED 13 Dec 2026:** the weekly job ran on its own schedule and committed fresh statistics (run_date 2026-12-12). | None. Kept so the gap IDs stay stable; not counted. | closed | - | algo-stats run 49023761492 (schedule, 12 Dec 2026 20:41 UTC = 13 Dec 02:11 IST, success) -> commit 5f3b591 `engine/config/algo_stats.json` run_date 2026-12-12, `benchmarks.dir` = `engine/config/benchmarks` | B2-12, W5-1 | AR-A01 (closed) |
 | G067 | Evidence bar (R1) applied to every strategy; every strategy's measured strength shown (Dec24). | Model-level evidence only; `algo_stats.json` has win rate, PF, CAGR. | Per-strategy evidence not computed or shown (cut without Sir's own yes). | not built | medium | `engine/config/algo_stats.json`; `engine/research/backtest_evidence.py:214` | R1, Dec24 | AR-A02 |
 | G068 | Per-strategy algo paper trading / sub-ledgers (PLAN-5; O035, W11). | Model ledger only. | Not built (cut by D43 without Sir's own yes). | not built | medium | grep in `engine/` (no sub-ledger code) | PLAN-5 | AR-A04 |
 | G069 | Demote about 12 strategies, drop gap-up continuation and squeeze after each one's numbers are shown (R2). | Waits for G067. | Not done. | not built | low | register R2 NOT DONE | R2 | AR-A03 |
-| G122 | Remove unneeded content; no runner or sandbox paths in published files (PLAN-6, WEB-20). | `engine/config/algo_stats.json` on `main` stores an absolute sandbox path (`benchmarks.dir` = `/home/claude/w5/...`); the weekly job would write the runner's path. | Absolute path in a tracked config file. | audit issue | low | `engine/algo/algo_backtest.py:589`; `engine/config/algo_stats.json` | PLAN-6 | AR-A05 (found in step 7) |
+| G122 | Remove unneeded content; no runner or sandbox paths in published files (PLAN-6, WEB-20). | **CLOSED 13 Dec 2026:** the weekly run rewrote `algo_stats.json` with `benchmarks.dir` = `engine/config/benchmarks` (repo-relative). | None. Kept so the gap IDs stay stable; not counted. | closed | - | algo-stats run 49023761492 (schedule, 12 Dec 2026 20:41 UTC = 13 Dec 02:11 IST, success) -> commit 5f3b591 `engine/config/algo_stats.json` run_date 2026-12-12, `benchmarks.dir` = `engine/config/benchmarks` | PLAN-6 | AR-A05 (closed) |
 | G125 | No false SELL from an unadjusted demerger (D79, AB1-5); algo exits count as Sir's sell rules only on positions he marks (D38-4 notes). | `engine/algo/live.py:280-300` (`update_open`) closes a tracked algo signal as STOPPED on the adjusted series' false fall; the browser and `todays_list.holding_verdict` suppress only stop-loss and trim under DEMERGER_CHECK. | A holding Sir marked as an algo position gets ALGO_STOPPED = SELL across an unadjusted ex-date. No open signal on a flagged stock today (42 open). | audit issue | high | `engine/algo/live.py:280-300`; `website/assets/wealth_core.js:1113-1115`; `engine/decision/todays_list.py:1258-1260`; `origin/paper-ledger:algo/open_signals.json` | D79, AB1-5 | AR-A06 (found by the step 7 verifier) |
+| G127 | Every number traceable and derived honestly (P5, 6A.5); tests independent of live data (AUD-B-01). | The derived post-tax excess fallback (`engine/algo/live.py:95-104`: end value / capital - 1 minus index return) gives -2.5223 for ma_cross_20_50 while the stats file's own post-tax comparison gives -3.6947 for the same window (strategy return 45.94% vs 47.11% derived). The weekly run now writes the field, so the live page uses the file's value; and `test_post_tax_excess...` read the live config, so the 13 Dec bot commit turned that test red (fixed on 13 Dec by pinning both paths on a copy). | The fallback's assumption (curve starts at capital on the comparison's first day) is not exact; any older stats file shown through it would overstate the post-tax excess by about 1.2 points. | audit issue | low | `engine/algo/live.py:88-104`; `engine/config/algo_stats.json` (ma_cross_20_50 next_open); `engine/tests/test_b6a_review_fixes.py` | 6A.5, P5 | AR-A07 (found 13 Dec 2026) |
 
 ## 6. Website, planner, mutual funds
 
@@ -310,7 +311,6 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (105 rows on `84
 | O-1 | PARTIAL | G085 |
 | 6C-S4 | PARTIAL | G043 |
 | B2-10 | PARTIAL | G049, G086 |
-| B2-12 | PARTIAL | G066 |
 | B4-2 | PARTIAL | G104 |
 | B4-5 | PARTIAL | G053 |
 | B4-6 | PARTIAL | G047 |
@@ -529,15 +529,15 @@ with the rule that newspaper PDFs never leave the reader session.
 
 ## 17. Counts
 
-Open gap rows (G078, G083, G094 and G124 are closed placeholders and are not counted):
+Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and are not counted):
 
 | Severity | Gap rows |
 |---|---|
 | critical | 2 |
 | high | 18 |
-| medium | 56 |
+| medium | 55 |
 | low | 46 |
-| **Total** | **122** |
+| **Total** | **121** |
 
 | Type | Gap rows |
 |---|---|
@@ -545,10 +545,10 @@ Open gap rows (G078, G083, G094 and G124 are closed placeholders and are not cou
 | partly built | 21 |
 | not built | 20 |
 | wrong build | 20 |
-| unacted decision | 16 |
+| unacted decision | 15 |
 | my choice needed | 6 |
 
-Coverage: 115 of 115 open audit issues (one row each; AR-N30 closed 13 Dec); 112 of 112 open register rows; 63 of 63 requirements not
+Coverage: 114 of 114 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
 Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5 and #13 answered; #15, #16
 new in step 7); 11 open manual tasks (section 14; #2 done, #3 optional). Step 7 (section 18): 123 of 123 open rows
 answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80).

@@ -42,11 +42,11 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 |---|---|
 | critical | 2 |
 | high | 17 |
-| medium | 55 |
+| medium | 54 |
 | low | 41 |
-| **Total open** | **115** |
+| **Total open** | **114** |
 
-Closed since the audits (fixed, with evidence): section 9 (113 rows; AR-N30 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
+Closed since the audits (fixed, with evidence): section 9 (115 rows; AR-N30, AR-A01, AR-A05 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
 **The two critical issues** - Sir, 12 Dec 2026 (register D79): named in the step 6 gaps list, researched in step 7,
 put in the FIRST batch of `plan/Development_SoFar.md` (step 8) and built first in step 13, each with a test that
@@ -146,12 +146,11 @@ reproduces it; no plan or build is complete while either is open:
 
 | ID | Issue (plain words) | Kind | Severity | Evidence | Proposed fix | Register row | Source |
 |---|---|---|---|---|---|---|---|
-| AR-A01 | The weekly algo-statistics job has never run (not even the 12 Dec slot): `algo_stats.json` dates from 8 Dec, before the STT-basis, gap-rule and dividend fixes; every strategy turns STATS_STALE ("Information only") from data date 19 Dec. | OPS | medium | `gh api .../workflows/algo_stats.yml/runs` total_count 0 (12 Dec 16:40); `engine/config/algo_stats.json` (run_date 2026-12-08); `engine/algo/live.py:32, 48` | Dispatch once on main and check the commit; start it from the outside timer or the weekly run (GitHub cron unreliable) | B2-12, W5-1 | 9D BT-06b, 9D DATA-04b, OBS-8, 3A15-8, REG-B2-12 |
 | AR-A02 | Each strategy's evidence (R1 bar: t-stat, placebo percentile, deflated Sharpe, bootstrap) is not computed or shown; decision 24 (every strategy's measured strength shown) not built (cut without Sir's own yes). | GAP | medium | `engine/config/algo_stats.json` (win rate, PF, CAGR only); `engine/research/backtest_evidence.py:214` (model-level placebo only) | Compute the R1 bar per strategy in the weekly job; show it on the Algo Lab | R1, Dec24 | 9D BT-02b, HO-C16, HO-C17 |
 | AR-A03 | R2 (demote about 12 strategies, drop gap-up continuation and squeeze) waits for the per-strategy numbers. | GAP | low | register R2 NOT DONE | Decide from AR-A02's numbers; change `algo.json` | R2 | HO-C18 |
 | AR-A04 | Per-strategy algo paper trading / sub-ledgers (O035, W11) not built (cut by D43 without Sir's own yes). | GAP | medium | no sub-ledger code in `engine/` (grep) | Build per-strategy sub-ledgers on `paper-ledger` | PLAN-5 | HO-C31 |
-| AR-A05 | `algo_stats.json` stores an absolute sandbox path (`benchmarks.dir`). | DOC | low | `engine/algo/algo_backtest.py:589`; `engine/config/algo_stats.json` | Write it repo-relative | PLAN-6 | step 7 research |
 | AR-A06 | An open algo signal across an unadjusted demerger is closed STOPPED by the false fall; a holding Sir marked as an algo position then shows SELL. | BUG | high | `engine/algo/live.py:280-300`; `website/assets/wealth_core.js:1113-1115` | `state_reason DEMERGER_UNADJUSTED`; ALGO_* suppressed under DEMERGER_CHECK | D79, AB1-5 | step 7 verifier |
+| AR-A07 | Derived post-tax excess fallback disagrees with the stats file's own post-tax comparison by about 1.2 points (ma_cross_20_50: -2.52 derived vs -3.69 file). | BUG | low | `engine/algo/live.py:88-104`; `engine/config/algo_stats.json` | Use the post-tax curve's first value, not capital, or drop the fallback (files now carry the field) | 6A.5, P5 | found 13 Dec 2026 |
 
 ## 6. Website (AR-W)
 
@@ -321,6 +320,8 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 | HO-C44a | PM section 1 stale (relabelled as old record) | `PROJECT_MASTER.md:5-9, 31` (PR #69) |
 | REG-PLAN-S0 | Empty filings publish never seen live | `filings-facts` commits `e6b468c` (11 Dec, OK, 0 items) and `0f7ffe5` (12 Dec, PARTIAL, 0 items) |
 | REG-S3 | December quality-list refresh to check | Weekly refresh built: `.github/workflows/market_data.yml:8-16`; `engine/quality_lists.py:412` (pick-up of NSE's end-December change: re-check early January) |
+| AR-A01 (DevRep obs 8, 33) | Weekly algo-statistics job never ran | Ran on its schedule 13 Dec 2026 02:11 IST (run 49023761492, success; algo_stats.json run_date 2026-12-12); register B2-12 DONE |
+| AR-A05 (step 7, G122) | Absolute sandbox path in `algo_stats.json` | The weekly run wrote `benchmarks.dir` = `engine/config/benchmarks` (commit 5f3b591) |
 | AR-N30 (step 7 verifier, G124) | NSE filing links on `nsearchives.nseindia.in` rejected by `ALLOWED_HOSTS` | Fixed 13 Dec 2026 (D80, Sir's yes before step 13): both `.in` hosts allowed; test `test_filings_check_accepts_nse_in_hosts_g124` |
 | AR-W12 (OBS-41b, REG-AD3, REG-D4) | Vercel SSO on the production address not confirmed | Vercel API `get_project` 12 Dec 2026 (step 7 PART A): Vercel Authentication on, deployment type "all" (incl. production domains); password protection off; register D4, AD3, PLAN-C3-2 DONE |
 | AR-W13 (9D WEB-16, HO-C39) | 29 old Vercel previews and the placeholder not deleted | Vercel API `list_projects` / `list_deployments` 12 Dec 2026: one project, 28 deployments, oldest = #57 merge of 11 Dec 23:18 IST; register Dec5, D71 DONE |
