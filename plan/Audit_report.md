@@ -41,14 +41,16 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | Severity | Open rows |
 |---|---|
 | critical | 2 |
-| high | 14 |
+| high | 13 |
 | medium | 52 |
 | low | 41 |
-| **Total open** | **109** |
+| **Total open** | **108** |
 
-Closed since the audits (fixed, with evidence): section 9 (108 rows). Out of scope by D78: section 10.
+Closed since the audits (fixed, with evidence): section 9 (109 rows). Out of scope by D78: section 10.
 
-**The two critical issues** (fix first in step 13):
+**The two critical issues** - Sir, 12 Dec 2026 (register D79): named in the step 6 gaps list, researched in step 7,
+put in the FIRST batch of `plan/Development_SoFar.md` (step 8) and built first in step 13, each with a test that
+reproduces it; no plan or build is complete while either is open:
 * **AR-E01** A held stock with an unadjusted demerger is still ranked on the false price drop, so the weekly rank exit
   can give a false SELL (live file: HINDUNILVR, HEGAM, VEDL flagged and ranked 116 / 342 / 399). [Medium - the false
   drop is shown by the flag; whether it alone pushed each rank below 40 was not re-computed]
@@ -169,7 +171,7 @@ Closed since the audits (fixed, with evidence): section 9 (108 rows). Out of sco
 |---|---|---|---|---|---|---|---|
 | AR-O01 | No weekday has run the full automatic chain (0 of 3: 9, 10, 11 Dec; 11 Dec no morning list; 10 and 12 Dec news MISSING); the Z.1 real-weekday rehearsal has never run. | OPS | high | DevRep 4.3, obs 31; `origin/daily-log:health/2026-12-11.json` ("morning list ... not published"); register PLAN-Z1 NOT DONE | Fix AR-E02, AR-N05; run Z.1 on a real weekday with no hand-started run | G1, D68, PLAN-Z1, D46 | OBS-31, HO-C19, HO-C27 |
 | AR-O02 | Outside timer only half proven: the only timer run is the Saturday weekly (run 48926632365); no weekday 19:05 / 22:05 / 10:45 run shows trigger "timer"; Sir's re-paste of the script and the 5-trigger `install` (AUD-B-03) not verified; GitHub's own crons ran 10-17 hours late. | OPS | high | `gh api .../daily_run.yml/runs` (one "weekly trigger timer"); `.github/workflows/market_data.yml:82-83`; `daily_run.yml:60-61`; DevRep obs 32, 33 | Check the Apps Script triggers page (5 triggers) and the next weekday run titles; record | D41, O-1, Dec7, R12, AUD-B-03 | 9D OPS-05, OBS-32, AB AUD-B-03 |
-| AR-O03 | The Google service-account key file committed on 8 Dec is still served by GitHub's API (commit `899585c`) although `main`'s history was rewritten; the 11 Dec `.gitignore` commit (straight to main) speaks of "the Drive reader's key file", so a key may have existed again on 11 Dec, against AD15. Sir's task. | OPS | high | `gh api repos/classroomsolar/financial_calculator/commits/899585c`; commit `9b7cdb6`; `.gitignore:22-25` | Sir confirms in Google Cloud that no service account / key exists (or deletes it); ask GitHub Support to purge the cached commits; keep the ignore lines (risk accepted: D75) | PR4, AD15, D75 | REG-PR4, REG-AD15, OBS-37, OBS-38 |
+| AR-O03 | The Google service-account key committed on 8 Dec is still served by GitHub's API (commit `899585c`), but the key itself is deleted: Google Cloud shows "No keys" for the service account (checked 12 Dec 2026), so the cached copy cannot be used. Left: the unused service account `newspaper-reader` (project `financial-calculator-reader`) still exists and is Enabled, against AD15 (no service account). | OPS | low | `gh api repos/classroomsolar/financial_calculator/commits/899585c`; commit `9b7cdb6`; `.gitignore:22-25`; Google Cloud console > IAM > Service accounts (12 Dec 2026: Enabled, No keys) | Delete (or disable) the unused service account - Sir's yes; keep the ignore lines (risk of the old commit accepted: D75) | AD15, PR4, D75 | REG-PR4, REG-AD15, OBS-37, OBS-38 |
 | AR-O04 | The weekly benchmarks refresh has never run (not even 12 Dec): TRI files end 2026-12-08, so the paper clock's index lines will be MISSING; published texts still say "no refresh job yet" and the survivorship text in the live manifest is out of date. | OPS | medium | `gh api .../benchmarks_weekly.yml/runs` total_count 0; `engine/config/benchmarks/manifest.json` (last_date 2026-12-08); `engine/decision/latest21.py:36, 136, 160, 172`; `engine/universe/backfill.py:58-65` | Dispatch once; start it from the timer or the weekly run; reword the texts | B4-9, B2-10 | 9D DATA-11b, OBS-33, 3A15-13a, OBS-14, 3A15-12, REG-B4-9 |
 | AR-O05 | Health check fails open: when the holiday file is not VERIFIED or cannot be read, `list_years` becomes an empty set (not None), so every missing reader or morning run becomes an UNCONFIRMED_SESSION note and never goes red (the docstring says the opposite). | BUG | medium | `engine/ops/health_report.py:391` (`... else set()`), `:400`, `:213`; docstring `:168` | Pass None when the status is not ok; test | AUD-B-05 | NEW-02 |
 | AR-O06 | In a year the holiday list does not cover (all of 2027 until AR-D15), a missing reader or morning run is only a note on EVERY weekday; nothing turns it red once the store shows the day was a session. | WRONG_BUILD | medium | `engine/ops/health_report.py:213-215, 242-245, 263-265`; `engine/ops/schedule_guard.py:360-404` | Next day, when the store shows the day WAS a session, turn yesterday's UNCONFIRMED into OPERATIONAL | AUD-B-05 | NEW-03 |
@@ -194,7 +196,6 @@ Closed since the audits (fixed, with evidence): section 9 (108 rows). Out of sco
 | ID | Issue (plain words) | Kind | Severity | Evidence | Proposed fix | Register row | Source |
 |---|---|---|---|---|---|---|---|
 | AR-G01 | Audit A finding AUD-A-11 is recorded nowhere (PM 10.17 lists 01-10, 12, 13, 02b; not in the register, spec 16.1, PR bodies #53-#55, comments or commit messages): it may be an unfixed finding. | DOC | low | `grep -rn AUD-A-11` on main = 0 hits; `PROJECT_MASTER.md:2028-2055` | Recover it from the Audit A session record; add its row, or record "number skipped" | none | AA (new) |
-| AR-G02 | Two weekday quiet windows in the docs: 09:15-11:15 IST (Project instructions, handover E, `PROJECT_MASTER.md:1154`) vs 05:00-11:15 IST (`PROJECT_MASTER.md:44, 2259`, requirement V079). Sir decides which wording stands. | DOC | low | as named; register D74 INVESTIGATE | Sir picks one; all docs aligned in the same PR | D74 | REG-D74 |
 | AR-G03 | Status texts still wrong: "first real run 9 Dec" (a real 2.0 run was committed 7 Dec, 2.1 since 8 Dec); PM section 1 cites `caf51a4` and branch `samples`; PM section 13 says the old key is "still in git history"; D36-D45 dated "10 Dec evening" though PR #41 merged 10 Dec 11:33. | DOC | low | `PROJECT_MASTER.md:35-38, 47-48, 2254`; DevRep obs 37, 40, 41, 42 | Correct when PM content moves into `plan/` (steps 8-10) | P7 | OBS-37, OBS-40, OBS-41a, OBS-42 |
 | AR-G04 | Tests and workflows depend on PROJECT_MASTER section 5 (the Apps Script source of truth and the runbook), which CLAUDE.md rule 10 says will be trimmed or removed. | DOC | low | `engine/tests/test_audit_b_f2_ops.py:312-325`; `engine/tests/test_batch_o_timer.py:19, 194`; `.github/workflows/daily_run.yml:14` | Name the future `plan/` home of the Apps Script text and runbook before trimming PM; move the tests with it | D49 | NEW-11 |
 | AR-G05 | Batch R report due to Sir by 24 Dec not finished (R.1b, R.4 open). | GAP | medium | `RESEARCH_UPGRADE_SPEC.md:671` (14.1) | Finish and send with the R.1b / R.4 options and the filings route | R.5 | HO-C41, SPEC-14.1-d |
@@ -313,6 +314,7 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 | HO-C44a | PM section 1 stale (relabelled as old record) | `PROJECT_MASTER.md:5-9, 31` (PR #69) |
 | REG-PLAN-S0 | Empty filings publish never seen live | `filings-facts` commits `e6b468c` (11 Dec, OK, 0 items) and `0f7ffe5` (12 Dec, PARTIAL, 0 items) |
 | REG-S3 | December quality-list refresh to check | Weekly refresh built: `.github/workflows/market_data.yml:8-16`; `engine/quality_lists.py:412` (pick-up of NSE's end-December change: re-check early January) |
+| AR-G02 (REG-D74) | Two weekday quiet windows in the docs | Sir chose 09:15-11:15 IST (12 Dec 2026); register D74 DONE; `PROJECT_MASTER.md:44, 2259` and the requirements V079 triage text aligned |
 | NEW (checked, no issue) | AUD-B-04 commit-time recheck fails closed; AUD-B-07 weekly window; AUD-B-06 clock MISSING; AUD-B-08 exits fill; every `is_long_term_info` caller handles the new return; Apps Script text matches its test; new code IST throughout; 123 tests of the four Audit B files pass; only allowed `.md` files tracked; no stray branches; 86 register evidence cells and 36 Development_Report references resolve on 4058743 (the fresh audit's one doubt, D22a `rules.py:277`, was checked by the verifier: the line is right) | fresh audit of `298ca24..4058743` |
 
 ## 10. Out of scope (D78: cut with Sir's own yes - kept only as a record)
@@ -331,6 +333,10 @@ listed above.
   (OPS-20 action pins by commit SHA; WEB-20 latest.json size, `no-store`, runner path) - they had no row.
 * D48 note: steps 1-5 done. Counts table updated.
 * `RESEARCH_UPGRADE_SPEC.md` header now names `plan/Audit_report.md` among the `plan/` files.
+
+**Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
+aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03 re-checked in Google Cloud: the leaked
+key is deleted ("No keys"), the unused service account remains (AD15 DONE -> PARTIAL; AR-O03 high -> low).
 
 ## 12. Verification
 
