@@ -56,6 +56,7 @@ and build plan"). Code checked on `main` at `aabc7b4`. All times IST.
 | D78 | Items cut with Sir's own yes (the CUT rows: REQ-1 and Dec12, plus D38-4, D38-5, D9, R16 named there) are out of scope: they are kept here only as a record and are NOT carried into the audit report, gaps list, research or plans (steps 5-14). Every item cut without Sir's own yes is back in scope and is worked on like any other open item. Every PARTIAL, NOT DONE and INVESTIGATE row goes into step 5 (audit issues) / step 6 (gaps list), is researched in step 7, planned in step 8 (or 9-10) and built in step 13 (or 14). | CUT rows absent from steps 5-14 outputs; every open row present in the gaps list | Gaps list checked against this register | 12 Dec 2026 16:11 | Sir | DONE | This row; D50 | Choices only Sir can make (R.1b, R.4, D74, REQ-3, RES-1..3, PLAN-C3-1) are put to him as options inside the step 7/8 plans. |
 | D79 | The two critical audit issues are fixed in the development phase and never left out: AR-E01 (a stock with an unadjusted demerger ranked on a false drop can get a wrong rank-exit SELL) and AR-N01 (a red flag read only from a scanned page can become CONFIRMED). Each is named in the step 6 gaps list, researched in step 7, put in the FIRST batch of `plan/Development_SoFar.md` (step 8), and built first in step 13 with a test that reproduces it; no plan and no build is called complete while either is open. | Both fixed with reproducing tests in step 13 batch 1 | Tests + `plan/Audit_report.md` rows closed | 12 Dec 2026 | Sir | NOT DONE | Sir 12 Dec 2026 (step 5 reply): "Make sure these are taken care of in development phase and are not left out"; `plan/Audit_report.md` section 1 | Applies to every critical issue found later as well (D50). |
 | D80 | Before step 13, two small changes are allowed as an exception to "no engine development before step 13": the CI minutes saving (G116: a documents-only change skips the test, website and live-check jobs; the secret scan still runs on every change) and the NSE `.in` hosts for filing links (G124). The other keep-alive items of decision #15 (G052 renewals, G054 IIMA download) still wait for Sir's word. | Both merged with tests on green checks | Tests in CI | 13 Dec 2026 | Sir | DONE | PR "Keep-alive before step 13" (13 Dec 2026); `.github/workflows/ci.yml` job `changes`; `engine/redflags/filings.py` `ALLOWED_HOSTS`; tests `test_ci_skips_heavy_jobs_for_documents_only_changes_g116`, `test_filings_check_accepts_nse_in_hosts_g124`; the same PR fixes `test_post_tax_excess_is_derived_only_from_the_stats_files_own_numbers`, which the weekly algo-stats commit of 13 Dec 02:11 IST had turned red (it read live data; now pins both paths - gap G127) | Sir: "Yes" to "go ahead now with two changes before step 13" (13 Dec 2026, about 03:20 IST). |
+| D81 | GitHub Actions money stays at Rs 0: no payment method is saved (and none will be). When the free monthly allowance ($12 of compute, used $10.51 by 12 Dec; resets about 1 Jan) runs out, Actions stop until the reset and the daily list pauses (expected around 17-18 Dec) - accepted "for now" (decision #16 option a). | No card on the GitHub account; pause recorded | Sir's billing screenshots, 13 Dec 2026 | 13 Dec 2026 | Sir | DONE | Sir: "no card is saved. I will not save as well"; "Yes for now" to option (a) (13 Dec 2026, about 04:15 IST); billing page: $10.51 / $12.00 included, $0 billed, 1,751 Actions Linux minutes | Revisit if the pause recurs every month (G116 further savings, G092 minutes line). |
 
 ## B. Sir's decisions found outside PM section 10 (Project memory, Sir's docs)
 
@@ -590,12 +591,12 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 285 |
+| DONE | 286 |
 | PARTIAL | 53 |
 | NOT DONE | 50 |
 | INVESTIGATE | 8 |
 | CUT | 2 |
-| Total | 398 |
+| Total | 399 |
 
 Step 5 (12 Dec 2026, `plan/Audit_report.md`): PLAN-S0 PARTIAL -> DONE; new row PLAN-6 (PARTIAL); D22a, D62, D48, D74 notes/evidence updated. Sir's step 5 reply (12 Dec 2026): D74 = 09:15-11:15 IST (DONE); new D79 (critical issues AR-E01, AR-N01 in batch 1 of the build); AD15 DONE -> PARTIAL (service account still exists, no keys), then DONE the same day (service account deleted with Sir's yes).
 
