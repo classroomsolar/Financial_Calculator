@@ -43,10 +43,10 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | critical | 2 |
 | high | 13 |
 | medium | 52 |
-| low | 41 |
-| **Total open** | **108** |
+| low | 40 |
+| **Total open** | **107** |
 
-Closed since the audits (fixed, with evidence): section 9 (109 rows). Out of scope by D78: section 10.
+Closed since the audits (fixed, with evidence): section 9 (110 rows). Out of scope by D78: section 10.
 
 **The two critical issues** - Sir, 12 Dec 2026 (register D79): named in the step 6 gaps list, researched in step 7,
 put in the FIRST batch of `plan/Development_SoFar.md` (step 8) and built first in step 13, each with a test that
@@ -171,7 +171,6 @@ reproduces it; no plan or build is complete while either is open:
 |---|---|---|---|---|---|---|---|
 | AR-O01 | No weekday has run the full automatic chain (0 of 3: 9, 10, 11 Dec; 11 Dec no morning list; 10 and 12 Dec news MISSING); the Z.1 real-weekday rehearsal has never run. | OPS | high | DevRep 4.3, obs 31; `origin/daily-log:health/2026-12-11.json` ("morning list ... not published"); register PLAN-Z1 NOT DONE | Fix AR-E02, AR-N05; run Z.1 on a real weekday with no hand-started run | G1, D68, PLAN-Z1, D46 | OBS-31, HO-C19, HO-C27 |
 | AR-O02 | Outside timer only half proven: the only timer run is the Saturday weekly (run 48926632365); no weekday 19:05 / 22:05 / 10:45 run shows trigger "timer"; Sir's re-paste of the script and the 5-trigger `install` (AUD-B-03) not verified; GitHub's own crons ran 10-17 hours late. | OPS | high | `gh api .../daily_run.yml/runs` (one "weekly trigger timer"); `.github/workflows/market_data.yml:82-83`; `daily_run.yml:60-61`; DevRep obs 32, 33 | Check the Apps Script triggers page (5 triggers) and the next weekday run titles; record | D41, O-1, Dec7, R12, AUD-B-03 | 9D OPS-05, OBS-32, AB AUD-B-03 |
-| AR-O03 | The Google service-account key committed on 8 Dec is still served by GitHub's API (commit `899585c`), but the key itself is deleted: Google Cloud shows "No keys" for the service account (checked 12 Dec 2026), so the cached copy cannot be used. Left: the unused service account `newspaper-reader` (project `financial-calculator-reader`) still exists and is Enabled, against AD15 (no service account). | OPS | low | `gh api repos/classroomsolar/financial_calculator/commits/899585c`; commit `9b7cdb6`; `.gitignore:22-25`; Google Cloud console > IAM > Service accounts (12 Dec 2026: Enabled, No keys) | Delete (or disable) the unused service account - Sir's yes; keep the ignore lines (risk of the old commit accepted: D75) | AD15, PR4, D75 | REG-PR4, REG-AD15, OBS-37, OBS-38 |
 | AR-O04 | The weekly benchmarks refresh has never run (not even 12 Dec): TRI files end 2026-12-08, so the paper clock's index lines will be MISSING; published texts still say "no refresh job yet" and the survivorship text in the live manifest is out of date. | OPS | medium | `gh api .../benchmarks_weekly.yml/runs` total_count 0; `engine/config/benchmarks/manifest.json` (last_date 2026-12-08); `engine/decision/latest21.py:36, 136, 160, 172`; `engine/universe/backfill.py:58-65` | Dispatch once; start it from the timer or the weekly run; reword the texts | B4-9, B2-10 | 9D DATA-11b, OBS-33, 3A15-13a, OBS-14, 3A15-12, REG-B4-9 |
 | AR-O05 | Health check fails open: when the holiday file is not VERIFIED or cannot be read, `list_years` becomes an empty set (not None), so every missing reader or morning run becomes an UNCONFIRMED_SESSION note and never goes red (the docstring says the opposite). | BUG | medium | `engine/ops/health_report.py:391` (`... else set()`), `:400`, `:213`; docstring `:168` | Pass None when the status is not ok; test | AUD-B-05 | NEW-02 |
 | AR-O06 | In a year the holiday list does not cover (all of 2027 until AR-D15), a missing reader or morning run is only a note on EVERY weekday; nothing turns it red once the store shows the day was a session. | WRONG_BUILD | medium | `engine/ops/health_report.py:213-215, 242-245, 263-265`; `engine/ops/schedule_guard.py:360-404` | Next day, when the store shows the day WAS a session, turn yesterday's UNCONFIRMED into OPERATIONAL | AUD-B-05 | NEW-03 |
@@ -314,6 +313,7 @@ Every row was re-checked on `main` 4058743. "a" = the fixed part of a split find
 | HO-C44a | PM section 1 stale (relabelled as old record) | `PROJECT_MASTER.md:5-9, 31` (PR #69) |
 | REG-PLAN-S0 | Empty filings publish never seen live | `filings-facts` commits `e6b468c` (11 Dec, OK, 0 items) and `0f7ffe5` (12 Dec, PARTIAL, 0 items) |
 | REG-S3 | December quality-list refresh to check | Weekly refresh built: `.github/workflows/market_data.yml:8-16`; `engine/quality_lists.py:412` (pick-up of NSE's end-December change: re-check early January) |
+| AR-O03 (REG-PR4, REG-AD15, OBS-37, OBS-38) | Leaked service-account key of 8 Dec; unused service account against AD15 | Google Cloud console 12 Dec 2026: key already deleted ("No keys", so GitHub's cached commit cannot be used; risk of the old commit accepted, D75); service account `newspaper-reader` deleted with Sir's yes; register AD15 DONE |
 | AR-G02 (REG-D74) | Two weekday quiet windows in the docs | Sir chose 09:15-11:15 IST (12 Dec 2026); register D74 DONE; `PROJECT_MASTER.md:44, 2259` and the requirements V079 triage text aligned |
 | NEW (checked, no issue) | AUD-B-04 commit-time recheck fails closed; AUD-B-07 weekly window; AUD-B-06 clock MISSING; AUD-B-08 exits fill; every `is_long_term_info` caller handles the new return; Apps Script text matches its test; new code IST throughout; 123 tests of the four Audit B files pass; only allowed `.md` files tracked; no stray branches; 86 register evidence cells and 36 Development_Report references resolve on 4058743 (the fresh audit's one doubt, D22a `rules.py:277`, was checked by the verifier: the line is right) | fresh audit of `298ca24..4058743` |
 
@@ -336,7 +336,7 @@ listed above.
 
 **Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
 aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03 re-checked in Google Cloud: the leaked
-key is deleted ("No keys"), the unused service account remains (AD15 DONE -> PARTIAL; AR-O03 high -> low).
+key is deleted ("No keys"); then, with Sir's yes, the unused service account was deleted (AD15 DONE; AR-O03 closed).
 
 ## 12. Verification
 

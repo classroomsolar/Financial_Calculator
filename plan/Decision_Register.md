@@ -109,7 +109,7 @@ and build plan"). Code checked on `main` at `aabc7b4`. All times IST.
 | AD12 | Claude replaces Google AI Studio and the ChatGPT automations. | No AI Studio material in the repo | Code search | 6 Dec 2026 | Sir | DONE | PM 14 (6 Dec purge) | |
 | AD13 | Cron data = NSE MCP + AMFI + MFapi + niftyindices lists; newspaper facts through `news-facts`; red flags from SEBI RSS, RBI press releases RSS, IBBI public announcements (NSE RSS disabled from GitHub). | Sources wired as listed | Tests | 8 Dec 2026 (amended) | Sir | DONE | `engine/config/redflag_sources.json`; `test_redflags_sources.py` | "NSE RSS blocked from GitHub" is no longer true: a runner got HTTP 200 on all 6 feeds on 11 Dec (spec 14.1; DevRep obs 22) - see R.1b. |
 | AD14 | Newspaper reader = a Claude scheduled task on Sir's plan, weekdays 09:30 IST ("India 09:30 newspaper reader + filings scan"), mode `claude_session`, full read of every page, papers in parallel, no time box; it dispatches the morning run; `session_mode.py` enforces schema, copy check, resolver and PDF deletion and publishes only facts to `news-facts`; no AI API key. | Task runs every weekday; tools as described | `runs.log`; tests | 9 Dec 2026 (amended) | Sir | PARTIAL | `engine/news/session_mode.py`; `test_news_session_mode.py`; DevRep 3B.4 (facts on 1 of 3 weekdays 9-11 Dec, plus Sat 12 Dec) | The task ends with the plan on 6 Jan 2027 (D37). |
-| AD15 | Drive read through the Claude Google Drive connector under Sir's own login inside the reader task; no service account; folder access Restricted. | No service account or key | Code search; task record | 8 Dec 2026 (amended) | Sir | PARTIAL | PM 12.4; no key file on `main`; Google Cloud console checked 12 Dec 2026 (project `financial-calculator-reader`, Service accounts): service account `newspaper-reader` still exists and is Enabled, with "No keys" | The leaked key of 8 Dec is deleted (no key exists). Left: the unused service account itself (AD15 says none) - audit issue AR-O03; deleting it needs Sir's yes. DevRep obs 38 (`9b7cdb6` ignore lines) closed by the same check. |
+| AD15 | Drive read through the Claude Google Drive connector under Sir's own login inside the reader task; no service account; folder access Restricted. | No service account or key | Code search; task record | 8 Dec 2026 (amended) | Sir | DONE | PM 12.4; no key file on `main`; Google Cloud console 12 Dec 2026 (project `financial-calculator-reader`): the leaked key was already deleted ("No keys"); the unused service account `newspaper-reader` deleted with Sir's yes (console: "Account newspaper-reader has been deleted"; "No rows to display") | Audit issue AR-O03 closed. Google keeps a deleted service account restorable for 30 days. DevRep obs 38 closed by the same check. |
 | AD16 | Build process: sub-agents, one branch each, parallel only on separate files; Claude reviews every diff; merge when a fresh clone passes `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS, schema 2.1) and GitHub checks are green, then report; ask Sir only for real choices, spending, irreversible actions or rule changes; batches with a report after each; one coding session at a time. | Rule in CLAUDE.md; merges follow it | PR history | 9 Dec 2026 (amended) | Sir | DONE | CLAUDE.md rule 9 (lines 62-68) | From 12 Dec, D48 orders the steps and one step at a time applies (D48, WR11). DevRep obs 39: some early pushes skipped PRs. |
 | AD17 | Borrowed designs: NSE Nifty200 Momentum 30 (formula, buffer, screens), ai-hedge-fund (kill switch, approval step, append-only ledger), FinRobot (schema-validated output), FINSABER (signal at close, execution at next open), TipRanks (per-expert scorecard), TradingAgents (separate reader/judge/risk roles, written reasons); no code copied. | Designs used, no code copied | Code read | 7 Dec 2026 | Claude | DONE | PM 14.1 (W0 answer) | |
 
@@ -574,14 +574,14 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 
 | Status | Rows |
 |---|---|
-| DONE | 277 |
-| PARTIAL | 57 |
+| DONE | 278 |
+| PARTIAL | 56 |
 | NOT DONE | 41 |
 | INVESTIGATE | 10 |
 | CUT | 2 |
 | Total | 387 |
 
-Step 5 (12 Dec 2026, `plan/Audit_report.md`): PLAN-S0 PARTIAL -> DONE; new row PLAN-6 (PARTIAL); D22a, D62, D48, D74 notes/evidence updated. Sir's step 5 reply (12 Dec 2026): D74 = 09:15-11:15 IST (DONE); new D79 (critical issues AR-E01, AR-N01 in batch 1 of the build); AD15 DONE -> PARTIAL (service account still exists, no keys).
+Step 5 (12 Dec 2026, `plan/Audit_report.md`): PLAN-S0 PARTIAL -> DONE; new row PLAN-6 (PARTIAL); D22a, D62, D48, D74 notes/evidence updated. Sir's step 5 reply (12 Dec 2026): D74 = 09:15-11:15 IST (DONE); new D79 (critical issues AR-E01, AR-N01 in batch 1 of the build); AD15 DONE -> PARTIAL (service account still exists, no keys), then DONE the same day (service account deleted with Sir's yes).
 
 Step 6 (12 Dec 2026, `plan/Gaps_list.md`): new row PLAN-7 (NOT DONE, gap G079); Dec2 DONE -> PARTIAL (gap G072); D48, D49, REQ-4 notes/evidence updated.
 

@@ -9,15 +9,16 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 
 ## 0. How to read this list
 
-* **Checked on:** `main` `571e542` (12 Dec 2026). The audit report's code evidence was taken on `4058743`; the two
-  later commits (`671e650`, `571e542`) changed only documents and the requirements CSV, so every code line cited
-  there still holds.
+* **Checked on:** `main` `848b344` (12 Dec 2026). The audit report's code evidence was taken on `4058743`; the three
+  later commits (`671e650`, `571e542`, `848b344`) changed only documents and the requirements CSV, so every code line
+  cited there still holds. `848b344` (#74) closed AR-O03 while this list was in review: its row G094 stays as a
+  closed placeholder so the IDs do not move.
 * **Coverage rules (Sir's step 6 instruction and D78).**
-  * Every register row that is PARTIAL, NOT DONE or INVESTIGATE (106 rows, plus Dec2 set DONE -> PARTIAL and the new row PLAN-7, both in this step) is linked to at least one gap row - checked by the table in section 11.
+  * Every register row that is PARTIAL, NOT DONE or INVESTIGATE (105 rows on `848b344`, plus Dec2 set DONE -> PARTIAL and the new row PLAN-7, both in this step) is linked to at least one gap row - checked by the table in section 11.
   * Every requirement whose triage is not Done (63 rows, the 8 cut with Sir's own yes left out) is linked to a gap
     row - section 12.
   * Every item cut WITHOUT Sir's own yes is in - section 10.
-  * Every open audit issue of `plan/Audit_report.md` (108) has its own gap row; AR-E01 and AR-N01 are at the top,
+  * Every open audit issue of `plan/Audit_report.md` (107) has its own gap row; AR-E01 and AR-N01 are at the top,
     marked **build batch 1** (D79).
   * D78: items cut with Sir's own yes are left out (REQ-1: O002, O005, O037, O039, O040, V060, V061, V026; Dec12;
     D38-4; D38-5; D9; R16).
@@ -163,7 +164,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G091 | Live-price guard in market hours (B3-3); failed-run banner and automatic retry (Dec18, O-5). | Neither has run live (`run_status.json` NONE). | Not proven live. | unacted decision | medium | DevRep 3A.15 item 13, obs 35; `website/data/run_status.json` | B3-3, Dec18, O-5 | AR-O11 |
 | G092 | GitHub $0 spending limit set (Sir's task, PLAN-C3-1); Rs 0 core (D37). | Not confirmed; billable minutes unknown (API shows 0). | Unconfirmed. | unacted decision | medium | DevRep obs 36; register PLAN-C3-1 INVESTIGATE | PLAN-C3-1, D37 | AR-O12 |
 | G093 | The 6 project skills updated in step 13 and delivered as skill cards (D63). | Four skills describe the old timeline. | Not done (planned for step 13). | not built | medium | DevRep obs 27 | D63 | AR-O13 |
-| G094 | No Drive service account (AD15); no key file (PR4); old key risk accepted (D75). | Key deleted ("No keys", 12 Dec); old commit `899585c` still served by GitHub's API; the unused service account `newspaper-reader` still exists and is Enabled. | Unused service account remains (deleting it needs Sir's yes). | my choice needed | low | `gh api repos/classroomsolar/financial_calculator/commits/899585c`; Google Cloud console (12 Dec: Enabled, No keys) | AD15, PR4, D75 | AR-O03 |
+| G094 | No Drive service account (AD15); no key file (PR4); old key risk accepted (D75). | **CLOSED before this list merged** (#74, 12 Dec 2026): key already deleted ("No keys"); the unused service account `newspaper-reader` deleted with Sir's yes; AD15 DONE; audit AR-O03 moved to the closed section. | None. The row is kept only so that the gap IDs stay stable; it is not counted. | closed | - | `plan/Audit_report.md` section 9 (AR-O03); register AD15 DONE | AD15, PR4, D75 | AR-O03 (closed) |
 | G095 | Morning list published only for its morning (AUD-B-04). | A morning list publishes at any hour: a re-run after the evening list replaces it. | Wrong-time publish possible. | wrong build | low | `engine/ops/schedule_guard.py:339-340` | AUD-B-04 | AR-O07 |
 | G096 | Sessions decided correctly without a holiday list (AUD-B-05). | A slow NSE MCP at 22:05 on a real session is read as a holiday. | False holiday possible. | wrong build | low | `engine/ops/schedule_guard.py:356, 376-377, 400-402` | AUD-B-05 | AR-O08 |
 | G097 | Workflow actions pinned by full commit SHA (PLAN-6, OPS-20). | Pinned by tag (`@v7`, `@v4`). | Not pinned. | not built | low | `.github/workflows/ci.yml:28-29, 91, 115`; `.github/workflows/benchmarks_weekly.yml:70, 109` | PLAN-6 | AR-O14 |
@@ -224,7 +225,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 
 ## 11. Every open register row and its gaps (coverage check)
 
-Every register row with status PARTIAL, NOT DONE or INVESTIGATE (106 rows before this step, plus Dec2 set DONE -> PARTIAL and the new row PLAN-7 in this step = 108) and the gap rows that carry it.
+Every register row with status PARTIAL, NOT DONE or INVESTIGATE (105 rows on `848b344`, plus Dec2 set DONE -> PARTIAL and the new row PLAN-7 in this step = 107) and the gap rows that carry it.
 
 | Register row | Status | Gap rows |
 |---|---|---|
@@ -248,7 +249,6 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (106 rows before
 | AD3 | PARTIAL | G078 |
 | AD7 | PARTIAL | G003, G004, G005 |
 | AD14 | PARTIAL | G005 |
-| AD15 | PARTIAL | G094 |
 | D4 | INVESTIGATE | G078 |
 | D8 | PARTIAL | G003, G004 |
 | D10 | PARTIAL | G104, G111 |
@@ -265,6 +265,7 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (106 rows before
 | D44 | NOT DONE | G054 |
 | D45 | PARTIAL | G054 |
 | D46 | PARTIAL | G084, G089, G090 |
+| Dec2 | PARTIAL | G072 |
 | Dec5 | NOT DONE | G083 |
 | Dec6 | PARTIAL | G026 |
 | Dec7 | PARTIAL | G085 |
@@ -313,6 +314,7 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (106 rows before
 | PLAN-4 | NOT DONE | G030, G036, G039, G048, G057 |
 | PLAN-5 | NOT DONE | G068 |
 | PLAN-6 | PARTIAL | G082, G097 |
+| PLAN-7 | NOT DONE | G079 |
 | PLAN-PC | NOT DONE | G042, G043 |
 | PLAN-C2-1 | NOT DONE | G054 |
 | PLAN-C2-2 | NOT DONE | G022 |
@@ -334,8 +336,6 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (106 rows before
 | RES-1 | INVESTIGATE | G113 |
 | RES-2 | INVESTIGATE | G054 |
 | RES-3 | INVESTIGATE | G114 |
-| Dec2 | PARTIAL | G072 |
-| PLAN-7 | NOT DONE | G079 |
 
 ## 12. Every requirement not Done and its gaps
 
@@ -360,7 +360,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | O038 | Keep | Real trading controls | G115 |
 | O048 | Keep | Local/cloud automation | G085 |
 | O049 | Keep | Use relevant connected plugins | G115 |
-| O050 | Keep | Security, privacy and permissions | G094, G078, G082 |
+| O050 | Keep | Security, privacy and permissions | G078, G082 |
 | O051 | Keep | Comprehensive testing and auditing | G090, G011, G100, G115 |
 | O055 | Keep | Make the final system dependable and auditable | G067, G084 |
 | V009 | Keep | Maintain polished, easy-to-use UX/UI and keep all financial functions ... | G079, G076 |
@@ -423,9 +423,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 10 | Page numbers on newspaper facts | (a) accept PDF page numbers ("p.N"); (b) build printed page numbers from the papers' headers | G113 | RES-1 |
 | 11 | Each research item Claude rejected (walk-forward optimisation, volatility-scaled / residual momentum, Frog-in-the-Pan, segment quotas, new backtest libraries, more strategies, chart libraries) | For each: (a) accept the rejection; (b) plan it (broker basket links stay out under AD8) | G054 | RES-2, D44 |
 | 12 | Extra NSE MCP tools (market mood, index P/E, stock vs index, delivery quantity) | (a) accept the rejection; (b) plan them | G114 | RES-3 |
-| 13 | Unused Google service account `newspaper-reader` | (a) delete it; (b) disable it; (c) keep it (AD15 stays PARTIAL) | G094 | AD15 |
-| 14 | If the Vercel check finds the production address or `/data/latest.json` open to anyone | (a) turn on Vercel Authentication; (b) leave it open (no private data is on it) | G078 | D4, PLAN-C3-2 |
-| 15 | Later, once the numbers exist (not answerable today) | R2 strategy demotions (after G067); R3 NSE momentum score, R4 rebalance cadence, R8 circuit-hit rule, D44 families (after the variant runs, G054); D70 running on Sir's PC (after the cloud system is complete) | G069, G054, G112 | R2, R3, R4, R8, D44, D70 |
+| 13 | If the Vercel check finds the production address or `/data/latest.json` open to anyone | (a) turn on Vercel Authentication; (b) leave it open (no private data is on it) | G078 | D4, PLAN-C3-2 |
+| 14 | Later, once the numbers exist (not answerable today) | R2 strategy demotions (after G067); R3 NSE momentum score, R4 rebalance cadence, R8 circuit-hit rule, D44 families (after the variant runs, G054); D70 running on Sir's PC (after the cloud system is complete) | G069, G054, G112 | R2, R3, R4, R8, D44, D70 |
 
 ## 14. Sir's own manual tasks (only he can do them; Claude prepares each one and drives Chrome on his laptop where it can)
 
@@ -442,8 +441,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 9 | Upload FE, ET, Mint, BS (and any magazine) to the Drive folder by about 09:10 each weekday | Every weekday | G005 | D8 |
 | 10 | Allow the one-time PC backfill and sign in himself where a page asks | When planned (step 13) | G042 | PLAN-PC, D69 |
 | 11 | Load a Groww export in his own browser for the mapping test (the file never leaves his device) | When the guide exists | G080 | PLAN-O001 |
-| 12 | Delete or disable the service account in Google Cloud, if his answer to decision 13 is yes | After decision 13 | G094 | AD15 |
-| 13 | Have both plans reviewed independently in AI Studio (workflow step 11; no personal data in what he gives it, D77) | Step 11 | G110 | D48, D77 |
+| 12 | Have both plans reviewed independently in AI Studio (workflow step 11; no personal data in what he gives it, D77) | Step 11 | G110 | D48, D77 |
 
 ## 15. Register changes made with this list (same PR)
 
@@ -454,18 +452,19 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 * D48 note: steps 1-6 done; the step 6 file is `plan/Gaps_list.md`.
 * D49 evidence: `plan/Gaps_list.md` is the workflow's step 6 file (named in CLAUDE.md step 6); 8 tracked `.md` files.
 * REQ-4 note: listed as gap G109; the CSV re-class moves to the step 13 document fixes (no fixes in step 6).
-* Counts table updated (DONE 277, PARTIAL 57, NOT DONE 41, INVESTIGATE 10, CUT 2; total 387).
+* Counts table updated after merging `848b344` (DONE 278, PARTIAL 56, NOT DONE 41, INVESTIGATE 10, CUT 2; total 387).
 
 Pointers to this file: CLAUDE.md (workflow step 6), README.md, the header table of `PROJECT_MASTER.md` (the part
 above section 1 that Sir calls "section 0"), `RESEARCH_UPGRADE_SPEC.md` header.
 
 ## 16. Verification
 
-Two independent verifier agents that did not write this list checked it against `main` `571e542` (12 Dec 2026):
+Two independent verifier agents that did not write this list checked it against `main` `571e542` (12 Dec 2026; the
+later `848b344` closed AR-O03 only, handled by the lead as described in section 0):
 one checked sections 0-5 (G001-G069: every evidence line, commit, run count and data-branch fact, register IDs,
 audit IDs, severities, types, D78, D79); the other checked sections 6-17 (G070-G115, coverage of every open register
 row, every requirement not Done, every audit issue of sections 6-8, the cut-without-yes list, Sir's decisions and
-tasks, the counts and this PR's register and pointer edits). Together they confirmed all 108 audit IDs have exactly
+tasks, the counts and this PR's register and pointer edits). Together they confirmed all 108 audit IDs open at the time have exactly
 one row with the audit's severity, all register IDs exist, coverage is complete and no D78 item appears.
 They found 23 problems, all fixed before the merge: G079 / PLAN-7 source (round-4 step plan, not plan v2) and the
 missing 6.11 factor TRIs; Dec2 is a wrong build left DONE (now PARTIAL); 10 requirements wrongly mapped only to the
@@ -479,13 +478,15 @@ handover-only facts (HO C, HO D), which the lead checked against the handover it
 
 ## 17. Counts
 
+Open gap rows (G094 is a closed placeholder and is not counted):
+
 | Severity | Gap rows |
 |---|---|
 | critical | 2 |
 | high | 14 |
 | medium | 53 |
-| low | 46 |
-| **Total** | **115** |
+| low | 45 |
+| **Total** | **114** |
 
 | Type | Gap rows |
 |---|---|
@@ -494,8 +495,8 @@ handover-only facts (HO C, HO D), which the lead checked against the handover it
 | not built | 20 |
 | wrong build | 19 |
 | unacted decision | 18 |
-| my choice needed | 7 |
+| my choice needed | 6 |
 
-Coverage: 108 of 108 open audit issues (one row each); 108 of 108 open register rows (106 + Dec2 + PLAN-7); 63 of 63
-requirements not Done; 21 cut-without-yes items (section 10); 15 decisions for Sir (section 13); 13 manual tasks
+Coverage: 107 of 107 open audit issues (one row each); 107 of 107 open register rows (105 + Dec2 + PLAN-7); 63 of 63
+requirements not Done; 21 cut-without-yes items (section 10); 14 decisions for Sir (section 13); 12 manual tasks
 (section 14).
