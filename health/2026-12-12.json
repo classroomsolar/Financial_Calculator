@@ -402,6 +402,91 @@
    "operational": 0,
    "dev_gaps": 1,
    "ok": true
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-12T14:07:29+05:30",
+   "trigger": "workflow_run market-data success run 48953204373",
+   "expected_session": "2026-12-11",
+   "session_today": false,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2026-12-11",
+     "verified_ok": true,
+     "target_session": "2026-12-11",
+     "detail": "session 2026-12-11 already published and VERIFIED-OK (expected 2026-12-11)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2026-12-11",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "48800883133",
+      "48943877126"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2026-12-11"
+    },
+    "reader": {
+     "state": "NOT_A_SESSION",
+     "date": "2026-12-12"
+    },
+    "morning_run": {
+     "state": "NOT_A_SESSION",
+     "date": "2026-12-12"
+    },
+    "nse_filings": {
+     "state": "PARTIAL",
+     "date": "2026-12-12",
+     "failed_feeds": [
+      "Corporate Actions",
+      "Financial Results",
+      "Reason For Encumbrance"
+     ],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "PARTIAL"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-12T12:23:29+05:30",
+     "data_asof": "2026-12-11",
+     "list_mode": "evening",
+     "list_status": "PROVISIONAL",
+     "buy": 20,
+     "watch": 0,
+     "list_hash": "sha256:kdckopiibkmbbfbhgaghojlodmclkaeajjacjbekloalhbcdbefdbgjlkodfcnmg",
+     "live_guard": null,
+     "red_flags": 2
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    }
+   },
+   "problems": [
+    {
+     "class": "DEV_GAP",
+     "check": "nse_filings",
+     "text": "NSE filings facts 2026-12-12 PARTIAL (Corporate Actions, Financial Results, Reason For Encumbrance failed) (the free filings route is pending, batch R)"
+    }
+   ],
+   "notes": [],
+   "operational": 0,
+   "dev_gaps": 1,
+   "ok": true
   }
  ]
 }
