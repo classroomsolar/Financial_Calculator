@@ -4,12 +4,13 @@ Private India wealth and equity research system for one owner: each weekday it r
 the newspapers the owner uploads, and publishes buy/sell research with reasons on a private
 website. It never places an order.
 
-**The documentation set (one home per topic):**
-* [PROJECT_MASTER.md](PROJECT_MASTER.md): summary, status (section 1), how it works, how to run,
-  plan, verification, the decision register (section 10), privacy rules, risks, history.
-* [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md): research facts only (data sources, factor
-  evidence, backtest design, tax and costs).
-* [CLAUDE.md](CLAUDE.md): the short rule list Claude reads automatically.
+**Documents (Sir's 14-step workflow of 12 Dec 2026; rules in [CLAUDE.md](CLAUDE.md)):**
+* [`plan/`](plan/): the live documents - `Development_Report.md` (everything built so far),
+  `Decision_Register.md` (all decisions), `Audit_report.md`, the gaps list, `Development_SoFar.md`
+  (plan to correct what is built) and `Future_development.md` (future plan), added step by step.
+* [CLAUDE.md](CLAUDE.md): the rule list Claude reads first, including the workflow.
+* [PROJECT_MASTER.md](PROJECT_MASTER.md) and [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md):
+  old records, kept as sources until their content has moved into `plan/`.
 
 | Folder | Contents |
 |---|---|
