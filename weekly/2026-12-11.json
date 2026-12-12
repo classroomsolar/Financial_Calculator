@@ -1,0 +1,856 @@
+{
+ "signal_session": "2026-12-11",
+ "execute_at": "2026-12-14",
+ "rank_exit_list": [],
+ "buy_list": [
+  {
+   "symbol": "ANANDRATHI",
+   "name": "Anand Rathi Wealth Ltd.",
+   "rank": 1,
+   "prev_rank": 1,
+   "sector": "Financial Services",
+   "industry": "Capital Markets",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 1 (top 20) at the weekly check; every gate passes; Financial Services at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 1 (previous 1); quality score 1.0 (2 of 2 NSE quality lists), quality percentile 0.9668, momentum percentile 0.9908.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 2440.0 above its own 200-day EMA 2026.19.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 20 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: NEUTRAL view on Financial Services (context only, D19).",
+     "source": "BS 2026-12-09 sec.6",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "ACE",
+   "name": "Action Construction Equipment Ltd.",
+   "rank": 2,
+   "prev_rank": 2,
+   "sector": "Capital Goods",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 2 (top 20) at the weekly check; every gate passes; Capital Goods at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 2 (previous 2); quality score 1.0 (2 of 2 NSE quality lists), quality percentile 0.9668, momentum percentile 0.9062.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 1329.2 above its own 200-day EMA 1093.89.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 19 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "SONACOMS",
+   "name": "Sona BLW Precision Forgings Ltd.",
+   "rank": 3,
+   "prev_rank": 3,
+   "sector": "Automobile and Auto Components",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 3 (top 20) at the weekly check; every gate passes; Automobile and Auto Components at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 3 (previous 3); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.984.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 982.6 above its own 200-day EMA 739.68.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 18 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "Mint: NEGATIVE view on Automobile and Auto Components (context only, D19).",
+     "source": "Mint 2026-12-09 sec.13",
+     "asof": "2026-12-09"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: POSITIVE view on Automobile and Auto Components (context only, D19).",
+     "source": "BS 2026-12-09 sec.9",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "MARICO",
+   "name": "Marico Ltd.",
+   "rank": 4,
+   "prev_rank": 5,
+   "sector": "Fast Moving Consumer Goods",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 4 (top 20) at the weekly check; every gate passes; Fast Moving Consumer Goods at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 4 (previous 5); quality score 1.0 (3 of 3 NSE quality lists), quality percentile 0.9668, momentum percentile 0.8535.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 952.8 above its own 200-day EMA 826.22.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 17 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "Mint: NEUTRAL view on Fast Moving Consumer Goods (context only, D19).",
+     "source": "Mint 2026-12-09 sec.7",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "MOTILALOFS",
+   "name": "Motilal Oswal Financial Services Ltd.",
+   "rank": 5,
+   "prev_rank": 4,
+   "sector": "Financial Services",
+   "industry": "Capital Markets",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 5 (top 20) at the weekly check; every gate passes; Financial Services at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 5 (previous 4); quality score 0.666667 (2 of 3 NSE quality lists), quality percentile 0.9199, momentum percentile 0.897.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 1295.4 above its own 200-day EMA 986.16.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 16 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: NEUTRAL view on Financial Services (context only, D19).",
+     "source": "BS 2026-12-09 sec.6",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "CYIENT",
+   "name": "Cyient Ltd.",
+   "rank": 6,
+   "prev_rank": 6,
+   "sector": "Information Technology",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 6 (top 20) at the weekly check; every gate passes; Information Technology at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 6 (previous 6); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.9153.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 1438.4 above its own 200-day EMA 1072.29.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 15 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: POSITIVE view on Information Technology (context only, D19).",
+     "source": "ET 2026-12-09 sec.3",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "SOLARINDS",
+   "name": "Solar Industries India Ltd.",
+   "rank": 7,
+   "prev_rank": 9,
+   "sector": "Chemicals",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 7 (top 20) at the weekly check; every gate passes; Chemicals at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 7 (previous 9); quality score 1.0 (2 of 2 NSE quality lists), quality percentile 0.9668, momentum percentile 0.7872.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 20025.0 above its own 200-day EMA 17984.65.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 14 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "LALPATHLAB",
+   "name": "Dr. Lal Path Labs Ltd.",
+   "rank": 8,
+   "prev_rank": 8,
+   "sector": "Healthcare",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 8 (top 20) at the weekly check; every gate passes; Healthcare at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 8 (previous 8); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.8856.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 1999.5 above its own 200-day EMA 1785.79.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 13 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "FORCEMOT",
+   "name": "Force Motors Ltd.",
+   "rank": 9,
+   "prev_rank": 11,
+   "sector": "Automobile and Auto Components",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 9 (top 20) at the weekly check; every gate passes; Automobile and Auto Components at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 9 (previous 11); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.8764.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 24620.0 above its own 200-day EMA 18764.62.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 12 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "Mint: NEGATIVE view on Automobile and Auto Components (context only, D19).",
+     "source": "Mint 2026-12-09 sec.13",
+     "asof": "2026-12-09"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: POSITIVE view on Automobile and Auto Components (context only, D19).",
+     "source": "BS 2026-12-09 sec.9",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "PETRONET",
+   "name": "Petronet LNG Ltd.",
+   "rank": 10,
+   "prev_rank": 10,
+   "sector": "Oil, Gas & Consumable Fuels",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 10 (top 20) at the weekly check; every gate passes; Oil, Gas & Consumable Fuels at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 10 (previous 10); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.865.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 345.0 above its own 200-day EMA 295.24.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 11 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "HAL",
+   "name": "Hindustan Aeronautics Ltd.",
+   "rank": 11,
+   "prev_rank": 13,
+   "sector": "Capital Goods",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 11 (top 20) at the weekly check; every gate passes; Capital Goods at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 11 (previous 13); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.8604.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 5484.5 above its own 200-day EMA 4711.8.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 10 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "MAHABANK",
+   "name": "Bank of Maharashtra",
+   "rank": 12,
+   "prev_rank": 14,
+   "sector": "Financial Services",
+   "industry": "Banks",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 12 (top 20) at the weekly check; every gate passes; Financial Services at 3 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 12 (previous 14); quality score 0.333333 (1 of 3 NSE quality lists), quality percentile 0.7792, momentum percentile 0.9268.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 107.16 above its own 200-day EMA 81.03.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 9 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: POSITIVE view on Financial Services / Banks (context only, D19).",
+     "source": "ET 2026-12-09 sec.13",
+     "asof": "2026-12-09"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: NEUTRAL view on Financial Services (context only, D19).",
+     "source": "BS 2026-12-09 sec.6",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "LTTS",
+   "name": "L&T Technology Services Ltd.",
+   "rank": 13,
+   "prev_rank": 7,
+   "sector": "Information Technology",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 13 (top 20) at the weekly check; every gate passes; Information Technology at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 13 (previous 7); quality score 1.0 (2 of 2 NSE quality lists), quality percentile 0.9668, momentum percentile 0.7391.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 4449.4 above its own 200-day EMA 3785.24.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 8 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: POSITIVE view on Information Technology (context only, D19).",
+     "source": "ET 2026-12-09 sec.3",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "ENGINERSIN",
+   "name": "Engineers India Ltd.",
+   "rank": 14,
+   "prev_rank": 12,
+   "sector": "Construction",
+   "industry": "Construction",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 14 (top 20) at the weekly check; every gate passes; Construction at 1 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 14 (previous 12); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.8375.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 307.1 above its own 200-day EMA 257.52.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 7 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "GLAXO",
+   "name": "Glaxosmithkline Pharmaceuticals Ltd.",
+   "rank": 15,
+   "prev_rank": 16,
+   "sector": "Healthcare",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 15 (top 20) at the weekly check; every gate passes; Healthcare at 2 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 15 (previous 16); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.8307.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 2884.8 above its own 200-day EMA 2631.7.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 6 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "COFORGE",
+   "name": "Coforge Ltd.",
+   "rank": 16,
+   "prev_rank": 15,
+   "sector": "Information Technology",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 16 (top 20) at the weekly check; every gate passes; Information Technology at 3 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 16 (previous 15); quality score 0.333333 (1 of 3 NSE quality lists), quality percentile 0.7792, momentum percentile 0.9016.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 2269.0 above its own 200-day EMA 1770.11.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 5 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: POSITIVE view on Information Technology (context only, D19).",
+     "source": "ET 2026-12-09 sec.3",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "PERSISTENT",
+   "name": "Persistent Systems Ltd.",
+   "rank": 17,
+   "prev_rank": 17,
+   "sector": "Information Technology",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 17 (top 20) at the weekly check; every gate passes; Information Technology at 4 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 17 (previous 17); quality score 1.0 (3 of 3 NSE quality lists), quality percentile 0.9668, momentum percentile 0.7002.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 6361.0 above its own 200-day EMA 5603.62.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 4 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "ET: POSITIVE view on Information Technology (context only, D19).",
+     "source": "ET 2026-12-09 sec.3",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "FINCABLES",
+   "name": "Finolex Cables Ltd.",
+   "rank": 18,
+   "prev_rank": 21,
+   "sector": "Capital Goods",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 18 (top 20) at the weekly check; every gate passes; Capital Goods at 3 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 18 (previous 21); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.7849.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 1194.3 above its own 200-day EMA 1133.27.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 3 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "BSE",
+   "name": "BSE Ltd.",
+   "rank": 19,
+   "prev_rank": 23,
+   "sector": "Financial Services",
+   "industry": "Capital Markets",
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 19 (top 20) at the weekly check; every gate passes; Financial Services at 4 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 19 (previous 23); quality score 0.666667 (2 of 3 NSE quality lists), quality percentile 0.9199, momentum percentile 0.7071.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 4085.0 above its own 200-day EMA 3436.38.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 2 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "SECTOR",
+     "text": "BS: NEUTRAL view on Financial Services (context only, D19).",
+     "source": "BS 2026-12-09 sec.6",
+     "asof": "2026-12-09"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  },
+  {
+   "symbol": "ABB",
+   "name": "ABB India Ltd.",
+   "rank": 20,
+   "prev_rank": 27,
+   "sector": "Capital Goods",
+   "industry": null,
+   "action": "BUY",
+   "rule": "D21",
+   "reason": "Rank 20 (top 20) at the weekly check; every gate passes; Capital Goods at 4 of 5 positions after the buy.",
+   "evidence": [
+    {
+     "kind": "RANK",
+     "text": "Rank 20 (previous 27); quality score 0.5 (1 of 2 NSE quality lists), quality percentile 0.857, momentum percentile 0.7643.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "PRICE",
+     "text": "Close 7343.0 above its own 200-day EMA 6815.53.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    },
+    {
+     "kind": "RULE",
+     "text": "Regime RISK_ON, data fresh, no red flag, 1 free slot(s) of 20; 5% of the model portfolio.",
+     "source": "NSE official MCP engine",
+     "asof": "2026-12-11"
+    }
+   ],
+   "signal_at": "close 2026-12-11",
+   "execute_at": "next open 2026-12-14",
+   "real_trading_authorized": false,
+   "blocked_by": []
+  }
+ ],
+ "scorecard": [
+  {
+   "source_id": "none--jm-financial",
+   "expert": null,
+   "firm": "JM Financial",
+   "calls_total": 1,
+   "calls_resolved": 1,
+   "hits": 1,
+   "hit_rate_raw_pct": 100.0,
+   "hit_rate_shrunk_pct": 52.38,
+   "avg_excess_return_pct": 0.584,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (1)",
+   "window": "calls since 2026-12-09"
+  },
+  {
+   "source_id": "abhishek-lodhiya-akhil-lalchandani--antique-stock-broking",
+   "expert": "Abhishek Lodhiya, Akhil Lalchandani",
+   "firm": "Antique Stock Broking",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": 50.0,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09"
+  },
+  {
+   "source_id": "biplab-debbarma-tanishk-khinvasra--emkay-research",
+   "expert": "Biplab Debbarma, Tanishk Khinvasra",
+   "firm": "Emkay Research",
+   "calls_total": 1,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": 50.0,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09"
+  },
+  {
+   "source_id": "gajendra-prabu--hdfc-securities",
+   "expert": "Gajendra Prabu",
+   "firm": "HDFC Securities",
+   "calls_total": 2,
+   "calls_resolved": 0,
+   "hits": 0,
+   "hit_rate_raw_pct": null,
+   "hit_rate_shrunk_pct": 50.0,
+   "avg_excess_return_pct": null,
+   "eligible_for_weight": false,
+   "reason": "no rank weight: fewer than 30 resolved calls (0); average excess return after 0.22% costs not positive; shrunk hit rate not above 50%",
+   "window": "calls since 2026-12-09"
+  }
+ ],
+ "model_portfolio": {
+  "value_inr": 1000000.0,
+  "start_value_inr": 1000000.0,
+  "positions": 0,
+  "return_pct_pre_tax_after_costs": 0.0,
+  "note": "Paper ledger only; tax and the Nifty 50 TRI comparison come in Steps 4/6."
+ }
+}
