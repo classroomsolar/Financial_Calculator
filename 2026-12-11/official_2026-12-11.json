@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-11",
- "updated_at_ist": "2026-12-11T20:35:56+05:30",
+ "updated_at_ist": "2026-12-12T09:13:24+05:30",
  "counts": {
-  "items": 17,
+  "items": 22,
   "by_source": {
-   "rbi_press_releases": 10,
+   "rbi_press_releases": 15,
    "sebi_rss": 7
   }
  },
@@ -101,6 +101,71 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-11T20:35:56+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 10, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64175",
+   "published_ist": "2026-12-11T09:00:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 7,69,488.37 5.81 1.00-6.30 I. Call Money 13,737.15 5.82 4.80-5.95 II. Triparty Repo 5,58,031.10 5.80 5.50-5.95 III. Market Repo 1,88,304.22 5.8...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T09:13:24+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Underwriting Auction conducted on December 11, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64176",
+   "published_ist": "2026-12-11T09:45:00+05:30",
+   "date_only": false,
+   "raw_text": "In the underwriting auction conducted on December 11, 2026, for Additional Competitive Underwriting (ACU) of the undernoted Government security, the Reserve Bank of India has set the cut-off rate for underwriting commission payable to Primary Dealers as given below: Nomenclature of the Security N...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T09:13:24+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Loknete R.D. (Appa) Kshirsagar Sahakari Bank Ltd., Niphad, Tal. Niphad, Dist. Nashik – Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64177",
+   "published_ist": "2026-12-11T11:00:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank of India issued Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 to Loknete R.D. (Appa) Kshirsagar Sahakari Bank Ltd., Niphad, Tal. Niphad, Dist. Nashik, vide Directive No. CO.DOS.SED. No. S6986/ 12-22-482/2025-2026 dated December 15, 2025, fo...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T09:13:24+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Government Stock - Auction Results: Cut-off",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64178",
+   "published_ist": "2026-12-11T13:25:00+05:30",
+   "date_only": false,
+   "raw_text": "New GS 2036 I. Notified Amount ₹34,000 crore II. Cut off Yield 7.21% III. Amount accepted in the auction ₹34,000 crore IV. Devolvement on Primary Dealers NIL Ajit Prasad Deputy General Manager (Communications) Press Release: 2026-2027/1700",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T09:13:24+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Government Stock - Full Auction Results",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64179",
+   "published_ist": "2026-12-11T14:20:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ Crore) Auction Results New GS 2036 I. Notified Amount 34,000 II. Competitive Bids Received (i) Number 414 (ii) Amount 1,07,060.000 III. Cut-off price (₹) / Yield 100.00 (YTM: 7.2100%) IV. Competitive Bids Accepted (i) Number 201 (ii) Amount 33,938.268 V. Partial Allotment Percentage...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-12T09:13:24+05:30"
   },
   {
    "source": "rbi_press_releases",
