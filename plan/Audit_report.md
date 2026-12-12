@@ -43,8 +43,8 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | critical | 2 |
 | high | 17 |
 | medium | 54 |
-| low | 41 |
-| **Total open** | **114** |
+| low | 43 |
+| **Total open** | **116** |
 
 Closed since the audits (fixed, with evidence): section 9 (115 rows; AR-N30, AR-A01, AR-A05 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -149,8 +149,9 @@ reproduces it; no plan or build is complete while either is open:
 | AR-A02 | Each strategy's evidence (R1 bar: t-stat, placebo percentile, deflated Sharpe, bootstrap) is not computed or shown; decision 24 (every strategy's measured strength shown) not built (cut without Sir's own yes). | GAP | medium | `engine/config/algo_stats.json` (win rate, PF, CAGR only); `engine/research/backtest_evidence.py:214` (model-level placebo only) | Compute the R1 bar per strategy in the weekly job; show it on the Algo Lab | R1, Dec24 | 9D BT-02b, HO-C16, HO-C17 |
 | AR-A03 | R2 (demote about 12 strategies, drop gap-up continuation and squeeze) waits for the per-strategy numbers. | GAP | low | register R2 NOT DONE | Decide from AR-A02's numbers; change `algo.json` | R2 | HO-C18 |
 | AR-A04 | Per-strategy algo paper trading / sub-ledgers (O035, W11) not built (cut by D43 without Sir's own yes). | GAP | medium | no sub-ledger code in `engine/` (grep) | Build per-strategy sub-ledgers on `paper-ledger` | PLAN-5 | HO-C31 |
-| AR-A06 | An open algo signal across an unadjusted demerger is closed STOPPED by the false fall; a holding Sir marked as an algo position then shows SELL. | BUG | high | `engine/algo/live.py:280-300`; `website/assets/wealth_core.js:1113-1115` | `state_reason DEMERGER_UNADJUSTED`; ALGO_* suppressed under DEMERGER_CHECK | D79, AB1-5 | step 7 verifier |
-| AR-A07 | Derived post-tax excess fallback disagrees with the stats file's own post-tax comparison by about 1.2 points (ma_cross_20_50: -2.52 derived vs -3.69 file). | BUG | low | `engine/algo/live.py:88-104`; `engine/config/algo_stats.json` | Use the post-tax curve's first value, not capital, or drop the fallback (files now carry the field) | 6A.5, P5 | found 13 Dec 2026 |
+| AR-A06 | An open algo signal across an unadjusted demerger is closed STOPPED by the false fall; a holding Sir marked as an algo position then shows SELL. | BUG | high | `engine/algo/live.py:207-238` (`update_open`); `website/assets/wealth_core.js:1113-1115` | `state_reason DEMERGER_UNADJUSTED`; ALGO_* suppressed under DEMERGER_CHECK | D79, AB1-5 | step 7 verifier |
+| AR-A07 | Derived post-tax excess fallback disagrees with the stats file's own post-tax comparison by about 1.2 points (ma_cross_20_50: -2.52 derived vs -3.69 file). | BUG | low | `engine/algo/live.py:88-104`; `engine/config/algo_stats.json` | Use the post-tax curve's first value, not capital, or drop the fallback (files now carry the field) | 6A-5, P5 | found 13 Dec 2026 |
+| AR-A08 | `algo_backtest.py:590` writes `benchmarks.dir` as whatever path it is given; G122 was closed only by the 13 Dec data, so a hand run with an absolute path brings a sandbox path back into the committed stats file. | BUG | low | `engine/algo/algo_backtest.py:590`; `engine/config/algo_stats.json:22` | Write the path relative to the repo root; refuse a path outside the repo | PLAN-6 | found 13 Dec 2026 (step 8) |
 
 ## 6. Website (AR-W)
 
@@ -196,6 +197,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-O22 | GitHub Actions free allowance mostly used (about 1,335 wall-clock / 1,708 billed job-minutes since 1 Dec of about 2,000; CI the largest share); without a payment method Actions are blocked when it runs out - the daily chain would stop. | OPS | high | GitHub runs / jobs API 12 Dec 2026; docs.github.com Actions billing | Docs-only changes skip the heavy jobs (DONE 13 Dec 2026, D80); still open: monthly minutes line, Sir checks billing | D37, PLAN-C3-1 | step 7 research |
 | AR-O23 | CI never runs `test_workflows_parse.py` (no PyYAML): 14 tests collapse to one skip. | BUG | medium | `engine/tests/test_workflows_parse.py:8`; `.github/workflows/ci.yml:38`; ci-log run 48976840899 | Install pinned pyyaml; fail, not skip, when CI=true | P7, AD16 | step 7 research |
 | AR-O24 | Apps Script text expects HTTP 204 from a workflow dispatch; GitHub now returns 200 with the run ID. | DOC | low | PM section 5 Apps Script; docs.github.com REST | Accept 200 and 204 | O-1, AUD-B-03 | step 7 research |
+| AR-O25 | Verify-only workflows that also run on pull requests used 248 job-minutes since 5 Dec (14%, re-runs included), not in the G116 plan; redflag-probe and fundamentals-probe never cancel a superseded PR run, news-reader has no concurrency group. | BUG | low | `.github/workflows/redflag_probe.yml:18-20`, `fundamentals_probe.yml:20-22`, `news_reader.yml`; GitHub runs and jobs API 13 Dec 2026 | Cancel superseded pull_request runs (keep schedule / dispatch runs serial); count them per batch; push a PR once after local checks | D81, D37, PLAN-C3-1 | found 13 Dec 2026 (step 8) |
 
 ## 8. Documents and records (AR-G)
 
@@ -345,6 +347,7 @@ listed above.
   (OPS-20 action pins by commit SHA; WEB-20 latest.json size, `no-store`, runner path) - they had no row.
 * D48 note: steps 1-5 done. Counts table updated.
 * `RESEARCH_UPGRADE_SPEC.md` header now names `plan/Audit_report.md` among the `plan/` files.
+* Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new issues AR-O25 and AR-A08 (gap rows G128, G129); counts updated.
 
 **Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
 aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03 re-checked in Google Cloud: the leaked
