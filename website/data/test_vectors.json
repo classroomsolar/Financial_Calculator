@@ -5465,6 +5465,58 @@
      "RANK_EXIT"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_cash_event_stop_watch",
+   "note": "G140 (B2-3): a large dividend / rights ex-date after the buy date (row flag UNADJUSTED_CASH_EVENT) - no stop-loss SELL across it; the rank exit still applies",
+   "alerts": [
+    {
+     "code": "CASH_EVENT_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "CASH_EVENT_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_cash_event_rank_exit_sells",
+   "note": "G140 (B2-3): momentum stays price-only (NSE's index method), so a rank exit (D22a) still sells across a cash event",
+   "alerts": [
+    {
+     "code": "CASH_EVENT_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "SELL",
+    "rules": [
+     "D22a"
+    ],
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
   }
  ],
  "algo_position_alerts": [

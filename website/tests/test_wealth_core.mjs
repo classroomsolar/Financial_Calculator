@@ -537,6 +537,20 @@ test('G134: an adjusted demerger keeps stop-loss and trim off for a lot bought b
   assert.deepEqual(r.rows.map(x => [x.id, x.cost_basis_checked]), [['SYNTH_A', true], ['SYNTH_B', false]]);
   assert.deepEqual(r.errors, ['LINE_4_INVALID:cost_basis_checked']);
 });
+test('G140: a large dividend / rights ex-date after the buy date keeps stop-loss and trim off; rank exit still applies', () => {
+  const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 100, buy_date: '2026-06-01' };
+  const row = flags => ({ symbol: 'SYNTH_A', rank: 12, decision: 'HOLD', reasons: [], flags, asof: '2026-12-04' });
+  assert.equal(W.cashEventAlert(h, row([])), null);
+  const a = W.cashEventAlert(h, row(['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND']));
+  assert.deepEqual([a.code, a.rule, a.severity, a.dates], ['CASH_EVENT_CHECK', 'DATA', 'WATCH', ['2026-08-14']]);
+  assert.ok(/dividend/i.test(a.text));
+  assert.equal(W.cashEventAlert(h, row(['UNADJUSTED_CASH_EVENT 2026-05-14 RIGHTS'])), null);         // before the buy date
+  assert.equal(W.cashEventAlert({ ...h, buy_date: null }, row(['UNADJUSTED_CASH_EVENT 2026-05-14 RIGHTS'])).code, 'CASH_EVENT_CHECK');
+  assert.equal(W.cashEventAlert({ ...h, type: 'MF' }, row(['UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND'])), null);
+  const stop = { code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL' }, rankExit = { code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL' };
+  assert.equal(W.holdingVerdict([stop, a]).verdict, 'WATCH');
+  assert.equal(W.holdingVerdict([rankExit, a]).verdict, 'SELL');
+});
 test('Triage is a review on Today\'s list, never a sale by itself (D14)', () => {
   assert.equal(W.triageAlert(null), null);
   assert.equal(W.triageAlert({ decision: 'TURNAROUND_HOLD', step: 3 }), null);

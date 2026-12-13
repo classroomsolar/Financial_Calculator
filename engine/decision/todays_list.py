@@ -1190,7 +1190,7 @@ ALGO_SELL_CODES = ("ALGO_EXIT", "ALGO_STOPPED", "ALGO_TARGET_HIT", "ALGO_EXITED"
 PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM")        # not evaluated across a demerger (CODE-03)
 # not applied while an unadjusted demerger is in the lookback, bought before or after it (G001 / G125, B1-1)
 LOOKBACK_RULE_CODES = ("RANK_EXIT",) + ALGO_SELL_CODES
-DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING")
+DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK")
 ALGO_CLOSED = ("STOPPED", "TARGET_HIT", "EXITED", "EXPIRED")
 
 
@@ -1264,7 +1264,9 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     shows the same "Checks passed" pills as the list rows (checks_passed)."""
     alerts = [a for a in (alerts or []) if isinstance(a, dict)]
     codes = [a.get("code") for a in alerts]
-    dem = [a for a in alerts if a.get("code") == "DEMERGER_CHECK"]
+    # G140 (B2-3): CASH_EVENT_CHECK (a large dividend / rights ex-date after the buy date) is always price-only
+    dem = [{"price_only": True} if a.get("code") == "CASH_EVENT_CHECK" else a for a in alerts
+           if a.get("code") in ("DEMERGER_CHECK", "CASH_EVENT_CHECK")]
     demerger = bool(dem)
     # G001 / G125 (B1-1): the rank exit and the algo exits read the false fall in the lookback whether the stock was
     # bought before or after the ex-date; the price rules only when the ex-date is after the buy date (an alert

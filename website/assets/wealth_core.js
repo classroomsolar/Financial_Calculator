@@ -1052,7 +1052,7 @@
   var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1 };
+  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1 };
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
   // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
@@ -1114,6 +1114,24 @@
       text: 'Check cost basis (demerger ' + dates.join(', ') + '): the price history is now adjusted for the demerger, but ' +
         (isDate(buy) ? 'your lot was bought before it' : 'your file has no buy date') + ', so the average cost your broker shows may be on a different basis. The stop-loss and trim are not applied to this lot until you check the cost split and add cost_basis_checked=yes to its holdings.csv row. The weekly rank exit and a CONFIRMED red flag still apply.' };
   }
+  // G140 (B2-3): a large DIVIDEND or RIGHTS ex-date (engine row flag "UNADJUSTED_CASH_EVENT <date> <KIND>": the amount,
+  // read from NSE's corporate-action text, is at least 2% of the previous close) after the buy date: the series is
+  // not adjusted for it, so the stop-loss and trim are not applied across it (price rules only; the rank exit and a
+  // CONFIRMED red flag still apply - momentum is price-only, as in NSE's own indices). No buy date = alert.
+  function cashEventAlert(holding, row) {
+    if (!holding || holding.type !== 'STOCK' || !row) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [], kinds = [];
+    (row.flags || []).forEach(function (f) {
+      var p = String(f).split(/\s+/);
+      if (p[0] !== 'UNADJUSTED_CASH_EVENT' || !isDate(p[1]) || (asof && p[1] > asof)) return;
+      if ((!isDate(buy) || p[1] > buy) && dates.indexOf(p[1]) < 0) { dates.push(p[1]); kinds.push((p[2] || '').toLowerCase() === 'rights' ? 'rights issue' : 'dividend'); }
+    });
+    if (!dates.length) return null;
+    var both = dates.map(function (d, i) { return kinds[i] + ' ' + d; });
+    return { code: 'CASH_EVENT_CHECK', rule: 'DATA', severity: 'WATCH', dates: dates.slice().sort(),
+      text: 'Large ' + both.join(', ') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ': the price history is not adjusted for it, so the drop on that date is not a loss (you got the money). The stop-loss and trim are not applied across it until a reviewed price factor exists. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
   function demergerAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var dates = [], bare = false;
@@ -1152,7 +1170,9 @@
     ctx = ctx || {};
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
-    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK'; });
+    // G140: CASH_EVENT_CHECK is always price-only (stop-loss and trim off; rank exit and algo exits on)
+    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK' || a.code === 'CASH_EVENT_CHECK'; })
+      .map(function (a) { return a.code === 'CASH_EVENT_CHECK' ? { price_only: true } : a; });
     // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only.
     // G134: a price_only alert (demerger ADJUSTED in the series, lot bought before it, cost basis not checked) keeps
     // the price rules off but the rank exit and algo exits on (the adjusted series ranks correctly).
@@ -1322,7 +1342,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
