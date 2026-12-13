@@ -504,8 +504,30 @@ def validate_newspaper_fact(f) -> list[str]:
     return errs
 
 
+# B1-2 (G002 phase 1, D79): a newspaper item counts as grounded only when the reader's copy check could test its
+# summary against the page's own text layer. B7 (G002 phase 2, OCR in the reader session) adds "OCR_PASS" here.
+GROUNDED_COPY_STATUSES = frozenset({"PASS", "TRIMMED"})
+SCANNED_WHY = "read from a scanned page image; grounding not possible"
+NO_COPY_CHECK_WHY = "no copy check recorded for this item; grounding not possible"
+
+
+def copy_check_why(fact: dict) -> str | None:
+    """None when the item's copy_check status (flat key copy_check_status, set by news_adapter) is a grounded
+    status; otherwise the plain reason it is UNVERIFIED. Fail closed: a missing status is unverified too."""
+    st = fact.get("copy_check_status")
+    if st in GROUNDED_COPY_STATUSES:
+        return None
+    if st == "UNVERIFIABLE_SCANNED":
+        return SCANNED_WHY
+    if not st:
+        return NO_COPY_CHECK_WHY
+    return f"copy check {str(st)[:40]}: grounding on the page text not shown"
+
+
 def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], list[dict]]:
-    """One newspaper red-flag fact (Step 2B shape) -> (evidence, unresolved, ignored)."""
+    """One newspaper red-flag fact (Step 2B shape) -> (evidence, unresolved, ignored).
+    B1-2 (G002): an item whose copy check is not PASS / TRIMMED (a scanned page, or no copy check at all) is
+    UNVERIFIED: SUSPECTED only, never a hard event, never counted toward "two papers" (level_for)."""
     ref = (f"{fact.get('paper')} {fact.get('edition_date')} {fact.get('page_label') or 'p.' + str(fact.get('page'))}"
            if isinstance(fact, dict) else "?")
     errs = validate_newspaper_fact(fact)
@@ -540,7 +562,7 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
     if m["status"] != "resolved":
         # OPS-12: the same evidence the rules would have built, kept with the unresolved item so the flag can be
         # SHOWN with its would-be level (it never vetoes anything: there is no symbol to veto).
-        w_why = (None if (summary and typ in found and not found[typ]["unverified"]) else
+        w_why = (copy_check_why(fact) if (summary and typ in found and not found[typ]["unverified"]) else
                  "no summary to check (not given, or removed by the copy check)" if not summary else
                  "the summary's words do not show the stated event type" if typ not in found else
                  "clarification sought or given")
@@ -558,6 +580,8 @@ def newspaper_evidence(fact: dict, resolve) -> tuple[list[dict], list[dict], lis
         why = "the summary's words do not show the stated event type"
     elif found[typ]["unverified"]:
         why = "clarification sought or given"
+    else:
+        why = copy_check_why(fact)          # B1-2: scanned page or no copy check -> not grounded
     unverified = why is not None
     minor = bool(summary) and bool(_any(MINOR, summary)) and not _any(STRONG, summary)   # as for official items
     hard = (not unverified) and (not minor) and is_hard(typ, summary)

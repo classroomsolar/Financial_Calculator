@@ -159,6 +159,28 @@ def test_finalize_copy_check_trim_remove_and_scanned(tmp_path):
     assert got[2][0] == "UNVERIFIABLE_SCANNED" and len(got[2][1].split()) == 25
 
 
+def test_scanned_paper_without_ocr_is_not_read(tmp_path):
+    """B1-2 (G002 phase 1, Step 12): a PDF paper with more than half its pages without a text layer (and no OCR)
+    is PARTIAL with reason SCANNED_NO_TEXT_LAYER, never READ (12 Dec 2026: FE READ 20/20 while 81 of 82 items
+    were UNVERIFIABLE_SCANNED). Exactly half scanned stays READ (test_finalize_happy_path: 1 of 2 pages)."""
+    pdfs = tmp_path / "pdfs"
+    pdfs.mkdir()
+    (pdfs / "FE_07122026.pdf").write_bytes(make_pdf([TEXT + " (FE)", None, None]))   # pages 2-3: no text layer
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    fe = next(e for e in m["papers"] if e["paper"] == "FE")
+    assert [x["scanned"] for x in fe["pages"]] == [False, True, True]
+    notes = [{"page": 1, "status": "READ"}, {"page": 2, "status": "READ"}, {"page": 3, "status": "NO_RELEVANT_CONTENT"}]
+    code, rep = fin(tmp_path, facts_in(tmp_path, {"page_notes": notes,
+                                                  "stock_calls": [item_call(2, "Broker suggests buying the steelmaker.")]}))
+    assert code == 0
+    fe_rep = next(p for p in rep["papers"] if p["paper"] == "FE")
+    assert fe_rep["status"] == "PARTIAL" and fe_rep["partial_reasons"] == ["SCANNED_NO_TEXT_LAYER"]
+    assert "2 of 3 page(s) have no text layer" in fe_rep["note"]
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    assert validate.validate_def(doc, "facts_file") == []
+    assert next(p for p in doc["papers"] if p["paper"] == "FE")["partial_reasons"] == ["SCANNED_NO_TEXT_LAYER"]
+
+
 def test_finalize_schema_failure_exits_nonzero_and_still_deletes(tmp_path):
     """Privacy rule 12.5 (Sir's rule): finalize deletes the papers even when the facts file fails validation.
     `check` is the place to fix a file - it deletes nothing."""

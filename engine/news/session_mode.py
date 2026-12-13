@@ -59,7 +59,9 @@ finalize  validates again (any invalid item = exit 1), runs the copy check again
           report). A paper is READ only when every file was read as a PDF and every page reported READ or
           NO_RELEVANT_CONTENT; otherwise PARTIAL with a note naming the file(s) not read or read on the text
           route (C2). Pages reported UNREADABLE, or whose text is lost, are pages_unreadable and never
-          pages_read; more than half unreadable = FAILED (OPS-03). The papers are deleted even when the
+          pages_read; more than half unreadable = FAILED (OPS-03). A PDF paper with more than
+          session.scanned_partial_above_share (0.5) of its PDF pages without a text layer and without OCR is
+          PARTIAL, reason SCANNED_NO_TEXT_LAYER, never READ (B1-2, G002: their items cannot be grounded). The papers are deleted even when the
           facts file fails validation (privacy rule 12.5, Sir's rule): run `check` until PASS BEFORE finalize -
           check deletes nothing. `finalize --keep-for-fix` (OPS-19; off unless Sir switches it on) keeps the
           papers and the work folder under /tmp on a validation failure for a fix and a second finalize;
@@ -983,6 +985,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
     manifest, work, status, code = None, None, "FAILED", 1
     keep_why = None
     fail_share = float((cfg["session"].get("unreadable_text") or {}).get("failed_above_share", 0.5))
+    scan_share = float(cfg["session"].get("scanned_partial_above_share", 0.5))
     try:
         work = outside_repo(work_dir, "--work-dir", repo)
         manifest = load_manifest(work, repo)
@@ -1048,15 +1051,22 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             report["pages_read"] += len(read)
             report["pages_unreadable"] = report.get("pages_unreadable", 0) + len(unreadable)
             word = unit_word(e)
+            # B1-2 (G002): PDF pages with no text layer and no OCR (B7 marks OCR'd pages "ocr") cannot ground an item
+            pdf_pages = [x for x in e["pages"] if (x.get("unit") or "pdf_page") == "pdf_page"]
+            no_text = [x["page"] for x in pdf_pages if x["scanned"] and not x.get("ocr")]
+            mostly_scanned = bool(pdf_pages) and len(no_text) / len(pdf_pages) > scan_share
             reasons = [c for c, on in (("TEXT_ROUTE", text_route), ("FILE_NOT_READ", failed_parts),
                                        ("PAGES_NOT_REPORTED", bool(unconfirmed)),
-                                       ("PAGES_UNREADABLE", bool(unreadable))) if on]
+                                       ("PAGES_UNREADABLE", bool(unreadable)),
+                                       ("SCANNED_NO_TEXT_LAYER", mostly_scanned)) if on]
             too_many = n > 0 and len(unreadable) / n > fail_share
             notes = [f"{len(unreadable)} of {n} {word}(s) UNREADABLE ({_ranges(unreadable)})"
                      + (f": more than {fail_share:.0%} of the {'paper' if not e.get('extra') else 'source'} could "
                         "not be read" if too_many else "") if unreadable else None,
                      TEXT_ROUTE_NOTE if text_route else None, _failed_note(e) if failed_parts else None,
                      f"{len(unconfirmed)} {word}(s) not reported in page_notes" if unconfirmed else None,
+                     f"{len(no_text)} of {len(pdf_pages)} page(s) have no text layer and no OCR (scanned): their items "
+                     "cannot be grounded and stay SUSPECTED" if mostly_scanned else None,
                      None if (unreadable and "UNREADABLE" in (e["note"] or "")) else e["note"]]
             vrec = doc["papers"][p].get("verify")
             papers[p] = output.paper_rec(p, "FAILED" if too_many else "PARTIAL" if reasons else "READ",

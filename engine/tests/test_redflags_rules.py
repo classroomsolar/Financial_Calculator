@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from redflags import company_map, rules, sources
+from redflags import company_map, news_adapter, rules, sources
 from scoring import ADVERSE_EVENT_TYPES
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -29,9 +29,18 @@ def official(title, *, raw="", link="https://www.sebi.gov.in/enforcement/orders/
             "subject": subject}
 
 
-def paper(typ, summary, *, paper="FE", page=5, edition="2026-12-08", symbol="SYN_ALPHA", company=None, hard=False):
-    return {"type": typ, "company": company or "Synthalpha Steel Limited", "symbol": symbol, "hard_event": hard,
-            "paper": paper, "page": page, "edition_date": edition, "summary": summary}
+_NO_COPY_CHECK = object()
+
+
+def paper(typ, summary, *, paper="FE", page=5, edition="2026-12-08", symbol="SYN_ALPHA", company=None, hard=False,
+          copy_check="PASS"):
+    """A flat newspaper fact (contract C4). copy_check = the reader's copy_check.status (B1-2, G002): PASS by
+    default (a text-layer page the copy check could ground); _NO_COPY_CHECK leaves the field out."""
+    f = {"type": typ, "company": company or "Synthalpha Steel Limited", "symbol": symbol, "hard_event": hard,
+         "paper": paper, "page": page, "edition_date": edition, "summary": summary}
+    if copy_check is not _NO_COPY_CHECK:
+        f["copy_check_status"] = copy_check
+    return f
 
 
 def run(official_items=(), facts=()):
@@ -367,3 +376,119 @@ def test_fire_at_a_listed_companys_unit_resolves_and_flags():
     assert g["symbol"] == "SYN_NTPC" and g["type"] == "plant_shutdown_or_major_accident"
     r = run(official_items=[official("NTPC Ltd. unit Synthunit Power Private Limited enters insolvency")])
     assert r["groups"] == [] and r["unresolved"][0]["reason"].startswith("OTHER_COMPANY_NAMED")
+
+
+# ---------- B1-2 (G002 phase 1, D79): scanned pages / no copy check -> unverified, SUSPECTED only ----------
+HARD_AUDITOR = "Statutory auditor of Synthalpha Steel resigns citing lack of information"   # a hard event (EVENT_CASES)
+SCANNED_WHY = "read from a scanned page image; grounding not possible"
+
+
+def test_scanned_page_hard_event_stays_suspected():
+    # main: CONFIRMED, 'hard event reported by FE' - a page image nobody could ground forced a sale
+    g = only(run(facts=[paper("auditor_resignation", HARD_AUDITOR, hard=True, copy_check="UNVERIFIABLE_SCANNED")]))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+    assert not any("hard event reported by" in x for x in g["reasons"])
+    assert any(SCANNED_WHY in x and "blocks buys, no forced sale" in x for x in g["reasons"])
+    ev = g["evidence"][0]
+    assert ev["unverified"] is True and ev["hard"] is False and ev["unverified_why"] == SCANNED_WHY
+
+
+def test_scanned_plus_text_paper_is_one_paper():
+    s = "Promoter sells 6% stake in Synthalpha Steel via block deal"       # not hard: only "two papers" can confirm
+    g = only(run(facts=[paper("promoter_exit_or_large_sale", s, paper="FE", copy_check="UNVERIFIABLE_SCANNED"),
+                        paper("promoter_exit_or_large_sale", s, paper="ET", page=3, copy_check="PASS")]))
+    assert g["level"] == rules.SUSPECTED
+    assert not any("two or more papers" in x for x in g["reasons"])
+    assert any("one paper only (ET)" in x for x in g["reasons"])
+
+
+def test_newspaper_item_without_copy_check_is_unverified():
+    # fail closed: a newspaper item whose copy check is not recorded cannot be trusted as grounded
+    g = only(run(facts=[paper("auditor_resignation", HARD_AUDITOR, hard=True, copy_check=_NO_COPY_CHECK)]))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+    assert g["evidence"][0]["unverified"] is True
+    assert "copy check" in g["evidence"][0]["unverified_why"]
+    s = "Promoter sells 6% stake in Synthalpha Steel via block deal"
+    g = only(run(facts=[paper("promoter_exit_or_large_sale", s, paper="FE", copy_check=None),
+                        paper("promoter_exit_or_large_sale", s, paper="ET", page=3, copy_check=_NO_COPY_CHECK)]))
+    assert g["level"] == rules.SUSPECTED                                    # never "two papers"
+
+
+@pytest.mark.parametrize("status", ["REMOVED_COPY_RUN", "NO_SUMMARY", "SOMETHING_NEW"])
+def test_other_copy_check_statuses_are_unverified(status):
+    g = only(run(facts=[paper("auditor_resignation", HARD_AUDITOR, hard=True, copy_check=status)]))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+
+
+def test_unresolved_scanned_item_would_be_level_suspected():
+    r = run(facts=[paper("insolvency_or_nclt", "Operational creditor files insolvency plea against Unknown Widgets "
+                                               "at NCLT", symbol=None, company="Unknown Widgets",
+                         copy_check="UNVERIFIABLE_SCANNED")])
+    assert r["groups"] == [] and len(r["unresolved"]) == 1
+    w = r["unresolved"][0]["would_be"]
+    assert w["unverified"] is True and w["hard"] is False and w["unverified_why"] == SCANNED_WHY
+    (row,) = r["newspaper_unresolved"]
+    assert row["would_be_level"] == rules.SUSPECTED
+    # lock-in: the same item from a text-layer page (PASS) keeps its would-be CONFIRMED (hard event, one paper)
+    r = run(facts=[paper("insolvency_or_nclt", "Operational creditor files insolvency plea against Unknown Widgets "
+                                               "at NCLT", symbol=None, company="Unknown Widgets", copy_check="PASS")])
+    assert r["newspaper_unresolved"][0]["would_be_level"] == rules.CONFIRMED
+
+
+@pytest.mark.parametrize("status", ["PASS", "TRIMMED"])
+def test_text_layer_hard_event_still_confirms(status):
+    # lock-in: PASS / TRIMMED items keep the D20 CONFIRMED paths (one paper on a hard event; two papers)
+    g = only(run(facts=[paper("auditor_resignation", HARD_AUDITOR, hard=True, copy_check=status)]))
+    assert g["level"] == rules.CONFIRMED and g["hard_event"] is True
+    assert "hard event reported by FE" in g["reasons"]
+    g = only(run(facts=[paper("auditor_resignation", HARD_AUDITOR, paper="FE", copy_check=status),
+                        paper("auditor_resignation", HARD_AUDITOR, paper="ET", page=2, copy_check="PASS")]))
+    assert g["level"] == rules.CONFIRMED and "reported by two or more papers: ET, FE" in g["reasons"]
+
+
+def test_grounded_copy_statuses_leave_room_for_ocr_only():
+    assert rules.GROUNDED_COPY_STATUSES == frozenset({"PASS", "TRIMMED"})   # B7 (OCR phase 2) adds OCR_PASS
+
+
+def test_official_source_flag_is_unaffected_by_the_copy_check_rule():
+    # official items carry no copy check: the newspaper-only rule must not touch them
+    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")]))
+    assert g["level"] == rules.CONFIRMED and g["hard_event"] is True
+    assert g["evidence"][0]["unverified"] is False
+    # and a scanned newspaper item on the same event does not weaken the official confirmation
+    g = only(run(official_items=[official("SEBI interim order in the matter of Synthalpha Steel Limited")],
+                 facts=[paper("sebi_or_regulator_order", "SEBI passes interim order against Synthalpha Steel",
+                              copy_check="UNVERIFIABLE_SCANNED")]))
+    assert g["level"] == rules.CONFIRMED and g["hard_event"] is True
+    assert any(x.startswith("official item:") for x in g["reasons"])
+
+
+def _facts_doc(copy_checks):
+    """A minimal SYNTHETIC news-facts-1.0 file: one FE red-flag item per copy_check value (None = field absent)."""
+    items = []
+    for i, cc in enumerate(copy_checks, 1):
+        it = {"id": f"FE-p{i}-red_flags-1", "source": {"paper": "FE", "date": "2026-12-08", "page": i},
+              "fact": {"type": "auditor_resignation", "company_text": "Synthalpha Steel", "summary": HARD_AUDITOR},
+              "derived": {"hard_event": True, "resolution": {"status": "EXACT_SYMBOL", "nse_symbol": "SYN_ALPHA"}}}
+        if cc is not None:
+            it["copy_check"] = cc
+        items.append(it)
+    return {"kind": "newspaper_facts", "schema_version": "news-facts-1.0", "items": {"red_flags": items}}
+
+
+def test_adapter_carries_copy_check_status_to_the_rules():
+    facts, _ = news_adapter.from_news_facts(_facts_doc([
+        {"status": "UNVERIFIABLE_SCANNED", "words": 9, "detail": "page 1 has no extractable text"},
+        {"status": "PASS", "words": 9, "detail": None}, None, {"words": 3}]))
+    assert [f["copy_check_status"] for f in facts] == ["UNVERIFIABLE_SCANNED", "PASS", None, None]
+
+
+def test_adapter_scanned_item_is_suspected_end_to_end():
+    facts, _ = news_adapter.from_news_facts(_facts_doc([{"status": "UNVERIFIABLE_SCANNED", "words": 9}]))
+    g = only(run(facts=facts))
+    assert g["level"] == rules.SUSPECTED and g["hard_event"] is False
+    facts, _ = news_adapter.from_news_facts(_facts_doc([None]))           # no copy check at all: fail closed
+    assert only(run(facts=facts))["level"] == rules.SUSPECTED
+    facts, _ = news_adapter.from_news_facts(_facts_doc([{"status": "PASS", "words": 9}]))
+    g = only(run(facts=facts))
+    assert g["level"] == rules.CONFIRMED and g["hard_event"] is True

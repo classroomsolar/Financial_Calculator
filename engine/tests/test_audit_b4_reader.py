@@ -587,7 +587,8 @@ def unresolved_fact(paper, page, typ="auditor_resignation", summary="The statuto
                     company="Zeta Air", date=DATE):
     return {"id": f"{paper}-p{page}-flag-1", "type": typ, "company": company, "symbol": None, "hard_event": True,
             "paper": paper, "page": page, "edition_date": date, "summary": summary, "page_label": f"sec.{page}",
-            "unresolved_reason": "2B resolver: UNRESOLVED (no clear match)"}
+            "unresolved_reason": "2B resolver: UNRESOLVED (no clear match)",
+            "copy_check_status": "PASS"}       # B1-2 (G002): a text-layer page the copy check grounded
 
 
 def test_unresolved_newspaper_flags_get_the_would_be_level_and_reach_latest_json():

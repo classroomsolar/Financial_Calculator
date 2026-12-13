@@ -31,11 +31,11 @@ def _official_items():
 
 FACTS = [  # SYNTHETIC newspaper red flags (Step 2B shape)
     {"type": "guidance_cut", "company": "Synthgamma Power", "symbol": "SYN_GAMMA", "hard_event": False,
-     "paper": "ET", "page": 4, "edition_date": "2026-12-08", "summary": "SYNTHETIC: company cut its volume guidance."},
+     "paper": "ET", "page": 4, "edition_date": "2026-12-08", "copy_check_status": "PASS", "summary": "SYNTHETIC: company cut its volume guidance."},
     {"type": "auditor_resignation", "company": "Synthalpha Steel", "symbol": "SYN_ALPHA", "hard_event": True,
-     "paper": "FE", "page": 5, "edition_date": "2026-12-08", "summary": "SYNTHETIC: statutory auditor resigned."},
+     "paper": "FE", "page": 5, "edition_date": "2026-12-08", "copy_check_status": "PASS", "summary": "SYNTHETIC: statutory auditor resigned."},
     {"type": "insolvency_or_nclt", "company": "International Amusement Limited", "symbol": None, "hard_event": True,
-     "paper": "BS", "page": 2, "edition_date": "2026-12-08", "summary": "SYNTHETIC: insolvency process started."},
+     "paper": "BS", "page": 2, "edition_date": "2026-12-08", "copy_check_status": "PASS", "summary": "SYNTHETIC: insolvency process started."},
 ]
 
 

@@ -33,7 +33,8 @@ def paper(typ, sym, summary, paper="ET", date="2026-12-09", big=None, reg=None, 
     """A flat newspaper fact as the adapter gives it; hard_event = the READER's proposal (facts.hard_event)."""
     flag = {"type": typ, "below_investment_grade_or_default": big, "alleged_by_regulator": reg}
     return {"type": typ, "company": sym, "symbol": sym, "hard_event": nf.hard_event(flag), "paper": paper,
-            "page": page, "edition_date": date, "summary": summary}
+            "page": page, "edition_date": date, "summary": summary,
+            "copy_check_status": "PASS"}       # B1-2 (G002): a text-layer page the copy check grounded
 
 
 def run(facts, **kw):

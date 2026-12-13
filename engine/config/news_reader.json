@@ -72,6 +72,8 @@
       }
     },
     "scanned_min_chars": 200,
+    "scanned_partial_above_share": 0.5,
+    "scanned_partial_note": "B1-2 (G002, 13 Dec 2026): a PDF paper with MORE than this share of its PDF pages scanned (no text layer, under scanned_min_chars) and not OCR'd is PARTIAL with reason SCANNED_NO_TEXT_LAYER, never READ; its items cannot be grounded and stay SUSPECTED. Exactly half stays READ.",
     "publish_branch": "news-facts",
     "push_retries": 6,
     "push_retry_sleep_s": 15

@@ -1172,14 +1172,15 @@
     },
     "partial_reasons": {
      "type": "array",
-     "maxItems": 4,
+     "maxItems": 5,
      "items": {
       "type": "string",
       "enum": [
        "TEXT_ROUTE",
        "FILE_NOT_READ",
        "PAGES_NOT_REPORTED",
-       "PAGES_UNREADABLE"
+       "PAGES_UNREADABLE",
+       "SCANNED_NO_TEXT_LAYER"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1469,14 +1470,15 @@
     },
     "partial_reasons": {
      "type": "array",
-     "maxItems": 4,
+     "maxItems": 5,
      "items": {
       "type": "string",
       "enum": [
        "TEXT_ROUTE",
        "FILE_NOT_READ",
        "PAGES_NOT_REPORTED",
-       "PAGES_UNREADABLE"
+       "PAGES_UNREADABLE",
+       "SCANNED_NO_TEXT_LAYER"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
