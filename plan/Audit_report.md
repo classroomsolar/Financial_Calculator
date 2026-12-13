@@ -42,9 +42,9 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 |---|---|
 | critical | 2 |
 | high | 18 |
-| medium | 60 |
+| medium | 61 |
 | low | 49 |
-| **Total open** | **129** |
+| **Total open** | **130** |
 
 Closed since the audits (fixed, with evidence): section 9 (115 rows; AR-N30, AR-A01, AR-A05 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -149,6 +149,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D26 | Paper ledger / clock value a holding across an unadjusted demerger on the unadjusted series: false NAV loss. | WRONG_BUILD | medium | `engine/decision/rules.py:68-77`; `engine/decision/paper_clock.py:99-112` | Value at the last pre-ex close (ESTIMATED_DEMERGER) until a price-factor row exists | B4-4, D39, S9 | step 7 verifier |
 | AR-D27 | Special dividends and rights issues are not back-adjusted (only SPLIT / BONUS) and drops under 12% are not flagged, so stop-losses and the peak can move toward a SELL on a fall the holder did not suffer. | BUG | medium | `engine/sources/nse_mcp.py:249`; `engine/universe/store.py:394-405`; `engine/decision/rules.py:56-64` | Flag large DIVIDEND / RIGHTS ex-dates in the shared gate, then reviewed factor rows (gap G140). | D22b, 6C-S6 | AI Studio review, step 12 (13 Dec 2026) |
 | AR-D28 | The SEBI turnover fee sits in the 18% GST base from 2017, but GST on SEBI fees applies only from 18 Jul 2022. | BUG | low | `engine/config/costs_tax.json:132-140` | Dated GST-base entry (gap G142). | 6C-M | AI Studio review, step 12 (13 Dec 2026) |
+| AR-D29 | A paper SELL fill of a holding gated by an unadjusted demerger is valued at the post-ex open against the pre-ex entry, so the paper ledger books the false fall as a realised loss (G126 fixed only NAV / paper clock). | WRONG_BUILD | medium | `engine/decision/rules.py` `process_fills`; B2-3 builder report 13 Dec 2026 | Value the fill on the pre-ex basis or mark it ESTIMATED until a reviewed factor row exists (gap G156, B5) | S9, B4-4, D39 | step 13 B2 |
 
 ## 5. Algo engine (AR-A)
 
@@ -364,6 +365,7 @@ listed above.
 * Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new issues AR-O25 and AR-A08 (gap rows G128, G129); counts updated.
 * Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new issues AR-N31, AR-N32, AR-N33 and AR-W15 (gap rows G130, G131, G133, G132); counts updated.
 * Step 13 B0b (13 Dec 2026): AR-N07 cause found and corrected; new issue AR-O27 (gap G143).
+* Step 13 B2 (13 Dec 2026): new issue AR-D29 (gap G156).
 * Step 12 (13 Dec 2026, the AI Studio review decided in `plan/Gaps_list.md` 18.7): new issues AR-W16, AR-O26, AR-G07, AR-G08, AR-N34, AR-N35, AR-D27, AR-E15, AR-D28 (gap rows G134-G142); counts updated (129 open). AR-E01 / AR-N01 fixes extended: an end-to-end `pipeline.run` demerger test, a post-ex-entry stop lock-in test, `SCANNED_NO_TEXT_LAYER` for papers with no text layer and no OCR, and a test for unresolved scanned items (B1).
 
 **Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
