@@ -625,9 +625,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             first = next(e for e in ledger.events if e["event"] == "ORDER" and e["order_id"] == orders[0]["order_id"])
             when = str(first.get("recorded_ist") or "")[:16].replace("T", " ")
             by = first.get("recorded_by")
-            valid["paper_orders_note"] = (
-                f"No new paper orders from this {mode} run: the {len(orders)} order(s) for this close were already "
-                f"recorded" + (f" by the {by} run" if by else "") + (f" at {when} IST" if when else "") + ".")
+            already = (f"the {len(orders)} order(s) for this close were already recorded"
+                       + (f" by the {by} run" if by else "") + (f" at {when} IST" if when else "") + ".")
+            if mode == "morning":      # keep the morning rule's own meaning (red-flag exits only), add the fact
+                valid["paper_orders_note"] += " Also: " + already[0].upper() + already[1:]
+            else:                      # evening: "no rule fired" would be untrue, so the fact replaces it
+                valid["paper_orders_note"] = f"No new paper orders from this {mode} run: {already}"
     if valid["reason"] == "MARKET_HOURS":
         for a in actions:
             a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"
