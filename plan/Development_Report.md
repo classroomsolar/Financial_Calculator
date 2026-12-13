@@ -757,8 +757,10 @@ PR: the Phase 1 data layer (7 Dec) and the Step 4 backtest (9 Dec).
     published `PARTIAL` at 09:52:51 (Corporate Actions, Financial Results and Reason For Encumbrance
     failed; 0 items) and the newspapers `PARTIAL` at 10:03:53 (filings-facts and news-facts
     runs.log). The morning run was dispatched at 10:04:09 (run 48931440147, logged as trigger
-    "manual") and committed at 10:05 (commit `bba13a7`): list FINAL, 20 BUY, **news MISSING**. Which
-    session produced the 12 Dec facts is not confirmed.
+    "manual") and committed at 10:05 (commit `bba13a7`): list FINAL, 20 BUY, **news MISSING**.
+    **Corrected 13 Dec 2026 (B0b):** this run is listed Completed on the task's run page and is the session
+    that did the work; its first attempt was stopped by Sir and restarted in the same session, and the
+    record keeps only that stopped attempt (FAILED). It was most likely started by Sir ("Run now").
 13. **Edition bug seen here:** `edition_date()` in `engine/decision/calendar.py` (line 80) maps a
     Saturday to the previous Friday ("Sir uploads on weekdays, D8"), so the 12 Dec morning run looked
     for the 11 Dec edition (none: the 11 Dec reader failed) and ignored the 12 Dec facts published 18
@@ -875,7 +877,7 @@ branch made before another PR merged shows fewer tests).
   branches" of 9 Dec is not confirmed (the feed shows 11 that day).
 * Test counts for PRs #22, #41, #42, #44, #46, #47, #52, #58-#63, #65-#67 (not in their PR bodies or
   comments).
-* Which session produced the 12 Dec reader facts after the scheduled reader run failed at 09:49 IST.
+* (Answered 13 Dec 2026, B0b: the 09:49 run itself produced them; see obs 15.)
 * The deletion of old check-in tasks, the memory pruning and the narrower GitHub sync of 12 Dec
   Step 2 (reported by the lead session; only partly visible from here).
 
@@ -1708,7 +1710,7 @@ D32, D33 (section 10.2).
 | created_via | `http_api` (the agent-made reminders in the same list show `meta_mcp`) |
 | Connectors attached | github, Google-Drive, NSE-cm-market, nse-bhavcopy (4) |
 | Notifications | push on, email off |
-| Last run | fired **12 Dec 2026 09:49:40**, finished 09:50:12, status **FAILED**, reason **RUN_ERRORED** |
+| Last run | fired **12 Dec 2026 09:49:40**, finished 09:50:12, status **FAILED**, reason **RUN_ERRORED** (record of the first, stopped attempt; the run page shows the run **Completed** - B0b, 13 Dec) |
 | Next run | Mon 14 Dec 2026 09:36:39 (not 09:30 exactly) |
 | Cloud environment | not shown in the record (no environment field); "MarketMind reader (NSE)" is recorded in PROJECT_MASTER 14.13 but **not verified** here |
 
@@ -1819,7 +1821,8 @@ Notes on 12 Dec: the task record says the scheduled run fired at 09:49:40 (a Sat
 schedule) and FAILED at 09:50:12 (RUN_ERRORED). Yet the filings publish (09:52:51), the news publish
 (10:03:53) and the dispatch (10:04:09) happened after it, with the reader bots' commit names
 (`filings-digest-bot`, `news-reader-bot`). Which session did that work, and who started the Saturday run,
-is **not verified**. The full read of 95 pages with four verifiers finished about 14 minutes after the
+is **not verified**. **Corrected 13 Dec 2026 (B0b):** the 09:49 run did the work (run page: Completed; first attempt
+stopped by Sir, restarted in the same session); the 11 Dec 09:36 run ended with "You've hit your 5-hour limit". The full read of 95 pages with four verifiers finished about 14 minutes after the
 recorded fire time.
 
 ### 3B.5 NSE filings route
@@ -2000,7 +2003,8 @@ never used (D34).
 ### 3B.11 Facts recorded on 12 Dec 2026
 
 1. Reader task last run: fired 12 Dec 09:49:40, FAILED (RUN_ERRORED) at 09:50:12 - **verified** from
-   `list_triggers`. Facts and filings were still published afterwards (3B.4).
+   `list_triggers`. Facts and filings were still published afterwards (3B.4). Corrected 13 Dec 2026 (B0b): that
+   record is the first, stopped attempt; the same run then completed the work (obs 15).
 2. The task is listed under Sir's account with a readable, updatable-looking prompt (`created_via
    http_api`; `update_trigger` is offered). The handover's "app-made, not agent-editable" was not tested.
 3. **GitHub Models is retired.** GitHub's docs page (https://docs.github.com/en/github-models, fetched copy)
@@ -2505,7 +2509,7 @@ as gaps, audit issues or fixes - steps 5 and 6 do that. Detail sits in the secti
 ### 5.2 Newspaper reader, filings, feeds, skills
 15. **Reader run record vs work done (12 Dec).** The task (schedule Mon-Fri) fired on Saturday 09:49:40
     and its record says FAILED at 09:50:12, yet filings (09:52:51), news facts (10:03:53) and the morning
-    dispatch (10:04:09) followed. Which session did the work is not confirmed. (3B.4)
+    dispatch (10:04:09) followed. (3B.4) **Corrected 13 Dec 2026 (B0b):** Corrected 13 Dec 2026 (step 13 B0b; read in Sir's Chrome from the task's run page and its session `session_01QmBocdNMHrhLkCFK8Duk2i`): the Saturday 09:49 run is listed **Completed** and IS the session that did the work (filings 09:52, facts 10:03, dispatch 10:04). Its own report says its first attempt was stopped mid-command by Sir and restarted from step 1 in the same session (published once); `list_triggers` keeps only that first attempt's end (FAILED, RUN_ERRORED, 09:50:12). Agents cannot start this task (`fire_trigger` refused: created via http_api) and the cron is Mon-Fri, so the Saturday run was most likely started by Sir with "Run now" [Medium]. The real reader loss was Fri 11 Dec 09:36: run page error "You've hit your 5-hour limit" (reset 14:20 IST).
 16. **FE was marked READ but could not be checked by code:** all 81 FE items are UNVERIFIABLE_SCANNED;
     scanned pages skip the grounding and copy checks; FE gave 11 of the 20 red flags. (3B.4)
 17. The full read of 95 pages/sections with four verifiers finished about 14 minutes after the fire
