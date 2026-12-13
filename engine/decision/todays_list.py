@@ -119,6 +119,8 @@ HARD_RULES = [
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
+    "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, "
+    "UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
 ]
 BLOCK_TEXT = {
@@ -864,6 +866,8 @@ def stock_blocks(sym: str, row: dict | None, flags: dict, exit_signals: dict | N
     out += [r for r in reasons if r in DATA_GATES]
     if "DEMERGER_UNADJUSTED_REVIEW" in reasons or any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in fl):
         out.append("DEMERGER_UNADJUSTED_REVIEW")
+    if "UNIVERSE_REMOVED_PENDING_REVIEW" in reasons or "UNIVERSE_REMOVED_PENDING_REVIEW" in fl:
+        out.append("UNIVERSE_REMOVED_PENDING_REVIEW")       # G141 (B2-3): left NSE's fresh Nifty 500 list
     if row.get("decision") == "INSUFFICIENT_DATA" or row.get("missing"):
         out.append("INSUFFICIENT_DATA")
     if BLOCK_ON_ACTIVE_ALGO_EXIT and (exit_signals or {}).get(sym):

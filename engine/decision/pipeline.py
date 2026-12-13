@@ -489,6 +489,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     n_ranked = sum(1 for r in ranked if r["rank"] is not None)
     min_u = int(model.get("min_universe_for_buy", 100))
     prev = _prev_ranks(ledger_dir, asof)
+    removed = prices.universe_removed(ps.manifest.get("universe"))      # G141 (B2-3)
     stale_buy_reason = {"PAUSED": "PAUSED_NO_NEW_BUYS", "STALE_DATA": "STALE_DATA_NO_NEW_BUYS",
                         "RED_FLAG_CHECK_INCOMPLETE": "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID": "LEDGER_INVALID"}
     for r in ranked:
@@ -518,6 +519,13 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                 # batch 6A.7: latest bar in series BE / BZ -> no new buy (the paper ledger does not buy it either)
                 r["decision"] = "HOLD"
                 r["reasons"].append("SURVEILLANCE_SERIES")
+        if sym in removed or (None in removed and r["decision"] == "BUY"):
+            # G141 (B2-3): NSE's fresh Nifty 500 list no longer has the stock (or the removed list was not complete):
+            # no new BUY until the reviewed universe file is merged; a held stock keeps its sell rules
+            r["flags"].append("UNIVERSE_REMOVED_PENDING_REVIEW")
+            if r["decision"] == "BUY":
+                r["decision"] = "HOLD"
+                r["reasons"].append("UNIVERSE_REMOVED_PENDING_REVIEW")
         if r["decision"] == "BUY":
             for k in nnb:
                 if k in stale_buy_reason:
@@ -579,6 +587,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "costs": costs, "label": label, "sector_views": sv, "calls": calls,
             "notes": notes,               # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
             "cash_event_min_share": model.get("unadjusted_cash_event_min_share"),           # G140
+            "universe_removed": removed,                                                      # G141
             "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once

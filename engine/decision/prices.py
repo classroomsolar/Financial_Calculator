@@ -163,6 +163,26 @@ def universe_status_entry(u) -> dict:
             "checked_at_ist": u.get("checked_at_ist")}
 
 
+def universe_removed(u) -> dict:
+    """G141 (B2-3): {symbol: date} of the stocks NSE's fresh Nifty 500 list no longer has, while the store's universe
+    status (manifest `universe`, constituents.universe_status) is 'changed' - no new BUY for them until the reviewed
+    universe file is merged. date = the day of the check. A removed list shorter than removed_count (a manifest that
+    named only some of them) cannot say which stocks left: the key None is added, which blocks every new BUY (fail
+    closed) until the next market_data run writes the full list. Any other status -> {} (DATA-06: a warning only)."""
+    if not isinstance(u, dict) or u.get("status") != "changed":
+        return {}
+    day = str(u.get("checked_at_ist") or u.get("last_ok_fetch_ist") or "")[:10] or None
+    names = [str(x).strip().upper() for x in u.get("removed") or [] if str(x).strip()]
+    out = {s: day for s in names}
+    try:
+        short = int(u.get("removed_count") or 0) > len(names)
+    except (TypeError, ValueError):
+        short = True
+    if short:
+        out[None] = day
+    return out
+
+
 def _demergers(entry: dict) -> list[str]:
     return [f.split()[1] for f in entry.get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1]
 

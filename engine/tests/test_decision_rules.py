@@ -539,3 +539,35 @@ def test_residual_flag_after_entry_switches_the_stop_off():
     mine = [a for a in acts if a["symbol"] == "AAA"]
     assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
     assert "residual" in mine[0]["reason"].lower()
+
+
+# ---------------- G141 (B2-3): a stock NSE removed from the fresh Nifty 500 list ----------------
+def test_stock_removed_from_fresh_nifty500_gets_no_buy():
+    """G141: while universe_status is 'changed', a stock in its removed list gets no new BUY - WATCH 'left the Nifty
+    500 - review' (blocked UNIVERSE_REMOVED_PENDING_REVIEW) until the reviewed config change merges; another top-20
+    stock still buys. main: BUY."""
+    series = flat(300, lambda i, n: 100.0)
+    rows = {"AAA": row("AAA", 1), "BBB": row("BBB", 2, sector="IT")}
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series, "BBB": series}), rows=rows,
+                                    universe_removed={"AAA": "2026-12-03"}))
+    by = {a["symbol"]: a for a in acts}
+    assert (by["AAA"]["action"], by["AAA"]["blocked_by"]) == ("WATCH", ["UNIVERSE_REMOVED_PENDING_REVIEW"])
+    assert "left the nifty 500" in by["AAA"]["reason"].lower() and "2026-12-03" in by["AAA"]["reason"]
+    assert by["BBB"]["action"] == "BUY" and [o["symbol"] for o in orders] == ["BBB"]
+    # the pipeline turns the row's BUY into HOLD with the reason: the WATCH row still shows (keyed on the reason)
+    held = dict(row("AAA", 1, "HOLD"), reasons=["UNIVERSE_REMOVED_PENDING_REVIEW"])
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": held}))
+    assert [(a["action"], a["blocked_by"]) for a in acts] == [("WATCH", ["UNIVERSE_REMOVED_PENDING_REVIEW"])]
+    assert orders == []
+
+
+def test_universe_removed_reads_the_store_status_and_fails_closed_on_a_short_list():
+    """G141: prices.universe_removed -> {symbol: date} only while the status is 'changed'; a removed list shorter
+    than removed_count (an older manifest that named only 25) cannot say which stocks left -> every stock (None key)."""
+    from decision import prices
+    ch = {"status": "changed", "removed": ["AAA"], "removed_count": 1, "checked_at_ist": "2026-12-03T19:05:00+05:30"}
+    assert prices.universe_removed(ch) == {"AAA": "2026-12-03"}
+    assert prices.universe_removed(dict(ch, status="ok")) == {}
+    assert prices.universe_removed(dict(ch, status="stale")) == {}
+    assert prices.universe_removed(None) == {}
+    assert prices.universe_removed(dict(ch, removed_count=30)) == {"AAA": "2026-12-03", None: "2026-12-03"}

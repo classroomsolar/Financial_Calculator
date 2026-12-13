@@ -28,7 +28,9 @@ Signals use the close of the signal session T (data_asof); every action executes
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
              is never bought, whatever its watchlist label says (audit 9 Dec 2026, CODE-04)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
-  WATCH D21  a top-20 BUY candidate blocked by the sector cap
+  WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
+             the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
+             universe file is merged)
   No fixed take-profit (D23). D22e (profit alert) has no threshold in the decisions: nothing is emitted.
 Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
 Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with blocked_by PAUSED (hold).
@@ -481,6 +483,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     held_after = {s for s in state["positions"] if s not in selling}
     pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
+    # G141 (B2-3): stocks NSE's fresh Nifty 500 list no longer has (universe status 'changed'; prices.universe_removed;
+    # the key None = the removed list was not complete, so every stock) or whose row carries the pipeline's reason
+    removed = ctx.get("universe_removed") or {}
+
+    def left_universe(sym, r):
+        if "UNIVERSE_REMOVED_PENDING_REVIEW" in [str(x) for x in (r.get("reasons") or []) + (r.get("flags") or [])]:
+            return removed.get(sym) or removed.get(None) or "the last check"
+        if sym in removed or None in removed:
+            return removed.get(sym) or removed.get(None) or "the last check"
+        return None
     # top-20 stocks with a red flag: WATCH (not held)
     for sym, r in sorted(rows.items(), key=lambda kv: kv[1].get("rank") or 10 ** 6):
         if r.get("rank") is None or r["rank"] > int(sr["buy_top_n"]) or sym in state["positions"]:
@@ -492,6 +504,17 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  f"): rank {r['rank']} but no new buy until it is cleared.",
                  flag_ev(fl) + [_ev("RULE", "Any red flag (SUSPECTED or CONFIRMED) blocks new buys (D20).", src, asof)],
                  blocked=[f"{lvl}_RED_FLAG"])
+        elif left_universe(sym, r):
+            day = left_universe(sym, r)
+            whole = sym not in removed and None in removed
+            emit(sym, "WATCH", "D21", f"Rank {r['rank']} but " + ("NSE's fresh Nifty 500 list changed and the removed "
+                 "stocks are not all named" if whole else f"it left the Nifty 500 in NSE's list of {day}")
+                 + " - review: no new buy until the reviewed universe file is merged.",
+                 [_ev("DATA", f"Universe status 'changed' (niftyindices Nifty 500 list checked {day}) against the "
+                              "committed engine/config/universe/nifty500.csv.", src, asof),
+                  _ev("RULE", "The model's universe is the Nifty 500 (D12, AD11): a stock NSE has removed gets no new "
+                              "BUY until the reviewed config change merges; a held stock keeps its sell rules (G141).",
+                      src, asof)], blocked=["UNIVERSE_REMOVED_PENDING_REVIEW"])
     if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
         cap_n = int(sr["sector_cap_pct"] // sr["position_weight_pct"])
         sectors = {}
@@ -507,6 +530,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 continue
             if flags.get(sym):
                 continue        # any red-flag row (SUSPECTED or CONFIRMED) blocks the buy; WATCH D20 was emitted above
+            if left_universe(sym, r):
+                continue        # G141: WATCH D21 UNIVERSE_REMOVED_PENDING_REVIEW was emitted above
             sec = r.get("sector")
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 emit(sym, "WATCH", "D21", f"Rank {r['rank']} but {sec or 'its sector'} already has "

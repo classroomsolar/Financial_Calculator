@@ -177,7 +177,8 @@ def fetch_all(out_dir: Path, sources: dict | None = None, request=get_bytes, now
 
 
 # ---------------------------------------------------------------- universe status (audit 9 Dec 2026, DATA-06)
-UNIVERSE_MAX_LISTED = 25          # symbols named per side in the status (the counts are always complete)
+UNIVERSE_MAX_LISTED = 25          # added symbols named in the status (the counts are always complete). The removed
+                                  # list is complete (G141, B2-3): the engine gives no new BUY to a removed stock
 
 
 def _symbols_of(path: Path) -> list[str]:
@@ -201,7 +202,8 @@ def universe_status(committed, fresh, previous: dict | None = None, now=None) ->
       changed  it differs: "+n -m" (added = in the fresh list only; removed = in the committed file only);
       stale    no usable fresh list this run (fetch failed, bad file): the last successful fetch date is kept
                from the previous status, so the age of the check is visible.
-    A warning for Sir and the lead, never a block: the engine keeps using the committed, reviewed file."""
+    The engine keeps using the committed, reviewed file; since G141 (B2-3) a stock in `removed` (complete list) gets
+    no new BUY while the status is 'changed' (engine/decision/prices.universe_removed)."""
     now = (now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec="seconds")
     prev = previous if isinstance(previous, dict) else {}
     out = {"status": "stale", "detail": None, "checked_at_ist": now, "committed_symbols": None, "fresh_symbols": None,
@@ -231,7 +233,7 @@ def universe_status(committed, fresh, previous: dict | None = None, now=None) ->
         return out
     added, removed = sorted(set(got) - set(have)), sorted(set(have) - set(got))
     out.update(fresh_symbols=len(got), fresh_sha256=sha256(data), last_ok_fetch_ist=now,
-               added=added[:UNIVERSE_MAX_LISTED], removed=removed[:UNIVERSE_MAX_LISTED],
+               added=added[:UNIVERSE_MAX_LISTED], removed=removed,      # G141: the engine blocks buys by name
                added_count=len(added), removed_count=len(removed))
     if added or removed:
         out.update(status="changed", detail=f"+{len(added)} -{len(removed)}: the Nifty 500 list on niftyindices.com "
