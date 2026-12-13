@@ -88,10 +88,31 @@ def position_marks(pos: dict, by: dict, asof: str) -> dict | None:
             "fresh": last_d == asof}
 
 
+def _estimate_across_demerger(pos: dict, by: dict, m: dict, entry: dict, asof: str) -> None:
+    """G126 (B2-3): a position held across an UNADJUSTED demerger ex-date (store flag DEMERGER_UNADJUSTED <date>, no
+    reviewed price-factor row yet) is valued at its last close BEFORE the first such ex-date: the adjusted series
+    falls there without a loss to the holder (the demerged shares are not in the series). The value stays INSIDE
+    the total and the D22d weight base (never excluded - that would inflate every other weight); the mark says
+    `estimated` = 'ESTIMATED_DEMERGER <ex-date>'. Once the G044 row adjusts the series the flag is gone and the
+    value is exact (entry open and closes move together)."""
+    dem = [d for d in price_mod.demerger_dates(entry) if pos["entry_date"] < d <= asof]
+    if not dem:
+        return
+    pre = [b["close"] for d, b in sorted(by.items()) if pos["entry_date"] <= d < dem[0] and b.get("close")]
+    if not pre:
+        return
+    m["value"] = pos["invested_inr"] * pos["fraction"] * pre[-1] / m["entry"]
+    m["estimated"] = f"ESTIMATED_DEMERGER {dem[0]}"
+
+
 def nav(state: dict, ps, asof: str) -> tuple[float | None, dict]:
     marks, total = {}, state["cash"]
+    entry_of = getattr(ps, "entry", None)          # a store without a manifest has no demerger flags
     for sym, pos in state["positions"].items():
-        m = position_marks(pos, bars_by_date(ps, sym, asof), asof)
+        by = bars_by_date(ps, sym, asof)
+        m = position_marks(pos, by, asof)
+        if m is not None and entry_of is not None:
+            _estimate_across_demerger(pos, by, m, entry_of(sym) or {}, asof)
         marks[sym] = m
         if m is None:
             total = None                          # one position cannot be valued -> model value unknown
