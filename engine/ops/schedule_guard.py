@@ -47,7 +47,8 @@ CLI (used by .github/workflows/daily_run.yml and market_data.yml; prints key=val
          [--trigger T] [--attempt N] [--runs runs.json] [--store-commit-time ISO] [--store-log FILE] [--now ISO]
   python engine/ops/schedule_guard.py market-data-gate --event E --schedule S [--trigger T]
          [--manifest manifest.json] [--head-subject TEXT] [--now ISO]
-  python engine/ops/schedule_guard.py publish-check --mode M [--now ISO]   -> publish=true|false (AUD-B-04, commit time)
+  python engine/ops/schedule_guard.py publish-check --mode M [--now ISO] [--live-latest FILE --new-latest FILE]
+         -> publish=true|false (AUD-B-04 market hours, G029 weekend + live FINAL close, G095 morning window; commit time)
   python engine/ops/schedule_guard.py needs-evidence --workflow daily|market-data --event E --schedule S
          [--trigger T] [--input-mode M]   -> prints yes / no (does the gate need the run list / the store head)
 """
@@ -329,38 +330,140 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
     return {"mode": mode, "run": not done, "reason": ("SKIP: " if done else "RUN: ") + why, **extra}
 
 
-def publish_check(mode: str, now: dt.datetime, holidays=None) -> dict:
-    """AUD-B-04 (Audit B, 12 Dec 2026): checked by daily_run.yml's commit step at COMMIT time. "Re-run failed jobs"
-    re-uses the gate job's outputs (publish_latest=true from the evening), so an evening or weekly run re-run inside
-    NSE market hours would replace the morning list. The commit step asks again with the clock of the commit; it
-    fails closed (any error there keeps latest.json). A morning list is meant to publish in market hours."""
+def _holiday_set(holidays=None) -> set:
+    """The listed NSE holidays as ISO date strings. None = read the VERIFIED list; unreadable = empty (weekdays then
+    count as sessions, the same safe side as market_hours_now)."""
+    if holidays is None:
+        try:
+            from build_latest import load_holidays
+            holidays = (load_holidays().get("dates") or {}).keys()
+        except Exception:  # noqa: BLE001
+            holidays = ()
+    return {str(h) for h in holidays}
+
+
+def _is_session_day(d: dt.date, hol: set) -> bool:
+    return d.weekday() < 5 and d.isoformat() not in hol
+
+
+def _stretch_has_weekend(d: dt.date, hol: set) -> bool:
+    """`d` is a day without a session: does the run of consecutive days without a session around it include a
+    Saturday or Sunday? (A lone mid-week holiday does not; a Friday or Monday holiday joins its weekend.)"""
+    lo = d
+    for _ in range(10):
+        if _is_session_day(lo - dt.timedelta(days=1), hol):
+            break
+        lo -= dt.timedelta(days=1)
+    hi = d
+    for _ in range(10):
+        if _is_session_day(hi + dt.timedelta(days=1), hol):
+            break
+        hi += dt.timedelta(days=1)
+    return any((lo + dt.timedelta(days=k)).weekday() >= 5 for k in range((hi - lo).days + 1))
+
+
+def _weekend_gap(t: dt.datetime, hol: set) -> str | None:
+    """D62 / G029: a text when `t` lies between the last session before a weekend (its 15:30 close) and the next
+    session's 09:00 - the span in which Friday's list must stay live - else None. Market hours are asked by the
+    caller first."""
+    d = t.date()
+    if not _is_session_day(d, hol):
+        return (f"{d.isoformat()} has no NSE session and belongs to a weekend (D62)"
+                if _stretch_has_weekend(d, hol) else None)
+    if t.time() < MARKET_GUARD_FROM:
+        prev = d - dt.timedelta(days=1)
+        if not _is_session_day(prev, hol) and _stretch_has_weekend(prev, hol):
+            return f"{t:%Y-%m-%d %H:%M} IST is before the first session's 09:00 after a weekend (D62)"
+        return None
+    if t.time() > MARKET_GUARD_UNTIL:
+        nxt = d + dt.timedelta(days=1)
+        if not _is_session_day(nxt, hol) and _stretch_has_weekend(nxt, hol):
+            return f"{t:%Y-%m-%d %H:%M} IST is after the week's last session closed at {MARKET_GUARD_UNTIL:%H:%M} (D62)"
+    return None
+
+
+def last_closed_session(now: dt.datetime, hol: set) -> dt.date:
+    """The newest session whose close (15:30 IST) has passed at `now`."""
+    t = now.astimezone(IST)
+    d = t.date()
+    if not (_is_session_day(d, hol) and t.time() >= MARKET_GUARD_UNTIL):
+        d -= dt.timedelta(days=1)
+    for _ in range(14):
+        if _is_session_day(d, hol):
+            return d
+        d -= dt.timedelta(days=1)
+    return d
+
+
+def latest_list_facts(doc) -> tuple[str | None, str | None]:
+    """latest.json -> (todays_list.status, the close the list was built on: todays_list.signal_close, else data_asof
+    as a YYYY-MM-DD text); (None, None) for anything unreadable. Used by the commit step (G029)."""
+    if not isinstance(doc, dict):
+        return None, None
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    status = str(t.get("status")) if t.get("status") else None
+    close = str(t.get("signal_close") or doc.get("data_asof") or "")[:10] or None
+    return status, close
+
+
+def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, live_close=None,
+                  new_close=None) -> dict:
+    """AUD-B-04 / G029 / G095 (checked by daily_run.yml's commit step at COMMIT time; fails closed there).
+    "Re-run failed jobs" re-uses the gate job's outputs (publish_latest=true from the evening), so the rules are asked
+    again with the clock of the commit:
+      * morning list: publishes only from 09:00 to 15:30 IST on an NSE session day; at any other time (after the
+        close, before the open, a weekend or holiday) the live list is kept (G095, D62).
+      * evening / weekly list: never inside market hours (AUD-B-04); never from the close of the week's last
+        session until the next session's 09:00 - Friday's list stays live all weekend (G029, D62; the span covers
+        a Friday or Monday holiday too); and never when the list already live is a FINAL list built on the same
+        close (live_status FINAL, live_close = its close date; new_close = the new list's close date, by default the
+        last session closed at `now`).
+    live_status / live_close = the live latest.json's todays_list.status and signal close; None = unknown."""
     if mode not in MODES:
         raise GuardError(f"mode {mode!r} is not one of {MODES}")
+    hol = _holiday_set(holidays)
+    t = now.astimezone(IST)
+    inside = market_hours_now(t, hol)
     if mode == "morning":
-        return {"publish": True, "reason": "morning list: publishes in market hours by design"}
-    inside = market_hours_now(now, holidays)
+        if inside:
+            return {"publish": True, "reason": "morning list: publishes in market hours by design"}
+        return {"publish": False, "reason": f"morning commit at {t:%Y-%m-%d %H:%M} IST is outside 09:00-15:30 on an "
+                                            "NSE session day: latest.json kept (G095, D62)"}
     if inside:
         return {"publish": False, "reason": f"{mode} commit {inside}: latest.json kept (AUD-B-04); re-run after "
                                             f"{MARKET_GUARD_UNTIL:%H:%M} IST"}
-    return {"publish": True, "reason": f"{mode} commit outside NSE market hours"}
+    gap = _weekend_gap(t, hol)
+    if gap:
+        return {"publish": False, "reason": f"{mode} commit: {gap}: Friday's list stays live until the next "
+                                            "session (G029)"}
+    close = str(new_close or last_closed_session(t, hol).isoformat())[:10]
+    if str(live_status or "").upper() == "FINAL" and str(live_close or "")[:10] == close:
+        return {"publish": False, "reason": f"{mode} commit: the live list is FINAL on the same close ({close}): "
+                                            "kept (G029)"}
+    return {"publish": True, "reason": f"{mode} commit outside NSE market hours and the weekend span"}
 
 
 # ---------------------------------------------------------------- market-data crons + outside timer
 # AUD-B-05 (Audit B, 12 Dec 2026): in a year the VERIFIED holiday list does not cover, an unlisted weekday holiday
 # looked like a session, so the health check went red and the market-data slots re-ran. For such a year the NSE MCP
-# is asked instead, as calendar.session_check does: a VERIFIED-OK store whose run STARTED on that day at or after
-# 21:30 IST (two hours after the 19:05 timer slot, so the 19:05 run's answer is re-asked once by the 22:05 slot) and
-# whose target_session (the MCP's own latest session, get_index_snapshot) is earlier means the MCP says that day had
-# no session. Never a guessed holiday: without that evidence the day stays expected (a store that is merely late
-# then waits for its due time as before).
-HOLIDAY_EVIDENCE_FROM = dt.time(21, 30)
+# is asked instead, as calendar.session_check does: a VERIFIED-OK store whose target_session (the MCP's own latest
+# session, from the NIFTY 50 index snapshot, so no single symbol's outage can fake it) is earlier than the day means
+# the MCP says that day had no session. Never a guessed holiday: without that evidence the day stays expected.
+# G096 (B2-2): the evidence must come from a store run that STARTED on the day after (D+1 00:00 IST or later).
+# A slow MCP at 22:05 on a real session D (target still D-1) was read as "D is a holiday"; by the next day the MCP
+# has caught up, and a true unlisted holiday is confirmed by the next evening's run. Evidence B: a store run
+# started on D+1 or later whose target_session is AFTER D, and whose NIFTY 50 index file (index_dates, read by the
+# caller) holds no bar dated D, also says D had no session.
+HOLIDAY_EVIDENCE_FROM = dt.time(0, 0)          # on the NEXT day (D+1) at this time or later
 HOLIDAY_EVIDENCE_MAX_GAP_DAYS = 7
 
 
-def mcp_no_session_evidence(day: dt.date, manifest, head_subject: str, list_years=(), list_dates=()):
-    """-> (the MCP's latest session, why) when the store says `day` had no session (rules above), else None. Every
+def mcp_no_session_evidence(day: dt.date, manifest, head_subject: str, list_years=(), list_dates=(),
+                            index_dates=None):
+    """-> (the session before `day`, why) when the store says `day` had no session (rules above), else None. Every
     weekday in between must be in a year the list does not cover (a listed session the MCP skipped is not a
-    holiday: that stays a problem)."""
+    holiday: that stays a problem). index_dates = the dates of the NIFTY 50 index bars in the store (None: not read,
+    evidence B is then not available)."""
     if not isinstance(manifest, dict) or "VERIFIED-OK" not in (head_subject or ""):
         return None
     try:
@@ -369,24 +472,50 @@ def mcp_no_session_evidence(day: dt.date, manifest, head_subject: str, list_year
     except ValueError:
         return None
     started = (started if started.tzinfo else started.replace(tzinfo=IST)).astimezone(IST)
-    if not (day - dt.timedelta(days=HOLIDAY_EVIDENCE_MAX_GAP_DAYS) <= tgt < day):
-        return None
-    if started < dt.datetime.combine(day, HOLIDAY_EVIDENCE_FROM, IST):
-        return None
+    if started < dt.datetime.combine(day + dt.timedelta(days=1), HOLIDAY_EVIDENCE_FROM, IST):
+        return None                                  # G096: the same evening proves nothing
     years, dates = {int(y) for y in list_years or ()}, set(list_dates or ())
-    d = tgt + dt.timedelta(days=1)
-    while d <= day:
-        if d.weekday() < 5 and d.year in years and d not in dates:
+
+    def listed_session_between(first: dt.date) -> bool:
+        d = first
+        while d <= day:
+            if d.weekday() < 5 and d.year in years and d not in dates:
+                return True
+            d += dt.timedelta(days=1)
+        return False
+
+    if tgt < day:                                    # evidence A: the MCP's latest session is before the day
+        if not (day - dt.timedelta(days=HOLIDAY_EVIDENCE_MAX_GAP_DAYS) <= tgt):
             return None
-        d += dt.timedelta(days=1)
-    return tgt, (f"the NSE MCP's latest session at {started:%Y-%m-%d %H:%M} IST was {tgt.isoformat()}: "
-                 f"{day.isoformat()} had no session (MCP data; no VERIFIED holiday list for {day.year})")
+        if listed_session_between(tgt + dt.timedelta(days=1)):
+            return None
+        return tgt, (f"the NSE MCP's latest session at {started:%Y-%m-%d %H:%M} IST was {tgt.isoformat()}: "
+                     f"{day.isoformat()} had no session (MCP data; no VERIFIED holiday list for {day.year})")
+    if index_dates is None:
+        return None
+    bars = set()
+    for x in index_dates:
+        try:
+            bars.add(dt.date.fromisoformat(str(x)[:10]))
+        except ValueError:
+            continue
+    before = [x for x in bars if day - dt.timedelta(days=HOLIDAY_EVIDENCE_MAX_GAP_DAYS) <= x < day]
+    if day in bars or tgt not in bars or tgt <= day or not before:
+        return None
+    prev = max(before)
+    if listed_session_between(prev + dt.timedelta(days=1)):
+        return None
+    return prev, (f"the NSE MCP store's NIFTY 50 index has no bar dated {day.isoformat()} but one on "
+                  f"{tgt.isoformat()} (no NIFTY 50 index bar dated {day.isoformat()}): that day had no session "
+                  f"(MCP data; no VERIFIED holiday list for {day.year})")
 
 
-def expected_session_info(now: dt.datetime, manifest=None, head_subject: str = "", holidays=None):
+def expected_session_info(now: dt.datetime, manifest=None, head_subject: str = "", holidays=None,
+                          index_dates=None):
     """-> (expected session, note or None). The engine's own definition (sources.nse_mcp.expected_session with the
     VERIFIED holiday list and model.json data_ready_hour_ist); in a year the list does not cover, the NSE MCP's
-    evidence in the store manifest (AUD-B-05, mcp_no_session_evidence) moves it back over a day without a session."""
+    evidence in the store manifest (AUD-B-05, G096: mcp_no_session_evidence) moves it back over a day without a
+    session."""
     from sources.nse_mcp import expected_session as nse_expected
     if holidays is None:
         from build_latest import load_holidays
@@ -397,7 +526,7 @@ def expected_session_info(now: dt.datetime, manifest=None, head_subject: str = "
     exp = nse_expected(now.astimezone(IST), int(model.get("data_ready_hour_ist", 18)), dates)
     if exp.year in years:
         return exp, None
-    ev = mcp_no_session_evidence(exp, manifest, head_subject, years, dates)
+    ev = mcp_no_session_evidence(exp, manifest, head_subject, years, dates, index_dates)
     if ev:
         return ev[0], ev[1]
     return exp, (f"no VERIFIED NSE holiday list for {exp.year}: {exp.isoformat()} is expected as a session until "
@@ -518,6 +647,8 @@ def main(argv=None) -> int:
     pc = sub.add_parser("publish-check")
     pc.add_argument("--mode", required=True)
     pc.add_argument("--now")
+    pc.add_argument("--live-latest", help="the live website/data/latest.json (a copy; G029: its status and close)")
+    pc.add_argument("--new-latest", help="the latest.json about to be committed (G029: its close)")
     n = sub.add_parser("needs-evidence")
     n.add_argument("--workflow", required=True, choices=("daily", "market-data"))
     n.add_argument("--event", required=True)
@@ -541,7 +672,10 @@ def main(argv=None) -> int:
             _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now),
                              trigger=a.trigger, attempt=a.attempt))
         elif a.cmd == "publish-check":
-            _emit(publish_check(a.mode.strip(), _now(a.now)))
+            live_status, live_close = latest_list_facts(_load_json(a.live_latest))
+            new_close = latest_list_facts(_load_json(a.new_latest))[1]
+            _emit(publish_check(a.mode.strip(), _now(a.now), live_status=live_status, live_close=live_close,
+                                new_close=new_close))
         elif a.cmd == "needs-evidence":
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:
