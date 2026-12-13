@@ -114,6 +114,51 @@ def test_fetch_series_without_discovered_method_fails_loudly():
         bm.fetch_series(FakeHttp({}), [], "nifty50_tri", "2022-01-31", sleep=lambda s: None)
 
 
+# B0b, gap G143 (GitHub run 49025905432, 13 Dec 2026): cmd_fetch loops over SERIES + OPTIONAL_SERIES, but
+# fetch_series looked the key up in SERIES only -> KeyError for the optional key killed the whole fetch
+def test_fetch_series_accepts_optional_series_key():
+    u = "https://www.niftyindices.com/BackPage/getTotalReturnIndexString"
+    name = bm.OPTIONAL_SERIES["nifty_alpha_lowvol30_tri"][0]
+    http = FakeHttp({(u, "01-Dec-2021"): synth_tri(["2021-12-01", "2021-12-31"], name=name)})
+    r = bm.fetch_series(http, [u], "nifty_alpha_lowvol30_tri", "2022-01-31", sleep=lambda s: None)
+    assert [b["date"] for b in r["bars"]] == ["2021-12-01", "2021-12-31"]
+    assert r["url"] == u
+
+
+class NamedFakeHttp(FakeHttp):
+    """SYNTHETIC replies per (index 'name' in the request, start) - one method URL serves several indices."""
+
+    def request(self, url, data=None, headers=None, note=""):
+        cinfo = json.loads(data)["cinfo"] if data else ""
+        name = cinfo.split("'name':'")[1].split("'")[0] if cinfo else ""
+        start = cinfo.split("'startDate':'")[1][:11] if cinfo else ""
+        self.log.append({"url": url, "note": note, "body": cinfo})
+        return 200, body(self.replies.get((name, start), []))
+
+
+def test_cmd_fetch_optional_series_failure_keeps_required_files(tmp_path):
+    ut = "https://www.niftyindices.com/BackPage/getTotalReturnIndexString"
+    up = "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString"
+    rep = {}
+    for key, (name, kind, start) in bm.SERIES.items():
+        s = dt.date.fromisoformat(start).strftime("%d-%b-%Y")
+        if kind == "tri":
+            rep[(name.upper(), s)] = synth_tri([start, "2021-12-31"], name=name)
+        else:
+            rep[(name.upper(), s)] = [{"INDEX_NAME": name, "HistoricalDate": "01 Jan 2021", "OPEN": "100", "HIGH": "102",
+                                       "LOW": "99", "CLOSE": "101"}]
+    # the optional series answers with no rows at all -> BenchmarkError "every chunk empty" (never a crash)
+    disc = {"picked": {"tri": [ut], "price": [up]}, "mapping_urls": []}
+    out = tmp_path / "bench"
+    man = bm.cmd_fetch(out, disc, "2022-01-31", http=NamedFakeHttp(rep), sleep=lambda s: None)
+    assert set(man["files"]) == {f"{k}.csv" for k in bm.SERIES}
+    for k in bm.SERIES:
+        assert (out / f"{k}.csv").exists(), k
+    assert set(man["failures"]) == {"nifty_alpha_lowvol30_tri"}
+    assert man["failures"]["nifty_alpha_lowvol30_tri"].endswith("(optional series: not required)")
+    assert (out / "manifest.json").exists()
+
+
 def test_check_series_rules():
     good = [{"date": "2023-11-10", "close": 100.0}, {"date": "2023-11-12", "close": 101.0}, {"date": "2023-11-13", "close": 100.5}]
     p, wk = bm.check_series(good, "close", "2023-11-10")
