@@ -305,7 +305,9 @@ jobs:
           # AUD-B-04: "Re-run failed jobs" re-uses the gate's outputs (publish_latest=true from the evening), so the
           # market-hours rule is asked again with the clock of the commit. Fail closed: any error keeps latest.json.
           # G029 / D62: it also gets the status and close of the list live on main (never an evening list over a FINAL
-          # list on the same close) and the new list's close; weekends keep Friday's list. An unreadable copy = none.
+          # list on the same close) and the new list's close; weekends keep Friday's list.
+          # G162 (AR-O29): when the fetch fails the copy is removed; publish-check reads "asked for but missing" as
+          # LIVE_COPY_UNREADABLE and an evening / weekly run then keeps the live list (fail closed).
           rm -f /tmp/live_latest.json
           git fetch -q origin main 2>/dev/null && git show FETCH_HEAD:website/data/latest.json > /tmp/live_latest.json 2>/dev/null || rm -f /tmp/live_latest.json
           PC=$(python engine/ops/schedule_guard.py publish-check --mode "$MODE" --live-latest /tmp/live_latest.json --new-latest website/data/latest.json 2>&1) || PC="publish=false
