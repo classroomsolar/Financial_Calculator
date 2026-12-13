@@ -15,7 +15,8 @@ every other rule in this repo.
    `plan/Gaps_list.md` section 18 "How each gap is solved" (one row per gap ID; build batches; Sir's choices).
 8. `plan/Development_SoFar.md` - the researched plan to CORRECT what is already built (written 13 Dec 2026: batches
    B0a-B8 with audit slots A1-A4; step 13 builds it in that order, one batch at a time).
-9-10. `plan/Future_development.md` - the researched plan for the future steps (dates only when needed).
+9-10. `plan/Future_development.md` - the researched plan for the future steps (written 13 Dec 2026: batches F1-F3 with
+   audit slots A5-A6; step 14 builds it in that order after step 13; dates only when needed).
 11. Sir has both plans reviewed independently (AI Studio).
 12. Agreed / rejected review points are decided and recorded in `plan/Decision_Register.md`.
 13. Only then development starts, on `plan/Development_SoFar.md`; 14. then `plan/Future_development.md`.

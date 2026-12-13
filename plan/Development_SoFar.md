@@ -610,6 +610,7 @@ morning); the ASM / GSM list probe; the 6 project skills updated; and LAST the f
 | G002 (B7-1) | Phase 2: `engine/news/session_mode.py` (`prepare`, `ground_pages` 730-742), `engine/news/copycheck.py:83-87` (`OCR_PASS`), `engine/config/news_reader.json` (`ocr` block); OCR function injectable so CI tests need no tesseract. | `test_news_session_mode.py::test_scanned_page_ocr_text_grounds_fact` with a recorded OCR text fixture (an item that does not ground stays UNVERIFIABLE_SCANNED -> SUSPECTED). | M | D64 (note: OCR in the reader session), D20 (note), AB4-2, D31, D79; new ST7-2 |
 | G005 (B7-1) | `engine/apps_script/splitter.gs` (reminder); `engine/ops/health_report.py` (cause text per reader state); no new Claude task (D53) | ops proof - 5 consecutive weekdays with a `news-facts/runs.log` READ/PARTIAL line before 10:40; unit: `test_b3_health_report.py::test_reader_missing_names_cause` (NO_PAPERS vs no line vs FAILED) | M | D55, AD14, D17 evidence when proven |
 | G013 (B7-2) | new `engine/news/filings_build.py` (deterministic builder); `.github/workflows/daily_run.yml` (fetch+publish step before branch checkout at :238); timer `filingsLate` trigger; `engine/redflags/filings.py` (`MODE` "runner_rss"); CLAUDE.md rule 3; G012 switch | `test_filings_build.py` (fixture feeds -> exact facts file, pledge title -> SUSPECTED, "auditor resignation" title -> CONFIRMED per filing_evidence); live: 5 weekdays of runner-published filings files | M | R.1b INVESTIGATE -> decided; AD10/AD13 rewritten; D30, D37 notes |
+| G133 (B7-2, added in steps 9-10) | Claude reads the terms of NSE's RSS feeds page before step 12 (so Sir decides #1 with them; they bear on the reader's D30 fetch too); B7-2 then records them in `engine/config/nse_filings_feeds.json` (url, date read, verdict). NSE's website terms forbid systematic automated collection on or in relation to the website (read 13 Dec 2026); if the feed terms forbid automated fetching, #1 option (a) is withdrawn and B7-2 is not built. | `test_filings_build.py::test_feed_terms_recorded_g133` (config carries the terms record with a date) | S | R.1b, AD13 (notes) |
 | G119 (B7-2) | `.github/workflows/daily_run.yml` evening fetch + timer `filingsLate` (~23:40), merged by B3-1's seen-set - only after Sir's #1 (a). | With B7-2's `test_filings_build.py`; live: a filing made after the close is in the next morning's file. | S | D30, R.1b (notes) |
 | G022 (B7-3) | Probe part: `engine/config/redflag_sources.json` (probe entry), `.github/workflows/probe_sources.yml`; one probe run. The series-change rule = F1. | Probe log on `probe-results` with the URL's HTTP result (if only `www.nseindia.com/api/` serves it: recorded 'dropped - forbidden source', rule 3). | S | PLAN-C2-2 NOT DONE -> DONE with the probe record |
 | G025 (B7-3) | `engine/news/reader_prompt.txt` (G021) | `test_reader_prompt.py::test_dispatch_sends_trigger_reader`; live: next reader-started run titled trigger reader | S | O-4 note; D52 |
@@ -617,6 +618,8 @@ morning); the ASM / GSM list probe; the 6 project skills updated; and LAST the f
 | G093 (B7 (cards)) | none in the repo. | record = 6 cards delivered; each card's text greps clean of "07:00", "07:45", "7:45 digest". | S | D63 -> DONE with delivery date. |
 | G021 (B7-3) | new `engine/news/reader_prompt.txt`; `engine/tests/test_reader_prompt.py` | `test_reader_prompt.py` asserts each required line (fails on main: file absent) | S | D52 NOT DONE -> DONE when pasted; D53 PARTIAL -> DONE |
 
+* **Steps 9-10 additions (13 Dec 2026):** G133's feed-terms record comes first in B7-2; G113 (printed page numbers) joins
+  B7-3 if Sir answers #10 by step 12, so its prompt line rides the one paste (ST9-4, `plan/Future_development.md` section 9).
 * **Order:** B7-1, then B7-2 (only after Sir's #1 (a); with (b) B7-2 is not built and filings go MISSING after 6 Jan, as
   B3's dated switch already says), then B7-3 LAST - the prompt names only things that exist (D53). G093 skill cards right
   after B6 (the engine fixes) - delivered as skill cards, not committed (rule 10).
@@ -643,11 +646,14 @@ morning); the ASM / GSM list probe; the 6 project skills updated; and LAST the f
     `test_news_session_mode.py`, `test_b3_health_report.py`.
   * **B7-2 `feat/b7-filings-runner`** (G013, G119 evening and 23:40 fetch) - waits for #1 (a): new
     `engine/news/filings_build.py`, `.github/workflows/daily_run.yml`, `engine/redflags/filings.py` (`MODE`),
-    `.github/scripts/outside_timer.gs` (`filingsLate`, unless it already rode in B6-2), CLAUDE.md rule 3; tests new
-    `test_filings_build.py`; register AD10 / AD13 rewritten in the same PR.
+    `.github/scripts/outside_timer.gs` (`filingsLate`, unless it already rode in B6-2), `engine/config/nse_filings_feeds.json`
+    (G133 terms record), CLAUDE.md rule 3; tests new `test_filings_build.py` (incl. `test_feed_terms_recorded_g133`); register
+    AD10 / AD13 rewritten in the same PR.
   * **B7-3 `feat/b7-reader-prompt`** (G021, G025, G026, G009 prompt part, G010 prompt part, G022 probe entry): new
     `engine/news/reader_prompt.txt`, new `engine/tests/test_reader_prompt.py`, `engine/config/redflag_sources.json`,
-    `.github/workflows/probe_sources.yml`. Last.
+    `.github/workflows/probe_sources.yml`; with G113 (only if Sir answers #10 by step 12, ST9-4) also `engine/news/schema.json`,
+    `engine/news/session_mode.py` and `test_news_session_mode.py::test_printed_page_optional_and_validated` (same PR, no
+    extra minutes). Last.
 * **Minutes:** 3 x 14 + 3 fix pushes x 12 + news-reader 2 + redflag-probe 2 + probe 2 = about 85 (about 60 without B7-2);
   with #1 (a) the runner route adds about 1 minute per fetch, 3 fetches a weekday (about 65 a month).
 
@@ -866,8 +872,9 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G127 | B6-5 | 8 | open |
 | G128 | B2-1 | 8 | open |
 | G129 | B6-5 | 8 | open |
+| G133 | B7-2 (precondition) | 8 (added in steps 9-10) | open |
 
-Rows listed: 115 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).
+Rows listed: 116 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115, + G133 added in steps 9-10; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).
 
 ## 12. Verification
 
