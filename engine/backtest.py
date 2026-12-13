@@ -919,6 +919,11 @@ class Engine:
             if self.in_demerger_window(s, day):
                 insuff[s] = "DEMERGER_WINDOW_EXCLUDED"
                 continue
+            if self.d.demerger_in_window(s, day, int(self.model.get("lookback_sessions", 253))):
+                # G001 phase 1 parity with engine/decision/prices.py: the unadjusted ex-date is inside the lookback,
+                # so the false fall would drive momentum -> not ranked (the pre-ex exit above is kept)
+                insuff[s] = "DEMERGER_UNADJUSTED_REVIEW"
+                continue
             if last < day:
                 insuff[s] = "STALE_PRICES"
                 continue
@@ -2005,7 +2010,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                 f"adjustmentFactor 1.0), so each demerger window ({eng.dem_before} sessions before to {eng.dem_after} "
                 "after the ex-date, engine/config/backtest.json demerger_window) is EXCLUDED: not ranked, not bought "
                 "(reason DEMERGER_WINDOW_EXCLUDED); a stock held when its window starts is sold at the window's first "
-                "open (exit_reason demerger_window_exit).",
+                "open (exit_reason demerger_window_exit). After the window the stock stays unranked while the ex-date "
+                "is inside its 253-session lookback (reason DEMERGER_UNADJUSTED_REVIEW, G001 phase 1: the live gate in "
+                "engine/decision/prices.py).",
         "windows": dem_windows,
         "default_50q_50m_post_tax_exits": d_post["demerger_window_exits"]}
     review["cash_yield"] = {

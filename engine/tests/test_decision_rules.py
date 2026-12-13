@@ -162,6 +162,58 @@ def test_trim_above_10pct_back_to_5pct():
     assert orders[0]["side"] == "TRIM" and orders[0]["fraction"] == pytest.approx(1 - 5 / 15, abs=1e-6)
 
 
+# ---------------- unadjusted demerger (G001 phase 1, B1-1): fail closed, never a false rank exit ----------------
+DEM_EX = "2026-04-30"                         # inside the 253-session window ending ASOF (2026-12-04)
+
+
+class FlagStore(FakeStore):
+    """FakeStore with a manifest entry: flags {sym: [manifest flags]} (e.g. 'DEMERGER_UNADJUSTED <ex-date>')."""
+
+    def __init__(self, series, flags=None):
+        super().__init__(series)
+        self.flags = flags or {}
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": list(self.flags.get(sym, []))}
+
+
+def dem_series(n_back=300, ex=DEM_EX, before=100.0, after=40.0):
+    """SYNTHETIC: flat `before`, then the false fall of an unadjusted demerger to `after` from the ex-date on."""
+    return [(d, before if d < ex else after, before if d < ex else after) for d in S[-n_back:]]
+
+
+@pytest.mark.parametrize("r,store_flag", [
+    (row("AAA", 399, "AVOID"), True),                                         # the issue's case: rank 399 / AVOID
+    (dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=["DEMERGER_UNADJUSTED_REVIEW"],
+          flags=[f"DEMERGER_UNADJUSTED_REVIEW {DEM_EX}"]), True),             # the row the prices gate now gives
+    (dict(row("AAA", 399, "AVOID"), flags=[f"DEMERGER_UNADJUSTED_REVIEW {DEM_EX}"]), False),   # keyed on the row too
+], ids=["avoid_399_store_flag", "insufficient_data_row", "row_flag_only"])
+def test_unadjusted_demerger_never_gives_rank_exit_sell(r, store_flag):
+    ps = FlagStore({"AAA": dem_series()}, {"AAA": [f"DEMERGER_UNADJUSTED {DEM_EX}"]} if store_flag else {})
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": r}, weekly=True,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(250)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")]   # main: SELL D22a at the next open
+    assert mine[0]["reason"].lower().startswith(f"rank exit not checked: unadjusted demerger {DEM_EX}")
+    assert len(mine[0]["reason"]) <= 240 and mine[0]["blocked_by"] == []
+    assert not any(a["rule"] in ("D22a", "D22b", "D22d") for a in acts)
+    assert orders == []                                                       # no ledger SELL order
+
+
+def test_post_ex_entry_still_gets_stop_loss():
+    """Lock-in (Step 12 change, G001): a position bought AFTER the unadjusted ex-date compares prices that are all
+    after the demerger, so its stop-loss (D22b) is still checked - also at the weekly check."""
+    entry_back = len(S) - S.index("2026-06-01")                               # bought a month after DEM_EX
+    series = [(d, o, c) for d, o, c in dem_series()]
+    series[-1] = (S[-1], 30.0, 30.0)                                          # 40 -> 30: 25% below the entry open
+    ps = FlagStore({"AAA": series}, {"AAA": [f"DEMERGER_UNADJUSTED {DEM_EX}"]})
+    for weekly in (False, True):
+        acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": row("AAA", 399, "AVOID")}, weekly=weekly,
+                                        state={"cash": 950_000.0, "positions": {"AAA": pos(entry_back)}, "pending": []}))
+        assert [(a["action"], a["rule"]) for a in acts if a["symbol"] == "AAA"] == [("SELL", "D22b")], weekly
+        assert [o["side"] for o in orders] == ["SELL"]
+
+
 # ---------------- buys D21: weekly, slots, sector cap, gates ----------------
 def _universe(n=30, sector=lambda i: "Power" if i <= 6 else f"S{i}"):
     rows = {f"B{i:02d}": row(f"B{i:02d}", i, sector=sector(i)) for i in range(1, n + 1)}

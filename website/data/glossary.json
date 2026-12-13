@@ -2435,8 +2435,8 @@
   "code_demerger_unadjusted_review": {
    "title": "DEMERGER_UNADJUSTED_REVIEW",
    "category": "rankings",
-   "plain": "A demerger in the last year is not adjusted in the price history, so the stock is not bought until a person reviews it.",
-   "definition": "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. As a reason it turns a BUY into HOLD; as a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
+   "plain": "A demerger in the last year is not adjusted in the price history, so the stock is not ranked or bought until the price series is corrected.",
+   "definition": "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. While the ex-date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: demerger_price_factor) and leaves the percentile pool; a held stock gets WATCH DATA 'rank exit not checked' instead of a rank-exit SELL, and a tracked algo signal across the ex-date closes as DEMERGER_UNADJUSTED, not STOPPED. As a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
    "formula": null,
    "example": "Illustration: a company spun off a unit on 8 Oct; its price fell 30% that day for that reason only -> momentum is distorted -> review first.",
    "why": "A fake price fall would give wrong momentum and stop-loss signals.",
@@ -3040,8 +3040,8 @@
   "algo_state": {
    "title": "Signal state",
    "category": "algo",
-   "plain": "VALID, STOPPED, TARGET_HIT, EXITED or EXPIRED.",
-   "definition": "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. Each state is checked on the close; the exit would be at the next open.",
+   "plain": "VALID, STOPPED, TARGET_HIT, EXITED, EXPIRED or DEMERGER_UNADJUSTED.",
+   "definition": "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. DEMERGER_UNADJUSTED: tracking stopped on an unadjusted demerger ex-date, because the price fall there is not a loss - not a stop and never a sale (G125). Each state is checked on the close; the exit would be at the next open.",
    "formula": null,
    "example": "Illustration: EXPIRED after 20 sessions for 'Volume surge on an up day'.",
    "why": "Tells you what the strategy would do now with a trade you took.",
@@ -3920,8 +3920,8 @@
   "alert_demerger_check": {
    "title": "Demerger: check the cost basis",
    "category": "today",
-   "plain": "The stock had a demerger after you bought it that the price data could not adjust for.",
-   "definition": "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. A stop-loss or trim worked out across that date would be false, so neither is applied: the verdict is WATCH with this note. A CONFIRMED red flag and the weekly rank exit still apply. Check the cost your broker shows for the remaining share.",
+   "plain": "The stock had a demerger in the last year that the price data could not adjust for.",
+   "definition": "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share.",
    "formula": null,
    "example": "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
    "why": "Stops a false SELL on a holding that lost nothing.",

@@ -5299,6 +5299,113 @@
      "ALGO_STOPPED"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_demerger_rank_exit",
+   "note": "G001 (B1-1): no rank exit (D22a) on the false fall of an unadjusted demerger - WATCH DATA",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_rank_exit_post_ex",
+   "note": "G001 (B1-1): bought after the ex-date, the lookback still holds the false fall - no rank exit",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "rank_only": true
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_post_ex_stop_loss",
+   "note": "G001 (B1-1): bought after the ex-date, the stop-loss compares post-demerger prices - still SELL D22b",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "rank_only": true
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "SELL",
+    "rules": [
+     "D22b"
+    ],
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_algo_stop",
+   "note": "G125 (B1-1): no algo stop on a marked algo position across an unadjusted demerger - WATCH DATA",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "ALGO_STOPPED",
+     "rule": "W5",
+     "severity": "SELL",
+     "algo_position": true
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
   }
  ],
  "algo_position_alerts": [

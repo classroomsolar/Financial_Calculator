@@ -1041,6 +1041,8 @@
   var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };
   var ALGO_SELL_CODES = { ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
   var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1 };       // not applied across a demerger (CODE-03)
+  // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
+  var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
   var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1 };
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
@@ -1077,10 +1079,13 @@
     if (sells) bits.push(sells + ' expert sell/reduce call(s)');
     return [{ code: 'NEWS_NEGATIVE', rule: 'W6', severity: 'WATCH', text: 'Negative news in the last editions: ' + bits.join(', ') + '. A watch note, never a sale by itself.' }];
   }
-  // An UNADJUSTED demerger after the buy date (the engine's row flag "DEMERGER_UNADJUSTED_REVIEW <ex-date>", W3a):
-  // the adjusted price falls on that date without any loss to the holder, so the stop-loss and the trim rule are
-  // not applied across it (the engine's own rule for the model portfolio, audit CODE-03: WATCH DATA "check the
-  // cost basis"). A CONFIRMED red flag and the weekly rank exit still apply. No buy date = cannot tell = alert.
+  // An UNADJUSTED demerger (the engine's row flag "DEMERGER_UNADJUSTED_REVIEW <ex-date>", W3a; the engine sets it
+  // while the ex-date is inside its 253-session lookback). After the buy date: the adjusted price falls on that date
+  // without any loss to the holder, so the stop-loss and the trim rule are not applied across it (audit CODE-03:
+  // WATCH DATA "check the cost basis"). Before or after the buy date: the false fall is in the rank lookback, so the
+  // weekly rank exit and the algo exits are not applied (G001 / G125); an alert whose ex-dates are all on or before
+  // the buy date is rank_only (the stop-loss and trim still apply). A CONFIRMED red flag still applies. No buy date
+  // = cannot tell = alert (price rules off too).
   function demergerAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var dates = [], bare = false;
@@ -1093,10 +1098,13 @@
     if (!dates.length && !bare) return null;
     var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null;
     var after = dates.filter(function (d) { return !isDate(buy) || (d > buy && (!asof || d <= asof)); });
-    if (!after.length && !bare) return null;
+    if (!after.length && !bare) {
+      return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', rank_only: true, dates: dates.sort(),
+        text: 'Unadjusted demerger on ' + dates.join(', ') + ', before your buy date: the price history still holds the false fall, so the model cannot rank the stock and the weekly rank exit is not checked (algo exits neither). The stop-loss and trim rules still apply (they compare prices after the demerger), and so does a CONFIRMED red flag.' };
+    }
     return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', dates: after.sort(),
       text: 'Unadjusted demerger' + (after.length ? ' on ' + after.join(', ') : '') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
-        ': the price drop on that date is not a loss. The stop-loss and trim rules are not applied across it - check the cost basis your broker shows. A CONFIRMED red flag and the weekly rank exit still apply.' };
+        ': the price drop on that date is not a loss. The stop-loss and trim rules are not applied across it - check the cost basis your broker shows. The weekly rank exit and algo exits are not checked while the false fall is in the price history (G001). A CONFIRMED red flag still applies.' };
   }
   // Underwater triage (D14) as a review note: EXIT_HARVEST from step 2 or 3 is a question to look at, never a sale
   // by itself (step 1 = a CONFIRMED red flag, which is already the D22c SELL alert).
@@ -1110,8 +1118,11 @@
     ctx = ctx || {};
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
-    var demerger = codes.indexOf('DEMERGER_CHECK') >= 0;
-    var live = alerts.filter(function (a) { return !(demerger && PRICE_RULE_CODES[a.code]); });
+    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK'; });
+    var demerger = dem.length > 0;
+    // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only
+    var priceBlocked = dem.some(function (a) { return a.rank_only !== true; });
+    var live = alerts.filter(function (a) { return !((priceBlocked && PRICE_RULE_CODES[a.code]) || (demerger && LOOKBACK_RULE_CODES[a.code])); });
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
     var trim = live.filter(function (a) { return a.code === 'TRIM' && a.severity === 'TRIM'; });
     var watch = live.filter(function (a) { return (a.severity === 'WATCH' || a.severity === 'SELL' || a.severity === 'TRIM') && sell.indexOf(a) < 0 && trim.indexOf(a) < 0; });

@@ -217,6 +217,45 @@ def test_buy_and_hold_one_stock_equals_its_return_less_costs(tmp_path):
     assert abs(res["curve"][-1][1] - (left + b["value_inr"] * last_close / entry)) < 0.02
 
 
+HOLD1 = dict(positions=1, sector_cap=1.0, hold_rank=10 ** 6, stop_entry=0.99, stop_high=0.99, trim_above=99.0,
+             regime="off", variant="control_momentum_only")
+
+
+def test_unadjusted_demerger_still_exits_before_ex_date(tmp_path):
+    """Lock-in (G001 phase 1 keeps it): a stock held when its demerger window starts is sold 20 sessions BEFORE the
+    unadjusted ex-date (demerger_window_exit), so the false fall never enters the backtest result."""
+    probe, info = make_engine(tmp_path, name="p", n_syms=12)
+    probe.set_window(probe.weekly_days[60], info["sessions"][-1])
+    b = next(t for t in probe.simulate(settings(**HOLD1), pay_tax=False)["trades"] if t["side"] == "buy")
+    cal = info["sessions"]
+    k = cal.index(b["trade_date"])
+    ex = cal[k + 40]
+    eng, _ = make_engine(tmp_path, name="dem", n_syms=12, flags={b["symbol"]: [f"DEMERGER_UNADJUSTED {ex}"]})
+    eng.set_window(probe.weekly_days[60], cal[-1])
+    res = eng.simulate(settings(**HOLD1), pay_tax=False)
+    sells = [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "sell"]
+    assert sells and sells[0]["exit_reason"] == "demerger_window_exit" and sells[0]["trade_date"] == cal[k + 20] < ex
+    assert not [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "buy" and t["trade_date"] > ex]
+
+
+def test_unadjusted_demerger_in_lookback_is_not_ranked(tmp_path):
+    """G001 phase 1 parity with the live gate (engine/decision/prices.py): after the +20-session window the stock
+    stays out of the ranking while the ex-date is inside its 253-session lookback (fails on main: ranked again)."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    ex = cal[k]
+    eng, _ = make_engine(tmp_path, name="dem", n_sessions=n, flags={"SYN003": [f"DEMERGER_UNADJUSTED {ex}"]})
+    st = settings()
+    assert eng.base(cal[k + 10], True)["insuff"].get("SYN003") == "DEMERGER_WINDOW_EXCLUDED"
+    for day in (cal[k + 21], cal[k + 252]):
+        rows = eng.rows(day, st)
+        assert rows["insuff"].get("SYN003") == "DEMERGER_UNADJUSTED_REVIEW", day
+        assert "SYN003" not in rows["rank"] and "SYN003" not in rows["order"]
+    rows = eng.rows(cal[k + 253], st)                         # the ex-date has left the lookback: ranked again
+    assert "SYN003" not in rows["insuff"] and "SYN003" in rows["rank"]
+
+
 def test_look_ahead_changing_prices_after_x_changes_nothing_on_or_before_x(tmp_path):
     base_eng, info = make_engine(tmp_path, name="a")
     x = info["sessions"][330]

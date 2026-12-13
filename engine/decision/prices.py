@@ -10,7 +10,9 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
   * bottom 10% by 6-month average traded value -> AVOID, reason LIQUIDITY_BOTTOM_10PCT (not ranked);
     no liquidity figure -> INSUFFICIENT_DATA, LIQUIDITY_DATA_MISSING.
   * manifest flag CORPORATE_ACTIONS_UNVERIFIED (or no adj file) -> INSUFFICIENT_DATA, not ranked.
-  * DEMERGER_UNADJUSTED inside the lookback -> flag DEMERGER_UNADJUSTED_REVIEW and no BUY (review).
+  * DEMERGER_UNADJUSTED inside the lookback (no reviewed price-factor row yet) -> INSUFFICIENT_DATA, reason
+    DEMERGER_UNADJUSTED_REVIEW, flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>', missing demerger_price_factor: not
+    ranked, so the false fall of the unadjusted series never moves any percentile (G001 phase 1, B1-1).
   * the latest bar in series BE (trade-to-trade) or BZ -> flag 'SURVEILLANCE_SERIES <series>' (batch 6A.7): still
     ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
@@ -289,10 +291,9 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         return out
     if gaps:
         out["flags"].append(f"PRICE_GAPS_{len(gaps)}_OF_{len(window)}")
-    if window:
-        for ex in _demergers(e):
-            if window[0] <= ex <= asof:
-                out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+    dem = [ex for ex in _demergers(e) if window and window[0] <= ex <= asof]
+    for ex in dem:
+        out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
     if any(f.startswith("SOURCE_SERIES_COLLISION") for f in flags):
         out["flags"].append("SOURCE_SERIES_COLLISION")
     # batch 6A.7: the latest bar in a surveillance series (BE = trade-to-trade, BZ = Z group) - the stock is still
@@ -300,6 +301,13 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     ser = str(adj[-1].get("series") or "").strip().upper()
     if ser in SURVEILLANCE_SERIES:
         out["flags"].append(f"SURVEILLANCE_SERIES {ser}")
+    if dem:
+        # G001 phase 1 (B1-1, D79): the adjusted series falls on an unadjusted demerger ex-date without a loss to
+        # the holder; inside the lookback that false fall drives momentum. Fail closed: out of the percentile pool
+        # (it can neither be pushed below rank 40 nor shift other stocks' percentiles) until a reviewed
+        # price-factor row adjusts the series (phase 2, B2-3 G044). last_close stays: a held stock keeps its close.
+        out.update(reasons=["DEMERGER_UNADJUSTED_REVIEW"], missing=["demerger_price_factor"])
+        return out
     out.update(ok=True, closes=[b["close"] for b in adj])
     return out
 

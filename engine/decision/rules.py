@@ -5,8 +5,13 @@ Signals use the close of the signal session T (data_asof); every action executes
   SELL D22b  close <= entry x (1 - 18%) or <= highest close since entry x (1 - 20%)   (daily)
   WATCH DATA a held stock with an UNADJUSTED demerger ex-date after its entry (store manifest flag
              DEMERGER_UNADJUSTED <date>, W3a): the price drop on that date is not a loss, so D22b and D22d are
-             not evaluated across it ("check the cost basis"); D22c and the weekly D22a still apply
+             not evaluated across it ("check the cost basis"); D22c still applies
              (audit 9 Dec 2026, CODE-03: VEDL 2026-04-30 and SIEMENS 2025-04-07 gave a false stop-loss SELL)
+  WATCH DATA at the weekly check, in place of D22a: a held stock with an unadjusted demerger ex-date inside the
+             253-session window ending today (the store flag, or the row's DEMERGER_UNADJUSTED_REVIEW reason/flag -
+             so the guard holds whatever row is passed): "rank exit not checked: unadjusted demerger <date>", no
+             order. The false fall sits in the rank lookback whether the stock was bought before or after the
+             ex-date (G001 phase 1, B1-1); a position bought after it keeps its D22b check. D22c still sells.
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
@@ -44,6 +49,24 @@ def _ev(kind, text, source, asof):
 
 def _pct(x):
     return f"{x:.1f}%"
+
+
+LOOKBACK_SESSIONS = 253          # the rank model's lookback (model.json lookback_sessions; prices.symbol_prices)
+
+
+def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
+    """Ex-dates in a watchlist row's DEMERGER_UNADJUSTED_REVIEW flag(s) / reason, and whether a bare one (no date)
+    is there (G001: the guard is keyed on the row as well as on the store flag)."""
+    dates, bare = [], False
+    for f in list((r or {}).get("flags") or []) + list((r or {}).get("reasons") or []):
+        f = str(f)
+        if f.startswith("DEMERGER_UNADJUSTED_REVIEW"):
+            parts = f.split()
+            if len(parts) > 1:
+                dates.append(parts[1])
+            else:
+                bare = True
+    return dates, bare
 
 
 def bars_by_date(ps, sym, asof):
@@ -252,8 +275,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
         # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
         entry_of = getattr(ps, "entry", None)      # a store without a manifest has no demerger flags
-        dem = [d for d in price_mod.demerger_dates(entry_of(sym) if entry_of else {})
-               if pos["entry_date"] < d <= asof]
+        store_dem = price_mod.demerger_dates(entry_of(sym) if entry_of else {})
+        row_dem, row_bare = _row_demergers(r)
+        dem = sorted({d for d in store_dem + row_dem if pos["entry_date"] < d <= asof})
+        # G001 phase 1: an ex-date inside the 253-session window ending today puts the false fall into the rank
+        # lookback (bought before or after it): the weekly rank exit is not checked (WATCH DATA, no order)
+        own = sorted(bars_by_date(ps, sym, asof))
+        lb = int(ctx.get("lookback_sessions") or LOOKBACK_SESSIONS)
+        w_from = own[-lb] if len(own) >= lb else (own[0] if own else "")
+        rank_dem = sorted({d for d in store_dem if w_from <= d <= asof} | {d for d in row_dem if d <= asof})
+        rank_guard = bool(ctx["weekly"] and (rank_dem or row_bare))
         e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
         t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
         if not dem and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
@@ -272,7 +303,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  order={"side": "SELL", "fraction": 1.0})
             selling.add(sym)
             continue
-        if ctx["weekly"]:
+        if ctx["weekly"] and not rank_guard:
             rank = (r or {}).get("rank")
             if r is None or (r.get("decision") != "INSUFFICIENT_DATA" and (rank is None or rank > hold_rank)):
                 why = ("it is no longer in the ranked universe" if r is None else
@@ -295,7 +326,25 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                      + sector_ev(sym), order={"side": "SELL", "fraction": 1.0})
                 selling.add(sym)
                 continue
-        if dem:
+        watched = False
+        if rank_guard:
+            when = ", ".join(rank_dem) or "under review"
+            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when}. The false price fall is "
+                 f"inside the 253-session rank lookback, so the weekly rank exit (D22a) is not applied"
+                 + ("; stop-loss and trim are not checked across it - check the cost basis." if dem else
+                    "; held until the price series is corrected."),
+                 [_ev("DATA", f"Demerger {when} not adjusted in the price series (store flag DEMERGER_UNADJUSTED / "
+                              f"row reason DEMERGER_UNADJUSTED_REVIEW; NSE gives no demerger ratio); rank "
+                              f"{(r or {}).get('rank') if (r or {}).get('rank') is not None else 'none'}, decision "
+                              f"{(r or {}).get('decision') or 'no row'} at the weekly check.", src, asof),
+                  _ev("RULE", "Weekly rank exit (D22a) not checked while an unadjusted demerger is inside the "
+                              "lookback; stop-loss (D22b) and trim (D22d) not checked across the ex-date. A "
+                              "confirmed red flag (D22c) still sells (G001).", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            if dem:
+                continue
+            watched = True                          # bought after the ex-date: the trim below is still valid
+        elif dem:
             emit(sym, "WATCH", "DATA", f"Demerger on {dem[-1]}: the stop-loss cannot be checked across it; check "
                  f"the cost basis. The price series is not adjusted for the demerger, so the fall on that date is "
                  f"not a loss.",
@@ -303,8 +352,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               f"open {m['entry']:.2f} on {pos['entry_date']}, close {m['close']:.2f} on {asof} are on "
                               f"different sides of it.", src, asof),
                   _ev("RULE", "Stop-loss (D22b) and trim (D22d) compare prices from before and after the demerger: "
-                              "not checked until the cost basis is corrected. A confirmed red flag (D22c) and the "
-                              "weekly rank exit (D22a) still apply.", src, asof)]
+                              "not checked until the cost basis is corrected. A confirmed red flag (D22c) still "
+                              "applies; the weekly rank exit (D22a) is not checked while the demerger is inside the "
+                              "rank lookback (G001).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         if total is not None and total > 0:
@@ -320,7 +370,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
                      order={"side": "TRIM", "fraction": round(frac, 6)})
                 continue
-        if susp:
+        if susp and not watched:                    # a WATCH DATA row above already carries the flag
             emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
                  "): held, no forced sale; no new buys until it is confirmed or cleared.",
                  flag_ev(susp) + [_ev("RULE", "SUSPECTED blocks new buys; CONFIRMED needs an official item, two "

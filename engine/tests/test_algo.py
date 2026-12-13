@@ -394,6 +394,49 @@ def test_open_signal_walks_forward_to_a_stop(fx):
     assert closed[0]["entry_ref"] == round(x.o[i0 + 1], 4)                 # reference entry = next open
 
 
+def test_open_signal_across_unadjusted_demerger_not_stopped(fx, tmp_path):
+    """G125 (B1-1): a tracked signal whose window crosses an unadjusted demerger ex-date is closed with state_reason
+    DEMERGER_UNADJUSTED on that date - never STOPPED on the false fall of the adjusted series. Control: the same
+    SYNTHETIC fall without the store flag is a price exit (stop or reversal) on the ex-date."""
+    cal = fx["cal"]
+    ex = cal[-5]
+
+    def walk(flagged):
+        d = data_for(fx["store"], fx) if not flagged else AlgoData.from_store(
+            _flagged_store(tmp_path, fx, {"SYN000": [f"DEMERGER_UNADJUSTED {ex}"]}), sectors=fx["sectors"],
+            fixed_universe=fx["syms"], model=MODEL, bcfg=BCFG)
+        x = d.series["SYN000"]
+        for i in range(x.pos[ex], len(x.c)):                 # SYNTHETIC false fall: -62% from the ex-date on
+            x.o[i], x.c[i] = x.o[i] * 0.38, x.c[i] * 0.38
+        i0 = x.pos[cal[-10]]
+        o = {"symbol": "SYN000", "strategy": "ma_cross_20_50", "side": "BUY", "state": "VALID", "signal_at": cal[-10],
+             "since": cal[-10], "entry_ref": None, "entry_date": None, "stop_loss": x.c[i0] * 0.8, "target": None,
+             "last_close": x.c[i0], "last_date": cal[-10], "high_close": None, "sessions": 0}
+        return live.update_open([o], SignalEngine(d, CFG), {s["id"]: s for s in CFG["strategies"]}, cal[-1])
+
+    keep, closed = walk(flagged=False)
+    # control: the false fall closes it on the ex-date (this strategy's reversal rule fires first: EXITED)
+    assert keep == [] and closed[0]["state"] in ("STOPPED", "EXITED") and closed[0]["since"] == ex
+    keep, closed = walk(flagged=True)
+    assert keep == [] and len(closed) == 1
+    c = closed[0]
+    assert c["state"] not in ("STOPPED", "EXITED") and c["since"] == ex                        # main: a price exit
+    assert c["state"] == "DEMERGER_UNADJUSTED" and c["state_reason"].startswith(f"DEMERGER_UNADJUSTED {ex}")
+
+
+def _flagged_store(tmp_path, fx, flags):
+    """A copy of the module store whose manifest carries `flags` (prices unchanged)."""
+    import shutil
+    dst = tmp_path / "flagged"
+    if not dst.exists():
+        shutil.copytree(fx["store"], dst)
+    man = json.loads((dst / "manifest.json").read_text(encoding="utf-8"))
+    for s, fl in flags.items():
+        man["symbols"][s]["flags"] = list(fl)
+    (dst / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+    return dst
+
+
 # ============================================================================ validator + pipeline
 def doc_with(sec, *, regime="RISK_ON", nnb=False, paused=False, red=()):
     return {"schema_version": "2.1", "data_asof": sec["asof"], "regime": {"state": regime},
