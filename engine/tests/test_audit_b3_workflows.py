@@ -296,9 +296,9 @@ def test_ci_gives_a_write_token_only_to_the_log_job_never_on_a_pull_request():
     assert re.search(r"\npermissions:\n  contents: read\n", top)
     test, log = job(CI, "test"), job(CI, "log")
     assert "    permissions:\n      contents: read" in test and "contents: write" not in test
-    assert "python -m pytest -q > pytest.txt" in test and "push_log.sh" not in test and "git push" not in test
+    assert "python -m pytest -q -rs > pytest.txt" in test and "push_log.sh" not in test and "git push" not in test
     assert "log_b64: ${{ steps.log.outputs.b64 }}" in test and 'echo "b64=$(base64 -w0 /tmp/ci_log.txt)" >> "$GITHUB_OUTPUT"' in test
-    assert "    needs: test\n    if: always() && github.event_name != 'pull_request'\n" in log
+    assert "    needs: [changes, test]\n    if: always() && github.event_name != 'pull_request'\n" in log
     assert "    permissions:\n      contents: write" in log and "LOG_B64: ${{ needs.test.outputs.log_b64 }}" in log
     assert "pytest" not in "\n".join(code_lines(log)).replace("no log text from job test", "")
     for other in ("website", "live-check"):
@@ -327,7 +327,7 @@ def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
     """G116 (step 7, Sir's yes 13 Dec 2026): documents-only changes skip test / website / live-check to save Actions
     minutes, but job `changes` still runs the secret scan (one green check per PR); docs tests read stay 'code'."""
     ch = job(CI, "changes")
-    assert "python3 engine/ops/secret_scan.py" in ch and "code: ${{ steps.diff.outputs.code }}" in ch
+    assert "python3 engine/ops/secret_scan.py" in ch and "code: ${{ steps.final.outputs.code }}" in ch
     assert "    permissions:\n      contents: read" in ch and "contents: write" not in ch
     pattern = re.search(r"grep -Evq '(\^\([^']*\))'", ch).group(1)
     assert pattern == r"^(plan/|requirements/|CLAUDE\.md$|README\.md$)"
@@ -343,3 +343,137 @@ def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
     assert "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in job(CI + "\n  end:\n", "website")
     assert "if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'" in job(CI + "\n  end:\n", "live-check")
     assert 'base="" ;;' in ch and "code=true" in ch                 # unknown base = run everything
+
+
+# ============================================================================ G116 rest: push to main reuses a green PR run
+SCRIPTS = REPO / ".github" / "scripts"
+
+
+def test_push_to_main_skips_tests_already_run_on_the_pr_tree_g116():
+    """G116 (B2-1, Step 12 mechanism): a pull_request run that went green records the tested tree as an artifact
+    `tested-tree-<tree>` (3 days); a push to main looks it up and skips test / website only when it belongs to a
+    successful `ci` pull_request run. A pull_request run never skips. On a skipped push the log job copies the PR
+    run's pytest / dry-run tail into ci-log. `changes`, `log` and `record` run on ubuntu-slim."""
+    ch, log, rec = job(CI, "changes"), job(CI, "log"), job(CI + "\n  end:\n", "record")
+    # the lookup only on a push to main; a pull_request / manual run never reaches it, so it never skips
+    assert "github.event_name == 'push' && github.ref == 'refs/heads/main'" in ch
+    assert "python3 .github/scripts/pr_tested_tree.py" in ch and "git rev-parse 'HEAD^{tree}'" in ch
+    assert "    permissions:\n      contents: read\n      actions: read" in ch and "contents: write" not in ch
+    assert "code: ${{ steps.final.outputs.code }}" in ch and "pr_log_b64: ${{ steps.tested.outputs.pr_log_b64 }}" in ch
+    final = step(ch, "Skip tests when the pushed tree was already tested by a green pull_request run")
+    assert 'if [ "$EVENT" = "push" ] && [ "$TESTED" = "true" ]; then code=false; fi' in final        # skip needs the recorded-tree match
+    assert "CODE: ${{ steps.diff.outputs.code }}" in final and "EVENT" in final
+    assert 'base="" ;;' in ch and "code=true" in ch                       # unknown base = run everything
+    # recording: after green tests (and website / live-check green or skipped), PR runs only, 3 days, one byte
+    assert "github.event_name == 'pull_request'" in rec and "needs.test.result == 'success'" in rec
+    assert "tested-tree-${{ needs.test.outputs.tree }}" in rec and "retention-days: 3" in rec
+    assert "tested-log-${{ needs.test.outputs.tree }}" in rec
+    assert "contents: write" not in rec and "actions/upload-artifact@v4" in rec
+    assert "tree: ${{ steps.tree.outputs.tree }}" in job(CI, "test") and "git rev-parse 'HEAD^{tree}'" in job(CI, "test")
+    # the log job on a skipped push: PR run's tail into ci-log, no repository code but push_log.sh
+    assert "needs: [changes, test]" in log and "PR_LOG_B64: ${{ needs.changes.outputs.pr_log_b64 }}" in log
+    assert "bash .github/scripts/push_log.sh ci-log /tmp/ci_log.txt ci_log.txt" in log and "python" not in log
+    for name in ("changes", "log", "record"):
+        assert "    runs-on: ubuntu-slim\n" in job(CI + "\n  end:\n", name), name
+    assert "    runs-on: ubuntu-latest\n" in job(CI, "test")                 # the heavy job keeps the full runner
+    assert "pr_tested_tree.py" not in job(CI, "test") + job(CI + "\n  end:\n", "website")
+
+
+def _lookup_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pr_tested_tree", SCRIPTS / "pr_tested_tree.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _zip_bytes(text: str) -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("ci_log.txt", text)
+    return buf.getvalue()
+
+
+def _api(tree, repo="o/r", run=None, tree_art=None, log_art=None, zipped=None):
+    run = {"name": "ci", "path": ".github/workflows/ci.yml", "event": "pull_request", "status": "completed",
+           "conclusion": "success", "head_repository": {"full_name": repo}, **(run or {})}
+    art = {"name": f"tested-tree-{tree}", "expired": False, "workflow_run": {"id": 7}}
+    logart = {"name": f"tested-log-{tree}", "expired": False, "workflow_run": {"id": 7},
+              "archive_download_url": "https://api.example/zip/1"}
+    table = {f"name=tested-tree-{tree}": {"artifacts": [art] if tree_art is None else tree_art},
+             f"name=tested-log-{tree}": {"artifacts": [logart] if log_art is None else log_art},
+             "/actions/runs/7": run}
+
+    def get_json(path):
+        for key, val in table.items():
+            if key in path:
+                if isinstance(val, Exception):
+                    raise val
+                return val
+        raise AssertionError(path)
+    return get_json, (lambda url: zipped if zipped is not None else _zip_bytes("pytest tail\n1 passed\n"))
+
+
+def test_pr_tested_tree_lookup_trusts_only_a_green_ci_pull_request_run_g116():
+    """The lookup returns (run id, log text) only for a successful `ci` pull_request run of this repo; every doubt
+    (other workflow, push event, failed run, expired / missing artifact, API error, bad zip) returns None."""
+    mod, tree = _lookup_module(), "a" * 40
+    assert mod.verify(*_api(tree), "o/r", tree) == (7, "pytest tail\n1 passed\n")
+    bad = [dict(run={"event": "push"}), dict(run={"conclusion": "failure"}), dict(run={"conclusion": None, "status": "in_progress"}),
+           dict(run={"name": "market-data"}), dict(run={"path": ".github/workflows/redflag_probe.yml"}),
+           dict(run={"head_repository": {"full_name": "fork/r"}}), dict(run={"head_repository": None}),
+           dict(tree_art=[]), dict(tree_art=[{"name": f"tested-tree-{tree}", "expired": True, "workflow_run": {"id": 7}}]),
+           dict(tree_art=[{"name": f"tested-tree-{tree}", "expired": False}]), dict(log_art=[]),
+           dict(zipped=b"not a zip"), dict(zipped=_zip_bytes("")), dict(run=RuntimeError("api down"))]
+    for kw in bad:
+        if isinstance(kw.get("run"), Exception):
+            get_json, get_zip = _api(tree)
+            def get_json(path, _g=get_json):                              # noqa: E306
+                if "/actions/runs/" in path:
+                    raise RuntimeError("api down")
+                return _g(path)
+        else:
+            get_json, get_zip = _api(tree, **kw)
+        assert mod.verify(get_json, get_zip, "o/r", tree) is None, kw
+    assert mod.verify(*_api(tree), "o/r", "not-a-tree") is None           # a tree id is 40 hex characters, nothing else
+
+
+def test_pr_verify_workflows_cancel_superseded_runs_g128():
+    """G128 (B2-1): the four verify-only workflows cancel a superseded pull_request run (group per PR ref) and never a
+    run on main / schedule / dispatch (they keep one run at a time, cancel-in-progress false)."""
+    for name, base in (("redflag_probe.yml", "redflag-probe"), ("fundamentals_probe.yml", "fundamentals-probe"),
+                       ("news_reader.yml", "news-reader")):
+        m = re.search(r"\nconcurrency:\n(?:  #.*\n)*  group: (.+?)\n  cancel-in-progress: (.+)\n", TEXT[name])
+        assert m, name
+        group, cancel = (g.split("  #")[0].strip() for g in m.groups())
+        assert group == ("${{ github.event_name == 'pull_request' && format('" + base + "-pr-{0}', github.ref) || '" + base + "' }}"), name
+        assert cancel == "${{ github.event_name == 'pull_request' }}", name
+    # the fourth, market-data, already did this (DATA-09): the real run is never cancelled
+    m = re.search(r"\nconcurrency:\n  group: (.+)\n  cancel-in-progress: (.+)\njobs:\n", MD)
+    assert "format('market-data-verify-{0}', github.ref)" in m.group(1) and m.group(2).startswith("${{ !(")
+    for name in ("redflag_probe.yml", "fundamentals_probe.yml", "news_reader.yml", "market_data.yml"):
+        assert "cancel-in-progress: true" not in TEXT[name], name         # never an unconditional cancel
+
+
+def test_workflow_parse_test_fails_not_skips_in_ci_g117():
+    """G117 / G101 (B2-1): CI installs a pinned pyyaml, runs pytest with -rs, and test_workflows_parse.py FAILS (not
+    skips) when CI=true and PyYAML is missing; locally without PyYAML it still skips. CLAUDE.md rule 9 names pyyaml."""
+    test = job(CI, "test")
+    assert re.search(r"pip install -q pytest pypdf==7\.3\.0 pyyaml==\d+\.\d+(\.\d+)?\b", test)
+    assert "python -m pytest -q -rs > pytest.txt" in test
+    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "installs `pytest pypdf pyyaml`" in claude and "installs `pytest pypdf`" not in claude
+    code = ("import sys; sys.modules['yaml'] = None; import pytest; "
+            "sys.exit(pytest.main(['-q', '-p', 'no:cacheprovider', 'engine/tests/test_workflows_parse.py']))")
+
+    def run(ci):
+        env = {k: v for k, v in os.environ.items() if k != "CI"}
+        if ci:
+            env["CI"] = "true"
+        return subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env, capture_output=True, text=True)
+    in_ci, local = run(True), run(False)
+    assert in_ci.returncode not in (0, 5) and "skipped" not in in_ci.stdout, in_ci.stdout[-400:]   # error, not a skip
+    assert "PyYAML" in in_ci.stdout
+    assert local.returncode in (0, 5) and "1 skipped" in local.stdout, local.stdout[-400:]        # module skip: exit 5
