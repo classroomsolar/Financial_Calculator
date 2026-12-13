@@ -176,7 +176,7 @@ rest still need Sir's word (#15 rest).
 
 **Step 12 changes (13 Dec 2026, review decided in `plan/Gaps_list.md` 18.7; they replace the text above where the two differ):**
 * **G085 (observe only, no new yes needed):** Mon 14 Dec - record the timer-started run ids (market-data and daily-run gate logs showing `TRIGGER: timer`) before the pause; this proves the current triggers. B6-2's own proof is the run titles of the first 2 weekdays after Sir's re-paste.
-* **Built 13 Dec 2026 (step 13 B0b):** G009 fact-finding done (run page read; records corrected). G086's dispatch NOT sent: the first benchmarks-weekly run failed on a code bug (new gap G143) - fix on branch `b0b-benchmarks-optional-fix` (fresh-clone checked), PR + dispatch after the Actions reset (75% guard, ST8-3). G020 probe runs 14-16 Dec and the G085 run-id record on Mon 14 Dec are left to their weekday crons / the next session (outside 09:15-11:15 IST).
+* **Built 13 Dec 2026 (step 13 B0b):** G009 fact-finding done (run page read; records corrected). G086's dispatch NOT sent: the first benchmarks-weekly run failed on a code bug (new gap G143) - fix on branch `b0b-benchmarks-optional-fix` (fresh-clone checked); Claude held the PR for the reset (75% guard, ST8-3), Sir overruled it the same day, so the PR, merge and G086 dispatch are done in B0b. G020 probe runs 14-16 Dec and the G085 run-id record on Mon 14 Dec are left to their weekday crons / the next session (outside 09:15-11:15 IST).
 * The review's B0b point is REJECTED: 4 probe runs (11, 14, 15, 16 Dec), G066 closed and the G086 dispatch before 17 Dec are already here; only the 18.1 G020 text was stale (synced in 18.1).
 
 ## 7. Build batches B1-B8
