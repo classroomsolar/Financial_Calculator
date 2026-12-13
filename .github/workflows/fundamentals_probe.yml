@@ -18,8 +18,10 @@ on:
 permissions:
   contents: write                # only used to push the log branch
 concurrency:
-  group: fundamentals-probe      # one run at a time, so the cumulative log never races
-  cancel-in-progress: false
+  # G128 (B2-1): a superseded pull_request run is cancelled (group per PR ref); schedule / dispatch / main runs keep
+  # one run at a time and are never cancelled, so the cumulative log never races (same pattern as market_data.yml).
+  group: ${{ github.event_name == 'pull_request' && format('fundamentals-probe-pr-{0}', github.ref) || 'fundamentals-probe' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   probe:
     runs-on: ubuntu-latest
