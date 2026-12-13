@@ -940,3 +940,33 @@ def test_filings_publish_twice_makes_one_commit(tmp_path, repo):
     assert filings_mode.publish(f, DATE, repo=clone, now=NOW + dt.timedelta(minutes=5), sleep=lambda s: None) == 0
     log = subprocess.run(["git", "log", "--oneline", "filings-facts"], cwd=str(remote), capture_output=True, text=True)
     assert len(log.stdout.splitlines()) == 1
+
+
+def test_secrets_missing_day_not_an_edition(tmp_path):
+    """G024 (B2-4): a news-facts day folder whose run report (or facts file) says SECRETS_MISSING - the retired 7 Dec
+    files - is never an edition: available_days skips it, so edition_date and the red-flag window never count it.
+    SYNTHETIC files only."""
+    from decision import synthetic
+    good, bad = "2026-12-04", "2026-12-07"
+    synthetic.write_facts(tmp_path, good, synthetic.facts_doc(good))
+    doc = synthetic.facts_doc(bad)
+    doc["status"] = "SECRETS_MISSING"
+    synthetic.write_facts(tmp_path, bad, doc)                       # write_facts copies the status into the report
+    rep = json.loads((tmp_path / bad / f"run_report_{bad}.json").read_text())
+    assert rep["status"] == "SECRETS_MISSING"
+    assert newsfeed.available_days(tmp_path) == [good]
+    # the report alone saying so is enough (facts file left with another status)
+    doc["status"] = "PARTIAL"
+    (tmp_path / bad / f"facts_{bad}.json").write_text(json.dumps(doc))
+    assert newsfeed.available_days(tmp_path) == [good]
+
+
+def test_filings_publish_writes_session_id(tmp_path, repo):
+    """G009 (B2-4): the filings publisher writes `session=<id>` too (optional; absent when not given)."""
+    remote, clone = repo
+    f = write_in(tmp_path, [filing()], feeds={"Announcements": "ok"})
+    assert filings_mode.publish(f, DATE, repo=clone, now=NOW, sleep=lambda s: None, session="session_01TEST") == 0
+    log = subprocess.run(["git", "show", "filings-facts:runs.log"], cwd=str(remote), capture_output=True, text=True)
+    assert log.stdout.strip().splitlines()[-1].endswith(" session=session_01TEST")
+    assert "--session" in subprocess.run([sys.executable, str(ENGINE / "news" / "filings_mode.py"), "publish", "-h"],
+                                         capture_output=True, text=True).stdout

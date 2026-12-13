@@ -1249,9 +1249,21 @@ def _git(args, cwd, runner=subprocess.run):
     return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
 
 
+SESSION_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
+
+
+def session_suffix(session: str | None) -> str | None:
+    """G009: ` session=<id>` for the runs.log line, or None when no id is given. An id that is not plain
+    letters, digits, `_`, `.` or `-` is refused by the caller (it would break the one-line log format)."""
+    return f" session={session}" if session else None
+
+
 def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "origin",
-            runner=subprocess.run, sleep=time.sleep) -> int:
+            runner=subprocess.run, sleep=time.sleep, session: str | None = None) -> int:
     scfg = cfg["session"]
+    if session is not None and not SESSION_ID.fullmatch(session):
+        print("publish: REFUSED - --session may hold only letters, digits, '_', '.' and '-' (max 80)")
+        return 1
     branch = scfg.get("publish_branch", "news-facts")
     out = Path(out_dir).resolve()
     rep_f, facts_f = out / f"run_report_{date}.json", out / f"facts_{date}.json"
@@ -1298,7 +1310,8 @@ def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "
         for f in present:
             shutil.copyfile(f, wt / date / f.name)
         with (wt / "runs.log").open("a", encoding="utf-8") as fh:
-            fh.write(f"{date} {status} {MODE} {dt.datetime.now(IST).isoformat(timespec='seconds')}\n")
+            fh.write(f"{date} {status} {MODE} {dt.datetime.now(IST).isoformat(timespec='seconds')}"
+                     f"{session_suffix(session) or ''}\n")
         nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
@@ -1375,6 +1388,7 @@ def main(argv=None) -> int:
     a4.add_argument("--out", required=True)
     a4.add_argument("--date", required=True)
     a4.add_argument("--remote", default="origin")
+    a4.add_argument("--session", help="the Claude session id that did the work; written to runs.log as session=<id>")
     a5 = sub.add_parser("dry-run", help="offline run on SYNTHETIC papers (no network, never publishes)")
     a5.add_argument("--date", help="paper date YYYY-MM-DD (default: today in IST)")
     a5.add_argument("--out", help="output folder (default engine/reports/news_dry_run)")
@@ -1473,7 +1487,7 @@ def main(argv=None) -> int:
             print(f"news_reader STATUS={rep['status']} exit={code} out={out}")
             return code
         if a.cmd == "publish":
-            return publish(a.out, a.date, cfg, remote=a.remote)
+            return publish(a.out, a.date, cfg, remote=a.remote, session=a.session)
     except SessionError as e:
         print(f"session_mode {a.cmd}: {e}")
         return 1

@@ -661,3 +661,36 @@ def test_publish_twice_with_identical_files_makes_one_commit(tmp_path, repo):
     assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 0
     log = subprocess.run(["git", "log", "--oneline", "news-facts"], cwd=str(remote), capture_output=True, text=True)
     assert len(log.stdout.splitlines()) == 1
+
+
+def test_publish_writes_session_id(tmp_path, repo):
+    """G009 (B2-4): `publish --session <id>` writes `session=<id>` at the end of the runs.log line, so the session that
+    did the work is known; without it the line is exactly as before. The CLI takes the option."""
+    remote, clone = repo
+    out = finalized_out(tmp_path)
+    assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None, session="session_01TEST") == 0
+    log = subprocess.run(["git", "show", "news-facts:runs.log"], cwd=str(remote), capture_output=True, text=True).stdout
+    line = log.strip().splitlines()[-1]
+    assert line.startswith(f"{DATE} ") and line.endswith(" session=session_01TEST")
+    # an old-format reader of the line (health_report) still reads date, status, kind and time
+    from ops import health_report
+    run = health_report.reader_runs(log)[-1]
+    assert run["date"] == DATE and run["kind"] == session_mode.MODE
+    # no --session: the line has no session field
+    rep = json.loads((out / f"run_report_{DATE}.json").read_text())
+    rep["errors"].append("second run")
+    (out / f"run_report_{DATE}.json").write_text(json.dumps(rep))
+    assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None) == 0
+    log = subprocess.run(["git", "show", "news-facts:runs.log"], cwd=str(remote), capture_output=True, text=True).stdout
+    assert "session=" not in log.strip().splitlines()[-1]
+    import re
+    assert "--session" in subprocess.run([sys.executable, str(ENGINE / "news" / "session_mode.py"), "publish", "-h"],
+                                         capture_output=True, text=True).stdout
+
+
+def test_publish_refuses_a_session_id_that_would_break_the_log_line(tmp_path, repo):
+    """G009: only letters, digits, _ . - are allowed in --session."""
+    remote, clone = repo
+    out = finalized_out(tmp_path)
+    assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None, session="a b\nc") == 1
+    assert remote_files(remote) == []
