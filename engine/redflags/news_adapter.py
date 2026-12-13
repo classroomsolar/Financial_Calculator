@@ -10,6 +10,8 @@ For each item in items.red_flags[]:
     page         = source.page
     edition_date = source.date
     summary      = fact.summary
+    copy_check_status = copy_check.status (B1-2, G002: PASS / TRIMMED / UNVERIFIABLE_SCANNED / ...; None when the
+                   item has no copy check - rules.newspaper_evidence then treats it as unverified, fail closed)
     id           = id
     source_name  = the paper's display name, or for an extra source (news-facts-1.1, W6: a magazine or
                    other file, code MAG1..MAG9) its name from facts_file.extra_sources[] (key absent for papers)
@@ -93,6 +95,8 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
                 "hard_event": der.get("hard_event") is True, "paper": paper, "page": src.get("page"),
                 "edition_date": src.get("date"), "summary": fact.get("summary"), "resolver": res.get("status"),
                 "page_label": label}
+        cc = it.get("copy_check")
+        flat["copy_check_status"] = cc.get("status") if isinstance(cc, dict) and cc.get("status") else None
         if paper in extra_names:
             flat["source_name"] = extra_names[paper] or paper
         if not flat["symbol"]:
