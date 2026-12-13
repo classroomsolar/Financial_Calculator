@@ -52,6 +52,9 @@ def _pct(x):
 
 
 LOOKBACK_SESSIONS = 253          # the rank model's lookback (model.json lookback_sessions; prices.symbol_prices)
+# G032 (B2-3, Claude's design choice recorded in plan/Gaps_list.md 18.1): at most ONE position without any close,
+# worth at most 10% of the total at its ledger cost, may be estimated so the trims and weekly buys still run
+MAX_ESTIMATED_SHARE = 0.10
 
 
 def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
@@ -228,6 +231,27 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     actions, orders = [], []
     total, marks = nav(state, ps, asof)
     pending = {(o["symbol"], o["side"]) for o in state["pending"]}
+    notes = ctx["notes"] if isinstance(ctx.get("notes"), list) else []
+    for sym, m in sorted(marks.items()):
+        if m and m.get("estimated"):
+            notes.append(f"{m['estimated']}: {sym} is valued at its last close before the unadjusted demerger "
+                         f"{m['estimated'].split()[-1]}, inside the model value (G126)")
+    # G032 (B2-3): a position with no close since its entry (no mark at all) is counted at its ledger cost so the
+    # weekly buys and the trims are not skipped without a word. One such position at most MAX_ESTIMATED_SHARE of
+    # the total: the total is PARTLY_ESTIMATED and the rules run on it (the BUY evidence says so); more than one,
+    # or a larger share: no TRIM / BUY on a guessed total, and the WATCH DATA rows say so.
+    estimated, skip_text = {}, None
+    if total is None:
+        est = {s: p["invested_inr"] * p["fraction"] for s, p in state["positions"].items() if marks.get(s) is None}
+        part = state["cash"] + sum(m["value"] for m in marks.values() if m) + sum(est.values())
+        if len(est) == 1 and part > 0 and sum(est.values()) / part <= MAX_ESTIMATED_SHARE:
+            total, estimated = part, est
+            notes.append("PARTLY_ESTIMATED: the model value counts " + ", ".join(
+                f"{s} at its ledger cost Rs {v:,.0f}" for s, v in est.items()) + " (no close since its entry); trims "
+                "and weekly buys run on that total (G032)")
+        else:
+            skip_text = "weekly buys and trims not run: " + ", ".join(sorted(est)) + " cannot be valued"
+            notes.append(f"{skip_text} (no close since entry; G032)")
 
     def meta(sym):
         r = rows.get(sym) or {}
@@ -290,8 +314,11 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             selling.add(sym)
             continue
         if m is None or not m["fresh"]:
-            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today.",
-                 [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + ".", src, asof)])
+            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today"
+                 + (f"; {skip_text}." if skip_text and m is None else "."),
+                 [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + "."
+                      + (" Counted at its ledger cost in the model value (PARTLY_ESTIMATED, G032)." if sym in estimated
+                         else ""), src, asof)])
             continue
         # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
         # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
@@ -450,6 +477,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       src, asof),
                   _ev("RULE", f"Regime RISK_ON, data fresh, no red flag, {free} free slot(s) of "
                               f"{sr['positions']}; {sr['position_weight_pct']}% of the model portfolio.", src, asof)]
+                 + ([_ev("DATA", "Model value PARTLY_ESTIMATED: " + ", ".join(sorted(estimated)) + " counted at its "
+                         "ledger cost (no close since its entry); the position size uses that total (G032).", src,
+                         asof)] if estimated else [])
                  + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0})
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1

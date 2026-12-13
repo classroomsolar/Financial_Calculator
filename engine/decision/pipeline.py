@@ -552,7 +552,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "asof": asof, "execute_at": execute_at, "weekly": weekly, "paused": paused,
             "no_new_buys": bool(nnb), "rows": rows_by,
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
-            "costs": costs, "label": label, "sector_views": sv, "calls": calls})
+            "costs": costs, "label": label, "sector_views": sv, "calls": calls,
+            "notes": notes})              # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
             # CODE-07 catch-up changes S9 in one case; ON by Sir's decision 19 of 10 Dec 2026 (model.json

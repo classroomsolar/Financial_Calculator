@@ -394,3 +394,48 @@ def test_rank_tilt_only_for_eligible_sources_inside_the_band():
                      {"source_id": "good", "symbol": "C", "direction": 1}, {"source_id": "new", "symbol": "D", "direction": 1}]}
     t = scorecard.rank_tilts(sc, {"A": 30, "B": 10, "C": 61, "D": 5}, MODEL["scorecard"])
     assert t == {"A": 5, "B": -5}                                             # C outside 1-60, D not eligible
+
+
+# ---------------- G032 (B2-3): a holding the engine cannot value ----------------
+def test_unvalued_holding_is_never_trimmed():
+    """Lock-in (G032 review point REJECTED, step 12): a position with no close since its entry never reaches the
+    TRIM branch - it gets WATCH DATA and nothing else, whatever its ledger size."""
+    state = {"cash": 100_000.0, "positions": {"ZZZ": pos(30, invested=900_000.0)}, "pending": []}
+    for weekly in (False, True):
+        acts, orders = rules.decide(ctx(ps=FakeStore({}), rows={"ZZZ": row("ZZZ", 5)}, state=state, weekly=weekly))
+        mine = [(a["action"], a["rule"]) for a in acts if a["symbol"] == "ZZZ"]
+        assert mine == [("WATCH", "DATA")], weekly
+        assert not any(o["side"] == "TRIM" for o in orders)
+
+
+def test_unvalued_holding_does_not_silently_skip_buys():
+    """G032: one held position with no bars at a weekly check. Either the buys run on a total that values it at its
+    ledger cost (PARTLY_ESTIMATED, the buy evidence says so), or WATCH DATA says the weekly buys were not run.
+    main: the total is unknown, every BUY is skipped and no row or note says why."""
+    series = flat(300, lambda i, n: 100.0)
+    state = {"cash": 950_000.0, "positions": {"ZZZ": pos(30, invested=50_000.0)}, "pending": []}
+    notes = []
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 1), "ZZZ": row("ZZZ", 30)},
+                                    state=state, weekly=True, notes=notes))
+    buys = [a for a in acts if a["action"] == "BUY"]
+    skipped = [a for a in acts if a["rule"] == "DATA" and "weekly buys" in a["reason"].lower()]
+    assert buys or skipped
+    assert [a["symbol"] for a in buys] == ["AAA"]                     # one estimated position, 5% of the total
+    assert any("PARTLY_ESTIMATED" in e["text"] and "ZZZ" in e["text"] for e in buys[0]["evidence"])
+    assert buys[0]["evidence"] and orders[0]["value_inr"] == pytest.approx(0.05 * 1_000_000.0)
+    assert any("ZZZ" in n and "ledger cost" in n for n in notes)
+
+
+def test_two_unvalued_holdings_skip_buys_with_a_watch_data_note():
+    """G032: more than one estimated position (or more than 10% of the total) -> no TRIM / BUY on a guessed total;
+    the WATCH DATA rows say 'weekly buys and trims not run: <symbols> cannot be valued'."""
+    series = flat(300, lambda i, n: 100.0)
+    state = {"cash": 900_000.0, "positions": {"YYY": pos(30), "ZZZ": pos(30)}, "pending": []}
+    notes = []
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 1)}, state=state,
+                                    weekly=True, notes=notes))
+    assert not [a for a in acts if a["action"] == "BUY"] and orders == []
+    data = [a for a in acts if a["rule"] == "DATA"]
+    assert {a["symbol"] for a in data} == {"YYY", "ZZZ"}
+    assert all("weekly buys and trims not run: YYY, ZZZ cannot be valued" in a["reason"] for a in data)
+    assert any("weekly buys and trims not run" in n for n in notes)
