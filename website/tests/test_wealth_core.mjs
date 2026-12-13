@@ -300,7 +300,7 @@ test('holdings.csv optional columns: cost_basis and mf_kind (blank = default; an
   // the old six-column file still parses, with the defaults
   const old = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date\nSTOCK,SYNTH_A,A,1,2,2025-03-10\nMF,1,F,1,2,2025-03-10\n');
   assert.deepEqual(old.rows.map(x => [x.cost_basis, x.mf_kind]), [['broker_adjusted', null], ['broker_adjusted', 'equity']]);
-  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy']);
+  assert.deepEqual(W.OPTIONAL_HOLDINGS_COLUMNS, ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked']);
   assert.deepEqual(old.rows.map(x => x.algo_strategy), [null, null]);        // blank = not an algo position
 });
 
@@ -514,6 +514,28 @@ test('Demerger after the buy date: no stop-loss and no trim across it (CODE-03),
   assert.equal(W.holdingVerdict([stop, trim]).verdict, 'SELL');
   assert.equal(W.holdingVerdict([stop, trim, d]).verdict, 'WATCH');
   assert.equal(W.holdingVerdict([d, { code: 'RED_FLAG_CONFIRMED', rule: 'D22c', severity: 'SELL' }]).verdict, 'SELL');
+});
+test('G134: an adjusted demerger keeps stop-loss and trim off for a lot bought before it until its cost basis is checked', () => {
+  const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 660, buy_date: '2025-06-02', cost_basis_checked: false };
+  const row = flags => ({ symbol: 'SYNTH_A', rank: 12, decision: 'HOLD', reasons: [], flags, asof: '2026-12-04' });
+  const a = W.demergerAlert(h, row(['DEMERGER_ADJUSTED 2025-10-14']));
+  assert.deepEqual([a.code, a.severity, a.rule, a.price_only, a.dates], ['DEMERGER_CHECK', 'WATCH', 'DATA', true, ['2025-10-14']]);
+  assert.ok(/check cost basis/i.test(a.text) && /cost_basis_checked/.test(a.text));
+  const stop = { code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL' }, rankExit = { code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL' };
+  assert.equal(W.holdingVerdict([stop, a]).verdict, 'WATCH');                     // no false D22b on broker cost vs adjusted price
+  assert.equal(W.holdingVerdict([rankExit, a]).verdict, 'SELL');                  // the rank is valid again: D22a applies
+  assert.equal(W.demergerAlert({ ...h, buy_date: null }, row(['DEMERGER_ADJUSTED 2025-10-14'])).price_only, true);   // no buy date: fail closed
+  assert.equal(W.demergerAlert({ ...h, cost_basis_checked: true }, row(['DEMERGER_ADJUSTED 2025-10-14'])), null);     // marked checked
+  assert.equal(W.demergerAlert({ ...h, buy_date: '2025-10-14' }, row(['DEMERGER_ADJUSTED 2025-10-14'])), null);       // bought on/after it
+  // an unadjusted demerger after the buy date still wins (it blocks the rank exit too)
+  const both = W.demergerAlert({ ...h, buy_date: '2025-06-02' }, row(['DEMERGER_ADJUSTED 2025-10-14', 'DEMERGER_UNADJUSTED_REVIEW 2026-04-30']));
+  assert.notEqual(both.price_only, true);
+  assert.equal(W.holdingVerdict([rankExit, both]).verdict, 'WATCH');
+  // holdings.csv column cost_basis_checked: yes = checked; blank = not; another word = error
+  const r = W.parseHoldingsCsv('type,id,name,quantity,avg_cost,buy_date,cost_basis_checked\n' +
+    'STOCK,SYNTH_A,A,10,660,2025-06-02,yes\nSTOCK,SYNTH_B,B,10,660,2025-06-02,\nSTOCK,SYNTH_C,C,10,660,2025-06-02,maybe\n');
+  assert.deepEqual(r.rows.map(x => [x.id, x.cost_basis_checked]), [['SYNTH_A', true], ['SYNTH_B', false]]);
+  assert.deepEqual(r.errors, ['LINE_4_INVALID:cost_basis_checked']);
 });
 test('Triage is a review on Today\'s list, never a sale by itself (D14)', () => {
   assert.equal(W.triageAlert(null), null);

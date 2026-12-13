@@ -24,7 +24,12 @@
   //   algo_strategy (audit batch 5): the id of the algo strategy you bought this stock on (e.g. donchian_55),
   //               written by you. Blank (DEFAULT) = not an algo position: an algo exit on it is only a watch note.
   //               With it, an algo exit (strategy marked 'Passed screen (not proven)') or that strategy's closed signal gives SELL on Today's list.
-  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];
+  //   cost_basis_checked (G134, B2-3): yes when you have checked this lot's cost basis after a demerger that the
+  //               engine's price history adjusts (row flag DEMERGER_ADJUSTED <ex-date>) - e.g. the cost split from the
+  //               company's letter. Blank (DEFAULT) = not checked: for a lot bought before such a demerger the
+  //               stop-loss and trim stay off (WATCH "check cost basis"). Any other word is an error.
+  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked'];
+  var CHECKED_VALUES = { yes: true, y: true, true: true, '1': true };
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
   var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };
@@ -188,6 +193,9 @@
       var as = String(r.algo_strategy || '').toLowerCase().replace(/[\s-]+/g, '_');
       row.algo_strategy = row.type === 'STOCK' && as ? as : null;                                    // ignored for a fund
       if (row.type === 'STOCK' && as && !ALGO_STRATEGY_RE.test(as)) bad.push('algo_strategy');
+      var cc = String(r.cost_basis_checked || '').trim().toLowerCase();
+      row.cost_basis_checked = row.type === 'STOCK' && CHECKED_VALUES[cc] === true;                   // blank = not checked
+      if (cc && CHECKED_VALUES[cc] !== true) bad.push('cost_basis_checked');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
       if (row.type === 'MF' && mk && !MF_KINDS[mk]) bad.push('mf_kind');
       if (row.type !== 'STOCK' && row.type !== 'MF') bad.push('type');
@@ -1087,6 +1095,25 @@
   // weekly rank exit and the algo exits are not applied (G001 / G125); an alert whose ex-dates are all on or before
   // the buy date is rank_only (the stop-loss and trim still apply). A CONFIRMED red flag still applies. No buy date
   // = cannot tell = alert (price rules off too).
+  // G134 (B2-3): a demerger ADJUSTED in the series by a reviewed price-factor row (engine row flag
+  // "DEMERGER_ADJUSTED <ex-date>", G044): the rank is right again, but the broker's average cost of a lot bought
+  // BEFORE the ex-date is not on the adjusted price basis, so the stop-loss and trim stay off for that lot
+  // (price_only alert, WATCH "check cost basis") until holdings.csv says cost_basis_checked=yes. No buy date =
+  // cannot tell = alert (fail closed).
+  function adjustedDemergerAlert(holding, row) {
+    if (holding.cost_basis_checked === true) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [];
+    (row.flags || []).forEach(function (f) {
+      var p = String(f).split(/\s+/);
+      if (p[0] !== 'DEMERGER_ADJUSTED' || !isDate(p[1]) || (asof && p[1] > asof)) return;
+      if ((!isDate(buy) || buy < p[1]) && dates.indexOf(p[1]) < 0) dates.push(p[1]);
+    });
+    if (!dates.length) return null;
+    dates.sort();
+    return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', price_only: true, dates: dates,
+      text: 'Check cost basis (demerger ' + dates.join(', ') + '): the price history is now adjusted for the demerger, but ' +
+        (isDate(buy) ? 'your lot was bought before it' : 'your file has no buy date') + ', so the average cost your broker shows may be on a different basis. The stop-loss and trim are not applied to this lot until you check the cost split and add cost_basis_checked=yes to its holdings.csv row. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
   function demergerAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var dates = [], bare = false;
@@ -1096,9 +1123,15 @@
       var d = f.split(/\s+/)[1];
       if (isDate(d)) { if (dates.indexOf(d) < 0) dates.push(d); } else bare = true;
     });
-    if (!dates.length && !bare) return null;
+    var adjusted = adjustedDemergerAlert(holding, row);
+    if (!dates.length && !bare) return adjusted;
     var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null;
     var after = dates.filter(function (d) { return !isDate(buy) || (d > buy && (!asof || d <= asof)); });
+    if (!after.length && !bare && adjusted) {
+      // unadjusted before the buy date (rank off) AND an adjusted one before it (price off): both off
+      return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', dates: dates.concat(adjusted.dates).sort(),
+        text: 'Unadjusted demerger on ' + dates.join(', ') + ' (the weekly rank exit and algo exits are not checked) and ' + adjusted.text.charAt(0).toLowerCase() + adjusted.text.slice(1) };
+    }
     if (!after.length && !bare) {
       return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', rank_only: true, dates: dates.sort(),
         text: 'Unadjusted demerger on ' + dates.join(', ') + ', before your buy date: the price history still holds the false fall, so the model cannot rank the stock and the weekly rank exit is not checked (algo exits neither). The stop-loss and trim rules still apply (they compare prices after the demerger), and so does a CONFIRMED red flag.' };
@@ -1120,8 +1153,10 @@
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
     var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK'; });
-    var demerger = dem.length > 0;
-    // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only
+    // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only.
+    // G134: a price_only alert (demerger ADJUSTED in the series, lot bought before it, cost basis not checked) keeps
+    // the price rules off but the rank exit and algo exits on (the adjusted series ranks correctly).
+    var demerger = dem.some(function (a) { return a.price_only !== true; });
     var priceBlocked = dem.some(function (a) { return a.rank_only !== true; });
     var live = alerts.filter(function (a) { return !((priceBlocked && PRICE_RULE_CODES[a.code]) || (demerger && LOOKBACK_RULE_CODES[a.code])); });
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
@@ -1271,7 +1306,7 @@
   function backupDoc(profile, holdings, savedIst) {
     var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind); }).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
-      ['algo_strategy', 'cost_basis', 'mf_kind'].forEach(function (k) { if (h[k]) t[k] = h[k]; });
+      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
     });
     return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,

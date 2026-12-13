@@ -13,6 +13,8 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
   * DEMERGER_UNADJUSTED inside the lookback (no reviewed price-factor row yet) -> INSUFFICIENT_DATA, reason
     DEMERGER_UNADJUSTED_REVIEW, flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>', missing demerger_price_factor: not
     ranked, so the false fall of the unadjusted series never moves any percentile (G001 phase 1, B1-1).
+  * DEMERGER_ADJUSTED <ex-date> (a reviewed price-factor row was applied by the store, G044) inside the lookback ->
+    ranked normally, flag 'DEMERGER_ADJUSTED <ex-date>' kept on the row (G134: the browser checks old lots' cost basis).
   * CA_RESIDUAL_ABOVE_12PCT <date> inside the lookback (G034, B2-3) -> INSUFFICIENT_DATA, reason CA_RESIDUAL_REVIEW,
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row clears it.
   * a DIVIDEND / RIGHTS ex-date inside the lookback whose amount is at least model.json
@@ -187,6 +189,13 @@ def _demergers(entry: dict) -> list[str]:
     return [f.split()[1] for f in entry.get("flags") or [] if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1]
 
 
+def adjusted_demerger_dates(entry: dict) -> list[str]:
+    """Ex-dates of demergers the store DID adjust with a reviewed price-factor row (manifest flag 'DEMERGER_ADJUSTED
+    <date>', G044 / G134): the series is right; only a cost basis from before the date needs a check."""
+    return sorted({f.split()[1] for f in (entry or {}).get("flags") or []
+                   if f.startswith("DEMERGER_ADJUSTED ") and len(f.split()) > 1})
+
+
 def demerger_dates(entry: dict) -> list[str]:
     """Ex-dates of demergers the store could NOT adjust for (manifest flag 'DEMERGER_UNADJUSTED <date>': NSE's
     MCP gives factor 1.0 and no ratio, W3a). The adjusted series drops on such a date without any loss to the
@@ -358,6 +367,12 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     dem = [ex for ex in _demergers(e) if window and window[0] <= ex <= asof]
     for ex in dem:
         out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+    # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
+    # row keeps 'DEMERGER_ADJUSTED <ex-date>' while it is in the lookback: the browser keeps the stop-loss and trim
+    # off for Sir's lot bought before it until his holdings.csv marks that lot's cost basis checked
+    for ex in adjusted_demerger_dates(e):
+        if window and window[0] <= ex <= asof:
+            out["flags"].append(f"DEMERGER_ADJUSTED {ex}")
     if any(f.startswith("SOURCE_SERIES_COLLISION") for f in flags):
         out["flags"].append("SOURCE_SERIES_COLLISION")
     # batch 6A.7: the latest bar in a surveillance series (BE = trade-to-trade, BZ = Z group) - the stock is still

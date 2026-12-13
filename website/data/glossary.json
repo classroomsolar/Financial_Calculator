@@ -995,7 +995,7 @@
    "title": "holdings.csv",
    "category": "portfolio",
    "plain": "A small file on your device listing what you own.",
-   "definition": "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) and mf_kind (equity, the default, or debt or liquid). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
+   "definition": "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) mf_kind (equity, the default, or debt or liquid) and cost_basis_checked (yes once you have checked the lot's cost basis after a demerger the price history adjusts; blank = not checked, so a lot bought before such a demerger keeps its stop-loss and trim off). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
    "formula": null,
    "example": "Illustration: STOCK,SMPL_ALPHA,Sample Alpha,120,1210,2025-05-12",
    "why": "The site reads it in this tab only; closing the tab forgets it.",
@@ -3872,6 +3872,17 @@
    "why": "Only you know which holdings you bought on an algo signal; the exit rule of a signal applies only to those.",
    "india": null,
    "learn": "learn-algo"
+  },
+  "cost_basis_checked_column": {
+   "title": "Cost basis checked (cost_basis_checked)",
+   "category": "portfolio",
+   "plain": "An optional column in your holdings.csv: yes once you have checked a lot's cost basis after a demerger.",
+   "definition": "G134 (B2-3): when the engine's price history is adjusted for a demerger (row flag DEMERGER_ADJUSTED <ex-date>, from a reviewed price-factor row), the prices before the ex-date are scaled down, but the average cost your broker shows for a lot bought before it may still be the old, full cost (or a cost split the company published). Comparing the two would give a false stop-loss or trim. So for such a lot the stop-loss and trim stay off (WATCH 'check cost basis') until you check the cost and write yes in this column. Blank (the default) = not checked. The weekly rank exit and a CONFIRMED red flag still apply. Any other word is an error and the row is skipped.",
+   "formula": null,
+   "example": "Illustration: STOCK,ABC,ABC Ltd,10,400,2025-06-02,,,,yes - checked after the demerger, stop-loss and trim back on.",
+   "why": "A cost on a different basis from the price would turn the demerger itself into a false SELL.",
+   "india": null,
+   "learn": "learn-sells"
   },
   "code_quant_not_buy": {
    "title": "QUANT_NOT_BUY",

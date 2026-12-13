@@ -1268,8 +1268,11 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     demerger = bool(dem)
     # G001 / G125 (B1-1): the rank exit and the algo exits read the false fall in the lookback whether the stock was
     # bought before or after the ex-date; the price rules only when the ex-date is after the buy date (an alert
-    # with rank_only true = every ex-date is on or before the buy date)
+    # with rank_only true = every ex-date is on or before the buy date). G134 (B2-3): an alert with price_only true
+    # (the demerger is ADJUSTED in the series, the lot was bought before it, cost basis not checked) blocks the price
+    # rules only - the rank and the algo exits are valid again.
     price_blocked = any(a.get("rank_only") is not True for a in dem)
+    demerger = any(a.get("price_only") is not True for a in dem)
     live = [a for a in alerts if not ((price_blocked and a.get("code") in PRICE_RULE_CODES)
                                       or (demerger and a.get("code") in LOOKBACK_RULE_CODES))]
     sell = [a for a in live if a.get("severity") == "SELL"

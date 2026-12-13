@@ -484,7 +484,7 @@ t("portfolio_page", "My Portfolio", "portfolio", "learn-portfolio",
   "Private data never leaves your device (AD3).")
 t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "A small file on your device listing what you own.",
-  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) and mf_kind (equity, the default, or debt or liquid). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
+  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) mf_kind (equity, the default, or debt or liquid) and cost_basis_checked (yes once you have checked the lot's cost basis after a demerger the price history adjusts; blank = not checked, so a lot bought before such a demerger keeps its stop-loss and trim off). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
   "Illustration: STOCK,SMPL_ALPHA,Sample Alpha,120,1210,2025-05-12",
   "The site reads it in this tab only; closing the tab forgets it.")
 t("profile_file", "user_profile.json", "planner", "learn-privacy",
@@ -1798,6 +1798,11 @@ t("algo_strategy_column", "Algo position (algo_strategy)", "portfolio", "learn-a
   "Blank (the default) = not an algo position: an algo exit signal on the stock is only a watch note. With a strategy id (for example donchian_55), an algo exit signal (of a strategy that passed its screen) on the stock, or that strategy's tracked signal closed by its stop, target or exit rule on or after your buy date, gives SELL on Today's list. The id must be one of the strategy ids on the Algo signals page. The column stays in this tab like the rest of your file.",
   "Illustration: STOCK,ABC,ABC Ltd,10,500,2026-11-23,,,donchian_55",
   "Only you know which holdings you bought on an algo signal; the exit rule of a signal applies only to those.")
+t("cost_basis_checked_column", "Cost basis checked (cost_basis_checked)", "portfolio", "learn-sells",
+  "An optional column in your holdings.csv: yes once you have checked a lot's cost basis after a demerger.",
+  "G134 (B2-3): when the engine's price history is adjusted for a demerger (row flag DEMERGER_ADJUSTED <ex-date>, from a reviewed price-factor row), the prices before the ex-date are scaled down, but the average cost your broker shows for a lot bought before it may still be the old, full cost (or a cost split the company published). Comparing the two would give a false stop-loss or trim. So for such a lot the stop-loss and trim stay off (WATCH 'check cost basis') until you check the cost and write yes in this column. Blank (the default) = not checked. The weekly rank exit and a CONFIRMED red flag still apply. Any other word is an error and the row is skipped.",
+  "Illustration: STOCK,ABC,ABC Ltd,10,400,2025-06-02,,,,yes - checked after the demerger, stop-loss and trim back on.",
+  "A cost on a different basis from the price would turn the demerger itself into a false SELL.")
 code("code_quant_not_buy", "QUANT_NOT_BUY",
      "The rank is inside the buy band, but the quant model's own label is not BUY.",
      "The stock's rank qualifies, yet one of the rank model's gates kept its label from BUY and the engine gave no more specific code. More often the specific code is shown instead (for example BELOW_OWN_EMA200).",

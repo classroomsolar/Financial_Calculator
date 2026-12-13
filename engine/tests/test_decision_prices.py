@@ -174,3 +174,19 @@ def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=[div]))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
     assert p["ok"] and f"UNADJUSTED_CASH_EVENT {ex} DIVIDEND" in p["flags"]
+
+
+def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
+    """G134 (B2-3): once a reviewed price-factor row has adjusted the series the store writes 'DEMERGER_ADJUSTED
+    <ex-date>' in place of DEMERGER_UNADJUSTED: the stock is ranked normally (B1's gate honours the row) and the row
+    keeps the flag 'DEMERGER_ADJUSTED <ex-date>' while the date is in the lookback (the browser checks old lots)."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ps0 = prices.PriceStore(e["store"])
+    ex = ps0.entry("SYNDEMRG")["flags"][0].split()[1]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_ADJUSTED {ex}"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and f"DEMERGER_ADJUSTED {ex}" in p["flags"]
+    assert not any(f.startswith("DEMERGER_UNADJUSTED") for f in p["flags"])
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
+    assert p["ok"] and not any(f.startswith("DEMERGER_ADJUSTED") for f in p["flags"])

@@ -5406,6 +5406,65 @@
      "DEMERGER_CHECK"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_demerger_adjusted_old_lot_watch",
+   "note": "G134 (B2-3): the demerger is adjusted in the series (DEMERGER_ADJUSTED) but the lot was bought before the ex-date and its cost basis is not marked checked - no stop-loss SELL (D22b) on broker cost vs adjusted price: WATCH 'check cost basis'",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "price_only": true
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_adjusted_rank_exit_still_sells",
+   "note": "G134 (B2-3): with the series adjusted the rank is valid again - the weekly rank exit (D22a) still sells an old lot whose cost basis is not checked",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "price_only": true
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "SELL",
+    "rules": [
+     "D22a"
+    ],
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
   }
  ],
  "algo_position_alerts": [
