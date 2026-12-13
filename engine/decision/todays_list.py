@@ -69,9 +69,11 @@ SELL_CALLS = ("SELL", "REDUCE")
 LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
               "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
-              "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL")
-# Data gates that mean the stock's own price data is stale or incomplete (the DATA pill).
-STALE_DATA_GATES = ("STALE_PRICES", "PRICE_SOURCE_FAILED", "PRICE_GAPS_IN_LOOKBACK", "CORPORATE_ACTIONS_UNVERIFIED")
+              "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "CA_RESIDUAL_REVIEW")
+# Data gates that mean the stock's own price data is stale or incomplete (the DATA pill). CA_RESIDUAL_REVIEW
+# (G034, B2-3): a corporate-action residual above 12% inside the lookback - the series is not trusted (DATA = FAIL).
+STALE_DATA_GATES = ("STALE_PRICES", "PRICE_SOURCE_FAILED", "PRICE_GAPS_IN_LOOKBACK", "CORPORATE_ACTIONS_UNVERIFIED",
+                    "CA_RESIDUAL_REVIEW")
 # 6A.7: a latest bar in one of these NSE series = surveillance (BE = trade-to-trade, BZ = the Z group): no BUY.
 SURVEILLANCE_SERIES = ("BE", "BZ")
 # Decision 25 (audit batch 5, kept in batch 6A): an algo EXIT ("avoid") signal of a strategy that passed its screen

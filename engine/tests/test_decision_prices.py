@@ -131,3 +131,46 @@ def test_model_json_step3_keys_documented():
     sc = m["scorecard"]
     assert (sc["min_resolved_calls"], sc["cost_pct"], sc["prior_alpha"], sc["prior_beta"], sc["max_rank_move"],
             sc["eligible_rank_band"], sc["expiry_trading_days"]) == (30, 0.22, 10, 10, 5, [1, 60], 30)
+
+
+# ---------------- G034 / G140 (B2-3): the shared unadjusted-event gate ----------------
+def _store_with(e, sym, change):
+    ps = prices.PriceStore(e["store"])
+    ent = json.loads(json.dumps(ps.manifest["symbols"][sym]))
+    change(ent)
+    ps.manifest["symbols"][sym] = ent
+    return ps
+
+
+def test_residual_flag_in_window_blocks_buy(syn):
+    """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> flag inside the 253-session lookback -> flag
+    'CA_RESIDUAL_REVIEW <date>', INSUFFICIENT_DATA reason CA_RESIDUAL_REVIEW (so never BUY), close still shown;
+    a residual date outside the lookback is ignored. main: nothing reads the flag (ranked, can be BUY)."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ex = [d for d in calendar if d <= asof][-40]
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {ex}"))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert f"CA_RESIDUAL_REVIEW {ex}" in p["flags"]
+    assert not p["ok"] and p["reasons"] == ["CA_RESIDUAL_REVIEW"] and p["missing"] == ["reviewed_corporate_action_row"]
+    assert p["last_close"] == ps.adj("SYN050")[-1]["close"]
+    old = [d for d in calendar if d <= asof][-300]
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("flags", []).append(f"CA_RESIDUAL_ABOVE_12PCT {old}"))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"] and not any(f.startswith("CA_RESIDUAL") for f in p["flags"])
+
+
+def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
+    """G140: a dividend of at least model.json unadjusted_cash_event_min_share (2%) of the T-1 raw close inside the
+    lookback -> flag 'UNADJUSTED_CASH_EVENT <date> DIVIDEND'; momentum stays price-only, so the stock is ranked."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    assert MODEL["unadjusted_cash_event_min_share"] == 0.02
+    ps0 = prices.PriceStore(e["store"])
+    raw = [b for b in ps0.raw("SYN050") if b["date"] <= asof]
+    ex = raw[-30]["date"]
+    amt = round(raw[-31]["close"] * 0.03, 2)
+    div = {"exDate": ex, "actionType": "DIVIDEND", "purpose": f"Special Dividend - Rs {amt} Per Share"}
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=[div]))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"] and f"UNADJUSTED_CASH_EVENT {ex} DIVIDEND" in p["flags"]

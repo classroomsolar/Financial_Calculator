@@ -13,6 +13,11 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
   * DEMERGER_UNADJUSTED inside the lookback (no reviewed price-factor row yet) -> INSUFFICIENT_DATA, reason
     DEMERGER_UNADJUSTED_REVIEW, flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>', missing demerger_price_factor: not
     ranked, so the false fall of the unadjusted series never moves any percentile (G001 phase 1, B1-1).
+  * CA_RESIDUAL_ABOVE_12PCT <date> inside the lookback (G034, B2-3) -> INSUFFICIENT_DATA, reason CA_RESIDUAL_REVIEW,
+    flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row clears it.
+  * a DIVIDEND / RIGHTS ex-date inside the lookback whose amount is at least model.json
+    unadjusted_cash_event_min_share of the T-1 close (G140, B2-3) -> flag 'UNADJUSTED_CASH_EVENT <date> <KIND>'; still
+    ranked (momentum is price-only), but the stop-loss and peak are not compared across it (rules.decide).
   * the latest bar in series BE (trade-to-trade) or BZ -> flag 'SURVEILLANCE_SERIES <series>' (batch 6A.7): still
     ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
@@ -169,6 +174,45 @@ def demerger_dates(entry: dict) -> list[str]:
     return sorted(_demergers(entry or {}))
 
 
+def residual_dates(entry: dict) -> list[str]:
+    """G034 (B2-3): ex-dates of the store flag 'CA_RESIDUAL_ABOVE_12PCT <date>' (a corporate-action ex-date whose
+    close move is still above 12% after the applied factor, 6C-S6): the series is not trusted across it until a
+    reviewed override row (engine/config/corporate_action_overrides.json) clears it in the store."""
+    return sorted({f.split()[1] for f in (entry or {}).get("flags") or []
+                   if f.startswith("CA_RESIDUAL_ABOVE_12PCT ") and len(f.split()) > 1})
+
+
+CASH_EVENT_MIN_SHARE_DEFAULT = 0.02     # G140: model.json unadjusted_cash_event_min_share when the key is missing
+
+
+def cash_events(ps, sym: str, entry: dict, min_share=None) -> list[dict]:
+    """G140 (B2-3): DIVIDEND / RIGHTS ex-dates the series is not adjusted for whose amount (NSE's corporate-action
+    text in the store manifest) is at least `min_share` of the T-1 raw close (store.unadjusted_cash_events). Dates a
+    reviewed price-factor row already adjusted (corporate_actions.price_factors) are left out. A store entry without
+    the corporate-action lists gives none (nothing to read)."""
+    ca = (entry or {}).get("corporate_actions") or {}
+    if not ca.get("dividend_events") and not ca.get("other_events"):
+        return []
+    share = CASH_EVENT_MIN_SHARE_DEFAULT if min_share is None else float(min_share)
+    raw_of = getattr(ps, "raw", None)
+    raw = raw_of(sym) if raw_of else []
+    done = {str(e.get("exDate")) for e in ca.get("price_factors") or []}
+    return store.unadjusted_cash_events(raw, ca.get("dividend_events"), ca.get("other_events"), share, done)
+
+
+def unadjusted_events(ps, sym: str, min_share=None) -> list[tuple[str, str]]:
+    """The shared unadjusted-event gate (G001 / G034 / G140): [(ex-date, label)] across which a price comparison
+    (stop-loss, the peak since entry, a weight) is not valid - an unadjusted demerger, a corporate-action residual
+    above 12%, a large dividend or rights issue - until a reviewed row adjusts the series."""
+    entry_of = getattr(ps, "entry", None)
+    e = entry_of(sym) if entry_of else {}
+    out = [(d, "demerger") for d in demerger_dates(e)] + [(d, "corporate-action residual") for d in residual_dates(e)]
+    out += [(c["ex_date"], ("dividend" if c["kind"] == "DIVIDEND" else "rights issue")
+             + (f" {100 * c['share']:.1f}% of the close" if c["share"] is not None else " (amount not read)"))
+            for c in cash_events(ps, sym, e, min_share)]
+    return sorted(out)
+
+
 def corporate_actions_block(entry: dict) -> dict | None:
     """latest.json 2.1 watchlist[].corporate_actions from the store manifest (the get_corporate_actions call
     the market-data job made). Omitted unless that lookup was ok: a contradicted or missing factor must not
@@ -301,12 +345,27 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     ser = str(adj[-1].get("series") or "").strip().upper()
     if ser in SURVEILLANCE_SERIES:
         out["flags"].append(f"SURVEILLANCE_SERIES {ser}")
+    # G140 (B2-3): a large dividend / rights ex-date inside the lookback is shown on the row; momentum stays
+    # price-only (NSE's index method), so the stock is still ranked - only the stop-loss and the peak are not
+    # compared across it (rules.decide)
+    for c in cash_events(ps, sym, e, cfg.get("unadjusted_cash_event_min_share")):
+        if window and window[0] <= c["ex_date"] <= asof:
+            out["flags"].append(f"UNADJUSTED_CASH_EVENT {c['ex_date']} {c['kind']}")
+    # G034 (B2-3): a corporate-action residual above 12% inside the lookback (a demerger date is the demerger gate's)
+    res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
+    for d in res:
+        out["flags"].append(f"CA_RESIDUAL_REVIEW {d}")
     if dem:
         # G001 phase 1 (B1-1, D79): the adjusted series falls on an unadjusted demerger ex-date without a loss to
         # the holder; inside the lookback that false fall drives momentum. Fail closed: out of the percentile pool
         # (it can neither be pushed below rank 40 nor shift other stocks' percentiles) until a reviewed
         # price-factor row adjusts the series (phase 2, B2-3 G044). last_close stays: a held stock keeps its close.
         out.update(reasons=["DEMERGER_UNADJUSTED_REVIEW"], missing=["demerger_price_factor"])
+        return out
+    if res:
+        # G034: the series is not trusted across a large unexplained move at a corporate-action date: out of the
+        # percentile pool (no BUY), the close kept, until a reviewed override row clears it in the store
+        out.update(reasons=["CA_RESIDUAL_REVIEW"], missing=["reviewed_corporate_action_row"])
         return out
     out.update(ok=True, closes=[b["close"] for b in adj])
     return out

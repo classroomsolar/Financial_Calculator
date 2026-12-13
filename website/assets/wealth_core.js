@@ -926,7 +926,8 @@
   }
   var CHECK_IDS = ['RANK', 'REGIME', 'RED_FLAGS', 'DATA', 'LIQUIDITY_SERIES', 'LIVE_PRICE', 'NEWSPAPERS', 'NSE_FILINGS'];
   var SURVEILLANCE_SERIES = { BE: 1, BZ: 1 };
-  var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1 };
+  // CA_RESIDUAL_REVIEW (G034, B2-3): a corporate-action residual above 12% in the lookback - the series is not trusted
+  var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1, CA_RESIDUAL_REVIEW: 1 };
   function intOrNull(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x ? x : null; }
   function pill(id, state, text) { return { id: id, state: state, text: text }; }
   // Same as todays_list.filings_failed_text: the failed NSE filing feeds of a PARTIAL day (AUD-A-01).

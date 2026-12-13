@@ -15,6 +15,9 @@ Signals use the close of the signal session T (data_asof); every action executes
   WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
              choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
              after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
+  WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) or
+             a DIVIDEND / RIGHTS ex-date of at least 2% of the close (G140) after its entry: D22b (entry and peak)
+             and D22d are not evaluated across it until a reviewed factor row adjusts the series; D22c still applies
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
@@ -345,9 +348,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         w_from = own[-lb] if len(own) >= lb else (own[0] if own else "")
         rank_dem = sorted({d for d in store_dem if w_from <= d <= asof} | {d for d in row_dem if d <= asof})
         rank_guard = bool(ctx["weekly"] and (rank_dem or row_bare))
+        # G034 / G140 (B2-3): the shared unadjusted-event gate - a corporate-action residual above 12% or a large
+        # dividend / rights ex-date after the entry: the stop-loss, the peak and the trim are not compared across it
+        other_ev = [(d, lab) for d, lab in price_mod.unadjusted_events(ps, sym, ctx.get("cash_event_min_share"))
+                    if lab != "demerger" and pos["entry_date"] < d <= asof and d not in dem]
+        ev_txt = "; ".join(f"{lab} {d}" for d, lab in other_ev)
         e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
         t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
-        if not dem and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
+        if not dem and not other_ev and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
             which = ("entry" if m["close"] <= e_stop + 1e-9 else "high")
             if which == "entry":
                 reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['entry']))} below the entry "
@@ -396,8 +404,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                                                                   else ".")
         if gap_reasons:
             # G033 (B2-3; Sir's choice #4 (a), D82): never a silent skip and never an automatic exit
-            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:170] + "."
-                 + week_txt,
+            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:150] + "."
+                 + week_txt + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
                  [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
                               f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof),
                   _ev("RULE", "The weekly rank exit (D22a) needs a rank: not checked while the data gap lasts, never "
@@ -406,6 +414,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": gap_reasons})
             watched = True
+            if other_ev:
+                continue                            # G034 / G140: no trim across the unadjusted event either
         if rank_guard:
             when = ", ".join(rank_dem) or "under review"
             data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["DEMERGER_UNADJUSTED_REVIEW"]})
@@ -421,7 +431,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "lookback; stop-loss (D22b) and trim (D22d) not checked across the ex-date. A "
                               "confirmed red flag (D22c) still sells (G001).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
-            if dem:
+            if dem or other_ev:
                 continue
             watched = True                          # bought after the ex-date: the trim below is still valid
         elif dem:
@@ -435,6 +445,18 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "not checked until the cost basis is corrected. A confirmed red flag (D22c) still "
                               "applies; the weekly rank exit (D22a) is not checked while the demerger is inside the "
                               "rank lookback (G001).", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            continue
+        elif other_ev:
+            emit(sym, "WATCH", "DATA", f"Stop-loss and trim not checked across {ev_txt}"[:170] + ": the price series is "
+                 "not adjusted for it, so the drop on that date is not a loss.",
+                 [_ev("DATA", f"Unadjusted event after the entry ({ev_txt}); entry open {m['entry']:.2f} on "
+                              f"{pos['entry_date']}, highest close {m['high']:.2f}, close {m['close']:.2f}; only splits "
+                              "and bonuses are adjusted in the series.", src, asof),
+                  _ev("RULE", "Stop-loss (D22b), the 20%-from-high peak and trim (D22d) are not compared across a "
+                              "corporate-action residual above 12% or a dividend / rights issue of 2% or more of the "
+                              "close until a reviewed factor row adjusts the series; a confirmed red flag (D22c) "
+                              "still sells (G034, G140).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         if total is not None and total > 0:

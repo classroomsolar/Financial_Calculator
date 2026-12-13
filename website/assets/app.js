@@ -51,11 +51,15 @@
     // blocking codes of Today's list (engine/decision/todays_list.py)
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', QUANT_NOT_BUY: 'code_quant_not_buy',
     NOT_IN_UNIVERSE: 'code_not_in_universe', INSUFFICIENT_DATA: 'decision_insufficient', NO_NEW_BUYS: 'no_new_buys', ALGO_EXIT_ACTIVE: 'code_algo_exit_active',
-    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far' };
+    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far',
+    // B2-3: G034 residual gate, G141 universe change
+    CA_RESIDUAL_REVIEW: 'code_ca_residual_review', UNIVERSE_REMOVED_PENDING_REVIEW: 'code_universe_removed_pending_review' };
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
-    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check' };
+    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check',
+    'CA_RESIDUAL_REVIEW': 'code_ca_residual_review', 'UNADJUSTED_CASH_EVENT': 'code_unadjusted_cash_event', 'DEMERGER_ADJUSTED': 'code_demerger_adjusted',
+    'UNIVERSE_REMOVED_PENDING_REVIEW': 'code_universe_removed_pending_review' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule', DEMERGER_UNADJUSTED: 'algo_state' };

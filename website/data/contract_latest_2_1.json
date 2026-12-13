@@ -2998,7 +2998,8 @@
        "STALE_PRICES",
        "PRICE_GAPS_IN_LOOKBACK",
        "LENDER_TYPE_UNRESOLVED",
-       "SURVEILLANCE_SERIES"
+       "SURVEILLANCE_SERIES",
+       "CA_RESIDUAL_REVIEW"
       ],
       "description": "Reason codes (engine/scoring.py, engine/decision/pipeline.py, engine/decision/prices.py). x-known-codes lists every code the engine writes; each has a plain-English glossary entry on the website (engine/tests/test_website_v4.py). A new code must be added here and to the glossary."
      },
@@ -3016,9 +3017,11 @@
        "^SOURCE_SERIES_COLLISION$",
        "^LIQUIDITY_RANK_\\d+$",
        "^SCORECARD_TILT_[+-]\\d+$",
-       "^SURVEILLANCE_SERIES (BE|BZ)$"
+       "^SURVEILLANCE_SERIES (BE|BZ)$",
+       "^CA_RESIDUAL_REVIEW \\d{4}-\\d{2}-\\d{2}$",
+       "^UNADJUSTED_CASH_EVENT \\d{4}-\\d{2}-\\d{2} (DIVIDEND|RIGHTS)$"
       ],
-      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>, SURVEILLANCE_SERIES <BE|BZ> - batch 6A.7). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
+      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>, SURVEILLANCE_SERIES <BE|BZ> - batch 6A.7; CA_RESIDUAL_REVIEW <date> - G034 and UNADJUSTED_CASH_EVENT <date> <DIVIDEND|RIGHTS> - G140, B2-3). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
      },
      "components": {
       "type": "object",

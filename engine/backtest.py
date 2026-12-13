@@ -115,19 +115,10 @@ def _r(x, n=6):
 
 # =====================================================================================  dividends (batch 6C, 6.5)
 DIVIDEND_LABEL = "dividends credited before the investor's slab tax"
-# Audit A (AUD-A-09): NSE also prints "Rs - 20 Per Share" (360ONE 2022-06-01) and the short "Per Sh" (ALKEM
-# 2022-02-10 "Interim Dividend - Rs 30 Per Sh", ANURAS 2025-07-21 "Rs 0.75 Per Sh", AXISBANK "Re 1 Per Sh").
-# "Per Unit" (REIT / InvIT distributions mixing dividend, interest and repayment) is NOT read: it stays unparsed.
-_DIV_AMOUNT = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?"
-                         r"Sh(?:ares?)?\b", re.IGNORECASE)
-
-
-def dividend_amount(purpose: str | None) -> float | None:
-    """Rupees per share in one NSE DIVIDEND purpose text, e.g. 'Interim Dividend - Rs 6.25 Per Share' -> 6.25.
-    Several amounts in one text ('Special Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share', one ex-date) are
-    added. None when no 'Rs <n> Per Share' amount is printed (never guessed; the caller flags it)."""
-    hits = [float(x) for x in _DIV_AMOUNT.findall(purpose or "")]
-    return round(sum(hits), 6) if hits else None
+# Audit A (AUD-A-09) dividend text rule; moved to universe/store.py in B2-3 (G140) so the daily engine reads
+# dividends with the same rule - re-exported here unchanged.
+_DIV_AMOUNT = store.DIV_AMOUNT_RE
+dividend_amount = store.dividend_amount
 
 
 def dividend_events(entry: dict) -> dict:

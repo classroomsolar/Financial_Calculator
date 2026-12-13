@@ -492,3 +492,50 @@ def test_data_gap_counter_reads_the_weekly_files(tmp_path):
         (w / f"{d}.json").write_text(json.dumps({"data_gap_list": [{"symbol": s} for s in syms]}), encoding="utf-8")
     assert pipeline.data_gap_weeks(tmp_path, "2026-12-11") == {"AAA": 2, "BBB": 3}
     assert pipeline.data_gap_weeks(None, "2026-12-11") == {}
+
+
+# ---------------- G140 / G034 (B2-3): stop-loss and peak not checked across an unadjusted event ----------------
+class CAStore(FakeStore):
+    """FakeStore with a manifest entry holding flags and NSE dividend rows (corporate_actions.dividend_events)."""
+
+    def __init__(self, series, flags=None, dividends=None):
+        super().__init__(series)
+        self.flags, self.divs = flags or {}, dividends or {}
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": list(self.flags.get(sym, [])),
+                "corporate_actions": {"status": "ok", "dividend_events": list(self.divs.get(sym, [])),
+                                      "other_events": []}}
+
+
+def test_stop_not_checked_across_large_special_dividend():
+    """G140: a special dividend of Rs 25 on a Rs 100 stock lowers the series 25% with no loss to the holder. Without a
+    reviewed factor row the stop-loss and the 20%-from-high peak are not checked across it: WATCH DATA, no SELL.
+    main: SELL D22b (close 75 is 25% below the entry 100)."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 75.0, 100.0 if d < ex else 75.0) for d in S[-60:]]
+    div = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 25 Per Share"}]}
+    for weekly in (False, True):
+        acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=div), rows={"AAA": row("AAA", 5)},
+                                        weekly=weekly,
+                                        state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+        mine = [a for a in acts if a["symbol"] == "AAA"]
+        assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")], weekly
+        assert "dividend" in mine[0]["reason"].lower() and ex in mine[0]["reason"] and orders == []
+    # a small ordinary dividend (1%) in a falling market never switches the stop off
+    small = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Final Dividend - Rs 1 Per Share"}]}
+    acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=small), rows={"AAA": row("AAA", 5)},
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    assert [(a["action"], a["rule"]) for a in acts if a["symbol"] == "AAA"] == [("SELL", "D22b")]
+
+
+def test_residual_flag_after_entry_switches_the_stop_off():
+    """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> after the entry -> stop-loss and trim not compared across it."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 70.0, 100.0 if d < ex else 70.0) for d in S[-60:]]
+    ps = CAStore({"AAA": series}, flags={"AAA": [f"CA_RESIDUAL_ABOVE_12PCT {ex}"]})
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": row("AAA", 5)}, weekly=False,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    assert "residual" in mine[0]["reason"].lower()

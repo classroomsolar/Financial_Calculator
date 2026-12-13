@@ -603,3 +603,41 @@ def test_spot_check_asks_the_old_symbol_for_stitched_dates(tmp_path):
         seen[row["date"]] = (fk.asked[0], row.get("queried_symbol"))
     assert seen["2022-07-05"] == ("MCDOWELL-N", "MCDOWELL-N")
     assert seen["2024-06-07"] == ("UNITDSPR", None)
+
+
+# ---------------------------------------------------------------- G140 (B2-3): large cash events are flagged
+def _cash_raw():
+    """SYNTHETIC raw bars: close 100 every day."""
+    return [{"date": d, "series": "EQ", "open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0,
+             "prev_close": 100.0, "volume": 1.0, "traded_value": 100.0}
+            for d in ["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09"]]
+
+
+def test_large_special_dividend_flags_unadjusted_event():
+    """G140: a DIVIDEND or RIGHTS ex-date whose AMOUNT (NSE's corporate-action text, never the price move) is at
+    least min_share of the T-1 raw close is an unadjusted cash event; a smaller one is not; an amount that cannot
+    be read is flagged (fail closed); a reviewed factor date is not."""
+    divs = [{"exDate": "2026-03-03", "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 5 Per Share"},
+            {"exDate": "2026-03-04", "actionType": "DIVIDEND", "purpose": "Interim Dividend - Rs 1 Per Share"},
+            {"exDate": "2026-03-05", "actionType": "DIVIDEND", "purpose": "Dividend"},
+            {"exDate": "2026-03-06", "actionType": "DIVIDEND", "purpose": "Final Dividend - Rs 1 Per Share"},
+            {"exDate": "2026-03-06", "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 1.5 Per Share"}]
+    rights = [{"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Premium Rs 20/-"}]
+    ev = store.unadjusted_cash_events(_cash_raw(), divs, rights, 0.02)
+    got = {(e["ex_date"], e["kind"]): e for e in ev}
+    assert set(got) == {("2026-03-03", "DIVIDEND"), ("2026-03-05", "DIVIDEND"), ("2026-03-06", "DIVIDEND"),
+                        ("2026-03-09", "RIGHTS")}
+    assert got[("2026-03-03", "DIVIDEND")]["share"] == pytest.approx(0.05)
+    assert got[("2026-03-05", "DIVIDEND")]["share"] is None                    # no amount printed: flagged
+    assert got[("2026-03-06", "DIVIDEND")]["share"] == pytest.approx(0.025)    # Rs 1 + Rs 1.5 on one ex-date
+    # rights 1 new for 4 held at an issue price of at least Rs 20 (premium; face value unknown): the price effect is
+    # at most 1 x (100 - 20) / (5 x 100) = 16%
+    assert got[("2026-03-09", "RIGHTS")]["share"] == pytest.approx(0.16)
+    small = [{"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights 1:10 @ Premium Rs 95/-"}]
+    assert store.unadjusted_cash_events(_cash_raw(), [], small, 0.02) == []    # at most 1 x 5 / 1100 = 0.45%
+    odd = [{"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights Issue"}]
+    assert store.unadjusted_cash_events(_cash_raw(), [], odd, 0.02)[0]["share"] is None
+    assert store.unadjusted_cash_events(_cash_raw(), divs, rights, 0.02, reviewed_dates={"2026-03-03"}) and \
+        ("2026-03-03", "DIVIDEND") not in {(e["ex_date"], e["kind"]) for e in
+                                           store.unadjusted_cash_events(_cash_raw(), divs, rights, 0.02,
+                                                                        reviewed_dates={"2026-03-03"})}
