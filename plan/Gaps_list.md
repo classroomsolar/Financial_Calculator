@@ -12,6 +12,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Step 7 (12 Dec 2026):** section 18 answers how each gap is solved (one row per gap ID); new gap rows G116-G126
   found while researching and verifying (standing rule: next free ID, never renumbered).
 * **Step 8 (13 Dec 2026):** the correction plan is `plan/Development_SoFar.md`; new gap rows G128 (AR-O25) and G129 (AR-A08) found while planning; G127 (AR-A07, 13 Dec) given its 18.1 row.
+* **Steps 9-10 (13 Dec 2026):** the future plan is `plan/Future_development.md`; new gap rows G130 (AR-N31), G131 (AR-N32), G133 (AR-N33) in section 2 and G132 (AR-W15) in section 6, each with its 18.1 row.
 * **Step 7 PART A (12 Dec 2026, `main` `85519af`):** an independent check of handover sections C and D corrected wording and evidence in
   many rows, closed G078 and G083 with evidence (Vercel API) and added no row (every item already had one) - section 16.
 * **Checked on:** `main` `848b344` (12 Dec 2026). The audit report's code evidence was taken on `4058743`; the three
@@ -82,6 +83,9 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G120 | A filings red flag is published with its NSE link so it can be checked (D30; filings contract). | `filings.check_item` requires an https NSE link, but Reason For Encumbrance items carry no link and no date (20 of 20 on 12 Dec) and 166 of 179 Announcements items had no link. | Pledge flags (and most Announcements flags) can never pass the check: structurally impossible today. | audit issue | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | D30, D20 | AR-N28 (found in step 7) |
 | G121 | Results flags from NSE filings (D30). | The Financial Results feed is frozen: the same 3 items of 3 Nov 2026 (2,084 bytes) on 11 and 12 Dec. | Results flags cannot come from that feed; it is counted 'failed' rather than 'stale source'. | audit issue | medium | probe runs 48830738108, 48938092591 | D30 | AR-N29 (found in step 7) |
 | G124 | NSE filings red flags checked on their own NSE link (D30, D20); allowed sources (rule 3, AD13). | **CLOSED 13 Dec 2026 (D80, Sir's yes before step 13):** `engine/redflags/filings.py` `ALLOWED_HOSTS` now includes `nsearchives.nseindia.in` and `www.nseindia.in`; test `test_filings_check_accepts_nse_in_hosts_g124` (failed before, passes now; look-alike hosts and http still refused). | None. Kept so the gap IDs stay stable; not counted. | closed | - | PR "Keep-alive before step 13" (13 Dec 2026) | D30, D20, AD13, D80 | AR-N30 (closed) |
+| G130 | Newspaper and big Indian financial-media websites read in full every day, paywalled = headline only, no bypass (D51); new daily sources added to the allowed list in the same PR (AD10, CLAUDE.md rule 3). | Nothing built; the 18.1 G015 design checks robots.txt only. Business Standard's terms forbid robots / spiders / scripts that scrape content and require obeying robots.txt; HT Digital's terms (Mint) ban robots, crawlers and scrapers except public search engines (section 18.5). | Full-article reading conflicts with at least two sites' terms; no terms gate in the design; the other sites' terms and every robots.txt not verified. | audit issue | medium | business-standard.com/terms-conditions 1.1(2), 1.1(4); HT terms clauses 7A / 7B (version 20260811_rev01, tracker copy); 18.1 G015 row | D51, AD10 | AR-N31 |
+| G131 | Headline feeds from correct sources, titles and links only (D32). | `engine/config/news_feeds.json` records `proven_by` (HTTP 200) per feed, no terms record; HT's terms list its RSS feeds in scope and say separate feed terms may apply and access can be revoked. | Feed terms never read or recorded. | audit issue | low | `engine/config/news_feeds.json`; HT terms clause 7B (tracker copy, 13 Dec 2026) | D32 | AR-N32 |
+| G133 | Free NSE-filings route via a runner fetch of NSE's 6 RSS feeds, Sir decides (R.1b). | B7-2 plans the fetch; NSE's website terms forbid "systematic or automated data collection ... on or in relation to our Website"; the feeds' own terms were never read. | Compliance of the runner fetch not checked before Sir decides #1. | audit issue | low | nseindia.com/nse-terms-of-use (13 Dec 2026); `plan/Development_SoFar.md` B7-2 | R.1b, AD13 | AR-N33 |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard
 
@@ -163,6 +167,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G081 | 5-minute morning guide (D-17) and dated latest.json history (D-08) among the 22 deliverables (DL-01..22). | Neither exists. | Not built. | not built | low | `git ls-files` (no guide, no history path) | DL-01..22 | AR-W10 |
 | G082 | latest.json kept small, revalidated, with no runner path (PLAN-6, WEB-20). | 2.1 MB, `no-store` on every visit, publishes the runner's absolute folder path. | Hygiene items open. | not built | low | `website/data/latest.json` (2,121,104 bytes); `website/assets/app.js:1573-1574`; `website/vercel.json`; `engine/quality_lists.py:487` | PLAN-6 | AR-W11 |
 | G123 | Every number traceable to its source (P5); MF NAVs from AMFI (PLAN-MF, D66). | `engine/sources/mf_nav.py` publishes the NAV of whatever scheme code is in `mf_watchlist.csv`, with no check of the NAVAll scheme name, plan or option. | A wrong code would publish another fund's NAV with no warning (matters once the factor-fund list grows, G071). | audit issue | medium | `engine/sources/mf_nav.py`; `engine/config/mf_watchlist.csv` | PLAN-MF, D66, P5 | AR-W14 (found in step 7) |
+| G132 | Mutual fund analysis incl. overlap (O024), review and guidance (O025, V037, PLAN-MF). | Overlap needs each fund's holdings; rule 3 allows AMFI NAVAll and MFapi (NAVs only); niftyindices lists give index-fund holdings. | No allowed source for active-fund holdings, so overlap can be shown for index funds only. | audit issue | low | CLAUDE.md rule 3; `engine/sources/mf_nav.py`; requirement O024 | PLAN-MF | AR-W15 |
 | G083 | Delete the 29 old Vercel previews and the placeholder (Dec5; D71 old deployments removed). | **CLOSED in step 7 (PART A, 12 Dec 2026):** Vercel API lists one project with 28 deployments, the oldest from the #57 merge of 11 Dec (23:18 IST); the 29 old previews and the placeholder project are gone (who removed them is not recorded). | None. Kept so the gap IDs stay stable; not counted. | closed | - | Vercel API `list_projects` / `list_deployments` 12 Dec 2026; register Dec5, D71 DONE | Dec5, D71 | AR-W13 (closed) |
 
 ## 7. Operations, workflows, schedules, security
@@ -450,6 +455,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 15 | NEW (step 7): allow the dated keep-alive items before step 13 (batch B0) | **Part answered 13 Dec 2026 (D80): yes to the CI minutes fix (G116) and the NSE `.in` hosts (G124), both done.** Still open: G052 renewals (by 31 Dec), G054 IIMA download (before 6 Jan) | G116, G052, G054, G020, G086 | D48, D37 |
 | 16 | NEW (step 7): GitHub Actions money | **Answered 13 Dec 2026 (D81): (a) - no card saved, Rs 0; the daily list pauses when the free allowance runs out (about 17-18 Dec) until the reset (about 1 Jan), accepted for now.** | G116, G092 | D37, PLAN-C3-1 |
 | 17 | NEW (step 8): how G091's planted failure is started - it must run at about 09:20 on a Z.1 day, inside the 09:15-11:15 IST quiet window (D74) | (a) Claude dispatches it once inside the window; (b) Sir presses "Run workflow" himself on the GitHub Actions page (no Claude usage in the window) - recommended; (c) no live proof, unit test only. Facts: `plan/Development_SoFar.md` section 2 | G091 | D74, B3-3 |
+| 18 | NEW (steps 9-10): D51 full-article reading vs the sites' own terms (BS and Mint forbid automated scraping) | (a) bodies only where robots.txt and terms allow, title + link elsewhere (TERMS_BLOCKED); (b) (a) + Sir asks each publisher for written permission; (c) drop the full-article part of D51, keep D32 headlines. Facts: `plan/Future_development.md` sections 2, 5 | G015, G130 | D51 |
+| 19 | NEW (steps 9-10): MF overlap for active funds has no allowed source | (a) overlap for index funds only; (b) add the funds' monthly portfolio disclosure files as a new allowed source (rule 3 change) | G132 | PLAN-MF |
 | 14 | Later, once the numbers exist (not answerable today) | R2 strategy demotions (after G067); R3 NSE momentum score, R4 rebalance cadence, R8 circuit-hit rule, D44 families (after the variant runs, G054); D70 running on Sir's PC (after the cloud system is complete) | G069, G054, G112 | R2, R3, R4, R8, D44, D70 |
 
 ## 14. Sir's own manual tasks (only he can do them; Claude prepares each one and drives Chrome on his laptop where it can)
@@ -470,6 +477,7 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | 12 | Have both plans reviewed independently in AI Studio (workflow step 11; no personal data in what he gives it, D77) | Step 11 | G110 | D48, D77 |
 | 13 | NEW (step 8): after build PR B6-1 merges, tick repository Settings -> Actions -> General -> "require actions to be pinned to a full-length commit SHA" | After B6-1 (step 13) | G097 | PLAN-6 |
 | 14 | NEW (step 8): if decision #17 is (b), press "Run workflow" once on the GitHub Actions page (daily-run, mode morning, trigger manual, `simulate_failure` on) at about 09:20 on one Z.1 day | B8 (step 13) | G091 | D74, B3-3 |
+| 15 | NEW (steps 9-10): only if decision #18 is (b) - send each news publisher a short permission request (Claude drafts it) for private, non-commercial, facts-only reading | Before F1-1 (step 14) | G015, G130 | D51 |
 
 ## 15. Register changes made with this list (same PR)
 
@@ -483,6 +491,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 * Counts table updated after merging `848b344` (DONE 278, PARTIAL 56, NOT DONE 41, INVESTIGATE 10, CUT 2; total 387).
 
 **Step 8 (13 Dec 2026, `plan/Development_SoFar.md`):** register section I.8 (ST8-1..ST8-4: CI minutes first in B2, Dependabot monthly, build PRs after the Actions reset with one CI run per PR, G040 review PR from Claude's session) and the D48 note; new gap rows G128 (AR-O25), G129 (AR-A08); decision #17 (section 13) and Sir's tasks #13, #14 (section 14); #4 marked done (D81).
+
+**Steps 9-10 (13 Dec 2026, `plan/Future_development.md`):** register section I.9 (ST9-1..ST9-4: site terms gate, research runs in the session, web job scheduled only if a site allows bodies, G113 with the one reader paste) and notes on D48, D51, D32, R.1b, PLAN-MF; new gap rows G130 (AR-N31), G131 (AR-N32), G132 (AR-W15), G133 (AR-N33); decisions #18, #19 (section 13) and Sir's task #15 (section 14).
 
 Pointers to this file: CLAUDE.md (workflow step 6), README.md, the header table of `PROJECT_MASTER.md` (the part
 above section 1 that Sir calls "section 0"), `RESEARCH_UPGRADE_SPEC.md` header.
@@ -543,22 +553,22 @@ Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and
 |---|---|
 | critical | 2 |
 | high | 18 |
-| medium | 55 |
-| low | 48 |
-| **Total** | **123** |
+| medium | 56 |
+| low | 51 |
+| **Total** | **127** |
 
 | Type | Gap rows |
 |---|---|
-| audit issue | 41 |
+| audit issue | 45 |
 | partly built | 21 |
 | not built | 20 |
 | wrong build | 20 |
 | unacted decision | 15 |
 | my choice needed | 6 |
 
-Coverage: 116 of 116 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new; AR-O25, AR-A08 new in step 8); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
-Done; 21 cut-without-yes items (section 10); 14 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8); 12 open manual tasks (section 14; #2 and #4 done, #3 optional; #13, #14 new in step 8). Step 7 (section 18): 123 of 123 open rows
-answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11.
+Coverage: 120 of 120 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new; AR-O25, AR-A08 new in step 8; AR-N31, AR-N32, AR-N33, AR-W15 new in steps 9-10); 111 of 111 open register rows (B2-12 DONE 13 Dec); 63 of 63 requirements not
+Done; 21 cut-without-yes items (section 10); 16 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8; #18, #19 new in steps 9-10); 13 open manual tasks (section 14; #2 and #4 done, #3 optional; #13, #14 new in step 8; #15 new in steps 9-10, only with #18 (b)). Step 7 (section 18): 123 of 123 open rows
+answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11. Steps 9-10: G130, G131, G132 (go to 9-10) and G133 (goes to 8, B7-2) added to 18.1; every steps 9-10 row and split part is mapped in `plan/Future_development.md` section 11.
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
 
@@ -718,6 +728,10 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G127 | Make the derived post-tax excess fallback exact: start from the post-tax curve's first value (not capital), or drop the fallback now that every stats file carries the field. | `engine/algo/live.py:88-104` | `engine/tests/test_b6a_review_fixes.py::test_post_tax_excess_fallback_matches_stats_comparison_g127` - on a pinned copy of the 13 Dec stats file the fallback for ma_cross_20_50 equals the file's own -3.6947 (4 dp), or no fallback is used (fails on main: -2.5223) | S | - | 8 | B6 | 6A-5, P5 (notes) | `engine/config/algo_stats.json` (13 Dec 2026, ma_cross_20_50 next_open) | [High] | G067 (same file `live.py`) |
 | G128 | Cancel a superseded pull_request run in the verify-only workflows (schedule and dispatch runs stay one at a time so the cumulative logs never race) and count these runs in every batch's minutes (`plan/Development_SoFar.md` section 3); push a PR branch only after the local fresh-clone checks pass (ST8-3). | `.github/workflows/redflag_probe.yml`, `fundamentals_probe.yml`, `news_reader.yml` (concurrency) | `engine/tests/test_audit_b3_workflows.py::test_pr_verify_workflows_cancel_superseded_runs_g128` (fails on main for three of the four) | S | - | 8 | B2 | D81, D37 (notes); ST8-1, ST8-3 | GitHub runs and jobs API, 13 Dec 2026 | [High] | G116 (same PR B2-1) |
 | G129 | Write `benchmarks.dir` relative to the repo root whatever path is passed; refuse a path outside the repo. | `engine/algo/algo_backtest.py:590` | `engine/tests/test_b2_rerun_stats.py::test_benchmarks_dir_written_repo_relative_from_an_absolute_path_g129` (fails on main: writes the absolute path) | S | - | 8 | B6 | PLAN-6 (note) | `engine/algo/algo_backtest.py:590` read 13 Dec 2026 | [High] | G122 (closed by data), G082 (validator path rule) |
+| G130 | Add a site terms gate to the G015 design (ST9-1): an article body is fetched only when the site's robots.txt allows the path AND its terms, read and dated by Claude, do not forbid automated reading; else title + link marked TERMS_BLOCKED / ROBOTS_DISALLOWED (like PAYWALLED). Before code: one probe run of every site's robots.txt from the runner, and each terms page read and recorded in `web_sources.json` (re-read every 6 months). BS and Mint are FORBIDS today. Whether to seek permission or narrow D51 is Sir's #18. | `engine/news/web_articles.py` (`site_gate`), `engine/config/web_sources.json` (terms record), `.github/workflows/probe_sources.yml` (robots probes) - all in F1-1 with G015 | `test_web_articles.py::test_terms_forbid_site_never_fetches_body`, `::test_terms_not_verified_fails_closed`, `::test_robots_disallow_skips_article` | S | G015, Sir #18 | 9-10 | F1 | D51 note; AD10; new ST9-1 | business-standard.com/terms-conditions (read 13 Dec 2026, stored copy 23 Oct 2026); HT terms version 20260811_rev01 via toolongdidnotread.it (13 Dec 2026; original hindustantimes.com/termsofuse not reachable here) | [High that BS and Mint forbid it; Medium on the other sites until read] | G015 (scope), G131 (same terms read), G014 (news after 6 Jan) |
+| G131 | Record each headline feed publisher's terms (url, date read, verdict, the clause on feeds) in `news_feeds.json`; a publisher whose terms forbid feed use is dropped with the reason in `_note`. | `engine/config/news_feeds.json` (F1-1) | `test_news_feeds.py::test_every_feed_has_terms_record_g131` (fails on main: no `terms` key) | S | G130 | 9-10 | F1 | D32 note | HT terms clause 7B (feeds in scope; separate feed terms may apply) - tracker copy, 13 Dec 2026 | [Medium - only HT's terms read] | G130, G023 |
+| G132 | Build the MF review page with overlap for index funds / ETFs only (holdings = the niftyindices constituent lists); an active fund shows 'overlap: no allowed source', never a guess. Sir's #19 (b) would add the funds' monthly portfolio disclosure files as a new allowed source (rule 3 change, terms read first). | `website/assets/wealth_core.js` `mfReview` (F2-5 with G071) | vector `mf_review_active_fund_no_overlap_source` | S | G071, Sir #19 | 9-10 | F2 | PLAN-MF note | CLAUDE.md rule 3; `engine/sources/mf_nav.py` (NAVs only) | [High on the rule; Medium that disclosure files are the only free route - not re-read] | G071, G080 |
+| G133 | Before B7-2 is built: read and record the terms of NSE's RSS feeds page (the feeds G013 / G119 fetch); if they forbid automated fetching, choice #1 option (a) is withdrawn and filings go MISSING after 6 Jan as option (b) says; the record is added to `nse_filings_feeds.json`. | `engine/config/nse_filings_feeds.json` (terms record) in B7-2 | `test_filings_build.py::test_feed_terms_recorded_g133` (config has the terms record with a date) | S | G013, Sir #1 | 8 | B7 | R.1b, AD13 notes | nseindia.com/nse-terms-of-use (website clause, 13 Dec 2026) | [Medium - website clause read; feed terms not read] | G013, G119, G019 |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 
@@ -731,15 +745,17 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | B4 - scorecard, planner, website wrong builds | G030, G031, G037, G035, G071 + G123, G070, G072, G073, G074, G075, G040 | G071 before G070; G073 before G082. |
 | B5 - money, backtest, data | G061, G041, G055, G059 + G060 (one PR), G058, G062, G063, G045, G046, G048, G049, G050, G056, G057, G064, G065, G039, G043, G042, G047, G051, G036 (comparison run), G053 (registration) | Repair data (G042, G043, G044) and share the ranking code (G045) before any re-run Sir reads. |
 | B6 - operations, CI, hygiene | G117, G118, G097, G098, G100, G101, G102, G082, G076, G108, G085, G008, G089, ~~G092 (minutes line)~~ (moved to B2, step 8), G066 (closed), G122 (closed), G067, G086 (chain), G127, G129 (step 8) | G108 (timer script file) -> G085 -> G008: one re-paste by Sir. G117 before G097 / G102. |
-| B7 - splitter and the one-time reader change | G004, G003 (sidecar check), G007 (PDF route), G005, G002 phase 2 (OCR), G013 (after Sir's yes) + G119 evening fetch, G022 probe, G025, G026, G093 (skill cards), G021 last | D53: the reader prompt is pasted once, after everything it names exists. |
+| B7 - splitter and the one-time reader change | G004, G003 (sidecar check), G007 (PDF route), G005, G002 phase 2 (OCR), G013 (after Sir's yes; G133 feed-terms record first) + G119 evening fetch, G022 probe, G025, G026, G093 (skill cards), G113 (only if Sir answers #10 by step 12, ST9-4), G021 last | D53: the reader prompt is pasted once, after everything it names exists. |
 | B8 - proof and records | G084 (Z.1), G090 (A2-A5, A8, A9), G091, G011, G080, G103, G106, G107, G109, G111, G115, G104 (CSV) | The real-weekday rehearsal proves B1-B7; the CSV and old-record texts are fixed last, after Sir's answers. |
-| F1 - future, first | G015 (website full articles - Sir wants it now and after 6 Jan, D51), G019, G022 series rule, G014 (after Sir's choice) | First items of `plan/Future_development.md`. |
-| F2 - future | G053 variant engines, G054, G068, G069, G079, G071 MF review page, G077, G036 adoption (after Sir's choice) | Wait on repaired data, G067 numbers or Sir's choices. |
-| F3 - future, low | G081, G104 builds, G112, G113, G114 | Low severity or Sir's choices. |
+| F1 - future, first | G015 (website full articles - Sir wants it now and after 6 Jan, D51) + G130 terms gate + G131 feed terms (F1-1), G019 (F1-2, after F1-1), G022 series rule (F1-3), G014 (F1-4, after Sir's #2) | First items of `plan/Future_development.md`; site list waits for #18. |
+| F2 - future | G036 adoption first (after Sir's #3), then G053 variant engines + G054 (F2-2), G068 (+ G069 after R2) (F2-3), G079 (F2-4, after F2-2 / F2-3), G071 MF review page + G132 (F2-5), G077 (F2-6, after F2-5) | Wait on repaired data, G067 numbers or Sir's choices; audit A5 after F1 + F2. |
+| F3 - future, low | G081 (F3-1), G114 (F3-2), G113 (F3-3, only if not built in B7-3), G104 builds (F3-4), G112 (F3-5, after D46 operational + D70) | Low severity or Sir's choices; final audit A6 closes step 14. |
 
 G110 (umbrella) closes when every row above is built and verified or decided by Sir (D50 DONE only at the end of step 14).
 
 **Step 8 (13 Dec 2026, `plan/Development_SoFar.md`):** the batch order is kept - no dependency conflict found (every dependency on a later batch is a planned split). Moved for Actions minutes only (D81, ST8-1): G116 rest and the new G128 to the first PR of B2; G092's minutes line from B6 to B2. New rows G127 (found 13 Dec), G128 and G129 (step 8) are planned in B6, B2 and B6. Design adjustment (ST8-4): G040's quality-snapshot review PR is opened by Claude's session, not by the market-data job with `GITHUB_TOKEN` (such a PR starts no workflow, so it could never show green checks). Build order inside each batch, PR split and minutes: `plan/Development_SoFar.md`.
+
+**Steps 9-10 (13 Dec 2026, `plan/Future_development.md`):** the F1-F3 order is kept - no dependency conflict with the step-8 batches (step 13 finishes before step 14). Adjusted: G113 rides the single reader paste in B7-3 when Sir answers #10 by step 12 (ST9-4, D53); the order inside F2 is fixed (G036 adoption first, G053 / G054 before G079); new rows G130, G131 (F1-1), G132 (F2-5), G133 (B7-2 precondition). Found: G022's series part is mostly built already (batch 6A.7: `engine/decision/prices.py:298-302` blocks new buys for a stored stock whose latest bar is BE / BZ; the 18.1 G022 text predates it) - F1-3 only carries it to symbols outside the store. Audit slots A5 (after F1 + F2) and A6 (after F3, closes step 14).
 
 ### 18.3 Where one fix solves or breaks another
 
@@ -819,6 +835,10 @@ option would change.
 | Scheduled workflows can be delayed or dropped at high load; protected branches need Pro for private repos | docs.github.com events-that-trigger-workflows; about-protected-branches | 12 Dec 2026 |
 | actions/checkout v7 = 3d3c42e5aac5ba805825da76410c181273ba90b1; actions/setup-python v7 = 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0; artifact actions NOT VERIFIED | runner log of run 48976840899 | 12 Dec 2026 |
 | CI collects 2147 of 2160 tests: `test_workflows_parse.py` (14 tests) is one skip because CI has no PyYAML | ci-log run 48976840899; local collect | 12 Dec 2026 |
+| Business Standard terms forbid robots / spiders / scripts that scrape content (1.1(2)) and require obeying robots.txt (1.1(4)) | https://www.business-standard.com/terms-conditions (fetch tool's stored copy of 23 Oct 2026) | 13 Dec 2026 |
+| HT Digital terms (Hindustan Times, LiveMint, their RSS feeds): robots / crawlers / scrapers banned except public search engines (7A); automated scraping prohibited, separate feed terms may apply (7B); version 20260811_rev01 | https://toolongdidnotread.it/companies/hindustan-times/terms/text (original https://www.hindustantimes.com/termsofuse not reachable here) | 13 Dec 2026 |
+| NSE website terms forbid systematic or automated data collection on or in relation to the website | https://nseindia.com/nse-terms-of-use | 13 Dec 2026 |
+| Income-tax Act 2025 s.198 (LTCG on equity above Rs 1,25,000 at 12.5%), in force 1 Apr 2026 | https://www.incometaxindia.gov.in/w/section-198-78 | 13 Dec 2026 |
 
 ### 18.6 Verification
 

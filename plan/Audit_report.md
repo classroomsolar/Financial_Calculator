@@ -42,9 +42,9 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 |---|---|
 | critical | 2 |
 | high | 17 |
-| medium | 54 |
-| low | 43 |
-| **Total open** | **116** |
+| medium | 55 |
+| low | 46 |
+| **Total open** | **120** |
 
 Closed since the audits (fixed, with evidence): section 9 (115 rows; AR-N30, AR-A01, AR-A05 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -91,6 +91,9 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N27 | NSE Announcements feed holds only the current day (179 items at 11:17 on 12 Dec, all from 00:03 that day); the 09:30 fetch misses filings made after the close. | BUG | high | `origin/probe-results:filings_headline_probe/2026-12-12_48938092591.json` | Fetch also in the evening and ~23:40; merge by seen-set (with R.1b) | D30, R.1b | step 7 research |
 | AR-N28 | Filings items without a link (Encumbrance 20 of 20, Announcements 166 of 179 on 12 Dec) can never pass `check_item`, which needs an https NSE link: pledge flags are impossible. | BUG | high | `engine/redflags/filings.py:79-81`; probe run 48938092591 | Allow `link_kind: feed` with the filing's identifiers, SUSPECTED unless a filing link exists | D30, D20 | step 7 research |
 | AR-N29 | Financial Results feed frozen (same 3 items of 3 Nov 2026 on 11 and 12 Dec); counted failed, not stale. | BUG | medium | probe runs 48830738108, 48938092591 | State `stale_source`; results flags from Announcements | D30 | step 7 research |
+| AR-N31 | D51's full-article web reading conflicts with the sites' own terms: Business Standard forbids robots / scripts that scrape content and requires obeying robots.txt; HT Digital (Mint) bans robots and scrapers except search engines. The planned design checked robots.txt only; other sites' terms and all robots.txt not verified. | GAP | medium | business-standard.com/terms-conditions 1.1(2), 1.1(4); HT terms 7A / 7B (version 20260811_rev01); `plan/Gaps_list.md` 18.1 G015 | Terms gate (ST9-1): body only where robots.txt and terms allow, else title + link TERMS_BLOCKED; Sir's choice #18 | D51, AD10 | steps 9-10 research (G130) |
+| AR-N32 | The D32 headline feeds carry no terms record (`news_feeds.json` proves HTTP 200 only); HT's terms put its RSS feeds in scope and say separate feed terms may apply. | GAP | low | `engine/config/news_feeds.json`; HT terms 7B | Record each publisher's feed terms with the date read; drop a forbidden feed with the reason | D32 | steps 9-10 research (G131) |
+| AR-N33 | R.1b's runner fetch of NSE's RSS feeds was planned without reading the feeds' terms; NSE's website terms forbid systematic automated collection on or in relation to the website. | GAP | low | nseindia.com/nse-terms-of-use (13 Dec 2026); `plan/Development_SoFar.md` B7-2 | Read and record the feed terms before B7-2; if they forbid it, #1 option (a) is withdrawn | R.1b, AD13 | steps 9-10 research (G133) |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
 
@@ -169,6 +172,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-W10 | 5-minute morning guide (D-17) and dated latest.json history (D-08) not built. | GAP | low | no guide or history path (`git ls-files`) | Write the guide; keep dated latest.json copies on a data branch | DL-01..22 | HO-C48 |
 | AR-W11 | latest.json is 2.1 MB and fetched with `no-store` on every visit; it also publishes the GitHub runner's absolute folder path (`watchlist[].components.quality_source`). | BUG | low | `website/data/latest.json` (2,121,104 bytes); `website/assets/app.js:1573-1574`; `website/vercel.json` (`/data/` no-store); `engine/quality_lists.py:487` | Repo-relative path; trim or split price history; revalidate (ETag) instead of no-store | PLAN-6 | 9D WEB-20 |
 | AR-W14 | MF NAV step does not check the NAVAll scheme name / plan / option of a listed code: a wrong code publishes another fund's NAV silently. | BUG | medium | `engine/sources/mf_nav.py`; `engine/config/mf_watchlist.csv` | `tracks` / `expect` columns; NAME_MISMATCH -> MISSING | PLAN-MF, D66, P5 | step 7 research |
+| AR-W15 | MF overlap (O024) for active funds has no allowed source (rule 3: AMFI NAVAll and MFapi give NAVs only); only index-fund overlap is possible (niftyindices lists). | GAP | low | CLAUDE.md rule 3; `engine/sources/mf_nav.py`; requirement O024 | Index-fund overlap only, active funds marked 'no allowed source'; Sir's choice #19 | PLAN-MF | steps 9-10 research (G132) |
 
 ## 7. Operations, workflows, schedules, security (AR-O)
 
@@ -348,6 +352,7 @@ listed above.
 * D48 note: steps 1-5 done. Counts table updated.
 * `RESEARCH_UPGRADE_SPEC.md` header now names `plan/Audit_report.md` among the `plan/` files.
 * Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new issues AR-O25 and AR-A08 (gap rows G128, G129); counts updated.
+* Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new issues AR-N31, AR-N32, AR-N33 and AR-W15 (gap rows G130, G131, G133, G132); counts updated.
 
 **Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
 aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03 re-checked in Google Cloud: the leaked
