@@ -148,7 +148,7 @@ def test_left_universe_exits_but_insufficient_data_does_not():
     a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="AVOID", reasons=["LIQUIDITY_BOTTOM_10PCT"]))
     assert a["rule"] == "D22a" and "LIQUIDITY_BOTTOM_10PCT" in a["reason"]
     a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="INSUFFICIENT_DATA"))
-    assert a is None
+    assert (a["action"], a["rule"]) == ("WATCH", "DATA")         # G033: never a silent skip, never a rank exit
 
 
 # ---------------- trim D22d ----------------
@@ -439,3 +439,56 @@ def test_two_unvalued_holdings_skip_buys_with_a_watch_data_note():
     assert {a["symbol"] for a in data} == {"YYY", "ZZZ"}
     assert all("weekly buys and trims not run: YYY, ZZZ cannot be valued" in a["reason"] for a in data)
     assert any("weekly buys and trims not run" in n for n in notes)
+
+
+# ---------------- G033 (B2-3): a held INSUFFICIENT_DATA stock at the weekly check ----------------
+def _gap_row(reasons=("QUALITY_LISTS_STALE",)):
+    return dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=list(reasons))
+
+
+def test_insufficient_data_holding_gets_watch_row():
+    """G033 (Sir's choice #4 (a), D82): weekly check, held stock whose decision is INSUFFICIENT_DATA -> ONE WATCH DATA
+    row 'data gap - rank exit not checked (<reason>)' with a weekly counter; never an automatic exit.
+    main: no row at all."""
+    series = flat(300, lambda i, n: 100.0)
+    gaps = []
+    a, orders = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={}, data_gaps=gaps)
+    assert (a["action"], a["rule"]) == ("WATCH", "DATA") and orders == []
+    assert a["reason"].lower().startswith("data gap - rank exit not checked (quality_lists_stale)")
+    assert "weekly check 1 " in a["reason"].lower() and "review by hand" not in a["reason"]
+    assert gaps == [{"symbol": "AAA", "weekly_checks": 1, "reasons": ["QUALITY_LISTS_STALE"]}]
+    a, _ = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={"AAA": 3})
+    assert "weekly check 4 " in a["reason"].lower() and "review by hand" not in a["reason"]
+    a, orders = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={"AAA": 4})
+    assert "weekly check 5 " in a["reason"].lower() and "review by hand" in a["reason"].lower() and orders == []
+    a, _ = decide_one("AAA", series, pos(50), _gap_row(), weekly=False)
+    assert a is None                                             # the rank exit is a weekly rule only
+
+
+def test_demerger_gated_holding_never_rank_exits_after_n_weeks():
+    """G033 / G001: however many weekly checks a demerger-gated holding has been flagged (here the 11th), it gets
+    WATCH DATA with 'review by hand', never a SELL (option (b) of choice #4 never applies to the demerger gate)."""
+    ps = FlagStore({"AAA": dem_series()}, {"AAA": [f"DEMERGER_UNADJUSTED {DEM_EX}"]})
+    r = dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=["DEMERGER_UNADJUSTED_REVIEW"],
+             flags=[f"DEMERGER_UNADJUSTED_REVIEW {DEM_EX}"])
+    gaps = []
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": r}, weekly=True, data_gap_weeks={"AAA": 10}, data_gaps=gaps,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(250)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    assert "weekly check 11 " in mine[0]["reason"].lower() and "review by hand" in mine[0]["reason"].lower()
+    assert len(mine[0]["reason"]) <= 240
+    assert gaps and gaps[0]["symbol"] == "AAA" and gaps[0]["weekly_checks"] == 11
+
+
+def test_data_gap_counter_reads_the_weekly_files(tmp_path):
+    """G033: the counter = 1 + the consecutive earlier weekly files (paper-ledger weekly/<date>.json) that list the
+    stock in data_gap_list; a week without it restarts the count."""
+    from decision import pipeline
+    w = tmp_path / "weekly"
+    w.mkdir()
+    for d, syms in (("2026-11-13", ["AAA"]), ("2026-11-20", ["BBB"]), ("2026-11-27", ["AAA", "BBB"]),
+                    ("2026-12-04", ["AAA", "BBB"]), ("2026-12-11", ["CCC"])):
+        (w / f"{d}.json").write_text(json.dumps({"data_gap_list": [{"symbol": s} for s in syms]}), encoding="utf-8")
+    assert pipeline.data_gap_weeks(tmp_path, "2026-12-11") == {"AAA": 2, "BBB": 3}
+    assert pipeline.data_gap_weeks(None, "2026-12-11") == {}

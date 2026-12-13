@@ -185,6 +185,29 @@ def missed_evening_run(mode: str, weekly: bool, ledger, asof: str) -> str | None
     return f"no evening run recorded on the {asof} close (weekly check)"
 
 
+def data_gap_weeks(ledger_dir, asof: str) -> dict:
+    """G033 (B2-3): {symbol: earlier weekly checks in a row with a data gap} from the paper-ledger weekly files
+    (weekly/<date>.json data_gap_list, written by the weekly run) dated before `asof`, newest first; a weekly file
+    without the stock ends its run of weeks. No ledger checkout or no file -> {} (the counter starts at 1)."""
+    if ledger_dir is None:
+        return {}
+    d = Path(ledger_dir) / "weekly"
+    files = sorted((p for p in d.glob("*.json") if p.stem < asof), reverse=True) if d.exists() else []
+    out, alive = {}, None
+    for p in files:
+        try:
+            syms = {str(x.get("symbol")) for x in json.loads(p.read_text(encoding="utf-8")).get("data_gap_list") or []
+                    if isinstance(x, dict)}
+        except (OSError, ValueError, AttributeError):
+            break                                   # an unreadable week ends every run (counts low, never high)
+        alive = syms if alive is None else alive & syms
+        if not alive:
+            break
+        for sym in alive:
+            out[sym] = out.get(sym, 0) + 1
+    return out
+
+
 def _prev_ranks(ledger_dir, asof: str) -> dict:
     if ledger_dir is None:
         return {}
@@ -529,6 +552,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 7. ledger, fills, decisions ----------
     start_value = float(model["paper_ledger"]["start_value_inr"])
     actions, orders, fills, to_persist, catch_up = [], [], [], [], None
+    data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     if ledger is not None:
@@ -553,7 +577,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "no_new_buys": bool(nnb), "rows": rows_by,
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
             "costs": costs, "label": label, "sector_views": sv, "calls": calls,
-            "notes": notes})              # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
+            "notes": notes,               # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
+            "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
             # CODE-07 catch-up changes S9 in one case; ON by Sir's decision 19 of 10 Dec 2026 (model.json
@@ -642,6 +667,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         side[f"weekly/{asof}.json"] = {
             "signal_session": asof, "execute_at": execute_at,
             "rank_exit_list": [a for a in actions if a["rule"] in ("D22a", "D22f")],
+            # G033: held stocks whose rank exit was not checked (data gap); the next weekly runs count from it
+            "data_gap_list": data_gaps,
             "buy_list": [a for a in actions if a["action"] == "BUY"],
             "scorecard": sc["rows"],
             "model_portfolio": {"value_inr": round(total, 2) if total is not None else None,

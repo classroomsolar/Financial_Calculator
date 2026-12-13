@@ -12,6 +12,9 @@ Signals use the close of the signal session T (data_asof); every action executes
              so the guard holds whatever row is passed): "rank exit not checked: unadjusted demerger <date>", no
              order. The false fall sits in the rank lookback whether the stock was bought before or after the
              ex-date (G001 phase 1, B1-1); a position bought after it keeps its D22b check. D22c still sells.
+  WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
+             choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
+             after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
@@ -55,6 +58,7 @@ LOOKBACK_SESSIONS = 253          # the rank model's lookback (model.json lookbac
 # G032 (B2-3, Claude's design choice recorded in plan/Gaps_list.md 18.1): at most ONE position without any close,
 # worth at most 10% of the total at its ledger cost, may be estimated so the trims and weekly buys still run
 MAX_ESTIMATED_SHARE = 0.10
+REVIEW_BY_HAND_AFTER = 4         # G033 (Sir's choice #4 (a), D82): "review by hand" after 4 weekly checks
 
 
 def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
@@ -300,6 +304,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     selling = set()
     hold_rank = int(sr["hold_rank"])
+    # G033: weekly checks in a row with a data gap (WATCH DATA in place of the rank exit) = the earlier consecutive
+    # weekly files that list the stock (pipeline.data_gap_weeks) + this one; decide() reports this week's in data_gaps
+    gap_weeks = ctx.get("data_gap_weeks") or {}
+    data_gaps = ctx["data_gaps"] if isinstance(ctx.get("data_gaps"), list) else []
+
+    def weekly_count(sym):
+        return int(gap_weeks.get(sym) or 0) + 1
+
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
             continue
@@ -375,12 +387,32 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 selling.add(sym)
                 continue
         watched = False
+        gap_reasons = None
+        if ctx["weekly"] and not rank_guard and r is not None and r.get("decision") == "INSUFFICIENT_DATA":
+            gap_reasons = [str(x) for x in r.get("reasons") or []] or ["no reason given"]
+        if rank_guard or gap_reasons:
+            n_week = weekly_count(sym)
+            week_txt = f" Weekly check {n_week} with this gap" + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER
+                                                                  else ".")
+        if gap_reasons:
+            # G033 (B2-3; Sir's choice #4 (a), D82): never a silent skip and never an automatic exit
+            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:170] + "."
+                 + week_txt,
+                 [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
+                              f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof),
+                  _ev("RULE", "The weekly rank exit (D22a) needs a rank: not checked while the data gap lasts, never "
+                              f"an automatic exit; after {REVIEW_BY_HAND_AFTER} weekly checks review it by hand. "
+                              "Stop-loss, trim and a confirmed red flag still apply (G033).", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": gap_reasons})
+            watched = True
         if rank_guard:
             when = ", ".join(rank_dem) or "under review"
-            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when}. The false price fall is "
-                 f"inside the 253-session rank lookback, so the weekly rank exit (D22a) is not applied"
-                 + ("; stop-loss and trim are not checked across it - check the cost basis." if dem else
-                    "; held until the price series is corrected."),
+            data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["DEMERGER_UNADJUSTED_REVIEW"]})
+            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when} (in the 253-session rank "
+                 f"lookback, D22a not applied)"
+                 + ("; stop-loss and trim not checked across it - check the cost basis." if dem else
+                    "; held until the price series is corrected.") + week_txt,
                  [_ev("DATA", f"Demerger {when} not adjusted in the price series (store flag DEMERGER_UNADJUSTED / "
                               f"row reason DEMERGER_UNADJUSTED_REVIEW; NSE gives no demerger ratio); rank "
                               f"{(r or {}).get('rank') if (r or {}).get('rank') is not None else 'none'}, decision "
