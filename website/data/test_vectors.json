@@ -10081,6 +10081,92 @@
      "STOP_LOSS_ENTRY"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_demerger_old_lot_unchecked",
+   "note": "G159 (AR-W17): a demerger adjusted 300 sessions ago (DEMERGER_ADJUSTED, now published without a window), lot bought before it and cost basis not checked: the stop-loss and trim stay off - WATCH, basis DEMERGER_CHECK",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2024-06-03"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 30,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_ADJUSTED 2025-09-22"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_ENTRY",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_old_lot_checked_control",
+   "note": "G159 control: the same old lot marked cost_basis_checked=yes - no DEMERGER_CHECK, the stop-loss SELL stands",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2024-06-03",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 30,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_ADJUSTED 2025-09-22"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "STOP_LOSS_ENTRY",
+     "TRIM"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
   }
  ],
  "cash_factor_stops": [

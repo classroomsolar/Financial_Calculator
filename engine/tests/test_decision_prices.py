@@ -74,8 +74,12 @@ def test_demerger_in_lookback_is_insufficient_data(syn):
     assert not p["ok"] and p["reasons"] == ["DEMERGER_UNADJUSTED_REVIEW"] and p["missing"] == ["demerger_price_factor"]
     assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"] and p["closes"] == []
     assert p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]              # the close is still shown (held stock)
-    # control: the same store with a lookback that ends before the ex-date -> ranked as before
+    # control: the same store with a lookback that ends before the ex-date -> ranked as before; G159 (AR-W17,
+    # changed on purpose in D86 step 2): the row flag stays while the ex-date is in the 260-session price history
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
+    assert p["ok"] and f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30,
+                                                             "price_history_sessions": 30})
     assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
 
 
@@ -244,7 +248,8 @@ def test_cash_adjustments_reads_dividends_and_exact_rights_only():
 def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     """G134 (B2-3): once a reviewed price-factor row has adjusted the series the store writes 'DEMERGER_ADJUSTED
     <ex-date>' in place of DEMERGER_UNADJUSTED: the stock is ranked normally (B1's gate honours the row) and the row
-    keeps the flag 'DEMERGER_ADJUSTED <ex-date>' while the date is in the lookback (the browser checks old lots)."""
+    keeps the flag 'DEMERGER_ADJUSTED <ex-date>' (the browser checks old lots). G159 (AR-W17, changed on purpose in
+    D86 step 2): the flag has no window any more - it stays when the lookback ends before the date."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
     ps0 = prices.PriceStore(e["store"])
@@ -254,7 +259,7 @@ def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     assert p["ok"] and f"DEMERGER_ADJUSTED {ex}" in p["flags"]
     assert not any(f.startswith("DEMERGER_UNADJUSTED") for f in p["flags"])
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
-    assert p["ok"] and not any(f.startswith("DEMERGER_ADJUSTED") for f in p["flags"])
+    assert p["ok"] and f"DEMERGER_ADJUSTED {ex}" in p["flags"]
 
 
 # ---------------- G157 (AR-E16): the event flags are built before every early return ----------------
@@ -305,3 +310,38 @@ def test_demerger_flag_survives_stale_prices_gate(syn):
     assert not p["ok"] and p["reasons"] == ["STALE_PRICES"] and p["missing"] == ["price_history_current"]
     assert p["last"] == last and p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]
     assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+
+
+# ---------------- G159 (AR-W17): the browser guards do not lapse after the lookback ----------------
+def test_adjusted_demerger_flag_has_no_window(syn):
+    """G159 (AR-W17): 'DEMERGER_ADJUSTED <ex>' is published for every adjusted-demerger ex-date on or before the data
+    date (here 300 sessions back, outside the 253-session lookback and the 260-session history), so the browser's
+    G134 rule (stop-loss and trim off for a lot bought before it) lasts until holdings.csv says cost_basis_checked=yes.
+    main: the flag lapsed with the lookback. A date after the data date is not published."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    old = upto[-300]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_ADJUSTED {old}", "DEMERGER_ADJUSTED 2026-12-07"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and f"DEMERGER_ADJUSTED {old}" in p["flags"]
+    assert "DEMERGER_ADJUSTED 2026-12-07" not in p["flags"]
+
+
+def test_unadjusted_demerger_flag_covers_the_price_history_span(syn):
+    """G159 (AR-W17): 'DEMERGER_UNADJUSTED_REVIEW <ex>' is published while ex is inside the last
+    max(lookback_sessions, price_history_sessions) sessions (253 vs 260), so the browser's 260-session trailing peak
+    never holds the unadjusted pre-ex closes without a DEMERGER_CHECK. Ranking is still tied to the 253-session lookback:
+    256 sessions back -> flag present AND the stock ranked (ok); 262 back -> no flag. main: no flag after 253."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    assert MODEL["lookback_sessions"] == 253 and MODEL["price_history_sessions"] == 260
+    ex = upto[-256]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_UNADJUSTED {ex}"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and p["reasons"] == [] and f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+    ex2 = upto[-262]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_UNADJUSTED {ex2}"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])

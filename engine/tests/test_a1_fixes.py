@@ -82,3 +82,20 @@ def test_vector_price_gaps_row_matches_the_engine_row(tmp_path):
     assert r["decision"] == v["decision"] and set(v["reasons"]) <= set(r["reasons"])
     assert set(v["missing"]) <= set(r["missing"])
     assert _names(v["flags"]) <= _names(r["flags"]), (v["flags"], r["flags"])
+
+
+def test_vector_old_lot_row_matches_the_engine_row(tmp_path):
+    """G159 (AR-W17): the browser vector holding_verdict_demerger_old_lot_unchecked is the row the engine publishes for
+    a demerger adjusted 300 sessions back: the DEMERGER_ADJUSTED flag is on it (main: it lapsed after 253 sessions)."""
+    e = env(tmp_path)
+    ps = prices.PriceStore(e["store"])
+    syms = [u["symbol"] for u in prices.load_universe(e["universe"])]
+    calendar = ps.calendar(syms)
+    asof = ASOF.isoformat()
+    old = [d for d in calendar if d <= asof][-300]
+    ps.manifest["symbols"]["SYNDEMRG"] = {**ps.manifest["symbols"]["SYNDEMRG"], "flags": [f"DEMERGER_ADJUSTED {old}"]}
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    v = HR["holding_verdict_demerger_old_lot_unchecked"]
+    assert p["ok"] and v["row"]["reasons"] == p["reasons"] == []
+    assert _names(v["row"]["flags"]) <= _names(p["flags"]), (v["row"]["flags"], p["flags"])
+    assert v["holding"]["buy_date"] < old and v["row"]["flags"][0].split()[1] < v["row"]["asof"]

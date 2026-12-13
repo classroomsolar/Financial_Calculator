@@ -13,8 +13,11 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
   * DEMERGER_UNADJUSTED inside the lookback (no reviewed price-factor row yet) -> INSUFFICIENT_DATA, reason
     DEMERGER_UNADJUSTED_REVIEW, flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>', missing demerger_price_factor: not
     ranked, so the false fall of the unadjusted series never moves any percentile (G001 phase 1, B1-1).
-  * DEMERGER_ADJUSTED <ex-date> (a reviewed price-factor row was applied by the store, G044) inside the lookback ->
-    ranked normally, flag 'DEMERGER_ADJUSTED <ex-date>' kept on the row (G134: the browser checks old lots' cost basis).
+  * DEMERGER_ADJUSTED <ex-date> (a reviewed price-factor row was applied by the store, G044), any ex-date on or before
+    the data date (G159, no window) -> ranked normally, flag 'DEMERGER_ADJUSTED <ex-date>' kept on the row (G134: the
+    browser checks old lots' cost basis until holdings.csv says cost_basis_checked=yes).
+  * the flag 'DEMERGER_UNADJUSTED_REVIEW <ex-date>' is published while the ex-date is inside the last
+    max(lookback_sessions, price_history_sessions) sessions (G159); the ranking exclusion only inside the lookback.
   * CA_RESIDUAL_ABOVE_12PCT <date> inside the lookback (G034, B2-3) -> INSUFFICIENT_DATA, reason CA_RESIDUAL_REVIEW,
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row clears it.
   * a DIVIDEND / RIGHTS ex-date (G158, AR-E17; replaces the G140 2% gate): an amount NSE's text gives is ADJUSTED -
@@ -328,14 +331,21 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     before any gap-count gate, so every row the stock gets (stale, gappy, liquidity, lender type) carries them.
     -> (unadjusted demerger dates, residual dates) inside the window: the caller's later reason gates."""
     mflags = e.get("flags") or []
+    upto = [d for d in calendar if d <= asof]
+    # the ranking exclusion (reason DEMERGER_UNADJUSTED_REVIEW) stays tied to the lookback window; G159 (AR-W17): the
+    # row flag is published for max(lookback, price_history) sessions, so the browser's trailing peak (260 sessions)
+    # never holds the unadjusted pre-ex closes without a DEMERGER_CHECK
     dem = [ex for ex in _demergers(e) if window and window[0] <= ex <= asof]
-    for ex in dem:
-        flags.append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+    span = upto[-max(len(window), int(cfg.get("price_history_sessions", 260))):]
+    for ex in _demergers(e):
+        if span and span[0] <= ex <= asof:
+            flags.append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
     # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
-    # row keeps 'DEMERGER_ADJUSTED <ex-date>' while it is in the lookback: the browser keeps the stop-loss and trim
-    # off for Sir's lot bought before it until his holdings.csv marks that lot's cost basis checked
+    # row keeps 'DEMERGER_ADJUSTED <ex-date>': the browser keeps the stop-loss and trim off for Sir's lot bought before
+    # it until his holdings.csv marks that lot's cost basis checked. G159 (AR-W17): no window - every such ex-date on
+    # or before the data date, so the guard lasts as long as an unchecked old lot can be held
     for ex in adjusted_demerger_dates(e):
-        if window and window[0] <= ex <= asof:
+        if ex <= asof:
             flags.append(f"DEMERGER_ADJUSTED {ex}")
     if any(f.startswith("SOURCE_SERIES_COLLISION") for f in mflags):
         flags.append("SOURCE_SERIES_COLLISION")
@@ -348,7 +358,6 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     # the browser adjusts Sir's entry and the trailing peak; an unread amount is flagged UNADJUSTED_CASH_EVENT only
     # for cash_event_unread_watch_sessions sessions (stop-loss and trim off meanwhile). Momentum stays price-only
     # (NSE's index method): the stock is ranked either way.
-    upto = [d for d in calendar if d <= asof]
     ph = upto[-int(cfg.get("price_history_sessions", 260)):]
     recent = upto[-int(cfg.get("cash_event_unread_watch_sessions", CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT)):]
     cadj = cash_adjustments(ps, sym, e)
