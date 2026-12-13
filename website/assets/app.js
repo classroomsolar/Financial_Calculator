@@ -58,7 +58,7 @@
     'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
-  var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule' };
+  var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule', DEMERGER_UNADJUSTED: 'algo_state' };
   var ALGO_BLOCK_TERM = { REGIME_RISK_OFF: 'regime_risk_off', REGIME_UNKNOWN: 'regime', PAUSED: 'kill_switch', NO_NEW_BUYS: 'algo_no_new_buys',
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review' };
   var ALGO_STRAT_TERM = { ma_cross_20_50: 'algo_s_ma_cross_20_50', ma_cross_50_200: 'algo_s_ma_cross_50_200', ema200_rising: 'algo_s_ema200_rising',

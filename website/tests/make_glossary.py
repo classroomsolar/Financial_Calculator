@@ -1182,8 +1182,8 @@ code("code_universe_too_small", "UNIVERSE_TOO_SMALL",
      "Illustration: a data fault leaves only 60 ranked stocks -> top 20 of 60 is not the model -> no BUY.",
      "A top-20 rank is only meaningful in a full universe.")
 code("code_demerger_unadjusted_review", "DEMERGER_UNADJUSTED_REVIEW",
-     "A demerger in the last year is not adjusted in the price history, so the stock is not bought until a person reviews it.",
-     "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. As a reason it turns a BUY into HOLD; as a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
+     "A demerger in the last year is not adjusted in the price history, so the stock is not ranked or bought until the price series is corrected.",
+     "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. While the ex-date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: demerger_price_factor) and leaves the percentile pool; a held stock gets WATCH DATA 'rank exit not checked' instead of a rank-exit SELL, and a tracked algo signal across the ex-date closes as DEMERGER_UNADJUSTED, not STOPPED. As a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
      "Illustration: a company spun off a unit on 8 Oct; its price fell 30% that day for that reason only -> momentum is distorted -> review first.",
      "A fake price fall would give wrong momentum and stop-loss signals.")
 code("code_stale_data_no_new_buys", "STALE_DATA_NO_NEW_BUYS",
@@ -1472,8 +1472,8 @@ t("algo_open_signals", "Open signals", "algo", "learn-algo",
   "Illustration: a signal from 2 Dec is VALID on 8 Dec with trailing stop 595; it becomes STOPPED when a close is at or below 595.",
   "If you followed a signal, you see when the strategy would get out.")
 t("algo_state", "Signal state", "algo", "learn-algo",
-  "VALID, STOPPED, TARGET_HIT, EXITED or EXPIRED.",
-  "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. Each state is checked on the close; the exit would be at the next open.",
+  "VALID, STOPPED, TARGET_HIT, EXITED, EXPIRED or DEMERGER_UNADJUSTED.",
+  "VALID: still open. STOPPED: a close at or below the stop or trailing stop. TARGET_HIT: a close at or above the target. EXITED: the strategy's reversal signal. EXPIRED: the time exit. DEMERGER_UNADJUSTED: tracking stopped on an unadjusted demerger ex-date, because the price fall there is not a loss - not a stop and never a sale (G125). Each state is checked on the close; the exit would be at the next open.",
   "Illustration: EXPIRED after 20 sessions for 'Volume surge on an up day'.",
   "Tells you what the strategy would do now with a trade you took.")
 t("algo_side_exit", "EXIT signal", "algo", "learn-algo",
@@ -1819,8 +1819,8 @@ t("alert_news_negative", "Negative news on a holding", "today", TL,
   "Illustration: one negative company-news item -> WATCH, rule W6.",
   "You should know, and then decide yourself.")
 t("alert_demerger_check", "Demerger: check the cost basis", "today", "learn-sells",
-  "The stock had a demerger after you bought it that the price data could not adjust for.",
-  "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. A stop-loss or trim worked out across that date would be false, so neither is applied: the verdict is WATCH with this note. A CONFIRMED red flag and the weekly rank exit still apply. Check the cost your broker shows for the remaining share.",
+  "The stock had a demerger in the last year that the price data could not adjust for.",
+  "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share.",
   "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
   "Stops a false SELL on a holding that lost nothing.")
 t("alert_triage_review", "Triage review", "today", "learn-triage",

@@ -495,10 +495,19 @@ test('Demerger after the buy date: no stop-loss and no trim across it (CODE-03),
   const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 100, buy_date: '2026-06-01' };
   const row = flags => ({ symbol: 'SYNTH_A', rank: 12, decision: 'HOLD', reasons: [], flags, asof: '2026-12-04' });
   assert.equal(W.demergerAlert(h, row([])), null);
-  assert.equal(W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW 2026-04-30'])), null);                  // before the buy date
+  // before the buy date (G001, B1-1): the stop-loss and trim still apply, but the rank exit is not checked (the
+  // engine's lookback still holds the false fall) -> a rank-only DEMERGER_CHECK
+  const pre = W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW 2026-04-30']));
+  assert.deepEqual([pre.code, pre.severity, pre.rule, pre.rank_only, pre.dates], ['DEMERGER_CHECK', 'WATCH', 'DATA', true, ['2026-04-30']]);
+  assert.ok(/before your buy date/.test(pre.text) && /rank exit is not checked/.test(pre.text));
+  const rankExit = { code: 'RANK_EXIT', rule: 'D22a', severity: 'SELL' };
+  assert.equal(W.holdingVerdict([rankExit, pre]).verdict, 'WATCH');
+  assert.equal(W.holdingVerdict([{ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL' }, pre]).verdict, 'SELL');
   assert.equal(W.demergerAlert({ ...h, type: 'MF' }, row(['DEMERGER_UNADJUSTED_REVIEW 2026-10-08'])), null);
   const d = W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW 2026-10-08']));
   assert.deepEqual([d.code, d.severity, d.rule, d.dates], ['DEMERGER_CHECK', 'WATCH', 'DATA', ['2026-10-08']]);
+  assert.notEqual(d.rank_only, true);
+  assert.equal(W.holdingVerdict([rankExit, d]).verdict, 'WATCH');                                        // G001: no false D22a
   assert.equal(W.demergerAlert({ ...h, buy_date: null }, row(['DEMERGER_UNADJUSTED_REVIEW 2026-04-30'])).code, 'DEMERGER_CHECK');   // no buy date: cannot rule it out
   assert.equal(W.demergerAlert(h, row(['DEMERGER_UNADJUSTED_REVIEW'])).code, 'DEMERGER_CHECK');           // no date in the flag
   const stop = { code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL' }, trim = { code: 'TRIM', rule: 'D22d', severity: 'TRIM' };

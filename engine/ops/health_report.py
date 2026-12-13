@@ -338,10 +338,67 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     for k in holiday:
         notes.append(f"NSE holiday list {k} is past its date; sessions are confirmed from the NSE MCP data alone.")
 
+    # 9. G001 phase 1 (B1-1): a MODEL holding (a WATCH DATA action in latest.json) whose watchlist row carries
+    # DEMERGER_UNADJUSTED_REVIEW <ex-date> for more than DEMERGER_AMBER_WEEKLY_CHECKS weekly checks - its rank exit
+    # has been off that long and the cure (a reviewed price-factor row, B2-3 G044) is overdue. Amber note only.
+    checks["demerger_flags"] = demerger_flags(latest, holidays)
+    for h in checks["demerger_flags"]["held"]:
+        if h["weekly_checks"] > DEMERGER_AMBER_WEEKLY_CHECKS:
+            notes.append(f"{h['symbol']}: unadjusted demerger {h['ex_date']} flagged for {h['weekly_checks']} weekly "
+                         f"checks (more than {DEMERGER_AMBER_WEEKLY_CHECKS}): its rank exit is not checked until a "
+                         "reviewed price-factor row adjusts the series (G044)")
+
     ops = [p for p in problems if p["class"] == "OPERATIONAL"]
     return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
             "expected_session": S, "session_today": session_today, "checks": checks, "problems": problems,
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops}
+
+
+DEMERGER_AMBER_WEEKLY_CHECKS = 4
+
+
+def weekly_checks_since(ex: dt.date, asof: dt.date, holidays: set) -> int:
+    """Weekly checks (the last NSE session of each week) dated on or after `ex` and on or before `asof`."""
+    n, d = 0, ex
+    while d <= asof:
+        if is_session(d, holidays):
+            nxt, last = d + dt.timedelta(days=1), True
+            while nxt.isocalendar()[:2] == d.isocalendar()[:2]:
+                if is_session(nxt, holidays):
+                    last = False
+                    break
+                nxt += dt.timedelta(days=1)
+            n += last
+        d += dt.timedelta(days=1)
+    return n
+
+
+def demerger_flags(latest, holidays: set) -> dict:
+    """-> {"state": OK | AMBER, "held": [{symbol, ex_date, weekly_checks}]} from latest.json: model holdings (a WATCH
+    DATA action) whose watchlist row carries 'DEMERGER_UNADJUSTED_REVIEW <ex-date>' (G001 phase 1)."""
+    doc = latest if isinstance(latest, dict) else {}
+    try:
+        asof = dt.date.fromisoformat(str(doc.get("data_asof") or "")[:10])
+    except ValueError:
+        return {"state": "OK", "held": []}
+    held_data = {a.get("symbol") for a in doc.get("actions") or [] if isinstance(a, dict)
+                 and a.get("action") == "WATCH" and a.get("rule") == "DATA"}
+    out = []
+    for w in doc.get("watchlist") or []:
+        if not isinstance(w, dict) or w.get("symbol") not in held_data:
+            continue
+        for f in w.get("flags") or []:
+            parts = str(f).split()
+            if parts and parts[0] == "DEMERGER_UNADJUSTED_REVIEW" and len(parts) > 1:
+                try:
+                    ex = dt.date.fromisoformat(parts[1])
+                except ValueError:
+                    continue
+                out.append({"symbol": w["symbol"], "ex_date": parts[1],
+                            "weekly_checks": weekly_checks_since(ex, asof, holidays)})
+    out.sort(key=lambda h: (h["symbol"], h["ex_date"]))
+    amber = any(h["weekly_checks"] > DEMERGER_AMBER_WEEKLY_CHECKS for h in out)
+    return {"state": "AMBER" if amber else "OK", "held": out}
 
 
 def append(path: Path, record: dict) -> dict:

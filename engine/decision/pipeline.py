@@ -486,6 +486,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                     r["reasons"].append("NEWS_VETO_REVIEW_REQUIRED")
         for fl in price_flags.get(sym, []):
             r["flags"].append(fl)
+            # G001 phase 1 (B1-1): prices.symbol_prices already leaves such a stock unranked (INSUFFICIENT_DATA,
+            # DEMERGER_UNADJUSTED_REVIEW); this guard stays as a second line in case a ranked row ever carries it
             if fl.startswith("DEMERGER_UNADJUSTED_REVIEW") and r["decision"] == "BUY":
                 r["decision"] = "HOLD"
                 r["reasons"].append("DEMERGER_UNADJUSTED_REVIEW")

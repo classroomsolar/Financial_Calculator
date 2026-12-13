@@ -303,13 +303,19 @@ def test_code03_a_position_bought_on_or_after_the_ex_date_keeps_its_stop_loss():
     assert [(a["action"], a["rule"]) for a in acts] == [("SELL", "D22b")] and len(orders) == 1
 
 
-def test_code03_confirmed_flag_and_weekly_rank_exit_still_sell_across_a_demerger():
+def test_code03_confirmed_flag_still_sells_but_weekly_rank_exit_is_watch_data_across_a_demerger():
+    """G001 phase 1 (B1-1) flipped the D22a half of this lock-in test: the weekly rank exit read the false fall of
+    the unadjusted series (main gave SELL D22a), so it is now ONE WATCH DATA row and no order. The D22c half stays:
+    a CONFIRMED red flag still sells across a demerger."""
     ps = _Store()
     conf = {"VEDL": [{"symbol": "VEDL", "type": "auditor_resignation", "level": "CONFIRMED", "evidence": []}]}
     acts, orders = _decide(ps, "VEDL", "2026-04-01", "2026-04-30", flags=conf)
     assert [(a["action"], a["rule"]) for a in acts] == [("SELL", "D22c")] and len(orders) == 1
+    acts, orders = _decide(ps, "VEDL", "2026-04-01", "2026-04-30", flags=conf, weekly=True, rank=55)
+    assert [(a["action"], a["rule"]) for a in acts] == [("SELL", "D22c")] and len(orders) == 1
     acts, orders = _decide(ps, "VEDL", "2026-04-01", "2026-04-30", weekly=True, rank=55)
-    assert [(a["action"], a["rule"]) for a in acts] == [("SELL", "D22a")] and len(orders) == 1
+    assert [(a["action"], a["rule"]) for a in acts] == [("WATCH", "DATA")] and orders == []
+    assert acts[0]["reason"].startswith("Rank exit not checked: unadjusted demerger 2026-04-30")
     susp = {"VEDL": [{"symbol": "VEDL", "type": "pledge_increase", "level": "SUSPECTED", "evidence": []}]}
     acts, orders = _decide(ps, "VEDL", "2026-04-01", "2026-04-30", flags=susp)
     assert [(a["action"], a["rule"], a["blocked_by"]) for a in acts] == [("WATCH", "DATA", ["SUSPECTED_RED_FLAG"])]

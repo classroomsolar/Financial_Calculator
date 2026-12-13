@@ -940,7 +940,8 @@
          "STOPPED",
          "TARGET_HIT",
          "EXITED",
-         "EXPIRED"
+         "EXPIRED",
+         "DEMERGER_UNADJUSTED"
         ]
        },
        "since": {

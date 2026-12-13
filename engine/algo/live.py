@@ -7,7 +7,8 @@ What it publishes (no quantity, no personal data - the browser sizes the order f
                  blocked_by, entry rule ("at next open"), stop-loss, target / trailing rule, risk per share, the
                  sizing rule, reasons and the stats reference
   open_signals[] actionable BUY signals of ACTIVE strategies still being tracked: VALID until the close hits the
-                 stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED)
+                 stop (STOPPED), the target (TARGET_HIT), a signal reversal (EXITED) or the time exit (EXPIRED);
+                 an unadjusted demerger ex-date inside the window ends tracking as DEMERGER_UNADJUSTED (G125)
 Hard rules (validator-checked): a BUY is actionable only for an ACTIVE strategy with regime RISK_ON, no
 freshness.no_new_buys, not paused and no red flag (SUSPECTED or CONFIRMED) on the stock; otherwise its status stays
 and blocked_by says why. Persistence: the evening run (--persist) writes paper-ledger algo/open_signals.json; the
@@ -219,10 +220,22 @@ def update_open(prev: list[dict], eng: SignalEngine, strats: dict, asof: str) ->
         if st is None or x is None:          # strategy removed or no prices loaded: unchanged, still shown
             keep.append(o)
             continue
+        dem = sorted(f.split()[1] for f in (x.entry.get("flags") or [])
+                     if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1)
         for day in [d for d in cal if o["last_date"] < d <= asof]:
             i = x.pos.get(day)
             if i is None:
                 continue
+            # G125 (B1-1, D79): an unadjusted demerger ex-date inside the signal's window (no reviewed price-factor
+            # row: the store still carries the flag) - the adjusted series falls there without any loss, so no
+            # stop / exit is decided on it. Tracking ends on that date, state DEMERGER_UNADJUSTED (never STOPPED).
+            crossed = [ex for ex in dem if str(o.get("signal_at") or o["last_date"]) < ex <= day]
+            if crossed:
+                o["state"], o["since"] = "DEMERGER_UNADJUSTED", day
+                o["state_reason"] = (f"DEMERGER_UNADJUSTED {crossed[0]}: the price series is not adjusted for the "
+                                     "demerger, so the fall on that date is not a loss; tracking stopped, no stop "
+                                     "or exit decided across it")
+                break
             if o.get("entry_ref") is None:
                 o["entry_ref"], o["entry_date"] = _r(x.o[i], 4), day
             o["sessions"] = int(o.get("sessions") or 0) + 1

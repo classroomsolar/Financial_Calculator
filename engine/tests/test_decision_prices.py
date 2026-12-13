@@ -62,10 +62,21 @@ def test_gap_threshold_comes_from_model_json(syn):
     assert not p["ok"]
 
 
-def test_demerger_in_lookback_is_a_review_flag(syn):
+def test_demerger_in_lookback_is_insufficient_data(syn):
+    """G001 phase 1 (B1-1): an unadjusted demerger ex-date inside the 253-session lookback (SYNTHETIC store: 330
+    sessions, ex-date 40 sessions ago) takes the stock out of the percentile pool - INSUFFICIENT_DATA with reason
+    DEMERGER_UNADJUSTED_REVIEW - so its false momentum can neither rank it nor shift other stocks' percentiles."""
     e, ps, syms, calendar = syn
-    p = prices.symbol_prices(ps, "SYNDEMRG", ASOF.isoformat(), calendar, MODEL)
-    assert p["ok"] and any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
+    asof = ASOF.isoformat()
+    ex = ps.entry("SYNDEMRG")["flags"][0].split()[1]
+    assert len([d for d in calendar if d <= asof]) >= 253 and ex in calendar[-253:]
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["DEMERGER_UNADJUSTED_REVIEW"] and p["missing"] == ["demerger_price_factor"]
+    assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"] and p["closes"] == []
+    assert p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]              # the close is still shown (held stock)
+    # control: the same store with a lookback that ends before the ex-date -> ranked as before
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
+    assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
 
 
 def test_liquidity_drops_bottom_10pct_from_raw_traded_value(syn):

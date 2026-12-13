@@ -177,3 +177,30 @@ def test_workflow_triggers_permissions_and_branch():
     assert "HEAD:refs/heads/daily-log" in wf and "refs/heads/main" not in wf.replace("head_branch == 'main'", "")
     assert "deploymentEnabled" in wf and "concurrency:" in wf
     assert "gh workflow run" not in wf and "dispatches" not in wf          # it starts no other workflow
+
+
+def _with_demerger(ex, held=True):
+    doc = latest()
+    doc["watchlist"] = [{"symbol": "SYNDEM", "rank": None, "decision": "INSUFFICIENT_DATA",
+                         "reasons": ["DEMERGER_UNADJUSTED_REVIEW"], "flags": [f"DEMERGER_UNADJUSTED_REVIEW {ex}"]},
+                        {"symbol": "SYNOTHER", "rank": 7, "decision": "BUY", "reasons": [], "flags": []}]
+    doc["actions"] = [{"symbol": "SYNDEM", "action": "WATCH", "rule": "DATA",
+                       "reason": f"Rank exit not checked: unadjusted demerger {ex}"}] if held else []
+    return doc
+
+
+def test_held_stock_demerger_flag_amber_after_4_weekly_checks():
+    """G001 phase 1 (6): a model holding that carries DEMERGER_UNADJUSTED_REVIEW for more than 4 weekly checks (week-
+    end sessions from the ex-date to data_asof 2026-12-10) is an amber note - the cure (a reviewed price-factor row,
+    B2-3 G044) is overdue. A note only, never OPERATIONAL; a flagged stock the model does not hold is no note."""
+    rec = build(at(11, 11, 30), latest=_with_demerger("2026-11-05"))     # Nov 6, 13, 20, 27, Dec 4 = 5 checks
+    c = rec["checks"]["demerger_flags"]
+    assert c["state"] == "AMBER" and c["held"] == [{"symbol": "SYNDEM", "ex_date": "2026-11-05", "weekly_checks": 5}]
+    assert any("SYNDEM" in n and "2026-11-05" in n and "5 weekly checks" in n for n in rec["notes"])
+    assert rec["ok"] and ("OPERATIONAL", "demerger_flags") not in classes(rec)
+    rec = build(at(11, 11, 30), latest=_with_demerger("2026-11-12"))     # 4 checks: not more than 4
+    assert rec["checks"]["demerger_flags"]["state"] == "OK"
+    assert rec["checks"]["demerger_flags"]["held"][0]["weekly_checks"] == 4
+    assert not any("demerger" in n.lower() for n in rec["notes"])
+    rec = build(at(11, 11, 30), latest=_with_demerger("2026-11-05", held=False))
+    assert rec["checks"]["demerger_flags"] == {"state": "OK", "held": []}

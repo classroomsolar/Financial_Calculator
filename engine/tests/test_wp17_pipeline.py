@@ -195,3 +195,48 @@ def test_real_mode_out_elsewhere_leaves_website_file_untouched(tmp_path, monkeyp
     assert after == before
     doc = json.loads(out.read_text())
     assert "synthetic" not in doc and v.validate(doc) == []
+
+
+# ---- G001 phase 1 (B1-1): an unadjusted demerger end to end ----
+def test_pipeline_run_demerger_end_to_end(tmp_path):
+    """store -> scoring -> rules -> todays_list -> validator, SYNTHETIC: the held model position SYNWEAK (bought 100
+    sessions ago, the synthetic weekly rank-exit demo) gets an unadjusted demerger 40 sessions ago - manifest flag
+    DEMERGER_UNADJUSTED <ex> and a false -60% fall of its series from that date. The weekly run must give no SELL
+    D22a / D22b for it, one WATCH DATA row instead, no paper-ledger SELL order, and an unranked watchlist row."""
+    import decision_helpers as H
+    from universe import store as st
+    e = H.env(tmp_path / "e")
+    root = Path(e["store"])
+    ex = e["sessions"][-40]
+    man = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    man["symbols"]["SYNWEAK"]["flags"] = [f"DEMERGER_UNADJUSTED {ex}"]
+    (root / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+    cols = {"raw": st.RAW_COLUMNS, "adj": st.ADJ_COLUMNS}
+
+    def fall(b):
+        if b["date"] < ex:
+            return b
+        out = dict(b)
+        for k in ("open", "high", "low", "close", "prev_close"):
+            if isinstance(out.get(k), (int, float)) and not (k == "prev_close" and b["date"] == ex):
+                out[k] = round(out[k] * 0.4, 2)
+        return out
+    for kind, path in (("raw", st.raw_path(root, "SYNWEAK")), ("adj", st.adj_path(root, "SYNWEAK"))):
+        st.write_gz(path, st.to_csv_bytes([fall(b) for b in st.read_bars(path)], cols[kind]))
+
+    for mode, now, persist in (("morning", H.NOW, False),
+                               ("evening", dt.datetime(2026, 12, 4, 23, 30, tzinfo=IST), True)):
+        res = H.run(e, now=now, mode=mode, persist=persist)
+        doc = res["doc"]
+        assert v.validate(doc, require_version="2.1") == [], mode
+        mine = [a for a in doc["actions"] if a["symbol"] == "SYNWEAK"]
+        assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")], (mode, mine)   # main: SELL D22a
+        assert mine[0]["reason"].startswith(f"Rank exit not checked: unadjusted demerger {ex}")
+        w = rows(doc)["SYNWEAK"]
+        assert w["rank"] is None and w["decision"] == "INSUFFICIENT_DATA"
+        assert w["reasons"] == ["DEMERGER_UNADJUSTED_REVIEW"] and f"DEMERGER_UNADJUSTED_REVIEW {ex}" in w["flags"]
+        tl = doc["todays_list"]
+        assert "SYNWEAK" not in {r["symbol"] for r in tl.get("buy") or []}
+        assert not [x for x in res["ledger_events"] if x.get("symbol") == "SYNWEAK" and x.get("side") == "SELL"]
+    # the evening run did record orders for the other rules (the check above is not vacuous)
+    assert any(x["event"] == "ORDER" and x.get("side") == "SELL" for x in res["ledger_events"])
