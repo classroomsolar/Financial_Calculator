@@ -403,7 +403,7 @@ evidence) or decided by Sir (step 12). Step-8 rows and parts are in `plan/Develo
 
 Rows listed: 23 after step 12 (G139 added; the table already held 22 before it) (the 12 rows going only to steps 9-10 + the 5 split rows' future parts + G036 adoption + new G130,
 G131, G132; G110 itself is the table). G133 goes to step 8 (B7-2) and is mapped in `plan/Gaps_list.md` 18.2. With
-`plan/Development_SoFar.md` section 11 (116 rows, G133 included) every open gap row G001-G133 has a place.
+`plan/Development_SoFar.md` section 11 (124 rows after step 12, G133 included) every open gap row G001-G142 (G139 here in F1-1) has a place.
 
 ## 12. Verification
 
