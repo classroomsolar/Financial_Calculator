@@ -429,3 +429,21 @@ def test_a_pending_trim_never_hides_a_sell():
     acts, orders = rules.decide(trim_ctx(waiting, flags=suspected))
     assert orders == [] and [(a["action"], a["rule"]) for a in acts] == [("WATCH", "D20")]   # falls through to D20
     assert EX and ASOF
+
+
+def test_rerun_note_says_already_recorded(tmp_path):
+    """G038 (B2-4): a second evening run on the same close decides the same orders; they are already in the ledger,
+    so the note says so (it said "no rule fired", which was untrue) and names the run that recorded them."""
+    e = env(tmp_path, evening_ran=False)
+    first = run(e, now=T(FRIDAY, 20, 0), mode="evening", persist=True)
+    assert orders_of(first)
+    persist(e, first)
+    again = run(e, now=T(FRIDAY, 20, 30), mode="evening", persist=True)
+    doc = valid(again)
+    assert orders_of(again) == []
+    note = doc["actions_valid_from"]["paper_orders_note"]
+    assert "already recorded" in note and "evening run" in note and "20:00" in note and "no rule fired" not in note
+    assert len(note) <= 300
+    # lock-in: a close where no order was decided keeps the old wording
+    quiet = run(e, now=T(FRIDAY, 20, 30), mode="evening", persist=True, model={"paused": True})
+    assert "no rule fired" in valid(quiet)["actions_valid_from"]["paper_orders_note"]

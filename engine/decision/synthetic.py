@@ -408,7 +408,7 @@ def build_all(base: Path, now: dt.datetime, holidays, *, start_value: float, cos
     fund = write_fundamentals(base, now.date())
     news = base / "news-facts"
     if facts:
-        ed = cal.edition_date(now.date()).isoformat()
+        ed = cal.edition_date(now.date(), None, holidays).isoformat()
         write_facts(news, ed, facts_doc(ed))
         older = (dt.date.fromisoformat(ed) - dt.timedelta(days=6)).isoformat()
         write_facts(news, older, facts_doc(older, older=True))

@@ -352,7 +352,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
 
     # ---------- 3. newspapers + red flags ----------
-    edition = cal.edition_date(now.date()).isoformat()
+    edition = cal.edition_date(now.date(), newsfeed.available_days(news_dir), holidays).isoformat()
     fdoc, frep, ferr = newsfeed.load_day(news_dir, edition)
     papers = newsfeed.newspapers_section(edition, fdoc, frep, ferr)
     status["newspaper_reader"] = newsfeed.status_entry(edition, fdoc, frep, ferr)
@@ -619,6 +619,18 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                "the morning run records only red-flag exits (D22c); none were new today" if mode == "morning" else
                "no rule fired")
         valid["paper_orders_note"] = f"No paper orders recorded by this {mode} run ({why})."
+        # G038: orders were decided but every one is already in the ledger (a re-run, or the other run recorded it)
+        if (persist and ledger is not None and mode in ("evening", "morning") and orders
+                and all(ledger.has_order(o["order_id"]) for o in orders)):
+            first = next(e for e in ledger.events if e["event"] == "ORDER" and e["order_id"] == orders[0]["order_id"])
+            when = str(first.get("recorded_ist") or "")[:16].replace("T", " ")
+            by = first.get("recorded_by")
+            already = (f"the {len(orders)} order(s) for this close were already recorded"
+                       + (f" by the {by} run" if by else "") + (f" at {when} IST" if when else "") + ".")
+            if mode == "morning":      # keep the morning rule's own meaning (red-flag exits only), add the fact
+                valid["paper_orders_note"] += " Also: " + already[0].upper() + already[1:]
+            else:                      # evening: "no rule fired" would be untrue, so the fact replaces it
+                valid["paper_orders_note"] = f"No new paper orders from this {mode} run: {already}"
     if valid["reason"] == "MARKET_HOURS":
         for a in actions:
             a["execute_at"] = f"today {valid['session_date']} at live prices (market open; signal close {asof})"

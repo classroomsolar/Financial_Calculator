@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -82,8 +83,14 @@ def check(path, date: str) -> tuple[int, list[dict]]:
     return 0, items
 
 
+SESSION_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")     # G009: same rule as session_mode.SESSION_ID
+
+
 def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: dt.datetime | None = None,
-            runner=subprocess.run, sleep=time.sleep) -> int:
+            runner=subprocess.run, sleep=time.sleep, session: str | None = None) -> int:
+    if session is not None and not SESSION_ID.fullmatch(session):
+        print("publish: REFUSED - --session may hold only letters, digits, '_', '.' and '-' (max 80)")
+        return 1
     code, items = check(path, date)
     if code:
         print("publish: REFUSED - the input does not pass check")
@@ -127,7 +134,8 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
             failed = filings.failed_feeds(doc["feeds"])     # AUD-A-01: PARTIAL lines name the failed feeds
             fh.write(f"{date} {doc['status']} {filings.MODE} items={len(items)} "
                      f"{(now or dt.datetime.now(IST)).astimezone(IST).isoformat(timespec='seconds')}"
-                     + (f" failed={'|'.join(failed)}" if failed else "") + "\n")
+                     + (f" failed={'|'.join(failed)}" if failed else "")
+                     + (f" session={session}" if session else "") + "\n")
         nodeploy.write(wt)          # WEB-03: this branch must never start a Vercel build
         _git(["add", "-A"], wt, runner)
         staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
@@ -170,10 +178,11 @@ def main(argv=None) -> int:
         a.add_argument("--date", required=True)
         if name == "publish":
             a.add_argument("--remote", default="origin")
+            a.add_argument("--session", help="the Claude session id that did the work; written to runs.log")
     a = ap.parse_args(argv)
     if a.cmd == "check":
         return check(a.inp, a.date)[0]
-    return publish(a.inp, a.date, remote=a.remote)
+    return publish(a.inp, a.date, remote=a.remote, session=a.session)
 
 
 if __name__ == "__main__":

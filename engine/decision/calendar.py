@@ -77,13 +77,23 @@ def holiday_list_note(today, holidays: dict | None, warn_days: int = HOLIDAY_WAR
     return {"code": f"HOLIDAY_LIST_MISSING_{y}", "year": y, "text": text}
 
 
-def edition_date(today) -> dt.date:
-    """Newspaper edition expected for a run on `today`: today on a weekday, else the previous Friday
-    (Sir uploads on weekdays, D8)."""
+def edition_date(today, available=None, holidays: dict | None = None) -> dt.date:
+    """Newspaper edition a run on `today` reads (G028, Step 12).
+
+    On an NSE session day: today (when no facts file exists the news shows MISSING, honestly).
+    On a non-session day (weekend, or a weekday holiday): the newest published edition on or before today
+    (`available` = the facts day folders, newsfeed.available_days), so a Saturday the reader really ran is read;
+    only editions from the last session day up to today count (an older one would be stale news shown as fresh); with none,
+    the last session day itself (news MISSING if it has no file).
+    `holidays` is the NSE holiday list; None treats every weekday as a session day."""
     d = _d(today)
-    while d.weekday() >= 5:
-        d -= dt.timedelta(days=1)
-    return d
+    if is_session(d, holidays):
+        return d
+    last = d - dt.timedelta(days=1)                 # the last session day before today: older editions are stale
+    while not is_session(last, holidays):
+        last -= dt.timedelta(days=1)
+    have = sorted(x for x in (str(x)[:10] for x in (available or ())) if last.isoformat() <= x <= d.isoformat())
+    return dt.date.fromisoformat(have[-1]) if have else last
 
 
 # ---------------------------------------------------------------- batch O, O.3: sessions without a maintainer

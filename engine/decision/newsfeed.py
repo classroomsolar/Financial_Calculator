@@ -180,12 +180,28 @@ def load_day(root, day: str, *, upgrade: bool = True) -> tuple[dict | None, dict
     return doc, rep, None
 
 
+RETIRED_STATUSES = ("SECRETS_MISSING",)     # a run that could not read anything (the retired 7 Dec 2026 files): never an edition
+
+
+def _retired_day(root, day: str) -> bool:
+    """True when the day's run report or facts file carries a retired status (G024, D57)."""
+    for path in (report_path(root, day), facts_path(root, day)):
+        try:
+            if json.loads(path.read_text(encoding="utf-8")).get("status") in RETIRED_STATUSES:
+                return True
+        except (OSError, ValueError, AttributeError):
+            continue
+    return False
+
+
 def available_days(root) -> list[str]:
+    """Days with a facts file that count as an edition: a day whose run said SECRETS_MISSING is skipped."""
     if root is None or not Path(root).exists():
         return []
     out = []
     for p in Path(root).iterdir():
-        if p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name) and facts_path(root, p.name).exists():
+        if (p.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.name) and facts_path(root, p.name).exists()
+                and not _retired_day(root, p.name)):
             out.append(p.name)
     return sorted(out)
 
