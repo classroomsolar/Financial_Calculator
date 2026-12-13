@@ -90,17 +90,59 @@ def test_timer_weekly_on_a_weekday_skips_and_manual_weekly_keeps_the_list():
 @pytest.mark.parametrize("mode,now,publish", [
     ("evening", T("2026-12-14", 11, 30), False),      # re-run of an evening job in market hours
     ("weekly", T("2026-12-14", 11, 30), False),
-    ("evening", T("2026-12-14", 15, 31), True),
-    ("evening", T("2026-12-14", 8, 59), True),
-    ("evening", T("2026-12-12", 11, 30), True),       # Saturday: no session
+    ("evening", T("2026-12-14", 15, 31), True),       # Monday after the close: Tuesday is a session (G029)
+    ("evening", T("2026-12-15", 8, 59), True),        # Tuesday before the open, Monday was a session
+    ("evening", T("2026-12-14", 8, 59), False),       # G029: Monday before 09:00 still belongs to the weekend
+    ("evening", T("2026-12-12", 11, 30), False),      # G029 / D62: Saturday never replaces Friday's list
+    ("evening", T("2026-12-11", 19, 30), False),      # G029: Friday after the close (the week's last session)
+    ("weekly", T("2026-12-12", 9, 13), False),        # G029: the Saturday weekly run publishes nothing
+    ("weekly", T("2026-12-13", 10, 5), False),        # Sunday
+    ("morning", T("2026-12-13", 10, 5), False),       # G029 / G095: Sunday morning run keeps Friday's list
     ("morning", T("2026-12-14", 10, 40), True),       # the morning list publishes in market hours by design
+    ("morning", T("2026-12-14", 9, 0), True),
+    ("morning", T("2026-12-14", 15, 30), True),
+    ("morning", T("2026-12-14", 15, 31), False),      # G095: after the close the list is kept
+    ("morning", T("2026-12-14", 8, 59), False),       # G095: before 09:00 it is kept too
+    ("evening", T("2026-12-10", 19, 30), True),       # Thursday evening: Friday is a session (G029 must not block)
+    ("evening", T("2026-12-24", 19, 30), False),      # Thursday before the listed Friday holiday 25 Dec: long weekend
+    ("evening", T("2026-12-25", 11, 30), False),      # the listed holiday 25 Dec joins the weekend
+    ("evening", T("2026-11-09", 19, 30), True),       # Monday before the lone Tuesday holiday 10 Nov: no weekend
+    ("evening", T("2026-11-10", 11, 30), True),       # the lone holiday itself: no session, no weekend (as before)
+    ("morning", T("2026-11-10", 10, 40), False),      # G095: a morning run on a holiday keeps the list
 ])
 def test_publish_check(mode, now, publish):
-    assert g.publish_check(mode, now, holidays=set(frozen.holidays()["dates"]))["publish"] is publish
+    assert g.publish_check(mode, now, holidays=set(str(d) for d in frozen.holidays()["dates"]))["publish"] is publish
 
 
-def test_publish_check_on_a_listed_holiday_publishes():
-    assert g.publish_check("evening", T("2026-12-25", 11, 30), holidays=set(frozen.holidays()["dates"]))["publish"]
+def test_morning_commit_after_close_or_on_saturday_keeps_list():
+    """G095: a morning list publishes only inside 09:00-15:30 IST on a session day (fails on main: True)."""
+    hol = set(str(d) for d in frozen.holidays()["dates"])
+    assert g.publish_check("morning", T("2026-12-14", 19, 0), holidays=hol)["publish"] is False
+    assert g.publish_check("morning", T("2026-12-12", 10, 5), holidays=hol)["publish"] is False
+    assert g.publish_check("morning", T("2026-12-14", 10, 5), holidays=hol)["publish"] is True
+
+
+@pytest.mark.parametrize("live_status,live_close,new_close,publish", [
+    ("FINAL", "2026-12-14", "2026-12-14", False),     # same close as the FINAL list already live: keep it
+    ("FINAL", "2026-12-11", "2026-12-14", True),      # a newer close replaces it
+    ("PROVISIONAL", "2026-12-14", "2026-12-14", True),  # only a FINAL list is protected
+    (None, None, "2026-12-14", True),                 # live file unreadable: the other rules decide
+])
+def test_evening_with_the_close_of_a_live_final_list_keeps_it(live_status, live_close, new_close, publish):
+    """G029: an evening list never replaces a FINAL list built on the same close."""
+    hol = set(str(d) for d in frozen.holidays()["dates"])
+    r = g.publish_check("evening", T("2026-12-14", 19, 30), holidays=hol, live_status=live_status,
+                        live_close=live_close, new_close=new_close)
+    assert r["publish"] is publish, r
+
+
+def test_evening_close_defaults_to_the_last_closed_session():
+    """With no new_close given, the close is the last session closed at `now` (Monday 19:30 -> Monday)."""
+    hol = set(str(d) for d in frozen.holidays()["dates"])
+    assert g.publish_check("evening", T("2026-12-14", 19, 30), holidays=hol, live_status="FINAL",
+                           live_close="2026-12-14")["publish"] is False
+    assert g.publish_check("evening", T("2026-12-14", 19, 30), holidays=hol, live_status="FINAL",
+                           live_close="2026-12-11")["publish"] is True
 
 
 def test_publish_check_cli_and_bad_mode(capsys):
@@ -184,13 +226,17 @@ def manifest(target: str, started: str) -> dict:
 
 
 def test_mcp_evidence_moves_the_expected_session_back_over_an_unlisted_holiday(hol_2026_missing):
-    # 25 Dec 2026 (a Friday; in NSE's 2026 circular, taken out here). The 22:05 slot asked the MCP again: 24 Dec.
-    exp, note = g.expected_session_info(T("2026-12-25", 22, 30), manifest("2026-12-24", "2026-12-25T22:05:10+05:30"),
+    # 25 Dec 2026 (a Friday; in NSE's 2026 circular, taken out here). A store run that started on 26 Dec (the 22:27
+    # slot delivered after midnight; G096: next-day start) asked the MCP again: 24 Dec.
+    exp, note = g.expected_session_info(T("2026-12-26", 3, 0), manifest("2026-12-24", "2026-12-26T00:40:10+05:30"),
                                         SUBJ, hol_2026_missing)
     assert exp == dt.date(2026, 12, 24) and "NSE MCP" in note
     # Saturday morning, same store
-    assert g.expected_session_info(T("2026-12-26", 11, 41), manifest("2026-12-24", "2026-12-25T22:05:10+05:30"),
+    assert g.expected_session_info(T("2026-12-26", 11, 41), manifest("2026-12-24", "2026-12-26T00:40:10+05:30"),
                                    SUBJ, hol_2026_missing)[0] == dt.date(2026, 12, 24)
+    # G096: the same evening's run (22:05 on 25 Dec) is not enough
+    assert g.expected_session_info(T("2026-12-25", 22, 30), manifest("2026-12-24", "2026-12-25T22:05:10+05:30"),
+                                   SUBJ, hol_2026_missing)[0] == dt.date(2026, 12, 25)
 
 
 @pytest.mark.parametrize("man,subj,why", [
@@ -220,9 +266,9 @@ def test_evidence_refused_when_a_listed_session_lies_in_the_gap(tmp_path):
     MCP skipped, so this is a data gap, not a holiday."""
     h = frozen.holidays()
     assert 2027 not in h["years"]
-    assert g.mcp_no_session_evidence(dt.date(2027, 1, 1), manifest("2026-12-30", "2027-01-01T22:05:00+05:30"),
+    assert g.mcp_no_session_evidence(dt.date(2027, 1, 1), manifest("2026-12-30", "2027-01-02T00:30:00+05:30"),
                                      SUBJ, h["years"], set(h["dates"])) is None
-    ok = g.mcp_no_session_evidence(dt.date(2027, 1, 1), manifest("2026-12-31", "2027-01-01T22:05:00+05:30"),
+    ok = g.mcp_no_session_evidence(dt.date(2027, 1, 1), manifest("2026-12-31", "2027-01-02T00:30:00+05:30"),
                                    SUBJ, h["years"], set(h["dates"]))
     assert ok and ok[0] == dt.date(2026, 12, 31)
 
@@ -233,10 +279,14 @@ def test_market_data_slots_do_not_rerun_after_the_mcp_answered(hol_2026_missing,
     monkeypatch.setattr(g, "market_hours_now", lambda now, holidays=None: None)
     m19 = manifest("2026-12-24", "2026-12-25T19:05:00+05:30")
     m22 = manifest("2026-12-24", "2026-12-25T22:05:00+05:30")
+    mnext = manifest("2026-12-24", "2026-12-26T00:40:00+05:30")
     # 22:05 timer: the 19:05 run's answer is asked once more
     assert g.market_data_gate("workflow_dispatch", "", m19, SUBJ, T("2026-12-25", 22, 5), trigger="timer")["run"] is True
-    # 22:27 cron after the 22:05 run said 24 Dec again: skip
+    # G096: 22:27 cron after the 22:05 run said 24 Dec: the same evening proves nothing, the slot may run again
     gate = g.market_data_gate("schedule", g.CRON_MD_BACKUP, m22, SUBJ, T("2026-12-25", 22, 27))
+    assert gate["run"] is True and gate["expected_session"] == "2026-12-25"
+    # the late slot delivered on 26 Dec after midnight confirms it: skip
+    gate = g.market_data_gate("schedule", g.CRON_MD_BACKUP, mnext, SUBJ, T("2026-12-26", 0, 50))
     assert gate["run"] is False and gate["expected_session"] == "2026-12-24" and "NSE MCP" in gate["session_note"]
 
 
@@ -273,7 +323,7 @@ def test_auditor_case_25_dec_morning_is_not_red(hol_2026_missing):
 
 def test_auditor_case_26_dec_market_data_and_evening_are_not_red(hol_2026_missing):
     """Auditor: "12-26 11:41 RED [OPERATIONAL market_data, evening_run]". Now green: the MCP said 24 Dec at 22:05."""
-    rec = health(T("2026-12-26", 11, 41), hol_2026_missing, manifest("2026-12-24", "2026-12-25T22:05:10+05:30"),
+    rec = health(T("2026-12-26", 11, 41), hol_2026_missing, manifest("2026-12-24", "2026-12-26T00:40:10+05:30"),
                  hol_2026_missing["years"])
     assert ops(rec) == [] and rec["expected_session"] == "2026-12-24"
     assert rec["checks"]["market_data"]["state"] == "OK" and rec["checks"]["evening_run"]["state"] == "OK"
@@ -298,7 +348,7 @@ def test_health_cli_uses_the_mcp_evidence(tmp_path, monkeypatch, hol_2026_missin
     import build_latest
     monkeypatch.setattr(build_latest, "load_holidays", lambda path=None: hol_2026_missing)
     (tmp_path / "dl").mkdir()
-    (tmp_path / "m.json").write_text(json.dumps(manifest("2026-12-24", "2026-12-25T22:05:10+05:30")), encoding="utf-8")
+    (tmp_path / "m.json").write_text(json.dumps(manifest("2026-12-24", "2026-12-26T00:40:10+05:30")), encoding="utf-8")
     (tmp_path / "s.txt").write_text(SUBJ, encoding="utf-8")
     rc = H.main(["--daily-log", str(tmp_path / "dl"), "--md-manifest", str(tmp_path / "m.json"),
                  "--md-subject", str(tmp_path / "s.txt"), "--now", "2026-12-26T11:41:00+05:30",
@@ -328,3 +378,122 @@ def test_apps_script_dispatches_the_health_check_on_weekdays():
     inst = re.search(r"function install\(\)\s*\{(.*?)\n\}", text, re.S).group(1)
     assert "'healthCheck'" in inst and "atHour(11)" in inst and "nearMinute(45)" in inst
     assert "5 triggers" in text or "five triggers" in text
+
+
+# ---------------------------------------------------------------- B2-2: G087 / G088 / G096 (health check fails closed)
+def test_unreadable_holiday_list_keeps_missing_morning_red(tmp_path, monkeypatch):
+    """G087: with no readable holiday file every weekday looks covered (list_years None), so a missing morning run on
+    Monday 14 Dec 11:41 is OPERATIONAL, not the UNCONFIRMED_SESSION note (main passed an empty set: fail open)."""
+    import build_latest
+    monkeypatch.setattr(build_latest, "load_holidays", lambda path=None: {"status": "unreadable"})
+    (tmp_path / "dl").mkdir()
+    (tmp_path / "m.json").write_text(json.dumps(manifest("2026-12-11", "2026-12-11T19:05:00+05:30")), encoding="utf-8")
+    (tmp_path / "s.txt").write_text(SUBJ, encoding="utf-8")
+    H.main(["--daily-log", str(tmp_path / "dl"), "--md-manifest", str(tmp_path / "m.json"),
+            "--md-subject", str(tmp_path / "s.txt"), "--now", "2026-12-14T11:41:00+05:30",
+            "--append-to", str(tmp_path / "out")])
+    rec = json.loads((tmp_path / "out" / "health" / "2026-12-14.json").read_text(encoding="utf-8"))["records"][-1]
+    assert "morning_run" in ops(rec), rec["problems"]
+    assert rec["checks"]["morning_run"]["state"] == "PROBLEM"
+
+
+def _store_2027(target: str, started: str) -> dict:
+    return manifest(target, started)
+
+
+def test_unlisted_year_missing_morning_turns_red_next_day():
+    """G088: 2027 is not in the VERIFIED list. Monday 4 Jan 2027 was a session in the store (target_session 01-04),
+    nobody published its morning list: the next day's record (Tue 5 Jan 11:41) is OPERATIONAL 'previous_session'."""
+    h = frozen.holidays()
+    assert 2027 not in h["years"]
+    man = _store_2027("2027-01-04", "2027-01-04T19:05:00+05:30")
+    logs = [{"date": "2027-01-04", "run_id": "1", "file": "a", "status": "success", "mode": "evening",
+             "data_asof": "2027-01-04"}]
+    rec = health(T("2027-01-05", 11, 41), h, man, h["years"], logs=logs, tags={"ledger-2027-01-04"})
+    assert "previous_session" in ops(rec), rec["problems"]
+    assert rec["checks"]["previous_session"]["state"] == "PROBLEM"
+    assert rec["checks"]["previous_session"]["date"] == "2027-01-04"
+
+
+def test_previous_session_with_its_morning_run_is_not_red():
+    h = frozen.holidays()
+    man = _store_2027("2027-01-04", "2027-01-04T19:05:00+05:30")
+    logs = [{"date": "2027-01-04", "run_id": "1", "file": "a", "status": "success", "mode": "evening",
+             "data_asof": "2027-01-04"},
+            {"date": "2027-01-04", "run_id": "2", "file": "b", "status": "success", "mode": "morning",
+             "data_asof": "2027-01-01"}]
+    rec = health(T("2027-01-05", 11, 41), h, man, h["years"], logs=logs, tags={"ledger-2027-01-04"})
+    assert "previous_session" not in ops(rec)
+    assert rec["checks"]["previous_session"]["state"] == "OK"
+
+
+def test_previous_weekday_the_store_skipped_is_not_a_session():
+    """The store's latest session is 2027-01-01: 01-04 never had a bar there, so no morning list is owed."""
+    h = frozen.holidays()
+    man = _store_2027("2027-01-01", "2027-01-04T19:05:00+05:30")
+    rec = health(T("2027-01-05", 11, 41), h, man, h["years"], logs=[], tags=set())
+    assert "previous_session" not in ops(rec)
+    assert rec["checks"]["previous_session"]["state"] in ("NOT_A_SESSION", "UNCONFIRMED_SESSION")
+
+
+def test_a_covered_year_has_no_previous_session_check_beyond_todays():
+    h = frozen.holidays()
+    rec = health(T("2026-12-24", 11, 41), h, manifest("2026-12-23", "2026-12-23T19:05:00+05:30"), h["years"],
+                 logs=[], tags=set())
+    assert rec["checks"]["previous_session"]["state"] == "NOT_APPLICABLE"
+
+
+def test_same_evening_mcp_lag_is_not_a_holiday():
+    """G096: the 22:05 slot of Monday 4 Jan 2027 found the MCP still at 1 Jan (a slow feed): that is not evidence of
+    a holiday on 4 Jan. Fails on main: it answered (2027-01-01, ...)."""
+    h = frozen.holidays()
+    assert g.mcp_no_session_evidence(dt.date(2027, 1, 4), manifest("2027-01-01", "2027-01-04T22:10:00+05:30"),
+                                     SUBJ, h["years"], set(h["dates"])) is None
+
+
+def test_unlisted_holiday_confirmed_next_evening():
+    """G096: D = Mon 2027-01-04. A store run that STARTED on D+1 holds a session after D (target 2027-01-05) and the
+    NIFTY 50 index file has no bar dated D: D was a holiday. (The index list is the store's own file, read by the
+    health workflow.) Without the index dates the same manifest proves nothing."""
+    h = frozen.holidays()
+    man = manifest("2027-01-05", "2027-01-05T19:05:00+05:30")
+    dates = {"2026-12-31", "2027-01-01", "2027-01-05"}
+    ev = g.mcp_no_session_evidence(dt.date(2027, 1, 4), man, SUBJ, h["years"], set(h["dates"]), index_dates=dates)
+    assert ev is not None and ev[0] == dt.date(2027, 1, 1) and "no NIFTY 50 index bar" in ev[1]
+    assert g.mcp_no_session_evidence(dt.date(2027, 1, 4), man, SUBJ, h["years"], set(h["dates"])) is None
+    assert g.mcp_no_session_evidence(dt.date(2027, 1, 4), man, SUBJ, h["years"], set(h["dates"]),
+                                     index_dates=dates | {"2027-01-04"}) is None
+
+
+def test_next_morning_start_confirms_the_old_rule_case():
+    """G096: the old evidence (store target before D) now needs a run that started on D+1 or later, e.g. the 22:27
+    cron of D delivered after midnight."""
+    h = frozen.holidays()
+    ev = g.mcp_no_session_evidence(dt.date(2027, 1, 4), manifest("2027-01-01", "2027-01-05T00:40:00+05:30"),
+                                   SUBJ, h["years"], set(h["dates"]))
+    assert ev is not None and ev[0] == dt.date(2027, 1, 1)
+
+
+# ---------------------------------------------------------------- G029: the commit step hands the live list to the check
+def test_commit_step_passes_the_live_and_new_list_to_publish_check():
+    body = _commit_step()
+    assert "publish-check --mode \"$MODE\" --live-latest /tmp/live_latest.json --new-latest website/data/latest.json" in body
+    assert body.index("FETCH_HEAD:website/data/latest.json") < body.index("publish-check")
+
+
+def test_publish_check_cli_reads_the_live_and_new_files(tmp_path, capsys):
+    def doc(status, close):
+        return {"data_asof": close, "todays_list": {"status": status, "signal_close": close}}
+    live, new = tmp_path / "live.json", tmp_path / "new.json"
+    live.write_text(json.dumps(doc("FINAL", "2026-12-14")), encoding="utf-8")
+    new.write_text(json.dumps(doc("PROVISIONAL", "2026-12-14")), encoding="utf-8")
+    args = ["publish-check", "--mode", "evening", "--now", "2026-12-14T19:30+05:30", "--live-latest", str(live),
+            "--new-latest", str(new)]
+    assert g.main(args) == 0
+    assert "publish=false" in capsys.readouterr().out.splitlines()
+    # a newer close, an unreadable live copy: the other rules decide
+    new.write_text(json.dumps(doc("PROVISIONAL", "2026-12-15")), encoding="utf-8")
+    assert g.main(args) == 0 and "publish=true" in capsys.readouterr().out.splitlines()
+    assert g.main(args[:-4] + ["--live-latest", str(tmp_path / "missing.json")]) == 0
+    assert "publish=true" in capsys.readouterr().out.splitlines()
+    assert g.latest_list_facts(None) == (None, None) and g.latest_list_facts({"data_asof": "2026-12-14"}) == (None, "2026-12-14")

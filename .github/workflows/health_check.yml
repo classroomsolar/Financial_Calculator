@@ -20,6 +20,7 @@ on:
     - cron: "11 6 * * 1-5"
 permissions:
   contents: read
+  actions: read              # G092: the jobs API for the month-to-date Actions minutes
 concurrency:
   group: health-check
   cancel-in-progress: false
@@ -29,7 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write          # only to append health/<IST date>.json to branch daily-log
+      contents: write          # only to append health/<IST date>.json (and actions_minutes/<month>.json) to branch daily-log
+      actions: read            # G092: month-to-date Actions minutes from the jobs API
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,6 +48,11 @@ jobs:
           if git clone -q --depth 1 --filter=blob:none --no-checkout --branch market-data "$URL" /tmp/md; then
             git -C /tmp/md log -1 --format=%s > /tmp/h/md_subject.txt
             git -C /tmp/md show HEAD:manifest.json > /tmp/h/md_manifest.json || rm -f /tmp/h/md_manifest.json
+            # G096 / G088: the dates of the NIFTY 50 index bars in the store (the one index file; fetches one blob).
+            # Unreadable = no file: the health report then treats the dates as not known (never as "no bars").
+            git -C /tmp/md show 'HEAD:index/Nifty%2050.csv.gz' 2>/dev/null | gunzip -c 2>/dev/null \
+              | cut -d, -f1 | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' > /tmp/h/md_index_dates.txt || rm -f /tmp/h/md_index_dates.txt
+            [ -s /tmp/h/md_index_dates.txt ] || rm -f /tmp/h/md_index_dates.txt
           fi
           git clone -q --depth 1 --branch news-facts "$URL" /tmp/nf && cp /tmp/nf/runs.log /tmp/h/runs.log || true
           git clone -q --depth 1 --branch filings-facts "$URL" /tmp/ff && cp /tmp/ff/runs.log /tmp/h/filings_runs.log || true
@@ -65,10 +72,11 @@ jobs:
               rc=0; python engine/ops/health_report.py --daily-log /tmp/dl --news-facts-runs /tmp/h/runs.log \
                 --filings-runs /tmp/h/filings_runs.log \
                 --md-manifest /tmp/h/md_manifest.json --md-subject /tmp/h/md_subject.txt \
+                --md-index-dates /tmp/h/md_index_dates.txt --actions-minutes-root /tmp/dl \
                 --latest website/data/latest.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
                 --trigger "$TRIGGER" --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?
               mkdir -p /tmp/dl/website && echo '{"git":{"deploymentEnabled":false}}' > /tmp/dl/website/vercel.json
-              git -C /tmp/dl add -A health website/vercel.json
+              git -C /tmp/dl add -A health actions_minutes website/vercel.json
               git -C /tmp/dl -c user.name="log-bot" -c user.email="log-bot@users.noreply.github.com" \
                 commit -qm "health check run ${GITHUB_RUN_ID} (${TRIGGER})" || true
               if git -C /tmp/dl push -q origin HEAD:refs/heads/daily-log; then pushed=yes; break; fi

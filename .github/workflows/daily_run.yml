@@ -20,7 +20,8 @@
 #                      09:00-15:30 IST (a late slot).
 #   "57 3 * * 6"       09:27 IST Saturday mode weekly (fallback for the timer's 09:05): rank-exit list for Monday,
 #                      expert scorecard and model-portfolio summary saved to paper-ledger weekly/<date>.json; skips
-#                      itself when a weekly run already succeeded that day.
+#                      itself when a weekly run already succeeded this weekend (Sat 00:00 - Mon 09:00 IST). A weekend
+#                      run publishes no list: Friday's list stays live until Monday (D62; commit-time publish-check).
 #   Two triggers for one slot -> ONE run: concurrency group daily-run queues the second until the first has finished;
 #   its gate then finds the first run's success and skips (the run is green, job `run` is skipped).
 #   (Removed 9 Dec 2026: the old 07:30 IST "0 2 * * 1-5" morning cron and the 23:30 IST "0 18 * * 1-5" evening cron.
@@ -58,7 +59,7 @@ on:
     branches: [main]
   schedule:
     - cron: "37 5 * * 1-5"     # 11:07 IST Mon-Fri  -> morning (fallback for the timer's 10:45; skips if a morning run succeeded today)
-    - cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly (fallback for the timer's 09:05; skips if a weekly run succeeded today)
+    - cron: "57 3 * * 6"       # 09:27 IST Saturday -> weekly (fallback for the timer's 09:05; skips when a weekly run succeeded this weekend, Sat 00:00 - Mon 09:00 IST)
   workflow_dispatch:
     inputs:
       mode:
@@ -303,7 +304,11 @@ jobs:
           fi
           # AUD-B-04: "Re-run failed jobs" re-uses the gate's outputs (publish_latest=true from the evening), so the
           # market-hours rule is asked again with the clock of the commit. Fail closed: any error keeps latest.json.
-          PC=$(python engine/ops/schedule_guard.py publish-check --mode "$MODE" 2>&1) || PC="publish=false
+          # G029 / D62: it also gets the status and close of the list live on main (never an evening list over a FINAL
+          # list on the same close) and the new list's close; weekends keep Friday's list. An unreadable copy = none.
+          rm -f /tmp/live_latest.json
+          git fetch -q origin main 2>/dev/null && git show FETCH_HEAD:website/data/latest.json > /tmp/live_latest.json 2>/dev/null || rm -f /tmp/live_latest.json
+          PC=$(python engine/ops/schedule_guard.py publish-check --mode "$MODE" --live-latest /tmp/live_latest.json --new-latest website/data/latest.json 2>&1) || PC="publish=false
           reason=publish-check failed (fail closed): $PC"
           echo "$PC"
           if ! printf '%s\n' "$PC" | grep -qx "publish=true"; then

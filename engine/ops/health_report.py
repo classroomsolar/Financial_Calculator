@@ -29,8 +29,13 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
+import os
 import re
 import sys
+import urllib.error
+import urllib.request
+from decimal import Decimal
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[1]
@@ -160,7 +165,8 @@ def is_session(day: dt.date, holidays: set) -> bool:
 def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict], runs: list[dict],
           manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
           filings: list[dict] | None = None, reader_switch: dict | None = None,
-          list_years: set | None = None, session_note: str | None = None) -> dict:
+          list_years: set | None = None, session_note: str | None = None, index_dates=None,
+          actions_minutes: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
@@ -168,7 +174,10 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     list_years = the years the VERIFIED holiday list covers (None: not known, every year treated as covered). AUD-B-05:
     on a weekday of a year it does not cover, today may be an unlisted holiday, so a missing reader or morning run is
     UNCONFIRMED_SESSION (a note), never OPERATIONAL; the market-data, evening and tag checks use the expected session
-    the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note)."""
+    the NSE MCP confirms (schedule_guard.expected_session_info; its note = session_note).
+    G088: in such a year the PREVIOUS weekday is checked too (checks.previous_session): when the store shows it was a
+    session (manifest target_session, or a NIFTY 50 index bar in index_dates) and its morning run is missing, the next
+    record is OPERATIONAL. actions_minutes = the month-to-date Actions minutes block (G092; None = not collected)."""
     from ops.schedule_guard import market_data_published
     now = now.astimezone(IST)
     today = now.date()
@@ -271,6 +280,18 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                                   + (f" ({len(mo) - len(mo_ok)} failed run(s))" if mo and not mo_ok else
                                      " (no morning run)" if not mo else " (run green but latest.json is not today's morning list)")))
 
+    # 4b. G088 (AUD-B-05 next-day promotion): in a year the holiday list does not cover, "maybe an unlisted holiday" is
+    # only good for the day itself. The next day the store knows: when it holds the previous weekday as a session and
+    # that day's morning run is missing, the record is OPERATIONAL.
+    checks["previous_session"] = previous_session_check(today, holidays=holidays, list_years=list_years, logs=logs,
+                                                        runs=runs, manifest=manifest, md_subject=md_subject,
+                                                        index_dates=index_dates, reader_switch=reader_switch)
+    ps_chk = checks["previous_session"]
+    if ps_chk["state"] == "PROBLEM":
+        problems.append(_prob("OPERATIONAL", "previous_session", ps_chk["detail"]))
+    if ps_chk.get("note"):
+        notes.append(ps_chk["note"])
+
     # 5. NSE filings facts of TODAY from filings-facts runs.log (AUD-A-07; DEV_GAP until the free route is live)
     ps = ((latest or {}).get("pipeline_status") or {}).get("sources") or {} if isinstance(latest, dict) else {}
     list_fstate = (t.get("news_status") or {}).get("filings_state") or (ps.get("red_flags_nse_filings_facts") or {}).get("state")
@@ -348,10 +369,16 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                          f"checks (more than {DEMERGER_AMBER_WEEKLY_CHECKS}): its rank exit is not checked until a "
                          "reviewed price-factor row adjusts the series (G044)")
 
+    # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
+    if actions_minutes is not None:
+        notes.extend(minutes_notes(actions_minutes))
+
     ops = [p for p in problems if p["class"] == "OPERATIONAL"]
     return {"schema": SCHEMA, "checked_ist": now.isoformat(timespec="seconds"), "trigger": trigger,
             "expected_session": S, "session_today": session_today, "checks": checks, "problems": problems,
-            "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops}
+            "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
+            "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
+                                if actions_minutes is not None else None)}
 
 
 DEMERGER_AMBER_WEEKLY_CHECKS = 4
@@ -401,6 +428,233 @@ def demerger_flags(latest, holidays: set) -> dict:
     return {"state": "AMBER" if amber else "OK", "held": out}
 
 
+# ---------------------------------------------------------------- G088: the previous weekday in a year the list does not cover
+def previous_session_check(today: dt.date, *, holidays: set, list_years, logs: list[dict], runs: list[dict], manifest,
+                           md_subject, index_dates=None, reader_switch=None) -> dict:
+    """-> {"state", "date", "detail", "note"} for the weekday before `today` (listed holidays skipped).
+    NOT_APPLICABLE  the year is covered by the VERIFIED list (or list_years is None: every year treated as covered,
+                    G087) - the day's own morning check already ruled on it.
+    OK              the store shows it was a session and its morning run succeeded.
+    PROBLEM         the store shows it was a session (VERIFIED-OK head with target_session = that day, or a NIFTY 50
+                    index bar dated that day) and no morning run succeeded that day.
+    NOT_A_SESSION   the NSE MCP evidence (schedule_guard.mcp_no_session_evidence) says it had no session.
+    UNCONFIRMED_SESSION  the store neither shows a session nor a holiday for it: still only a note."""
+    from ops.schedule_guard import mcp_no_session_evidence
+    prev = today - dt.timedelta(days=1)
+    for _ in range(10):
+        if is_session(prev, holidays):
+            break
+        prev -= dt.timedelta(days=1)
+    out = {"state": "NOT_APPLICABLE", "date": prev.isoformat(), "detail": "", "note": None}
+    if list_years is None or prev.year in {int(y) for y in list_years}:
+        return out
+    verified = "VERIFIED-OK" in (md_subject or "")
+    tgt = None
+    if isinstance(manifest, dict):
+        try:
+            tgt = dt.date.fromisoformat(str(manifest.get("target_session") or "")[:10])
+        except ValueError:
+            tgt = None
+    bars = {str(x)[:10] for x in index_dates} if index_dates is not None else None
+    confirmed = verified and ((tgt == prev) or (bars is not None and prev.isoformat() in bars))
+    if confirmed:
+        mo_ok = [x for x in logs if x["mode"] == "morning" and x["status"] == "success" and x["date"] == prev.isoformat()]
+        out["state"] = "OK" if mo_ok else "PROBLEM"
+        out["detail"] = (f"morning list of {prev} " + ("published" if mo_ok else
+                         f"missing (session confirmed by the NSE MCP store; no VERIFIED NSE holiday list for "
+                         f"{prev.year}) (G088)"))
+        sw = reader_switch if isinstance(reader_switch, dict) else load_reader_switch()
+        rr = [x["status"] for x in runs if x["date"] == prev.isoformat()]
+        if not any(st in READER_OK + READER_NOTE_ONLY for st in rr) and not claude_free_today(sw, prev):
+            out["note"] = (f"reader {prev}: " + (f"last status {rr[-1]}" if rr else "no run recorded")
+                           + " (session confirmed by the NSE MCP store, G088)")
+        return out
+    ev = mcp_no_session_evidence(prev, manifest, md_subject or "", {int(y) for y in list_years},
+                                 {d for d in holidays}, index_dates=index_dates)
+    if ev:
+        out.update(state="NOT_A_SESSION", detail=ev[1])
+    else:
+        out.update(state="UNCONFIRMED_SESSION",
+                   detail=f"{prev} may be an unlisted holiday: the store neither shows it as a session nor says it was not")
+    return out
+
+
+# ---------------------------------------------------------------- G092: month-to-date GitHub Actions minutes
+# GitHub Free: $12 a month of included Actions usage. Every job's time is rounded UP to a whole minute, then priced
+# by its runner: ubuntu-slim $0.002 a minute (SKU actions_linux_slim), every other Linux label $0.006 (actions_linux);
+# an unknown label uses the higher $0.006 (fail-safe for the guard). Source: docs.github.com/en/billing/reference/
+# actions-runner-pricing, read 13 Dec 2026; plan/Gaps_list.md G092 / G116, register D81. The per-run timing API
+# returns billable 0 (GitHub closed the workflow usage endpoints), so the minutes come from the jobs API. The
+# billing month is GitHub's own calendar month (UTC). Money is kept in whole thousandths of a dollar (no float drift).
+ACTIONS_RATE_MILLI_USD = {"ubuntu-slim": 2}
+ACTIONS_DEFAULT_RATE_MILLI_USD = 6
+ACTIONS_BUDGET_USD = Decimal("12")
+ACTIONS_NOTE_PERCENTS = (75, 90)
+ACTIONS_MAX_NEW_RUNS_PER_CHECK = 60          # jobs-API calls per health record; the cache catches up on the next one
+ACTIONS_API_TIMEOUT_S = 20
+ACTIONS_CACHE_DIR = "actions_minutes"
+
+
+def job_rate_milli_usd(job: dict) -> int:
+    """Thousandths of a dollar per billable minute for a job, from its runner labels."""
+    labels = job.get("labels") if isinstance(job, dict) else None
+    for lab, rate in ACTIONS_RATE_MILLI_USD.items():
+        if isinstance(labels, list) and lab in labels:
+            return rate
+    return ACTIONS_DEFAULT_RATE_MILLI_USD
+
+
+def _ts(x) -> dt.datetime | None:
+    try:
+        t = dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def job_billable_minutes(job: dict) -> int | None:
+    """Whole minutes GitHub bills for one job: its duration rounded UP, at least 1 for a job that ran. None for a job
+    that never ran (skipped, or no start / end time)."""
+    if not isinstance(job, dict) or job.get("conclusion") == "skipped":
+        return None
+    s, e = _ts(job.get("started_at")), _ts(job.get("completed_at"))
+    if s is None or e is None or e < s:
+        return None
+    return max(1, math.ceil((e - s).total_seconds() / 60))
+
+
+def month_of(t: dt.datetime) -> str:
+    """The billing month 'YYYY-MM' (UTC) a timestamp belongs to."""
+    return t.astimezone(dt.timezone.utc).strftime("%Y-%m")
+
+
+def month_to_date_minutes(jobs, month: str, budget: Decimal = ACTIONS_BUDGET_USD) -> dict:
+    """Pure (offline-testable): jobs = job objects as the Actions jobs API returns them (id, run_id, labels,
+    conclusion, started_at, completed_at; any runs). Every job that started in `month` and ran counts its own
+    duration rounded UP to a whole minute, priced by its runner label. -> totals_from_runs(...) plus "jobs_counted"
+    and "jobs_not_run"."""
+    by_run: dict[str, dict] = {}
+    counted = skipped = 0
+    for j in jobs or []:
+        m = job_billable_minutes(j)
+        st = _ts(j.get("started_at")) if isinstance(j, dict) else None
+        if m is None or st is None:
+            skipped += 1
+            continue
+        if month_of(st) != month:
+            continue
+        counted += 1
+        e = by_run.setdefault(str(j.get("run_id")), {"minutes": 0, "milli_usd": 0})
+        e["minutes"] += m
+        e["milli_usd"] += m * job_rate_milli_usd(j)
+    return totals_from_runs(by_run, month, budget, jobs_counted=counted, jobs_not_run=skipped)
+
+
+def totals_from_runs(by_run: dict, month: str, budget: Decimal = ACTIONS_BUDGET_USD, **extra) -> dict:
+    """by_run = {run id: {"minutes", "milli_usd"}} -> the month's totals: rounded minutes, dollars, % of the $12."""
+    minutes = sum(int(v["minutes"]) for v in by_run.values())
+    milli = sum(int(v["milli_usd"]) for v in by_run.values())
+    cost = Decimal(milli) / 1000
+    return {"month": month, "minutes": minutes, "cost_usd": float(cost), "budget_usd": float(budget),
+            "percent_of_budget": float(round(cost / budget * 100, 1)), "runs_counted": len(by_run),
+            **extra, "by_run": {k: dict(v) for k, v in by_run.items()}}
+
+
+def minutes_notes(block: dict) -> list[str]:
+    """Amber notes (never a problem) at 75% and 90% of the monthly allowance; one note, the highest level reached."""
+    if not isinstance(block, dict):
+        return []
+    if block.get("minutes") is None:
+        return [f"Actions minutes not counted this time: {block.get('reason') or 'unknown reason'}"]
+    cost, budget = Decimal(str(block["cost_usd"])), Decimal(str(block["budget_usd"]))
+    hit = [p for p in ACTIONS_NOTE_PERCENTS if cost * 100 >= budget * p]
+    out = []
+    if hit:
+        out.append(f"GitHub Actions: {block['minutes']} minutes this month (${cost:.2f} of ${budget:.0f}, "
+                   f"{block['percent_of_budget']}%): over {max(hit)}% of the included allowance - Actions stop when it "
+                   f"is used up (no payment method, D81)")
+    if block.get("complete") is False:
+        out.append("Actions minutes are still being counted run by run; the figure is a floor until the next record")
+    return out
+
+
+def collect_actions_minutes(now: dt.datetime, repo: str, fetch, cache: dict | None, token: str = "") -> tuple[dict, dict]:
+    """Month-to-date minutes by the jobs API with an incremental cache. fetch(path) -> parsed JSON (raises on any
+    fault); cache = {"month", "runs": {run id: minutes}} from actions_minutes/<month>.json (None / other month =
+    start again). -> (block, cache to write). Fails soft: any fault gives minutes None + reason (the cache keeps what
+    was counted); the token never appears in the text."""
+    month = month_of(now)
+    runs_c = dict(cache.get("runs") or {}) if isinstance(cache, dict) and cache.get("month") == month else {}
+    new_cache = {"schema": "actions_minutes 1", "month": month, "runs": runs_c}
+    try:
+        first = dt.datetime.strptime(month + "-01", "%Y-%m-%d").date() - dt.timedelta(days=1)
+        new_runs, page, more = [], 1, True
+        while more and page <= 20:
+            doc = fetch(f"repos/{repo}/actions/runs?per_page=100&page={page}&created=%3E%3D{first.isoformat()}")
+            batch = doc.get("workflow_runs") or []
+            new_runs += [r for r in batch if r.get("status") == "completed" and str(r.get("id")) not in runs_c]
+            more = len(batch) == 100
+            page += 1
+        complete, done = True, 0
+        for r in sorted(new_runs, key=lambda x: str(x.get("created_at"))):
+            if done >= ACTIONS_MAX_NEW_RUNS_PER_CHECK:
+                complete = False
+                break
+            jobs, jp = [], 1
+            while jp <= 5:
+                jd = fetch(f"repos/{repo}/actions/runs/{r['id']}/jobs?per_page=100&filter=all&page={jp}")
+                jobs += jd.get("jobs") or []
+                if len(jd.get("jobs") or []) < 100:
+                    break
+                jp += 1
+            t = month_to_date_minutes(jobs, month)
+            runs_c[str(r["id"])] = {"minutes": t["minutes"], "milli_usd": round(t["cost_usd"] * 1000)}
+            done += 1
+        block = totals_from_runs(runs_c, month, complete=complete)
+        block["source"] = "GitHub Actions jobs API, each job rounded up to a whole minute"
+        return block, new_cache
+    except Exception as e:  # noqa: BLE001 - fail soft: the health check must never break on this
+        why = f"{type(e).__name__}: {e}"[:200]
+        if token:
+            why = why.replace(token, "***")
+        return ({"month": month, "minutes": None, "reason": why, "runs_counted": len(runs_c)}, new_cache)
+
+
+def github_json_fetcher(token: str):
+    """-> fetch(path) for api.github.com with the workflow's own token (actions: read). The token only goes into the
+    Authorization header, never into a URL or a message."""
+    def fetch(path: str):
+        req = urllib.request.Request("https://api.github.com/" + path.lstrip("/"), headers={
+            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "marketmind-health-check"})
+        with urllib.request.urlopen(req, timeout=ACTIONS_API_TIMEOUT_S) as r:        # noqa: S310 - fixed https host
+            return json.loads(r.read().decode("utf-8"))
+    return fetch
+
+
+def actions_minutes_block(now: dt.datetime, cache_root, repo: str | None = None, token: str | None = None,
+                          fetch=None) -> dict | None:
+    """The block for the record, with the cache read from and written to <cache_root>/actions_minutes/<month>.json
+    (the daily-log clone). None = not requested (no cache_root). No token / repo = minutes None + reason."""
+    if not cache_root:
+        return None
+    repo = repo or os.environ.get("GITHUB_REPOSITORY") or ""
+    token = token if token is not None else (os.environ.get("GITHUB_TOKEN") or os.environ.get("TOKEN") or "")
+    month = month_of(now)
+    path = Path(cache_root) / ACTIONS_CACHE_DIR / f"{month}.json"
+    if fetch is None:
+        if not token or not repo:
+            return {"month": month, "minutes": None, "reason": "no token or repository in the environment"}
+        fetch = github_json_fetcher(token)
+    block, new_cache = collect_actions_minutes(now, repo, fetch, read_json(path), token)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(new_cache, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    return block
+
+
 def append(path: Path, record: dict) -> dict:
     """health/<IST date>.json = {"schema", "date", "records": [...]}: one record per trigger, appended."""
     path = Path(path)
@@ -418,6 +672,11 @@ def summary(rec: dict) -> list[str]:
              f"dev gap(s); expected session {rec['expected_session']}; checked {rec['checked_ist']}"]
     for k, v in rec["checks"].items():
         lines.append(f"  {k}: " + ", ".join(f"{a}={b}" for a, b in v.items() if b not in (None, [], "")))
+    am = rec.get("actions_minutes")
+    if isinstance(am, dict):
+        lines.append("  actions_minutes: " + (f"{am['minutes']} min this month (${am['cost_usd']:.2f} of "
+                                               f"${am['budget_usd']:.0f}, {am['percent_of_budget']}%)"
+                                               if am.get("minutes") is not None else f"not counted ({am.get('reason')})"))
     for p in rec["problems"]:
         lines.append(f"  {p['class']} {p['check']}: {p['text']}")
     for n in rec["notes"]:
@@ -438,6 +697,10 @@ def main(argv=None) -> int:
     ap.add_argument("--now")
     ap.add_argument("--trigger")
     ap.add_argument("--reader-config", help="news_reader.json with the B4-8 reader_expected switch (default: repo copy)")
+    ap.add_argument("--md-index-dates", help="file: one date per line, the NIFTY 50 index bars in the market-data store "
+                                             "(G096 / G088; missing = not known)")
+    ap.add_argument("--actions-minutes-root", help="daily-log clone: month-to-date Actions minutes are counted with the "
+                                                    "cache <root>/actions_minutes/<YYYY-MM>.json (G092; needs a token)")
     ap.add_argument("--append-to", required=True, help="folder: the record goes to <folder>/health/<IST date>.json")
     a = ap.parse_args(argv)
     from build_latest import load_holidays
@@ -445,16 +708,21 @@ def main(argv=None) -> int:
     now = dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST)
     hdoc = load_holidays()
     hol = set((hdoc.get("dates") or {}).keys())
-    years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else set()
+    # G087: no readable VERIFIED list -> list_years None (every year treated as covered, a missing run is RED), not
+    # an empty set (which read as "no year covered" and turned every missing run into a note)
+    years = {int(y) for y in (hdoc.get("years") or ())} if hdoc.get("status") == "ok" else None
+    idx_text = read_text(a.md_index_dates)
+    index_dates = {ln.strip()[:10] for ln in idx_text.splitlines() if ln.strip()} if idx_text is not None else None
     tags = {x.strip().split("refs/tags/")[-1].removesuffix("^{}") for x in (read_text(a.tags) or "").splitlines() if x.strip()}
     manifest, subject = read_json(a.md_manifest), (read_text(a.md_subject) or "").strip() or None
-    expected, note = expected_session_info(now, manifest, subject or "", hdoc)
+    expected, note = expected_session_info(now, manifest, subject or "", hdoc, index_dates)
+    minutes = actions_minutes_block(now, a.actions_minutes_root)
     rec = build(now, expected=expected, holidays=hol, logs=daily_logs(a.daily_log),
                 runs=reader_runs(read_text(a.news_facts_runs)), manifest=manifest,
                 md_subject=subject, latest=read_json(a.latest),
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
-                list_years=years, session_note=note)
+                list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes)
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)
     print("\n".join(summary(rec)))

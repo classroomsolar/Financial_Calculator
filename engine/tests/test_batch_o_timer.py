@@ -237,3 +237,11 @@ def test_r1_read_only_probes_in_the_same_script():
     install = js.split("function install()")[1]
     assert "probeNse" not in install                                  # never on a trigger
     assert "Step R.1 probe" in MASTER.split("\n## 5. How to run things")[1].split("\n## 6. ")[0]
+
+
+def test_weekly_slot_wording_matches_the_weekend_window():
+    """G099 (B2-2): the workflow text says the weekly slot skips when a weekly run succeeded THIS WEEKEND (AUD-B-07),
+    never "today" (fails on main)."""
+    assert "skips if a weekly run succeeded today" not in DAILY
+    assert "this weekend (Sat 00:00 - Mon 09:00 IST)" in DAILY
+    assert "A weekend\n#                      run publishes no list" in DAILY
