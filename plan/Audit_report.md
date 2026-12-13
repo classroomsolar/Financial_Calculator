@@ -41,10 +41,10 @@ is step 7; the gaps list (step 6) builds on this file. All times IST.
 | Severity | Open rows |
 |---|---|
 | critical | 2 |
-| high | 17 |
-| medium | 55 |
-| low | 46 |
-| **Total open** | **120** |
+| high | 18 |
+| medium | 60 |
+| low | 49 |
+| **Total open** | **129** |
 
 Closed since the audits (fixed, with evidence): section 9 (115 rows; AR-N30, AR-A01, AR-A05 closed 13 Dec 2026; AR-W12 and AR-W13 closed in step 7 PART A, 12 Dec 2026). Out of scope by D78: section 10.
 
@@ -94,6 +94,8 @@ reproduces it; no plan or build is complete while either is open:
 | AR-N31 | D51's full-article web reading conflicts with the sites' own terms: Business Standard forbids robots / scripts that scrape content and requires obeying robots.txt; HT Digital (Mint) bans robots and scrapers except search engines. The planned design checked robots.txt only; other sites' terms and all robots.txt not verified. | GAP | medium | business-standard.com/terms-conditions 1.1(2), 1.1(4); HT terms 7A / 7B (version 20260811_rev01); `plan/Gaps_list.md` 18.1 G015 | Terms gate (ST9-1): body only where robots.txt and terms allow, else title + link TERMS_BLOCKED; Sir's choice #18 | D51, AD10 | steps 9-10 research (G130) |
 | AR-N32 | The D32 headline feeds carry no terms record (`news_feeds.json` proves HTTP 200 only); HT's terms put its RSS feeds in scope and say separate feed terms may apply. | GAP | low | `engine/config/news_feeds.json`; HT terms 7B | Record each publisher's feed terms with the date read; drop a forbidden feed with the reason | D32 | steps 9-10 research (G131) |
 | AR-N33 | R.1b's runner fetch of NSE's RSS feeds was planned without reading the feeds' terms; NSE's website terms forbid systematic automated collection on or in relation to the website. | GAP | low | nseindia.com/nse-terms-of-use (13 Dec 2026); `plan/Development_SoFar.md` B7-2 | Read the feed terms before step 12 (they bear on the reader's D30 fetch too) and record them in B7-2; if they forbid it, #1 option (a) is withdrawn | R.1b, AD13, D30 | steps 9-10 research (G133) |
+| AR-N34 | The NSE filings fetch cuts a feed at 2,000 items without any note (`raw[:max_items]`); the 11 Dec peak had 1,871. | BUG | medium | `engine/news/filings_fetch.py:85, 128`; `engine/config/nse_filings_feeds.json:10` | Mark the feed `truncated` with a WARN (gap G138). | D64 | AI Studio review, step 12 (13 Dec 2026) |
+| AR-N35 | No official government news source (PIB, CCI, MCA) is probed or used, though AD10 allows probed official sources and they keep lawful full-text news alive after 6 Jan. | GAP | medium | `engine/config/redflag_sources.json`; pib.gov.in/ViewRss.aspx (13 Dec 2026) | Probe and add with a terms record (gap G139, F1-1). | D51, AD10 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 3. Decision engine, sell rules, Today's list, expert scorecard (AR-E)
 
@@ -113,6 +115,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-E12 | The evening note says "no rule fired" when the orders were already recorded by an earlier run on the same close. | BUG | low | `engine/decision/pipeline.py:576-582` | Separate "already recorded on this close" from "no rule fired" | S9 | OBS-5, 3A15-4 |
 | AR-E13 | Momentum divides each window's return by that window's own volatility while the code calls it "NSE-index style" (NSE uses one 1-year volatility). | DOC | low | `engine/scoring.py:1, 8-10, 111-118, 132-135` | Check NSE's method; align code or wording (R3 variant decides the live formula) | PLAN-4, R3 | 9D CODE-16, HO-C30d |
 | AR-E14 | A newer quality-list snapshot in the store is adopted automatically (integrity checks, no human review). | WRONG_BUILD | low | `engine/quality_lists.py:327-341` | A review gate or a WATCH note before a new store snapshot is used | S3 | 9D CODE-17b |
+| AR-E15 | A stock NSE has removed from the Nifty 500 stays rankable and buyable while the universe status is only a warning (`changed`). | BUG | medium | `engine/universe/constituents.py:193-205` | No new BUY for a `removed` stock until the reviewed PR (gap G141). | D12, AD11 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 4. Data store, backtest, paper ledger, costs and tax (AR-D)
 
@@ -144,6 +147,8 @@ reproduces it; no plan or build is complete while either is open:
 | AR-D24 | Dividend reconciliation built as a plausibility band, not the planned 3 stocks x 2 years equality check (changed without Sir's yes). Sir decides. | WRONG_BUILD | low | `engine/backtest.py:161-192` | Put band vs equality to Sir (step 12) | 6C-M4 | HO-C46 |
 | AR-D25 | Tests missing for working backtest choices: semi-annual check days (March / September), ranks 201-500 slippage mapping, TAX_EXCEEDED_CASH. | GAP | low | `engine/backtest.py:779-784`, `:677-679`, `:2062, 2087`; no test (grep `engine/tests`) | Add three tests | B3, B5, B7 | REG-B3, REG-B5, REG-B7 |
 | AR-D26 | Paper ledger / clock value a holding across an unadjusted demerger on the unadjusted series: false NAV loss. | WRONG_BUILD | medium | `engine/decision/rules.py:68-77`; `engine/decision/paper_clock.py:99-112` | Value at the last pre-ex close (ESTIMATED_DEMERGER) until a price-factor row exists | B4-4, D39, S9 | step 7 verifier |
+| AR-D27 | Special dividends and rights issues are not back-adjusted (only SPLIT / BONUS) and drops under 12% are not flagged, so stop-losses and the peak can move toward a SELL on a fall the holder did not suffer. | BUG | medium | `engine/sources/nse_mcp.py:249`; `engine/universe/store.py:394-405`; `engine/decision/rules.py:56-64` | Flag large DIVIDEND / RIGHTS ex-dates in the shared gate, then reviewed factor rows (gap G140). | D22b, 6C-S6 | AI Studio review, step 12 (13 Dec 2026) |
+| AR-D28 | The SEBI turnover fee sits in the 18% GST base from 2017, but GST on SEBI fees applies only from 18 Jul 2022. | BUG | low | `engine/config/costs_tax.json:132-140` | Dated GST-base entry (gap G142). | 6C-M | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 5. Algo engine (AR-A)
 
@@ -173,6 +178,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-W11 | latest.json is 2.1 MB and fetched with `no-store` on every visit; it also publishes the GitHub runner's absolute folder path (`watchlist[].components.quality_source`). | BUG | low | `website/data/latest.json` (2,121,104 bytes); `website/assets/app.js:1573-1574`; `website/vercel.json` (`/data/` no-store); `engine/quality_lists.py:487` | Repo-relative path; trim or split price history; revalidate (ETag) instead of no-store | PLAN-6 | 9D WEB-20 |
 | AR-W14 | MF NAV step does not check the NAVAll scheme name / plan / option of a listed code: a wrong code publishes another fund's NAV silently. | BUG | medium | `engine/sources/mf_nav.py`; `engine/config/mf_watchlist.csv` | `tracks` / `expect` columns; NAME_MISMATCH -> MISSING | PLAN-MF, D66, P5 | step 7 research |
 | AR-W15 | MF overlap (O024) for active funds has no allowed source (rule 3: AMFI NAVAll and MFapi give NAVs only); only index-fund overlap is possible (niftyindices lists). | GAP | low | CLAUDE.md rule 3; `engine/sources/mf_nav.py`; requirement O024 | Index-fund overlap only, active funds marked 'no allowed source'; Sir's choice #19 | PLAN-MF | steps 9-10 research (G132) |
+| AR-W16 | After a reviewed demerger price-factor row clears the flag (G044), the browser compares the broker's average cost with the adjusted price and peak, so a false or late stop-loss alert is possible on a lot bought before the ex-date. | BUG | high | `website/assets/wealth_core.js:517, 597-616, 1086-1097` | Keep a `DEMERGER_ADJUSTED` flag; WATCH 'check cost basis' until Sir marks the lot (gap G134). | ST7-1, AB1-5, Dec16 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 7. Operations, workflows, schedules, security (AR-O)
 
@@ -202,6 +208,7 @@ reproduces it; no plan or build is complete while either is open:
 | AR-O23 | CI never runs `test_workflows_parse.py` (no PyYAML): 14 tests collapse to one skip. | BUG | medium | `engine/tests/test_workflows_parse.py:8`; `.github/workflows/ci.yml:38`; ci-log run 48976840899 | Install pinned pyyaml; fail, not skip, when CI=true | P7, AD16 | step 7 research |
 | AR-O24 | Apps Script text expects HTTP 204 from a workflow dispatch; GitHub now returns 200 with the run ID. | DOC | low | PM section 5 Apps Script; docs.github.com REST | Accept 200 and 204 | O-1, AUD-B-03 | step 7 research |
 | AR-O25 | Verify-only workflows that also run on pull requests used 248 job-minutes since 5 Dec (14%, re-runs included), not in the G116 plan; redflag-probe and fundamentals-probe never cancel a superseded PR run, news-reader has no concurrency group. | BUG | low | `.github/workflows/redflag_probe.yml:18-20`, `fundamentals_probe.yml:20-22`, `news_reader.yml`; GitHub runs and jobs API 13 Dec 2026 | Cancel superseded pull_request runs (keep schedule / dispatch runs serial); count them per batch; push a PR once after local checks | D81, D37, PLAN-C3-1 | found 13 Dec 2026 (step 8) |
+| AR-O26 | An expired outside-timer token (HTTP 401) is only logged inside Apps Script; nobody is told, and the daily chain falls back to hours-late crons. | OPS | medium | `PROJECT_MASTER.md:385-399, 479` | E-mail Sir once a day on any non-200/204 dispatch (gap G135, B6-2). | D41, Dec18 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 8. Documents and records (AR-G)
 
@@ -212,6 +219,8 @@ reproduces it; no plan or build is complete while either is open:
 | AR-G04 | Tests and workflows depend on PROJECT_MASTER section 5 (the Apps Script source of truth and the runbook), which CLAUDE.md rule 10 says will be trimmed or removed. | DOC | low | `engine/tests/test_audit_b_f2_ops.py:312-325`; `engine/tests/test_batch_o_timer.py:19, 194`; `.github/workflows/daily_run.yml:14` | Name the future `plan/` home of the Apps Script text and runbook before trimming PM; move the tests with it | D49 | NEW-11 |
 | AR-G05 | Batch R report due to Sir by 24 Dec not finished (R.1b, R.4 open). | GAP | medium | `RESEARCH_UPGRADE_SPEC.md:671` (14.1) | Finish and send with the R.1b / R.4 options and the filings route | R.5 | HO-C41, SPEC-14.1-d |
 | AR-G06 | Requirements rows still to re-class: REQ-4 blocked rows (O006 / O014 "blocked" is false; O012 now D51). (REQ-3 is in AR-O21.) | DOC | low | register REQ-4 INVESTIGATE; `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv:7, 15` | Re-class with true evidence in step 6 | REQ-4 | OBS-43, HO-C44b |
+| AR-G07 | `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are never moved into `plan/` and trimmed by any batch, though CLAUDE.md and D49 require it. | DOC | low | CLAUDE.md lines 23-26, rule 10; `plan/Development_SoFar.md` B8-3 | Move live parts, then trim (gap G136, B8-3). | D49 | AI Studio review, step 12 (13 Dec 2026) |
+| AR-G08 | The requirements CSV marks O021, O026, O044 and V040 Done against open register rows, and O034 / V057 / O015 carry wrong wording. | DOC | low | `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` | CSV re-check against the register with a test (gap G137, B8-3). | REQ-4, D39, D66 | AI Studio review, step 12 (13 Dec 2026) |
 
 ## 9. Closed - fixed since the audits (with evidence)
 
@@ -353,6 +362,7 @@ listed above.
 * `RESEARCH_UPGRADE_SPEC.md` header now names `plan/Audit_report.md` among the `plan/` files.
 * Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new issues AR-O25 and AR-A08 (gap rows G128, G129); counts updated.
 * Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new issues AR-N31, AR-N32, AR-N33 and AR-W15 (gap rows G130, G131, G133, G132); counts updated.
+* Step 12 (13 Dec 2026, the AI Studio review decided in `plan/Gaps_list.md` 18.7): new issues AR-W16, AR-O26, AR-G07, AR-G08, AR-N34, AR-N35, AR-D27, AR-E15, AR-D28 (gap rows G134-G142); counts updated (129 open). AR-E01 / AR-N01 fixes extended: an end-to-end `pipeline.run` demerger test, a post-ex-entry stop lock-in test, `SCANNED_NO_TEXT_LAYER` for papers with no text layer and no OCR, and a test for unresolved scanned items (B1).
 
 **Follow-up the same day (Sir's reply to the step 5 report):** D74 = 09:15-11:15 IST (DONE; AR-G02 closed, docs
 aligned); new D79 - the two critical issues go into batch 1 of the build; AR-O03 re-checked in Google Cloud: the leaked

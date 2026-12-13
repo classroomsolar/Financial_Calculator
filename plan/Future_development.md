@@ -64,18 +64,19 @@ step 8 unless marked.
 
 | # | Choice | Recommendation | What in steps 9-10 waits on it |
 |---|---|---|---|
-| 1 | Free NSE-filings route after 6 Jan (R.1b) | **(a)** runner fetch + deterministic builder [High that it works today; Medium that NSE keeps allowing runners]. **New fact (13 Dec 2026):** NSE's website terms forbid systematic automated collection "on or in relation to" its website; the RSS feeds' own terms were not read - gap G133: Claude reads them before step 12 (so Sir decides with the fact) and records them in B7-2; the same clause also bears on the 09:30 reader's existing NSE filings fetch (D30). | F1-2 (G019) is built either way: with (b) every item gets `filing_match` NONE, reason FILINGS_MISSING, after 6 Jan. |
-| 2 | Newspaper layer after 6 Jan at Rs 0 (R.4) | **(c)** papers MISSING after 6 Jan; web facts (G015, as far as #18 allows) and filings keep news alive [High] | F1-4 (G014): with (c) a register-only PR; with (d) one config line (`last_expected_day`). |
-| 3 | Quality score for overlapping index lists (G036) | Run the comparison (B5-2) first; adopt (b) or (c) only if not worse on post-tax CAGR and drawdown [Medium] | F2-1 (adoption). |
-| 7 | Research variants on the paper clock (G053) | Approve the five proposed variants before the clock's first quarterly look [Medium] | F2-2 builds an engine per registered variant; another list = other registry entries, same code. |
+| 1 | Free NSE-filings route after 6 Jan (R.1b) | **(a)** runner fetch + deterministic builder [High that it works today; Medium that NSE keeps allowing runners]. **New fact (13 Dec 2026):** NSE's website terms forbid systematic automated collection "on or in relation to" its website; the RSS feeds' own terms were not read - gap G133: Claude reads them before step 12 (so Sir decides with the fact) and records them in B7-2; the same clause also bears on the 09:30 reader's existing NSE filings fetch (D30). | F1-2 (G019) is built either way: with (b) every item gets `filing_match` NONE, reason FILINGS_MISSING, after 6 Jan. | **Step 12 (G133 read, 13 Dec 2026):** NSE's RSS page lists 23 feeds on `nsearchives.nseindia.com/content/RSS/` with no feed-specific terms; the site Terms of Use apply. Recommendation stays (a) [Medium on the broad clause].
+| 2 | Newspaper layer after 6 Jan at Rs 0 (R.4) | **(c)** papers MISSING after 6 Jan; web facts (G015, as far as #18 allows) and filings keep news alive [High] | F1-4 (G014): with (c) a register-only PR; with (d) one config line (`last_expected_day`). | **Step 12:** new option (f) - keyword red-flag reader in Sir's own Apps Script (Drive OCR on parts of 2 MB or less) [Low-Medium feasibility]; recommendation stays (c).
+| 3 | Quality score for overlapping index lists (G036) | Run the comparison (B5-2) first; adopt (b) or (c) only if not worse on post-tax CAGR and drawdown [Medium] | F2-1 (adoption). | **Step 12:** decide on method; the B5-2 run is only a no-harm check (post-tax CAGR, drawdown, turnover, tax, sector mix) - (b) if no material harm.
+| 7 | Research variants on the paper clock (G053) | Approve the five proposed variants before the clock's first quarterly look [Medium] | F2-2 builds an engine per registered variant; another list = other registry entries, same code. | **Step 12:** variant 5 proposed as D44 family 5 (Alpha + Low-Vol 30 price-only), not "quality any-list".
 | 9 | V022 hourly refresh; V028 / V029 studies (G104) | V022 **(b)** cut; V028 / V029 **(a)** desk study [Medium] | F3-4. |
 | 10 | Page numbers on newspaper facts (G113) | **(c)** p.N key + optional printed page [Medium]. **New (ST9-4):** answer by step 12 so the prompt line rides the single reader paste in B7-3. | F3-3 (or B7-3). |
-| 11 | Research items Claude rejected (G054) | As listed in 18.4 #11 (walk-forward planned - it is requirement O034; residual momentum and Frog-in-the-Pan only if Sir picks (b)) [Medium] | F2-2 (which extra variants are added). |
+| 11 | Research items Claude rejected (G054) | As listed in 18.4 #11 (walk-forward planned - it is requirement O034; residual momentum and Frog-in-the-Pan only if Sir picks (b)) [Medium] | F2-2 (which extra variants are added). | **Step 12:** the walk-forward report is labelled "under 5 years - low power, information only".
 | 12 | Extra NSE MCP tools (G114) | **(b)** index P/E and market mood display-only; delivery quantity as a research-variant candidate [Medium] | F3-2. |
 | 14 | Later, once numbers exist (R2, R3, R4, R8, D44, D70) | Not answerable today; R2 after G067 (B6-5), R3 / R4 / R8 / D44 after F2-2's report, D70 after D46 "operational" | F2-3 R2 part (G069); F3-5 (G112). |
 | 17 | G091's planted failure inside the quiet window | **(b)** Sir presses "Run workflow" himself [Medium] | Nothing in steps 9-10 (step 13 B8 only). |
-| **18** | **NEW (step 9-10): D51 full-article reading vs the sites' own terms.** Business Standard's terms forbid robots, spiders and scripts that scrape content and require obeying robots.txt; Mint's owner (HT Digital) bans robots, crawlers and scrapers except public search engines. The other sites' terms and every robots.txt are not verified yet (section 5). | **(a)** fetch the article body only where robots.txt AND the terms allow it; everywhere else title + link, marked TERMS_BLOCKED (ST9-1). Optional with it, **(b)** Sir writes to each publisher asking written permission for private, non-commercial, facts-only reading (Rs 0; a written yes moves that site to body-allowed, with the letter's date). **(c)** drop the full-article part of D51 and keep the D32 headlines. [High that BS and Mint forbid it today; Medium on the other sites until read] | F1-1: the gate and the site list. The workflow is scheduled only if at least one site allows bodies (ST9-3). |
-| **19** | **NEW (step 9-10): MF overlap for active funds (G132).** Requirement O024 asks for scheme overlap; no allowed source gives an active fund's holdings (rule 3 lists AMFI NAVAll and MFapi - NAVs only). Index funds are fine: their holdings are the index list from niftyindices (allowed). | **(a)** overlap only for index funds / ETFs; active funds show "overlap: no allowed source" [Medium]. **(b)** add the funds' monthly portfolio disclosure files as a new allowed source (rule 3 change; their terms read first). | F2-5 builds (a) always; (b) adds one loader. |
+| **18** | **NEW (step 9-10): D51 full-article reading vs the sites' own terms.** Business Standard's terms forbid robots, spiders and scripts that scrape content and require obeying robots.txt; Mint's owner (HT Digital) bans robots, crawlers and scrapers except public search engines. The other sites' terms and every robots.txt are not verified yet (section 5). | **(a)** fetch the article body only where robots.txt AND the terms allow it; everywhere else title + link, marked TERMS_BLOCKED (ST9-1). Optional with it, **(b)** Sir writes to each publisher asking written permission for private, non-commercial, facts-only reading (Rs 0; a written yes moves that site to body-allowed, with the letter's date). **(c)** drop the full-article part of D51 and keep the D32 headlines. [High that BS and Mint forbid it today; Medium on the other sites until read] | F1-1: the gate and the site list. The workflow is scheduled only if at least one site allows bodies (ST9-3). | **Step 12:** (b) stays optional; official government feeds (G139, PIB / CCI) are the lawful supplement; ET and FE terms could not be read (NOT VERIFIED).
+| **19** | **NEW (step 9-10): MF overlap for active funds (G132).** Requirement O024 asks for scheme overlap; no allowed source gives an active fund's holdings (rule 3 lists AMFI NAVAll and MFapi - NAVs only). Index funds are fine: their holdings are the index list from niftyindices (allowed). | **(a)** overlap only for index funds / ETFs; active funds show "overlap: no allowed source" [Medium]. **(b)** add the funds' monthly portfolio disclosure files as a new allowed source (rule 3 change; their terms read first). | F2-5 builds (a) always; (b) adds one loader. | **Step 12:** new option **(c)** Sir loads the fund's monthly portfolio file (CSV) in his own browser - overlap in `wealth_core.js`, the file never leaves his device (AD3, no rule 3 change). (b) narrowed to AMFI's portfolio-disclosure files after a probe and terms read (rule 3 allows only the NAVAll file of AMFI). Recommendation: **(a) + (c)** [Medium].
+| **20** | **NEW (step 12): build F1-1 (web articles, G015) inside step 13 instead of step 14?** D51 says "now"; moving it changes the step order of D48. | **(a)** keep it in step 14 - titles keep coming from the D32 feeds and BS / Mint bodies are TERMS_BLOCKED; revisit only if the terms check finds a body-allowed site [Medium]. (b) build it right after A2 in step 13. | F1-1 timing only. |
 
 ## 3. GitHub Actions minutes (D81) - build cost per batch and running cost per month
 
@@ -138,10 +139,15 @@ branches listed for Sir to delete; rollback = revert the squash commit; data bra
 | Terms of ET, FE, Moneycontrol, CNBC-TV18, BusinessLine and FT: NOT VERIFIED (economictimes.indiatimes.com blocked by the fetch tool; the others not reached) | - | 13 Dec 2026 |
 | robots.txt of every news site: NOT VERIFIED - the session proxy refuses the news hosts (HTTP 403 connect_rejected for www.livemint.com and www.business-standard.com) | session proxy log | 13 Dec 2026 |
 | NSE website terms: "User is prohibited to conduct any systematic or automated data collection activities (including scraping, data mining, data extraction and data harvesting) on or in relation to our Website / Mobile Application" | https://nseindia.com/nse-terms-of-use (search result text) | 13 Dec 2026 |
-| Nifty500 Multicap Momentum Quality 50 has a Total Returns Index variant (base date 1 Apr 2005); Nifty500 Momentum 50 and Nifty Low Volatility 50 are NSE strategy indices; "Nifty100 Low Volatility 30" not seen in the sources read - NOT VERIFIED | https://www.niftyindices.com/Factsheet/Factsheet_Nifty500MulticapMQ50.pdf ; https://niftyindices.com/indices/equity/strategy-indices/nifty500--momentum--50 ; https://www.nseindia.com/products-services/indices-strategy | 13 Dec 2026 |
+| Nifty500 Multicap Momentum Quality 50 has a Total Returns Index variant (base date 1 Apr 2005); Nifty500 Momentum 50 and Nifty Low Volatility 50 are NSE strategy indices; Nifty100 Low Volatility 30 is also an NSE strategy index - VERIFIED in step 12 (niftyindices factsheet `Nifty100_LowVolatility30.pdf`, base 1 Apr 2005, launched 8 Jul 2016; NSE cm-market MCP lists `NIFTY100 LOWVOL30`, 13 Dec 2026) | https://www.niftyindices.com/Factsheet/Factsheet_Nifty500MulticapMQ50.pdf ; https://niftyindices.com/indices/equity/strategy-indices/nifty500--momentum--50 ; https://www.nseindia.com/products-services/indices-strategy | 13 Dec 2026 |
 | Income-tax Act 2025 in force from 1 Apr 2026; s.198: long-term gains on equity shares / equity-fund units above Rs 1,25,000 taxed at 12.5% (`costs_tax.json` already maps 111A -> 196, 112A -> 198) | https://www.incometaxindia.gov.in/w/section-198-78 ; https://www.incometaxindia.gov.in/documents/d/guest/press-release-income-tax-act-2025-comes-into-force-from-01-april-2026-pdf (CBDT, 1 Apr 2026) | 13 Dec 2026 |
 | NSE MCP tools named `get_market_mood` and `get_index_valuation` exist on the nse-bhavcopy server as listed to this session; not yet checked by `tools/list` on the engine's endpoint `https://mcp.nseindia.in/bhavcopy/cm/mcp` | tool list of this session; `engine/sources/nse_mcp.py:24` | 13 Dec 2026 |
 | GitHub Actions free allowance and per-job rounding | 18.5 (docs.github.com billing and runner-pricing pages) | 12 Dec 2026 |
+| NSE's RSS page: 23 feeds on `nsearchives.nseindia.com/content/RSS/`, offered for feed readers, no feed-specific terms; the site Terms of Use are linked in the footer (G133) | https://www.nseindia.com/rss-feed (-> www.nseindia.in/static/rss-feed) | 13 Dec 2026 |
+| AMFI has a portfolio-disclosure page; its file list loads by script (format not seen) | https://www.amfiindia.com/online-center/portfolio-disclosure | 13 Dec 2026 |
+| Income-tax Act 2025 s.69 (buy-back consideration = capital gains) and s.76 (specified mutual fund units bought on or after 1 Apr 2023 = short-term) | https://www.incometaxindia.gov.in/w/section-69-127 ; https://www.incometaxindia.gov.in/w/section-76-102 | 13 Dec 2026 |
+| PIB publishes RSS feeds (Hindi Delhi feeds seen; ministry filters and reuse terms not verified) | https://pib.gov.in/ViewRss.aspx | 13 Dec 2026 |
+| The cm-market tool `cm_get_equity_stocks` lists series EQ, BE, BL, BT, IL, IQ - BZ not listed | NSE cm-market MCP tool description | 13 Dec 2026 |
 
 ## 6. Batch F1 - news from the web, filings check, surveillance note, the after-6-Jan decision
 
@@ -195,6 +201,13 @@ pools per symbol only); no ASM / GSM / series rule (`engine/config/redflag_sourc
   * **F1-4 `docs/f1-r4`** (G014): `plan/Decision_Register.md` (or `engine/config/news_reader.json` with #2 (d)).
 * **Dates:** none needed (the reader's last expected day 5 Jan 2027 is already in config).
 * **Minutes:** about 90 (about 115 with #2 (d)) (section 3).
+
+**Step 12 changes (13 Dec 2026, review decided in `plan/Gaps_list.md` 18.7; they replace the text above where the two differ):**
+* **G015 (F1-1):** `web_articles.yml` is dispatched by the outside timer (`webArticles` trigger about 08:45 IST, added to the one-time timer paste of B6-2 if Sir has answered #20 by then, else F1's own paste) with the cron kept as the fallback (GitHub crons arrived hours late, 9-12 Dec). Facts keep no body text at all: the title from the feed + structured fields (symbols, numbers, event words); test `engine/tests/test_web_articles.py::test_no_field_copies_12_consecutive_body_words` (copy check, AD7). The "no text field over 200 characters" rule is replaced.
+* **New G139 (F1-1):** probe once the PIB English RSS (Finance, Corporate Affairs, Commerce) and the CCI orders page; if reachable and their terms allow automated reading, add them as official headline sources with a terms record (G131 pattern) - CLAUDE.md rule 3 / AD10 updated in the same PR.
+* **RSS descriptions (F1-1, G131):** each feed's terms record also says whether its `<description>` may be used; if yes, an own-words fact of 40 words or fewer (AD7) is kept from it.
+* **F1-3 (G022):** B3-3 already keeps `series` in the symbol master (Step 12, G018), so F1-3 only adds `surveillance_series` and the WATCH note; the probe checks whether BZ rows come at all (the tool lists EQ, BE, BL, BT, IL, IQ) - if not, BZ is recorded NOT_AVAILABLE, never guessed.
+* **Timing:** F1-1 stays in step 14 unless Sir chooses #20 (b).
 
 ## 7. Batch F2 - research engines, algo paper sub-ledgers, honest numbers, MF review, tax features
 
@@ -261,6 +274,15 @@ mapping (B8-2; the per-demat `account` column is added by F2-6 itself); G082 lat
   1 Feb, the first full use is the next year. No other outside date.
 * **Minutes:** about 150-180 (section 3).
 
+**Step 12 changes (13 Dec 2026, review decided in `plan/Gaps_list.md` 18.7; they replace the text above where the two differ):**
+* **F2-1 (G036):** adoption is decided on method (Sir's #3); the B5-2 run is a no-harm check, never a CAGR race.
+* **F2-2 (G053):** if Sir approves the Step 12 proposal, variant 5 is D44 family 5 (Alpha + Low-Vol 30 price-only) and does not depend on #3; if he keeps "quality any-list" and adopts #3 (b), variant 5 (registered in B5-3) is closed ADOPTED_AS_MODEL with its marks kept, never deleted.
+* **F2-2 (G054):** a circuit-hit PROXY day = close equals high (upper) or low (lower) AND the move from prev_close equals one band (2 / 5 / 10 / 20%) within one price tick; the MCP price-band field is used when present (EXACT); the walk-forward report is labelled "under 5 years - low power, information only".
+* **F2-3 (G068):** `subledger.book()` keeps per-strategy cash and `max_positions` as in `algo_backtest.run`; an entry without free cash is recorded `SKIPPED_NO_CASH`, never leveraged (P2); test adds 12 signals on Rs 10 lakh -> fills stop at the cash / max_positions limit (donchian_55 had 29 open signals).
+* **F2-4 (G079):** "Nifty100 Low Volatility 30 TRI" named (VERIFIED, section 5); scorecard 3 / 6 / 12-month TRI-relative returns are fixed horizons of 63 / 126 / 252 sessions from the entry price, computed apart from the S8 target / stop / 30-session resolution.
+* **F2-5 (G132):** builds option (a) always and, if Sir picks #19 (c), the browser loader for his own fund portfolio CSV (FileReader, never sent anywhere).
+* **F2-6 (G077):** scope adds Income-tax Act 2025 s.76 (specified MF / debt funds at slab), s.69 (buy-backs as capital gains from 1 Apr 2026), the loss set-off order before the Rs 1.25 lakh exemption, the pre-31 Jan 2018 FMV grandfathering note, MF STT on sale and exit loads in the idle-cash comparison, surcharge on slab-taxed debt-fund gains (not capped at 15%), and a harvest-preview warning that a same-day sell + rebuy is netted by the broker (no delivery, no loss booked) - each rate and section verified in the Act and dated in `costs_tax.json` first. The DP charge is applied once per ISIN per demat per day (G072).
+
 ### A5 - independent audit after F1 + F2 (D46)
 
 A read-only Claude Code agent that wrote none of F1-F2 audits everything built in steps 13-14 so far against
@@ -302,6 +324,10 @@ them; Sir's V022 / V028 / V029 answer carried out; the PC fallback runner planne
 * **Dates:** none needed.
 * **Minutes:** about 55-110 (section 3).
 
+**Step 12 changes (13 Dec 2026, review decided in `plan/Gaps_list.md` 18.7; they replace the text above where the two differ):**
+* **F3-1 (G081):** copies are stored as `history/<date>_<mode>.json.gz`; the monthly reset makes one new orphan commit that carries the newest 260 files (only old git history is dropped, never the kept files); test `test_history_reset_keeps_newest_260`.
+* **F3-5 (G112, G102):** the script first checks `market-data` freshness - if the last close is missing it runs `backfill.py` + `--mode evening`, then `--mode morning`; it pushes only through a PR or to a data branch, so G102's direct-push check stays meaningful.
+
 ### A6 - final independent audit (D46; closes step 14)
 
 As A5, over everything, plus the G110 coverage re-run (section 11): every row DONE (tests + evidence) or decided by Sir
@@ -327,6 +353,8 @@ Three adjustments:
 Sir's "now" for G015 is noted in section 0 (F1-1 could move into step 13 after A2 by Sir's decision in step 12); not
 moved here.
 
+**Step 12 (13 Dec 2026):** order kept; G139 (official government feeds) added to F1-1; F1-1's move into step 13 is Sir's #20 (recommendation: keep it in step 14). G053 now depends only on Sir's #7 (`plan/Gaps_list.md` 18.2 "Step 12").
+
 ## 10. New gaps found in steps 9-10 (rows added to `plan/Gaps_list.md`, `plan/Audit_report.md` in this PR)
 
 | ID | Gap | Severity | Audit ID | Register | Batch |
@@ -335,6 +363,12 @@ moved here.
 | G131 | The D32 headline feeds carry no terms record: `news_feeds.json` proves HTTP 200 only; HT's terms list its RSS feeds in scope and say separate feed terms may apply and access can be revoked. | low | AR-N32 | D32 | F1-1 |
 | G132 | MF overlap (O024) for active funds has no allowed source: rule 3 allows AMFI NAVAll and MFapi (NAVs only), so the G071 review page can show overlap only for index funds (niftyindices lists). | low | AR-W15 | PLAN-MF | F2-5 (+ choice #19) |
 | G133 | R.1b's runner fetch of NSE's RSS feeds (B7-2): NSE's website terms forbid systematic automated collection "on or in relation to" its website; the feeds' own terms were never read (the same clause bears on the 09:30 reader's existing filings fetch, D30). | low | AR-N33 | R.1b, AD13, D30 | before step 12: Claude reads the feed terms (where the NSE hosts are reachable - not from this session) so Sir decides #1 with them; B7-2 records them in config; if they forbid automated fetching, #1 (a) is withdrawn |
+
+**Step 12 (13 Dec 2026):**
+
+| ID | Gap | Severity | Audit ID | Register | Batch |
+|---|---|---|---|---|---|
+| G139 | Official government news sources (PIB, CCI, MCA) are not probed or used, though AD10 allows probed official sources and they keep lawful full-text news alive after 6 Jan. | medium | AR-N35 | D51, AD10 | F1-1 |
 
 ## 11. Coverage table (G110) - every steps 9-10 row and split part, and where it is built
 
@@ -365,6 +399,7 @@ evidence) or decided by Sir (step 12). Step-8 rows and parts are in `plan/Develo
 | G130 | F1-1 | 9-10 (new) | - | open (#18) |
 | G131 | F1-1 | 9-10 (new) | - | open |
 | G132 | F2-5 | 9-10 (new) | - | open (#19) |
+| G139 | F1-1 | 9-10 (added in step 12) | - | open |
 
 Rows listed: 21 (the 12 rows going only to steps 9-10 + the 5 split rows' future parts + G036 adoption + new G130,
 G131, G132; G110 itself is the table). G133 goes to step 8 (B7-2) and is mapped in `plan/Gaps_list.md` 18.2. With
