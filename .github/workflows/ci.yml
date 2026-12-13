@@ -3,6 +3,8 @@
 # The result is also written to the 'ci-log' branch so it can be read without the Actions page.
 # Job website (audit 9 Dec 2026, WEB-04): when the website, its data contract or the 2.1 writer changed, the
 # JS tests and the headless-browser check run too (about 2 minutes; skipped in a few seconds otherwise).
+# G116 rest (B2-1): a push to main whose tree was already tested by a green pull_request run of this workflow skips
+# test / website (job changes looks the artifact `tested-tree-<tree>` up; job record writes it after green tests).
 name: ci
 on:
   push:
@@ -23,12 +25,19 @@ jobs:
     # runs the privacy/secret scan on every change, so a docs-only PR keeps one green GitHub check (CLAUDE.md rule 9).
     # PROJECT_MASTER.md and RESEARCH_UPGRADE_SPEC.md are NOT docs-only here: tests read them. Unknown base (manual
     # run, new branch, fetch failed) = run everything. Plain git, no third-party action.
-    runs-on: ubuntu-latest
+    # G116 rest (B2-1, Step 12): on a push to main only, the pushed tree (git rev-parse HEAD^{tree}) is looked up as the
+    # artifact `tested-tree-<tree>` (Actions API, actions: read); test / website are skipped ONLY when it belongs to a
+    # successful `ci` pull_request run of this repository. Any error or doubt = run everything. A pull_request run or
+    # a manual run never skips this way.
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      code: ${{ steps.final.outputs.code }}
+      pr_log_b64: ${{ steps.tested.outputs.pr_log_b64 }}
+      pr_run: ${{ steps.tested.outputs.pr_run }}
     steps:
       - uses: actions/checkout@v7
       - name: Privacy and secret scan on every change (engine/ops/secret_scan.py)
@@ -55,6 +64,23 @@ jobs:
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "code changed: $code"
+      - name: Was this pushed tree already tested by a green pull_request run?
+        id: tested
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/pr_tested_tree.py "$GITHUB_REPOSITORY" "$(git rev-parse 'HEAD^{tree}')"
+      - name: Skip tests when the pushed tree was already tested by a green pull_request run
+        id: final
+        env:
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ steps.diff.outputs.code }}
+          TESTED: ${{ steps.tested.outputs.tested }}
+        run: |
+          code="$CODE"
+          if [ "$EVENT" = "push" ] && [ "$TESTED" = "true" ]; then code=false; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "run test/website: $code (tree already tested by a green pull_request run: ${TESTED:-no})"
   test:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -64,6 +90,7 @@ jobs:
       contents: read
     outputs:
       log_b64: ${{ steps.log.outputs.b64 }}
+      tree: ${{ steps.tree.outputs.tree }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -76,14 +103,17 @@ jobs:
         run: python engine/ops/secret_scan.py
       - name: pytest + run_daily.py --dry-run
         run: |
-          pip install -q pytest pypdf==7.3.0      # same pin as news_reader.yml (OPS-20)
-          rc=0; python -m pytest -q > pytest.txt 2>&1 || rc=$?; echo "pytest exit=$rc" >> pytest.txt
+          pip install -q pytest pypdf==7.3.0 pyyaml==6.0.3      # pin as in news_reader.yml (OPS-20); pyyaml = G117, the workflow-file tests
+          rc=0; python -m pytest -q -rs > pytest.txt 2>&1 || rc=$?; echo "pytest exit=$rc" >> pytest.txt
           rc=0; python engine/run_daily.py --dry-run > dry.txt 2>&1 || rc=$?; echo "dry-run exit=$rc" >> dry.txt
           tail -25 pytest.txt; cat dry.txt
           grep -q "^pytest exit=0$" pytest.txt && grep -q "^dry-run exit=0$" dry.txt
-      - name: Log text for the ci-log branch (pushed by job log)
+      - name: Tested tree (G116, recorded by job record after green tests)
+        id: tree
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Log text (ci-log branch for a push, tail artifact for G116 on a pull_request)
         id: log
-        if: always() && github.event_name != 'pull_request'
+        if: always()
         run: |
           { echo "ci ${{ job.status }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest (last 25 lines)"; tail -25 pytest.txt 2>/dev/null
@@ -93,9 +123,11 @@ jobs:
     # The result is appended to branch ci-log so it can be read without the Actions page: logs/<IST date>_<run id>.txt
     # (newest 60 kept), ci_log.txt = this run; retried, and a failed push is a warning, never a red run
     # (.github/scripts/push_log.sh, OPS-09). The only job with a write token; never on a pull request (OPS-20).
-    needs: test
+    # G116 rest: when job test was skipped because a green pull_request run already tested this tree, the PR run's pytest
+    # and dry-run tail (artifact tested-log-<tree>, read by job changes) is copied into ci-log instead.
+    needs: [changes, test]
     if: always() && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: write
@@ -107,8 +139,14 @@ jobs:
           TOKEN: ${{ github.token }}
           LOG_B64: ${{ needs.test.outputs.log_b64 }}
           TEST_RESULT: ${{ needs.test.result }}
+          PR_LOG_B64: ${{ needs.changes.outputs.pr_log_b64 }}
+          PR_RUN: ${{ needs.changes.outputs.pr_run }}
         run: |
-          if [ -n "$LOG_B64" ] && echo "$LOG_B64" | base64 -d > /tmp/ci_log.txt && [ -s /tmp/ci_log.txt ]; then :; else
+          if [ -n "$LOG_B64" ] && echo "$LOG_B64" | base64 -d > /tmp/ci_log.txt && [ -s /tmp/ci_log.txt ]; then :;
+          elif [ "$TEST_RESULT" = "skipped" ] && [ -n "$PR_LOG_B64" ] && echo "$PR_LOG_B64" | base64 -d > /tmp/pr_log.txt && [ -s /tmp/pr_log.txt ]; then
+            { echo "ci tests skipped on this push | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ) | same tree already tested by green pull_request run $PR_RUN"
+              echo "--- log text of that pull_request run follows"; cat /tmp/pr_log.txt; } > /tmp/ci_log.txt
+          else
             echo "ci $TEST_RESULT | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ) | no log text from job test" > /tmp/ci_log.txt
           fi
           bash .github/scripts/push_log.sh ci-log /tmp/ci_log.txt ci_log.txt
@@ -222,3 +260,37 @@ jobs:
           fi
           python engine/validate_latest_json.py --require 2.1 /tmp/live_latest.json
           test -z "$(git status --porcelain -- website/data/latest.json)" || { echo "::error::website/data/latest.json was modified"; exit 1; }
+  record:
+    # G116 rest (B2-1): after green tests (and a website / live-check that is green or skipped), a pull_request run
+    # records the tested tree: a 1-byte artifact `tested-tree-<tree>` (3 days) plus the pytest / dry-run tail as
+    # `tested-log-<tree>` for job log of the later push run. The tree is the one job test actually ran on.
+    needs: [test, website, live-check]
+    if: >-
+      always() && github.event_name == 'pull_request' && needs.test.result == 'success' &&
+      contains(fromJSON('["success","skipped"]'), needs.website.result) &&
+      contains(fromJSON('["success","skipped"]'), needs.live-check.result)
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      LOG_B64: ${{ needs.test.outputs.log_b64 }}
+    steps:
+      - name: Write the two small files
+        run: |
+          mkdir -p /tmp/rec/mark /tmp/rec/log
+          printf 1 > /tmp/rec/mark/tested
+          echo "$LOG_B64" | base64 -d > /tmp/rec/log/ci_log.txt
+          test -s /tmp/rec/log/ci_log.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-tree-${{ needs.test.outputs.tree }}
+          path: /tmp/rec/mark/tested
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-log-${{ needs.test.outputs.tree }}
+          path: /tmp/rec/log/ci_log.txt
+          retention-days: 3
+          if-no-files-found: error
