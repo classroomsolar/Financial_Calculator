@@ -69,9 +69,11 @@ SELL_CALLS = ("SELL", "REDUCE")
 LIQUIDITY_GATES = ("LIQUIDITY_BOTTOM_10PCT", "LIQUIDITY_DATA_MISSING")
 DATA_GATES = ("PRICE_GAPS_IN_LOOKBACK", "STALE_PRICES", "PRICE_SOURCE_FAILED", "CORPORATE_ACTIONS_UNVERIFIED",
               "LENDER_TYPE_UNRESOLVED", "QUALITY_LISTS_STALE", "QUALITY_LISTS_MISSING", "UNIVERSE_TOO_SMALL",
-              "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL")
-# Data gates that mean the stock's own price data is stale or incomplete (the DATA pill).
-STALE_DATA_GATES = ("STALE_PRICES", "PRICE_SOURCE_FAILED", "PRICE_GAPS_IN_LOOKBACK", "CORPORATE_ACTIONS_UNVERIFIED")
+              "COMPLETENESS_GATE", "PLEDGE_GATE", "SECTOR_MODEL_MISSING", "PEER_GROUP_TOO_SMALL", "CA_RESIDUAL_REVIEW")
+# Data gates that mean the stock's own price data is stale or incomplete (the DATA pill). CA_RESIDUAL_REVIEW
+# (G034, B2-3): a corporate-action residual above 12% inside the lookback - the series is not trusted (DATA = FAIL).
+STALE_DATA_GATES = ("STALE_PRICES", "PRICE_SOURCE_FAILED", "PRICE_GAPS_IN_LOOKBACK", "CORPORATE_ACTIONS_UNVERIFIED",
+                    "CA_RESIDUAL_REVIEW")
 # 6A.7: a latest bar in one of these NSE series = surveillance (BE = trade-to-trade, BZ = the Z group): no BUY.
 SURVEILLANCE_SERIES = ("BE", "BZ")
 # Decision 25 (audit batch 5, kept in batch 6A): an algo EXIT ("avoid") signal of a strategy that passed its screen
@@ -117,6 +119,8 @@ HARD_RULES = [
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
+    "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, "
+    "UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25).",
 ]
 BLOCK_TEXT = {
@@ -862,6 +866,8 @@ def stock_blocks(sym: str, row: dict | None, flags: dict, exit_signals: dict | N
     out += [r for r in reasons if r in DATA_GATES]
     if "DEMERGER_UNADJUSTED_REVIEW" in reasons or any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in fl):
         out.append("DEMERGER_UNADJUSTED_REVIEW")
+    if "UNIVERSE_REMOVED_PENDING_REVIEW" in reasons or "UNIVERSE_REMOVED_PENDING_REVIEW" in fl:
+        out.append("UNIVERSE_REMOVED_PENDING_REVIEW")       # G141 (B2-3): left NSE's fresh Nifty 500 list
     if row.get("decision") == "INSUFFICIENT_DATA" or row.get("missing"):
         out.append("INSUFFICIENT_DATA")
     if BLOCK_ON_ACTIVE_ALGO_EXIT and (exit_signals or {}).get(sym):
@@ -1184,7 +1190,7 @@ ALGO_SELL_CODES = ("ALGO_EXIT", "ALGO_STOPPED", "ALGO_TARGET_HIT", "ALGO_EXITED"
 PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM")        # not evaluated across a demerger (CODE-03)
 # not applied while an unadjusted demerger is in the lookback, bought before or after it (G001 / G125, B1-1)
 LOOKBACK_RULE_CODES = ("RANK_EXIT",) + ALGO_SELL_CODES
-DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING")
+DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK")
 ALGO_CLOSED = ("STOPPED", "TARGET_HIT", "EXITED", "EXPIRED")
 
 
@@ -1258,12 +1264,17 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     shows the same "Checks passed" pills as the list rows (checks_passed)."""
     alerts = [a for a in (alerts or []) if isinstance(a, dict)]
     codes = [a.get("code") for a in alerts]
-    dem = [a for a in alerts if a.get("code") == "DEMERGER_CHECK"]
+    # G140 (B2-3): CASH_EVENT_CHECK (a large dividend / rights ex-date after the buy date) is always price-only
+    dem = [{"price_only": True} if a.get("code") == "CASH_EVENT_CHECK" else a for a in alerts
+           if a.get("code") in ("DEMERGER_CHECK", "CASH_EVENT_CHECK")]
     demerger = bool(dem)
     # G001 / G125 (B1-1): the rank exit and the algo exits read the false fall in the lookback whether the stock was
     # bought before or after the ex-date; the price rules only when the ex-date is after the buy date (an alert
-    # with rank_only true = every ex-date is on or before the buy date)
+    # with rank_only true = every ex-date is on or before the buy date). G134 (B2-3): an alert with price_only true
+    # (the demerger is ADJUSTED in the series, the lot was bought before it, cost basis not checked) blocks the price
+    # rules only - the rank and the algo exits are valid again.
     price_blocked = any(a.get("rank_only") is not True for a in dem)
+    demerger = any(a.get("price_only") is not True for a in dem)
     live = [a for a in alerts if not ((price_blocked and a.get("code") in PRICE_RULE_CODES)
                                       or (demerger and a.get("code") in LOOKBACK_RULE_CODES))]
     sell = [a for a in live if a.get("severity") == "SELL"

@@ -221,3 +221,21 @@ def test_stitch_refuses_a_boundary_jump_above_10_percent():
     new[i] = dict(new[i], close=round(new[i]["prev_close"] * 1.09, 2))       # 9% is a normal day: stitched
     merged, why = renames.stitch(old, new, ROW)
     assert why is None
+
+
+# ---------------------------------------------------------------- G044 (B2-3): TATAMOTORS -> TMPV
+def test_tatamotors_tmpv_join():
+    """G044 / AB6-1: the reviewed TATAMOTORS -> TMPV rename row (NSE bhavcopy read 13 Dec 2026: TATAMOTORS last bar
+    2025-10-23 close 405.85; TMPV first bar 2025-10-24 prevClose 405.85, close 403.3) is accepted and stitches;
+    TMPV is no longer in the not-joined list."""
+    got = renames.load()
+    row = got["accepted"]["TMPV"]
+    assert (row["old"], row["last_old_session"], row["first_new_session"]) == ("TATAMOTORS", "2025-10-23", "2025-10-24")
+    assert row["old_last_close"] == row["new_first_prev_close"] == 405.85
+    doc = json.loads(renames.RENAMES_FILE.read_text(encoding="utf-8"))
+    assert "TMPV" not in {r["new"] for r in doc.get("not_joined") or []}
+    old = [{"date": "2025-10-21", "series": "EQ", "close": 401.85, "prev_close": 399.75},   # fixture around the
+           {"date": "2025-10-23", "series": "EQ", "close": 405.85, "prev_close": 401.85}]  # real boundary bars
+    new = [{"date": "2025-10-24", "series": "EQ", "close": 403.3, "prev_close": 405.85}]
+    merged, why = renames.stitch(old, new, row)
+    assert why is None and [b["date"] for b in merged] == ["2025-10-21", "2025-10-23", "2025-10-24"]

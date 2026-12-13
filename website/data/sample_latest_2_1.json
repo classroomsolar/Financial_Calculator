@@ -14748,6 +14748,7 @@
     "RED_FLAG: no SUSPECTED or CONFIRMED red flag on the stock (D20).",
     "DATA: no price-gap (S4), stale-price, corporate-action or other data gate; no missing model input.",
     "DEMERGER: no unadjusted demerger under review (S12).",
+    "UNIVERSE: still in NSE's fresh Nifty 500 list while the universe status is 'changed' (G141, UNIVERSE_REMOVED_PENDING_REVIEW until the reviewed universe file is merged).",
     "ALGO_EXIT: no algo EXIT signal of a strategy that passed its screen on the stock today (decision 25)."
    ],
    "never": "News, expert calls, themes and algo signals never lift a stock into BUY, and nothing lifts a stock that fails a hard rule: it is shown under WATCH with its blocking codes (fail closed).",
@@ -14811,7 +14812,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:ldjdiimbiaojopioddjfkhchdbgffapojjleailbcmfkaibmhpbebfmdgaedjkdc",
+  "list_hash": "sha256:neokdahecndbdjecacjniipajjpmhiedgppaogklmmjfnmcbjghiiaalehojfion",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {

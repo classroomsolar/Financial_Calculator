@@ -24,7 +24,7 @@
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
-    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
+    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
   var CHECK_TERM = { RANK: 'check_rank', REGIME: 'check_regime', RED_FLAGS: 'check_red_flags', DATA: 'check_data', LIQUIDITY_SERIES: 'check_liquidity_series',
@@ -51,11 +51,15 @@
     // blocking codes of Today's list (engine/decision/todays_list.py)
     RED_FLAG_SUSPECTED: 'red_flag_suspected', RED_FLAG_CONFIRMED: 'red_flag_confirmed', QUANT_NOT_BUY: 'code_quant_not_buy',
     NOT_IN_UNIVERSE: 'code_not_in_universe', INSUFFICIENT_DATA: 'decision_insufficient', NO_NEW_BUYS: 'no_new_buys', ALGO_EXIT_ACTIVE: 'code_algo_exit_active',
-    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far' };
+    NEXT_WEEKLY_CHECK: 'code_next_weekly_check', SURVEILLANCE_SERIES: 'code_surveillance_series', PRICE_MOVED_TOO_FAR: 'code_price_moved_too_far',
+    // B2-3: G034 residual gate, G141 universe change
+    CA_RESIDUAL_REVIEW: 'code_ca_residual_review', UNIVERSE_REMOVED_PENDING_REVIEW: 'code_universe_removed_pending_review' };
   // Flag codes that carry a number, date or type (contract watchlist.flags x-known-patterns): matched by prefix.
   var CODE_PREFIX_TERM = { 'ADVERSE_EVENT:': 'code_adverse_event', 'PRICE_GAPS_': 'code_price_gaps_n_of_m', 'LIQUIDITY_RANK_': 'code_liquidity_rank',
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
-    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check' };
+    'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check',
+    'CA_RESIDUAL_REVIEW': 'code_ca_residual_review', 'UNADJUSTED_CASH_EVENT': 'code_unadjusted_cash_event', 'DEMERGER_ADJUSTED': 'code_demerger_adjusted',
+    'UNIVERSE_REMOVED_PENDING_REVIEW': 'code_universe_removed_pending_review' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
   var ALGO_STATE_TERM = { VALID: 'algo_state', STOPPED: 'algo_stop_loss', TARGET_HIT: 'algo_target', EXITED: 'algo_trailing_rule', EXPIRED: 'algo_trailing_rule', DEMERGER_UNADJUSTED: 'algo_state' };
@@ -463,8 +467,9 @@
     var rows = pf.items.map(function (it) {
       var h = it.h, alerts = it.alerts.slice();
       if (h.type === 'STOCK') {
-        var d = W.demergerAlert(h, it.row), ta = W.triageAlert(it.tri);
+        var d = W.demergerAlert(h, it.row), ce = W.cashEventAlert(h, it.row), ta = W.triageAlert(it.tri);
         if (d) alerts.push(d);
+        if (ce) alerts.push(ce);                    // G140 (B2-3): large dividend / rights ex-date after the buy date
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });

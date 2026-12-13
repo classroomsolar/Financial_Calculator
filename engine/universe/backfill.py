@@ -394,17 +394,25 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
         except SourceDataError as e:
             ca.update(status="CORPORATE_ACTIONS_UNVERIFIED", error=str(e)[:400])
     first, last = raw[0]["date"], raw[-1]["date"]
-    demergers = [a for a in ca.get("other_events", []) if "demerger" in (a.get("purpose") or "").lower()
-                 and first < a["exDate"] <= last]
-    flags += [f"DEMERGER_UNADJUSTED {a['exDate']}" for a in demergers]
+    # G044 (B2-3): reviewed DEMERGER_PRICE_FACTOR rows that passed the open / T-1 close check (ca_overrides.apply)
+    pf = [{"exDate": r["ex_date"], "actionType": r["event"], "factor": r["factor"]}
+          for r in ca.get("overrides") or [] if r.get("event") in ca_overrides.PRICE_FACTOR_EVENTS
+          and r.get("status") == "APPLIED" and ca.get("status") == "ok"]
+    if ca.get("overrides") is not None:
+        ca["price_factors"] = pf
+    pf_dates = {e["exDate"] for e in pf}
+    demergers = sorted({a["exDate"] for a in ca.get("other_events", [])
+                        if "demerger" in (a.get("purpose") or "").lower() and first < a["exDate"] <= last} | pf_dates)
+    # an adjusted demerger keeps a flag of its own (G134: the browser still checks Sir's cost basis of an old lot)
+    flags += [f"DEMERGER_ADJUSTED {d}" if d in pf_dates else f"DEMERGER_UNADJUSTED {d}" for d in demergers]
     if ca.get("status") == "ok":
         # DATA-08: an ex-date whose move is still above 12% after the applied factor is flagged for a human
-        res = store.residuals(raw, ca["applied"], ca.get("other_events"))
+        res = store.residuals(raw, ca["applied"] + pf, ca.get("other_events"))
         ca["residual_check"] = {"limit_pct": store.RESIDUAL_LIMIT * 100,
                                 "flagged": [r for r in res if r["status"] == "RESIDUAL_ABOVE_LIMIT"],
                                 "unchecked_gap": [r["ex_date"] for r in res if r["status"] == "UNCHECKED_GAP"]}
         flags += [f"CA_RESIDUAL_ABOVE_12PCT {r['ex_date']}" for r in ca["residual_check"]["flagged"]]
-        adj = store.adjust(raw, ca["applied"])
+        adj = store.adjust(raw, ca["applied"] + pf)
         adj_bytes = store.to_csv_bytes(adj, store.ADJ_COLUMNS)
         store.write_gz(store.adj_path(st, sym), adj_bytes)
         entry.update(adj_sha256=store.sha256(adj_bytes), adjusted_status=store.ADJUSTED_STATUS)

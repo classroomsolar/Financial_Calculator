@@ -259,3 +259,100 @@ def test_engine_status_shows_the_symbols_without_a_bar(tmp_path):
     assert vlj.validate(doc, require_version="2.1") == []
     st = doc["pipeline_status"]["sources"]["market_data_store"]
     assert st["no_bar_for_target"] == 1 and st["status"] == "ok" and st["min_coverage_share"] == 0.97
+
+
+# ---------------------------------------------------------------- G044 (B2-3): the demerger price-factor cure
+from universe import ca_overrides  # noqa: E402
+
+# The TATAMOTORS -> TMPV demerger of 2025-10-14 (NSE official MCP, nse-bhavcopy, read by the lead 13 Dec 2026):
+# T-1 close 2025-10-13 660.75; ex-date open 2025-10-14 400.0 (prevClose 660.75); factor 400.0 / 660.75 = 0.605373.
+# The bars around it below are a SYNTHETIC fixture (only these three numbers are real).
+TMPV_ROW = {"symbol": "TMPV", "event": "DEMERGER_PRICE_FACTOR", "ex_date": "2025-10-14", "factor": 0.605373,
+            "t1_close": 660.75, "ex_open": 400.0, "source_url": "https://mcp.nseindia.in/bhavcopy/cm/mcp",
+            "checked_on": "2026-12-13", "reviewer_note": "test row (fixture)"}
+DEMERGER_EVENT = {"exDate": "2025-10-14", "actionType": "OTHER", "purpose": "Demerger", "adjustmentFactor": 1.0}
+
+
+def _tmpv_raw():
+    days = ["2025-10-08", "2025-10-09", "2025-10-10", "2025-10-13", "2025-10-14", "2025-10-15", "2025-10-16"]
+    closes = [655.0, 658.0, 662.0, 660.75, 402.0, 405.0, 407.0]
+    out, prev = [], 650.0
+    for d, c in zip(days, closes):
+        o = 400.0 if d == "2025-10-14" else c
+        out.append({"date": d, "series": "EQ", "open": o, "high": max(o, c) + 1, "low": min(o, c) - 1, "close": c,
+                    "prev_close": prev, "volume": 5000.0, "traded_value": c * 5000.0})
+        prev = c
+    return out
+
+
+def _adjusted_tmpv(tmp_path, monkeypatch, rows):
+    monkeypatch.setattr(backfill, "_OVERRIDES", {"accepted": {"TMPV": rows} if rows else {}, "rejected": []})
+    raw = _tmpv_raw()
+    entry, ca = {}, {"checked_from": raw[0]["date"], "checked_to": raw[-1]["date"], "source": "test"}
+    backfill._adjusted(tmp_path, "TMPV", raw, [dict(DEMERGER_EVENT)], entry, ca, raw[-1]["date"])
+    return entry, raw
+
+
+def test_demerger_price_factor_row_adjusts_series(tmp_path, monkeypatch):
+    """G044: a reviewed DEMERGER_PRICE_FACTOR row is accepted, the store checks it against the ex-date open / T-1
+    close (within 0.5%), multiplies every pre-ex open / high / low / close by it (adjusted 2025-10-13 close =
+    660.75 x 0.605373), never touches the volume, and the DEMERGER_UNADJUSTED flag gives way to DEMERGER_ADJUSTED."""
+    assert ca_overrides.check_row(TMPV_ROW, dt.date(2026, 12, 13)) is None
+    entry, raw = _adjusted_tmpv(tmp_path, monkeypatch, [TMPV_ROW])
+    ca = entry["corporate_actions"]
+    assert ca["overrides"][0]["status"] == "APPLIED", ca["overrides"]
+    assert ca["price_factors"] == [{"exDate": "2025-10-14", "actionType": "DEMERGER_PRICE_FACTOR",
+                                    "factor": 0.605373}]
+    adj = {b["date"]: b for b in store.read_bars(store.adj_path(tmp_path, "TMPV"))}
+    assert adj["2025-10-13"]["close"] == pytest.approx(660.75 * 0.605373, abs=1e-6)
+    assert adj["2025-10-13"]["open"] == pytest.approx(660.75 * 0.605373, abs=1e-6)
+    assert adj["2025-10-13"]["high"] == pytest.approx(661.75 * 0.605373, abs=1e-6)
+    assert adj["2025-10-14"]["close"] == 402.0 and adj["2025-10-14"]["adj_factor"] == 1.0
+    raw_by = {b["date"]: b for b in raw}
+    for d, b in adj.items():                                    # pre-ex volume unchanged after the factor row
+        assert b["volume"] == raw_by[d]["volume"], d
+    assert adj["2025-10-13"]["adj_factor"] == pytest.approx(0.605373)
+    assert "DEMERGER_ADJUSTED 2025-10-14" in entry["flags"]
+    assert not any(f.startswith("DEMERGER_UNADJUSTED") for f in entry["flags"])
+
+
+def test_demerger_price_factor_row_contradicted_by_the_open_is_not_applied(tmp_path, monkeypatch):
+    """G044 fail closed: a factor more than 0.5% away from ex-date open / T-1 close changes nothing - the series
+    stays unadjusted and keeps its DEMERGER_UNADJUSTED flag (the B1 gate stays shut)."""
+    bad = dict(TMPV_ROW, factor=0.62, ex_open=409.665)               # 409.665 / 660.75 = 0.62, 2.4% off the open
+    assert ca_overrides.check_row(bad, dt.date(2026, 12, 13)) is None
+    entry, raw = _adjusted_tmpv(tmp_path, monkeypatch, [bad])
+    line = entry["corporate_actions"]["overrides"][0]
+    assert line["status"] == "NOT_APPLIED" and "0.5%" in line["detail"]
+    adj = {b["date"]: b for b in store.read_bars(store.adj_path(tmp_path, "TMPV"))}
+    assert adj["2025-10-13"]["close"] == 660.75
+    assert "DEMERGER_UNADJUSTED 2025-10-14" in entry["flags"]
+
+
+@pytest.mark.parametrize("change, why", [
+    ({"factor": 1.2}, "between 0 and 1"),
+    ({"factor": 0.5}, "ex_open / t1_close"),
+    ({"t1_close": None}, "t1_close"),
+])
+def test_bad_demerger_price_factor_row_is_rejected(tmp_path, change, why):
+    p = tmp_path / "o.json"
+    p.write_text(json.dumps({"rows": [dict(TMPV_ROW, **change)]}), encoding="utf-8")
+    doc = ca_overrides.load(p, today=dt.date(2026, 12, 13))
+    assert doc["accepted"] == {} and why in doc["rejected"][0]["reason"]
+
+
+def test_demerger_cost_split_row_stays_unreviewed_and_never_reaches_the_store():
+    """G044: the TATAMOTORS / TMPV tax cost split is a separate DEMERGER_COST_SPLIT row, NOT VERIFIED (no ratio
+    typed until the company's own letter is read); the store never applies it."""
+    doc = ca_overrides.load(today=dt.date(2026, 12, 13))
+    assert doc["rejected"] == []
+    (split,) = doc["cost_splits"]["TMPV"]
+    assert split["status"] == "NOT_VERIFIED" and split.get("parent_cost_share") is None
+    assert all(r["event"] != "DEMERGER_COST_SPLIT" for rows in doc["accepted"].values() for r in rows)
+    rows = {(s, r["ex_date"]): r for s, rs in doc["accepted"].items() for r in rs}
+    want = {("VEDL", "2026-04-30"): (0.374224, 773.6, 289.5), ("HINDUNILVR", "2025-12-05"): (0.983673, 2462.2, 2422.0),
+            ("HEGAM", "2026-09-07"): (0.35702, 728.25, 260.0), ("TMPV", "2025-10-14"): (0.605373, 660.75, 400.0)}
+    for k, (f, c, o) in want.items():
+        r = rows[k]
+        assert r["event"] == "DEMERGER_PRICE_FACTOR" and (r["factor"], r["t1_close"], r["ex_open"]) == (f, c, o), k
+        assert r["checked_on"] == "2026-12-13" and r["nse_record"] and r["price_record"], k

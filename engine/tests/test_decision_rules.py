@@ -148,7 +148,7 @@ def test_left_universe_exits_but_insufficient_data_does_not():
     a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="AVOID", reasons=["LIQUIDITY_BOTTOM_10PCT"]))
     assert a["rule"] == "D22a" and "LIQUIDITY_BOTTOM_10PCT" in a["reason"]
     a, _ = decide_one("AAA", series, pos(50), dict(row("AAA", None), decision="INSUFFICIENT_DATA"))
-    assert a is None
+    assert (a["action"], a["rule"]) == ("WATCH", "DATA")         # G033: never a silent skip, never a rank exit
 
 
 # ---------------- trim D22d ----------------
@@ -394,3 +394,180 @@ def test_rank_tilt_only_for_eligible_sources_inside_the_band():
                      {"source_id": "good", "symbol": "C", "direction": 1}, {"source_id": "new", "symbol": "D", "direction": 1}]}
     t = scorecard.rank_tilts(sc, {"A": 30, "B": 10, "C": 61, "D": 5}, MODEL["scorecard"])
     assert t == {"A": 5, "B": -5}                                             # C outside 1-60, D not eligible
+
+
+# ---------------- G032 (B2-3): a holding the engine cannot value ----------------
+def test_unvalued_holding_is_never_trimmed():
+    """Lock-in (G032 review point REJECTED, step 12): a position with no close since its entry never reaches the
+    TRIM branch - it gets WATCH DATA and nothing else, whatever its ledger size."""
+    state = {"cash": 100_000.0, "positions": {"ZZZ": pos(30, invested=900_000.0)}, "pending": []}
+    for weekly in (False, True):
+        acts, orders = rules.decide(ctx(ps=FakeStore({}), rows={"ZZZ": row("ZZZ", 5)}, state=state, weekly=weekly))
+        mine = [(a["action"], a["rule"]) for a in acts if a["symbol"] == "ZZZ"]
+        assert mine == [("WATCH", "DATA")], weekly
+        assert not any(o["side"] == "TRIM" for o in orders)
+
+
+def test_unvalued_holding_does_not_silently_skip_buys():
+    """G032: one held position with no bars at a weekly check. Either the buys run on a total that values it at its
+    ledger cost (PARTLY_ESTIMATED, the buy evidence says so), or WATCH DATA says the weekly buys were not run.
+    main: the total is unknown, every BUY is skipped and no row or note says why."""
+    series = flat(300, lambda i, n: 100.0)
+    state = {"cash": 950_000.0, "positions": {"ZZZ": pos(30, invested=50_000.0)}, "pending": []}
+    notes = []
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 1), "ZZZ": row("ZZZ", 30)},
+                                    state=state, weekly=True, notes=notes))
+    buys = [a for a in acts if a["action"] == "BUY"]
+    skipped = [a for a in acts if a["rule"] == "DATA" and "weekly buys" in a["reason"].lower()]
+    assert buys or skipped
+    assert [a["symbol"] for a in buys] == ["AAA"]                     # one estimated position, 5% of the total
+    assert any("PARTLY_ESTIMATED" in e["text"] and "ZZZ" in e["text"] for e in buys[0]["evidence"])
+    assert buys[0]["evidence"] and orders[0]["value_inr"] == pytest.approx(0.05 * 1_000_000.0)
+    assert any("ZZZ" in n and "ledger cost" in n for n in notes)
+
+
+def test_two_unvalued_holdings_skip_buys_with_a_watch_data_note():
+    """G032: more than one estimated position (or more than 10% of the total) -> no TRIM / BUY on a guessed total;
+    the WATCH DATA rows say 'weekly buys and trims not run: <symbols> cannot be valued'."""
+    series = flat(300, lambda i, n: 100.0)
+    state = {"cash": 900_000.0, "positions": {"YYY": pos(30), "ZZZ": pos(30)}, "pending": []}
+    notes = []
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 1)}, state=state,
+                                    weekly=True, notes=notes))
+    assert not [a for a in acts if a["action"] == "BUY"] and orders == []
+    data = [a for a in acts if a["rule"] == "DATA"]
+    assert {a["symbol"] for a in data} == {"YYY", "ZZZ"}
+    assert all("weekly buys and trims not run: YYY, ZZZ cannot be valued" in a["reason"] for a in data)
+    assert any("weekly buys and trims not run" in n for n in notes)
+
+
+# ---------------- G033 (B2-3): a held INSUFFICIENT_DATA stock at the weekly check ----------------
+def _gap_row(reasons=("QUALITY_LISTS_STALE",)):
+    return dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=list(reasons))
+
+
+def test_insufficient_data_holding_gets_watch_row():
+    """G033 (Sir's choice #4 (a), D82): weekly check, held stock whose decision is INSUFFICIENT_DATA -> ONE WATCH DATA
+    row 'data gap - rank exit not checked (<reason>)' with a weekly counter; never an automatic exit.
+    main: no row at all."""
+    series = flat(300, lambda i, n: 100.0)
+    gaps = []
+    a, orders = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={}, data_gaps=gaps)
+    assert (a["action"], a["rule"]) == ("WATCH", "DATA") and orders == []
+    assert a["reason"].lower().startswith("data gap - rank exit not checked (quality_lists_stale)")
+    assert "weekly check 1 " in a["reason"].lower() and "review by hand" not in a["reason"]
+    assert gaps == [{"symbol": "AAA", "weekly_checks": 1, "reasons": ["QUALITY_LISTS_STALE"]}]
+    a, _ = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={"AAA": 3})
+    assert "weekly check 4 " in a["reason"].lower() and "review by hand" not in a["reason"]
+    a, orders = decide_one("AAA", series, pos(50), _gap_row(), data_gap_weeks={"AAA": 4})
+    assert "weekly check 5 " in a["reason"].lower() and "review by hand" in a["reason"].lower() and orders == []
+    a, _ = decide_one("AAA", series, pos(50), _gap_row(), weekly=False)
+    assert a is None                                             # the rank exit is a weekly rule only
+
+
+def test_demerger_gated_holding_never_rank_exits_after_n_weeks():
+    """G033 / G001: however many weekly checks a demerger-gated holding has been flagged (here the 11th), it gets
+    WATCH DATA with 'review by hand', never a SELL (option (b) of choice #4 never applies to the demerger gate)."""
+    ps = FlagStore({"AAA": dem_series()}, {"AAA": [f"DEMERGER_UNADJUSTED {DEM_EX}"]})
+    r = dict(row("AAA", None, "INSUFFICIENT_DATA"), reasons=["DEMERGER_UNADJUSTED_REVIEW"],
+             flags=[f"DEMERGER_UNADJUSTED_REVIEW {DEM_EX}"])
+    gaps = []
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": r}, weekly=True, data_gap_weeks={"AAA": 10}, data_gaps=gaps,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(250)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    assert "weekly check 11 " in mine[0]["reason"].lower() and "review by hand" in mine[0]["reason"].lower()
+    assert len(mine[0]["reason"]) <= 240
+    assert gaps and gaps[0]["symbol"] == "AAA" and gaps[0]["weekly_checks"] == 11
+
+
+def test_data_gap_counter_reads_the_weekly_files(tmp_path):
+    """G033: the counter = 1 + the consecutive earlier weekly files (paper-ledger weekly/<date>.json) that list the
+    stock in data_gap_list; a week without it restarts the count."""
+    from decision import pipeline
+    w = tmp_path / "weekly"
+    w.mkdir()
+    for d, syms in (("2026-11-13", ["AAA"]), ("2026-11-20", ["BBB"]), ("2026-11-27", ["AAA", "BBB"]),
+                    ("2026-12-04", ["AAA", "BBB"]), ("2026-12-11", ["CCC"])):
+        (w / f"{d}.json").write_text(json.dumps({"data_gap_list": [{"symbol": s} for s in syms]}), encoding="utf-8")
+    assert pipeline.data_gap_weeks(tmp_path, "2026-12-11") == {"AAA": 2, "BBB": 3}
+    assert pipeline.data_gap_weeks(None, "2026-12-11") == {}
+
+
+# ---------------- G140 / G034 (B2-3): stop-loss and peak not checked across an unadjusted event ----------------
+class CAStore(FakeStore):
+    """FakeStore with a manifest entry holding flags and NSE dividend rows (corporate_actions.dividend_events)."""
+
+    def __init__(self, series, flags=None, dividends=None):
+        super().__init__(series)
+        self.flags, self.divs = flags or {}, dividends or {}
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": list(self.flags.get(sym, [])),
+                "corporate_actions": {"status": "ok", "dividend_events": list(self.divs.get(sym, [])),
+                                      "other_events": []}}
+
+
+def test_stop_not_checked_across_large_special_dividend():
+    """G140: a special dividend of Rs 25 on a Rs 100 stock lowers the series 25% with no loss to the holder. Without a
+    reviewed factor row the stop-loss and the 20%-from-high peak are not checked across it: WATCH DATA, no SELL.
+    main: SELL D22b (close 75 is 25% below the entry 100)."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 75.0, 100.0 if d < ex else 75.0) for d in S[-60:]]
+    div = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 25 Per Share"}]}
+    for weekly in (False, True):
+        acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=div), rows={"AAA": row("AAA", 5)},
+                                        weekly=weekly,
+                                        state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+        mine = [a for a in acts if a["symbol"] == "AAA"]
+        assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")], weekly
+        assert "dividend" in mine[0]["reason"].lower() and ex in mine[0]["reason"] and orders == []
+    # a small ordinary dividend (1%) in a falling market never switches the stop off
+    small = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Final Dividend - Rs 1 Per Share"}]}
+    acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=small), rows={"AAA": row("AAA", 5)},
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    assert [(a["action"], a["rule"]) for a in acts if a["symbol"] == "AAA"] == [("SELL", "D22b")]
+
+
+def test_residual_flag_after_entry_switches_the_stop_off():
+    """G034: the store's CA_RESIDUAL_ABOVE_12PCT <date> after the entry -> stop-loss and trim not compared across it."""
+    ex = S[-10]
+    series = [(d, 100.0 if d < ex else 70.0, 100.0 if d < ex else 70.0) for d in S[-60:]]
+    ps = CAStore({"AAA": series}, flags={"AAA": [f"CA_RESIDUAL_ABOVE_12PCT {ex}"]})
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": row("AAA", 5)}, weekly=False,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    assert "residual" in mine[0]["reason"].lower()
+
+
+# ---------------- G141 (B2-3): a stock NSE removed from the fresh Nifty 500 list ----------------
+def test_stock_removed_from_fresh_nifty500_gets_no_buy():
+    """G141: while universe_status is 'changed', a stock in its removed list gets no new BUY - WATCH 'left the Nifty
+    500 - review' (blocked UNIVERSE_REMOVED_PENDING_REVIEW) until the reviewed config change merges; another top-20
+    stock still buys. main: BUY."""
+    series = flat(300, lambda i, n: 100.0)
+    rows = {"AAA": row("AAA", 1), "BBB": row("BBB", 2, sector="IT")}
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series, "BBB": series}), rows=rows,
+                                    universe_removed={"AAA": "2026-12-03"}))
+    by = {a["symbol"]: a for a in acts}
+    assert (by["AAA"]["action"], by["AAA"]["blocked_by"]) == ("WATCH", ["UNIVERSE_REMOVED_PENDING_REVIEW"])
+    assert "left the nifty 500" in by["AAA"]["reason"].lower() and "2026-12-03" in by["AAA"]["reason"]
+    assert by["BBB"]["action"] == "BUY" and [o["symbol"] for o in orders] == ["BBB"]
+    # the pipeline turns the row's BUY into HOLD with the reason: the WATCH row still shows (keyed on the reason)
+    held = dict(row("AAA", 1, "HOLD"), reasons=["UNIVERSE_REMOVED_PENDING_REVIEW"])
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": held}))
+    assert [(a["action"], a["blocked_by"]) for a in acts] == [("WATCH", ["UNIVERSE_REMOVED_PENDING_REVIEW"])]
+    assert orders == []
+
+
+def test_universe_removed_reads_the_store_status_and_fails_closed_on_a_short_list():
+    """G141: prices.universe_removed -> {symbol: date} only while the status is 'changed'; a removed list shorter
+    than removed_count (an older manifest that named only 25) cannot say which stocks left -> every stock (None key)."""
+    from decision import prices
+    ch = {"status": "changed", "removed": ["AAA"], "removed_count": 1, "checked_at_ist": "2026-12-03T19:05:00+05:30"}
+    assert prices.universe_removed(ch) == {"AAA": "2026-12-03"}
+    assert prices.universe_removed(dict(ch, status="ok")) == {}
+    assert prices.universe_removed(dict(ch, status="stale")) == {}
+    assert prices.universe_removed(None) == {}
+    assert prices.universe_removed(dict(ch, removed_count=30)) == {"AAA": "2026-12-03", None: "2026-12-03"}

@@ -531,7 +531,9 @@ FLAG_PATTERNS = [re.compile(p) for p in WL["flags"]["x-known-patterns"]]
 # One example per flag pattern (each must match exactly one pattern).
 FLAG_EXAMPLES = ["NEWS_UNAVAILABLE", "FUNDAMENTALS_STALE", "ADVERSE_EVENT:pledge_increase", "PRICE_GAPS_12_OF_253",
                  "DEMERGER_UNADJUSTED_REVIEW 2026-10-08", "SOURCE_SERIES_COLLISION", "LIQUIDITY_RANK_455",
-                 "SCORECARD_TILT_+5", "SCORECARD_TILT_-3"]
+                 "SCORECARD_TILT_+5", "SCORECARD_TILT_-3", "CA_RESIDUAL_REVIEW 2026-11-02",
+                 "UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND", "UNADJUSTED_CASH_EVENT 2026-08-14 RIGHTS", "UNIVERSE_REMOVED_PENDING_REVIEW",
+                 "DEMERGER_ADJUSTED 2025-10-14"]
 # PR #11 "Website follow-up needed" item 5, verbatim.
 PR11_REASONS = ["LIQUIDITY_BOTTOM_10PCT", "LENDER_TYPE_UNRESOLVED", "PRICE_GAPS_IN_LOOKBACK", "DEMERGER_UNADJUSTED_REVIEW",
                 "STALE_DATA_NO_NEW_BUYS", "PAUSED_NO_NEW_BUYS", "RED_FLAG_CHECK_INCOMPLETE", "LEDGER_INVALID",
@@ -824,7 +826,9 @@ def test_cost_convention_vectors_match_an_independent_python_calculation():
 
 
 def test_holdings_csv_optional_columns_are_documented_on_the_page_and_in_the_glossary():
-    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];" in CORE
+    assert "var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked'];" in CORE
+    # G134 (B2-3): the cost-basis-checked mark for a lot bought before an adjusted demerger
+    assert "<code>cost_basis_checked</code>" in INDEX_HTML and "cost_basis_checked_column" in GLOSSARY
     # audit batch 5: the optional mark for an algo position (blank = not an algo position)
     assert "<code>algo_strategy</code>" in INDEX_HTML and "algo_strategy_column" in GLOSSARY
     assert "Blank (the default) = not an algo position" in GLOSSARY["algo_strategy_column"]["definition"]

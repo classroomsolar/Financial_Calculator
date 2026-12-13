@@ -484,7 +484,7 @@ t("portfolio_page", "My Portfolio", "portfolio", "learn-portfolio",
   "Private data never leaves your device (AD3).")
 t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "A small file on your device listing what you own.",
-  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) and mf_kind (equity, the default, or debt or liquid). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
+  "Columns type,id,name,quantity,avg_cost,buy_date. STOCK rows use the NSE symbol; MF rows the AMFI scheme code. One row per lot if buy dates differ. Write quantity and avg_cost as your broker shows them today. Optional columns: cost_basis (broker_adjusted, the default, or original for a lot written as you bought it) mf_kind (equity, the default, or debt or liquid) and cost_basis_checked (yes once you have checked the lot's cost basis after a demerger the price history adjusts; blank = not checked, so a lot bought before such a demerger keeps its stop-loss and trim off). A row with an unknown word or an impossible date is skipped and reported, never guessed.",
   "Illustration: STOCK,SMPL_ALPHA,Sample Alpha,120,1210,2025-05-12",
   "The site reads it in this tab only; closing the tab forgets it.")
 t("profile_file", "user_profile.json", "planner", "learn-privacy",
@@ -1183,9 +1183,29 @@ code("code_universe_too_small", "UNIVERSE_TOO_SMALL",
      "A top-20 rank is only meaningful in a full universe.")
 code("code_demerger_unadjusted_review", "DEMERGER_UNADJUSTED_REVIEW",
      "A demerger in the last year is not adjusted in the price history, so the stock is not ranked or bought until the price series is corrected.",
-     "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. While the ex-date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: demerger_price_factor) and leaves the percentile pool; a held stock gets WATCH DATA 'rank exit not checked' instead of a rank-exit SELL, and a tracked algo signal across the ex-date closes as DEMERGER_UNADJUSTED, not STOPPED. As a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>).",
+     "NSE gives no automatic adjustment factor for a demerger, so the price drop on the ex-date may look like a fall. While the ex-date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: demerger_price_factor) and leaves the percentile pool; a held stock gets WATCH DATA 'rank exit not checked' instead of a rank-exit SELL, and a tracked algo signal across the ex-date closes as DEMERGER_UNADJUSTED, not STOPPED. As a flag it carries the ex-date (DEMERGER_UNADJUSTED_REVIEW <date>). The cure (G044, B2-3) is a reviewed DEMERGER_PRICE_FACTOR row: the store then adjusts the series and the flag becomes DEMERGER_ADJUSTED.",
      "Illustration: a company spun off a unit on 8 Oct; its price fell 30% that day for that reason only -> momentum is distorted -> review first.",
      "A fake price fall would give wrong momentum and stop-loss signals.")
+code("code_ca_residual_review", "CA_RESIDUAL_REVIEW",
+     "A corporate action in the last year left a large unexplained price jump, so the stock is not ranked or bought until a person has checked it.",
+     "G034 (B2-3): the price store flags a corporate-action ex-date whose close-to-close move is still more than 12% after the applied split/bonus factor (CA_RESIDUAL_ABOVE_12PCT, 6C-S6). While that date is inside the 253-session lookback the stock is INSUFFICIENT_DATA with this reason (missing: reviewed_corporate_action_row): it leaves the percentile pool and gets no BUY; the DATA pill is FAIL; a held stock gets WATCH DATA and its stop-loss and trim are not compared across the date. A reviewed row in engine/config/corporate_action_overrides.json clears it in the store. As a flag it carries the date (CA_RESIDUAL_REVIEW <date>).",
+     "Illustration: a scheme of arrangement on 2 Nov moved the price 30% with no split factor -> not ranked until the event is reviewed.",
+     "A price jump nobody has explained may be a data error; trusting it could give a false rank or stop-loss.")
+code("code_unadjusted_cash_event", "UNADJUSTED_CASH_EVENT",
+     "A large dividend or a rights issue lowered the price on its ex-date without a loss to you, so the stop-loss and trim are not checked across that date.",
+     "G140 (B2-3): only splits and bonuses are adjusted in the price series. A DIVIDEND or RIGHTS ex-date whose amount, read from NSE's corporate-action text (never from the price move), is at least model.json unadjusted_cash_event_min_share of the previous close is flagged (UNADJUSTED_CASH_EVENT <date> DIVIDEND|RIGHTS); an amount that cannot be read is flagged too. The stock is still ranked (momentum is price-only, as in NSE's own indices), but a held stock gets WATCH DATA: the stop-loss, the peak since entry and the trim are not compared across the date until a reviewed price-factor row exists.",
+     "Illustration: a Rs 100 stock pays a Rs 25 special dividend -> the price opens near 75 -> that is no 25% loss, so no stop-loss SELL.",
+     "The holder got the money as a dividend; treating the price drop as a loss would give a false SELL.")
+code("code_demerger_adjusted", "DEMERGER_ADJUSTED",
+     "The demerger is now corrected in the price history, so the stock is ranked again; only your own cost basis for a lot bought before it still needs a check.",
+     "G044 / G134 (B2-3): a reviewed DEMERGER_PRICE_FACTOR row (ex-date open / previous close, from NSE's bhavcopy, re-checked by the store within 0.5%) scales every price before the ex-date (never the volume), so the series has no false fall and the stock is ranked normally. The engine keeps this flag (DEMERGER_ADJUSTED <date>) while the date is inside the 253-session lookback. Your broker's average cost for a lot bought before the ex-date is not on the same basis as the adjusted price, so the site keeps the stop-loss and trim off for that lot (WATCH 'check cost basis') until your holdings.csv row says cost_basis_checked=yes. The rank exit and a CONFIRMED red flag still apply.",
+     "Illustration: you bought at 660 before a demerger that took 40% off the price -> the adjusted history shows about 400 -> your broker may still show 660 -> check the split, then mark the lot checked.",
+     "Comparing a pre-demerger cost with an adjusted price would give a false stop-loss.")
+code("code_universe_removed_pending_review", "UNIVERSE_REMOVED_PENDING_REVIEW",
+     "NSE's newest Nifty 500 list no longer has this stock; no new buy until the reviewed universe file is updated.",
+     "G141 (B2-3): the market-data job compares tonight's niftyindices Nifty 500 list with the committed universe file (universe_status). While the status is 'changed', a stock in its removed list gets no new BUY (WATCH 'left the Nifty 500 - review') until the reviewed config change is merged. A held stock keeps its normal sell rules; an added stock waits for the same change.",
+     "Illustration: NSE drops a stock from the Nifty 500 in its semi-annual review -> its BUY is held back until the universe file is updated.",
+     "The model's universe is the Nifty 500; a stock that has left it should not be bought on yesterday's list.")
 code("code_stale_data_no_new_buys", "STALE_DATA_NO_NEW_BUYS",
      "The prices are not from the expected session, so the engine turned this BUY into HOLD.",
      "freshness.is_stale was true (for example the store's last session is older than the expected one). Holdings keep their sell rules; only new buys stop (D26).",
@@ -1778,6 +1798,11 @@ t("algo_strategy_column", "Algo position (algo_strategy)", "portfolio", "learn-a
   "Blank (the default) = not an algo position: an algo exit signal on the stock is only a watch note. With a strategy id (for example donchian_55), an algo exit signal (of a strategy that passed its screen) on the stock, or that strategy's tracked signal closed by its stop, target or exit rule on or after your buy date, gives SELL on Today's list. The id must be one of the strategy ids on the Algo signals page. The column stays in this tab like the rest of your file.",
   "Illustration: STOCK,ABC,ABC Ltd,10,500,2026-11-23,,,donchian_55",
   "Only you know which holdings you bought on an algo signal; the exit rule of a signal applies only to those.")
+t("cost_basis_checked_column", "Cost basis checked (cost_basis_checked)", "portfolio", "learn-sells",
+  "An optional column in your holdings.csv: yes once you have checked a lot's cost basis after a demerger.",
+  "G134 (B2-3): when the engine's price history is adjusted for a demerger (row flag DEMERGER_ADJUSTED <ex-date>, from a reviewed price-factor row), the prices before the ex-date are scaled down, but the average cost your broker shows for a lot bought before it may still be the old, full cost (or a cost split the company published). Comparing the two would give a false stop-loss or trim. So for such a lot the stop-loss and trim stay off (WATCH 'check cost basis') until you check the cost and write yes in this column. Blank (the default) = not checked. The weekly rank exit and a CONFIRMED red flag still apply. Any other word is an error and the row is skipped.",
+  "Illustration: STOCK,ABC,ABC Ltd,10,400,2025-06-02,,,,yes - checked after the demerger, stop-loss and trim back on.",
+  "A cost on a different basis from the price would turn the demerger itself into a false SELL.")
 code("code_quant_not_buy", "QUANT_NOT_BUY",
      "The rank is inside the buy band, but the quant model's own label is not BUY.",
      "The stock's rank qualifies, yet one of the rank model's gates kept its label from BUY and the engine gave no more specific code. More often the specific code is shown instead (for example BELOW_OWN_EMA200).",
@@ -1820,9 +1845,14 @@ t("alert_news_negative", "Negative news on a holding", "today", TL,
   "You should know, and then decide yourself.")
 t("alert_demerger_check", "Demerger: check the cost basis", "today", "learn-sells",
   "The stock had a demerger in the last year that the price data could not adjust for.",
-  "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share.",
+  "On the demerger date the price falls without any loss to the holder, because part of the business became a separate share. While that false fall is in the price history (253 sessions) the model cannot rank the stock, so the weekly rank exit and the algo exits are not applied: the verdict is WATCH with this note. If the demerger came after your buy date, a stop-loss or trim worked out across that date would be false too, so neither is applied; if you bought after it, the stop-loss and trim still apply. A CONFIRMED red flag still applies. Check the cost your broker shows for the remaining share. Once a reviewed price-factor row adjusts the history (DEMERGER_ADJUSTED), only a lot bought before the demerger keeps the stop-loss and trim off, until its holdings.csv row says cost_basis_checked=yes; the rank exit then applies again.",
   "Illustration: a 40% drop on the demerger date is not a stop-loss hit.",
   "Stops a false SELL on a holding that lost nothing.")
+t("alert_cash_event_check", "Large dividend or rights issue: stop-loss not checked", "today", "learn-sells",
+  "A large dividend or a rights issue after your buy date lowered the price without a loss to you, so the stop-loss and trim are not checked across that date.",
+  "G140 (B2-3): only splits and bonuses are adjusted in the price history. When the engine flags a dividend or rights ex-date whose amount (from NSE's corporate-action text) is at least 2% of the previous close (UNADJUSTED_CASH_EVENT), a stop-loss or trim worked out across that date for a lot bought before it would be false, so neither is applied: the verdict is WATCH with this note. The weekly rank exit still applies (momentum is price-only, as in NSE's own indices), and so does a CONFIRMED red flag. A reviewed price factor turns the check back on.",
+  "Illustration: a Rs 25 special dividend on a Rs 100 share is not a 25% stop-loss hit.",
+  "Stops a false SELL on a holding that was paid, not hurt.")
 t("alert_triage_review", "Triage review", "today", "learn-triage",
   "The underwater triage suggests looking at an exit for a large loss. A review, not a sell rule.",
   "D14: for a loss above the triage trigger the site checks trend, 12-month return and rank. When they say the stock would not be bought with fresh money, the triage result is 'exit and harvest'. On Today's list that is shown as WATCH; SELL comes only from the sell rules.",

@@ -292,6 +292,16 @@
       "new_first_prev_close": 124.0,
       "checked_on": "2026-12-10",
       "basis": "MOTHERSON's first bhavcopy row is 2022-06-09 with prevClose 124.0; get_ltp_by_date(MOTHERSUMI, 2022-06-08) = 124.0. The last-session date is re-checked on the fetched bars by renames.stitch."
+    },
+    {
+      "new": "TMPV",
+      "old": "TATAMOTORS",
+      "last_old_session": "2025-10-23",
+      "first_new_session": "2025-10-24",
+      "old_last_close": 405.85,
+      "new_first_prev_close": 405.85,
+      "checked_on": "2026-12-13",
+      "basis": "NSE official MCP get_stock_history(TATAMOTORS, end 2025-11-05), read by Claude (lead) 13 Dec 2026: last bar 2025-10-23 (close 405.85, prevClose 401.85; 2025-10-22 had no session); store origin/market-data raw/TMPV.csv.gz first bar 2025-10-24 (open 406.95, close 403.3, prev_close 405.85). The demerger itself was 2025-10-14 (TATAMOTORS kept trading until the rename); the stitched series carries its drop, cured by the TMPV DEMERGER_PRICE_FACTOR row in corporate_action_overrides.json (G044, B2-3)."
     }
   ],
   "not_joined": [
@@ -299,11 +309,6 @@
       "new": "SAMMAANCAP",
       "old": "IBULHSGFIN",
       "reason": "prices do not join: SAMMAANCAP first EQ row 2024-07-29 prevClose 166.84, IBULHSGFIN close 2024-07-26 = 164.4 (checked 2026-12-10)"
-    },
-    {
-      "new": "TMPV",
-      "old": "TATAMOTORS",
-      "reason": "demerger, not a plain rename; waits for step 6.4. Batch 6C (11 Dec 2026): no cost-of-acquisition ratio was read in the company's or NSE's own disclosure (Tata Motors' notice of 9 Oct 2025 gives 1 TMLCV share per TML share, record date 14 Oct 2025, effective 1 Oct 2025, and says the cost guidance follows later; that later letter could not be read from a primary copy), so no override row: the fail-closed +-20-session demerger exclusion stays"
     },
     {
       "new": "PIRAMALFIN",

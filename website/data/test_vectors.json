@@ -5406,6 +5406,117 @@
      "DEMERGER_CHECK"
     ]
    }
+  },
+  {
+   "id": "holding_verdict_demerger_adjusted_old_lot_watch",
+   "note": "G134 (B2-3): the demerger is adjusted in the series (DEMERGER_ADJUSTED) but the lot was bought before the ex-date and its cost basis is not marked checked - no stop-loss SELL (D22b) on broker cost vs adjusted price: WATCH 'check cost basis'",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "price_only": true
+    },
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_adjusted_rank_exit_still_sells",
+   "note": "G134 (B2-3): with the series adjusted the rank is valid again - the weekly rank exit (D22a) still sells an old lot whose cost basis is not checked",
+   "alerts": [
+    {
+     "code": "DEMERGER_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH",
+     "price_only": true
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "SELL",
+    "rules": [
+     "D22a"
+    ],
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_cash_event_stop_watch",
+   "note": "G140 (B2-3): a large dividend / rights ex-date after the buy date (row flag UNADJUSTED_CASH_EVENT) - no stop-loss SELL across it; the rank exit still applies",
+   "alerts": [
+    {
+     "code": "CASH_EVENT_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "WATCH",
+    "rules": [
+     "DATA"
+    ],
+    "basis": [
+     "CASH_EVENT_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_cash_event_rank_exit_sells",
+   "note": "G140 (B2-3): momentum stays price-only (NSE's index method), so a rank exit (D22a) still sells across a cash event",
+   "alerts": [
+    {
+     "code": "CASH_EVENT_CHECK",
+     "rule": "DATA",
+     "severity": "WATCH"
+    },
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    }
+   ],
+   "holding_type": "STOCK",
+   "expect": {
+    "verdict": "SELL",
+    "rules": [
+     "D22a"
+    ],
+    "basis": [
+     "RANK_EXIT"
+    ]
+   }
   }
  ],
  "algo_position_alerts": [
@@ -9276,6 +9387,72 @@
     "live_why": null,
     "newspapers": "READ",
     "news": "NEGATIVE",
+    "filings": "OK",
+    "filings_failed": null
+   }
+  },
+  {
+   "id": "CI13",
+   "note": "G034 (B2-3): a corporate-action residual above 12% in the lookback (CA_RESIDUAL_REVIEW) -> DATA pill FAIL (stale or incomplete)",
+   "latest": {
+    "model": {
+     "top_n": 20,
+     "hold_rank": 40
+    },
+    "regime": {
+     "state": "RISK_ON"
+    },
+    "freshness": {
+     "is_stale": false,
+     "no_new_buys_reasons": []
+    },
+    "watchlist": [
+     {
+      "symbol": "SYN_R",
+      "rank": null,
+      "decision": "INSUFFICIENT_DATA",
+      "reasons": [
+       "CA_RESIDUAL_REVIEW"
+      ],
+      "flags": [
+       "CA_RESIDUAL_REVIEW 2026-11-02"
+      ]
+     }
+    ],
+    "red_flags": [],
+    "stock_news": {
+     "symbols": {}
+    },
+    "todays_list": {
+     "news_status": {
+      "overall": "READ",
+      "layer": "OK",
+      "filings_state": "OK"
+     }
+    },
+    "pipeline_status": {
+     "sources": {
+      "market_data_store": {
+       "status": "ok"
+      }
+     }
+    }
+   },
+   "symbol": "SYN_R",
+   "expect": {
+    "rank": null,
+    "top_n": 20,
+    "hold_rank": 40,
+    "regime": "RISK_ON",
+    "red_flag": null,
+    "red_flag_check_complete": true,
+    "data": "STALE",
+    "liquidity": "OK",
+    "series": null,
+    "live_price": "NOT_CHECKED",
+    "live_why": null,
+    "newspapers": "READ",
+    "news": "NEUTRAL",
     "filings": "OK",
     "filings_failed": null
    }

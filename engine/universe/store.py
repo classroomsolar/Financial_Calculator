@@ -23,6 +23,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import urllib.parse
 import zlib
 from pathlib import Path
@@ -205,22 +206,31 @@ def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
     return [by[d] for d in sorted(by)], sum(1 for b in old if b["date"] not in got)
 
 
+PRICE_ONLY_EVENTS = ("DEMERGER_PRICE_FACTOR",)     # G044: scale open/high/low/close, never volume
+
+
 def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     """Back-adjust store bars using events already validated by nse_mcp.adjust_for_corporate_actions
     (same rule: prices x factor and volume / factor for every bar before the ex-date). Traded value is
-    money and is not changed. adj_factor = cumulative price factor applied to that bar."""
+    money and is not changed. adj_factor = cumulative price factor applied to that bar.
+
+    A reviewed DEMERGER_PRICE_FACTOR event (actionType, G044 B2-3; ca_overrides) is its own path: it scales the
+    prices only and NEVER the volume - a demerger does not change the parent's share count. adj_factor includes it
+    (so traded_value / raw volume x adj_factor stays an adjusted price, G030)."""
     out = []
     for b in raw:
-        f = 1.0
+        f = vf = 1.0
         for ev in applied_events:
             if b["date"] < ev["exDate"]:
                 f *= float(ev["factor"])
+                if ev.get("actionType") not in PRICE_ONLY_EVENTS:
+                    vf *= float(ev["factor"])
         nb = dict(b)
         for k in ("open", "high", "low", "close", "prev_close"):
             if isinstance(nb.get(k), (int, float)):
                 nb[k] = nb[k] * f
-        if isinstance(nb.get("volume"), (int, float)) and f != 1.0:
-            nb["volume"] = nb["volume"] / f
+        if isinstance(nb.get("volume"), (int, float)) and vf != 1.0:
+            nb["volume"] = nb["volume"] / vf
         nb["adj_factor"] = f
         out.append(nb)
     return out
@@ -437,4 +447,76 @@ def residuals(raw: list[dict], applied: list[dict], other_events: list[dict] | N
         if abs(res) > limit:
             out.append(dict(row, raw_move=round(move, 4), residual_pct=round(res * 100, 2),
                             status="RESIDUAL_ABOVE_LIMIT"))
+    return out
+
+
+# ===================================================================== dividends and rights (G140, B2-3)
+# Audit A (AUD-A-09): NSE also prints "Rs - 20 Per Share" (360ONE 2022-06-01) and the short "Per Sh" (ALKEM
+# 2022-02-10 "Interim Dividend - Rs 30 Per Sh", ANURAS 2025-07-21 "Rs 0.75 Per Sh", AXISBANK "Re 1 Per Sh").
+# "Per Unit" (REIT / InvIT distributions mixing dividend, interest and repayment) is NOT read: it stays unparsed.
+# (Moved here from backtest.py in B2-3 so the daily engine reads dividends with the same rule; backtest re-exports.)
+DIV_AMOUNT_RE = re.compile(r"(?:Rs\.?|Re\.?|INR|₹)\s*(?:-\s*)?([0-9]+(?:\.[0-9]+)?)\s*(?:/-)?\s*Per\s+(?:Equity\s+)?"
+                           r"Sh(?:ares?)?\b", re.IGNORECASE)
+# NSE rights text, e.g. "Rights 1:6 @ Premium Rs 2045/-": R new shares for every N held, at a premium (the issue
+# price is face value + premium; the face value is not printed, so the premium is a LOWER bound of the price)
+RIGHTS_RATIO_RE = re.compile(r"(\d+)\s*:\s*(\d+)")
+RIGHTS_PRICE_RE = re.compile(r"@\s*(premium\s*(?:of\s*)?)?(?:Rs\.?|Re\.?|INR|₹)\s*([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
+
+
+def dividend_amount(purpose: str | None) -> float | None:
+    """Rupees per share in one NSE DIVIDEND purpose text, e.g. 'Interim Dividend - Rs 6.25 Per Share' -> 6.25.
+    Several amounts in one text ('Special Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share', one ex-date) are
+    added. None when no 'Rs <n> Per Share' amount is printed (never guessed; the caller flags it)."""
+    hits = [float(x) for x in DIV_AMOUNT_RE.findall(purpose or "")]
+    return round(sum(hits), 6) if hits else None
+
+
+def rights_price_effect(purpose: str | None, t1_close: float) -> float | None:
+    """The largest share of the T-1 close a rights issue can take off the price at the ex-date (theoretical
+    ex-rights price, TERP = (N x P + R x S) / (N + R), effect = 1 - TERP / P = R x (P - S) / ((N + R) x P)), from
+    NSE's text 'Rights R:N @ [Premium] Rs S'. A premium is a lower bound of the issue price S, so the effect is an
+    upper bound. None when the ratio or price cannot be read (the caller flags it: fail closed)."""
+    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), RIGHTS_PRICE_RE.search(purpose or "")
+    if not m or not pm or not t1_close or t1_close <= 0:
+        return None
+    r, n, s = int(m.group(1)), int(m.group(2)), float(pm.group(2))
+    if r <= 0 or n <= 0:
+        return None
+    return max(0.0, r * (t1_close - s) / ((n + r) * t1_close))
+
+
+def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, other_events: list[dict] | None,
+                           min_share: float, reviewed_dates=()) -> list[dict]:
+    """G140 (B2-3): DIVIDEND and RIGHTS ex-dates the price series is NOT adjusted for (only SPLIT / BONUS are,
+    nse_mcp.adjust_for_corporate_actions) whose AMOUNT - read from NSE's corporate-action text, never from the price
+    move - is at least `min_share` of the raw T-1 close. Dividends of one ex-date are added. An amount that cannot
+    be read is returned with share None (fail closed: the stop-loss is not trusted across it). A date in
+    `reviewed_dates` (a reviewed price-factor row applied by the store) is not returned.
+    -> [{"ex_date", "kind": DIVIDEND | RIGHTS, "share": float | None, "t1_close", "purpose"}] sorted by date."""
+    if not raw:
+        return []
+    by: dict[tuple, dict] = {}
+    for a in list(dividend_events or []) + list(other_events or []):
+        kind = str(a.get("actionType") or "").upper()
+        ex = str(a.get("exDate") or "")[:10]
+        if kind not in ("DIVIDEND", "RIGHTS") or not ex or ex in set(reviewed_dates):
+            continue
+        if not (raw[0]["date"] < ex <= raw[-1]["date"]):
+            continue
+        by.setdefault((ex, kind), []).append(a.get("purpose"))
+    out = []
+    for (ex, kind), purposes in sorted(by.items()):
+        prev = next((b for b in reversed(raw) if b["date"] < ex), None)
+        p = _num(prev.get("close")) if prev else None
+        if not p or p <= 0:
+            continue
+        if kind == "DIVIDEND":
+            amts = [dividend_amount(x) for x in purposes]
+            share = None if any(a is None for a in amts) else sum(amts) / p
+        else:
+            effs = [rights_price_effect(x, p) for x in purposes]
+            share = None if any(e is None for e in effs) else sum(effs)
+        if share is None or share >= min_share - 1e-12:
+            out.append({"ex_date": ex, "kind": kind, "share": None if share is None else round(share, 6),
+                        "t1_close": p, "purpose": "; ".join(str(x) for x in purposes if x)[:200]})
     return out

@@ -185,3 +185,70 @@ def test_committed_benchmark_files_load():
     lv, notes = pc.load_levels(ENGINE / "config" / "benchmarks", CFG["lines"], "2026-12-08")
     for k in CFG["lines"]:
         assert lv[k].get("2026-12-08"), notes[k]
+
+
+# ---------------- G126 (B2-3): the model NAV is never hit by an unadjusted demerger ----------------
+class _DemStore:
+    """SYNTHETIC store: {sym: [(date, open, close)]} plus manifest flags {sym: [...]} (rules.nav reads ps.entry)."""
+
+    def __init__(self, series, flags=None):
+        self.s = {k: [{"date": d, "open": o, "close": c, "adj_factor": 1.0} for d, o, c in v] for k, v in series.items()}
+        self.flags = flags or {}
+
+    def adj(self, sym):
+        return self.s.get(sym, [])
+
+    raw = adj
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": list(self.flags.get(sym, []))}
+
+
+DEM_DAYS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14"]
+DEM_EX = "2026-12-10"
+
+
+def _dem_case(flag):
+    from decision import rules
+    aaa = [(d, 100.0 if d < DEM_EX else 40.0, 100.0 if d < DEM_EX else 40.0) for d in DEM_DAYS]   # false fall
+    bbb = [(d, 100.0, 100.0) for d in DEM_DAYS]
+    ps = _DemStore({"AAA": aaa, "BBB": bbb}, {"AAA": [f"{flag} {DEM_EX}"]})
+    state = {"cash": 780_000.0, "pending": [], "positions": {
+        "AAA": {"entry_date": "2026-12-07", "invested_inr": 100_000.0, "fraction": 1.0, "order_id": "a", "sector": "X"},
+        "BBB": {"entry_date": "2026-12-07", "invested_inr": 120_000.0, "fraction": 1.0, "order_id": "b", "sector": "Y"}}}
+    return rules, ps, state
+
+
+def test_nav_not_hit_by_unadjusted_demerger():
+    """G126: a holding across an unadjusted demerger (no reviewed price-factor row) is valued at its last pre-ex
+    close (ESTIMATED_DEMERGER) INSIDE the total, so the false fall is no NAV loss; the paper clock gets the same
+    value; another holding's D22d weight = its value / the total including the estimated holding; the gated holding
+    itself is never trimmed."""
+    rules, ps, state = _dem_case("DEMERGER_UNADJUSTED")
+    total, marks = rules.nav(state, ps, "2026-12-14")
+    assert total == pytest.approx(780_000.0 + 100_000.0 + 120_000.0)          # main: 940,000 (AAA at 40)
+    assert marks["AAA"]["value"] == pytest.approx(100_000.0)
+    assert marks["AAA"]["estimated"] == f"ESTIMATED_DEMERGER {DEM_EX}"
+    assert "estimated" not in marks["BBB"]
+    events = [{"event": "FILL", "order_id": s, "symbol": s, "side": "BUY", "date": "2026-12-07",
+               "value_inr": p["invested_inr"], "cost_inr": 0.0, "fraction": 1.0, "adj_open": 100.0,
+               "raw_open": 100.0}
+              for s, p in state["positions"].items()]
+    assert pc.default_nav_at(events, ps, 1_000_000.0)("2026-12-14") == pytest.approx(1_000_000.0)
+    sr = json.loads((ENGINE / "config" / "model.json").read_text(encoding="utf-8"))["sell_rules"]
+    acts, orders = rules.decide({"asof": "2026-12-14", "execute_at": "2026-12-15", "weekly": False, "paused": False,
+                                 "no_new_buys": False, "rows": {}, "flags": {}, "state": state, "ps": ps,
+                                 "sell_rules": sr, "start_value": 1_000_000.0, "costs": COSTS,
+                                 "label": "SYNTHETIC_TEST_ONLY", "sector_views": [], "calls": {}})
+    trims = {o["symbol"]: o for o in orders if o["side"] == "TRIM"}
+    assert "AAA" not in trims                                                 # no TRIM on the gated holding
+    w = 100 * 120_000.0 / 1_000_000.0                                         # 12% of the total incl. AAA at 100
+    assert trims["BBB"]["fraction"] == pytest.approx(round(1 - sr["trim_to_weight_pct"] / w, 6))
+
+
+def test_nav_with_a_reviewed_factor_row_values_the_adjusted_series_exactly():
+    """G126 / G044: once the price-factor row has adjusted the series (flag DEMERGER_ADJUSTED), entry and closes
+    move together, so the value is exact - no estimate."""
+    rules, ps, state = _dem_case("DEMERGER_ADJUSTED")
+    total, marks = rules.nav(state, ps, "2026-12-14")
+    assert "estimated" not in marks["AAA"] and marks["AAA"]["value"] == pytest.approx(40_000.0)

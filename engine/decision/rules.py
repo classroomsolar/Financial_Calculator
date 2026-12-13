@@ -12,6 +12,12 @@ Signals use the close of the signal session T (data_asof); every action executes
              so the guard holds whatever row is passed): "rank exit not checked: unadjusted demerger <date>", no
              order. The false fall sits in the rank lookback whether the stock was bought before or after the
              ex-date (G001 phase 1, B1-1); a position bought after it keeps its D22b check. D22c still sells.
+  WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
+             choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
+             after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
+  WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) or
+             a DIVIDEND / RIGHTS ex-date of at least 2% of the close (G140) after its entry: D22b (entry and peak)
+             and D22d are not evaluated across it until a reviewed factor row adjusts the series; D22c still applies
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
@@ -22,7 +28,9 @@ Signals use the close of the signal session T (data_asof); every action executes
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
              is never bought, whatever its watchlist label says (audit 9 Dec 2026, CODE-04)
   WATCH D20  a held or top-20 stock with a SUSPECTED red flag (blocks buys, never a sale)
-  WATCH D21  a top-20 BUY candidate blocked by the sector cap
+  WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
+             the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
+             universe file is merged)
   No fixed take-profit (D23). D22e (profit alert) has no threshold in the decisions: nothing is emitted.
 Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
 Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with blocked_by PAUSED (hold).
@@ -52,6 +60,10 @@ def _pct(x):
 
 
 LOOKBACK_SESSIONS = 253          # the rank model's lookback (model.json lookback_sessions; prices.symbol_prices)
+# G032 (B2-3, Claude's design choice recorded in plan/Gaps_list.md 18.1): at most ONE position without any close,
+# worth at most 10% of the total at its ledger cost, may be estimated so the trims and weekly buys still run
+MAX_ESTIMATED_SHARE = 0.10
+REVIEW_BY_HAND_AFTER = 4         # G033 (Sir's choice #4 (a), D82): "review by hand" after 4 weekly checks
 
 
 def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
@@ -88,10 +100,31 @@ def position_marks(pos: dict, by: dict, asof: str) -> dict | None:
             "fresh": last_d == asof}
 
 
+def _estimate_across_demerger(pos: dict, by: dict, m: dict, entry: dict, asof: str) -> None:
+    """G126 (B2-3): a position held across an UNADJUSTED demerger ex-date (store flag DEMERGER_UNADJUSTED <date>, no
+    reviewed price-factor row yet) is valued at its last close BEFORE the first such ex-date: the adjusted series
+    falls there without a loss to the holder (the demerged shares are not in the series). The value stays INSIDE
+    the total and the D22d weight base (never excluded - that would inflate every other weight); the mark says
+    `estimated` = 'ESTIMATED_DEMERGER <ex-date>'. Once the G044 row adjusts the series the flag is gone and the
+    value is exact (entry open and closes move together)."""
+    dem = [d for d in price_mod.demerger_dates(entry) if pos["entry_date"] < d <= asof]
+    if not dem:
+        return
+    pre = [b["close"] for d, b in sorted(by.items()) if pos["entry_date"] <= d < dem[0] and b.get("close")]
+    if not pre:
+        return
+    m["value"] = pos["invested_inr"] * pos["fraction"] * pre[-1] / m["entry"]
+    m["estimated"] = f"ESTIMATED_DEMERGER {dem[0]}"
+
+
 def nav(state: dict, ps, asof: str) -> tuple[float | None, dict]:
     marks, total = {}, state["cash"]
+    entry_of = getattr(ps, "entry", None)          # a store without a manifest has no demerger flags
     for sym, pos in state["positions"].items():
-        m = position_marks(pos, bars_by_date(ps, sym, asof), asof)
+        by = bars_by_date(ps, sym, asof)
+        m = position_marks(pos, by, asof)
+        if m is not None and entry_of is not None:
+            _estimate_across_demerger(pos, by, m, entry_of(sym) or {}, asof)
         marks[sym] = m
         if m is None:
             total = None                          # one position cannot be valued -> model value unknown
@@ -207,6 +240,27 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
     actions, orders = [], []
     total, marks = nav(state, ps, asof)
     pending = {(o["symbol"], o["side"]) for o in state["pending"]}
+    notes = ctx["notes"] if isinstance(ctx.get("notes"), list) else []
+    for sym, m in sorted(marks.items()):
+        if m and m.get("estimated"):
+            notes.append(f"{m['estimated']}: {sym} is valued at its last close before the unadjusted demerger "
+                         f"{m['estimated'].split()[-1]}, inside the model value (G126)")
+    # G032 (B2-3): a position with no close since its entry (no mark at all) is counted at its ledger cost so the
+    # weekly buys and the trims are not skipped without a word. One such position at most MAX_ESTIMATED_SHARE of
+    # the total: the total is PARTLY_ESTIMATED and the rules run on it (the BUY evidence says so); more than one,
+    # or a larger share: no TRIM / BUY on a guessed total, and the WATCH DATA rows say so.
+    estimated, skip_text = {}, None
+    if total is None:
+        est = {s: p["invested_inr"] * p["fraction"] for s, p in state["positions"].items() if marks.get(s) is None}
+        part = state["cash"] + sum(m["value"] for m in marks.values() if m) + sum(est.values())
+        if len(est) == 1 and part > 0 and sum(est.values()) / part <= MAX_ESTIMATED_SHARE:
+            total, estimated = part, est
+            notes.append("PARTLY_ESTIMATED: the model value counts " + ", ".join(
+                f"{s} at its ledger cost Rs {v:,.0f}" for s, v in est.items()) + " (no close since its entry); trims "
+                "and weekly buys run on that total (G032)")
+        else:
+            skip_text = "weekly buys and trims not run: " + ", ".join(sorted(est)) + " cannot be valued"
+            notes.append(f"{skip_text} (no close since entry; G032)")
 
     def meta(sym):
         r = rows.get(sym) or {}
@@ -255,6 +309,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     selling = set()
     hold_rank = int(sr["hold_rank"])
+    # G033: weekly checks in a row with a data gap (WATCH DATA in place of the rank exit) = the earlier consecutive
+    # weekly files that list the stock (pipeline.data_gap_weeks) + this one; decide() reports this week's in data_gaps
+    gap_weeks = ctx.get("data_gap_weeks") or {}
+    data_gaps = ctx["data_gaps"] if isinstance(ctx.get("data_gaps"), list) else []
+
+    def weekly_count(sym):
+        return int(gap_weeks.get(sym) or 0) + 1
+
     for sym, pos in sorted(state["positions"].items()):
         if (sym, "SELL") in pending:
             continue
@@ -269,8 +331,11 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             selling.add(sym)
             continue
         if m is None or not m["fresh"]:
-            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today.",
-                 [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + ".", src, asof)])
+            emit(sym, "WATCH", "DATA", f"No close for {sym} on {asof}: stop-loss and trim not checked today"
+                 + (f"; {skip_text}." if skip_text and m is None else "."),
+                 [_ev("DATA", "Last stored close " + (m["close_date"] if m else "none") + "."
+                      + (" Counted at its ledger cost in the model value (PARTLY_ESTIMATED, G032)." if sym in estimated
+                         else ""), src, asof)])
             continue
         # an unadjusted demerger between the entry and today: the adjusted series falls on the ex-date without a
         # loss to the holder (W3a). Fail closed means no invented SELL: the stop-loss is not checked across it.
@@ -285,9 +350,14 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         w_from = own[-lb] if len(own) >= lb else (own[0] if own else "")
         rank_dem = sorted({d for d in store_dem if w_from <= d <= asof} | {d for d in row_dem if d <= asof})
         rank_guard = bool(ctx["weekly"] and (rank_dem or row_bare))
+        # G034 / G140 (B2-3): the shared unadjusted-event gate - a corporate-action residual above 12% or a large
+        # dividend / rights ex-date after the entry: the stop-loss, the peak and the trim are not compared across it
+        other_ev = [(d, lab) for d, lab in price_mod.unadjusted_events(ps, sym, ctx.get("cash_event_min_share"))
+                    if lab != "demerger" and pos["entry_date"] < d <= asof and d not in dem]
+        ev_txt = "; ".join(f"{lab} {d}" for d, lab in other_ev)
         e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
         t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
-        if not dem and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
+        if not dem and not other_ev and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
             which = ("entry" if m["close"] <= e_stop + 1e-9 else "high")
             if which == "entry":
                 reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['entry']))} below the entry "
@@ -327,12 +397,34 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 selling.add(sym)
                 continue
         watched = False
+        gap_reasons = None
+        if ctx["weekly"] and not rank_guard and r is not None and r.get("decision") == "INSUFFICIENT_DATA":
+            gap_reasons = [str(x) for x in r.get("reasons") or []] or ["no reason given"]
+        if rank_guard or gap_reasons:
+            n_week = weekly_count(sym)
+            week_txt = f" Weekly check {n_week} with this gap" + (" - review by hand." if n_week > REVIEW_BY_HAND_AFTER
+                                                                  else ".")
+        if gap_reasons:
+            # G033 (B2-3; Sir's choice #4 (a), D82): never a silent skip and never an automatic exit
+            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:150] + "."
+                 + week_txt + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
+                 [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
+                              f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof),
+                  _ev("RULE", "The weekly rank exit (D22a) needs a rank: not checked while the data gap lasts, never "
+                              f"an automatic exit; after {REVIEW_BY_HAND_AFTER} weekly checks review it by hand. "
+                              "Stop-loss, trim and a confirmed red flag still apply (G033).", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": gap_reasons})
+            watched = True
+            if other_ev:
+                continue                            # G034 / G140: no trim across the unadjusted event either
         if rank_guard:
             when = ", ".join(rank_dem) or "under review"
-            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when}. The false price fall is "
-                 f"inside the 253-session rank lookback, so the weekly rank exit (D22a) is not applied"
-                 + ("; stop-loss and trim are not checked across it - check the cost basis." if dem else
-                    "; held until the price series is corrected."),
+            data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["DEMERGER_UNADJUSTED_REVIEW"]})
+            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when} (in the 253-session rank "
+                 f"lookback, D22a not applied)"
+                 + ("; stop-loss and trim not checked across it - check the cost basis." if dem else
+                    "; held until the price series is corrected.") + week_txt,
                  [_ev("DATA", f"Demerger {when} not adjusted in the price series (store flag DEMERGER_UNADJUSTED / "
                               f"row reason DEMERGER_UNADJUSTED_REVIEW; NSE gives no demerger ratio); rank "
                               f"{(r or {}).get('rank') if (r or {}).get('rank') is not None else 'none'}, decision "
@@ -341,7 +433,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "lookback; stop-loss (D22b) and trim (D22d) not checked across the ex-date. A "
                               "confirmed red flag (D22c) still sells (G001).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
-            if dem:
+            if dem or other_ev:
                 continue
             watched = True                          # bought after the ex-date: the trim below is still valid
         elif dem:
@@ -355,6 +447,18 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               "not checked until the cost basis is corrected. A confirmed red flag (D22c) still "
                               "applies; the weekly rank exit (D22a) is not checked while the demerger is inside the "
                               "rank lookback (G001).", src, asof)]
+                 + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
+            continue
+        elif other_ev:
+            emit(sym, "WATCH", "DATA", f"Stop-loss and trim not checked across {ev_txt}"[:170] + ": the price series is "
+                 "not adjusted for it, so the drop on that date is not a loss.",
+                 [_ev("DATA", f"Unadjusted event after the entry ({ev_txt}); entry open {m['entry']:.2f} on "
+                              f"{pos['entry_date']}, highest close {m['high']:.2f}, close {m['close']:.2f}; only splits "
+                              "and bonuses are adjusted in the series.", src, asof),
+                  _ev("RULE", "Stop-loss (D22b), the 20%-from-high peak and trim (D22d) are not compared across a "
+                              "corporate-action residual above 12% or a dividend / rights issue of 2% or more of the "
+                              "close until a reviewed factor row adjusts the series; a confirmed red flag (D22c) "
+                              "still sells (G034, G140).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         if total is not None and total > 0:
@@ -379,6 +483,16 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
 
     held_after = {s for s in state["positions"] if s not in selling}
     pend_buys = [o for o in state["pending"] if o["side"] == "BUY"]
+    # G141 (B2-3): stocks NSE's fresh Nifty 500 list no longer has (universe status 'changed'; prices.universe_removed;
+    # the key None = the removed list was not complete, so every stock) or whose row carries the pipeline's reason
+    removed = ctx.get("universe_removed") or {}
+
+    def left_universe(sym, r):
+        if "UNIVERSE_REMOVED_PENDING_REVIEW" in [str(x) for x in (r.get("reasons") or []) + (r.get("flags") or [])]:
+            return removed.get(sym) or removed.get(None) or "the last check"
+        if sym in removed or None in removed:
+            return removed.get(sym) or removed.get(None) or "the last check"
+        return None
     # top-20 stocks with a red flag: WATCH (not held)
     for sym, r in sorted(rows.items(), key=lambda kv: kv[1].get("rank") or 10 ** 6):
         if r.get("rank") is None or r["rank"] > int(sr["buy_top_n"]) or sym in state["positions"]:
@@ -390,6 +504,17 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                  f"): rank {r['rank']} but no new buy until it is cleared.",
                  flag_ev(fl) + [_ev("RULE", "Any red flag (SUSPECTED or CONFIRMED) blocks new buys (D20).", src, asof)],
                  blocked=[f"{lvl}_RED_FLAG"])
+        elif left_universe(sym, r):
+            day = left_universe(sym, r)
+            whole = sym not in removed and None in removed
+            emit(sym, "WATCH", "D21", f"Rank {r['rank']} but " + ("NSE's fresh Nifty 500 list changed and the removed "
+                 "stocks are not all named" if whole else f"it left the Nifty 500 in NSE's list of {day}")
+                 + " - review: no new buy until the reviewed universe file is merged.",
+                 [_ev("DATA", f"Universe status 'changed' (niftyindices Nifty 500 list checked {day}) against the "
+                              "committed engine/config/universe/nifty500.csv.", src, asof),
+                  _ev("RULE", "The model's universe is the Nifty 500 (D12, AD11): a stock NSE has removed gets no new "
+                              "BUY until the reviewed config change merges; a held stock keeps its sell rules (G141).",
+                      src, asof)], blocked=["UNIVERSE_REMOVED_PENDING_REVIEW"])
     if ctx["weekly"] and not ctx["paused"] and not ctx["no_new_buys"] and total is not None:
         cap_n = int(sr["sector_cap_pct"] // sr["position_weight_pct"])
         sectors = {}
@@ -405,6 +530,8 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                 continue
             if flags.get(sym):
                 continue        # any red-flag row (SUSPECTED or CONFIRMED) blocks the buy; WATCH D20 was emitted above
+            if left_universe(sym, r):
+                continue        # G141: WATCH D21 UNIVERSE_REMOVED_PENDING_REVIEW was emitted above
             sec = r.get("sector")
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 emit(sym, "WATCH", "D21", f"Rank {r['rank']} but {sec or 'its sector'} already has "
@@ -429,6 +556,9 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       src, asof),
                   _ev("RULE", f"Regime RISK_ON, data fresh, no red flag, {free} free slot(s) of "
                               f"{sr['positions']}; {sr['position_weight_pct']}% of the model portfolio.", src, asof)]
+                 + ([_ev("DATA", "Model value PARTLY_ESTIMATED: " + ", ".join(sorted(estimated)) + " counted at its "
+                         "ledger cost (no close since its entry); the position size uses that total (G032).", src,
+                         asof)] if estimated else [])
                  + sector_ev(sym) + call_ev(sym), order={"side": "BUY", "value_inr": value, "fraction": 1.0})
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1

@@ -24,7 +24,12 @@
   //   algo_strategy (audit batch 5): the id of the algo strategy you bought this stock on (e.g. donchian_55),
   //               written by you. Blank (DEFAULT) = not an algo position: an algo exit on it is only a watch note.
   //               With it, an algo exit (strategy marked 'Passed screen (not proven)') or that strategy's closed signal gives SELL on Today's list.
-  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy'];
+  //   cost_basis_checked (G134, B2-3): yes when you have checked this lot's cost basis after a demerger that the
+  //               engine's price history adjusts (row flag DEMERGER_ADJUSTED <ex-date>) - e.g. the cost split from the
+  //               company's letter. Blank (DEFAULT) = not checked: for a lot bought before such a demerger the
+  //               stop-loss and trim stay off (WATCH "check cost basis"). Any other word is an error.
+  var OPTIONAL_HOLDINGS_COLUMNS = ['cost_basis', 'mf_kind', 'algo_strategy', 'cost_basis_checked'];
+  var CHECKED_VALUES = { yes: true, y: true, true: true, '1': true };
   var ALGO_STRATEGY_RE = /^[a-z][a-z0-9_]{1,39}$/;
   var COST_BASIS_VALUES = { broker_adjusted: 1, original: 1 };
   var MF_KINDS = { equity: 1, debt: 1, liquid: 1 };
@@ -188,6 +193,9 @@
       var as = String(r.algo_strategy || '').toLowerCase().replace(/[\s-]+/g, '_');
       row.algo_strategy = row.type === 'STOCK' && as ? as : null;                                    // ignored for a fund
       if (row.type === 'STOCK' && as && !ALGO_STRATEGY_RE.test(as)) bad.push('algo_strategy');
+      var cc = String(r.cost_basis_checked || '').trim().toLowerCase();
+      row.cost_basis_checked = row.type === 'STOCK' && CHECKED_VALUES[cc] === true;                   // blank = not checked
+      if (cc && CHECKED_VALUES[cc] !== true) bad.push('cost_basis_checked');
       if (cbv && !COST_BASIS_VALUES[cbv]) bad.push('cost_basis');
       if (row.type === 'MF' && mk && !MF_KINDS[mk]) bad.push('mf_kind');
       if (row.type !== 'STOCK' && row.type !== 'MF') bad.push('type');
@@ -926,7 +934,8 @@
   }
   var CHECK_IDS = ['RANK', 'REGIME', 'RED_FLAGS', 'DATA', 'LIQUIDITY_SERIES', 'LIVE_PRICE', 'NEWSPAPERS', 'NSE_FILINGS'];
   var SURVEILLANCE_SERIES = { BE: 1, BZ: 1 };
-  var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1 };
+  // CA_RESIDUAL_REVIEW (G034, B2-3): a corporate-action residual above 12% in the lookback - the series is not trusted
+  var STALE_DATA_GATES = { STALE_PRICES: 1, PRICE_SOURCE_FAILED: 1, PRICE_GAPS_IN_LOOKBACK: 1, CORPORATE_ACTIONS_UNVERIFIED: 1, CA_RESIDUAL_REVIEW: 1 };
   function intOrNull(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x ? x : null; }
   function pill(id, state, text) { return { id: id, state: state, text: text }; }
   // Same as todays_list.filings_failed_text: the failed NSE filing feeds of a PARTIAL day (AUD-A-01).
@@ -1043,7 +1052,7 @@
   var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1 };
+  var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1 };
   var ALGO_CLOSED = { STOPPED: 1, TARGET_HIT: 1, EXITED: 1, EXPIRED: 1 };
   function cmpStr(a, b) { a = String(a); b = String(b); return a < b ? -1 : a > b ? 1 : 0; }
   // position = { id, buy_date, algo_strategy }. Each alert says algo_position: true only when the exit belongs to
@@ -1086,6 +1095,43 @@
   // weekly rank exit and the algo exits are not applied (G001 / G125); an alert whose ex-dates are all on or before
   // the buy date is rank_only (the stop-loss and trim still apply). A CONFIRMED red flag still applies. No buy date
   // = cannot tell = alert (price rules off too).
+  // G134 (B2-3): a demerger ADJUSTED in the series by a reviewed price-factor row (engine row flag
+  // "DEMERGER_ADJUSTED <ex-date>", G044): the rank is right again, but the broker's average cost of a lot bought
+  // BEFORE the ex-date is not on the adjusted price basis, so the stop-loss and trim stay off for that lot
+  // (price_only alert, WATCH "check cost basis") until holdings.csv says cost_basis_checked=yes. No buy date =
+  // cannot tell = alert (fail closed).
+  function adjustedDemergerAlert(holding, row) {
+    if (holding.cost_basis_checked === true) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [];
+    (row.flags || []).forEach(function (f) {
+      var p = String(f).split(/\s+/);
+      if (p[0] !== 'DEMERGER_ADJUSTED' || !isDate(p[1]) || (asof && p[1] > asof)) return;
+      if ((!isDate(buy) || buy < p[1]) && dates.indexOf(p[1]) < 0) dates.push(p[1]);
+    });
+    if (!dates.length) return null;
+    dates.sort();
+    return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', price_only: true, dates: dates,
+      text: 'Check cost basis (demerger ' + dates.join(', ') + '): the price history is now adjusted for the demerger, but ' +
+        (isDate(buy) ? 'your lot was bought before it' : 'your file has no buy date') + ', so the average cost your broker shows may be on a different basis. The stop-loss and trim are not applied to this lot until you check the cost split and add cost_basis_checked=yes to its holdings.csv row. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
+  // G140 (B2-3): a large DIVIDEND or RIGHTS ex-date (engine row flag "UNADJUSTED_CASH_EVENT <date> <KIND>": the amount,
+  // read from NSE's corporate-action text, is at least 2% of the previous close) after the buy date: the series is
+  // not adjusted for it, so the stop-loss and trim are not applied across it (price rules only; the rank exit and a
+  // CONFIRMED red flag still apply - momentum is price-only, as in NSE's own indices). No buy date = alert.
+  function cashEventAlert(holding, row) {
+    if (!holding || holding.type !== 'STOCK' || !row) return null;
+    var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [], kinds = [];
+    (row.flags || []).forEach(function (f) {
+      var p = String(f).split(/\s+/);
+      if (p[0] !== 'UNADJUSTED_CASH_EVENT' || !isDate(p[1]) || (asof && p[1] > asof)) return;
+      if ((!isDate(buy) || p[1] > buy) && dates.indexOf(p[1]) < 0) { dates.push(p[1]); kinds.push((p[2] || '').toLowerCase() === 'rights' ? 'rights issue' : 'dividend'); }
+    });
+    if (!dates.length) return null;
+    var both = dates.map(function (d, i) { return kinds[i] + ' ' + d; });
+    return { code: 'CASH_EVENT_CHECK', rule: 'DATA', severity: 'WATCH', dates: dates.slice().sort(),
+      text: 'Large ' + both.join(', ') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ': the price history is not adjusted for it, so the drop on that date is not a loss (you got the money). The stop-loss and trim are not applied across it until a reviewed price factor exists. The weekly rank exit and a CONFIRMED red flag still apply.' };
+  }
   function demergerAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var dates = [], bare = false;
@@ -1095,9 +1141,15 @@
       var d = f.split(/\s+/)[1];
       if (isDate(d)) { if (dates.indexOf(d) < 0) dates.push(d); } else bare = true;
     });
-    if (!dates.length && !bare) return null;
+    var adjusted = adjustedDemergerAlert(holding, row);
+    if (!dates.length && !bare) return adjusted;
     var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null;
     var after = dates.filter(function (d) { return !isDate(buy) || (d > buy && (!asof || d <= asof)); });
+    if (!after.length && !bare && adjusted) {
+      // unadjusted before the buy date (rank off) AND an adjusted one before it (price off): both off
+      return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', dates: dates.concat(adjusted.dates).sort(),
+        text: 'Unadjusted demerger on ' + dates.join(', ') + ' (the weekly rank exit and algo exits are not checked) and ' + adjusted.text.charAt(0).toLowerCase() + adjusted.text.slice(1) };
+    }
     if (!after.length && !bare) {
       return { code: 'DEMERGER_CHECK', rule: 'DATA', severity: 'WATCH', rank_only: true, dates: dates.sort(),
         text: 'Unadjusted demerger on ' + dates.join(', ') + ', before your buy date: the price history still holds the false fall, so the model cannot rank the stock and the weekly rank exit is not checked (algo exits neither). The stop-loss and trim rules still apply (they compare prices after the demerger), and so does a CONFIRMED red flag.' };
@@ -1118,9 +1170,13 @@
     ctx = ctx || {};
     alerts = (alerts || []).filter(function (a) { return a && typeof a === 'object'; });
     var codes = alerts.map(function (a) { return a.code; });
-    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK'; });
-    var demerger = dem.length > 0;
-    // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only
+    // G140: CASH_EVENT_CHECK is always price-only (stop-loss and trim off; rank exit and algo exits on)
+    var dem = alerts.filter(function (a) { return a.code === 'DEMERGER_CHECK' || a.code === 'CASH_EVENT_CHECK'; })
+      .map(function (a) { return a.code === 'CASH_EVENT_CHECK' ? { price_only: true } : a; });
+    // G001 / G125: rank exit and algo exits off with any DEMERGER_CHECK; price rules off unless it is rank_only.
+    // G134: a price_only alert (demerger ADJUSTED in the series, lot bought before it, cost basis not checked) keeps
+    // the price rules off but the rank exit and algo exits on (the adjusted series ranks correctly).
+    var demerger = dem.some(function (a) { return a.price_only !== true; });
     var priceBlocked = dem.some(function (a) { return a.rank_only !== true; });
     var live = alerts.filter(function (a) { return !((priceBlocked && PRICE_RULE_CODES[a.code]) || (demerger && LOOKBACK_RULE_CODES[a.code])); });
     var sell = live.filter(function (a) { return a.severity === 'SELL' && (SELL_RULE_CODES[a.code] || (ALGO_SELL_CODES[a.code] && a.algo_position === true)); });
@@ -1270,7 +1326,7 @@
   function backupDoc(profile, holdings, savedIst) {
     var tags = (holdings || []).filter(function (h) { return h && (h.algo_strategy || h.cost_basis || h.mf_kind); }).map(function (h) {
       var t = { type: h.type, id: h.id, buy_date: h.buy_date || null };
-      ['algo_strategy', 'cost_basis', 'mf_kind'].forEach(function (k) { if (h[k]) t[k] = h[k]; });
+      ['algo_strategy', 'cost_basis', 'mf_kind', 'cost_basis_checked'].forEach(function (k) { if (h[k]) t[k] = h[k]; });   // G134: only when yes
       return t;
     });
     return { schema: 'marketmind_backup 1', saved_ist: savedIst || null,
@@ -1286,7 +1342,7 @@
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
-    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, triageAlert: triageAlert,
+    algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,

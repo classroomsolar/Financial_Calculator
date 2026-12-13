@@ -99,7 +99,9 @@ def load_levels(bench_dir, lines: dict, asof: str | None = None) -> tuple[dict, 
 def default_nav_at(events: list[dict], ps, start_value: float):
     """nav_at(date) -> MODEL value in rupees on that close (ledger replayed with the fills dated up to it), or None.
     AUD-B-06 (Audit B, 12 Dec 2026): None (MISSING) also when any position held has no close ON that date -
-    rules.nav would carry its last close forward, and the clock would show a value nobody priced."""
+    rules.nav would carry its last close forward, and the clock would show a value nobody priced.
+    G126 (B2-3): a holding across an unadjusted demerger is valued by rules.nav at its last pre-ex close
+    (ESTIMATED_DEMERGER, inside the total), so the false fall of the unadjusted series never lowers the D39 marks."""
     from decision import ledger as led, rules
 
     def nav_at(d: str):
