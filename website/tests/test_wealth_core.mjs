@@ -439,6 +439,16 @@ for (const v of V.holding_verdict) {
     assert.equal(r.confidence, undefined);                       // 6A.4: no confidence label any more
   });
 }
+// G157 (AR-E16) / G159 (AR-W17): an engine watchlist row + a holding -> the row alerts (demerger / cash event) plus
+// the other alerts of the case -> the verdict. The Python mirror runs the same group (test_audit_b5_todays_list.py).
+for (const v of V.holding_rows || []) {
+  test(`Holding row ${v.id}: ${v.note}`, () => {
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
+    assert.deepEqual(alerts.map(a => a.code), v.expect.alert_codes);
+    const r = W.holdingVerdict(alerts);
+    assert.deepEqual({ verdict: r.verdict, basis: r.basis }, { verdict: v.expect.verdict, basis: v.expect.basis });
+  });
+}
 test('Holding verdict: no alert that is not one of the sell rules can ever give SELL (fault 1 of the W7 branch)', () => {
   const codes = ['TRIM', 'RANK_EXIT_PENDING', 'RED_FLAG_SUSPECTED', 'RANK_EXIT_DELAYED_FOR_LTCG', 'NEWS_NEGATIVE', 'TRIAGE_REVIEW', 'ALGO_EXIT', 'ALGO_STOPPED',
     'ALGO_TARGET_HIT', 'PROFIT_ALERT', 'NEEDS_DATA', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'ANYTHING_ELSE'];

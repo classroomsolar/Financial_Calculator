@@ -190,3 +190,53 @@ def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     assert not any(f.startswith("DEMERGER_UNADJUSTED") for f in p["flags"])
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
     assert p["ok"] and not any(f.startswith("DEMERGER_ADJUSTED") for f in p["flags"])
+
+
+# ---------------- G157 (AR-E16): the event flags are built before every early return ----------------
+class _GapStore(prices.PriceStore):
+    """SYNTHETIC: the store with `drop` sessions of one symbol removed from BOTH its raw and adjusted series (lost
+    bars: the next raw bar's previous close is the dropped bar's close, so the not-traded rule cannot excuse them)."""
+
+    def __init__(self, root, sym, drop):
+        super().__init__(root)
+        self._sym, self._drop = sym, set(drop)
+
+    def raw(self, sym):
+        bars = super().raw(sym)
+        return [b for b in bars if b["date"] not in self._drop] if sym == self._sym else bars
+
+    def adj(self, sym):
+        bars = super().adj(sym)
+        return [b for b in bars if b["date"] not in self._drop] if sym == self._sym else bars
+
+
+def test_demerger_flag_survives_price_gaps_gate(syn):
+    """G157 (AR-E16): a stock with an unadjusted demerger inside the lookback AND more price gaps than
+    max_price_gap_sessions_12m keeps reason PRICE_GAPS_IN_LOOKBACK, and its row now also carries the demerger flag
+    (the browser reads only the row). main: the PRICE_GAPS return came before the flag was added."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ps0 = prices.PriceStore(e["store"])
+    ex = ps0.entry("SYNDEMRG")["flags"][0].split()[1]
+    upto = [d for d in calendar if d <= asof]
+    drop = upto[-120:-113]                                   # 7 lost sessions (limit 5), well away from the ex-date
+    assert len(drop) == 7 and MODEL["max_price_gap_sessions_12m"] == 5 and ex not in drop
+    ps = _GapStore(e["store"], "SYNDEMRG", drop)
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["PRICE_GAPS_IN_LOOKBACK"] and p["missing"] == ["price_history_gaps"]
+    assert "PRICE_GAPS_7_OF_253" in p["flags"]
+    assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+
+
+def test_demerger_flag_survives_stale_prices_gate(syn):
+    """G157 (AR-E16): the same stock read one session after its last bar -> reason STALE_PRICES (unchanged) AND the
+    demerger flag. main: the STALE_PRICES return came before the flag was added."""
+    e, ps, syms, calendar = syn
+    last = ps.adj("SYNDEMRG")[-1]["date"]
+    asof = "2026-12-07"                                      # the next NSE session after Fri 4 Dec (no bar yet)
+    assert last == "2026-12-04"
+    ex = ps.entry("SYNDEMRG")["flags"][0].split()[1]
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["STALE_PRICES"] and p["missing"] == ["price_history_current"]
+    assert p["last"] == last and p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]
+    assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]

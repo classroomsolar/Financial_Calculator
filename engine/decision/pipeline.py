@@ -425,17 +425,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             history_syms.add(sym)          # price_history also for unranked rows with a usable close (D22b trail)
         src = f"{label} get_stock_history (market-data store, split/bonus adjusted)"
         if lr.get("status") == "DROP_BOTTOM_10PCT":
+            # G157 (AR-E16): every excluded row keeps the price flags (demerger, cash event...) the browser reads
             excluded.append(_excluded(sym, m, ["LIQUIDITY_BOTTOM_10PCT"], [], src, p["last"], "AVOID",
-                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"], close=lc))
+                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"] + p["flags"], close=lc))
             continue
         if lr.get("status") != "KEEP":
-            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"], close=lc))
+            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"],
+                                      flags=p["flags"], close=lc))
             continue
         if not p["ok"]:
             excluded.append(_excluded(sym, m, p["reasons"], p["missing"], src, p["last"], flags=p["flags"], close=lc))
             continue
         if u["is_financial"] and u["financial_type"] == "":
-            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"], close=lc))
+            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"],
+                                      flags=p["flags"], close=lc))
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],

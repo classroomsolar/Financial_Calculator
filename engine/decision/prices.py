@@ -316,6 +316,42 @@ class GapCounter:
         return base
 
 
+def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list[str], cfg: dict,
+                 flags: list[str]) -> tuple[list[str], list[str]]:
+    """G157 (AR-E16): the row flags of the corporate-action events and the series (demerger unadjusted / adjusted, cash
+    events, corporate-action residual, source-series collision, surveillance series), appended to `flags`. Called
+    before any gap-count gate, so every row the stock gets (stale, gappy, liquidity, lender type) carries them.
+    -> (unadjusted demerger dates, residual dates) inside the window: the caller's later reason gates."""
+    mflags = e.get("flags") or []
+    dem = [ex for ex in _demergers(e) if window and window[0] <= ex <= asof]
+    for ex in dem:
+        flags.append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
+    # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
+    # row keeps 'DEMERGER_ADJUSTED <ex-date>' while it is in the lookback: the browser keeps the stop-loss and trim
+    # off for Sir's lot bought before it until his holdings.csv marks that lot's cost basis checked
+    for ex in adjusted_demerger_dates(e):
+        if window and window[0] <= ex <= asof:
+            flags.append(f"DEMERGER_ADJUSTED {ex}")
+    if any(f.startswith("SOURCE_SERIES_COLLISION") for f in mflags):
+        flags.append("SOURCE_SERIES_COLLISION")
+    # batch 6A.7: the latest bar in a surveillance series (BE = trade-to-trade, BZ = Z group) - the stock is still
+    # ranked, but no new buy (engine/decision/pipeline.py, todays_list.SURVEILLANCE_SERIES)
+    ser = str(adj[-1].get("series") or "").strip().upper()
+    if ser in SURVEILLANCE_SERIES:
+        flags.append(f"SURVEILLANCE_SERIES {ser}")
+    # G140 (B2-3): a large dividend / rights ex-date inside the lookback is shown on the row; momentum stays
+    # price-only (NSE's index method), so the stock is still ranked - only the stop-loss and the peak are not
+    # compared across it (rules.decide)
+    for c in cash_events(ps, sym, e, cfg.get("unadjusted_cash_event_min_share")):
+        if window and window[0] <= c["ex_date"] <= asof:
+            flags.append(f"UNADJUSTED_CASH_EVENT {c['ex_date']} {c['kind']}")
+    # G034 (B2-3): a corporate-action residual above 12% inside the lookback (a demerger date is the demerger gate's)
+    res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
+    for d in res:
+        flags.append(f"CA_RESIDUAL_REVIEW {d}")
+    return dem, res
+
+
 def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg: dict) -> dict:
     """-> {"ok": bool, "closes", "reasons", "missing", "flags", "last", "last_close", "gaps"} for one symbol.
 
@@ -341,12 +377,15 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         return out
     out["last"] = adj[-1]["date"]
     out["last_close"] = adj[-1]["close"]
-    if out["last"] < asof:
-        out.update(reasons=["STALE_PRICES"], missing=["price_history_current"])
-        return out
     n = int(cfg.get("lookback_sessions", 253))
     upto = [d for d in calendar if d <= asof]
     window = upto[-n:]
+    # G157 (AR-E16): every flag that does not depend on the gap count is built HERE, before the STALE_PRICES and
+    # PRICE_GAPS returns - the browser reads only the row, so a stale or gappy demerger stock must keep its flag
+    dem, res = _event_flags(ps, sym, e, adj, asof, window, cfg, out["flags"])
+    if out["last"] < asof:
+        out.update(reasons=["STALE_PRICES"], missing=["price_history_current"])
+        return out
     have = {b["date"] for b in adj}
     first = adj[0]["date"]
     gaps = [d for d in window if d >= first and d not in have]
@@ -364,32 +403,6 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
         return out
     if gaps:
         out["flags"].append(f"PRICE_GAPS_{len(gaps)}_OF_{len(window)}")
-    dem = [ex for ex in _demergers(e) if window and window[0] <= ex <= asof]
-    for ex in dem:
-        out["flags"].append(f"DEMERGER_UNADJUSTED_REVIEW {ex}")
-    # G134 (B2-3): a demerger the store adjusted with a reviewed price-factor row (G044) is ranked normally, but the
-    # row keeps 'DEMERGER_ADJUSTED <ex-date>' while it is in the lookback: the browser keeps the stop-loss and trim
-    # off for Sir's lot bought before it until his holdings.csv marks that lot's cost basis checked
-    for ex in adjusted_demerger_dates(e):
-        if window and window[0] <= ex <= asof:
-            out["flags"].append(f"DEMERGER_ADJUSTED {ex}")
-    if any(f.startswith("SOURCE_SERIES_COLLISION") for f in flags):
-        out["flags"].append("SOURCE_SERIES_COLLISION")
-    # batch 6A.7: the latest bar in a surveillance series (BE = trade-to-trade, BZ = Z group) - the stock is still
-    # ranked, but no new buy (engine/decision/pipeline.py, todays_list.SURVEILLANCE_SERIES)
-    ser = str(adj[-1].get("series") or "").strip().upper()
-    if ser in SURVEILLANCE_SERIES:
-        out["flags"].append(f"SURVEILLANCE_SERIES {ser}")
-    # G140 (B2-3): a large dividend / rights ex-date inside the lookback is shown on the row; momentum stays
-    # price-only (NSE's index method), so the stock is still ranked - only the stop-loss and the peak are not
-    # compared across it (rules.decide)
-    for c in cash_events(ps, sym, e, cfg.get("unadjusted_cash_event_min_share")):
-        if window and window[0] <= c["ex_date"] <= asof:
-            out["flags"].append(f"UNADJUSTED_CASH_EVENT {c['ex_date']} {c['kind']}")
-    # G034 (B2-3): a corporate-action residual above 12% inside the lookback (a demerger date is the demerger gate's)
-    res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
-    for d in res:
-        out["flags"].append(f"CA_RESIDUAL_REVIEW {d}")
     if dem:
         # G001 phase 1 (B1-1, D79): the adjusted series falls on an unadjusted demerger ex-date without a loss to
         # the holder; inside the lookback that false fall drives momentum. Fail closed: out of the percentile pool

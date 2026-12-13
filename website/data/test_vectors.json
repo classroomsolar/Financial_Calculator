@@ -9947,5 +9947,140 @@
     ]
    }
   }
+ ],
+ "holding_rows": [
+  {
+   "id": "holding_verdict_demerger_liquidity_avoid",
+   "note": "G157 (AR-E16): a held stock in the bottom-10% liquidity band (AVOID row) with an unadjusted demerger after the buy date - the row now keeps the demerger flag, so the rank exit and the stop-loss on the false fall are not applied: WATCH, never SELL",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "AVOID",
+    "rank": null,
+    "reasons": [
+     "LIQUIDITY_BOTTOM_10PCT"
+    ],
+    "flags": [
+     "LIQUIDITY_RANK_142",
+     "DEMERGER_UNADJUSTED_REVIEW 2026-10-07"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_price_gaps",
+   "note": "G157 (AR-E16): a held stock with more than 5 price gaps (INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK) and an unadjusted demerger after the buy date - the row keeps the demerger flag: the trailing stop on the false fall is not applied",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "PRICE_GAPS_IN_LOOKBACK"
+    ],
+    "flags": [
+     "PRICE_GAPS_7_OF_253",
+     "DEMERGER_UNADJUSTED_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "price_history_gaps"
+    ]
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_liquidity_avoid_without_flag_control",
+   "note": "G157 control: the same AVOID row as main published it (no demerger flag) gives a false SELL - the reason the engine must keep the flag",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "AVOID",
+    "rank": null,
+    "reasons": [
+     "LIQUIDITY_BOTTOM_10PCT"
+    ],
+    "flags": [
+     "LIQUIDITY_RANK_142"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  }
  ]
 }
