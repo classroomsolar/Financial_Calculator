@@ -381,7 +381,8 @@ def read_csv(path: Path) -> list[dict]:
 def fetch_series(http: Http, urls: list[str], key: str, end: str, pause: float = 1.5, sleep=time.sleep,
                  names: dict | None = None) -> dict:
     """Try each discovered method URL in turn for every yearly chunk. -> {bars, chunks, url, mapping} or raises."""
-    index_name, kind, start = SERIES[key]
+    # B0b, gap G143 (run 49025905432): an OPTIONAL_SERIES key must be found too, not crash the fetch with KeyError
+    index_name, kind, start = {**SERIES, **OPTIONAL_SERIES}[key]
     names = names or {"name": index_name.upper(), "indexName": index_name}
     if not urls:
         raise BenchmarkError(f"{key}: discovery found no {kind} method on {PAGE}")
