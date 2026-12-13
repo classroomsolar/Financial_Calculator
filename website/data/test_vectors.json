@@ -10082,5 +10082,274 @@
     ]
    }
   }
+ ],
+ "cash_factor_stops": [
+  {
+   "id": "holding_verdict_ordinary_dividend_stop_on",
+   "note": "G158 (AR-E17): a 2.5% ordinary dividend after the buy date (CASH_EVENT_FACTOR 0.975) does not switch the stop-loss off: the close 50% below cost is a stop-loss SELL on the dividend-adjusted entry (100 x 0.975 = 97.50)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 50,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [
+     "CASH_EVENT_CHECK"
+    ],
+    "verdict": "SELL",
+    "entry": 97.5,
+    "text_includes": {
+     "STOP_LOSS_ENTRY": "dividend/rights adjusted x0.975"
+    }
+   }
+  },
+  {
+   "id": "holding_verdict_dividend_drop_is_not_a_stop",
+   "note": "G158: a 22% special dividend after the buy date (factor 0.78) and the close fell only by it (cost x 0.78 = 78): the adjusted entry is 78 and the adjusted peak 78 - no stop alert, HOLD",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 RIGHTS 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 78,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      100,
+      78,
+      78
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 78,
+    "highest": 78
+   }
+  },
+  {
+   "id": "highest_close_since_with_cash_factors",
+   "note": "G158: the trailing peak is adjusted - a close of 120 before the ex-date counts as 120 x 0.78 = 93.6, so a close of 93.6 is no trailing-stop hit (unadjusted: 22% below 120 = a false STOP_LOSS_TRAIL)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 93.6,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      120,
+      93.6,
+      93.6
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 78,
+    "highest": 93.6
+   }
+  },
+  {
+   "id": "cash_factor_no_buy_date_uses_every_factor",
+   "note": "G158: no buy date in the file - every published factor is applied (the safe side: never a false SELL)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 78,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 78
+   }
+  },
+  {
+   "id": "cash_factor_before_buy_date_not_applied",
+   "note": "G158: a factor whose ex-date is on or before the buy date is not applied (the lot was bought after the payout): the stop compares the cost as given",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-08-14"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 78,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [],
+    "verdict": "SELL",
+    "entry": 100
+   }
+  }
  ]
 }

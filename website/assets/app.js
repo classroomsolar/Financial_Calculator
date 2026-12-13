@@ -59,6 +59,7 @@
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
     'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check',
     'CA_RESIDUAL_REVIEW': 'code_ca_residual_review', 'UNADJUSTED_CASH_EVENT': 'code_unadjusted_cash_event', 'DEMERGER_ADJUSTED': 'code_demerger_adjusted',
+    'CASH_EVENT_FACTOR': 'code_cash_event_factor',
     'UNIVERSE_REMOVED_PENDING_REVIEW': 'code_universe_removed_pending_review' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
@@ -469,7 +470,7 @@
       if (h.type === 'STOCK') {
         var d = W.demergerAlert(h, it.row), ce = W.cashEventAlert(h, it.row), ta = W.triageAlert(it.tri);
         if (d) alerts.push(d);
-        if (ce) alerts.push(ce);                    // G140 (B2-3): large dividend / rights ex-date after the buy date
+        if (ce) alerts.push(ce);                    // G140 / G158: unread dividend / rights amount after the buy date
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });
@@ -796,7 +797,7 @@
       it.term = it.slabFund ? { term: null, reason: 'slab rate (debt / liquid fund)' } : W.taxTerm(h.buy_date, today, T.tax && T.tax.longTermMonths);
       if (h.type === 'STOCK') {
         var hist = findHistory(h.id);
-        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
+        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date, W.cashEventFactors(it.row)) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };   // G158: dividend / rights adjusted peak
         it.histO = hist.o;
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry : null, it.close, it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it

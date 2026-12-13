@@ -15,9 +15,14 @@ Signals use the close of the signal session T (data_asof); every action executes
   WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
              choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
              after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
-  WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) or
-             a DIVIDEND / RIGHTS ex-date of at least 2% of the close (G140) after its entry: D22b (entry and peak)
-             and D22d are not evaluated across it until a reviewed factor row adjusts the series; D22c still applies
+  WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) after
+             its entry: D22b (entry and peak) and D22d are not evaluated across it until a reviewed factor row
+             adjusts the series; D22c still applies
+  D22b adj.  G158 (AR-E17, D83 replaces the G140 2% gate): a DIVIDEND / RIGHTS ex-date after the entry whose amount
+             NSE's text gives is ADJUSTED - entry x F and each close before it x F (F = 1 - amount / T-1 close; rights
+             TERP / P with the exact price) - so D22b and D22d stay on. An UNREAD amount gives WATCH DATA "amount not
+             read" only while its ex-date is within the last model.json cash_event_unread_watch_sessions (20) of the
+             stock's own sessions; after that the stop compares on the unadjusted series again
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
@@ -79,6 +84,15 @@ def _row_demergers(r: dict | None) -> tuple[list[str], bool]:
             else:
                 bare = True
     return dates, bare
+
+
+def _factor_after(read: list[dict], day: str, asof: str) -> float:
+    """G158: product of the read cash-event factors whose ex-date is after `day` (and on or before asof)."""
+    f = 1.0
+    for c in read:
+        if day < c["ex_date"] <= asof:
+            f *= c["factor"]
+    return f
 
 
 def bars_by_date(ps, sym, asof):
@@ -350,26 +364,53 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         w_from = own[-lb] if len(own) >= lb else (own[0] if own else "")
         rank_dem = sorted({d for d in store_dem if w_from <= d <= asof} | {d for d in row_dem if d <= asof})
         rank_guard = bool(ctx["weekly"] and (rank_dem or row_bare))
-        # G034 / G140 (B2-3): the shared unadjusted-event gate - a corporate-action residual above 12% or a large
-        # dividend / rights ex-date after the entry: the stop-loss, the peak and the trim are not compared across it
-        other_ev = [(d, lab) for d, lab in price_mod.unadjusted_events(ps, sym, ctx.get("cash_event_min_share"))
-                    if lab != "demerger" and pos["entry_date"] < d <= asof and d not in dem]
+        # G034 (B2-3): a corporate-action residual above 12% after the entry gates the stop-loss, the peak and the trim
+        # until a reviewed row clears it. G158 (AR-E17, D83: ADJUST, don't gate): a DIVIDEND / RIGHTS amount NSE's text
+        # gives is adjusted (entry and peak x its factor); only an UNREAD amount gates, and only while its ex-date is
+        # within the last cash_event_unread_watch_sessions of the stock's own bars - then the stop compares again
+        entry_of_sym = entry_of(sym) if entry_of else {}
+        cadj = price_mod.cash_adjustments(ps, sym, entry_of_sym)
+        n_unread = int(ctx.get("cash_event_unread_watch_sessions")
+                       or price_mod.CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT)
+        u_from = own[-n_unread] if len(own) >= n_unread else (own[0] if own else "")
+        other_ev = [(d, "corporate-action residual") for d in price_mod.residual_dates(entry_of_sym)
+                    if pos["entry_date"] < d <= asof and d not in dem]
+        other_ev += [(c["ex_date"], ("dividend" if c["kind"] == "DIVIDEND" else "rights issue") + " (amount not read)")
+                     for c in cadj["unread"] if pos["entry_date"] < c["ex_date"] <= asof and c["ex_date"] >= u_from
+                     and c["ex_date"] not in dem]
+        other_ev.sort()
         ev_txt = "; ".join(f"{lab} {d}" for d, lab in other_ev)
-        e_stop = m["entry"] * (1 - sr["stop_loss_from_entry_pct"] / 100)
-        t_stop = m["high"] * (1 - sr["stop_loss_from_high_pct"] / 100)
+        read = [c for c in cadj["read"] if pos["entry_date"] < c["ex_date"] <= asof]
+        f_all = 1.0
+        for c in read:
+            f_all *= c["factor"]
+        entry_adj = m["entry"] * f_all
+        high_adj = m["high"]
+        if read:
+            # the peak since entry: each close x the factors of the read ex-dates after it (up to today)
+            high_adj = max(b["close"] * _factor_after(read, d, asof) for d, b in bars_by_date(ps, sym, asof).items()
+                           if d >= pos["entry_date"] and b.get("close"))
+        adj_txt = ("; ".join(f"{c['ex_date']} {c['kind']} x{c['factor']:.6f}" for c in read) if read else "")
+        e_stop = entry_adj * (1 - sr["stop_loss_from_entry_pct"] / 100)
+        t_stop = high_adj * (1 - sr["stop_loss_from_high_pct"] / 100)
         if not dem and not other_ev and (m["close"] <= e_stop + 1e-9 or m["close"] <= t_stop + 1e-9):
             which = ("entry" if m["close"] <= e_stop + 1e-9 else "high")
             if which == "entry":
-                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['entry']))} below the entry "
-                          f"{m['entry']:.2f} (stop {sr['stop_loss_from_entry_pct']}%).")
+                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / entry_adj))} below the entry "
+                          f"{entry_adj:.2f}" + (f" (dividend / rights adjusted x{f_all:.6f})" if read else "")
+                          + f" (stop {sr['stop_loss_from_entry_pct']}%).")
             else:
-                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / m['high']))} below the highest "
-                          f"close since entry {m['high']:.2f} (trailing stop {sr['stop_loss_from_high_pct']}%).")
+                reason = (f"Close {m['close']:.2f} is {_pct(100 * (1 - m['close'] / high_adj))} below the highest "
+                          f"close since entry {high_adj:.2f}" + (" (dividend / rights adjusted)" if read else "")
+                          + f" (trailing stop {sr['stop_loss_from_high_pct']}%).")
             emit(sym, "SELL", "D22b", reason,
                  [_ev("PRICE", f"Entry open {m['entry']:.2f} on {pos['entry_date']}, highest close {m['high']:.2f}, "
-                               f"close {m['close']:.2f} (split/bonus adjusted).", src, asof),
-                  _ev("RULE", "Stop-loss: 18% below entry or 20% below the highest close since entry; sell at the "
-                              "next open. The LTCG delay never applies.", src, asof)],
+                               f"close {m['close']:.2f} (split/bonus adjusted).", src, asof)]
+                 + ([_ev("PRICE", f"dividend / rights adjusted (G158): {adj_txt}; entry {entry_adj:.2f}, highest "
+                                  f"close {high_adj:.2f} (factor 1 - amount / previous close, from NSE's "
+                                  f"corporate-action text).", src, asof)] if read else [])
+                 + [_ev("RULE", "Stop-loss: 18% below entry or 20% below the highest close since entry; sell at the "
+                                "next open. The LTCG delay never applies.", src, asof)],
                  order={"side": "SELL", "fraction": 1.0})
             selling.add(sym)
             continue
@@ -456,9 +497,10 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                               f"{pos['entry_date']}, highest close {m['high']:.2f}, close {m['close']:.2f}; only splits "
                               "and bonuses are adjusted in the series.", src, asof),
                   _ev("RULE", "Stop-loss (D22b), the 20%-from-high peak and trim (D22d) are not compared across a "
-                              "corporate-action residual above 12% or a dividend / rights issue of 2% or more of the "
-                              "close until a reviewed factor row adjusts the series; a confirmed red flag (D22c) "
-                              "still sells (G034, G140).", src, asof)]
+                              "corporate-action residual above 12% until a reviewed factor row adjusts the series, nor "
+                              f"across a dividend / rights amount NSE's text does not give for {n_unread} sessions; a "
+                              "read amount is adjusted automatically. A confirmed red flag (D22c) still sells "
+                              "(G034, G158).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             continue
         if total is not None and total > 0:

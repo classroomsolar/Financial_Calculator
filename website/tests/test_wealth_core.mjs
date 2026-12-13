@@ -449,6 +449,33 @@ for (const v of V.holding_rows || []) {
     assert.deepEqual({ verdict: r.verdict, basis: r.basis }, { verdict: v.expect.verdict, basis: v.expect.basis });
   });
 }
+// G158 (AR-E17): read dividend / rights amounts are adjusted (CASH_EVENT_FACTOR row flags), not gated - the entry for
+// STOP_LOSS_ENTRY and the trailing peak are multiplied by the factors after the buy date.
+for (const v of V.cash_factor_stops || []) {
+  test(`Cash factor ${v.id}: ${v.note}`, () => {
+    const factors = W.cashEventFactors(v.row);
+    const highest = v.history ? W.highestCloseSince(v.history, v.holding.id, v.holding.buy_date, factors) : v.ctx.highest;
+    if ('highest' in v.expect) assert.ok(close(highest.value, v.expect.highest, 1e-9), `highest ${highest.value}`);
+    const sa = W.sellAlerts(v.holding, v.row, v.close, { ...v.ctx, highest });
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(sa);
+    const codes = alerts.map(a => a.code), by = Object.fromEntries(alerts.map(a => [a.code, a]));
+    for (const c of v.expect.codes_include) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
+    for (const c of v.expect.codes_exclude) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
+    for (const [c, txt] of Object.entries(v.expect.text_includes || {})) assert.ok(by[c].text.includes(txt), `${c}: ${by[c].text}`);
+    assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
+  });
+}
+test('cashEventFactors reads only valid CASH_EVENT_FACTOR flags on or before the row date', () => {
+  const row = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000', 'CASH_EVENT_FACTOR 2026-12-05 DIVIDEND 0.9',
+    'CASH_EVENT_FACTOR 2026-02-30 DIVIDEND 0.9', 'CASH_EVENT_FACTOR 2026-07-01 RIGHTS 1.2', 'CASH_EVENT_FACTOR 2026-07-02 RIGHTS 0',
+    'CASH_EVENT_FACTOR 2026-07-03 RIGHTS abc', 'UNADJUSTED_CASH_EVENT 2026-07-04 DIVIDEND', 'CASH_EVENT_FACTOR 2026-07-05 RIGHTS 1'] };
+  assert.deepEqual(W.cashEventFactors(row), [{ ex_date: '2026-07-05', kind: 'RIGHTS', factor: 1 }, { ex_date: '2026-08-14', kind: 'DIVIDEND', factor: 0.975 }]);
+  assert.deepEqual(W.cashEventFactors(null), []);
+  // without factors highestCloseSince is unchanged
+  const h = { dates: ['2026-08-12', '2026-08-13', '2026-08-14'], closes: { X: [100, 120, 93.6] } };
+  assert.equal(W.highestCloseSince(h, 'X', '2026-01-01').value, 120);
+  assert.equal(W.highestCloseSince(h, 'X', '2026-01-01', []).value, 120);
+});
 test('Holding verdict: no alert that is not one of the sell rules can ever give SELL (fault 1 of the W7 branch)', () => {
   const codes = ['TRIM', 'RANK_EXIT_PENDING', 'RED_FLAG_SUSPECTED', 'RANK_EXIT_DELAYED_FOR_LTCG', 'NEWS_NEGATIVE', 'TRIAGE_REVIEW', 'ALGO_EXIT', 'ALGO_STOPPED',
     'ALGO_TARGET_HIT', 'PROFIT_ALERT', 'NEEDS_DATA', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'ANYTHING_ELSE'];

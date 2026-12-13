@@ -1264,7 +1264,7 @@ def holding_verdict(alerts: list[dict], *, holding_type: str = "STOCK") -> dict:
     shows the same "Checks passed" pills as the list rows (checks_passed)."""
     alerts = [a for a in (alerts or []) if isinstance(a, dict)]
     codes = [a.get("code") for a in alerts]
-    # G140 (B2-3): CASH_EVENT_CHECK (a large dividend / rights ex-date after the buy date) is always price-only
+    # G140 / G158: CASH_EVENT_CHECK (an unread dividend / rights amount after the buy date) is always price-only
     dem = [{"price_only": True} if a.get("code") == "CASH_EVENT_CHECK" else a for a in alerts
            if a.get("code") in ("DEMERGER_CHECK", "CASH_EVENT_CHECK")]
     demerger = bool(dem)
@@ -1334,8 +1334,9 @@ def adjusted_demerger_alert(holding: dict, row: dict) -> dict | None:
 
 
 def cash_event_alert(holding: dict, row: dict | None) -> dict | None:
-    """G140 / G157 mirror of wealth_core.cashEventAlert: an 'UNADJUSTED_CASH_EVENT <ex> <KIND>' row flag (ex <= asof)
-    after the buy date (or no buy date) -> CASH_EVENT_CHECK (price rules off; rank exit on)."""
+    """G140 / G157 / G158 mirror of wealth_core.cashEventAlert: an 'UNADJUSTED_CASH_EVENT <ex> <KIND>' row flag (an
+    unread amount, published for a limited time; ex <= asof) after the buy date (or no buy date) -> CASH_EVENT_CHECK
+    (price rules off; rank exit on)."""
     if not holding or holding.get("type") != "STOCK" or not row:
         return None
     buy, asof = holding.get("buy_date"), (row.get("asof") if _is_date(row.get("asof")) else None)
@@ -1352,11 +1353,12 @@ def cash_event_alert(holding: dict, row: dict | None) -> dict | None:
         return None
     both = ", ".join(f"{k} {d}" for k, d in zip(kinds, dates))
     return {"code": "CASH_EVENT_CHECK", "rule": "DATA", "severity": "WATCH", "dates": sorted(dates),
-            "text": f"Large {both}" + (" after your buy date" if _is_date(buy) else
-                                       " (no buy date in your file, so it cannot be ruled out)") +
-                    ": the price history is not adjusted for it, so the drop on that date is not a loss (you got the "
-                    "money). The stop-loss and trim are not applied across it until a reviewed price factor exists. "
-                    "The weekly rank exit and a CONFIRMED red flag still apply."}
+            "text": f"Amount not read: {both}" + (" after your buy date" if _is_date(buy) else
+                                                  " (no buy date in your file, so it cannot be ruled out)") +
+                    ": NSE's text gives no amount, so the price history cannot be adjusted for it and the drop on that "
+                    "date may not be a loss (you got the money). The stop-loss and trim are not applied across it for "
+                    "a few weeks (the engine then compares again). The weekly rank exit and a CONFIRMED red flag still "
+                    "apply."}
 
 
 def demerger_alert(holding: dict, row: dict | None) -> dict | None:

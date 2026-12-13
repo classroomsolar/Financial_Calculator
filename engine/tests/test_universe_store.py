@@ -641,3 +641,15 @@ def test_large_special_dividend_flags_unadjusted_event():
         ("2026-03-03", "DIVIDEND") not in {(e["ex_date"], e["kind"]) for e in
                                            store.unadjusted_cash_events(_cash_raw(), divs, rights, 0.02,
                                                                         reviewed_dates={"2026-03-03"})}
+
+
+def test_rights_issue_exact_needs_a_ratio_and_a_price_that_is_not_a_premium():
+    """G158 (AR-E17): a rights issue is adjusted automatically (factor TERP / P) only when NSE's text gives the ratio
+    AND the issue price itself; a price printed only as a premium (face value not given) is not exact."""
+    assert store.rights_issue_exact("Rights 1:4 @ Rs 20/-")
+    assert store.rights_issue_exact("Rights 3:10 @ Rs. 145.50 Per Share")
+    assert not store.rights_issue_exact("Rights 1:4 @ Premium Rs 20/-")
+    assert not store.rights_issue_exact("Rights 1:6 @ Premium of Rs 2045/-")
+    assert not store.rights_issue_exact("Rights Issue")
+    assert not store.rights_issue_exact("Rights @ Rs 20/-")                    # no ratio
+    assert not store.rights_issue_exact(None)

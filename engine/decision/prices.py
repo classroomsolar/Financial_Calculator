@@ -17,9 +17,11 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     ranked normally, flag 'DEMERGER_ADJUSTED <ex-date>' kept on the row (G134: the browser checks old lots' cost basis).
   * CA_RESIDUAL_ABOVE_12PCT <date> inside the lookback (G034, B2-3) -> INSUFFICIENT_DATA, reason CA_RESIDUAL_REVIEW,
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row clears it.
-  * a DIVIDEND / RIGHTS ex-date inside the lookback whose amount is at least model.json
-    unadjusted_cash_event_min_share of the T-1 close (G140, B2-3) -> flag 'UNADJUSTED_CASH_EVENT <date> <KIND>'; still
-    ranked (momentum is price-only), but the stop-loss and peak are not compared across it (rules.decide).
+  * a DIVIDEND / RIGHTS ex-date (G158, AR-E17; replaces the G140 2% gate): an amount NSE's text gives is ADJUSTED -
+    flag 'CASH_EVENT_FACTOR <date> <KIND> <factor>' (dividend 1 - D / T-1 close; rights TERP / P, exact price only)
+    for the last price_history_sessions; rules.decide and the browser adjust the entry and the peak with it. An unread
+    amount -> flag 'UNADJUSTED_CASH_EVENT <date> <KIND>' for model.json cash_event_unread_watch_sessions sessions
+    (WATCH DATA meanwhile). Still ranked either way (momentum is price-only, NSE's index method).
   * the latest bar in series BE (trade-to-trade) or BZ -> flag 'SURVEILLANCE_SERIES <series>' (batch 6A.7): still
     ranked, but no BUY (the pipeline turns a BUY label into HOLD with the reason SURVEILLANCE_SERIES).
   * more than model.json max_price_gap_sessions_12m store sessions without a bar in the last
@@ -211,35 +213,38 @@ def residual_dates(entry: dict) -> list[str]:
                    if f.startswith("CA_RESIDUAL_ABOVE_12PCT ") and len(f.split()) > 1})
 
 
-CASH_EVENT_MIN_SHARE_DEFAULT = 0.02     # G140: model.json unadjusted_cash_event_min_share when the key is missing
+CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT = 20   # G158: model.json cash_event_unread_watch_sessions when missing
 
 
-def cash_events(ps, sym: str, entry: dict, min_share=None) -> list[dict]:
-    """G140 (B2-3): DIVIDEND / RIGHTS ex-dates the series is not adjusted for whose amount (NSE's corporate-action
-    text in the store manifest) is at least `min_share` of the T-1 raw close (store.unadjusted_cash_events). Dates a
-    reviewed price-factor row already adjusted (corporate_actions.price_factors) are left out. A store entry without
-    the corporate-action lists gives none (nothing to read)."""
+def cash_adjustments(ps, sym: str, entry: dict | None = None) -> dict:
+    """G158 (AR-E17, D83: ADJUST, don't gate): every DIVIDEND / RIGHTS ex-date the series is not adjusted for
+    (store.unadjusted_cash_events with min_share 0 - the single reader of NSE's corporate-action text).
+      read   [{"ex_date", "kind", "share", "factor"}]: a dividend with a read amount (factor 1 - D / T-1 raw close) or a
+             rights issue whose every text gives the ratio and the exact price (store.rights_issue_exact; factor
+             TERP / P); only 0 < factor <= 1 counts as read. The stop-loss and the peak are adjusted with it.
+      unread [{"ex_date", "kind", "purpose"}]: no amount in the text, a premium-only rights price, or a factor outside
+             (0, 1]: WATCH DATA for model.json cash_event_unread_watch_sessions sessions (rules.decide).
+    Dates a reviewed price-factor row already adjusted (corporate_actions.price_factors) are left out. A store entry
+    without the corporate-action lists gives none (nothing to read)."""
+    if entry is None:
+        entry_of = getattr(ps, "entry", None)
+        entry = entry_of(sym) if entry_of else {}
+    out = {"read": [], "unread": []}
     ca = (entry or {}).get("corporate_actions") or {}
     if not ca.get("dividend_events") and not ca.get("other_events"):
-        return []
-    share = CASH_EVENT_MIN_SHARE_DEFAULT if min_share is None else float(min_share)
+        return out
     raw_of = getattr(ps, "raw", None)
     raw = raw_of(sym) if raw_of else []
     done = {str(e.get("exDate")) for e in ca.get("price_factors") or []}
-    return store.unadjusted_cash_events(raw, ca.get("dividend_events"), ca.get("other_events"), share, done)
-
-
-def unadjusted_events(ps, sym: str, min_share=None) -> list[tuple[str, str]]:
-    """The shared unadjusted-event gate (G001 / G034 / G140): [(ex-date, label)] across which a price comparison
-    (stop-loss, the peak since entry, a weight) is not valid - an unadjusted demerger, a corporate-action residual
-    above 12%, a large dividend or rights issue - until a reviewed row adjusts the series."""
-    entry_of = getattr(ps, "entry", None)
-    e = entry_of(sym) if entry_of else {}
-    out = [(d, "demerger") for d in demerger_dates(e)] + [(d, "corporate-action residual") for d in residual_dates(e)]
-    out += [(c["ex_date"], ("dividend" if c["kind"] == "DIVIDEND" else "rights issue")
-             + (f" {100 * c['share']:.1f}% of the close" if c["share"] is not None else " (amount not read)"))
-            for c in cash_events(ps, sym, e, min_share)]
-    return sorted(out)
+    for c in store.unadjusted_cash_events(raw, ca.get("dividend_events"), ca.get("other_events"), 0.0, done):
+        share = c["share"]
+        exact = c["kind"] != "RIGHTS" or all(store.rights_issue_exact(x) for x in c.get("purposes") or [c["purpose"]])
+        factor = None if share is None or not exact else round(1 - share, 6)
+        if factor is not None and 0 < factor <= 1:
+            out["read"].append({"ex_date": c["ex_date"], "kind": c["kind"], "share": share, "factor": factor})
+        else:
+            out["unread"].append({"ex_date": c["ex_date"], "kind": c["kind"], "purpose": c["purpose"]})
+    return out
 
 
 def corporate_actions_block(entry: dict) -> dict | None:
@@ -316,8 +321,8 @@ class GapCounter:
         return base
 
 
-def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list[str], cfg: dict,
-                 flags: list[str]) -> tuple[list[str], list[str]]:
+def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list[str], calendar: list[str],
+                 cfg: dict, flags: list[str]) -> tuple[list[str], list[str]]:
     """G157 (AR-E16): the row flags of the corporate-action events and the series (demerger unadjusted / adjusted, cash
     events, corporate-action residual, source-series collision, surveillance series), appended to `flags`. Called
     before any gap-count gate, so every row the stock gets (stale, gappy, liquidity, lender type) carries them.
@@ -339,11 +344,19 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     ser = str(adj[-1].get("series") or "").strip().upper()
     if ser in SURVEILLANCE_SERIES:
         flags.append(f"SURVEILLANCE_SERIES {ser}")
-    # G140 (B2-3): a large dividend / rights ex-date inside the lookback is shown on the row; momentum stays
-    # price-only (NSE's index method), so the stock is still ranked - only the stop-loss and the peak are not
-    # compared across it (rules.decide)
-    for c in cash_events(ps, sym, e, cfg.get("unadjusted_cash_event_min_share")):
-        if window and window[0] <= c["ex_date"] <= asof:
+    # G158 (AR-E17): a read dividend / rights amount is published as its factor for the price_history span (260), so
+    # the browser adjusts Sir's entry and the trailing peak; an unread amount is flagged UNADJUSTED_CASH_EVENT only
+    # for cash_event_unread_watch_sessions sessions (stop-loss and trim off meanwhile). Momentum stays price-only
+    # (NSE's index method): the stock is ranked either way.
+    upto = [d for d in calendar if d <= asof]
+    ph = upto[-int(cfg.get("price_history_sessions", 260)):]
+    recent = upto[-int(cfg.get("cash_event_unread_watch_sessions", CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT)):]
+    cadj = cash_adjustments(ps, sym, e)
+    for c in cadj["read"]:
+        if ph and ph[0] <= c["ex_date"] <= asof:
+            flags.append(f"CASH_EVENT_FACTOR {c['ex_date']} {c['kind']} {c['factor']:.6f}")
+    for c in cadj["unread"]:
+        if recent and recent[0] <= c["ex_date"] <= asof:
             flags.append(f"UNADJUSTED_CASH_EVENT {c['ex_date']} {c['kind']}")
     # G034 (B2-3): a corporate-action residual above 12% inside the lookback (a demerger date is the demerger gate's)
     res = [d for d in residual_dates(e) if window and window[0] <= d <= asof and d not in dem]
@@ -382,7 +395,7 @@ def symbol_prices(ps: PriceStore, sym: str, asof: str, calendar: list[str], cfg:
     window = upto[-n:]
     # G157 (AR-E16): every flag that does not depend on the gap count is built HERE, before the STALE_PRICES and
     # PRICE_GAPS returns - the browser reads only the row, so a stale or gappy demerger stock must keep its flag
-    dem, res = _event_flags(ps, sym, e, adj, asof, window, cfg, out["flags"])
+    dem, res = _event_flags(ps, sym, e, adj, asof, window, calendar, cfg, out["flags"])
     if out["last"] < asof:
         out.update(reasons=["STALE_PRICES"], missing=["price_history_current"])
         return out

@@ -161,11 +161,12 @@ def test_residual_flag_in_window_blocks_buy(syn):
 
 
 def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
-    """G140: a dividend of at least model.json unadjusted_cash_event_min_share (2%) of the T-1 raw close inside the
-    lookback -> flag 'UNADJUSTED_CASH_EVENT <date> DIVIDEND'; momentum stays price-only, so the stock is ranked."""
+    """G140 -> G158 (AR-E17; changed on purpose in D86 step 2): a 3% dividend whose amount NSE's text gives is ADJUSTED,
+    not gated: the row carries 'CASH_EVENT_FACTOR <date> DIVIDEND <1 - D / T-1 close, 6 dp>' (the browser adjusts the
+    entry and the peak with it) and no UNADJUSTED_CASH_EVENT; momentum stays price-only, so the stock is ranked."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
-    assert MODEL["unadjusted_cash_event_min_share"] == 0.02
+    assert MODEL["cash_event_unread_watch_sessions"] == 20 and "unadjusted_cash_event_min_share" not in MODEL
     ps0 = prices.PriceStore(e["store"])
     raw = [b for b in ps0.raw("SYN050") if b["date"] <= asof]
     ex = raw[-30]["date"]
@@ -173,7 +174,71 @@ def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
     div = {"exDate": ex, "actionType": "DIVIDEND", "purpose": f"Special Dividend - Rs {amt} Per Share"}
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=[div]))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
-    assert p["ok"] and f"UNADJUSTED_CASH_EVENT {ex} DIVIDEND" in p["flags"]
+    f = 1 - round(amt / raw[-31]["close"], 6)
+    assert p["ok"] and f"CASH_EVENT_FACTOR {ex} DIVIDEND {f:.6f}" in p["flags"]
+    assert not any(x.startswith("UNADJUSTED_CASH_EVENT") for x in p["flags"])
+
+
+def test_cash_event_flags_read_factor_window_and_unread_for_20_sessions(syn):
+    """G158: CASH_EVENT_FACTOR for every read event inside the last price_history_sessions (260) sessions - also
+    beyond the 253-session lookback, so the browser's 260-session peak is adjusted; UNADJUSTED_CASH_EVENT only for an
+    unread amount inside the last cash_event_unread_watch_sessions (20) sessions. The stock stays ranked."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    ps0 = prices.PriceStore(e["store"])
+    rawd = {b["date"]: b for b in ps0.raw("SYN050")}
+    prev = {d: upto[i - 1] for i, d in enumerate(upto) if i}
+    rd = lambda d: f"Dividend - Rs {round(rawd[prev[d]]['close'] * 0.01, 2)} Per Share"   # noqa: E731
+    divs = [{"exDate": upto[-258], "actionType": "DIVIDEND", "purpose": rd(upto[-258])},      # read, beyond 253
+            {"exDate": upto[-262], "actionType": "DIVIDEND", "purpose": rd(upto[-262])},      # read, beyond 260
+            {"exDate": upto[-10], "actionType": "DIVIDEND", "purpose": "Interim Dividend"},   # unread, inside 20
+            {"exDate": upto[-25], "actionType": "DIVIDEND", "purpose": "Interim Dividend"}]   # unread, older
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=divs))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"]
+    fac = [x for x in p["flags"] if x.startswith("CASH_EVENT_FACTOR")]
+    assert [x.split()[1] for x in fac] == [upto[-258]] and fac[0].split()[2] == "DIVIDEND"
+    assert 0.98 < float(fac[0].split()[3]) < 1.0
+    assert [x for x in p["flags"] if x.startswith("UNADJUSTED_CASH_EVENT")] == \
+        [f"UNADJUSTED_CASH_EVENT {upto[-10]} DIVIDEND"]
+
+
+class _CAPs:
+    """SYNTHETIC minimal store: one symbol, close 100 every session, the given corporate-action rows."""
+
+    def __init__(self, divs=(), others=(), factors=()):
+        days = ["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09"]
+        self.bars = [{"date": d, "close": 100.0} for d in days]
+        self.ca = {"status": "ok", "dividend_events": list(divs), "other_events": list(others),
+                   "price_factors": list(factors)}
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": [], "corporate_actions": self.ca}
+
+    def raw(self, sym):
+        return self.bars
+
+
+def test_cash_adjustments_reads_dividends_and_exact_rights_only():
+    """G158: read = a dividend with an amount (factor 1 - D / T-1 close) or a rights issue whose text gives the ratio
+    and the exact price (factor TERP / P); unread = no amount, a premium-only rights price, or a factor outside (0, 1];
+    a date a reviewed price-factor row adjusted is left out."""
+    ps = _CAPs(divs=[{"exDate": "2026-03-03", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 2.5 Per Share"},
+                     {"exDate": "2026-03-04", "actionType": "DIVIDEND", "purpose": "Interim Dividend"},
+                     {"exDate": "2026-03-05", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 150 Per Share"}],
+               others=[{"exDate": "2026-03-06", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Rs 20/-"},
+                       {"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Premium Rs 20/-"}])
+    ca = prices.cash_adjustments(ps, "AAA")
+    read = {(r["ex_date"], r["kind"]): r for r in ca["read"]}
+    assert set(read) == {("2026-03-03", "DIVIDEND"), ("2026-03-06", "RIGHTS")}
+    assert read[("2026-03-03", "DIVIDEND")]["factor"] == pytest.approx(0.975)
+    assert read[("2026-03-06", "RIGHTS")]["factor"] == pytest.approx(0.84)      # TERP (4 x 100 + 20) / 5 = 84
+    unread = {(u["ex_date"], u["kind"]) for u in ca["unread"]}
+    assert unread == {("2026-03-04", "DIVIDEND"), ("2026-03-05", "DIVIDEND"), ("2026-03-09", "RIGHTS")}
+    ps = _CAPs(divs=[{"exDate": "2026-03-03", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 2.5 Per Share"}],
+               factors=[{"exDate": "2026-03-03"}])
+    assert prices.cash_adjustments(ps, "AAA") == {"read": [], "unread": []}
 
 
 def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):

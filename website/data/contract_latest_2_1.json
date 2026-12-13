@@ -3021,10 +3021,11 @@
        "^SURVEILLANCE_SERIES (BE|BZ)$",
        "^CA_RESIDUAL_REVIEW \\d{4}-\\d{2}-\\d{2}$",
        "^UNADJUSTED_CASH_EVENT \\d{4}-\\d{2}-\\d{2} (DIVIDEND|RIGHTS)$",
+       "^CASH_EVENT_FACTOR \\d{4}-\\d{2}-\\d{2} (DIVIDEND|RIGHTS) [01]\\.\\d{6}$",
        "^UNIVERSE_REMOVED_PENDING_REVIEW$",
        "^DEMERGER_ADJUSTED \\d{4}-\\d{2}-\\d{2}$"
       ],
-      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>, SURVEILLANCE_SERIES <BE|BZ> - batch 6A.7; CA_RESIDUAL_REVIEW <date> - G034 and UNADJUSTED_CASH_EVENT <date> <DIVIDEND|RIGHTS> - G140, UNIVERSE_REMOVED_PENDING_REVIEW - G141, DEMERGER_ADJUSTED <ex-date> - G134 / G044: a reviewed price-factor row adjusted the series; the browser keeps stop-loss and trim off for a lot bought before it until holdings.csv cost_basis_checked=yes, B2-3). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
+      "description": "Flag codes; some carry a number or date (PRICE_GAPS_n_OF_m, LIQUIDITY_RANK_n, SCORECARD_TILT_+n, DEMERGER_UNADJUSTED_REVIEW <ex-date>, ADVERSE_EVENT:<type>, SURVEILLANCE_SERIES <BE|BZ> - batch 6A.7; CA_RESIDUAL_REVIEW <date> - G034 and UNADJUSTED_CASH_EVENT <date> <DIVIDEND|RIGHTS> - G140 (G158: an amount NSE's text does not give, for cash_event_unread_watch_sessions sessions), CASH_EVENT_FACTOR <date> <DIVIDEND|RIGHTS> <factor 6 dp> - G158: a read dividend / rights amount, factor 1 - amount / previous close (rights TERP / P), the browser adjusts the entry and the peak with it, UNIVERSE_REMOVED_PENDING_REVIEW - G141, DEMERGER_ADJUSTED <ex-date> - G134 / G044: a reviewed price-factor row adjusted the series; the browser keeps stop-loss and trim off for a lot bought before it until holdings.csv cost_basis_checked=yes, B2-3). x-known-patterns lists every form the engine writes; each has a glossary entry on the website."
      },
      "components": {
       "type": "object",

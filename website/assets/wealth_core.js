@@ -577,12 +577,36 @@
   // equity STCG/LTCG, so no equity tax term, LTCG exemption or equity harvest value is worked out for it (WEB-13).
   function isSlabFund(holding) { return !!holding && holding.type === 'MF' && (holding.mf_kind === 'debt' || holding.mf_kind === 'liquid'); }
 
-  // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}).
-  function highestCloseSince(history, symbol, sinceDate) {
+  // G158 (AR-E17): dividend / rights factors the engine read from NSE's text (row flag "CASH_EVENT_FACTOR <ex> <KIND>
+  // <factor>"): only a valid date on or before the row date and 0 < factor <= 1. -> [{ex_date, kind, factor}] by date.
+  function cashEventFactors(row) {
+    var out = [], asof = row && isDate(row.asof) ? row.asof : null;
+    ((row && row.flags) || []).forEach(function (f) {
+      var p = String(f).split(/\s+/), x = p.length === 4 && /^\d+(\.\d+)?$/.test(p[3]) ? Number(p[3]) : NaN;
+      if (p[0] !== 'CASH_EVENT_FACTOR' || !isDate(p[1]) || (asof && p[1] > asof) || !(x > 0 && x <= 1)) return;
+      out.push({ ex_date: p[1], kind: p[2], factor: x });
+    });
+    return out.sort(function (a, b) { return a.ex_date < b.ex_date ? -1 : a.ex_date > b.ex_date ? 1 : 0; });
+  }
+  // product of the factors with sinceDate < ex_date <= untilDate (no valid sinceDate: every factor up to untilDate)
+  function factorProduct(factors, sinceDate, untilDate) {
+    var f = 1;
+    (factors || []).forEach(function (e) {
+      if ((!isDate(sinceDate) || e.ex_date > sinceDate) && (!untilDate || e.ex_date <= untilDate)) f *= e.factor;
+    });
+    return f;
+  }
+  // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
+  // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
+  // last history date), so a dividend drop is no fall from the peak; without factors: unchanged.
+  function highestCloseSince(history, symbol, sinceDate, factors) {
     if (!history || !history.dates || !history.closes || !history.closes[symbol] || !isDate(sinceDate)) return { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
-    var d = history.dates, c = history.closes[symbol], best = null;
+    var d = history.dates, c = history.closes[symbol], best = null, last = d[d.length - 1];
     for (var i = 0; i < d.length && i < c.length; i++) {
-      if (d[i] >= sinceDate && num(c[i]) !== null && (best === null || c[i] > best)) best = c[i];
+      if (d[i] >= sinceDate && num(c[i]) !== null) {
+        var v = factors && factors.length ? c[i] * factorProduct(factors, d[i], last) : c[i];
+        if (best === null || v > best) best = v;
+      }
     }
     if (best === null) return { value: null, reason: 'NO_CLOSES_SINCE_ENTRY' };
     // partial = the holding is older than the published history (about 260 sessions): the true highest close
@@ -611,7 +635,10 @@
     var entryOk = cb.usable;
     // An unknown factor may also mean the published history is not adjusted: no trailing check either.
     var high = cb.trail_ok ? ctx.highest && ctx.highest.value : null;
-    var stop = stopDistance(entryOk ? cb.entry : null, close, high, r);
+    // G158 (AR-E17): a read dividend / rights amount after the buy date (no buy date: every published factor - the
+    // safe side, never a false SELL) adjusts the entry the stop-loss compares with, as the engine does
+    var cf = factorProduct(cashEventFactors(row), holding.buy_date, row && isDate(row.asof) ? row.asof : null);
+    var stop = stopDistance(entryOk ? cb.entry * cf : null, close, high, r);
     var flags = (ctx.redFlags || []).filter(function (f) { return f && f.symbol === holding.id; });
     var tiFlags = row && row.triage_inputs && row.triage_inputs.red_flags || [];
     var confirmed = flags.filter(function (f) { return f.level === 'CONFIRMED'; });
@@ -620,7 +647,8 @@
     else if (suspected.length) alerts.push({ code: 'RED_FLAG_SUSPECTED', rule: 'D20', severity: 'WATCH', text: 'Suspected red flag (' + suspected.filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(', ') + '), not confirmed: it blocks new buys and needs confirmation (an official item, a second paper or a hard event) before any sale. Watch it.' });
     var adj = cb.status === 'ADJUSTED' ? '; original lot: entry Rs ' + round2(cb.avg_cost) + ' adjusted for split/bonus x ' + round4(cb.factor) + ' = Rs ' + round2(cb.entry) : '';
     var asBroker = cb.convention === 'broker_adjusted' && cb.later_events.length ? ' A split/bonus came after your buy date: if this row is the lot as you bought it, this alert is false - add cost_basis=original.' : '';
-    if (stop.ok && stop.entry_hit) alerts.push({ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_entry_pct + '% below entry (stop ' + num(r.stop_loss_from_entry_pct) + '%' + adj + ').' + asBroker });
+    var cfTxt = cf !== 1 ? '; dividend/rights adjusted x' + round4(cf) + ' = Rs ' + round2(cb.entry * cf) : '';
+    if (stop.ok && stop.entry_hit) alerts.push({ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_entry_pct + '% below entry (stop ' + num(r.stop_loss_from_entry_pct) + '%' + adj + cfTxt + ').' + asBroker });
     if (stop.ok && stop.trail_hit) alerts.push({ code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_high_pct + '% below the highest close since entry (stop ' + num(r.stop_loss_from_high_pct) + '%)' + (ctx.highest && ctx.highest.partial ? ' - at least; history is shorter than the holding' : '') + '.' });
     if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
@@ -1114,10 +1142,11 @@
       text: 'Check cost basis (demerger ' + dates.join(', ') + '): the price history is now adjusted for the demerger, but ' +
         (isDate(buy) ? 'your lot was bought before it' : 'your file has no buy date') + ', so the average cost your broker shows may be on a different basis. The stop-loss and trim are not applied to this lot until you check the cost split and add cost_basis_checked=yes to its holdings.csv row. The weekly rank exit and a CONFIRMED red flag still apply.' };
   }
-  // G140 (B2-3): a large DIVIDEND or RIGHTS ex-date (engine row flag "UNADJUSTED_CASH_EVENT <date> <KIND>": the amount,
-  // read from NSE's corporate-action text, is at least 2% of the previous close) after the buy date: the series is
-  // not adjusted for it, so the stop-loss and trim are not applied across it (price rules only; the rank exit and a
-  // CONFIRMED red flag still apply - momentum is price-only, as in NSE's own indices). No buy date = alert.
+  // G140 / G158 (AR-E17): a DIVIDEND or RIGHTS ex-date whose amount NSE's corporate-action text does not give (engine
+  // row flag "UNADJUSTED_CASH_EVENT <date> <KIND>", published only for model.json cash_event_unread_watch_sessions
+  // sessions; a read amount is a CASH_EVENT_FACTOR and is adjusted instead) after the buy date: the stop-loss and trim
+  // are not applied across it meanwhile (price rules only; the rank exit and a CONFIRMED red flag still apply -
+  // momentum is price-only, as in NSE's own indices). No buy date = alert.
   function cashEventAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
     var buy = holding.buy_date, asof = isDate(row.asof) ? row.asof : null, dates = [], kinds = [];
@@ -1129,8 +1158,8 @@
     if (!dates.length) return null;
     var both = dates.map(function (d, i) { return kinds[i] + ' ' + d; });
     return { code: 'CASH_EVENT_CHECK', rule: 'DATA', severity: 'WATCH', dates: dates.slice().sort(),
-      text: 'Large ' + both.join(', ') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
-        ': the price history is not adjusted for it, so the drop on that date is not a loss (you got the money). The stop-loss and trim are not applied across it until a reviewed price factor exists. The weekly rank exit and a CONFIRMED red flag still apply.' };
+      text: 'Amount not read: ' + both.join(', ') + (isDate(buy) ? ' after your buy date' : ' (no buy date in your file, so it cannot be ruled out)') +
+        ': NSE\'s text gives no amount, so the price history cannot be adjusted for it and the drop on that date may not be a loss (you got the money). The stop-loss and trim are not applied across it for a few weeks (the engine then compares again). The weekly rank exit and a CONFIRMED red flag still apply.' };
   }
   function demergerAlert(holding, row) {
     if (!holding || holding.type !== 'STOCK' || !row) return null;
@@ -1337,7 +1366,7 @@
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
-    highestCloseSince: highestCloseSince, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
+    highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,

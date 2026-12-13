@@ -589,7 +589,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
             "costs": costs, "label": label, "sector_views": sv, "calls": calls,
             "notes": notes,               # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
-            "cash_event_min_share": model.get("unadjusted_cash_event_min_share"),           # G140
+            "cash_event_unread_watch_sessions": model.get("cash_event_unread_watch_sessions"),   # G158
             "universe_removed": removed,                                                      # G141
             "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):
