@@ -327,6 +327,9 @@ demerger; Saturday's newspaper edition used; duplicate-order note; the session i
 * **G032:** the review point is REJECTED (an unvalued holding never reaches TRIM: `engine/decision/rules.py:248-251`); a lock-in test `engine/tests/test_decision_rules.py::test_unvalued_holding_is_never_trimmed` is added in B2-3.
 * **Minutes:** about +12 for the extra files in B2-1 / B2-3 (no new PR).
 
+
+**Step 13 B2 build (13 Dec 2026):** built on branches `ci/b2-minutes` (from `main`), `fix/b2-schedule-health`, `fix/b2-demerger-cure-gates` and `fix/b2-edition-notes` (stacked on the unmerged B1 branches, ST13-B2-1), each with its tests written first and a fresh-clone `pytest` + dry-run PASS 2.1; records in `docs/b2-records`. Choices taken under D83: register I.11 (ST13-B2-1..10). New gap G156 (AR-D29) goes to B5. PR order after the reset: B1-2, B1-1, B0a, B2-1, B2-2, B2-3, B2-4 (then delete `news-facts` folder 2026-12-07), docs.
+
 ### A1 - independent audit after B1 + B2 (D46)
 
 A read-only Claude Code agent that wrote none of B1-B2 audits everything built so far against `plan/Gaps_list.md` 18.1,
@@ -876,7 +879,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G006 | B3-1 | 8 | open |
 | G007 | B3-2, B7-1 | 8 | open |
 | G008 | B6-2 | 8 | open |
-| G009 | B2-4, B7-3 | 8 | open |
+| G009 | B2-4, B7-3 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
 | G010 | B3-2, B7-3 | 8 | open |
 | G011 | B8-1 | 8 | open |
 | G012 | B3-1 | 8 | open |
@@ -888,27 +891,27 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G021 | B7-3 | 8 | open |
 | G022 | B7-3 | 8 (probe) / 9-10 (series rule) | open |
 | G023 | B3-3 | 8 | open |
-| G024 | B2-4 | 8 | open |
+| G024 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
 | G025 | B7-3 | 8 | open |
 | G026 | B7-3 | 8 | open |
 | G027 | B3-1 | 8 | open |
-| G028 | B2-4 | 8 | open |
-| G029 | B2-2 | 8 | open |
+| G028 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
+| G029 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
 | G030 | B4-1 | 8 | open |
 | G031 | B4-1 | 8 | open |
-| G032 | B2-3 | 8 | open |
-| G033 | B2-3 | 8 | open |
-| G034 | B2-3 | 8 | open |
+| G032 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G033 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G034 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
 | G035 | B4-1 | 8 | open |
 | G036 | B5-2 | 8 (run) / 12 (choice) | open |
 | G037 | B4-1 | 8 | open |
-| G038 | B2-4 | 8 | open |
+| G038 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
 | G039 | B5-2 | 8 | open |
 | G040 | B4-2 | 8 | open |
 | G041 | B5-2, B5-3 | 8 | open |
 | G042 | B5-5 | 8 | open |
 | G043 | B5 (ops) | 8 | open |
-| G044 | B2-3 | 8 | open |
+| G044 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
 | G045 | B5-2 | 8 | open |
 | G046 | B5-2 | 8 | open |
 | G047 | B5-3 | 8 | open |
@@ -944,20 +947,20 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G084 | B8 (Z.1) | 8 | open |
 | G085 | B6-2 | 8 | open |
 | G086 | B0b, B6-5 | 8 | open |
-| G087 | B2-2 | 8 | open |
-| G088 | B2-2 | 8 | open |
+| G087 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G088 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
 | G089 | B6-2 | 8 | open |
 | G090 | B8 (Z.1) | 8 | open |
 | G091 | B8-1 | 8 | open |
-| G092 | B0b, B2-2 | 8 | Sir part done (D81); code B2-2 |
+| G092 | B0b, B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
 | G093 | B7 (cards, right after B7-3) | 8 | open |
-| G095 | B2-2 | 8 | open |
-| G096 | B2-2 | 8 | open |
+| G095 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G096 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
 | G097 | B6-1 | 8 | open |
 | G098 | B6-3 | 8 | open |
-| G099 | B2-2 | 8 | open |
+| G099 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
 | G100 | B6-4 | 8 | open |
-| G101 | B2-1 | 8 | open |
+| G101 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
 | G102 | B6-1 | 8 | open |
 | G103 | B8-1 | 8 | open |
 | G104 | B8-3 | 8 (CSV) / 9-10 (builds) | open |
@@ -969,8 +972,8 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G110 | all | 8 and 9-10 | open |
 | G111 | B8-3 | 8 | open |
 | G115 | B8-3 | 8 | open |
-| G116 | B2-1 | 8 | part done (D80); rest B2-1 |
-| G117 | B2-1 | 8 | open |
+| G116 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
+| G117 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
 | G118 | B6-2 | 8 | open |
 | G119 | B3-1, B7-2 | 8 | open |
 | G120 | B3-1 | 8 | open |
@@ -979,19 +982,20 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G123 | B4-1 | 8 | open |
 | G124 | B3-1 | 8 | done (D80) |
 | G125 | B1-1 | 8 | open |
-| G126 | B2-3 | 8 | open |
+| G126 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
 | G127 | B6-5 | 8 | open |
-| G128 | B2-1 | 8 | open |
+| G128 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
 | G129 | B6-5 | 8 | open |
 | G133 | B7-2 (precondition) | 8 (added in steps 9-10) | open |
-| G134 | B2-3 | 8 (added in step 12) | open |
+| G134 | B2-3 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
 | G135 | B6-2 | 8 (added in step 12) | open |
 | G136 | B8-3 | 8 (added in step 12) | open |
 | G137 | B8-3 | 8 (added in step 12) | open |
 | G138 | B3-1 | 8 (added in step 12) | open |
-| G140 | B2-3 / B5 | 8 (added in step 12) | open |
-| G141 | B2-3 | 8 (added in step 12) | open |
+| G140 | B2-3 / B5 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G141 | B2-3 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
 | G142 | B5-1 | 8 (added in step 12) | open |
+| G156 | B5 | 8 (added in step 13 B2) | open |
 
 Rows listed: 124 after step 12 (116 + G134-G138, G140-G142; G139 goes to steps 9-10). Before step 12: 116 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115, + G133 added in steps 9-10; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).
 
