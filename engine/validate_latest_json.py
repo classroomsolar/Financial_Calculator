@@ -28,7 +28,8 @@ Audit of 9 Dec 2026 (batch 1, CODE-01 / CODE-02 / CODE-06): a 2.1 file also fail
     below engine/config/model.json min_store_coverage) and a BUY action or BUY label is present;
   * regime.state is RISK_ON while regime.asof differs from data_asof;
   * a BUY action has no watchlist row with decision BUY; BUY actions on a day that is not the weekly check; more
-    BUY actions than the model's positions, or two for one stock; two watchlist rows share a rank; data_asof is
+    BUY actions than the model's positions, or two for one stock (G160: any two actions rows with the same symbol,
+    action and rule); two watchlist rows share a rank; data_asof is
     older than the expected session while is_stale is false; ranked_count is below min_universe_for_buy with a BUY.
 Audit batch 3 (9 Dec 2026): the additive fields are cross-checked too (_check_batch3): tax_constants valid_until /
 expired, freshness.notes vs the holiday calendar's reason, the paper ledger's head hash format, and
@@ -400,6 +401,16 @@ def _check_decision_gaps(doc) -> list[str]:
         if sym in seen:
             errors.append(f"FAIL actions BUY {sym} appears more than once")
         seen.add(sym)
+    # G160 (AR-E18): one row per holding per rule - two actions rows with the same symbol, action and rule (e.g.
+    # WATCH / DATA twice) are never written by rules.decide
+    rows_seen: dict[tuple, int] = {}
+    for a in actions:
+        k = (a.get("symbol"), a.get("action"), a.get("rule"))
+        rows_seen[k] = rows_seen.get(k, 0) + 1
+    for (sym, act, rule), n in sorted(rows_seen.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
+        if n > 1 and act != "BUY":                  # a duplicated BUY has its own message above
+            errors.append(f"FAIL actions {sym} {act} {rule}: more than one actions row ({n}) for the same symbol, "
+                          "action and rule")
     weekly = (sources.get("engine_mode") or {}).get("weekly_check")
     if buys and weekly is False:
         errors.append(f"FAIL {len(buys)} BUY action(s) on a day that is not the weekly check (S5: buys only at the "

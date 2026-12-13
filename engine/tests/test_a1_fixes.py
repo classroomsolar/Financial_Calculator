@@ -99,3 +99,22 @@ def test_vector_old_lot_row_matches_the_engine_row(tmp_path):
     assert p["ok"] and v["row"]["reasons"] == p["reasons"] == []
     assert _names(v["row"]["flags"]) <= _names(p["flags"]), (v["row"]["flags"], p["flags"])
     assert v["holding"]["buy_date"] < old and v["row"]["flags"][0].split()[1] < v["row"]["asof"]
+
+
+def test_validator_fails_a_duplicated_action_row(tmp_path):
+    """G160 (AR-E18): two actions rows with the same symbol, action and rule (e.g. WATCH / DATA twice) are a state the
+    engine must never write: the validator FAILs. main: no duplicate check (only BUY was checked)."""
+    import validate_latest_json as vlj
+    doc = run(env(tmp_path))["doc"]
+    assert not [e for e in vlj.validate(doc, "2.1") if e.startswith("FAIL")]
+    watch = [a for a in doc["actions"] if a["action"] == "WATCH"]
+    assert watch
+    bad = json.loads(json.dumps(doc))
+    bad["actions"].append(json.loads(json.dumps(watch[0])))
+    errs = vlj.validate(bad, "2.1")
+    assert any("more than one actions row" in e and watch[0]["symbol"] in e for e in errs), errs
+    ok = json.loads(json.dumps(doc))                          # the same symbol with a different rule is fine
+    other = json.loads(json.dumps(watch[0]))
+    other["rule"] = "D20" if other["rule"] != "D20" else "DATA"
+    ok["actions"].append(other)
+    assert not any("more than one actions row" in e for e in vlj.validate(ok, "2.1"))

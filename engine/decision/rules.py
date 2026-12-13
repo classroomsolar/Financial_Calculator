@@ -15,6 +15,8 @@ Signals use the close of the signal session T (data_asof); every action executes
   WATCH DATA at the weekly check, in place of D22a: a held stock whose decision is INSUFFICIENT_DATA (G033, Sir's
              choice #4 (a)): "data gap - rank exit not checked (<reasons>)", a weekly counter, "review by hand"
              after 4 weekly checks; never an automatic exit. The demerger WATCH DATA row carries the same counter.
+             One row per holding (G160, AR-E18): an unadjusted demerger after the entry outside the rank window is
+             said in that same row, not in a second one.
   WATCH DATA a held stock with a corporate-action residual above 12% (store flag CA_RESIDUAL_ABOVE_12PCT, G034) after
              its entry: D22b (entry and peak) and D22d are not evaluated across it until a reviewed factor row
              adjusts the series; D22c still applies
@@ -447,18 +449,25 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                                                                   else ".")
         if gap_reasons:
             # G033 (B2-3; Sir's choice #4 (a), D82): never a silent skip and never an automatic exit
+            # G160 (AR-E18): an unadjusted demerger after the entry (outside the rank window) goes into this ONE row
+            dem_txt = (f" Demerger {dem[-1]}: stop-loss and trim not checked across it - check the cost basis."
+                       if dem else "")
             emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:150] + "."
-                 + week_txt + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
+                 + week_txt + dem_txt
+                 + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
                  [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
-                              f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof),
-                  _ev("RULE", "The weekly rank exit (D22a) needs a rank: not checked while the data gap lasts, never "
-                              f"an automatic exit; after {REVIEW_BY_HAND_AFTER} weekly checks review it by hand. "
-                              "Stop-loss, trim and a confirmed red flag still apply (G033).", src, asof)]
+                              f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof)]
+                 + ([_ev("DATA", f"Store flag DEMERGER_UNADJUSTED {', '.join(dem)} (NSE gives no demerger ratio): the "
+                                 "stop-loss (D22b) and trim (D22d) are not checked across it (G001, G160).", src, asof)]
+                    if dem else [])
+                 + [_ev("RULE", "The weekly rank exit (D22a) needs a rank: not checked while the data gap lasts, never "
+                                f"an automatic exit; after {REVIEW_BY_HAND_AFTER} weekly checks review it by hand. "
+                                "Stop-loss, trim and a confirmed red flag still apply (G033).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": gap_reasons})
             watched = True
-            if other_ev:
-                continue                            # G034 / G140: no trim across the unadjusted event either
+            if other_ev or dem:
+                continue                            # G034 / G158 / G160: no trim (and no second row) across the event
         if rank_guard:
             when = ", ".join(rank_dem) or "under review"
             data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["DEMERGER_UNADJUSTED_REVIEW"]})

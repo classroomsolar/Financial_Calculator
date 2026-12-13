@@ -481,6 +481,24 @@ def test_demerger_gated_holding_never_rank_exits_after_n_weeks():
     assert gaps and gaps[0]["symbol"] == "AAA" and gaps[0]["weekly_checks"] == 11
 
 
+def test_one_watch_row_per_holding_gap_and_demerger():
+    """G160 (AR-E18): weekly check, a held stock whose row is INSUFFICIENT_DATA (G033 gap row) AND that has an
+    unadjusted demerger after its entry but OUTSIDE the rank window (no rank guard) -> ONE WATCH DATA row that says
+    both (the gap and the demerger), one data_gaps entry, no trim. main: the gap row and then a second demerger row."""
+    ex = S[-300]                                              # outside the 253 lookback and the 260 history
+    ps = FlagStore({"AAA": dem_series(n_back=360, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    gaps = []
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": _gap_row()}, weekly=True, data_gap_weeks={}, data_gaps=gaps,
+                                    state={"cash": 10_000.0, "positions": {"AAA": pos(350, invested=500_000.0)},
+                                           "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    r = mine[0]["reason"]
+    assert r.lower().startswith("data gap - rank exit not checked (quality_lists_stale)")
+    assert f"demerger {ex}" in r.lower() and len(r) <= 240
+    assert [g["symbol"] for g in gaps] == ["AAA"]
+
+
 def test_data_gap_counter_reads_the_weekly_files(tmp_path):
     """G033: the counter = 1 + the consecutive earlier weekly files (paper-ledger weekly/<date>.json) that list the
     stock in data_gap_list; a week without it restarts the count."""
