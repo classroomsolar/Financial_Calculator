@@ -66,7 +66,7 @@ Hard rules (each cites its decision; from step 4 on, in `plan/Decision_Register.
    parallel only on separate files; Claude reviews every diff. Merge when a FRESH clone passes
    `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
    and GitHub checks are green; paste the exact last lines; then report to Sir in a short table. CI
-   installs `pytest pypdf`. After every 2 batches an independent audit of everything built so far;
+   installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
    fix what it finds (D46). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the

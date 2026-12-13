@@ -1,11 +1,18 @@
 """Every GitHub workflow file must be valid YAML with at least one trigger (lesson of 9 Dec 2026: a
-hand edit left an orphan `paths:` block and GitHub failed the run). Needs PyYAML: CI (pytest + pypdf only)
-skips it; the lead's fresh-clone check runs it before every merge."""
+hand edit left an orphan `paths:` block and GitHub failed the run). Needs PyYAML: CI installs a pinned pyyaml
+(G117 / G101), so when the environment variable CI is "true" a missing PyYAML FAILS this file; elsewhere it skips."""
+import os
 from pathlib import Path
 
 import pytest
 
-yaml = pytest.importorskip("yaml")
+try:
+    import yaml
+except ImportError:
+    if os.environ.get("CI", "").lower() == "true":
+        pytest.fail("PyYAML is missing in CI: install the pinned pyyaml (ci.yml, G117) - the workflow-file tests must run",
+                    pytrace=False)
+    pytest.skip("PyYAML not installed (local run)", allow_module_level=True)
 WF = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 
 

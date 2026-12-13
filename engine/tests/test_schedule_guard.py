@@ -298,7 +298,7 @@ def test_daily_smoke_subset_exists_and_full_suite_stays_in_ci():
     smoke = DAILY.split("SMOKE_TESTS: >-")[1].split("    steps:")[0].split()
     assert smoke and all((ENGINE.parent / f).is_file() for f in smoke)
     assert "engine/tests/test_schedule_guard.py" in smoke and "engine/tests/test_decision_latest21.py" in smoke
-    assert "python -m pytest -q > pytest.txt" in CI and "pull_request: {}" in CI and "branches: [main]" in CI
+    assert "python -m pytest -q -rs > pytest.txt" in CI and "pull_request: {}" in CI and "branches: [main]" in CI
 
 
 def test_stale_morning_data_shows_the_no_new_buys_banner():
