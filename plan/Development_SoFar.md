@@ -1005,7 +1005,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G160 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
 | G161 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
 | G162 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G163 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G163 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (D87, repo public 14 Dec 2026) |
 
 Rows listed: 124 after step 12 (116 + G134-G138, G140-G142; G139 goes to steps 9-10). Before step 12: 116 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115, + G133 added in steps 9-10; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).
 

@@ -218,7 +218,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 | G135 | The outside timer starts the daily chain on time (D41, O-1..O-3); a failure is named, never silent (Dec18, WR3). | The Apps Script dispatch only writes the HTTP code to `Logger.log` (`PROJECT_MASTER.md:385-399`); the token has only a calendar reminder (`:479`). | When the fine-grained `GH_TOKEN` expires, every dispatch gets HTTP 401 and nothing tells Sir; only GitHub's gated crons run, hours late. | audit issue | medium | `PROJECT_MASTER.md:385-399, 479`; AI Studio review, step 12 (13 Dec 2026) (G085, E4.2) | D41, Dec18 | AR-O26 |
 | G161 | Month-to-date Actions minutes line (G092, ST13-B2-2). | The cache never re-counts a run id it has already counted. | Jobs of a later re-run attempt are missed, so the count (and its 75% / 90% notes) runs low. Found by audit A1. | audit issue | low | `engine/ops/health_report.py:595` | ST13-B2-2, PLAN-C3-1 | AR-O28 |
 | G162 | No evening or weekly list over a live FINAL list on the same close (D62, ST13-B2-4). | If `git fetch` of main fails, the live copy is removed, `live_status` is None and that rule passes (weekend and market-hours rules still hold). | Fails open on a fetch error. Found by audit A1. | audit issue | low | `.github/workflows/daily_run.yml:310`; `engine/ops/schedule_guard.py:440` | ST13-B2-4, D62 | AR-O29 |
-| G163 | Sir, 13 Dec 2026: make the GitHub repo public so GitHub Actions minutes are free; nothing in the project is cut down to save minutes (D87). | The decision is in Project memory but had no register row; GitHub API (14 Dec 2026): `private=true`. December use by the jobs API: about 1,990 minutes, $11.86 of the $12 allowance (98.8%), 155 minutes on 14 Dec alone. | Unacted decision; with the allowance nearly used the daily list can pause with the next runs, earlier than the 17-18 Dec D81 expected. Found by audit A1. | unacted decision | high | `gh api repos/classroomsolar/financial_calculator` (private=true, 14 Dec 2026); jobs-API count by the G092 method (each job rounded up; ubuntu-slim $0.002, other $0.006 per minute) [Medium - GitHub's billing page is not readable from this session] | D87, D81, AD2 | AR-G09, AR-O22 |
+| G163 | Sir, 13 Dec 2026: make the GitHub repo public so GitHub Actions minutes are free; nothing in the project is cut down to save minutes (D87). | **CLOSED 14 Dec 2026 (D87 done):** GitHub API 14 Dec 2026 04:13 IST: `private=false`, `visibility=public`, forks 0; Sir switched it himself in GitHub Settings (the session's API may not write settings; Claude in Chrome was not connected); history privacy check 14 Dec 2026 03:05-03:12 IST (read-only mirror: 19 branches, 98 PR refs, 849 commits, 3,252 blobs; secret_scan rules + PAN / Aadhaar / phone / IFSC / demat / service-account / token patterns; file names; commit identities; PR texts and comments): only the dead service-account key file of 8 Dec (key and account deleted, D75 / AD15), Sir's Gmail as commit author (161 commits) and the Restricted Drive folder ID - reported to Sir, who chose to switch ("Karde public phir", 03:13 IST). Before: The decision is in Project memory but had no register row; GitHub API (14 Dec 2026): `private=true`. December use by the jobs API: about 1,990 minutes, $11.86 of the $12 allowance (98.8%), 155 minutes on 14 Dec alone. | None. Kept so the gap IDs stay stable; not counted. | closed | - | `gh api repos/classroomsolar/financial_calculator` (private=true, 14 Dec 2026); jobs-API count by the G092 method (each job rounded up; ubuntu-slim $0.002, other $0.006 per minute) [Medium - GitHub's billing page is not readable from this session] | D87, D81, AD2 | AR-G09, AR-O22 |
 
 ## 8. Documents and records
 
@@ -590,15 +590,15 @@ with the rule that newspaper PDFs never leave the reader session.
 
 ## 17. Counts
 
-Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G124 and, since audit A1 on 14 Dec 2026, G024, G028, G032, G033, G034, G038, G087, G088, G095, G096, G099, G101, G116, G117, G125, G126, G128, G141, G143):
+Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G124 and, since audit A1 on 14 Dec 2026, G024, G028, G032, G033, G034, G038, G087, G088, G095, G096, G099, G101, G116, G117, G125, G126, G128, G141, G143, G163):
 
 | Severity | Gap rows |
 |---|---|
 | critical | 1 |
-| high | 19 |
+| high | 18 |
 | medium | 56 |
 | low | 50 |
-| **Total** | **126** |
+| **Total** | **125** |
 
 | Type | Gap rows |
 |---|---|
@@ -606,14 +606,14 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 | partly built | 21 |
 | not built | 20 |
 | wrong build | 17 |
-| unacted decision | 17 |
+| unacted decision | 16 |
 | my choice needed | 6 |
 
 Coverage: 120 of 120 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new; AR-O25, AR-A08 new in step 8; AR-N31, AR-N32, AR-N33, AR-W15 new in steps 9-10); 118 of 118 open register rows (B2-12 DONE 13 Dec; ST8-1, ST8-2, ST8-4 and ST9-1, ST9-3, ST9-4, ST9-5 added to section 11 in steps 9-10); 63 of 63 requirements not
 Done; 21 cut-without-yes items (section 10); 16 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8; #18, #19 new in steps 9-10); 13 open manual tasks (section 14; #2 and #4 done, #3 optional; #13, #14 new in step 8; #15 new in steps 9-10, only with #18 (b)). Step 7 (section 18): 123 of 123 open rows
 answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11. Steps 9-10: G130, G131, G132 (go to 9-10) and G133 (goes to 8, B7-2) added to 18.1; every steps 9-10 row and split part is mapped in `plan/Future_development.md` section 11. **Step 12 (13 Dec 2026):** G134-G142 added (8 to step 8, G139 to steps 9-10), so 129 of 129 open audit issues (AR-W16, AR-O26, AR-G07, AR-G08, AR-N34, AR-N35, AR-D27, AR-E15, AR-D28 new); 123 of 123 open register rows (ST12-2..ST12-6 added to section 11); 67 requirements not Done (O021, O026, O044, V040 were false Done); 17 decisions for Sir (#20 new) - all answered 13 Dec 2026 (D82). Split rows: 6 in practice (G054's B0a download is a split part too).
 
-**Audit A1 (14 Dec 2026):** recomputed from the live rows (the table before A1 said 136 but the rows gave 138: G143 had not been marked closed after B0b and G156 was not added). 19 closed, 7 new (G157-G163), G001 / G002 critical -> high on evidence: 126 open.
+**Audit A1 (14 Dec 2026):** recomputed from the live rows (the table before A1 said 136 but the rows gave 138: G143 had not been marked closed after B0b and G156 was not added). 19 closed, 7 new (G157-G163), G001 / G002 critical -> high on evidence: 126 open. G163 closed the same day when Sir made the repo public (D87): 125 open.
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
 
@@ -794,7 +794,7 @@ changed. The correction plan built from this section is step 8 (`plan/Developmen
 | G160 | Skip the G033 gap row when the demerger row is written for the same holding (or merge the two texts); the validator refuses two WATCH rows with the same symbol and rule. | `engine/decision/rules.py:407-452`, `engine/validate_latest_json.py` | `test_decision_rules.py::test_one_watch_row_per_holding_gap_and_demerger` (new) | S | - | 8 | A1 fixes (D86 step 2) | ST13-B2-8 | audit A1, 14 Dec 2026 | High | - |
 | G161 | Key the minutes cache by run id + `run_attempt` (re-read a run whose attempt grew). | `engine/ops/health_report.py:595` | `test_health_minutes.py::test_rerun_attempt_counted` (new) | S | - | 8 | A1 fixes (D86 step 2) | ST13-B2-2, PLAN-C3-1 | audit A1, 14 Dec 2026 | High | - |
 | G162 | An unreadable live copy counts as a FINAL list on the same close for evening / weekly runs (fail closed). | `.github/workflows/daily_run.yml:310`, `engine/ops/schedule_guard.py` (`publish_check`) | `test_audit_b_f2_ops.py::test_unreadable_live_copy_blocks_evening_publish` (new) | S | - | 8 | A1 fixes (D86 step 2) | ST13-B2-4, D62 | audit A1, 14 Dec 2026 | High | - |
-| G163 | Read-only privacy check of the whole git history first (secret scan + personal-data patterns of `engine/ops/secret_scan.py` over every commit, every branch), reported to Sir; then Sir confirms and the visibility is switched (Sir's laptop Chrome, GitHub settings); AD2 / D81 / D87 notes updated. Until then D81's pause stands. | none in code; register AD2, D81, D87 | history scan = 0 findings; GitHub API `private=false` | S | - | 8 | own step after the A1 fixes (no Actions minutes needed for the check) | D87, D81, AD2 | Sir 13 Dec 2026 (Project memory); audit A1 | Medium - minutes by own count | AR-O22; ST8-3 (the 75% guard stops mattering once public) |
+| G163 | **CLOSED 14 Dec 2026 (D87 done).** Read-only privacy check of the whole git history first (secret scan + personal-data patterns of `engine/ops/secret_scan.py` over every commit, every branch), reported to Sir; then Sir confirms and the visibility is switched (Sir's laptop Chrome, GitHub settings); AD2 / D81 / D87 notes updated. Until then D81's pause stands. | none in code; register AD2, D81, D87 | history scan = 0 findings; GitHub API `private=false` | S | - | 8 | own step after the A1 fixes (no Actions minutes needed for the check) | D87, D81, AD2 | Sir 13 Dec 2026 (Project memory); audit A1 | Medium - minutes by own count | AR-O22; ST8-3 (the 75% guard stops mattering once public) |
 
 ### 18.2 Build batches (order only; the full plan is step 8)
 
