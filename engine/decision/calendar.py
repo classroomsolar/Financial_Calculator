@@ -77,11 +77,21 @@ def holiday_list_note(today, holidays: dict | None, warn_days: int = HOLIDAY_WAR
     return {"code": f"HOLIDAY_LIST_MISSING_{y}", "year": y, "text": text}
 
 
-def edition_date(today) -> dt.date:
-    """Newspaper edition expected for a run on `today`: today on a weekday, else the previous Friday
-    (Sir uploads on weekdays, D8)."""
+def edition_date(today, available=None, holidays: dict | None = None) -> dt.date:
+    """Newspaper edition a run on `today` reads (G028, Step 12).
+
+    On an NSE session day: today (when no facts file exists the news shows MISSING, honestly).
+    On a non-session day (weekend, or a weekday holiday): the newest published edition on or before today
+    (`available` = the facts day folders, newsfeed.available_days), so a Saturday the reader really ran is read;
+    with no such edition, or no list given, the previous session day (the old rule: Sir uploads on session days, D8).
+    `holidays` is the NSE holiday list; None treats every weekday as a session day."""
     d = _d(today)
-    while d.weekday() >= 5:
+    if is_session(d, holidays):
+        return d
+    have = sorted(str(x)[:10] for x in (available or ()) if str(x)[:10] <= d.isoformat())
+    if have:
+        return dt.date.fromisoformat(have[-1])
+    while not is_session(d, holidays):
         d -= dt.timedelta(days=1)
     return d
 

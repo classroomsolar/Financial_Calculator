@@ -7,9 +7,10 @@ import re
 
 import pytest
 
-from decision_helpers import ENGINE, NOW, RF_CFG, env
+from decision_helpers import ENGINE, NOW, RF_CFG, env, run
+from sources.nse_mcp import IST
 import build_latest as bl
-from decision import latest21, newsfeed, redfeed, synthetic
+from decision import calendar as cal, latest21, newsfeed, redfeed, synthetic
 from news import validate as news_validate
 
 
@@ -204,3 +205,41 @@ def test_reader_status_entry_levels():
     assert newsfeed.status_entry("2026-12-07", allread, None, None)["status"] == "ok"
     none = dict(doc, papers=[dict(p, status="NOT_RUN") for p in doc["papers"]])
     assert newsfeed.status_entry("2026-12-07", none, None, None)["status"] == "failed"
+
+
+# ---------------------------------------------------------------- B2-4, G028: Saturday's facts are the edition
+SAT = dt.datetime(2026, 12, 12, 12, 23, tzinfo=IST)        # the real run that ignored Saturday's papers (run 48931440147)
+FRI_ASOF = dt.date(2026, 12, 11)
+
+
+def _sat_env(tmp_path, days=("2026-12-11", "2026-12-12")):
+    """SYNTHETIC facts for the given days. The flag in the newest day is the stand-in for the real YES Bank item
+    (the synthetic universe has no YESBANK, so the stand-in symbol is SYNFLAG; nothing here is market evidence)."""
+    e = env(tmp_path, now=SAT, asof=FRI_ASOF, facts=False)
+    for d in days:
+        synthetic.write_facts(e["news"], d, synthetic.facts_doc(d))
+    return e
+
+
+def test_saturday_facts_are_the_edition(tmp_path):
+    """G028: facts for Fri 11 and Sat 12 Dec exist; the Saturday 12:23 run reads Saturday's, not Friday's."""
+    e = _sat_env(tmp_path)
+    res = run(e, now=SAT, mode="morning")
+    doc = res["doc"]
+    assert doc["pipeline_status"]["sources"]["newspaper_reader"]["asof"] == "2026-12-12"     # the edition
+    flags = [r for r in doc["red_flags"] if r["symbol"] == "SYNFLAG"]          # stand-in for the YES Bank flag
+    assert flags and flags[0]["evidence"][0]["edition_date"] == "2026-12-12"
+
+
+def test_weekday_holiday_uses_the_newest_edition_on_or_before_it():
+    """G028 (Step 12): "weekday" reads "NSE session day". Fri 25 Dec 2026 is an NSE holiday (frozen list):
+    no file for it -> Thursday's edition; a hand-started file for it -> its own day. A session day with no file
+    is today (news MISSING, honest); a Saturday with no list given keeps the old Friday rule."""
+    from decision_helpers import HOLIDAYS
+    assert cal.edition_date("2026-12-25", ["2026-12-23", "2026-12-24"], HOLIDAYS) == dt.date(2026, 12, 24)
+    assert cal.edition_date("2026-12-25", ["2026-12-24", "2026-12-25"], HOLIDAYS) == dt.date(2026, 12, 25)
+    assert cal.edition_date("2026-12-25", [], HOLIDAYS) == dt.date(2026, 12, 24)                # nothing: Thursday
+    assert cal.edition_date("2026-12-28", ["2026-12-24"], HOLIDAYS) == dt.date(2026, 12, 28)    # session day, no file
+    assert cal.edition_date("2026-12-12", ["2026-12-11", "2026-12-12"], HOLIDAYS) == dt.date(2026, 12, 12)
+    assert cal.edition_date("2026-12-13", ["2026-12-11", "2026-12-12"], HOLIDAYS) == dt.date(2026, 12, 12)
+    assert cal.edition_date("2026-12-12") == dt.date(2026, 12, 11)                              # unchanged default
