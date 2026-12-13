@@ -153,7 +153,7 @@ and build plan"). Code checked on `main` at `aabc7b4`. All times IST.
 | D27 | Builder rule = AD16. | as AD16 | as AD16 | 9 Dec 2026 (amended) | Sir | DONE | AD16 | |
 | D28 | BSE not used, for trading or data: NSE only. | No BSE code | Code search | 9 Dec 2026 | Sir | DONE | CLAUDE.md rule 3 | |
 | D29 | Website v4 pages and an "i" help popup on every option (definition, formula, example); holdings read with FileReader only. | Every control has an "i" with definition, formula and example | Glossary test of every control | 7 Dec 2026 | Sir | PARTIAL | 7 Planner tool inputs without "i" (`website/index.html:215-242`); 58 of 394 glossary terms have a formula (DevRep obs 30) | HO C11. D43 narrowed the help rule to 5 pages without Sir's own yes: NOT CUT. |
-| D30 | ONE Claude scheduled task: "India 09:30 newspaper reader + filings scan". Besides the papers, a filings sub-agent fetches the six NSE filings RSS feeds (window from 15:30 of the last session), runs `filings_mode.py check` and `publish` to `filings-facts` before dispatching the morning run. No market-digest task. The engine runs without it (news/filings MISSING). | One task; filings published every weekday | `filings-facts/runs.log` | 9 Dec 2026 (amended) | Sir | PARTIAL | `engine/news/filings_mode.py`; 12 Dec PARTIAL (3 of 6 feeds failed), 11 Dec 2 of 6 failed; 0 red-flag filings so far (DevRep obs 21) | |
+| D30 | ONE Claude scheduled task: "India 09:30 newspaper reader + filings scan". Besides the papers, a filings sub-agent fetches the six NSE filings RSS feeds (window from 15:30 of the last session), runs `filings_mode.py check` and `publish` to `filings-facts` before dispatching the morning run. No market-digest task. The engine runs without it (news/filings MISSING). | One task; filings published every weekday | `filings-facts/runs.log` | 9 Dec 2026 (amended) | Sir | PARTIAL | `engine/news/filings_mode.py`; 12 Dec PARTIAL (3 of 6 feeds failed), 11 Dec 2 of 6 failed; 0 red-flag filings so far (DevRep obs 21) | NSE's website terms forbid systematic automated collection; the RSS feeds' own terms are read before step 12 (gap G133, AR-N33). |
 | D31 | Quality rule: no compromise; read everything completely; one item = one article; every fact with paper and page/section; verify before publishing. In the reader task a NEW sub-agent re-checks every item against the cited page (VERIFY) before `merge-parts`. | VERIFY step in the task; grounding checks | Verify record; tests | 9 Dec 2026 | Sir | PARTIAL | `session_mode.py` grounding (AB4-2); FE 81 items UNVERIFIABLE_SCANNED skip grounding (DevRep obs 16) | |
 | D32 | Daily headline feeds via the GitHub runner (13 feeds in `news_feeds.json`; BS and FE via Google News site search); headlines are SUSPECTED-only red flags; titles + links only; lookback 7 days; window from 15:30 of the previous session; a failed fetch = `news_feeds` MISSING, never a failed run; archived on `news-feeds`. | Feeds fetched each run; rules as described | Tests; runs | 9 Dec 2026 | Sir | DONE | `engine/news/feeds.py`; `engine/config/news_feeds.json`; `test_news_feeds.py` | Both Moneycontrol feeds empty 9-12 Dec (DevRep obs 25). Full articles = D51. Feed terms never recorded (gap G131, AR-N32; F1-1). |
 | D33 | Text route for papers over 10 MB: the reader fetches the file's plain text, `prepare` splits it into ~12,000-character sections (page markers used when present); paper = PARTIAL, never READ; `finalize` deletes every `.pdf.txt`. | Text route in code | Tests | 9 Dec 2026 | Sir (direction) | DONE | `engine/news/session_mode.py`; `test_news_session_mode.py` | Kept as the fallback once the splitter exists (Dec8). |
@@ -496,6 +496,7 @@ the decision column says. Tests named are in `engine/tests/` (pytest) or `websit
 | ST9-2 | Research runs (variant, D44 family, walk-forward, comparison backtests) run in the Claude build session on a `market-data` checkout; only result files are pushed to `backtest-log` (a data-branch push starts no CI). | Rule written where the build session reads it | Sir's review of each batch report (minutes line) | 13 Dec 2026 | Claude | DONE | `plan/Future_development.md` sections 0, 3 | A working rule. From D81, ST8-3. |
 | ST9-3 | `web_articles.yml` is scheduled only while at least one site allows article bodies; with none, titles keep coming from the D32 feeds and the job costs 0 minutes. | `web_sources.json` `scheduled` flag + workflow guard, with a test | Test in CI | 13 Dec 2026 | Claude | NOT DONE | `plan/Future_development.md` sections 3, 6 | From D81, D51. |
 | ST9-4 | G113 (printed page numbers) rides in B7-3 with the one reader-prompt paste when Sir answers #10 by step 12; otherwise it waits in F3 for Sir's yes to a second paste. | B7-3 or F3-3 built accordingly | Reader prompt test | 13 Dec 2026 | Claude | NOT DONE | `plan/Future_development.md` section 9; `plan/Gaps_list.md` 18.2 | From D53, RES-1. |
+| ST9-5 | G022's series part: the surveillance-series buy block already exists for stored stocks (batch 6A.7, `engine/decision/prices.py:298-302`); the planned `engine/redflags/` series-change rule is replaced by a `surveillance_series` list in latest.json (BE / BZ symbols from the symbol master) that gives Sir's holdings outside the store a WATCH note, never a SELL. | latest21 list + browser note, with tests | Tests in CI | 13 Dec 2026 | Claude | NOT DONE | `plan/Future_development.md` F1-3; `plan/Gaps_list.md` 18.1 G022 note | Adjusts the 18.1 G022 design (step 7); from PLAN-C2-2, 6A.7. |
 
 ## J. Plan items Sir accepted (PM 7.1 research, 7.2.1 C2/C3, batches) and deliverables
 
@@ -611,10 +612,10 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 |---|---|
 | DONE | 288 |
 | PARTIAL | 53 |
-| NOT DONE | 56 |
+| NOT DONE | 57 |
 | INVESTIGATE | 8 |
 | CUT | 2 |
-| Total | 407 |
+| Total | 408 |
 
 Step 5 (12 Dec 2026, `plan/Audit_report.md`): PLAN-S0 PARTIAL -> DONE; new row PLAN-6 (PARTIAL); D22a, D62, D48, D74 notes/evidence updated. Sir's step 5 reply (12 Dec 2026): D74 = 09:15-11:15 IST (DONE); new D79 (critical issues AR-E01, AR-N01 in batch 1 of the build); AD15 DONE -> PARTIAL (service account still exists, no keys), then DONE the same day (service account deleted with Sir's yes).
 
@@ -626,6 +627,6 @@ Step 7 (12 Dec 2026, `plan/Gaps_list.md` section 18 "How each gap is solved"): n
 
 Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new section I.8 with four Claude design choices ST8-1..ST8-4 (ST8-3 DONE as a working rule; ST8-1, ST8-2, ST8-4 NOT DONE, planned); D48 note updated. No decision of Sir's changed; the open choices for Sir are listed once in `plan/Development_SoFar.md` section 2.
 
-Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new section I.9 with four Claude design choices ST9-1..ST9-4 (ST9-2 DONE as a working rule; ST9-1, ST9-3, ST9-4 NOT DONE, planned); notes on D48, D51, D32, R.1b, PLAN-MF. No decision of Sir's changed; new choices #18 (D51 vs the sites' terms) and #19 (MF overlap source) are listed once in `plan/Future_development.md` section 2.
+Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new section I.9 with five Claude design choices ST9-1..ST9-5 (ST9-2 DONE as a working rule; ST9-1, ST9-3, ST9-4, ST9-5 NOT DONE, planned); notes on D48, D51, D32, R.1b, PLAN-MF, D30. No decision of Sir's changed; new choices #18 (D51 vs the sites' terms) and #19 (MF overlap source) are listed once in `plan/Future_development.md` section 2.
 
 History rows (old wording): 52.

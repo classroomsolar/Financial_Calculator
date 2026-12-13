@@ -13,7 +13,7 @@ batch at a time. All times IST.
   lines. Every batch below must keep both green and add its own tests.
 * **Sources:** `plan/Gaps_list.md` section 18 (18.1 rows: solution, files, test, size, dependencies - not repeated
   here; read the 18.1 row of each gap ID), `plan/Decision_Register.md` (incl. I.7 ST7-1..ST7-10, I.8 ST8-1..ST8-4, D79,
-  D80, D81, and the new I.9 ST9-1..ST9-4), `plan/Development_SoFar.md` (batches B0a-B8, audit slots A1-A4, minutes
+  D80, D81, and the new I.9 ST9-1..ST9-5), `plan/Development_SoFar.md` (batches B0a-B8, audit slots A1-A4, minutes
   section 3, order changes section 8, coverage section 11), `plan/Audit_report.md`, `plan/Development_Report.md`,
   `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv`, CLAUDE.md; outside sources in section 5 (each with the date read).
   `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md` are old records (sources only).
@@ -46,15 +46,15 @@ new row, next free ID now G134; no new `.md` file; Sir deletes merged branches, 
 
 | Batch | What it builds (plain words) | Gap rows | Size | Code PRs | Est. Actions minutes (build) | Waits for |
 |---|---|---|---|---|---|---|
-| **F1** | Web articles where the site allows it; news-vs-filings check; surveillance-series note for holdings outside the store; the after-6-Jan newspaper decision recorded | 6 (G015, G019, G022 series rule, G014; new G130, G131) | L | 3 + 1 docs | ~85 | #18 (G015 site list), #2 (G014), #1 (G019 after 6 Jan - works either way) |
-| **F2** | Quality-score adoption; the research variant engines, D44 families, walk-forward, circuit-hit list; per-strategy paper sub-ledgers and the R2 change; honest numbers on the site; MF review page; tax features | 9 (G036 adoption, G053 engines, G054, G068, G069, G079, G071 page, G077; new G132) | L | 6 (+1 after R2) | ~150-175 | #3 (G036), #7 (G053 list), #11 (extra variants), #14/R2 (G069), #19 (G132) |
+| **F1** | Web articles where the site allows it; news-vs-filings check; surveillance-series note for holdings outside the store; the after-6-Jan newspaper decision recorded | 6 (G015, G019, G022 series rule, G014; new G130, G131) | L | 3 + 1 docs | ~90 | #18 (G015 site list), #2 (G014), #1 (G019 after 6 Jan - works either way) |
+| **F2** | Quality-score adoption; the research variant engines, D44 families, walk-forward, circuit-hit list; per-strategy paper sub-ledgers and the R2 change; honest numbers on the site; MF review page; tax features | 9 (G036 adoption, G053 engines, G054, G068, G069, G079, G071 page, G077; new G132) | L | 6 (+1 after R2) | ~150-180 | #3 (G036), #7 (G053 list), #11 (extra variants), #14/R2 (G069), #19 (G132) |
 | A5 | Independent audit of everything built in steps 13-14 so far (D46) | - | - | 0-1 | ~25 | - |
 | **F3** | Morning guide + dated latest.json history; market context; printed page numbers; V022 / V028 / V029; the PC fallback runner plan | 5 (G081, G114, G113, G104 builds, G112) | M | 2-4 | ~55-110 | #12 (G114), #10 (G113), #9 (G104), D46 "operational" + D70 (G112) |
 | A6 | Final independent audit; G110 coverage re-run; closes step 14 and D50 | G110 | - | 0-1 | ~25 | - |
-| **Total** | | **20 rows + G110** | | **~13** | **~340-420** | |
+| **Total** | | **20 rows + G110** | | **~13** | **~345-455** | |
 
 A row split across batches is counted where its part is built. The full mapping is section 11 (G110 coverage table).
-Once everything runs, the new daily jobs add about 90-160 Actions minutes a month (about 200-380 with V022 option (a)) on
+Once everything runs, the new daily jobs add about 90-180 Actions minutes a month (about 200-400 with V022 option (a)) on
 top of the daily chain - section 3.
 
 ## 2. Open choices for Sir (listed once; each batch works whichever option he picks, or is marked "waits for #N")
@@ -64,7 +64,7 @@ step 8 unless marked.
 
 | # | Choice | Recommendation | What in steps 9-10 waits on it |
 |---|---|---|---|
-| 1 | Free NSE-filings route after 6 Jan (R.1b) | **(a)** runner fetch + deterministic builder [High that it works today; Medium that NSE keeps allowing runners]. **New fact (13 Dec 2026):** NSE's website terms forbid systematic automated collection "on or in relation to" its website; the RSS feeds' own terms were not read - gap G133 adds "read them first" to B7-2. | F1-2 (G019) is built either way: with (b) every item gets `filing_match` NONE, reason FILINGS_MISSING, after 6 Jan. |
+| 1 | Free NSE-filings route after 6 Jan (R.1b) | **(a)** runner fetch + deterministic builder [High that it works today; Medium that NSE keeps allowing runners]. **New fact (13 Dec 2026):** NSE's website terms forbid systematic automated collection "on or in relation to" its website; the RSS feeds' own terms were not read - gap G133: Claude reads them before step 12 (so Sir decides with the fact) and records them in B7-2; the same clause also bears on the 09:30 reader's existing NSE filings fetch (D30). | F1-2 (G019) is built either way: with (b) every item gets `filing_match` NONE, reason FILINGS_MISSING, after 6 Jan. |
 | 2 | Newspaper layer after 6 Jan at Rs 0 (R.4) | **(c)** papers MISSING after 6 Jan; web facts (G015, as far as #18 allows) and filings keep news alive [High] | F1-4 (G014): with (c) a register-only PR; with (d) one config line (`last_expected_day`). |
 | 3 | Quality score for overlapping index lists (G036) | Run the comparison (B5-2) first; adopt (b) or (c) only if not worse on post-tax CAGR and drawdown [Medium] | F2-1 (adoption). |
 | 7 | Research variants on the paper clock (G053) | Approve the five proposed variants before the clock's first quarterly look [Medium] | F2-2 builds an engine per registered variant; another list = other registry entries, same code. |
@@ -85,29 +85,30 @@ minutes after B2-1 (PR run 12 + push run about 2), a fix push about 12, a docs-o
 up to a whole minute (18.5).
 
 **Per batch (build):** code PRs x 14 + one fix push per PR x 12 + verify-only workflows its paths trigger
-(market-data about 5, redflag-probe about 2, news-reader about 1) + named dispatches.
+(market-data about 5, fundamentals-probe about 2, redflag-probe about 2, news-reader about 1 - only when the PR touches
+their trigger paths) + named dispatches.
 
 | Batch | Calculation | Minutes |
 |---|---|---|
-| F1 | F1-1 14 + 12 + probe dispatch 2 + news-reader 1; F1-2 14 + 12; F1-3 14 + 12; F1-4 docs 2 | ~85 |
-| F2 | F2-1 2 (option a) or 26; F2-2 26 (research runs in the session, ST9-2); F2-3 26 (+14 for the R2 PR later); F2-4 26 + one benchmarks dispatch 2; F2-5 26; F2-6 26 | ~150-175 |
+| F1 | F1-1 14 + 12 + probe dispatch 2 + news-reader 1; F1-2 14 + 12 + news-reader 1; F1-3 14 + 12 + market-data 5; F1-4 docs 2 (a code PR of about 27 with #2 (d)) | ~90 (~115 with #2 (d)) |
+| F2 | F2-1 2 (option a) or 33 (14 + 12 + market-data 5 + fundamentals-probe 2); F2-2 26 (research runs in the session, ST9-2); F2-3 26 (+14 for the R2 PR later); F2-4 26 + one benchmarks dispatch 2; F2-5 26; F2-6 26 | ~150-180 |
 | A5, A6 | one fix PR each | ~25 each |
-| F3 | F3-1 26; F3-2 26 + one MCP tools probe 2; F3-3 0 (in B7-3) or 26; F3-4 0 (#9 b) or 26; F3-5 0 | ~55-110 |
+| F3 | F3-1 26; F3-2 26 + one MCP tools probe 2; F3-3 0 (in B7-3) or 27 (+ news-reader 1); F3-4 0 (#9 b) or 26; F3-5 0 | ~55-110 |
 
 **Running cost once step 14 is done (per month, on top of the daily chain of about 300):**
 
 | Job | Minutes a month | Note |
 |---|---|---|
-| Runner filings fetch (G013 / G119, built in B7-2 - only with #1 (a)) | ~65 | 3 fetches a weekday, about 1 minute each |
+| Runner filings fetch (G013 / G119, built in B7-2 - only with #1 (a)) | ~65 | a step-13 cost, already counted in `plan/Development_SoFar.md` B7; repeated here so the monthly total is complete |
 | Web articles (F1-1, G015) | 0-70 | 0 if no site allows bodies (ST9-3); else about 3 a weekday (Monday covers the weekend) |
-| Dated latest.json history (F3-1, G081) | ~20 | a push step inside the existing morning / evening jobs; adds at most 1 rounded minute to a run |
+| Dated latest.json history (F3-1, G081) | ~20-40 | a push step inside the existing morning / evening jobs; adds at most 1 rounded minute to each of about 42 runs |
 | Four more TRI files in the weekly benchmarks job (F2-4, G079) | ~4 | about 1 a week |
 | Per-strategy sub-ledgers (F2-3, G068) | ~0 | inside the evening run, seconds |
 | V022 hourly re-quote (F3-4, only with #9 (a)) | 0 or 110-220 | 5 re-quotes a session, no re-rank |
-| **Total new** | **~90-160 (about 200-380 with V022 (a))** | |
+| **Total new** | **~90-180 (about 200-400 with V022 (a))** | |
 
-With the daily chain the total is about 390-460 a month (about 500-680 with V022 (a)), about a quarter to a third of the
-free allowance [Medium - daily chain and job sizes estimated, not measured]. The month-to-date minutes line (G092, B2-2)
+With the daily chain the total is about 390-480 a month (about 20-24% of the free allowance; about 500-700, 25-35%, with
+V022 (a)) [Medium - daily chain and job sizes estimated, not measured]. The month-to-date minutes line (G092, B2-2)
 shows the real figure; at 75% of $12 the next batch waits for the reset (ST8-3).
 
 ## 4. What every batch does the same way (acceptance checks)
@@ -121,6 +122,10 @@ branches listed for Sir to delete; rollback = revert the squash commit; data bra
 
 * A new daily source (F1-1) changes CLAUDE.md rule 3 and AD10 in the SAME PR (D51 says so), and only after the site's
   robots.txt and terms are recorded in `engine/config/web_sources.json` with the date read.
+* Test files not on `main` today: `test_latest21.py` (new in B4-2), `test_validate_latest.py` (new in B6-4),
+  `test_universe_classify.py` (new in B3-3) come from step 13; `test_web_articles.py`, `test_link_filings.py`,
+  `test_circuit_hits.py`, `test_algo_subledger.py`, `test_scorecard.py`, `test_run_daily.py`, `test_live_quotes.py` and
+  `test_pc_runner.py` are new files of the step-14 PR that names them.
 * A research result (F2-2, F2-4) is a report file on `backtest-log` with the store manifest sha and the trial count; a
   research result never changes a live rule without Sir's decision (D44, D67).
 
@@ -134,8 +139,8 @@ branches listed for Sir to delete; rollback = revert the squash commit; data bra
 | robots.txt of every news site: NOT VERIFIED - the session proxy refuses the news hosts (HTTP 403 connect_rejected for www.livemint.com and www.business-standard.com) | session proxy log | 13 Dec 2026 |
 | NSE website terms: "User is prohibited to conduct any systematic or automated data collection activities (including scraping, data mining, data extraction and data harvesting) on or in relation to our Website / Mobile Application" | https://nseindia.com/nse-terms-of-use (search result text) | 13 Dec 2026 |
 | Nifty500 Multicap Momentum Quality 50 has a Total Returns Index variant (base date 1 Apr 2005); Nifty500 Momentum 50 and Nifty Low Volatility 50 are NSE strategy indices; "Nifty100 Low Volatility 30" not seen in the sources read - NOT VERIFIED | https://www.niftyindices.com/Factsheet/Factsheet_Nifty500MulticapMQ50.pdf ; https://niftyindices.com/indices/equity/strategy-indices/nifty500--momentum--50 ; https://www.nseindia.com/products-services/indices-strategy | 13 Dec 2026 |
-| Income-tax Act 2025 in force from 1 Apr 2026; s.198: long-term gains on equity shares / equity-fund units above Rs 1,25,000 taxed at 12.5% (`costs_tax.json` already maps 111A -> 196, 112A -> 198) | https://www.incometaxindia.gov.in/w/section-198-78 ; CBDT press release 1 Apr 2026 | 13 Dec 2026 |
-| NSE MCP tools named `get_market_mood` and `get_index_valuation` exist on the nse-bhavcopy server as listed to this session; not yet checked by `tools/list` on the engine's endpoint `https://mcp.nseindia.in/bhavcopy/cm/mcp` | tool list of this session; `engine/sources/nse_mcp.py:23` | 13 Dec 2026 |
+| Income-tax Act 2025 in force from 1 Apr 2026; s.198: long-term gains on equity shares / equity-fund units above Rs 1,25,000 taxed at 12.5% (`costs_tax.json` already maps 111A -> 196, 112A -> 198) | https://www.incometaxindia.gov.in/w/section-198-78 ; https://www.incometaxindia.gov.in/documents/d/guest/press-release-income-tax-act-2025-comes-into-force-from-01-april-2026-pdf (CBDT, 1 Apr 2026) | 13 Dec 2026 |
+| NSE MCP tools named `get_market_mood` and `get_index_valuation` exist on the nse-bhavcopy server as listed to this session; not yet checked by `tools/list` on the engine's endpoint `https://mcp.nseindia.in/bhavcopy/cm/mcp` | tool list of this session; `engine/sources/nse_mcp.py:24` | 13 Dec 2026 |
 | GitHub Actions free allowance and per-job rounding | 18.5 (docs.github.com billing and runner-pricing pages) | 12 Dec 2026 |
 
 ## 6. Batch F1 - news from the web, filings check, surveillance note, the after-6-Jan decision
@@ -161,7 +166,7 @@ pools per symbol only); no ASM / GSM / series rule (`engine/config/redflag_sourc
 | G015 + G130 (F1-1) | **Before code (build session):** add each site's robots.txt URL as a named probe in `.github/workflows/probe_sources.yml` and run it once (result on `probe-results`); Claude reads each site's terms page and records `terms_url`, `terms_read_on`, `terms_verdict` (ALLOWS / FORBIDS / NOT_VERIFIED, with the clause) - BS and Mint FORBIDS from section 5, re-read on the day. **Code:** new `engine/news/web_articles.py`: `load_sources(path) -> dict`; `site_gate(site: dict, robots_txt: str \| None, path: str, user_agent: str) -> str` returning `BODY_ALLOWED`, `ROBOTS_DISALLOWED`, `TERMS_BLOCKED` or `NOT_CHECKED` (terms first, then `urllib.robotparser`; NOT_VERIFIED terms = TERMS_BLOCKED, fail closed); `extract_facts(html: str, url: str, mapper) -> dict` (url, site, title <= 200 chars, published, symbols via the resolver, red-flag words, expert-call hits, numbers beside the company; no text field longer than 200 characters); `run(cfg, *, since, now, get, mapper) -> dict` (window = since the last successful run, Monday covers the weekend; per-site status OK / EMPTY / TERMS_BLOCKED / ROBOTS_DISALLOWED / PAYWALLED / BLOCKED (HTTP 403) / FAILED; all failed = MISSING, exit 0); `write(doc, out_dir) -> Path`. New `engine/config/web_sources.json` (site id, publisher, RSS feed ids reused from `news_feeds.json`, robots URL, terms record, paywall markers, `body_allowed` derived, `scheduled` true only if any site is body-allowed - ST9-3). New `.github/workflows/web_articles.yml` (weekday 08:43 IST, cron `13 3 * * 1-5`, plus manual dispatch; timeout 10; concurrency group; writes only `<date>/web_facts_<date>.json` and the no-deploy `website/vercel.json` to new branch `web-facts`). `engine/decision/newsfeed.py` and `engine/decision/redfeed.py` read `web-facts` (a web red flag is SUSPECTED only, like a headline, D32); `engine/run_daily.py` `--web-facts` (missing -> `web_facts` MISSING, never a failed run); `.github/workflows/daily_run.yml:245` adds `web-facts` to the data-branch checkout; contract + validator optional `news.web_facts` status block; `engine/ops/health_report.py` amber when web facts are MISSING on a weekday with the job scheduled. CLAUDE.md rule 3 and register AD10 amended in the same PR. | New `engine/tests/test_web_articles.py`: `::test_terms_forbid_site_never_fetches_body` (fixture site with terms FORBIDS -> the fake getter records no article URL; items title + link only; status TERMS_BLOCKED); `::test_terms_not_verified_fails_closed`; `::test_robots_disallow_skips_article`; `::test_facts_have_no_text_over_200_chars`; `::test_premium_marker_is_paywalled`; `::test_http_403_is_blocked`; `::test_window_since_last_success_monday_covers_weekend`; `::test_all_sites_failed_is_missing_exit_0`. `engine/tests/test_decision_news_redflags.py::test_web_red_flag_is_suspected_only`. `engine/tests/test_audit_b3_workflows.py::test_web_articles_workflow_writes_only_web_facts` (plain-text read: branch, file pattern, no main push, IST cron comment). Contract: `test_validate_latest.py::test_web_facts_block_optional`. Live: one week of `web-facts` files (or, with no body-allowed site, the job unscheduled and the status block saying why). | L | D51 NOT DONE -> PARTIAL (DONE when a week of files exists or #18 (c) changes D51); AD10 amended; REQ O012; new ST9-1, ST9-3 -> DONE |
 | G131 (F1-1) | `engine/config/news_feeds.json`: per publisher a `terms` record (url, date read, verdict, clause on feeds); a publisher whose terms forbid feed use is dropped from the list with the reason kept in `_note` (no silent change). | `engine/tests/test_news_feeds.py::test_every_feed_has_terms_record_g131` (fails today: no `terms` key). | S | D32 note "feed terms recorded <date>" |
 | G019 (F1-2) | New `engine/news/link_filings.py`: `link(news_items: list[dict], filing_items: list[dict], before_days: int = 3, after_days: int = 1) -> list[dict]` sets `filing_match` MATCH (same symbol, same event type) / RELATED (same symbol, other type) / NONE, plus `filing_ref` (feed, date, link); `engine/decision/redfeed.py` attaches it to red flags and company news; validator optional field; website stock detail shows it (`website/assets/app.js`). Evidence only within D20: the linker never changes a level by itself. | New `engine/tests/test_link_filings.py`: `::test_same_event_same_symbol_is_match` (news pledge + NSE pledge filing same symbol -> MATCH); `::test_other_type_same_symbol_is_related`; `::test_outside_window_is_none`; `::test_linker_never_changes_level` (a SUSPECTED newspaper flag stays SUSPECTED with a MATCH; a filing's own hard event still CONFIRMs through `rules.py`, unchanged); `::test_filings_missing_gives_reason` (no filings file -> NONE, reason FILINGS_MISSING). | M | PLAN-O014 NOT DONE -> DONE; O014 note |
-| G022 series rule (F1-3) | **Mostly built already (found in this step):** batch 6A.7 flags a ranked stock whose latest bar is in series BE or BZ - `engine/decision/prices.py:51-52, 298-302` (flag `SURVEILLANCE_SERIES <series>`, no new buy), `engine/decision/todays_list.py:76` (WATCH row), `website/assets/wealth_core.js:928, 955, 976-983`, validator `engine/validate_latest_json.py:686-687`; tests `engine/tests/test_b6a_review_fixes.py:306` and `:325`, backtest `test_b2_rerun_stats.py:232`. The 18.1 text ("a new rule in `engine/redflags/`") predates that check. **What is left:** symbols outside the store (Sir's holdings outside the ranked universe): `engine/decision/latest21.py` new optional `surveillance_series` list (symbol + series, BE / BZ only) built from the B3-3 symbol master `engine/config/universe/nse_equity_symbols.csv` (its `series` column); contract + validator; `website/assets/wealth_core.js` holding verdict adds a WATCH note for a held symbol on that list (never a SELL). If the B7-3 probe found a static ASM / GSM list file outside `www.nseindia.com/api/`, it is added to the same list (PLAN-C2-2); otherwise the series proxy alone. | Lock-in (existing, stay green): `test_b6a_review_fixes.py::test_a_latest_bar_in_series_be_or_bz_is_never_buy`. New: `engine/tests/test_latest21.py::test_surveillance_series_list_from_symbol_master` (fixture master with one BE row outside the universe -> listed; EQ rows not listed; missing master -> list absent, never guessed); JS vector `holding_surveillance_series_outside_universe` (held symbol on the list -> WATCH note, no SELL). | S | PLAN-C2-2 (series part) DONE |
+| G022 series rule (F1-3) | **Mostly built already (found in this step):** batch 6A.7 flags a ranked stock whose latest bar is in series BE or BZ - `engine/decision/prices.py:51-52, 298-302` (flag `SURVEILLANCE_SERIES <series>`, no new buy), `engine/decision/todays_list.py:76` (the series constant behind the WATCH row), `website/assets/wealth_core.js:928, 955, 976-983`, validator `engine/validate_latest_json.py:686-687`; tests `engine/tests/test_b6a_review_fixes.py:306` and `:325`, backtest `test_b2_rerun_stats.py:232`. The 18.1 text ("a new rule in `engine/redflags/`") predates that check. **What is left:** symbols outside the store (Sir's holdings outside the ranked universe): `engine/decision/latest21.py` new optional `surveillance_series` list (symbol + series, BE / BZ only) built from the B3-3 symbol master `engine/config/universe/nse_equity_symbols.csv`. B3-3 promises symbols, not a `series` column or the BE / BZ rows (18.1 G018: 3,169 EQUITY rows), so F1-3 extends that module and its `.github/workflows/market_data.yml` step to keep `series` and to page the BE and BZ series too (one probe first that the MCP equity list returns them); contract + validator; `website/assets/wealth_core.js` holding verdict adds a WATCH note for a held symbol on that list (never a SELL). If the B7-3 probe found a static ASM / GSM list file outside `www.nseindia.com/api/`, it is added to the same list (PLAN-C2-2); otherwise the series proxy alone. | Lock-in (existing, stay green): `test_b6a_review_fixes.py::test_a_latest_bar_in_series_be_or_bz_is_never_buy`. New: `engine/tests/test_universe_classify.py::test_symbol_master_keeps_series_and_be_bz_rows` (fixture pages EQ, BE, BZ -> all kept with `series`); `engine/tests/test_latest21.py::test_surveillance_series_list_from_symbol_master` (fixture master with one BE row outside the universe -> listed; EQ rows not listed; missing master -> list absent, never guessed); JS vector `holding_surveillance_series_outside_universe` (held symbol on the list -> WATCH note, no SELL). | S | PLAN-C2-2 (series part) DONE |
 | G014 (F1-4) | Waits for #2. With (c): register R.4 INVESTIGATE -> decided, D37 note; no code (`last_expected_day` 2027-01-05 already). With (d): `engine/config/news_reader.json` `last_expected_day` set to Sir's date. | With (c): lock-in `engine/tests/test_m2_reader_claude_free.py` (existing switch stays green). With (d): `test_m2_reader_claude_free.py::test_reader_expected_until_new_date`. | S | R.4, D37 |
 
 * **Order inside the batch:** F1-1, then F1-2, then F1-3 (all three edit the validator; F1-1 and F1-2 also
@@ -172,7 +177,7 @@ pools per symbol only); no ASM / GSM / series rule (`engine/config/redflag_sourc
 * **Size:** L (G015 L, G019 M, G022 rest S, G131 S, G014 S).
 * **Risks / rollback:** a site may change its terms or start answering 403 to runners; the gate fails closed (title
   only) and the health record says which site. Rollback: revert the PR; the `web-facts` branch is left as data.
-* **Register rows to update:** D51, AD10 (amended), ST9-1, ST9-3, D32, PLAN-O014, PLAN-C2-2, R.4, D37; requirements O012,
+* **Register rows to update:** D51, AD10 (amended), ST9-1, ST9-3, ST9-5, D32, PLAN-O014, PLAN-C2-2, R.4, D37; requirements O012,
   O014; `plan/Audit_report.md` AR-N13, AR-N14, AR-N18, AR-N19, AR-N31, AR-N32 -> section 9 with test names.
 * **Skills:** india-quant-engine (web job, linker, red-flag rule); superpowers:test-driven-development;
   india-wealth-dashboard (F1-3 holding verdict).
@@ -184,11 +189,12 @@ pools per symbol only); no ASM / GSM / series rule (`engine/config/redflag_sourc
   * **F1-2 `feat/f1-filings-link`** (G019): new `engine/news/link_filings.py`, `engine/decision/redfeed.py`,
     `engine/validate_latest_json.py` + contract, `website/assets/app.js`; new `engine/tests/test_link_filings.py`. After F1-1.
   * **F1-3 `feat/f1-series-outside-store`** (G022 rest): `engine/decision/latest21.py`, contract +
-    `engine/validate_latest_json.py`, `website/assets/wealth_core.js`, `website/data/test_vectors.json`; tests in
-    `engine/tests/test_latest21.py`. Runs after F1-2 (both edit the validator).
+    `engine/validate_latest_json.py`, `website/assets/wealth_core.js`, `website/data/test_vectors.json`, the B3-3 symbol-master
+    module + its `market_data.yml` step; tests in `engine/tests/test_latest21.py`, `test_universe_classify.py`. Runs after F1-2
+    (both edit the validator).
   * **F1-4 `docs/f1-r4`** (G014): `plan/Decision_Register.md` (or `engine/config/news_reader.json` with #2 (d)).
 * **Dates:** none needed (the reader's last expected day 5 Jan 2027 is already in config).
-* **Minutes:** about 85 (section 3).
+* **Minutes:** about 90 (about 115 with #2 (d)) (section 3).
 
 ## 7. Batch F2 - research engines, algo paper sub-ledgers, honest numbers, MF review, tax features
 
@@ -204,22 +210,22 @@ AR-W08, new AR-W15.
 **Depends on step 13 (all done before step 14):** G045 shared ranking and the G036 comparison run (B5-2); G053
 registration in `paper_clock.json` (B5-3); G042 / G043 / G044 repaired store (B5-5, B5, B2-3); G067 per-strategy
 evidence (B6-5); G071 factor-fund NAV list (B4-1); G070 planner (B4); G072 per-instrument weights (B4-3); G080 ISIN
-mapping and the `account` column (B8-2); G082 latest.json size cap (B6-4).
+mapping (B8-2; the per-demat `account` column is added by F2-6 itself); G082 latest.json size cap (B6-4).
 
 **Code on `main` (checked 13 Dec 2026):** `engine/config/paper_clock.json` `research_variants` [] (note still "at most
 2"); `engine/research/nse_momentum.py` (6.10a score and 15 / 45 buffer, research only); walk-forward only in the legacy
-`engine/market_engine.py:442`; no sub-ledger code (`engine/algo/live.py` tracks open signals only); 4 TRI files in
+`engine/market_engine.py:442`; no sub-ledger code (`engine/algo/live.py` tracks open signals only); 3 TRI files and the NIFTY 50 price file in
 `engine/config/benchmarks/manifest.json`; `engine/decision/scorecard.py:3-6` (30-session resolution only); one MF NAV
 (`engine/config/mf_watchlist.csv`); triage tax-harvest value per holding only (`website/assets/wealth_core.js:437-448`).
 
 | Gap | What changes (files / functions) | Test written FIRST (file::test - what it asserts) | Size | Register rows to update |
 |---|---|---|---|---|
 | G036 adoption (F2-1) | Waits for #3 (after the B5-2 report). (a): register Dec11 decided, no code. (b) / (c): `engine/quality_lists.py:482-501` quality mode set to Sir's answer, `engine/scoring.py:12` text, `website/data/glossary.json` quality term; AD11 row replaced (old wording to History). | (b) / (c): `engine/tests/test_quality_lists.py::test_overlap_stock_scores_as_adopted` (a stock in 1 of 3 applicable lists -> 1.0 with (b), count with (c)); (a): none (register only). | S | Dec11 -> DONE; AD11 (if changed) |
-| G053 engines + G054 (F2-2) | `engine/decision/paper_clock.py` new `mark_variants(clock: dict, variants: list[dict], store) -> dict` (each registered variant replayed with its own rule from its `registered_on` date; research only; never a ledger order); `engine/backtest.py` grid entries for the D44 families (1 NSE exact momentum score via `engine/research/nse_momentum.py`; 2 cadence weekly 20/40 vs monthly / quarterly / half-yearly 15/45; 3 stops none / 18-20% / ATR trailing / 25-30% catastrophe; 4 quality gate + continuous score; 5 Alpha + Low-Volatility price-only score; 6.10d regime on/off and 6.10f 5% cap as settings), each counted as a trial in the deflated Sharpe; new `walk_forward(cfg: dict, store, start: str, end: str, step_years: int = 1) -> dict` (expanding window; only the variant choice is re-made each year, using data up to that year - O034, deliverable D-03); new `engine/research/circuit_hits.py` `circuit_hit_share(bars: list[dict], bands: dict \| None) -> dict` (the 6.12 list: share of days at a price band over 6 months; first the build session checks whether the NSE MCP returns a price-band field; without one, the share is computed from close = high / low on a move matching a 2/5/10/20% band and labelled PROXY - information only, R8 waits for Sir). Extra variants (residual momentum, Frog-in-the-Pan) only if Sir picks (b) in #11. Runs in the session (ST9-2); report on `backtest-log`. | `engine/tests/test_b4_paper_clock.py::test_variants_marked_from_registration_date` (marks start at `registered_on`; no ledger file written); `engine/tests/test_backtest.py::test_walk_forward_never_uses_future_data` (synthetic store where the best variant changes in year 3: the choice for year 3 uses only years 1-2); `::test_each_family_counted_in_deflated_sharpe` (trial count = all family settings run); new `engine/tests/test_circuit_hits.py::test_hit_share_known_answer`, `::test_no_band_source_is_proxy_labelled`. | L | D67, B4-5 notes; D44, R3, R4, R8, PLAN-C2-1, RES-2 notes (report name); O034, DL-01..22 (D-03 walk-forward) |
+| G053 engines + G054 (F2-2) | `engine/decision/paper_clock.py` new `mark_variants(clock: dict, variants: list[dict], store) -> dict` (each registered variant replayed with its own rule from its `registered_on` date; research only; never a ledger order); `engine/backtest.py` grid entries for the D44 families (1 NSE exact momentum score via `engine/research/nse_momentum.py`; 2 cadence weekly 20/40 vs monthly / quarterly / half-yearly 15/45; 3 stops none / 18-20% / ATR trailing / 25-30% catastrophe; 4 quality gate + continuous score; 5 Alpha + Low-Volatility price-only score; 6.10d regime on/off and 6.10f 5% cap as settings), each counted as a trial in the deflated Sharpe; new `walk_forward(cfg: dict, store, start: str, end: str, step_years: int = 1) -> dict` (expanding window; only the variant choice is re-made each year, using data up to that year - O034, deliverable D-03); new `engine/research/circuit_hits.py` `circuit_hit_share(bars: list[dict], bands: dict \| None) -> dict` (the 6.12 list: share of days at a price band over 6 months; first the build session checks whether the NSE MCP returns a price-band field; without one, the share is computed from close = high / low on a move matching a 2/5/10/20% band and labelled PROXY - information only, R8 waits for Sir). Extra variants (residual momentum, Frog-in-the-Pan) only if Sir picks (b) in #11. Runs in the session (ST9-2); report on `backtest-log`. | `engine/tests/test_b4_paper_clock.py::test_variants_marked_from_registration_date` (marks start at `registered_on`; no ledger file written); `engine/tests/test_backtest.py::test_walk_forward_never_uses_future_data` (synthetic store where the best variant changes in year 3: the choice for year 3 uses only years 1-2); `::test_each_family_counted_in_deflated_sharpe` (trial count = all family settings run); one known-answer test per D44 family on a hand-made store (18.1 'per variant known-answer tests'): `::test_family1_nse_score_known_answer`, `::test_family2_cadence_buffer_known_answer`, `::test_family3_stops_known_answer`, `::test_family4_quality_gate_known_answer`, `::test_family5_alpha_lowvol_known_answer`; new `engine/tests/test_circuit_hits.py::test_hit_share_known_answer`, `::test_no_band_source_is_proxy_labelled`. | L | D67, B4-5 notes; D44, R3, R4, R8, PLAN-C2-1, RES-2 notes (report name); O034, DL-01..22 (D-03 walk-forward) |
 | G068 + G069 (F2-3) | G068: new `engine/algo/subledger.py` `book(event: dict, costs: dict, notional: int = 1_000_000) -> dict` (one fill per signal event at the next open, costs from `costs_tax.trade_cost`; hash chain reused from `engine/decision/ledger.py`); `engine/algo/live.py` persist step writes `algo/<strategy_id>/ledger.jsonl` on `paper-ledger` (evening run only); `website/assets/app.js` Algo Lab card shows each sub-ledger beside the backtest numbers. G069: waits for Sir's R2 answer (#14) after G067's numbers; then `engine/config/algo.json` (status INFORMATION_ONLY for each strategy failing the R1 bar; `gap_up_hold`, `squeeze_breakout` removed) in its own small PR. | New `engine/tests/test_algo_subledger.py` (18.1): a SYNTHETIC open signal hitting its stop books exactly one exit fill at the next open with `costs_tax.trade_cost`; `::test_morning_run_never_writes`; `::test_rerun_is_idempotent`. G069: `engine/tests/test_algo.py::test_r2_dropped_strategies_absent` (written with the change). | M + S | PLAN-5 NOT DONE -> DONE; O035; R2 NOT DONE -> DONE (with the table as evidence) |
 | G079 (F2-4) | `engine/research/backtest_evidence.py` new `per_regime(curve: list, regime: list) -> dict` and `worst_rolling_gap(model: list, tri: list, years: int = 5) -> dict` (returns MISSING "needs 5 years of model history" while the model curve is shorter - today about 4 years); `engine/decision/scorecard.py` 3 / 6 / 12-month TRI-relative returns with a minimum sample (else "too few calls"); `engine/benchmarks.py` keys + `engine/config/benchmarks/manifest.json` for four more TRIs fetched by the existing weekly job (Nifty500 Multicap Momentum Quality 50, Nifty500 Momentum 50, Nifty Low Volatility 50, and the "Low Volatility 30" index named in PLAN-7 once its exact niftyindices name is confirmed - NOT VERIFIED, section 5); `website/assets/app.js` Performance tables (variant table from F2-2; "risk control, not an edge" labels on the stop-loss and regime filter with the 6.10 numbers); `performance_evidence.json` schema bump. Uses the trial count after G067. | `engine/tests/test_research_kit.py::test_per_regime_known_answer`, `::test_worst_rolling_gap_known_answer`, `::test_worst_rolling_gap_too_short_is_missing`; new `engine/tests/test_scorecard.py::test_min_sample_hides_return`; `engine/tests/test_benchmarks.py::test_manifest_lists_the_611_tris` (after the job's run; a missing index is listed as MISSING, never invented). | L | PLAN-7 NOT DONE -> DONE |
 | G071 page + G132 (F2-5) | `website/assets/wealth_core.js` new `mfReview(rows: Array, navs: Object, tris: Object, lists: Object) -> Array` keyed by ISIN (category, return vs its index TRI for index funds, tracking difference from B4-1, overlap between Sir's index funds from the niftyindices constituent lists, hold / reduce / stop guidance against the Momentum 30 + Quality 30 core, D66); active funds: overlap "no allowed source" (#19 (a)); with #19 (b) one more loader in `engine/sources/mf_nav.py` after rule 3 is amended. `website/assets/app.js` MF review card on the Planner page; `website/data/test_vectors.json`; glossary terms. Holdings stay in the browser (rule 5). | `website/tests/test_wealth_core.mjs` vectors `mf_review_index_fund_tracking`, `mf_review_overlap_two_index_funds`, `mf_review_active_fund_no_overlap_source` (shows the reason, never a guessed overlap). | L | PLAN-MF PARTIAL -> DONE; D66 evidence; O024, O025, V037 notes |
-| G077 (F2-6) | `website/assets/wealth_core.js` new `taxLots(rows: Array) -> Object` (FIFO per demat `account`), `harvestPreview(lots, prices, costsTax, today) -> Object` (losses to book with short / long set-off order, unused part of the Rs 1,25,000 long-term exemption, s.198), idle-cash `idleCashCompare(amount, days, slab, costsTax) -> Object` (liquid vs arbitrage vs FD post-tax); `engine/config/costs_tax.json` new dated, sourced entries only, each rule read in the Income-tax Act 2025 text first (s.196, s.198 and the debt-fund rule; no number from memory); vectors; Planner and Portfolio cards. The `india-tax-year-end` skill's checklist is the logic to port. | `test_wealth_core.mjs` vector groups `fifo_two_demats`, `harvest_preview`, `idle_cash_one_month` with hand-worked answers citing the Act section in each vector note. | L | PLAN-T NOT DONE -> DONE; O027 |
+| G077 (F2-6) | `website/assets/wealth_core.js`: the holdings parser (`HOLDINGS_ALIASES`, from B8-2) accepts an optional `account` column (demat id, a label Sir chooses; rows without it = one account); new `taxLots(rows: Array) -> Object` (FIFO per demat `account`), `harvestPreview(lots, prices, costsTax, today) -> Object` (losses to book with short / long set-off order, unused part of the Rs 1,25,000 long-term exemption, s.198), idle-cash `idleCashCompare(amount, days, slab, costsTax) -> Object` (liquid vs arbitrage vs FD post-tax); `engine/config/costs_tax.json` new dated, sourced entries only, each rule read in the Income-tax Act 2025 text first (s.196, s.198 and the debt-fund rule; no number from memory); vectors; Planner and Portfolio cards. The `india-tax-year-end` skill's checklist is the logic to port. | `test_wealth_core.mjs` vector `holdings_account_column` (optional column parsed; missing = one account), then vector groups `fifo_two_demats`, `harvest_preview`, `idle_cash_one_month` with hand-worked answers citing the Act section in each vector note. | L | PLAN-T NOT DONE -> DONE; O027 |
 
 * **Order inside the batch:** F2-1 first (if Sir adopts (b), variant 5 of G053 is the live model and is not registered
   as a variant); F2-2 next (F2-4's variant table needs its report); F2-3 in parallel with F2-2 (separate files); F2-4
@@ -253,7 +259,7 @@ mapping and the `account` column (B8-2); G082 latest.json size cap (B6-4).
     `website/data/test_vectors.json`, `website/assets/app.js`. After F2-5.
 * **Dates:** the harvest preview is useful in February-March of a tax year (the year ends 31 March); if F2-6 merges after
   1 Feb, the first full use is the next year. No other outside date.
-* **Minutes:** about 150-175 (section 3).
+* **Minutes:** about 150-180 (section 3).
 
 ### A5 - independent audit after F1 + F2 (D46)
 
@@ -269,29 +275,30 @@ superpowers:verification-before-completion. Minutes: about 25.
 **Goal (plain words):** a 5-minute morning guide on the Learn page and a dated, trimmed latest.json history kept on its
 own data branch; index P/E and market mood shown (never used by a rule); printed page numbers where the reader can see
 them; Sir's V022 / V028 / V029 answer carried out; the PC fallback runner planned for when the cloud system is
-"operational". Register: DL-01..22 (D-08, D-17), RES-3, RES-1, AB4-3, REQ-2, D70; audit AR-W10.
+"operational". Register: DL-01..22 (D-08, D-17), RES-3, RES-1, AB4-3, REQ-2, D70; audit AR-W10, AR-O21.
 
 | Gap | What changes (files / functions) | Test written FIRST (file::test - what it asserts) | Size | Register rows to update |
 |---|---|---|---|---|
 | G081 (F3-1) | (1) Learn page card (HTML in `website/index.html` / `website/assets/app.js`, not a `.md` file - rule 10): open Today -> read the list and the "signals use the close of <date>" line -> check the live price -> place orders yourself -> what each banner means. (2) `engine/run_daily.py` new `trim_for_history(doc: dict) -> dict` (drops `price_history`, `watchlist[].components`, `news`); new `.github/scripts/push_history.sh`; `.github/workflows/daily_run.yml` push step to an orphan branch `history-log` as `history/<date>_<mode>.json`, newest 260 kept, the branch reset monthly (so old copies do not pile up in branch history); no-deploy `website/vercel.json` on that branch. Uses G082's size cap (B6-4). | New `engine/tests/test_run_daily.py::test_history_copy_is_trimmed_and_public_safe` (passes the validator's privacy patterns; no `price_history`); `engine/tests/test_audit_b3_workflows.py::test_history_push_writes_only_history_log`; playwright check: Learn shows the guide card. | S | DL-01..22: D-08, D-17 -> DONE |
 | G114 (F3-2) | Waits for #12. With (b): first one `tools/list` call on `https://mcp.nseindia.in/bhavcopy/cm/mcp` through the existing `.github/scripts/probe_nse_mcp.py` (one dispatch) to confirm the two tool names; then `engine/sources/nse_mcp.py` `market_mood() -> dict` and `index_valuation(index: str) -> dict`; `engine/decision/latest21.py` optional `market_context` block; contract + validator; Experts & Market page shows it. Delivery quantity goes only to the research-variant list. With (a): nothing built; RES-3 decided. | `engine/tests/test_latest21.py::test_market_context_contract` (recorded fixture); `engine/tests/test_nse_mcp.py::test_market_mood_parsed`; `engine/tests/test_decision_rules.py::test_no_rule_reads_market_context` (display-only, plain-text check of `engine/decision/`). | S | RES-3 |
 | G113 (F3-3) | Waits for #10. If answered by step 12: built in B7-3 with the one reader paste (ST9-4) and nothing is left here. Otherwise: `engine/news/schema.json` / `engine/news/session_mode.py` optional `printed_page` (only when the reader sees the folio, never guessed) and a prompt line that needs Sir's own yes to a second paste (D53). | `engine/tests/test_news_session_mode.py::test_printed_page_optional_and_validated` (18.1: schema accepts and validates `printed_page`). | S | RES-1, AB4-3 |
-| G104 builds (F3-4) | Waits for #9. V022 (a): new `.github/workflows/intraday_requote.yml` (5 slots a session, 10:45-15:15 IST, re-quote held and BUY symbols through `engine/decision/live_quotes.py` - the cm-market MCP, AD5; updates only the live-check block, no re-rank; fails safe to the morning list); V022 (b): nothing (CSV in B8-3). V028 / V029 (a): one desk study by Claude in a session (Rs 0, no Actions minutes), written as a new section 13 "Features considered" at the end of THIS file - each idea adopted (new gap row) or rejected with a reason; (b): nothing. | V022 (a): `engine/tests/test_audit_b3_workflows.py::test_requote_never_reranks_and_stays_off_the_quiet_window_g104` and `engine/tests/test_live_quotes.py::test_requote_updates_live_check_only`. Study: the section exists and every row names its source and date (doc check in the PR). | S / M | REQ-2 NOT DONE -> DONE |
+| G104 builds (F3-4) | Waits for #9. V022 (a): new `.github/workflows/intraday_requote.yml` (5 slots a session, 11:43-15:13 IST - after the quiet window, re-quote held and BUY symbols through `engine/decision/live_quotes.py` - the cm-market MCP, AD5; updates only the live-check block, no re-rank; fails safe to the morning list); V022 (b): nothing (CSV in B8-3). V028 / V029 (a): one desk study by Claude in a session (Rs 0, no Actions minutes), written as a new section 13 "Features considered" at the end of THIS file - each idea adopted (new gap row) or rejected with a reason; (b): nothing. | V022 (a): `engine/tests/test_audit_b3_workflows.py::test_requote_never_reranks_and_stays_off_the_quiet_window_g104` and `engine/tests/test_live_quotes.py::test_requote_updates_live_check_only`. Study: the section exists and every row names its source and date (doc check in the PR). | S / M | REQ-2 NOT DONE -> DONE |
 | G112 (F3-5) | No code until D46's "operational" criteria are met and Sir says go (D70). Then, as an optional fallback only (the cloud stays primary): a Windows Task Scheduler script `engine/ops/pc_runner.ps1` that runs `python engine/run_daily.py --mode morning --dry-run` first, then a real run only if `daily-log` shows no GitHub morning run by 11:15 IST that day; same allowed sources; pushes with Sir's own git login; no secret in the repo. | Later: `engine/tests/test_pc_runner.py::test_fallback_skips_when_github_run_present` (plain-text and logic check of the script's guard). | S | D70 note "planned in Future_development F3-5" |
 
-* **Order:** F3-1 first (needs only B6-4); F3-2, F3-3, F3-4 when their choices are answered; F3-5 last, only after
+* **Order:** F3-1 first (needs only B6-4); F3-2 after F3-1 (shared `app.js`); F3-3, F3-4 when their choices are answered; F3-5 last, only after
   D46 "operational".
 * **Acceptance:** section 4; plus one week of `history-log` files and the Learn card seen in the playwright check.
 * **Size:** M.
 * **Risks / rollback:** the history push runs inside the time-critical morning job; it is the last step and its failure
   never fails the run (`|| true`, like the news-feeds push). Rollback: revert; delete the `history-log` branch (Sir, D59).
-* **Register rows to update:** DL-01..22, RES-3, RES-1, AB4-3, REQ-2, D70; audit AR-W10 -> section 9.
+* **Register rows to update:** DL-01..22, RES-3, RES-1, AB4-3, REQ-2, D70; audit AR-W10, and AR-O21 (with the B8-3 CSV part)
+  -> section 9.
 * **Skills:** india-wealth-dashboard (Learn card, Market page); india-quant-engine (history, MCP calls, re-quote job);
   superpowers:test-driven-development.
 * **PR split:** **F3-1 `feat/f3-guide-history`** (G081); **F3-2 `feat/f3-market-context`** (G114); **F3-3
   `feat/f3-printed-page`** (G113, only if not done in B7-3); **F3-4 `feat/f3-requote`** (G104 V022 (a)) or
-  **`docs/f3-features-considered`** (V028 / V029 study); **F3-5 `ops/f3-pc-runner`** (G112, later). Separate files
-  throughout; F3-1 and F3-2 can run in parallel.
+  **`docs/f3-features-considered`** (V028 / V029 study); **F3-5 `ops/f3-pc-runner`** (G112, later). F3-1 and F3-2 both edit `website/assets/app.js`, so F3-2 runs after
+  F3-1; the others touch separate files.
 * **Dates:** none needed.
 * **Minutes:** about 55-110 (section 3).
 
@@ -313,7 +320,7 @@ Three adjustments:
    in F3 and waits for Sir's yes to a second paste.
 2. **G022's series part is mostly built (found in this step):** batch 6A.7 already blocks new buys for a stored stock
    whose latest bar is BE / BZ (`engine/decision/prices.py:298-302`); F1-3 only carries it to symbols outside the store.
-   The 18.1 G022 row is noted in the same PR.
+   The 18.1 G022 row is noted in the same PR and the design change is recorded as ST9-5.
 3. **Order inside F2:** G036 adoption first (its answer decides whether G053's variant 5 stays a variant), G053 / G054
    before G079 (the variant table and trial count come from them) - 18.2 listed F2 without an inner order.
 
@@ -327,7 +334,7 @@ moved here.
 | G130 | D51's full-article reading conflicts with the sites' own terms: Business Standard forbids robots / scripts that scrape content and requires obeying robots.txt; HT Digital (Mint) bans robots and scrapers except search engines. The 18.1 G015 design checked only robots.txt, not terms; the other sites' terms and all robots.txt are not verified. | medium | AR-N31 | D51, AD10; new ST9-1 | F1-1 (+ choice #18) |
 | G131 | The D32 headline feeds carry no terms record: `news_feeds.json` proves HTTP 200 only; HT's terms list its RSS feeds in scope and say separate feed terms may apply and access can be revoked. | low | AR-N32 | D32 | F1-1 |
 | G132 | MF overlap (O024) for active funds has no allowed source: rule 3 allows AMFI NAVAll and MFapi (NAVs only), so the G071 review page can show overlap only for index funds (niftyindices lists). | low | AR-W15 | PLAN-MF | F2-5 (+ choice #19) |
-| G133 | R.1b's runner fetch of NSE's RSS feeds (B7-2): NSE's website terms forbid systematic automated collection "on or in relation to" its website; the feeds' own terms were never read. | low | AR-N33 | R.1b, AD13 | step 8: B7-2 precondition (read the feed terms and record them before the PR; if they forbid it, #1 (a) is not offered) |
+| G133 | R.1b's runner fetch of NSE's RSS feeds (B7-2): NSE's website terms forbid systematic automated collection "on or in relation to" its website; the feeds' own terms were never read (the same clause bears on the 09:30 reader's existing filings fetch, D30). | low | AR-N33 | R.1b, AD13, D30 | before step 12: Claude reads the feed terms (where the NSE hosts are reachable - not from this session) so Sir decides #1 with them; B7-2 records them in config; if they forbid automated fetching, #1 (a) is withdrawn |
 
 ## 11. Coverage table (G110) - every steps 9-10 row and split part, and where it is built
 
@@ -368,4 +375,22 @@ G131, G132; G110 itself is the table). G133 goes to step 8 (B7-2) and is mapped 
 * **Fresh clone of `main` `2b43513`, 13 Dec 2026 (no code changed by this step):** `python -m pytest -q` ->
   `2160 passed, 2 skipped in 426.10s (0:07:06)`; `python engine/run_daily.py --dry-run` -> `PASS ... schema 2.1: 29
   actions, 5 red flags, contract OK, todays_list PROVISIONAL: 17 BUY, 3 WATCH, news PARTIAL` (exit 0).
-* **Independent verifier:** see below (filled in before the merge).
+* **Independent verifier (13 Dec 2026):** one read-only agent that wrote none of this (skill
+  superpowers:verification-before-completion) checked the commit against `plan/Gaps_list.md` 18.1-18.4, the code on
+  `main` `2b43513` (file:line), `plan/Development_SoFar.md` and the register. **Passed:** coverage (all 21 rows in the batch
+  tables and section 11, in their 18.2 batches; G133 in B7-2); every file marked NEW absent from `git ls-files`; the other
+  cited file:lines and tests; recounts - gaps 127 open (2 / 18 / 56 / 51), audit 120 open (2 / 17 / 55 / 46), register
+  live rows matching the counts table; next free IDs; cron `13 3 * * 1-5` = 08:43 IST; no new `.md` file besides this one;
+  the open-choice list; no decided question handed back.
+* **Must-fix found and fixed:** (1) F3-1 and F3-2 were called parallel but both edit `website/assets/app.js` - now one
+  after the other; (2) G077 relied on an `account` column that B8-2 never plans - F2-6 now adds it with its own vector.
+* **Should-fix found and fixed:** F1-3 now extends the symbol master to keep `series` and the BE / BZ rows (B3-3 promises
+  EQ symbols only); the 18.1 G022 row noted and the design change recorded as ST9-5; G133's feed terms are read before
+  step 12 (so Sir decides #1 with them; they bear on the reader's D30 fetch too); B7-2 / B7-3 PR lists in
+  `plan/Development_SoFar.md` carry G133's config and test and G113's files; the gaps list's register coverage (section 11)
+  gains ST8-1, ST8-2, ST8-4 and ST9-1, ST9-3, ST9-4, ST9-5 (118 of 118); minutes now count fundamentals-probe on F2-1,
+  news-reader on F1-2 / F3-3 and F1-4 as a code PR with #2 (d); the allowance share corrected to 20-24% (25-35% with V022
+  (a)); V022 slots moved after the quiet window (11:43-15:13); one known-answer test per D44 family restored from 18.1.
+* **Nits fixed:** `nse_mcp.py:24`; the `todays_list.py:76` wording; "3 TRI files and the NIFTY 50 price file"; test files
+  that arrive in step 13 named; the filings minutes marked as a step-13 cost; the history push at 20-40 minutes; #18 / #19
+  placed after #14 in the gaps list; the CBDT release URL added.
