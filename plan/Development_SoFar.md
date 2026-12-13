@@ -238,6 +238,7 @@ phase-2 parts they name (G001 `test_demerger_price_factor_row_adjusts_series`; G
 **Step 12 changes (13 Dec 2026, review decided in `plan/Gaps_list.md` 18.7; they replace the text above where the two differ):**
 * **G001 (B1-1) extra tests:** `engine/tests/test_wp17_pipeline.py::test_pipeline_run_demerger_end_to_end` (store -> scoring -> rules -> todays_list -> validator: no SELL D22a / D22b, WATCH DATA) and lock-in `engine/tests/test_decision_rules.py::test_post_ex_entry_still_gets_stop_loss` (a position bought after the ex-date keeps its D22b check). The review's "paper ledger books a false -62.6% stop" is REJECTED: `position_marks` uses the adjusted entry open (`engine/decision/rules.py:48-63`), so a factor row moves entry and closes together.
 * **G002 (B1-2) extra:** `engine/news/session_mode.py` `finalize` marks a PDF paper whose pages mostly have no text layer and no OCR PARTIAL with reason `SCANNED_NO_TEXT_LAYER`, never READ (12 Dec: FE READ 20/20 with 81 of 82 items UNVERIFIABLE_SCANNED); tests `engine/tests/test_news_session_mode.py::test_scanned_paper_without_ocr_is_not_read` and `engine/tests/test_redflags_rules.py::test_unresolved_scanned_item_would_be_level_suspected`. B1-2's files gain `engine/news/session_mode.py` and `engine/tests/test_news_session_mode.py` (still no file shared with B1-1).
+* **Merged 14 Dec 2026 (D86):** #91 B1-2 `dd9d301`, #92 B1-1 `c10066d`; checked in audit A1 (both planted cases stay closed in the engine; browser path AR-E16 open).
 * **Built 13 Dec 2026 (step 13 B1):** B1-1 on `fix/b1-demerger-fail-closed` (commit 49b2c5d) - G001 phase 1 + G125: 13 pytest and 5 node tests failed first (lock-in: `test_post_ex_entry_still_gets_stop_loss`, `test_unadjusted_demerger_still_exits_before_ex_date`); design choices taken: algo state `DEMERGER_UNADJUSTED` added to the contract's `open_signals.state` list (STOPPED / EXITED would read as a sale); the browser alert `DEMERGER_CHECK` with `rank_only: true` when every ex-date is on or before the buy date (rank and algo exits off, stop-loss and trim on); health amber counts the model portfolio (the engine cannot see Sir's holdings). B1-2 on `fix/b1-scanned-pages-suspected` (commit 2bc680b) - G002 phase 1: 11 tests failed first; grounded = copy check PASS / TRIMMED (`GROUNDED_COPY_STATUSES`, B7 adds OCR_PASS); "mostly scanned" = more than half of a paper's PDF pages (`news_reader.json` `session.scanned_partial_above_share` 0.5); `engine/news/schema.json` gains reason `SCANNED_NO_TEXT_LAYER`. Both branches pass fresh-clone checks (pasted in the B1 report). Actions minutes at about 92% of $12 (ST8-3 75% guard), so both PRs open after the reset; B1-2 merges first.
 
 ### B2 - daily chain and sell-rule correctness (CI minutes first)
@@ -328,7 +329,7 @@ demerger; Saturday's newspaper edition used; duplicate-order note; the session i
 * **Minutes:** about +12 for the extra files in B2-1 / B2-3 (no new PR).
 
 
-**Step 13 B2 build (13 Dec 2026):** built on branches `ci/b2-minutes` (from `main`), `fix/b2-schedule-health`, `fix/b2-demerger-cure-gates` and `fix/b2-edition-notes` (stacked on the unmerged B1 branches, ST13-B2-1), each with its tests written first and a fresh-clone `pytest` + dry-run PASS 2.1; records in `docs/b2-records`. Choices taken under D83: register I.11 (ST13-B2-1..10). New gap G156 (AR-D29) goes to B5. PR order after the reset: B1-2, B1-1, B0a, B2-1, B2-2, B2-3, B2-4 (then delete `news-facts` folder 2026-12-07), docs.
+**Step 13 B2 build (13 Dec 2026):** built on branches `ci/b2-minutes` (from `main`), `fix/b2-schedule-health`, `fix/b2-demerger-cure-gates` and `fix/b2-edition-notes` (stacked on the unmerged B1 branches, ST13-B2-1), each with its tests written first and a fresh-clone `pytest` + dry-run PASS 2.1; records in `docs/b2-records`. Choices taken under D83: register I.11 (ST13-B2-1..10). New gap G156 (AR-D29) goes to B5. PR order planned for after the reset; merged instead on 14 Dec 2026 under D86 in that order: #91 B1-2, #92 B1-1, #93 B0a, #90 B2-1, #94 B2-2, #95 B2-3, #96 B2-4 (`news-facts` folder 2026-12-07 deleted, `20f3ca1`), #97 docs; checked in audit A1.
 
 ### A1 - independent audit after B1 + B2 (D46)
 
@@ -337,6 +338,8 @@ the register and the code on `main` (file:line), re-runs the fresh-clone checks 
 unadjusted demerger held at a weekly check; a scanned hard-event item) to confirm they stay closed. Critical / high
 findings are fixed in one PR before B3; each finding gets an `plan/Audit_report.md` row and, if it is a gap, a new gap row.
 Skills: superpowers:requesting-code-review, superpowers:verification-before-completion. Minutes: about 25 (one fix PR).
+
+**Done 14 Dec 2026 (main `bd27eb3`):** fresh-clone `pytest -q` 2278 passed, 2 skipped; dry run PASS schema 2.1; both B1 planted cases stay closed in the engine; new issues AR-E16 (critical: the browser can still give a false SELL when an earlier gate drops the demerger flag), AR-E17 (high), AR-W17, AR-G09 (medium), AR-E18, AR-O28, AR-O29 (low) - gaps G157-G163, fixed in D86 step 2 (one PR, critical / high first); G163 (repo public, D87) is its own step after Sir's confirmation.
 
 ### B3 - news and filings correctness
 
@@ -871,15 +874,15 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 
 | Gap | Batch / PR | Goes to (18.1) | Status 13 Dec 2026 |
 |---|---|---|---|
-| G001 | B1-1 | 8 | open |
-| G002 | B1-2, B7-1 | 8 | open |
+| G001 | B1-1 | 8 | phase 1 merged 14 Dec 2026 (#92, D86); open - store run of the factor rows, cost split; browser path = G157 |
+| G002 | B1-2, B7-1 | 8 | phase 1 merged 14 Dec 2026 (#91, D86); open - OCR (B7-1) |
 | G003 | B3-2, B7-1 | 8 | open |
 | G004 | B7-1 | 8 | open |
 | G005 | B7-1 (reminder) / B8 (5-weekday proof) | 8 | open |
 | G006 | B3-1 | 8 | open |
 | G007 | B3-2, B7-1 | 8 | open |
 | G008 | B6-2 | 8 | open |
-| G009 | B2-4, B7-3 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
+| G009 | B2-4, B7-3 | 8 | merged 14 Dec 2026 (#96, D86); open - prompt part rides B7-3 |
 | G010 | B3-2, B7-3 | 8 | open |
 | G011 | B8-1 | 8 | open |
 | G012 | B3-1 | 8 | open |
@@ -891,27 +894,27 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G021 | B7-3 | 8 | open |
 | G022 | B7-3 | 8 (probe) / 9-10 (series rule) | open |
 | G023 | B3-3 | 8 | open |
-| G024 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
+| G024 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G025 | B7-3 | 8 | open |
 | G026 | B7-3 | 8 | open |
 | G027 | B3-1 | 8 | open |
-| G028 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
-| G029 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G028 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
+| G029 | B2-2 | 8 | merged 14 Dec 2026 (#94, D86); open - needs a real weekend (D62) |
 | G030 | B4-1 | 8 | open |
 | G031 | B4-1 | 8 | open |
-| G032 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
-| G033 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
-| G034 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G032 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
+| G033 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
+| G034 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
 | G035 | B4-1 | 8 | open |
 | G036 | B5-2 | 8 (run) / 12 (choice) | open |
 | G037 | B4-1 | 8 | open |
-| G038 | B2-4 | 8 | built on `fix/b2-edition-notes` (13 Dec 2026), PR after the reset |
+| G038 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G039 | B5-2 | 8 | open |
 | G040 | B4-2 | 8 | open |
 | G041 | B5-2, B5-3 | 8 | open |
 | G042 | B5-5 | 8 | open |
 | G043 | B5 (ops) | 8 | open |
-| G044 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G044 | B2-3 | 8 | merged 14 Dec 2026 (#95, D86); open - no store run has applied the rows yet; TMPV not stitched |
 | G045 | B5-2 | 8 | open |
 | G046 | B5-2 | 8 | open |
 | G047 | B5-3 | 8 | open |
@@ -921,7 +924,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G051 | B5-4 | 8 | open |
 | G052 | B0a | 8 (dated: by 31 Dec) | open |
 | G053 | B5-3 | 8 (register) / 9-10 (variant engines) | open |
-| G054 | B0a | 9-10 (IIMA download: before 6 Jan) | open |
+| G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); open - the rest of the row |
 | G055 | B5-2 | 8 | open |
 | G056 | B5-2 | 8 | open |
 | G057 | B5-2 | 8 | open |
@@ -947,20 +950,20 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G084 | B8 (Z.1) | 8 | open |
 | G085 | B6-2 | 8 | open |
 | G086 | B0b, B6-5 | 8 | open |
-| G087 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
-| G088 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G087 | B2-2 | 8 | done (#94, closed in audit A1 14 Dec 2026) |
+| G088 | B2-2 | 8 | done (#94, closed in audit A1 14 Dec 2026) |
 | G089 | B6-2 | 8 | open |
 | G090 | B8 (Z.1) | 8 | open |
 | G091 | B8-1 | 8 | open |
-| G092 | B0b, B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G092 | B0b, B2-2 | 8 | merged 14 Dec 2026 (#94, D86); open - first health record with the minutes line still to come; AR-O28 |
 | G093 | B7 (cards, right after B7-3) | 8 | open |
-| G095 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
-| G096 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G095 | B2-2 | 8 | done (#94, closed in audit A1 14 Dec 2026) |
+| G096 | B2-2 | 8 | done (#94, closed in audit A1 14 Dec 2026) |
 | G097 | B6-1 | 8 | open |
 | G098 | B6-3 | 8 | open |
-| G099 | B2-2 | 8 | built on `fix/b2-schedule-health` (13 Dec 2026), PR after the reset |
+| G099 | B2-2 | 8 | done (#94, closed in audit A1 14 Dec 2026) |
 | G100 | B6-4 | 8 | open |
-| G101 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
+| G101 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G102 | B6-1 | 8 | open |
 | G103 | B8-1 | 8 | open |
 | G104 | B8-3 | 8 (CSV) / 9-10 (builds) | open |
@@ -972,8 +975,8 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G110 | all | 8 and 9-10 | open |
 | G111 | B8-3 | 8 | open |
 | G115 | B8-3 | 8 | open |
-| G116 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
-| G117 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
+| G116 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
+| G117 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G118 | B6-2 | 8 | open |
 | G119 | B3-1, B7-2 | 8 | open |
 | G120 | B3-1 | 8 | open |
@@ -981,21 +984,28 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G122 | B6 (closed) | 8 | closed (nothing to build) |
 | G123 | B4-1 | 8 | open |
 | G124 | B3-1 | 8 | done (D80) |
-| G125 | B1-1 | 8 | open |
-| G126 | B2-3 | 8 | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G125 | B1-1 | 8 | done (#92, closed in audit A1 14 Dec 2026) |
+| G126 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
 | G127 | B6-5 | 8 | open |
-| G128 | B2-1 | 8 | built on `ci/b2-minutes` (13 Dec 2026), PR after the reset |
+| G128 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G129 | B6-5 | 8 | open |
 | G133 | B7-2 (precondition) | 8 (added in steps 9-10) | open |
-| G134 | B2-3 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G134 | B2-3 | 8 (added in step 12) | merged 14 Dec 2026 (#95, D86); open - AR-W17 / G159 |
 | G135 | B6-2 | 8 (added in step 12) | open |
 | G136 | B8-3 | 8 (added in step 12) | open |
 | G137 | B8-3 | 8 (added in step 12) | open |
 | G138 | B3-1 | 8 (added in step 12) | open |
-| G140 | B2-3 / B5 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
-| G141 | B2-3 | 8 (added in step 12) | built on `fix/b2-demerger-cure-gates` (13 Dec 2026), PR after the reset |
+| G140 | B2-3 / B5 | 8 (added in step 12) | merged 14 Dec 2026 (#95, D86); open - AR-E17 / G158; factor rows B5 |
+| G141 | B2-3 | 8 (added in step 12) | done (#95, closed in audit A1 14 Dec 2026) |
 | G142 | B5-1 | 8 (added in step 12) | open |
 | G156 | B5 | 8 (added in step 13 B2) | open |
+| G157 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G158 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G159 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G160 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G161 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G162 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G163 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
 
 Rows listed: 124 after step 12 (116 + G134-G138, G140-G142; G139 goes to steps 9-10). Before step 12: 116 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115, + G133 added in steps 9-10; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).
 
