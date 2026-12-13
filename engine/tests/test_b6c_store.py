@@ -337,12 +337,16 @@ def test_two_rows_for_one_event_are_both_ignored(tmp_path):
 
 
 def test_committed_override_file_has_the_reviewed_TVSMOTOR_row():
-    doc = ca_overrides.load(today=dt.date(2026, 12, 11))
+    doc = ca_overrides.load(today=dt.date(2026, 12, 13))
     assert doc["rejected"] == []
     (row,) = doc["accepted"]["TVSMOTOR"]
     assert row["ex_date"] == "2025-08-25" and row["factor"] == 1.0 and row["event"] == "NOT_AN_EQUITY_ADJUSTMENT"
     assert row["source_url"].startswith("https://www.tvsmotor.com/")
-    assert set(doc["accepted"]) == {"TVSMOTOR"}                   # no demerger ratio without a primary source
+    # G044 (B2-3): the demerger PRICE factors from NSE's bhavcopy; still no tax cost ratio without a primary source
+    assert set(doc["accepted"]) == {"TVSMOTOR", "VEDL", "HINDUNILVR", "HEGAM", "TMPV"}
+    assert all(r["event"] == "DEMERGER_PRICE_FACTOR" for s in ("VEDL", "HINDUNILVR", "HEGAM", "TMPV")
+               for r in doc["accepted"][s])
+    assert all(r.get("parent_cost_share") is None for rs in doc["cost_splits"].values() for r in rs)
 
 
 def test_residual_above_12pct_after_the_factor_is_flagged():

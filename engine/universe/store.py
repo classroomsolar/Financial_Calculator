@@ -205,22 +205,31 @@ def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
     return [by[d] for d in sorted(by)], sum(1 for b in old if b["date"] not in got)
 
 
+PRICE_ONLY_EVENTS = ("DEMERGER_PRICE_FACTOR",)     # G044: scale open/high/low/close, never volume
+
+
 def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
     """Back-adjust store bars using events already validated by nse_mcp.adjust_for_corporate_actions
     (same rule: prices x factor and volume / factor for every bar before the ex-date). Traded value is
-    money and is not changed. adj_factor = cumulative price factor applied to that bar."""
+    money and is not changed. adj_factor = cumulative price factor applied to that bar.
+
+    A reviewed DEMERGER_PRICE_FACTOR event (actionType, G044 B2-3; ca_overrides) is its own path: it scales the
+    prices only and NEVER the volume - a demerger does not change the parent's share count. adj_factor includes it
+    (so traded_value / raw volume x adj_factor stays an adjusted price, G030)."""
     out = []
     for b in raw:
-        f = 1.0
+        f = vf = 1.0
         for ev in applied_events:
             if b["date"] < ev["exDate"]:
                 f *= float(ev["factor"])
+                if ev.get("actionType") not in PRICE_ONLY_EVENTS:
+                    vf *= float(ev["factor"])
         nb = dict(b)
         for k in ("open", "high", "low", "close", "prev_close"):
             if isinstance(nb.get(k), (int, float)):
                 nb[k] = nb[k] * f
-        if isinstance(nb.get("volume"), (int, float)) and f != 1.0:
-            nb["volume"] = nb["volume"] / f
+        if isinstance(nb.get("volume"), (int, float)) and vf != 1.0:
+            nb["volume"] = nb["volume"] / vf
         nb["adj_factor"] = f
         out.append(nb)
     return out
