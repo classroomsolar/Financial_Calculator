@@ -59,6 +59,8 @@ top of the daily chain - section 3.
 
 ## 2. Open choices for Sir (listed once; each batch works whichever option he picks, or is marked "waits for #N")
 
+**Answered 13 Dec 2026 (register D82): Sir accepted every recommendation below (with the `plan/Gaps_list.md` 18.4 "Step 12" changes); each batch builds the recommended option. Later choices follow D83; no completion dates, build as soon as possible (D84).**
+
 Facts and options: `plan/Gaps_list.md` 18.4 (and section 5 below for #18, #19). Recommendations unchanged from step 7 /
 step 8 unless marked.
 

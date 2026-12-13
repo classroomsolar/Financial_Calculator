@@ -312,9 +312,9 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (105 rows on `84
 | R8 | NOT DONE | G054 |
 | R9 | NOT DONE | G031 |
 | R12 | PARTIAL | G085 |
-| R.1b | INVESTIGATE | G012, G013, G027 |
+| R.1b | NOT DONE (Sir decided 13 Dec 2026, D82) | G012, G013, G027 |
 | R.3 | PARTIAL | G020 |
-| R.4 | INVESTIGATE | G014 |
+| R.4 | DONE (Sir decided 13 Dec 2026, D82; F1-4 records it) | G014 |
 | R.5 | PARTIAL | G105 |
 | G1 | PARTIAL | G028, G071, G084 |
 | P1 | PARTIAL | G047, G070 |
@@ -359,11 +359,11 @@ Every register row with status PARTIAL, NOT DONE or INVESTIGATE (105 rows on `84
 | PLAN-O014 | NOT DONE | G019 |
 | DL-01..22 | PARTIAL | G054, G081, G090 |
 | REQ-2 | NOT DONE | G104 |
-| REQ-3 | INVESTIGATE | G104 |
+| REQ-3 | CUT (Sir's yes 13 Dec 2026, D82; CSV marked in B8-3) | G104 |
 | REQ-4 | INVESTIGATE | G109 |
-| RES-1 | INVESTIGATE | G113 |
-| RES-2 | INVESTIGATE | G054 |
-| RES-3 | INVESTIGATE | G114 |
+| RES-1 | NOT DONE (Sir decided 13 Dec 2026, D82) | G113 |
+| RES-2 | DONE (Sir decided 13 Dec 2026, D82; walk-forward built in F2-2) | G054 |
+| RES-3 | NOT DONE (Sir decided 13 Dec 2026, D82) | G114 |
 | ST7-1 | NOT DONE | G001, G044, G125, G126 |
 | ST7-2 | NOT DONE | G002 |
 | ST7-3 | NOT DONE | G030 |
@@ -462,6 +462,8 @@ From `requirements/COMPLETE_REQUIREMENTS_REGISTER.csv` (Triage_B4 Keep, Blocked,
 | V040 | Done (false - Step 12, G137) | When to sell and the conditions or target | G035, G073, G137 |
 
 ## 13. Decisions only Sir can make (researched in step 7: facts, options and a recommendation for each in section 18.4)
+
+**All answered 13 Dec 2026 (register D82): Sir accepted every recommendation of 18.4 (with its "Step 12" block); #14 is answered later under D83.**
 
 | # | Decision | Options known today | Gap rows | Register row |
 |---|---|---|---|---|
@@ -597,7 +599,7 @@ Open gap rows (G066, G078, G083, G094, G122 and G124 are closed placeholders and
 
 Coverage: 120 of 120 open audit issues (one row each; AR-N30, AR-A01, AR-A05 closed 13 Dec; AR-A07 new; AR-O25, AR-A08 new in step 8; AR-N31, AR-N32, AR-N33, AR-W15 new in steps 9-10); 118 of 118 open register rows (B2-12 DONE 13 Dec; ST8-1, ST8-2, ST8-4 and ST9-1, ST9-3, ST9-4, ST9-5 added to section 11 in steps 9-10); 63 of 63 requirements not
 Done; 21 cut-without-yes items (section 10); 16 open decisions for Sir (section 13; #5, #13, #16 answered; #15 part answered; #17 new in step 8; #18, #19 new in steps 9-10); 13 open manual tasks (section 14; #2 and #4 done, #3 optional; #13, #14 new in step 8; #15 new in steps 9-10, only with #18 (b)). Step 7 (section 18): 123 of 123 open rows
-answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11. Steps 9-10: G130, G131, G132 (go to 9-10) and G133 (goes to 8, B7-2) added to 18.1; every steps 9-10 row and split part is mapped in `plan/Future_development.md` section 11. **Step 12 (13 Dec 2026):** G134-G142 added (8 to step 8, G139 to steps 9-10), so 129 of 129 open audit issues (AR-W16, AR-O26, AR-G07, AR-G08, AR-N34, AR-N35, AR-D27, AR-E15, AR-D28 new); 123 of 123 open register rows (ST12-2..ST12-6 added to section 11); 67 requirements not Done (O021, O026, O044, V040 were false Done); 17 open decisions for Sir (#20 new). Split rows: 6 in practice (G054's B0a download is a split part too).
+answered - 106 to step 8, 12 to steps 9-10, 5 split (G124 since done, 13 Dec 2026, D80). Step 8: G127, G128, G129 added to 18.1 (all go to step 8); every step-8 row is mapped to a batch and PR in `plan/Development_SoFar.md` section 11. Steps 9-10: G130, G131, G132 (go to 9-10) and G133 (goes to 8, B7-2) added to 18.1; every steps 9-10 row and split part is mapped in `plan/Future_development.md` section 11. **Step 12 (13 Dec 2026):** G134-G142 added (8 to step 8, G139 to steps 9-10), so 129 of 129 open audit issues (AR-W16, AR-O26, AR-G07, AR-G08, AR-N34, AR-N35, AR-D27, AR-E15, AR-D28 new); 123 of 123 open register rows (ST12-2..ST12-6 added to section 11); 67 requirements not Done (O021, O026, O044, V040 were false Done); 17 decisions for Sir (#20 new) - all answered 13 Dec 2026 (D82). Split rows: 6 in practice (G054's B0a download is a split part too).
 
 ## 18. How each gap is solved (workflow step 7, 12 Dec 2026)
 
@@ -837,6 +839,8 @@ option would change.
 | **15** | **NEW: keep-alive items before step 13 (batch B0)** | CLAUDE.md says no engine development before step 13. These are not engine logic but expire first: G116 CI-minutes fix (the free Actions allowance is already mostly used - the daily chain can be blocked); G052 2027 holiday list and Jan-Mar 2027 PPF rate (due 31 Dec; neither published yet); G054 one-time IIMA factor-data download (window closes 6 Jan); G020 probe hand-dispatches until 24 Dec; G086 one benchmarks dispatch (TRIs go stale about 17-18 Dec). (a) allow them as batch B0 now; (b) wait for step 13 (risk: blocked Actions, red health check on 1 Jan, IIMA window missed). | **(a)** [High on the dates] |
 | **16** | **NEW: GitHub Actions money (G116, G092; D37)** | (a) no payment method (or a $0 budget with "stop usage"): Rs 0 guaranteed, but Actions stop when the free allowance is used; (b) payment method + a small budget: breaks "no new spending" (only Sir can choose); (c) make the repo public (Actions free for public repos): breaks privacy (code and data public, D71). | **(a)** + the G116 minute cuts [Medium - GitHub's bill and reset date not readable here] |
 | **20** | **NEW (step 12): web-articles job (F1-1, G015) in step 13 instead of step 14** | (a) keep it in step 14: titles keep coming from the D32 feeds; BS and Mint bodies are TERMS_BLOCKED (ST9-1) and the ET / FE terms could not be read; (b) build F1-1 right after A2 in step 13: D51 says "now", but this changes Sir's step order (D48) and pays minutes for a job that would mostly store titles. Rs 0 either way. | **(a)**; revisit only if the terms check finds a body-allowed site [Medium] |
+
+**Sir answered on 13 Dec 2026 (register D82): every recommendation below is accepted; later choices follow D83 (Claude's recommendation adopted, recorded at once, named in the batch report).**
 
 **Step 12 (13 Dec 2026) - review outcome for these choices (section 18.7):**
 * **#1:** the G133 fact is read - NSE's RSS page lists 23 feeds on `nsearchives.nseindia.com/content/RSS/` and carries no feed-specific terms; the site Terms of Use (no systematic automated collection "on or in relation to" the website) still apply. Recommendation unchanged: **(a)** [High that it works today; Medium on the broad clause].

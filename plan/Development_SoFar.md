@@ -68,6 +68,8 @@ section 11 (G110 coverage table).
 
 ## 2. Open choices for Sir (listed once; each batch is planned to work whichever option he picks)
 
+**Answered 13 Dec 2026 (register D82): Sir accepted every recommendation below (with the `plan/Gaps_list.md` 18.4 "Step 12" changes); each batch builds the recommended option. Later choices follow D83; no completion dates, build as soon as possible (D84).**
+
 Facts and options: `plan/Gaps_list.md` 18.4. Recommendations unchanged from step 7 unless marked.
 
 | # | Choice | Recommendation | What waits on it |
