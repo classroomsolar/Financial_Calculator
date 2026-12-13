@@ -1,0 +1,48 @@
+{
+  "dataset": "IIMA Fama-French and Momentum Factors: Data Library for Indian Market (New Series), survivorship-bias adjusted",
+  "release": "2025-12",
+  "period": "October 1993 - December 2025",
+  "columns": {
+    "SMB": "size factor, % return",
+    "HML": "value factor, % return",
+    "WML": "momentum factor, % return",
+    "MF": "market excess return (Rm - Rf), %",
+    "RF": "risk-free rate, %"
+  },
+  "page_url": "https://faculty.iima.ac.in/~iffm/Indian-Fama-French-Momentum/",
+  "fetched_on_ist": "2026-12-13 14:55",
+  "fetched_how": "Sir's PC, Claude desktop built-in browser (the cloud workspace cannot reach faculty.iima.ac.in); SHA-256 taken from IIMA's server response at fetch time and re-checked on the saved files",
+  "terms_checked": "Data page and FAQ read 13 Dec 2026: no licence, copyright or redistribution terms stated; the page asks users to cite the working paper below.",
+  "citation": "Agarwalla, S. K., Jacob, J. and Varma, J. R. (2013), Four factor model in Indian equities market, Working Paper W.P. No. 2013-09-05, Indian Institute of Management, Ahmedabad.",
+  "use": "research_only",
+  "decisions": [
+    "D45",
+    "D44",
+    "G054",
+    "D82 #15"
+  ],
+  "note": "Not read by the daily engine. For the D44 family / R3 research runs (plan/Future_development.md F2). Never edited by hand; a newer release is a new folder.",
+  "files": [
+    {
+      "name": "2025-12_FourFactors_and_Market_Returns_Daily_SurvivorshipBiasAdjusted.csv",
+      "frequency": "daily",
+      "bytes": 831223,
+      "sha256": "32af19e5c55f493ee15c794cae145be5381762bbb4b1615227e7c9fc7f5a6f10",
+      "source_url": "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/DATA/2025-12_FourFactors_and_Market_Returns_Daily_SurvivorshipBiasAdjusted.csv"
+    },
+    {
+      "name": "2025-12_FourFactors_and_Market_Returns_Monthly_SurvivorshipBiasAdjusted.csv",
+      "frequency": "monthly",
+      "bytes": 37496,
+      "sha256": "c07a12d1c04630c18a7f87a96c91db6a7c4ebfc1e37f888e41fe8469fe234c44",
+      "source_url": "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/DATA/2025-12_FourFactors_and_Market_Returns_Monthly_SurvivorshipBiasAdjusted.csv"
+    },
+    {
+      "name": "2025-12_FourFactors_and_Market_Returns_Yearly_SurvivorshipBiasAdjusted.csv",
+      "frequency": "yearly",
+      "bytes": 2989,
+      "sha256": "e5bacdf5a70e9df9ab50ce164144bd87d274ca289ae2157a89bf34a16ccea060",
+      "source_url": "https://faculty.iima.ac.in/iffm/Indian-Fama-French-Momentum/DATA/2025-12_FourFactors_and_Market_Returns_Yearly_SurvivorshipBiasAdjusted.csv"
+    }
+  ]
+}
