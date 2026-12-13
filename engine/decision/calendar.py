@@ -83,17 +83,17 @@ def edition_date(today, available=None, holidays: dict | None = None) -> dt.date
     On an NSE session day: today (when no facts file exists the news shows MISSING, honestly).
     On a non-session day (weekend, or a weekday holiday): the newest published edition on or before today
     (`available` = the facts day folders, newsfeed.available_days), so a Saturday the reader really ran is read;
-    with no such edition, or no list given, the previous session day (the old rule: Sir uploads on session days, D8).
+    only editions from the last session day up to today count (an older one would be stale news shown as fresh); with none,
+    the last session day itself (news MISSING if it has no file).
     `holidays` is the NSE holiday list; None treats every weekday as a session day."""
     d = _d(today)
     if is_session(d, holidays):
         return d
-    have = sorted(str(x)[:10] for x in (available or ()) if str(x)[:10] <= d.isoformat())
-    if have:
-        return dt.date.fromisoformat(have[-1])
-    while not is_session(d, holidays):
-        d -= dt.timedelta(days=1)
-    return d
+    last = d - dt.timedelta(days=1)                 # the last session day before today: older editions are stale
+    while not is_session(last, holidays):
+        last -= dt.timedelta(days=1)
+    have = sorted(x for x in (str(x)[:10] for x in (available or ())) if last.isoformat() <= x <= d.isoformat())
+    return dt.date.fromisoformat(have[-1]) if have else last
 
 
 # ---------------------------------------------------------------- batch O, O.3: sessions without a maintainer

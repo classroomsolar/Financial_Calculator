@@ -243,3 +243,13 @@ def test_weekday_holiday_uses_the_newest_edition_on_or_before_it():
     assert cal.edition_date("2026-12-12", ["2026-12-11", "2026-12-12"], HOLIDAYS) == dt.date(2026, 12, 12)
     assert cal.edition_date("2026-12-13", ["2026-12-11", "2026-12-12"], HOLIDAYS) == dt.date(2026, 12, 12)
     assert cal.edition_date("2026-12-12") == dt.date(2026, 12, 11)                              # unchanged default
+
+
+def test_non_session_day_never_reads_an_older_edition_than_the_last_session():
+    """G028 review: if Friday's reader failed, Saturday must not read Thursday's papers as current. Only editions from
+    the last session day up to today count; otherwise the last session day itself (news MISSING if it has no file)."""
+    from decision_helpers import HOLIDAYS
+    assert cal.edition_date("2026-12-12", ["2026-12-10"], HOLIDAYS) == dt.date(2026, 12, 11)    # Friday, not Thursday
+    assert cal.edition_date("2026-12-13", ["2026-12-10"], HOLIDAYS) == dt.date(2026, 12, 11)
+    assert cal.edition_date("2026-12-12", ["2026-12-10", "2026-12-11"], HOLIDAYS) == dt.date(2026, 12, 11)
+    assert cal.edition_date("2026-12-25", ["2026-12-23"], HOLIDAYS) == dt.date(2026, 12, 24)    # holiday Friday
