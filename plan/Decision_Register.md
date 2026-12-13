@@ -638,8 +638,8 @@ register (12 Dec 2026). Result: three independent verifier agents (sections A-H:
 | Status | Rows |
 |---|---|
 | DONE | 294 |
-| PARTIAL | 53 |
-| NOT DONE | 65 |
+| PARTIAL | 56 |
+| NOT DONE | 62 |
 | INVESTIGATE | 2 |
 | CUT | 3 |
 | Total | 417 |
@@ -653,6 +653,8 @@ Step 7 PART A (12 Dec 2026, independent check of handover C and D): D4 INVESTIGA
 Step 7 (12 Dec 2026, `plan/Gaps_list.md` section 18 "How each gap is solved"): new section I.7 with ten Claude design choices ST7-1..ST7-10 (all NOT DONE, planned); D64 and W3a-2 notes updated. No decision of Sir's changed; new choices for Sir are listed in `plan/Gaps_list.md` 18.4 (#15 keep-alive batch before step 13, #16 GitHub Actions money).
 
 Step 8 (13 Dec 2026, `plan/Development_SoFar.md`): new section I.8 with four Claude design choices ST8-1..ST8-4 (ST8-3 DONE as a working rule; ST8-1, ST8-2, ST8-4 NOT DONE, planned); D48 note updated. No decision of Sir's changed; the open choices for Sir are listed once in `plan/Development_SoFar.md` section 2.
+
+Step 13 B1 (13 Dec 2026, branches `fix/b1-demerger-fail-closed`, `fix/b1-scanned-pages-suspected`): ST7-1, ST7-2, D79 NOT DONE -> PARTIAL (phase 1 built; DONE after B2 G044 / B7 OCR and the merges).
 
 Steps 9-10 (13 Dec 2026, `plan/Future_development.md`): new section I.9 with five Claude design choices ST9-1..ST9-5 (ST9-2 DONE as a working rule; ST9-1, ST9-3, ST9-4, ST9-5 NOT DONE, planned); notes on D48, D51, D32, R.1b, PLAN-MF, D30. No decision of Sir's changed; new choices #18 (D51 vs the sites' terms) and #19 (MF overlap source) are listed once in `plan/Future_development.md` section 2.
 
