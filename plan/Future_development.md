@@ -1,5 +1,7 @@
 # MarketMind - Future development: the researched plan for the future steps (workflow steps 9-10)
 
+> **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 4).
+
 **Workflow steps 9-10 (Sir, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 9-10 (12 rows: G014, G015, G019, G054, G068, G069,
 G077, G079, G081, G112, G113, G114), the future part of the 5 split rows (G022 series rule, G053 variant engines, G071 MF

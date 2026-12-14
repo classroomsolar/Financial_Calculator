@@ -20,6 +20,9 @@ every other rule in this repo.
 11. Sir has both plans reviewed independently (AI Studio).
 12. Agreed / rejected review points are decided and recorded in `plan/Decision_Register.md`.
 13. Only then development starts, on `plan/Development_SoFar.md`; 14. then `plan/Future_development.md`.
+**From 14 Dec 2026 (D91) the build order and names are in `plan/Plan.md` - the one plan of record; steps 13-14 are its
+items 2-49 and the old batch names (B3-B8, A2-A4, F1-F4, A5-A6) appear only in its mapping. `plan/Development_SoFar.md`
+and `plan/Future_development.md` stay the detailed specs (files and tests per gap ID).**
 **No engine development before step 13. No scheduled task except the 09:30 newspaper reader**
 (Claude creates no check-ins or other scheduled tasks).
 
@@ -70,7 +73,7 @@ Hard rules (each cites its decision; from step 4 on, in `plan/Decision_Register.
    fix what it finds (D46). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
-    `plan/` files of the workflow above, and - only until their content has moved into `plan/` -
+    `plan/` files of the workflow above, `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -
     `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`. No other `.md` files. Reports to Sir: bullets;
     routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
