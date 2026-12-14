@@ -1,5 +1,7 @@
 # MarketMind - Development so far: the plan to CORRECT what is already built (workflow step 8)
 
+> **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 4).
+
 **Workflow step 8 (Sir, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 8 (106 rows) plus the step-8 part of the 5 split
 rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 and G129 found in this step). Future items
