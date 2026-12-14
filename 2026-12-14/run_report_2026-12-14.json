@@ -1,0 +1,4601 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-14",
+ "generated_at_ist": "2026-12-14T09:44:28+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "FAILED",
+   "pages_total": 25,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "25 of 25 section(s) UNREADABLE (1-25): more than 50% of the paper could not be read; text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 25,
+   "verify": {
+    "verified_by": "lead",
+    "checked": 0,
+    "fixed": 0,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNREADABLE"
+   ],
+   "uploaded_at_ist": "2026-12-14T09:25:51+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "ET",
+   "status": "PARTIAL",
+   "pages_total": null,
+   "pages_read": 44,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; file(s) not read: 'ET Wealth 14-12-2026.pdf'; 2 files in upload order: 'Delhi_ET_14-12-2026.pdf' text sections 1-44; 'ET Wealth 14-12-2026.pdf' NOT READ (text file is empty)",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 73,
+    "fixed": 4,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "FILE_NOT_READ"
+   ],
+   "uploaded_at_ist": "2026-12-14T09:26:07+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "Mint",
+   "status": "PARTIAL",
+   "pages_total": 37,
+   "pages_read": 37,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 96,
+    "fixed": 3,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE"
+   ],
+   "uploaded_at_ist": "2026-12-14T09:26:14+05:30",
+   "unit": "text sections"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 45,
+   "pages_read": 45,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 98,
+    "fixed": 1,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE"
+   ],
+   "uploaded_at_ist": "2026-12-14T08:45:57+05:30",
+   "unit": "text sections"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 126,
+ "pages_unreadable": 25,
+ "files": [
+  {
+   "paper": "FE",
+   "file_name": "Delhi_FE_14-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 25,
+   "created_time": "2026-12-14T03:55:51.869Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "ET",
+   "file_name": "Delhi_ET_14-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 44,
+   "created_time": "2026-12-14T03:55:29.927Z",
+   "time_source": "drive",
+   "printed_page_headers": 30
+  },
+  {
+   "paper": "ET",
+   "file_name": "ET Wealth 14-12-2026.pdf",
+   "route": "text",
+   "status": "FAILED",
+   "pages": 0,
+   "created_time": "2026-12-14T03:56:07.013Z",
+   "time_source": "drive",
+   "printed_page_headers": 0
+  },
+  {
+   "paper": "Mint",
+   "file_name": "DELHI_Mint_14-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 37,
+   "created_time": "2026-12-14T03:56:14.415Z",
+   "time_source": "drive",
+   "printed_page_headers": 24
+  },
+  {
+   "paper": "BS",
+   "file_name": "BS Delhi 14-12-2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 45,
+   "created_time": "2026-12-14T03:15:57.507Z",
+   "time_source": "drive",
+   "printed_page_headers": 25
+  }
+ ],
+ "items_kept": {
+  "market_views": 13,
+  "views": 103,
+  "stock_calls": 11,
+  "company_news": 40,
+  "red_flags": 9,
+  "macro_figures": 91
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "PASS": 251,
+   "REMOVED_COPY_RUN": 4,
+   "NO_SUMMARY": 12
+  },
+  "log": [
+   {
+    "paper": "ET",
+    "page": 29,
+    "kind": "macro_figures",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 13,
+    "kind": "market_views",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 7,
+    "kind": "views",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 7,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 8,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 8,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 8,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 8,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 12,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 12,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 12,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 13,
+    "kind": "macro_figures",
+    "status": "REMOVED_COPY_RUN",
+    "detail": "summary removed: a run of 13+ words matches the paper text"
+   },
+   {
+    "paper": "Mint",
+    "page": 21,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   },
+   {
+    "paper": "Mint",
+    "page": 21,
+    "kind": "macro_figures",
+    "status": "NO_SUMMARY",
+    "detail": null
+   }
+  ]
+ },
+ "resolver": {
+  "master_loaded": true,
+  "counts": {
+   "EXACT_NAME": 26,
+   "EXACT_SYMBOL": 2,
+   "UNRESOLVED": 26,
+   "SHORT_NAME": 3,
+   "ALIAS": 3
+  }
+ },
+ "pdfs_downloaded": 5,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-14",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "FAILED",
+    "pages_read": 0,
+    "pages_total": 25,
+    "pages_unreadable": 25,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "lead",
+     "checked": 0,
+     "fixed": 0,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-14T09:25:51+05:30",
+    "items": 0
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "PARTIAL",
+    "pages_read": 44,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 73,
+     "fixed": 4,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-14T09:26:07+05:30",
+    "items": 73
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "PARTIAL",
+    "pages_read": 37,
+    "pages_total": 37,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 96,
+     "fixed": 3,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-14T09:26:14+05:30",
+    "items": 96
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "PARTIAL",
+    "pages_read": 45,
+    "pages_total": 45,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 98,
+     "fixed": 1,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-14T08:45:57+05:30",
+    "items": 98
+   }
+  ],
+  "red_flags": {
+   "total": 9,
+   "by_source": {
+    "ET": 1,
+    "Mint": 6,
+    "BS": 2
+   }
+  },
+  "expert_calls": 11,
+  "expert_stocks": 5,
+  "expert_calls_unresolved": 3,
+  "themes": [
+   "auto_ev",
+   "aviation",
+   "banking",
+   "crude_oil",
+   "defence",
+   "fmcg",
+   "gold",
+   "hospitals",
+   "it_services",
+   "nbfc",
+   "pharma",
+   "silver",
+   "steel",
+   "sugar",
+   "textiles"
+  ],
+  "theme_mentions": 39
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "ET-p27-call-1",
+    "symbol": "AXISBANK",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Axis Bank",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 1463.1,
+    "target": 1546.0,
+    "stop_loss": 1378.0,
+    "entry_text": "CMP Rs 1,463.10",
+    "target_text": "Rs 1,546",
+    "stop_loss_text": "Rs 1,378",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Rebounded from breakout zone with higher-high, higher-low weekly pattern. Column names Tanmay Shah (SIHL), Dharmesh Shah (ICICI Securities), Sudeep Shah (SBICAP Securities); text does not tie this pick to one.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-2",
+    "symbol": "IOC",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "IOC",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 147.3,
+    "target": 157.0,
+    "stop_loss": 140.0,
+    "entry_text": "CMP Rs 147.30",
+    "target_text": "Rs 157",
+    "stop_loss_text": "Rs 140",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Higher base above falling-channel breakout zone and 200-day EMA. Analyst attribution within the three-expert column is not clear in the text.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-3",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Tata Motors PV",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 266.65,
+    "target": null,
+    "stop_loss": 254.0,
+    "entry_text": "CMP Rs 266.65",
+    "target_text": "Rs 280-285",
+    "stop_loss_text": "Rs 254",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Early trend-reversal signs after prolonged correction; daily RSI above 50. Analyst attribution within the three-expert column is not clear in the text.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-4",
+    "symbol": "HINDPETRO",
+    "resolved": true,
+    "resolution": "SHORT_NAME",
+    "company_text": "Hindustan Petroleum",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 393.5,
+    "target": null,
+    "stop_loss": 380.0,
+    "entry_text": "CMP Rs 393.50",
+    "target_text": "Rs 408-415",
+    "stop_loss_text": "Rs 380",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Regained strength after consolidation, trading above 20- and 50-day averages with RSI above 50. Analyst attribution within the column is not clear in the text.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-5",
+    "symbol": "AXISBANK",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Axis Bank",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 1463.1,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": "CMP Rs 1,463.10",
+    "target_text": "Rs 1,530-1,560",
+    "stop_loss_text": "Rs 1,410-1,420",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Second analyst's Axis Bank pick: broke out of consolidation range, gained 2.89%, above key averages with rising RSI and weekly ADX.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-6",
+    "symbol": "TVSMOTOR",
+    "resolved": true,
+    "resolution": "SHORT_NAME",
+    "company_text": "TVS Motor",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": null,
+    "source_id": "unattributed-ET",
+    "call_type": "technical",
+    "entry": 4480.0,
+    "target": null,
+    "stop_loss": 4350.0,
+    "entry_text": "CMP Rs 4,480",
+    "target_text": "Rs 4,650-4,700",
+    "stop_loss_text": "Rs 4,350",
+    "horizon": "this week",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Trend positive, above key averages; sustained breakout above 4,500 could trigger fresh buying. Analyst attribution within the column is not clear in the text.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p27-call-7",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Lalbaba Engineering",
+    "action": "OTHER",
+    "call": null,
+    "expert": "Sachin Kumar",
+    "firm": "ET Intelligence Group",
+    "source_id": "sachin-kumar--et-intelligence-group",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": "IPO price Rs 400 to Rs 422",
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": "long-term",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 27,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "IPO review: largest cold-finished seamless tube maker, revenue up 35.1% annually FY24-26, RoE 27.9%; valued at 70.1 times FY26 earnings; railways client concentration is a risk.",
+    "scorecard": null
+   },
+   {
+    "id": "ET-p28-call-1",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Atomberg Technologies",
+    "action": "OTHER",
+    "call": null,
+    "expert": "Snehal Mergu",
+    "firm": "ET Intelligence Group",
+    "source_id": "snehal-mergu--et-intelligence-group",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": "IPO price Rs 120–127",
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": "long-term",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 28,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "IPO review for high-risk investors: premium fan leader, revenue up 27.4% annually to Rs 1,293.8 crore FY26 but still loss-making; price-sales 5.4 on FY26.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p30-call-1",
+    "symbol": "EICHERMOT",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Eicher Motors",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": "Sharekhan Research",
+    "source_id": "none--sharekhan-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 9190.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "Rs 9,190",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Sharekhan says faster Royal Enfield capacity expansion should close the supply gap and lift volumes over two years; Volvo Eicher CV execution adds diversification. Stock cited at Rs 8,301.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p30-call-2",
+    "symbol": "EICHERMOT",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Eicher Motors",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": "Chirag Jain",
+    "firm": "Emkay Global Research",
+    "source_id": "chirag-jain--emkay-global-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 9400.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "Rs 9,400",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Emkay retains buy, raises target 3% and FY28-29 earnings estimates 3-4% on higher volumes; a possible 250cc Royal Enfield launch could widen the addressable market.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p30-call-3",
+    "symbol": "EICHERMOT",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Eicher Motors",
+    "action": "OTHER",
+    "call": null,
+    "expert": "Dhananjay Sinha",
+    "firm": "Systematix Research",
+    "source_id": "dhananjay-sinha--systematix-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Systematix lists Eicher among its preferred two-wheeler picks as easing metal prices may support margins.",
+    "scorecard": null
+   }
+  ],
+  "themes": [
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "RATES",
+    "subject_text": "Bank deposit rates",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 9,
+    "page_label": "p.7",
+    "date": "2026-12-14",
+    "summary": "Banks may need to lift deposit rates faster as credit growth outpaces deposits and the liquidity surplus shrinks, per RBI data released Friday.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p9-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Bank margins and deposit costs",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 29,
+    "page_label": "p.18",
+    "date": "2026-12-14",
+    "summary": "Funding costs now the main pressure on bank margins; gap between new and average deposit cost shrank to 75 bps from 94 bps; repo hike will push deposit rates higher.",
+    "expert": "Vineet Jain",
+    "firm": "CareEdge Ratings",
+    "item_id": "ET-p29-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "NOT_STATED",
+    "kind": "COMMODITY",
+    "subject_text": "Raw sugar imports under TRQ",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 30,
+    "page_label": "p.19",
+    "date": "2026-12-14",
+    "summary": "Government to notify sugar mills and refiners slow to import allotted zero-duty raw sugar quotas to confirm shipments or surrender quota, aiming to boost supply and check prices.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p30-view-1",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "steel",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian steel exports to Canada",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 33,
+    "page_label": "p.21",
+    "date": "2026-12-14",
+    "summary": "Canada to scrap regular duties on Indian steel and move India to its FTA-partner quota pool of 75% of 2024 volume versus 20%; zero duty on engineering goods also helps.",
+    "expert": "Alok Sahay",
+    "firm": "Indian Steel Association",
+    "item_id": "ET-p33-view-1",
+    "label": "Steel",
+    "stocks": [
+     {
+      "symbol": "GALLANTT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GPIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JINDALSTEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWSTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NSLNISP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VISL",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Auto components exports to Canada",
+    "paper": "ET",
+    "paper_name": "Economic Times",
+    "page": 34,
+    "page_label": "p.21",
+    "date": "2026-12-14",
+    "summary": "Industry executives say CEPA brings little immediate gain for Indian auto-part makers as Canada's components base is tied to US makers and bilateral trade is negligible.",
+    "expert": null,
+    "firm": null,
+    "item_id": "ET-p34-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Electric vehicles",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 6,
+    "page_label": "p.5",
+    "date": "2026-12-14",
+    "summary": "Editorial notes EVs crossed a 10% share of vehicle sales this year per FADA; says charging infrastructure and supply chains less dependent on China are needed.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p6-view-3",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Microfinance",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 7,
+    "page_label": "p.6",
+    "date": "2026-12-14",
+    "summary": null,
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p7-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Indian pharmaceuticals - US FDA generic priority review",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 8,
+    "page_label": "p.7",
+    "date": "2026-12-14",
+    "summary": "US FDA on 7 December added a priority review track for generics made in the US with domestic ingredients, which may push some Indian drugmakers to expand US manufacturing despite low margins.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p8-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "crude_oil",
+    "direction": "NOT_STATED",
+    "kind": "GLOBAL",
+    "subject_text": "Russian-origin crude in refined products to Europe",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 9,
+    "page_label": "p.8",
+    "date": "2026-12-14",
+    "summary": "Estonia envoy says Europe knows imported refined products may originate from Russian crude; EU has discussed sanctioning some Chinese and Indian companies seen as assisting Russia.",
+    "expert": "Kristi Karelsohn",
+    "firm": "Estonia embassy",
+    "item_id": "Mint-p9-view-2",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Pharma - nutraceuticals in drug factories",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 10,
+    "page_label": "p.8",
+    "date": "2026-12-14",
+    "summary": "CDSCO panel proposes letting drug makers produce supplements in existing factories, unlocking spare capacity; nutraceuticals market projected to reach $57 billion by 2030 per CareEdge.",
+    "expert": null,
+    "firm": "CDSCO committee; CareEdge",
+    "item_id": "Mint-p10-view-3",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Auto ancillaries, power capex, defence, CDMO, hospitals",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Highlights auto ancillaries, power capex and equipment suppliers, defence and aerospace, pharma CDMOs and hospitals; B2B businesses outperforming B2C as consumption remains uneven.",
+    "expert": "R. Sivakumar",
+    "firm": "Axis Mutual Fund",
+    "item_id": "Mint-p12-view-2",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "defence",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Auto ancillaries, power capex, defence, CDMO, hospitals",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Highlights auto ancillaries, power capex and equipment suppliers, defence and aerospace, pharma CDMOs and hospitals; B2B businesses outperforming B2C as consumption remains uneven.",
+    "expert": "R. Sivakumar",
+    "firm": "Axis Mutual Fund",
+    "item_id": "Mint-p12-view-2",
+    "label": "Defence",
+    "stocks": [
+     {
+      "symbol": "BDL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COCHINSHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GRSE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAZDOCK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BEL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "hospitals",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Auto ancillaries, power capex, defence, CDMO, hospitals",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Highlights auto ancillaries, power capex and equipment suppliers, defence and aerospace, pharma CDMOs and hospitals; B2B businesses outperforming B2C as consumption remains uneven.",
+    "expert": "R. Sivakumar",
+    "firm": "Axis Mutual Fund",
+    "item_id": "Mint-p12-view-2",
+    "label": "Hospitals",
+    "stocks": [
+     {
+      "symbol": "APOLLOHOSP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "FORTIS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "KIMS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MAXHEALTH",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold loan lenders",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Falling gold prices may hinder recoveries via auctions; regional and select public banks with high gold loan exposure face growth pressure; newer multi-product NBFCs more vulnerable than specialists like Muthoot Finance.",
+    "expert": "AM Karthik",
+    "firm": "Moody's Ratings; Kotak Institutional Equities",
+    "item_id": "Mint-p12-view-3",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold loan lenders",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 12,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Falling gold prices may hinder recoveries via auctions; regional and select public banks with high gold loan exposure face growth pressure; newer multi-product NBFCs more vulnerable than specialists like Muthoot Finance.",
+    "expert": "AM Karthik",
+    "firm": "Moody's Ratings; Kotak Institutional Equities",
+    "item_id": "Mint-p12-view-3",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold loan lenders",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 13,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "MCX gold down 28% from January peak of Rs 1,75,231 per 10 grams; PL Capital sees branch footfall down 30-40% and higher LTVs; Bajaj Finance, Fedfina and DCB Bank issued auction notices; Federal Bank, Karnataka Bank among exposed banks.",
+    "expert": null,
+    "firm": "PL Capital; Kotak Institutional Equities",
+    "item_id": "Mint-p13-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Gold loan lenders",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 13,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "MCX gold down 28% from January peak of Rs 1,75,231 per 10 grams; PL Capital sees branch footfall down 30-40% and higher LTVs; Bajaj Finance, Fedfina and DCB Bank issued auction notices; Federal Bank, Karnataka Bank among exposed banks.",
+    "expert": null,
+    "firm": "PL Capital; Kotak Institutional Equities",
+    "item_id": "Mint-p13-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Microfinance",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 13,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Sector stabilising after stress cycle in FY25 and early FY26; Sidbi report of 8 December notes stronger disbursement momentum and better asset quality.",
+    "expert": null,
+    "firm": "Sidbi",
+    "item_id": "Mint-p13-view-2",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Indian pharma - US manufacturing shift",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 15,
+    "page_label": "p.12",
+    "date": "2026-12-14",
+    "summary": "Shetty says the FDA priority track helps Indian firms with US operations but sees no significant large-scale impact; analysts note a US plant needs at least two years plus 12-15 months for inspections and approvals.",
+    "expert": "Sujay Shetty",
+    "firm": "PwC India",
+    "item_id": "Mint-p15-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "aviation",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Aviation - DGCA IT outage preparedness",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 16,
+    "page_label": "p.12",
+    "date": "2026-12-14",
+    "summary": "DGCA advisory of 10 December asks airlines to review contingency plans, name a senior officer for critical IT, and report significant IT outages within two hours.",
+    "expert": null,
+    "firm": "DGCA",
+    "item_id": "Mint-p16-view-1",
+    "label": "Aviation",
+    "stocks": [
+     {
+      "symbol": "GMRAIRPORT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "INDIGO",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Aviation - DGCA IT outage preparedness",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 16,
+    "page_label": "p.12",
+    "date": "2026-12-14",
+    "summary": "DGCA advisory of 10 December asks airlines to review contingency plans, name a senior officer for critical IT, and report significant IT outages within two hours.",
+    "expert": null,
+    "firm": "DGCA",
+    "item_id": "Mint-p16-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Indian banks 2027 outlook",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 21,
+    "page_label": "p.16",
+    "date": "2026-12-14",
+    "summary": "Repo hikes lift bank margins as lending rates rise faster than deposit rates, but drought, rising NBFC exposure, lagging deposits and gold loan LTV pressure are risks; Icra sees double-digit credit growth normalising.",
+    "expert": "Sachin Sachdeva",
+    "firm": "Icra; CareEdge Ratings",
+    "item_id": "Mint-p21-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "NOT_STATED",
+    "kind": "COMMODITY",
+    "subject_text": "Sugar raw imports under tariff-rate quota",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 26,
+    "page_label": "p.19",
+    "date": "2026-12-14",
+    "summary": "Government to issue notices to sugar mills and refiners slow to import zero-duty raw sugar quotas of 1 million tonnes, asking them to confirm shipments or surrender quotas to keep prices in check.",
+    "expert": null,
+    "firm": null,
+    "item_id": "Mint-p26-view-1",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian IT services - post-quantum cryptography transition",
+    "paper": "Mint",
+    "paper_name": "Mint",
+    "page": 32,
+    "page_label": "p.22",
+    "date": "2026-12-14",
+    "summary": "Author estimates $6 trillion global spend on securing systems from AI encryption threats over three years; 1% share would mean $60 billion for Indian IT, akin to Y2K; talent ramp-up is the challenge.",
+    "expert": "Nitin Pai",
+    "firm": "The Takshashila Institution",
+    "item_id": "Mint-p32-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Sugar and ethanol industry",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 8,
+    "page_label": "p.7",
+    "date": "2026-12-14",
+    "summary": "Isma chief expects sugar output to fall in the October 2026-September 2027 year with a weak 2027-28 outlook; mills invested Rs 40,000 crore in ethanol capacity but got small tender allocations; says E20 rollout could have been better planned.",
+    "expert": "Deepak Ballani",
+    "firm": "Indian Sugar and Bio-Energy Manufacturers Association (Isma)",
+    "item_id": "BS-p8-view-1",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Battery Pack Aadhaar Number (BPAN) for EV batteries",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 10,
+    "page_label": "p.8",
+    "date": "2026-12-14",
+    "summary": "Draft notification proposes a three-phase battery identity system from April 2028, adding material disclosure in 2029 and carbon footprint in 2030, covering electric three-wheelers; Siam had sought delay to 2034 and an e-three-wheeler exemption.",
+    "expert": null,
+    "firm": "Ministry of Road Transport and Highways",
+    "item_id": "BS-p10-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian IT and IT-enabled services",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 14,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Nasscom says Cepa's market access across 111 services sectors and mobility pathways matter for Indian tech firms; NLB Services sees India-origin professional hiring in Canada growing 7-10% a year.",
+    "expert": null,
+    "firm": "Nasscom",
+    "item_id": "BS-p14-view-3",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Auto component exports to Canada",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 15,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Cepa gives zero-duty access to Canada; auto component exports there were $139 million in FY26; GTRI says tariff cuts alone will not ensure a big rise as duties are already low in many categories.",
+    "expert": null,
+    "firm": "Global Trade Research Initiative (GTRI)",
+    "item_id": "BS-p15-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "textiles",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Textile and apparel exports to Canada",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 15,
+    "page_label": "p.10",
+    "date": "2026-12-14",
+    "summary": "Industry expects Cepa to help reach the $100 billion textile export goal by 2030; Apparel Export Promotion Council sees about 25% growth in apparel exports to Canada; India has under 5% of Canada's $13 billion imports.",
+    "expert": "Ashwin Chandran",
+    "firm": "Confederation of Indian Textile Industry (CITI)",
+    "item_id": "BS-p15-view-2",
+    "label": "Textiles",
+    "stocks": [
+     {
+      "symbol": "KPRMILL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PAGEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TRIDENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VTL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WELSPUNLIV",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Medtech and pharma exports to Canada",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 18,
+    "page_label": "p.12",
+    "date": "2026-12-14",
+    "summary": "Medical device and pharma makers expect limited gains from tariff cuts since Canada's duties are already low; regulatory barriers matter more; Sun Pharma, Dr Reddy's, Lupin and Cipla already sell in Canada.",
+    "expert": "Rajiv Nath",
+    "firm": "Association of Indian Medical Device Industry (AiMeD)",
+    "item_id": "BS-p18-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "AJANTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXPLICIT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "MIXED",
+    "kind": "POLICY",
+    "subject_text": "RBI on-tap licensing for urban cooperative banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 25,
+    "page_label": "p.15",
+    "date": "2026-12-14",
+    "summary": "Columnist welcomes RBI's final on-tap UCB licence guidelines after two decades but says they ignore inclusion and open membership, open only to banks with Rs 10,000 crore deposits; urges RBI to be frugal with licences.",
+    "expert": "M S Sriram",
+    "firm": "Indian Institute of Management Bangalore",
+    "item_id": "BS-p25-view-3",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Indian IT services employment and AI",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 28,
+    "page_label": "p.16",
+    "date": "2026-12-14",
+    "summary": "Kurien expects AI to cut Indian IT services headcount by around 20%, especially in structured work like coding; India's AI advantage lies in applications, not capital-heavy frontier models.",
+    "expert": "TK Kurien",
+    "firm": "Premji Invest",
+    "item_id": "BS-p28-view-1",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "fmcg",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Financials and consumption",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Client Associates favours financials and consumption for client allocations; expects top 100 stocks to compound about 12% a year over ten years.",
+    "expert": "Rohit Sarin",
+    "firm": "Client Associates",
+    "item_id": "BS-p30-view-1",
+    "label": "FMCG and consumption",
+    "stocks": [
+     {
+      "symbol": "ABDL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AVANTIFEED",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AWL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BRITANNIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COLPAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CUPID",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DABUR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EMAMILTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GILLETTE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GODFRYPHLP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GODREJCP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HINDUNILVR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HONASA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ITC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTFOODS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARICO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NESTLEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PATANJALI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RADICO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACONSUM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UBL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNITDSPR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VBL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSWELL",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "gold",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "Gold and silver allocation",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Advocates a long-term gold allocation of up to 5% to reduce portfolio volatility; sees silver as a tactical call.",
+    "expert": "Rohit Sarin",
+    "firm": "Client Associates",
+    "item_id": "BS-p30-view-2",
+    "label": "Gold",
+    "stocks": [
+     {
+      "symbol": "KALYANKJIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "THANGAMAYL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TITAN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "silver",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "Gold and silver allocation",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Advocates a long-term gold allocation of up to 5% to reduce portfolio volatility; sees silver as a tactical call.",
+    "expert": "Rohit Sarin",
+    "firm": "Client Associates",
+    "item_id": "BS-p30-view-2",
+    "label": "Silver",
+    "stocks": [
+     {
+      "symbol": "KALYANKJIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "THANGAMAYL",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Two-wheeler makers and input costs",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.17",
+    "date": "2026-12-14",
+    "summary": "Systematix says easing non-ferrous metal prices could widen auto margins, with two-wheeler makers the biggest gainers given higher aluminium and copper exposure.",
+    "expert": "Dhananjay Sinha",
+    "firm": "Systematix Research",
+    "item_id": "BS-p30-view-3",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "MIXED",
+    "kind": "COMMODITY",
+    "subject_text": "Sugar supply and prices 2026-27",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 39,
+    "page_label": "p.23",
+    "date": "2026-12-14",
+    "summary": "Isma sees a small surplus with no ethanol diversion this season but expects a second import tranche may be needed; UP cane price hike could lift sugar production cost to 4,900-5,000 per quintal; seeks higher minimum selling price.",
+    "expert": "Deepak Ballani",
+    "firm": "Indian Sugar and Bio-Energy Manufacturers Association (Isma)",
+    "item_id": "BS-p39-view-2",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "THEME",
+    "subject_text": "Bank customer data security",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 42,
+    "page_label": "p.24",
+    "date": "2026-12-14",
+    "summary": "CERT-In detected 570,108 banking sector breaches in 2025; columnist urges banks to protect customer data across its lifecycle, tighten vendor oversight and monitor continuously.",
+    "expert": "Abhinav Parashar",
+    "firm": "Digio",
+    "item_id": "BS-p42-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Microfinance institutions",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 43,
+    "page_label": "p.24",
+    "date": "2026-12-14",
+    "summary": "Sa-Dhan says MFI credit quality is nearly back to pre-Covid levels with 90-179 DPD PAR at 0.95% versus 3.25% a year ago; seeks a state-linked household income threshold and dedicated funding for small MFIs.",
+    "expert": "Jiji Mammen",
+    "firm": "Sa-Dhan",
+    "item_id": "BS-p43-view-1",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   }
+  ]
+ },
+ "papers_kept": null
+}
