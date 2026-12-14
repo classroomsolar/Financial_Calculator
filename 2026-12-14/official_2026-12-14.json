@@ -2,14 +2,54 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-14",
- "updated_at_ist": "2026-12-14T09:46:21+05:30",
+ "updated_at_ist": "2026-12-14T19:21:38+05:30",
  "counts": {
-  "items": 1,
+  "items": 8,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 5,
+   "sebi_rss": 3
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7185 of 2026 filed by Radheshyam Kusawaha",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7185-of-2026-filed-by-radheshyam-kusawaha_106271.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7185 of 2026 filed by Radheshyam Kusawaha",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Appeal No. 7186 of 2026 filed by Keshav",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7186-of-2026-filed-by-keshav_106273.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Appeal No. 7186 of 2026 filed by Keshav",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of PL Capital Markets Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-pl-capital-markets-private-limited_106259.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement Order in the matter of PL Capital Markets Private Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -22,6 +62,58 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-14T09:46:21+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 14, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64191",
+   "published_ist": "2026-12-14T10:30:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 14-day Notified Amount (in ₹ crore) 50,000 Total amount of bids received (in ₹ crore) 47,797 Amount allotted (in ₹ crore) 47,797 Cut off Rate (%) 6.01 Weighted Average Rate (%) 6.02 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager (Comm...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 12, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64192",
+   "published_ist": "2026-12-14T11:40:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 0.00 - - I. Call Money 0.00 - - II. Triparty Repo 0.00 - - III. Market Repo 0.00 - - IV. Repo in Corporate Bond 0.00 - - B. Term Segment I. Not...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 13, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64193",
+   "published_ist": "2026-12-14T11:45:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore, Rate in Per cent) MONEY MARKETS @ --> Money Markets @ Volume (One Leg) Weighted Average Rate Range A. Overnight Segment (I+II+III+IV) 0.00 - - I. Call Money 0.00 - - II. Triparty Repo 0.00 - - III. Market Repo 0.00 - - IV. Repo in Corporate Bond 0.00 - - B. Term Segment I. Not...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64194",
+   "published_ist": "2026-12-14T19:15:00+05:30",
+   "date_only": false,
+   "raw_text": "",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-14T19:21:38+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
