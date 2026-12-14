@@ -1,0 +1,50 @@
+{
+ "schema": "paper-clock-1",
+ "start_session": "2026-12-14",
+ "start_recorded_ist": "2026-12-14T19:21:53+05:30",
+ "start_rule": "The clock starts on the close of the first persisted engine run (evening, morning or weekly) whose data date is on or after start_not_before - in practice the first session closed after the batch B4 merge. The start is written once to paper_clock.json on branch paper-ledger and is never moved; changing start_not_before later changes nothing once a start is recorded.",
+ "research_variants": [],
+ "lines": {
+  "NIFTY 50 TRI": {
+   "label": "NIFTY 50 TRI",
+   "manifest_index_name": "NIFTY 50",
+   "source": "nifty50_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+  },
+  "NIFTY200 MOMENTUM 30 TRI": {
+   "label": "NIFTY200 Momentum 30 TRI",
+   "manifest_index_name": "NIFTY200 MOMENTUM 30",
+   "source": "nifty200_momentum30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+  },
+  "NIFTY200 QUALITY 30 TRI": {
+   "label": "NIFTY200 Quality 30 TRI",
+   "manifest_index_name": "NIFTY200 QUALITY 30",
+   "source": "nifty200_quality30_tri.csv (https://www.niftyindices.com/BackPage/getTotalReturnIndexString); last date 2026-12-11"
+  }
+ },
+ "sessions": [
+  {
+   "date": "2026-12-14",
+   "model_nav_inr": 996580.29,
+   "levels": {
+    "NIFTY 50 TRI": null,
+    "NIFTY200 MOMENTUM 30 TRI": null,
+    "NIFTY200 QUALITY 30 TRI": null
+   }
+  }
+ ],
+ "marks": [
+  {
+   "months": 12,
+   "due_on_or_after": "2027-12-14",
+   "session": null,
+   "state": "NOT_REACHED"
+  },
+  {
+   "months": 24,
+   "due_on_or_after": "2028-12-14",
+   "session": null,
+   "state": "NOT_REACHED"
+  }
+ ],
+ "note": "MODEL paper ledger only (never Sir's holdings). Recomputed from the ledger and the committed TRI files at every persisted run; the start is never moved."
+}
