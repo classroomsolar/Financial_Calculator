@@ -179,3 +179,32 @@ def test_health_check_workflow_reads_actions_and_keeps_the_cache():
     assert "--actions-minutes-root /tmp/dl" in text
     assert "actions_minutes" in text.split("git -C /tmp/dl add")[1].splitlines()[0]
     assert "--md-index-dates" in text
+
+
+def test_rerun_attempt_counted():
+    """G161 (AR-O28): the cache is keyed by (run id, run_attempt). A re-run (attempt 2) of a run already counted is read
+    again and only its NEW attempt's jobs are added; the same attempt is never counted twice; an old cache entry with
+    no attempt = attempt 1."""
+    a1 = dict(JOBS[0], run_attempt=1)                                    # 61 s -> 2 min
+    a2 = dict(job(1, "2026-12-10T12:00:00Z", "2026-12-10T12:04:30Z"), run_attempt=2)   # 270 s -> 5 min
+    run = _run(1, "2026-12-10T10:00:00Z")
+    api = FakeApi([dict(run, run_attempt=1)], {"1": [a1]})
+    block, cache = H.collect_actions_minutes(NOW, "o/r", api, None)
+    assert block["minutes"] == 2
+    # attempt 2 appears; the jobs API (filter=all) lists the jobs of both attempts
+    api.runs, api.jobs = [dict(run, run_attempt=2)], {"1": [a1, a2]}
+    n = len(api.calls)
+    block, cache = H.collect_actions_minutes(NOW, "o/r", api, cache)
+    assert block["minutes"] == 2 + 5 and block["runs_counted"] == 1
+    assert len(api.calls) - n == 2                                       # run list + the jobs of the grown run
+    # nothing new: the same attempt is not read or added again
+    n = len(api.calls)
+    block, cache = H.collect_actions_minutes(NOW, "o/r", api, cache)
+    assert block["minutes"] == 7 and len(api.calls) - n == 1
+    # an old cache file (entry without an attempt) still reads as attempt 1
+    old = {"month": "2026-12", "runs": {"1": {"minutes": 2, "milli_usd": 12}}}
+    api2 = FakeApi([dict(run, run_attempt=1)], {"1": [a1]})
+    block, _ = H.collect_actions_minutes(NOW, "o/r", api2, old)
+    assert block["minutes"] == 2 and len(api2.calls) == 1
+    block, _ = H.collect_actions_minutes(NOW, "o/r", FakeApi([dict(run, run_attempt=2)], {"1": [a1, a2]}), old)
+    assert block["minutes"] == 7

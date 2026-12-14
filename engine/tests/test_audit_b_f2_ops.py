@@ -126,7 +126,7 @@ def test_morning_commit_after_close_or_on_saturday_keeps_list():
     ("FINAL", "2026-12-14", "2026-12-14", False),     # same close as the FINAL list already live: keep it
     ("FINAL", "2026-12-11", "2026-12-14", True),      # a newer close replaces it
     ("PROVISIONAL", "2026-12-14", "2026-12-14", True),  # only a FINAL list is protected
-    (None, None, "2026-12-14", True),                 # live file unreadable: the other rules decide
+    (None, None, "2026-12-14", True),                 # live status unknown (file read, no status): other rules decide
 ])
 def test_evening_with_the_close_of_a_live_final_list_keeps_it(live_status, live_close, new_close, publish):
     """G029: an evening list never replaces a FINAL list built on the same close."""
@@ -491,9 +491,32 @@ def test_publish_check_cli_reads_the_live_and_new_files(tmp_path, capsys):
             "--new-latest", str(new)]
     assert g.main(args) == 0
     assert "publish=false" in capsys.readouterr().out.splitlines()
-    # a newer close, an unreadable live copy: the other rules decide
+    # a newer close: the other rules decide
     new.write_text(json.dumps(doc("PROVISIONAL", "2026-12-15")), encoding="utf-8")
     assert g.main(args) == 0 and "publish=true" in capsys.readouterr().out.splitlines()
+    # G162 (changed on purpose): a missing live copy now fails closed (see test_unreadable_live_copy_blocks_evening_publish)
     assert g.main(args[:-4] + ["--live-latest", str(tmp_path / "missing.json")]) == 0
-    assert "publish=true" in capsys.readouterr().out.splitlines()
+    assert "publish=false" in capsys.readouterr().out.splitlines()
     assert g.latest_list_facts(None) == (None, None) and g.latest_list_facts({"data_asof": "2026-12-14"}) == (None, "2026-12-14")
+
+
+# ---------------------------------------------------------------- G162 (AR-O29): an unreadable live copy fails closed
+@pytest.mark.parametrize("mode", ["evening", "weekly"])
+def test_unreadable_live_copy_blocks_evening_publish(mode, tmp_path, capsys):
+    """G162: the workflow removes the live copy when the fetch of main fails. Evening / weekly then treat it as a FINAL
+    list on the same close (publish=false, LIVE_COPY_UNREADABLE); a morning run keeps its own rule."""
+    hol = set(str(d) for d in frozen.holidays()["dates"])
+    r = g.publish_check(mode, T("2026-12-14", 19, 30), holidays=hol, live_unreadable=True, new_close="2026-12-14")
+    assert r["publish"] is False and "LIVE_COPY_UNREADABLE" in r["reason"], r
+    assert g.publish_check("morning", T("2026-12-14", 10, 5), holidays=hol, live_unreadable=True)["publish"] is True
+    # the command line: a --live-latest path that is missing or not JSON = unreadable
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json", encoding="utf-8")
+    for path in (tmp_path / "missing.json", bad):
+        args = ["publish-check", "--mode", mode, "--now", "2026-12-14T19:30+05:30", "--live-latest", str(path)]
+        assert g.main(args) == 0
+        out = capsys.readouterr().out.splitlines()
+        assert "publish=false" in out and any("LIVE_COPY_UNREADABLE" in x for x in out), out
+    # no live copy asked for at all (no --live-latest): the old rules decide
+    assert g.main(["publish-check", "--mode", mode, "--now", "2026-12-14T19:30+05:30"]) == 0
+    assert "publish=true" in capsys.readouterr().out.splitlines()

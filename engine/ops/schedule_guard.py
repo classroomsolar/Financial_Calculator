@@ -407,7 +407,7 @@ def latest_list_facts(doc) -> tuple[str | None, str | None]:
 
 
 def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, live_close=None,
-                  new_close=None) -> dict:
+                  new_close=None, live_unreadable: bool = False) -> dict:
     """AUD-B-04 / G029 / G095 (checked by daily_run.yml's commit step at COMMIT time; fails closed there).
     "Re-run failed jobs" re-uses the gate job's outputs (publish_latest=true from the evening), so the rules are asked
     again with the clock of the commit:
@@ -418,6 +418,8 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
         a Friday or Monday holiday too); and never when the list already live is a FINAL list built on the same
         close (live_status FINAL, live_close = its close date; new_close = the new list's close date, by default the
         last session closed at `now`).
+    G162 (AR-O29): live_unreadable = the live copy was asked for but is missing or not JSON (the workflow removes it
+    when the fetch of main fails). An evening / weekly list then counts it as a FINAL list on the same close: kept.
     live_status / live_close = the live latest.json's todays_list.status and signal close; None = unknown."""
     if mode not in MODES:
         raise GuardError(f"mode {mode!r} is not one of {MODES}")
@@ -437,6 +439,9 @@ def publish_check(mode: str, now: dt.datetime, holidays=None, live_status=None, 
         return {"publish": False, "reason": f"{mode} commit: {gap}: Friday's list stays live until the next "
                                             "session (G029)"}
     close = str(new_close or last_closed_session(t, hol).isoformat())[:10]
+    if live_unreadable:
+        return {"publish": False, "reason": f"{mode} commit: LIVE_COPY_UNREADABLE - the live list on main could not be "
+                                            f"read, so it is treated as FINAL on the same close ({close}): kept (G162)"}
     if str(live_status or "").upper() == "FINAL" and str(live_close or "")[:10] == close:
         return {"publish": False, "reason": f"{mode} commit: the live list is FINAL on the same close ({close}): "
                                             "kept (G029)"}
@@ -672,10 +677,12 @@ def main(argv=None) -> int:
             _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now),
                              trigger=a.trigger, attempt=a.attempt))
         elif a.cmd == "publish-check":
-            live_status, live_close = latest_list_facts(_load_json(a.live_latest))
+            live_doc = _load_json(a.live_latest)
+            live_status, live_close = latest_list_facts(live_doc)
             new_close = latest_list_facts(_load_json(a.new_latest))[1]
+            # G162 (AR-O29): a live copy that was asked for but is missing / not JSON fails closed
             _emit(publish_check(a.mode.strip(), _now(a.now), live_status=live_status, live_close=live_close,
-                                new_close=new_close))
+                                new_close=new_close, live_unreadable=bool(a.live_latest) and not isinstance(live_doc, dict)))
         elif a.cmd == "needs-evidence":
             print("yes" if needs_evidence(a.workflow, a.event, a.schedule, a.trigger, a.input_mode) else "no")
         else:
