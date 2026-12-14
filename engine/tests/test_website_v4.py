@@ -521,6 +521,47 @@ def test_triage_step1_follows_amended_d20():
     assert note in (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
 
 
+def _py_cash_factors(row, buy):
+    """G158 (AR-E17): Python re-statement of wealth_core cashEventFactors + the sellAlerts entry factor: the product of
+    the CASH_EVENT_FACTOR factors (0 < f <= 1, ex <= row asof) after the buy date (no buy date: all of them)."""
+    out = []
+    for f in row.get("flags") or []:
+        p = str(f).split()
+        if len(p) == 4 and p[0] == "CASH_EVENT_FACTOR" and p[1] <= row["asof"]:
+            x = float(p[3])
+            if 0 < x <= 1:
+                out.append((p[1], x))
+    # review I1: no buy date -> only the factors with an ex-date within 365 days before the row date
+    import datetime
+    last_year = (datetime.date.fromisoformat(row["asof"]) - datetime.timedelta(days=365)).isoformat()
+    return out, math.prod(x for d, x in out if (d > buy if buy else d >= last_year))
+
+
+def test_cash_factor_stop_vectors_match_python():
+    """G158: the stop-loss from entry uses entry x F; the trailing peak multiplies each close by the factors after it."""
+    V2 = _load("test_vectors.json")
+    assert {v["id"] for v in V2["cash_factor_stops"]} >= {"holding_verdict_ordinary_dividend_stop_on",
+                                                         "holding_verdict_dividend_drop_is_not_a_stop"}
+    for v in V2["cash_factor_stops"]:
+        h, row, e, r = v["holding"], v["row"], v["expect"], v["ctx"]["rules"]
+        facs, F = _py_cash_factors(row, h.get("buy_date"))
+        entry = h["avg_cost"] * F
+        assert math.isclose(entry, e["entry"], abs_tol=1e-9), v["id"]
+        if v.get("history"):
+            d, c = v["history"]["dates"], v["history"]["closes"][h["id"]]
+            last = d[-1]
+            high = max(ci * math.prod(x for ex, x in facs if day < ex <= last)
+                       for day, ci in zip(d, c) if day >= h["buy_date"])
+            assert math.isclose(high, e["highest"], abs_tol=1e-9), v["id"]
+        else:
+            high = v["ctx"]["highest"]["value"] if v["ctx"].get("highest") else None
+        entry_hit = v["close"] <= entry * (1 - r["stop_loss_from_entry_pct"] / 100) + 1e-9
+        trail_hit = high is not None and v["close"] <= high * (1 - r["stop_loss_from_high_pct"] / 100) + 1e-9
+        assert ("STOP_LOSS_ENTRY" in e["codes_include"]) is entry_hit, v["id"]
+        assert "STOP_LOSS_TRAIL" not in (e["codes_exclude"] if trail_hit else e["codes_include"]), v["id"]
+        assert (e["verdict"] == "SELL") is (entry_hit or trail_hit), v["id"]
+
+
 # ---------------- Step 3C: website reads engine 2.1 codes, quality fields, call types (PR #11 follow-up) ----------------
 APP = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
 CORE = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
@@ -532,7 +573,8 @@ FLAG_PATTERNS = [re.compile(p) for p in WL["flags"]["x-known-patterns"]]
 FLAG_EXAMPLES = ["NEWS_UNAVAILABLE", "FUNDAMENTALS_STALE", "ADVERSE_EVENT:pledge_increase", "PRICE_GAPS_12_OF_253",
                  "DEMERGER_UNADJUSTED_REVIEW 2026-10-08", "SOURCE_SERIES_COLLISION", "LIQUIDITY_RANK_455",
                  "SCORECARD_TILT_+5", "SCORECARD_TILT_-3", "CA_RESIDUAL_REVIEW 2026-11-02",
-                 "UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND", "UNADJUSTED_CASH_EVENT 2026-08-14 RIGHTS", "UNIVERSE_REMOVED_PENDING_REVIEW",
+                 "UNADJUSTED_CASH_EVENT 2026-08-14 DIVIDEND", "UNADJUSTED_CASH_EVENT 2026-08-14 RIGHTS",
+                 "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000", "UNIVERSE_REMOVED_PENDING_REVIEW",
                  "DEMERGER_ADJUSTED 2025-10-14"]
 # PR #11 "Website follow-up needed" item 5, verbatim.
 PR11_REASONS = ["LIQUIDITY_BOTTOM_10PCT", "LENDER_TYPE_UNRESOLVED", "PRICE_GAPS_IN_LOOKBACK", "DEMERGER_UNADJUSTED_REVIEW",

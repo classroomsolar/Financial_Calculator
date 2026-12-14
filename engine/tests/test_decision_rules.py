@@ -481,6 +481,59 @@ def test_demerger_gated_holding_never_rank_exits_after_n_weeks():
     assert gaps and gaps[0]["symbol"] == "AAA" and gaps[0]["weekly_checks"] == 11
 
 
+def test_one_watch_row_per_holding_gap_and_demerger():
+    """G160 (AR-E18): weekly check, a held stock whose row is INSUFFICIENT_DATA (G033 gap row) AND that has an
+    unadjusted demerger after its entry but OUTSIDE the rank window (no rank guard) -> ONE WATCH DATA row that says
+    both (the gap and the demerger), one data_gaps entry, no trim. main: the gap row and then a second demerger row."""
+    ex = S[-300]                                              # outside the 253 lookback and the 260 history
+    ps = FlagStore({"AAA": dem_series(n_back=360, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    gaps = []
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": _gap_row()}, weekly=True, data_gap_weeks={}, data_gaps=gaps,
+                                    state={"cash": 10_000.0, "positions": {"AAA": pos(350, invested=500_000.0)},
+                                           "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    r = mine[0]["reason"]
+    assert r.lower().startswith("data gap - rank exit not checked (quality_lists_stale)")
+    assert f"demerger {ex}" in r.lower() and len(r) <= 240
+    assert [g["symbol"] for g in gaps] == ["AAA"]
+
+
+def test_rank_guard_in_published_span_says_price_history_not_lookback():
+    """G159 review M1: the row flag DEMERGER_UNADJUSTED_REVIEW is published for 260 sessions; a held stock ranked 45
+    whose ex-date is 256 sessions back (outside the 253-session lookback) keeps the conservative WATCH DATA in place of
+    the weekly rank exit - never SELL D22a - and the reason says it is the price-history span, not the lookback."""
+    ex = S[-256]
+    ps = FlagStore({"AAA": dem_series(n_back=300, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    r = dict(row("AAA", 45, "AVOID"), flags=[f"DEMERGER_UNADJUSTED_REVIEW {ex}"])
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": r}, weekly=True,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(280)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    txt = mine[0]["reason"]
+    assert txt.lower().startswith(f"rank exit not checked: unadjusted demerger {ex}") and len(txt) <= 240
+    assert "253-session rank lookback" not in txt and "price history" in txt.lower()
+    ev = " ".join(e["text"] for e in mine[0]["evidence"])
+    assert "price history" in ev.lower()
+
+
+def test_merged_gap_row_keeps_the_demerger_sentence_and_the_counter():
+    """G160 review M5: long gap reasons + a demerger outside the rank window + a 5th weekly check -> the one WATCH DATA
+    row keeps the whole demerger sentence and the weekly counter within 240 characters (the gap reasons are cut)."""
+    ex = S[-300]
+    ps = FlagStore({"AAA": dem_series(n_back=360, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    reasons = ["QUALITY_LISTS_STALE", "PRICE_GAPS_IN_LOOKBACK", "LIQUIDITY_DATA_MISSING", "LENDER_TYPE_UNRESOLVED",
+               "FUNDAMENTALS_STALE", "CORPORATE_ACTIONS_UNVERIFIED", "STALE_PRICES"]
+    acts, _ = rules.decide(ctx(ps=ps, rows={"AAA": _gap_row(reasons)}, weekly=True, data_gap_weeks={"AAA": 4},
+                               state={"cash": 950_000.0, "positions": {"AAA": pos(350)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")]
+    txt = mine[0]["reason"]
+    assert len(txt) <= 240 and txt.lower().startswith("data gap - rank exit not checked (quality_lists_stale")
+    assert f"Demerger {ex}: stop-loss and trim not checked across it - check the cost basis." in txt
+    assert "Weekly check 5 with this gap - review by hand." in txt
+
+
 def test_data_gap_counter_reads_the_weekly_files(tmp_path):
     """G033: the counter = 1 + the consecutive earlier weekly files (paper-ledger weekly/<date>.json) that list the
     stock in data_gap_list; a week without it restarts the count."""
@@ -508,10 +561,11 @@ class CAStore(FakeStore):
                                       "other_events": []}}
 
 
-def test_stop_not_checked_across_large_special_dividend():
-    """G140: a special dividend of Rs 25 on a Rs 100 stock lowers the series 25% with no loss to the holder. Without a
-    reviewed factor row the stop-loss and the 20%-from-high peak are not checked across it: WATCH DATA, no SELL.
-    main: SELL D22b (close 75 is 25% below the entry 100)."""
+def test_large_special_dividend_is_adjusted_not_a_stop():
+    """G140 -> G158 (AR-E17, D83: ADJUST, don't gate): a special dividend of Rs 25 on a Rs 100 stock lowers the series
+    25% with no loss to the holder. Its amount is read from NSE's text, so the entry and the peak are adjusted
+    (factor 1 - 25 / 100 = 0.75): no SELL and no WATCH row. A small ordinary dividend (1%) in a falling market keeps
+    the stop on. (Changed on purpose in D86 step 2: the old G140 test expected WATCH DATA here.)"""
     ex = S[-10]
     series = [(d, 100.0 if d < ex else 75.0, 100.0 if d < ex else 75.0) for d in S[-60:]]
     div = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 25 Per Share"}]}
@@ -519,14 +573,79 @@ def test_stop_not_checked_across_large_special_dividend():
         acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=div), rows={"AAA": row("AAA", 5)},
                                         weekly=weekly,
                                         state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
-        mine = [a for a in acts if a["symbol"] == "AAA"]
-        assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")], weekly
-        assert "dividend" in mine[0]["reason"].lower() and ex in mine[0]["reason"] and orders == []
+        assert [a for a in acts if a["symbol"] == "AAA"] == [] and orders == [], weekly
     # a small ordinary dividend (1%) in a falling market never switches the stop off
     small = {"AAA": [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Final Dividend - Rs 1 Per Share"}]}
     acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends=small), rows={"AAA": row("AAA", 5)},
                                     state={"cash": 950_000.0, "positions": {"AAA": pos(60)}, "pending": []}))
     assert [(a["action"], a["rule"]) for a in acts if a["symbol"] == "AAA"] == [("SELL", "D22b")]
+
+
+def _one(series, divs, entry_back=60, weekly=False, r=None, **kw):
+    acts, orders = rules.decide(ctx(ps=CAStore({"AAA": series}, dividends={"AAA": divs}),
+                                    rows={"AAA": r or row("AAA", 5)}, weekly=weekly,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(entry_back)}, "pending": []},
+                                    **kw))
+    return [a for a in acts if a["symbol"] == "AAA"], orders
+
+
+def test_ordinary_dividend_does_not_switch_off_stop_loss():
+    """G158 (AR-E17): a 2.5% ordinary dividend (amount read) after the entry, then the close falls 50% below the entry
+    -> SELL D22b on the dividend-adjusted entry (100 x 0.975 x 0.82 = 79.95). main: WATCH DATA - the 2% gate switched
+    the stop-loss off for good."""
+    ex = S[-30]
+    series = [(d, 100.0, 100.0) if d < ex else (d, 97.5, 97.5) for d in S[-60:]]
+    series[-1] = (S[-1], 50.0, 50.0)
+    divs = [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Final Dividend - Rs 2.50 Per Share"}]
+    for weekly in (False, True):
+        mine, orders = _one(series, divs, weekly=weekly)
+        assert [(a["action"], a["rule"]) for a in mine] == [("SELL", "D22b")], (weekly, mine)
+        assert [o["side"] for o in orders] == ["SELL"]
+        ev = " ".join(e["text"] for e in mine[0]["evidence"])
+        assert "dividend / rights adjusted (G158)" in ev and ex in ev and "0.975" in ev
+
+
+def test_dividend_drop_alone_is_not_a_stop_loss():
+    """G158: a large read special dividend (22% of the T-1 close) after the entry and the price falls only by that
+    amount -> no D22b SELL (entry 100 x 0.78 = 78 -> stop 63.96; the pre-ex peak 100 x 0.78 = 78 -> trail 62.40) and
+    no WATCH row. A real fall below the adjusted stop afterwards still sells."""
+    ex = S[-10]
+    series = [(d, 100.0, 100.0) if d < ex else (d, 78.0, 78.0) for d in S[-60:]]
+    divs = [{"exDate": ex, "actionType": "DIVIDEND", "purpose": "Special Dividend - Rs 22 Per Share"}]
+    for weekly in (False, True):
+        mine, orders = _one(series, divs, weekly=weekly)
+        assert mine == [] and orders == [], (weekly, mine)
+    series[-1] = (S[-1], 63.0, 63.0)                         # 63 <= 63.96: a real loss below the adjusted stop
+    mine, orders = _one(series, divs)
+    assert [(a["action"], a["rule"]) for a in mine] == [("SELL", "D22b")] and "entry" in mine[0]["reason"]
+    # the trailing peak is adjusted too: a peak of 120 before the ex-date counts as 120 x 0.78 = 93.6 (trail 74.88)
+    series2 = [(d, 100.0, 100.0) for d in S[-60:-20]] + [(d, 120.0, 120.0) for d in S[-20:-10]] + \
+              [(d, 93.6, 93.6) for d in S[-10:]]
+    assert series2[-10][0] == ex
+    mine, _ = _one(series2, divs)
+    assert mine == []                                        # 93.6 vs an unadjusted peak 120 = -22%: no false trail
+    series2[-1] = (S[-1], 74.0, 74.0)
+    mine, _ = _one(series2, divs)
+    assert [(a["action"], a["rule"]) for a in mine] == [("SELL", "D22b")] and "highest close" in mine[0]["reason"]
+
+
+@pytest.mark.parametrize("purpose", ["Interim Dividend", "Distribution - Rs 2.5 Per Unit"])
+def test_unread_cash_amount_watch_is_time_limited(purpose):
+    """G158: an amount NSE's text does not give (no 'Rs n Per Share') -> WATCH DATA "amount not read" while the
+    ex-date is within the last 20 sessions (model.json cash_event_unread_watch_sessions); 21+ sessions later the
+    stop-loss is checked again on the unadjusted series (a 50% fall -> SELL). main: WATCH DATA for ever."""
+    def case(back):
+        ex = S[-back]
+        series = [(d, 100.0, 100.0) if d < ex else (d, 50.0, 50.0) for d in S[-60:]]
+        return _one(series, [{"exDate": ex, "actionType": "DIVIDEND", "purpose": purpose}],
+                    cash_event_unread_watch_sessions=20)
+    for back in (1, 20):
+        mine, orders = case(back)
+        assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == [], back
+        assert "amount not read" in mine[0]["reason"]
+    for back in (21, 40):
+        mine, orders = case(back)
+        assert [(a["action"], a["rule"]) for a in mine] == [("SELL", "D22b")], back
 
 
 def test_residual_flag_after_entry_switches_the_stop_off():

@@ -425,17 +425,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             history_syms.add(sym)          # price_history also for unranked rows with a usable close (D22b trail)
         src = f"{label} get_stock_history (market-data store, split/bonus adjusted)"
         if lr.get("status") == "DROP_BOTTOM_10PCT":
+            # G157 (AR-E16): every excluded row keeps the price flags (demerger, cash event...) the browser reads
             excluded.append(_excluded(sym, m, ["LIQUIDITY_BOTTOM_10PCT"], [], src, p["last"], "AVOID",
-                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"], close=lc))
+                                      [f"LIQUIDITY_RANK_{lr.get('liquidity_rank')}"] + p["flags"], close=lc))
             continue
         if lr.get("status") != "KEEP":
-            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"], close=lc))
+            excluded.append(_excluded(sym, m, ["LIQUIDITY_DATA_MISSING"], ["liquidity"], src, p["last"],
+                                      flags=p["flags"], close=lc))
             continue
         if not p["ok"]:
             excluded.append(_excluded(sym, m, p["reasons"], p["missing"], src, p["last"], flags=p["flags"], close=lc))
             continue
         if u["is_financial"] and u["financial_type"] == "":
-            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"], close=lc))
+            excluded.append(_excluded(sym, m, ["LENDER_TYPE_UNRESOLVED"], ["financial_type"], src, p["last"],
+                                      flags=p["flags"], close=lc))
             continue
         f = fund_rows.get(sym, {})
         scored.append({"symbol": sym, "is_financial": u["is_financial"],
@@ -586,7 +589,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "flags": flags_by, "state": state, "ps": ps, "sell_rules": sr, "start_value": start_value,
             "costs": costs, "label": label, "sector_views": sv, "calls": calls,
             "notes": notes,               # G032 PARTLY_ESTIMATED / G126 ESTIMATED_DEMERGER run notes
-            "cash_event_min_share": model.get("unadjusted_cash_event_min_share"),           # G140
+            "cash_event_unread_watch_sessions": model.get("cash_event_unread_watch_sessions"),   # G158
+            "price_history_sessions": model.get("price_history_sessions"),                       # G159 review M1
             "universe_removed": removed,                                                      # G141
             "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):

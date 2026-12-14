@@ -341,6 +341,8 @@ Skills: superpowers:requesting-code-review, superpowers:verification-before-comp
 
 **Done 14 Dec 2026 (main `bd27eb3`):** fresh-clone `pytest -q` 2278 passed, 2 skipped; dry run PASS schema 2.1; both B1 planted cases stay closed in the engine; new issues AR-E16 (critical: the browser can still give a false SELL when an earlier gate drops the demerger flag), AR-E17 (high), AR-W17, AR-G09 (medium), AR-E18, AR-O28, AR-O29 (low) - gaps G157-G163, fixed in D86 step 2 (one PR, critical / high first); G163 (repo public, D87) is its own step after Sir's confirmation.
 
+**Fixes done 14 Dec 2026 (D86 step 2, #100):** G157 (critical) first, then G158, G159, G160, G161, G162 - one PR, each fix test-first (the new tests failed on `main` ada11fe); ST13-B2-6 re-decided under D83 (read dividend / rights amounts adjusted, unread ones gated for 20 sessions); choices D88-D90. 0 critical / high findings of A1 open. Next: D86 step 3 (PR #89).
+
 ### B3 - news and filings correctness
 
 **Goal:** tell quiet feeds from failed ones; keep undated / link-less NSE filings as SUSPECTED instead of rejecting
@@ -999,12 +1001,12 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G141 | B2-3 | 8 (added in step 12) | done (#95, closed in audit A1 14 Dec 2026) |
 | G142 | B5-1 | 8 (added in step 12) | open |
 | G156 | B5 | 8 (added in step 13 B2) | open |
-| G157 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G158 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G159 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G160 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G161 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
-| G162 | A1 fixes (D86 step 2) | 8 (added in audit A1) | open |
+| G157 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
+| G158 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
+| G159 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
+| G160 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
+| G161 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
+| G162 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
 | G163 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (D87, repo public 14 Dec 2026) |
 
 Rows listed: 124 after step 12 (116 + G134-G138, G140-G142; G139 goes to steps 9-10). Before step 12: 116 (106 step-8 rows + the 5 split rows + G054's B0a part + G127, G128, G129 = 115, + G133 added in steps 9-10; G110 itself is the table). Rows going only to steps 9-10 (G014, G015, G019, G068, G069, G077, G079, G081, G112, G113, G114) are in `plan/Future_development.md` (steps 9-10).

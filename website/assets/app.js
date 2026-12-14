@@ -24,7 +24,7 @@
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
   var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
-    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
+    NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
   // Batch 6A.4: the "Checks passed" pills (todays_list rows[].checks; holdings: W.checksPassed in this tab).
   var CHECK_TERM = { RANK: 'check_rank', REGIME: 'check_regime', RED_FLAGS: 'check_red_flags', DATA: 'check_data', LIQUIDITY_SERIES: 'check_liquidity_series',
@@ -59,6 +59,7 @@
     'SCORECARD_TILT_': 'code_scorecard_tilt', 'DEMERGER_UNADJUSTED_REVIEW': 'code_demerger_unadjusted_review', 'SURVEILLANCE_SERIES': 'code_surveillance_series',
     'HOLIDAY_LIST_MISSING_': 'code_holiday_list_missing', 'CONSTANT_OUT_OF_DATE': 'code_constant_out_of_date', 'SESSION_': 'code_session_check',
     'CA_RESIDUAL_REVIEW': 'code_ca_residual_review', 'UNADJUSTED_CASH_EVENT': 'code_unadjusted_cash_event', 'DEMERGER_ADJUSTED': 'code_demerger_adjusted',
+    'CASH_EVENT_FACTOR': 'code_cash_event_factor',
     'UNIVERSE_REMOVED_PENDING_REVIEW': 'code_universe_removed_pending_review' };
   // W5 algo engine (latest.json algo): literal term keys so the glossary test can check them.
   var ALGO_STATUS_TERM = { ACTIVE: 'algo_status_active', INFORMATION_ONLY: 'algo_status_info' };
@@ -469,7 +470,7 @@
       if (h.type === 'STOCK') {
         var d = W.demergerAlert(h, it.row), ce = W.cashEventAlert(h, it.row), ta = W.triageAlert(it.tri);
         if (d) alerts.push(d);
-        if (ce) alerts.push(ce);                    // G140 (B2-3): large dividend / rights ex-date after the buy date
+        if (ce) alerts.push(ce);                    // G140 / G158: unread dividend / rights amount after the buy date
         if (ta) alerts.push(ta);
         if (it.row && !isNum(it.close)) alerts.push({ code: 'PRICE_MISSING', rule: 'DATA', severity: 'WATCH', text: 'No close for this stock in the data: the stop-loss and trim rules are not checked today.' });
         if (it.high && it.high.partial) alerts.push({ code: 'TRAIL_PARTLY_CHECKED', rule: 'D22b', severity: 'INFO', text: 'The trailing stop is only partly checked: the price history in the file does not reach back to your buy date.' });
@@ -796,9 +797,10 @@
       it.term = it.slabFund ? { term: null, reason: 'slab rate (debt / liquid fund)' } : W.taxTerm(h.buy_date, today, T.tax && T.tax.longTermMonths);
       if (h.type === 'STOCK') {
         var hist = findHistory(h.id);
-        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
+        it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date, W.cashEventFactors(it.row)) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };   // G158: dividend / rights adjusted peak
         it.histO = hist.o;
-        it.stop = W.stopDistance(it.cb.usable ? it.cb.entry : null, it.close, it.cb.trail_ok ? it.high.value : null, rules.v || {});
+        it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
+           it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
         it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
       } else it.alerts = [];

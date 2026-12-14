@@ -439,6 +439,68 @@ for (const v of V.holding_verdict) {
     assert.equal(r.confidence, undefined);                       // 6A.4: no confidence label any more
   });
 }
+// G157 (AR-E16) / G159 (AR-W17): an engine watchlist row + a holding -> the row alerts (demerger / cash event) plus
+// the other alerts of the case -> the verdict. The Python mirror runs the same group (test_audit_b5_todays_list.py).
+for (const v of V.holding_rows || []) {
+  test(`Holding row ${v.id}: ${v.note}`, () => {
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(v.extra_alerts || []);
+    assert.deepEqual(alerts.map(a => a.code), v.expect.alert_codes);
+    const r = W.holdingVerdict(alerts);
+    assert.deepEqual({ verdict: r.verdict, basis: r.basis }, { verdict: v.expect.verdict, basis: v.expect.basis });
+  });
+}
+// G158 (AR-E17): read dividend / rights amounts are adjusted (CASH_EVENT_FACTOR row flags), not gated - the entry for
+// STOP_LOSS_ENTRY and the trailing peak are multiplied by the factors after the buy date.
+for (const v of V.cash_factor_stops || []) {
+  test(`Cash factor ${v.id}: ${v.note}`, () => {
+    const factors = W.cashEventFactors(v.row);
+    const highest = v.history ? W.highestCloseSince(v.history, v.holding.id, v.holding.buy_date, factors) : v.ctx.highest;
+    if ('highest' in v.expect) assert.ok(close(highest.value, v.expect.highest, 1e-9), `highest ${highest.value}`);
+    const sa = W.sellAlerts(v.holding, v.row, v.close, { ...v.ctx, highest });
+    const alerts = [W.demergerAlert(v.holding, v.row), W.cashEventAlert(v.holding, v.row)].filter(Boolean).concat(sa);
+    const codes = alerts.map(a => a.code), by = Object.fromEntries(alerts.map(a => [a.code, a]));
+    for (const c of v.expect.codes_include) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
+    for (const c of v.expect.codes_exclude) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
+    for (const [c, txt] of Object.entries(v.expect.text_includes || {})) assert.ok(by[c].text.includes(txt), `${c}: ${by[c].text}`);
+    for (const [c, sev] of Object.entries(v.expect.severity || {})) assert.equal(by[c].severity, sev, c);
+    for (const [c, rule] of Object.entries(v.expect.rule || {})) assert.equal(by[c].rule, rule, c);
+    assert.ok(close(100 * W.cashEntryFactor(v.holding, v.row), v.expect.entry, 1e-9), 'entry factor');
+    assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
+  });
+}
+test('cashEntryFactor: the one entry factor sellAlerts and My Portfolio\'s stop distance both use (G158)', () => {
+  const row = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2025-09-22 DIVIDEND 0.800000', 'CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000',
+    'CASH_EVENT_FACTOR 2026-12-05 DIVIDEND 0.5'] };
+  const h = (buy) => ({ type: 'STOCK', id: 'X', quantity: 1, avg_cost: 100, buy_date: buy });
+  assert.ok(close(W.cashEntryFactor(h('2024-06-03'), row), 0.8 * 0.975, 1e-12), 'both after the buy date; 12-05 is after the row date');
+  assert.ok(close(W.cashEntryFactor(h('2026-01-02'), row), 0.975, 1e-12), 'only the one after the buy date');
+  assert.equal(W.cashEntryFactor(h('2026-08-14'), row), 1, 'an ex-date on the buy date is not applied');
+  // review I1 (changed on purpose): no buy date -> only the factors within 365 days before the row date (2025-09-22 is
+  // 438 days back and left out)
+  assert.ok(close(W.cashEntryFactor(h(undefined), row), 0.975, 1e-12), 'no buy date: the last year only');
+  assert.equal(W.cashEntryFactor(h(undefined), { flags: row.flags }), 1, 'no row date: no window, no factor');
+  const edge = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2025-12-04 DIVIDEND 0.9', 'CASH_EVENT_FACTOR 2025-12-03 DIVIDEND 0.8'] };
+  assert.ok(close(W.cashEntryFactor(h(undefined), edge), 0.9, 1e-12), '365 days back is inside, 366 is not');
+  assert.equal(W.cashEntryFactor(h('2024-06-03'), null), 1);
+  assert.equal(W.cashEntryFactor(h('2024-06-03'), { asof: '2026-12-04', flags: [] }), 1);
+  // the STOP_LOSS_ENTRY alert and stopDistance on the same adjusted entry agree
+  const rules = { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20 };
+  const f = W.cashEntryFactor(h('2024-06-03'), row);
+  const sd = W.stopDistance(100 * f, 63, null, rules);
+  const al = W.sellAlerts(h('2024-06-03'), { ...row, rank: 5, decision: 'HOLD', triage_inputs: { red_flags: [] } }, 63, { today: '2026-12-07', rules });
+  assert.equal(sd.entry_hit, al.some(a => a.code === 'STOP_LOSS_ENTRY'));
+});
+test('cashEventFactors reads only valid CASH_EVENT_FACTOR flags on or before the row date', () => {
+  const row = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000', 'CASH_EVENT_FACTOR 2026-12-05 DIVIDEND 0.9',
+    'CASH_EVENT_FACTOR 2026-02-30 DIVIDEND 0.9', 'CASH_EVENT_FACTOR 2026-07-01 RIGHTS 1.2', 'CASH_EVENT_FACTOR 2026-07-02 RIGHTS 0',
+    'CASH_EVENT_FACTOR 2026-07-03 RIGHTS abc', 'UNADJUSTED_CASH_EVENT 2026-07-04 DIVIDEND', 'CASH_EVENT_FACTOR 2026-07-05 RIGHTS 1'] };
+  assert.deepEqual(W.cashEventFactors(row), [{ ex_date: '2026-07-05', kind: 'RIGHTS', factor: 1 }, { ex_date: '2026-08-14', kind: 'DIVIDEND', factor: 0.975 }]);
+  assert.deepEqual(W.cashEventFactors(null), []);
+  // without factors highestCloseSince is unchanged
+  const h = { dates: ['2026-08-12', '2026-08-13', '2026-08-14'], closes: { X: [100, 120, 93.6] } };
+  assert.equal(W.highestCloseSince(h, 'X', '2026-01-01').value, 120);
+  assert.equal(W.highestCloseSince(h, 'X', '2026-01-01', []).value, 120);
+});
 test('Holding verdict: no alert that is not one of the sell rules can ever give SELL (fault 1 of the W7 branch)', () => {
   const codes = ['TRIM', 'RANK_EXIT_PENDING', 'RED_FLAG_SUSPECTED', 'RANK_EXIT_DELAYED_FOR_LTCG', 'NEWS_NEGATIVE', 'TRIAGE_REVIEW', 'ALGO_EXIT', 'ALGO_STOPPED',
     'ALGO_TARGET_HIT', 'PROFIT_ALERT', 'NEEDS_DATA', 'COST_BASIS_CHECK', 'DEMERGER_CHECK', 'ANYTHING_ELSE'];

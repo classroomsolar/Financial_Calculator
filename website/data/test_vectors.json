@@ -9947,5 +9947,673 @@
     ]
    }
   }
+ ],
+ "holding_rows": [
+  {
+   "id": "holding_verdict_demerger_liquidity_avoid",
+   "note": "G157 (AR-E16): a held stock in the bottom-10% liquidity band (AVOID row) with an unadjusted demerger after the buy date - the row now keeps the demerger flag, so the rank exit and the stop-loss on the false fall are not applied: WATCH, never SELL",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "AVOID",
+    "rank": null,
+    "reasons": [
+     "LIQUIDITY_BOTTOM_10PCT"
+    ],
+    "flags": [
+     "LIQUIDITY_RANK_142",
+     "DEMERGER_UNADJUSTED_REVIEW 2026-10-07"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_price_gaps",
+   "note": "G157 (AR-E16): a held stock with more than 5 price gaps (INSUFFICIENT_DATA, PRICE_GAPS_IN_LOOKBACK) and an unadjusted demerger after the buy date - the row keeps the demerger flag: the trailing stop on the false fall is not applied",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "INSUFFICIENT_DATA",
+    "rank": null,
+    "reasons": [
+     "PRICE_GAPS_IN_LOOKBACK"
+    ],
+    "flags": [
+     "PRICE_GAPS_7_OF_253",
+     "DEMERGER_UNADJUSTED_REVIEW 2026-10-07"
+    ],
+    "missing": [
+     "price_history_gaps"
+    ]
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_TRAIL",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_liquidity_avoid_without_flag_control",
+   "note": "G157 control: the same AVOID row as main published it (no demerger flag) gives a false SELL - the reason the engine must keep the flag",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "AVOID",
+    "rank": null,
+    "reasons": [
+     "LIQUIDITY_BOTTOM_10PCT"
+    ],
+    "flags": [
+     "LIQUIDITY_RANK_142"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "RANK_EXIT",
+     "rule": "D22a",
+     "severity": "SELL"
+    },
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "RANK_EXIT",
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_old_lot_unchecked",
+   "note": "G159 (AR-W17): a demerger adjusted 300 sessions ago (DEMERGER_ADJUSTED, now published without a window), lot bought before it and cost basis not checked: the stop-loss and trim stay off - WATCH, basis DEMERGER_CHECK",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2024-06-03"
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 30,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_ADJUSTED 2025-09-22"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "DEMERGER_CHECK",
+     "STOP_LOSS_ENTRY",
+     "TRIM"
+    ],
+    "verdict": "WATCH",
+    "basis": [
+     "DEMERGER_CHECK"
+    ]
+   }
+  },
+  {
+   "id": "holding_verdict_demerger_old_lot_checked_control",
+   "note": "G159 control: the same old lot marked cost_basis_checked=yes - no DEMERGER_CHECK, the stop-loss SELL stands",
+   "holding": {
+    "id": "SYNDEMRG",
+    "type": "STOCK",
+    "buy_date": "2024-06-03",
+    "cost_basis_checked": true
+   },
+   "row": {
+    "symbol": "SYNDEMRG",
+    "asof": "2026-12-04",
+    "decision": "HOLD",
+    "rank": 30,
+    "reasons": [],
+    "flags": [
+     "DEMERGER_ADJUSTED 2025-09-22"
+    ],
+    "missing": []
+   },
+   "extra_alerts": [
+    {
+     "code": "STOP_LOSS_ENTRY",
+     "rule": "D22b",
+     "severity": "SELL"
+    },
+    {
+     "code": "TRIM",
+     "rule": "D22d",
+     "severity": "TRIM"
+    }
+   ],
+   "expect": {
+    "alert_codes": [
+     "STOP_LOSS_ENTRY",
+     "TRIM"
+    ],
+    "verdict": "SELL",
+    "basis": [
+     "STOP_LOSS_ENTRY"
+    ]
+   }
+  }
+ ],
+ "cash_factor_stops": [
+  {
+   "id": "holding_verdict_ordinary_dividend_stop_on",
+   "note": "G158 (AR-E17): a 2.5% ordinary dividend after the buy date (CASH_EVENT_FACTOR 0.975) does not switch the stop-loss off: the close 50% below cost is a stop-loss SELL on the dividend-adjusted entry (100 x 0.975 = 97.50)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 50,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [
+     "CASH_EVENT_CHECK"
+    ],
+    "verdict": "SELL",
+    "entry": 97.5,
+    "text_includes": {
+     "STOP_LOSS_ENTRY": "dividend/rights adjusted x0.975"
+    }
+   }
+  },
+  {
+   "id": "holding_verdict_dividend_drop_is_not_a_stop",
+   "note": "G158: a 22% special dividend after the buy date (factor 0.78) and the close fell only by it (cost x 0.78 = 78): the adjusted entry is 78 and the adjusted peak 78 - no stop alert, HOLD",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 RIGHTS 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 78,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      100,
+      78,
+      78
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 78,
+    "highest": 78
+   }
+  },
+  {
+   "id": "highest_close_since_with_cash_factors",
+   "note": "G158: the trailing peak is adjusted - a close of 120 before the ex-date counts as 120 x 0.78 = 93.6, so a close of 93.6 is no trailing-stop hit (unadjusted: 22% below 120 = a false STOP_LOSS_TRAIL)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 93.6,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      120,
+      93.6,
+      93.6
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 78,
+    "highest": 93.6
+   }
+  },
+  {
+   "id": "cash_factor_no_buy_date_last_year_only",
+   "note": "G158 review I1 (renamed on purpose from cash_factor_no_buy_date_uses_every_factor): no buy date - only the factors with an ex-date within 365 days before the row date are applied (2026-01-10 x0.96 and 2026-08-14 x0.97 = 0.9312; 2025-11-01 and 2024-08-14 are older and left out), plus an INFO note asking for the buy date. Entry 93.12, stop 76.36: a close of 70 is a stop-loss (every factor would have given 0.7077 and no stop)",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2024-08-14 DIVIDEND 0.800000",
+     "CASH_EVENT_FACTOR 2025-11-01 DIVIDEND 0.950000",
+     "CASH_EVENT_FACTOR 2026-01-10 DIVIDEND 0.960000",
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.970000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 70,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "CASH_FACTOR_NO_BUY_DATE"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "SELL",
+    "entry": 93.12,
+    "severity": {
+     "CASH_FACTOR_NO_BUY_DATE": "INFO"
+    },
+    "rule": {
+     "CASH_FACTOR_NO_BUY_DATE": "D22b"
+    },
+    "text_includes": {
+     "CASH_FACTOR_NO_BUY_DATE": "buy_date"
+    }
+   }
+  },
+  {
+   "id": "cash_factor_no_buy_date_recent_payouts_no_stop",
+   "note": "G158 review I1: the same no-buy-date lot, close below cost only by the last year's payouts (90 > 76.36): no stop alert, the INFO note only - HOLD",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2024-08-14 DIVIDEND 0.800000",
+     "CASH_EVENT_FACTOR 2025-11-01 DIVIDEND 0.950000",
+     "CASH_EVENT_FACTOR 2026-01-10 DIVIDEND 0.960000",
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.970000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 90,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "CASH_FACTOR_NO_BUY_DATE"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 93.12
+   }
+  },
+  {
+   "id": "cash_factor_before_buy_date_not_applied",
+   "note": "G158: a factor whose ex-date is on or before the buy date is not applied (the lot was bought after the payout): the stop compares the cost as given",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-08-14"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 78,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 100
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "codes_exclude": [],
+    "verdict": "SELL",
+    "entry": 100
+   }
+  },
+  {
+   "id": "cash_factor_old_lot_dividend_before_price_history",
+   "note": "G158 (lead ruling): a read 20% dividend about 300 sessions back (older than the 260-session price history) after the buy date - its factor is published, so the entry of the old lot is adjusted (100 x 0.8 = 80): a close below cost only by that dividend is no stop-loss",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2024-06-03"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2025-09-22 DIVIDEND 0.800000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 82,
+     "partial": true
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 80
+   }
+  },
+  {
+   "id": "cash_factor_trail_text_says_adjusted_peak",
+   "note": "G158 review M7: a trailing stop on the dividend-adjusted peak (120 x 0.78 = 93.6, stop 74.88; close 70) says so in its text",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 70,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      120,
+      93.6,
+      70
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_TRAIL"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "entry": 78,
+    "highest": 93.6,
+    "text_includes": {
+     "STOP_LOSS_TRAIL": "dividend/rights adjusted peak"
+    }
+   }
+  }
  ]
 }

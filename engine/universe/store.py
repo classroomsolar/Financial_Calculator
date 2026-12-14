@@ -485,6 +485,14 @@ def rights_price_effect(purpose: str | None, t1_close: float) -> float | None:
     return max(0.0, r * (t1_close - s) / ((n + r) * t1_close))
 
 
+def rights_issue_exact(purpose: str | None) -> bool:
+    """G158 (AR-E17): NSE's rights text gives the ratio R:N AND the issue price itself (not only a premium, whose face
+    value is not printed), e.g. 'Rights 1:4 @ Rs 20/-'. Only then is the TERP factor exact enough to adjust the
+    stop-loss automatically; any other rights text is left unread (WATCH DATA for a limited time)."""
+    m, pm = RIGHTS_RATIO_RE.search(purpose or ""), RIGHTS_PRICE_RE.search(purpose or "")
+    return bool(m and pm and not pm.group(1))
+
+
 def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, other_events: list[dict] | None,
                            min_share: float, reviewed_dates=()) -> list[dict]:
     """G140 (B2-3): DIVIDEND and RIGHTS ex-dates the price series is NOT adjusted for (only SPLIT / BONUS are,
@@ -492,7 +500,8 @@ def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, 
     move - is at least `min_share` of the raw T-1 close. Dividends of one ex-date are added. An amount that cannot
     be read is returned with share None (fail closed: the stop-loss is not trusted across it). A date in
     `reviewed_dates` (a reviewed price-factor row applied by the store) is not returned.
-    -> [{"ex_date", "kind": DIVIDEND | RIGHTS, "share": float | None, "t1_close", "purpose"}] sorted by date."""
+    -> [{"ex_date", "kind": DIVIDEND | RIGHTS, "share": float | None, "t1_close", "purpose", "purposes"}] sorted by
+    date (purposes = every NSE text of that ex-date and kind, G158 reads each one)."""
     if not raw:
         return []
     by: dict[tuple, dict] = {}
@@ -518,5 +527,6 @@ def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, 
             share = None if any(e is None for e in effs) else sum(effs)
         if share is None or share >= min_share - 1e-12:
             out.append({"ex_date": ex, "kind": kind, "share": None if share is None else round(share, 6),
-                        "t1_close": p, "purpose": "; ".join(str(x) for x in purposes if x)[:200]})
+                        "t1_close": p, "purpose": "; ".join(str(x) for x in purposes if x)[:200],
+                        "purposes": [x for x in purposes]})
     return out

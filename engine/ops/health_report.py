@@ -578,6 +578,14 @@ def minutes_notes(block: dict) -> list[str]:
     return out
 
 
+def _attempt(d: dict) -> int:
+    """G161: the run_attempt of a run / job / cache entry (the cache stores "attempt"); missing or bad = 1."""
+    try:
+        return max(int(d.get("run_attempt") or d.get("attempt") or 1), 1)
+    except (TypeError, ValueError):
+        return 1
+
+
 def collect_actions_minutes(now: dt.datetime, repo: str, fetch, cache: dict | None, token: str = "") -> tuple[dict, dict]:
     """Month-to-date minutes by the jobs API with an incremental cache. fetch(path) -> parsed JSON (raises on any
     fault); cache = {"month", "runs": {run id: minutes}} from actions_minutes/<month>.json (None / other month =
@@ -592,7 +600,9 @@ def collect_actions_minutes(now: dt.datetime, repo: str, fetch, cache: dict | No
         while more and page <= 20:
             doc = fetch(f"repos/{repo}/actions/runs?per_page=100&page={page}&created=%3E%3D{first.isoformat()}")
             batch = doc.get("workflow_runs") or []
-            new_runs += [r for r in batch if r.get("status") == "completed" and str(r.get("id")) not in runs_c]
+            # G161 (AR-O28): a run is read again when its run_attempt grew past the cached one (no attempt = 1)
+            new_runs += [r for r in batch if r.get("status") == "completed"
+                         and (str(r.get("id")) not in runs_c or _attempt(r) > _attempt(runs_c[str(r.get("id"))]))]
             more = len(batch) == 100
             page += 1
         complete, done = True, 0
@@ -607,8 +617,15 @@ def collect_actions_minutes(now: dt.datetime, repo: str, fetch, cache: dict | No
                 if len(jd.get("jobs") or []) < 100:
                     break
                 jp += 1
+            old = runs_c.get(str(r["id"]))
+            if old:        # only the jobs of the attempts not counted yet (filter=all lists every attempt)
+                jobs = [j for j in jobs if _attempt(j) > _attempt(old)]
             t = month_to_date_minutes(jobs, month)
-            runs_c[str(r["id"])] = {"minutes": t["minutes"], "milli_usd": round(t["cost_usd"] * 1000)}
+            entry = {"minutes": t["minutes"] + (int(old["minutes"]) if old else 0),
+                     "milli_usd": round(t["cost_usd"] * 1000) + (int(old["milli_usd"]) if old else 0)}
+            if _attempt(r) > 1:
+                entry["attempt"] = _attempt(r)       # kept only above 1: an old entry without it = attempt 1
+            runs_c[str(r["id"])] = entry
             done += 1
         block = totals_from_runs(runs_c, month, complete=complete)
         block["source"] = "GitHub Actions jobs API, each job rounded up to a whole minute"

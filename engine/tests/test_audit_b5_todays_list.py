@@ -580,6 +580,17 @@ def test_holding_verdict_vectors(v):
     assert "confidence" not in r                      # batch 6A.4: the pills replace the label
 
 
+@pytest.mark.parametrize("v", VEC.get("holding_rows") or [], ids=lambda v: v["id"])
+def test_holding_row_vectors(v):
+    """G157 (AR-E16) / G159 (AR-W17): the Python mirror of wealth_core demergerAlert / cashEventAlert on an engine
+    row gives the same alerts and the same verdict as the browser (website/tests/test_wealth_core.mjs)."""
+    alerts = [a for a in (tl.demerger_alert(v["holding"], v["row"]), tl.cash_event_alert(v["holding"], v["row"])) if a]
+    alerts += v.get("extra_alerts") or []
+    assert [a["code"] for a in alerts] == v["expect"]["alert_codes"]
+    r = tl.holding_verdict(alerts)
+    assert (r["verdict"], r["basis"]) == (v["expect"]["verdict"], v["expect"]["basis"])
+
+
 def test_holding_verdict_is_sell_only_for_sirs_rules():
     """Fault 1 of the W7 branch: RANK_EXIT pending and TRIM were treated as hard sells."""
     sells = {v["id"] for v in VEC["holding_verdict"] if v["expect"]["verdict"] == "SELL"}

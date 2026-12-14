@@ -74,8 +74,12 @@ def test_demerger_in_lookback_is_insufficient_data(syn):
     assert not p["ok"] and p["reasons"] == ["DEMERGER_UNADJUSTED_REVIEW"] and p["missing"] == ["demerger_price_factor"]
     assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"] and p["closes"] == []
     assert p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]              # the close is still shown (held stock)
-    # control: the same store with a lookback that ends before the ex-date -> ranked as before
+    # control: the same store with a lookback that ends before the ex-date -> ranked as before; G159 (AR-W17,
+    # changed on purpose in D86 step 2): the row flag stays while the ex-date is in the 260-session price history
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
+    assert p["ok"] and f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30,
+                                                             "price_history_sessions": 30})
     assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
 
 
@@ -161,11 +165,12 @@ def test_residual_flag_in_window_blocks_buy(syn):
 
 
 def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
-    """G140: a dividend of at least model.json unadjusted_cash_event_min_share (2%) of the T-1 raw close inside the
-    lookback -> flag 'UNADJUSTED_CASH_EVENT <date> DIVIDEND'; momentum stays price-only, so the stock is ranked."""
+    """G140 -> G158 (AR-E17; changed on purpose in D86 step 2): a 3% dividend whose amount NSE's text gives is ADJUSTED,
+    not gated: the row carries 'CASH_EVENT_FACTOR <date> DIVIDEND <1 - D / T-1 close, 6 dp>' (the browser adjusts the
+    entry and the peak with it) and no UNADJUSTED_CASH_EVENT; momentum stays price-only, so the stock is ranked."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
-    assert MODEL["unadjusted_cash_event_min_share"] == 0.02
+    assert MODEL["cash_event_unread_watch_sessions"] == 20 and "unadjusted_cash_event_min_share" not in MODEL
     ps0 = prices.PriceStore(e["store"])
     raw = [b for b in ps0.raw("SYN050") if b["date"] <= asof]
     ex = raw[-30]["date"]
@@ -173,13 +178,79 @@ def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
     div = {"exDate": ex, "actionType": "DIVIDEND", "purpose": f"Special Dividend - Rs {amt} Per Share"}
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=[div]))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
-    assert p["ok"] and f"UNADJUSTED_CASH_EVENT {ex} DIVIDEND" in p["flags"]
+    f = 1 - round(amt / raw[-31]["close"], 6)
+    assert p["ok"] and f"CASH_EVENT_FACTOR {ex} DIVIDEND {f:.6f}" in p["flags"]
+    assert not any(x.startswith("UNADJUSTED_CASH_EVENT") for x in p["flags"])
+
+
+def test_cash_event_flags_read_factor_window_and_unread_for_20_sessions(syn):
+    """G158: CASH_EVENT_FACTOR for every read event the store knows on or before the data date (lead ruling, D86 step 2:
+    no 260-session limit - changed on purpose - so the browser adjusts the entry of a lot older than price_history,
+    as the engine does); UNADJUSTED_CASH_EVENT only for an unread amount inside the last
+    cash_event_unread_watch_sessions (20) sessions. The stock stays ranked."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    ps0 = prices.PriceStore(e["store"])
+    rawd = {b["date"]: b for b in ps0.raw("SYN050")}
+    prev = {d: upto[i - 1] for i, d in enumerate(upto) if i}
+    rd = lambda d: f"Dividend - Rs {round(rawd[prev[d]]['close'] * 0.01, 2)} Per Share"   # noqa: E731
+    divs = [{"exDate": upto[-258], "actionType": "DIVIDEND", "purpose": rd(upto[-258])},      # read, beyond 253
+            {"exDate": upto[-262], "actionType": "DIVIDEND", "purpose": rd(upto[-262])},      # read, beyond 260 too
+            {"exDate": upto[-10], "actionType": "DIVIDEND", "purpose": "Interim Dividend"},   # unread, inside 20
+            {"exDate": upto[-25], "actionType": "DIVIDEND", "purpose": "Interim Dividend"}]   # unread, older
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=divs))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"]
+    fac = [x for x in p["flags"] if x.startswith("CASH_EVENT_FACTOR")]
+    assert [x.split()[1] for x in fac] == [upto[-262], upto[-258]] and {x.split()[2] for x in fac} == {"DIVIDEND"}
+    assert all(0.98 < float(x.split()[3]) < 1.0 for x in fac)
+    assert [x for x in p["flags"] if x.startswith("UNADJUSTED_CASH_EVENT")] == \
+        [f"UNADJUSTED_CASH_EVENT {upto[-10]} DIVIDEND"]
+
+
+class _CAPs:
+    """SYNTHETIC minimal store: one symbol, close 100 every session, the given corporate-action rows."""
+
+    def __init__(self, divs=(), others=(), factors=()):
+        days = ["2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09"]
+        self.bars = [{"date": d, "close": 100.0} for d in days]
+        self.ca = {"status": "ok", "dividend_events": list(divs), "other_events": list(others),
+                   "price_factors": list(factors)}
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": [], "corporate_actions": self.ca}
+
+    def raw(self, sym):
+        return self.bars
+
+
+def test_cash_adjustments_reads_dividends_and_exact_rights_only():
+    """G158: read = a dividend with an amount (factor 1 - D / T-1 close) or a rights issue whose text gives the ratio
+    and the exact price (factor TERP / P); unread = no amount, a premium-only rights price, or a factor outside (0, 1];
+    a date a reviewed price-factor row adjusted is left out."""
+    ps = _CAPs(divs=[{"exDate": "2026-03-03", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 2.5 Per Share"},
+                     {"exDate": "2026-03-04", "actionType": "DIVIDEND", "purpose": "Interim Dividend"},
+                     {"exDate": "2026-03-05", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 150 Per Share"}],
+               others=[{"exDate": "2026-03-06", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Rs 20/-"},
+                       {"exDate": "2026-03-09", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Premium Rs 20/-"}])
+    ca = prices.cash_adjustments(ps, "AAA")
+    read = {(r["ex_date"], r["kind"]): r for r in ca["read"]}
+    assert set(read) == {("2026-03-03", "DIVIDEND"), ("2026-03-06", "RIGHTS")}
+    assert read[("2026-03-03", "DIVIDEND")]["factor"] == pytest.approx(0.975)
+    assert read[("2026-03-06", "RIGHTS")]["factor"] == pytest.approx(0.84)      # TERP (4 x 100 + 20) / 5 = 84
+    unread = {(u["ex_date"], u["kind"]) for u in ca["unread"]}
+    assert unread == {("2026-03-04", "DIVIDEND"), ("2026-03-05", "DIVIDEND"), ("2026-03-09", "RIGHTS")}
+    ps = _CAPs(divs=[{"exDate": "2026-03-03", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 2.5 Per Share"}],
+               factors=[{"exDate": "2026-03-03"}])
+    assert prices.cash_adjustments(ps, "AAA") == {"read": [], "unread": []}
 
 
 def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     """G134 (B2-3): once a reviewed price-factor row has adjusted the series the store writes 'DEMERGER_ADJUSTED
     <ex-date>' in place of DEMERGER_UNADJUSTED: the stock is ranked normally (B1's gate honours the row) and the row
-    keeps the flag 'DEMERGER_ADJUSTED <ex-date>' while the date is in the lookback (the browser checks old lots)."""
+    keeps the flag 'DEMERGER_ADJUSTED <ex-date>' (the browser checks old lots). G159 (AR-W17, changed on purpose in
+    D86 step 2): the flag has no window any more - it stays when the lookback ends before the date."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
     ps0 = prices.PriceStore(e["store"])
@@ -189,4 +260,107 @@ def test_adjusted_demerger_keeps_a_row_flag_and_is_ranked(syn):
     assert p["ok"] and f"DEMERGER_ADJUSTED {ex}" in p["flags"]
     assert not any(f.startswith("DEMERGER_UNADJUSTED") for f in p["flags"])
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, {**MODEL, "lookback_sessions": 30})
-    assert p["ok"] and not any(f.startswith("DEMERGER_ADJUSTED") for f in p["flags"])
+    assert p["ok"] and f"DEMERGER_ADJUSTED {ex}" in p["flags"]
+
+
+# ---------------- G157 (AR-E16): the event flags are built before every early return ----------------
+class _GapStore(prices.PriceStore):
+    """SYNTHETIC: the store with `drop` sessions of one symbol removed from BOTH its raw and adjusted series (lost
+    bars: the next raw bar's previous close is the dropped bar's close, so the not-traded rule cannot excuse them)."""
+
+    def __init__(self, root, sym, drop):
+        super().__init__(root)
+        self._sym, self._drop = sym, set(drop)
+
+    def raw(self, sym):
+        bars = super().raw(sym)
+        return [b for b in bars if b["date"] not in self._drop] if sym == self._sym else bars
+
+    def adj(self, sym):
+        bars = super().adj(sym)
+        return [b for b in bars if b["date"] not in self._drop] if sym == self._sym else bars
+
+
+def test_demerger_flag_survives_price_gaps_gate(syn):
+    """G157 (AR-E16): a stock with an unadjusted demerger inside the lookback AND more price gaps than
+    max_price_gap_sessions_12m keeps reason PRICE_GAPS_IN_LOOKBACK, and its row now also carries the demerger flag
+    (the browser reads only the row). main: the PRICE_GAPS return came before the flag was added."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    ps0 = prices.PriceStore(e["store"])
+    ex = ps0.entry("SYNDEMRG")["flags"][0].split()[1]
+    upto = [d for d in calendar if d <= asof]
+    drop = upto[-120:-113]                                   # 7 lost sessions (limit 5), well away from the ex-date
+    assert len(drop) == 7 and MODEL["max_price_gap_sessions_12m"] == 5 and ex not in drop
+    ps = _GapStore(e["store"], "SYNDEMRG", drop)
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["PRICE_GAPS_IN_LOOKBACK"] and p["missing"] == ["price_history_gaps"]
+    assert "PRICE_GAPS_7_OF_253" in p["flags"]
+    assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+
+
+def test_demerger_flag_survives_stale_prices_gate(syn):
+    """G157 (AR-E16): the same stock read one session after its last bar -> reason STALE_PRICES (unchanged) AND the
+    demerger flag. main: the STALE_PRICES return came before the flag was added."""
+    e, ps, syms, calendar = syn
+    last = ps.adj("SYNDEMRG")[-1]["date"]
+    asof = "2026-12-07"                                      # the next NSE session after Fri 4 Dec (no bar yet)
+    assert last == "2026-12-04"
+    ex = ps.entry("SYNDEMRG")["flags"][0].split()[1]
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert not p["ok"] and p["reasons"] == ["STALE_PRICES"] and p["missing"] == ["price_history_current"]
+    assert p["last"] == last and p["last_close"] == ps.adj("SYNDEMRG")[-1]["close"]
+    assert f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+
+
+# ---------------- G159 (AR-W17): the browser guards do not lapse after the lookback ----------------
+def test_adjusted_demerger_flag_has_no_window(syn):
+    """G159 (AR-W17): 'DEMERGER_ADJUSTED <ex>' is published for every adjusted-demerger ex-date on or before the data
+    date (here 300 sessions back, outside the 253-session lookback and the 260-session history), so the browser's
+    G134 rule (stop-loss and trim off for a lot bought before it) lasts until holdings.csv says cost_basis_checked=yes.
+    main: the flag lapsed with the lookback. A date after the data date is not published."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    old = upto[-300]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_ADJUSTED {old}", "DEMERGER_ADJUSTED 2026-12-07"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and f"DEMERGER_ADJUSTED {old}" in p["flags"]
+    assert "DEMERGER_ADJUSTED 2026-12-07" not in p["flags"]
+
+
+def test_unadjusted_demerger_flag_covers_the_price_history_span(syn):
+    """G159 (AR-W17): 'DEMERGER_UNADJUSTED_REVIEW <ex>' is published while ex is inside the last
+    max(lookback_sessions, price_history_sessions) sessions (253 vs 260), so the browser's 260-session trailing peak
+    never holds the unadjusted pre-ex closes without a DEMERGER_CHECK. Ranking is still tied to the 253-session lookback:
+    256 sessions back -> flag present AND the stock ranked (ok); 262 back -> no flag. main: no flag after 253."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    assert MODEL["lookback_sessions"] == 253 and MODEL["price_history_sessions"] == 260
+    ex = upto[-256]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_UNADJUSTED {ex}"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and p["reasons"] == [] and f"DEMERGER_UNADJUSTED_REVIEW {ex}" in p["flags"]
+    ex2 = upto[-262]
+    ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_UNADJUSTED {ex2}"]))
+    p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
+    assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
+
+
+def test_old_read_dividend_factor_is_published_for_old_lots(syn):
+    """G158 (lead ruling on concern 1): a read dividend about 300 sessions back - outside the 260-session price
+    history - is still published as CASH_EVENT_FACTOR, so sellAlerts adjusts the entry of a lot bought before it
+    exactly as rules.decide does (browser and engine agree). A date after the data date is not published."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    ps0 = prices.PriceStore(e["store"])
+    rawd = {b["date"]: b for b in ps0.raw("SYN050")}
+    old = upto[-300]
+    t1 = rawd[upto[-301]]["close"]
+    amt = round(t1 * 0.04, 2)
+    divs = [{"exDate": old, "actionType": "DIVIDEND", "purpose": f"Final Dividend - Rs {amt} Per Share"}]
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=divs))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"] and f"CASH_EVENT_FACTOR {old} DIVIDEND {1 - round(amt / t1, 6):.6f}" in p["flags"]
