@@ -4,11 +4,11 @@ Private India wealth and equity research system for one owner: each weekday it r
 the newspapers the owner uploads, and publishes buy/sell research with reasons on a private
 website. It never places an order.
 
-**Documents (Sir's 14-step workflow of 12 Dec 2026; rules in [CLAUDE.md](CLAUDE.md)):**
-* [`plan/`](plan/): the live documents - `Development_Report.md` (everything built so far),
-  `Decision_Register.md` (all decisions), `Audit_report.md`, `Gaps_list.md`, `Development_SoFar.md`
-  (plan to correct what is built) and `Future_development.md` (future plan), added step by step.
-* [CLAUDE.md](CLAUDE.md): the rule list Claude reads first, including the workflow.
+**Documents (rules in [CLAUDE.md](CLAUDE.md)):**
+* [`plan/`](plan/): the live documents - `Plan.md` (the one build plan, in order), `Decision_Register.md`
+  (all decisions), `Development_Report.md` (everything built so far), `Audit_report.md`, `Gaps_list.md`,
+  and the detailed specs `Development_SoFar.md` and `Future_development.md`.
+* [CLAUDE.md](CLAUDE.md): the rule list Claude reads first.
 * [PROJECT_MASTER.md](PROJECT_MASTER.md) and [RESEARCH_UPGRADE_SPEC.md](RESEARCH_UPGRADE_SPEC.md):
   old records, kept as sources until their content has moved into `plan/`.
 
