@@ -483,6 +483,247 @@
    "attempt": 2,
    "milli_usd": 60,
    "minutes": 10
+  },
+  "48223025617": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48223197472": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48223459880": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48223643029": {
+   "milli_usd": 252,
+   "minutes": 42
+  },
+  "48223779689": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48224183747": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48224773691": {
+   "attempt": 2,
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48225262466": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48225262469": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "48225772820": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48226141308": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48226141330": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48226665724": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48227701392": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48229317599": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48230447014": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "48230448739": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "48230450250": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "48230460937": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48230461051": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48230534693": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "48230534832": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48230571912": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48230572000": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48230918853": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48231064278": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48231064308": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48231609006": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48232253868": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48232257015": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48233071849": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48233265374": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48233400723": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48233400725": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48233400726": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48233763637": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48234167211": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48234167267": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48234167342": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48234576243": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48236008233": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48236388338": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48237664361": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48237664498": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "48237664500": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48238193789": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48238867511": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "48238970641": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48239026397": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48240105344": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48240686522": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "48243486052": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48244128748": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48248433752": {
+   "milli_usd": 36,
+   "minutes": 6
+  },
+  "48249155149": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48252728784": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48253306570": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "48310984697": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48311816336": {
+   "milli_usd": 30,
+   "minutes": 5
+  },
+  "48321344835": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
