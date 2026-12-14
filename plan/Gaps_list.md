@@ -15,6 +15,7 @@ workflow: `plan/Development_Report.md`, `plan/Decision_Register.md`, `plan/Audit
 * **Steps 9-10 (13 Dec 2026):** the future plan is `plan/Future_development.md`; new gap rows G130 (AR-N31), G131 (AR-N32), G133 (AR-N33) in section 2 and G132 (AR-W15) in section 6, each with its 18.1 row.
 * **Step 13 B2 (13 Dec 2026):** B2 built on four branches (`ci/b2-minutes`, `fix/b2-schedule-health`, `fix/b2-demerger-cure-gates`, `fix/b2-edition-notes`), each fresh-clone checked; 23 gap rows noted; new gap G156 (AR-D29, B5). PRs then held for the Actions reset; merged 14 Dec 2026 under D86 (#90, #94, #95, #96).
 * **Sir's additions (13 Dec 2026, D85):** 12 items S1-S12 added as plan items only - new rows G144-G155 in section 19 (8 merge with existing plan items, only the missing part gets a row); how each is solved, its proposed batch and priority: `plan/Future_development.md` section 13. Sir decides the order. Open rows now 131.
+* **Sir's 5 more items (14 Dec 2026, D85):** S13-S17 added as plan items only - new rows G164-G167 in section 19 (S13 partly built as `donchian_55`); S15 has no new row, it replaces the method of G151 (S8), whose row is rewritten; S16's half quantity rides S17's grade. Plan: `plan/Future_development.md` 13.5. Open rows now 135.
 * **Step 13 B0b (13 Dec 2026):** G009 facts corrected (the Saturday reader run completed; its first attempt was stopped by Sir; the 11 Dec loss was the 5-hour usage limit); new gap G143 (benchmarks fetch crash, AR-O27) - open rows now 133; G086's dispatch waits for G143.
 * **Step 13 audit A1 (14 Dec 2026, `main` `bd27eb3`):** 19 gap rows closed on evidence (G024, G028, G032, G033, G034, G038, G087, G088, G095, G096, G099, G101, G116, G117, G125, G126, G128, G141 - merged 14 Dec under D86 - and G143, fixed in B0b by #87); new rows G157-G163 (audit issues AR-E16, AR-E17, AR-W17, AR-E18, AR-O28, AR-O29, AR-G09 / AR-O22), each with its 18.1 row; G144-G155 stay reserved for PR #89. Counts in section 17 recomputed from the live rows.
 * **D86 step 2 - A1 fixes (14 Dec 2026, #100):** G157-G162 closed on evidence (one fix PR, each fix test-first; critical G157 first); ST13-B2-6 re-decided under D83 (register; G158). No new gap rows. Counts in section 17 recomputed from the live rows.
@@ -598,15 +599,15 @@ Open gap rows (closed placeholders not counted: G066, G078, G083, G094, G122, G1
 |---|---|
 | critical | 0 |
 | high | 17 |
-| medium | 59 |
-| low | 55 |
-| **Total** | **131** |
+| medium | 61 |
+| low | 57 |
+| **Total** | **135** |
 
 | Type | Gap rows |
 |---|---|
 | audit issue | 40 |
-| partly built | 29 |
-| not built | 24 |
+| partly built | 30 |
+| not built | 27 |
 | wrong build | 16 |
 | unacted decision | 16 |
 | my choice needed | 6 |
@@ -1221,7 +1222,7 @@ one-line reason and evidence. No point was skipped.
 | 3.F11 | - | AGREED | `cm_get_equity_stocks` is a tool of the cm-market endpoint (`https://mcp.nseindia.in/cmmkt/mcp`), which is proven from GitHub only in market hours; G018 says "official NSE MCP" and runs it in the evening market-data job. | This session's tool list (`NSE_cm-market` server: cm_get_equity_stocks); engine/config/live_guard.json:9; engine/intraday_probe.py:36; D2 ("answers GitHub in market hours") | Gaps_list 18.1 G018 + B3-3: name the cmmkt endpoint; a probe run at the market-data time before relying on it (fallback: morning run) | - | - |
 | 3.F12 | - | AGREED | D51 says "now and after 6 Jan 2027" but F1-1 is step 14; "now" is impossible under D48 (no build before step 13), and #18 leaves few sites. Record it honestly rather than move F1-1. | D51 (Decision_Register.md:42); Future_development s0/F1-1 | D51 note: "earliest build F1-1 (step 14); until then titles via D32 feeds" | - | - |
 
-## 19. Sir's additions of 13 Dec 2026 (S1-S12, register D85)
+## 19. Sir's additions of 13-14 Dec 2026 (S1-S17, register D85)
 
 Plan items only (no code). How each is solved, its proposed batch and its priority: `plan/Future_development.md` section 13 (13.2 is the 18.1-style row for each ID). Sir decides the order; no audit ID until an audit names one.
 
@@ -1234,8 +1235,12 @@ Plan items only (no code). How each is solved, its proposed batch and its priori
 | G148 | Judge companies by sector measures (banks GNPA / NNPA / NIM; manufacturers volumes) (Sir S5, D85). | `engine/fundamentals.py` has `gnpa_pct` / `nnpa_pct` fields (legacy inputs); D3: no free official ratio source reaches GitHub. | No sector measures in the daily data; needs a probe of NSE results files and their terms first. | not built | low | `engine/fundamentals.py:48, 223`; register D3 | D85 | - |
 | G149 | Suggested stop below the last swing low by about one ATR (Sir S6, D85). | Model stop D22b 18% / 20% (R5); algo strategies use swing-low / ATR stops; F2-2 family 3 tests stop variants. | No swing-low-minus-ATR setting in family 3; no information line beside the D22b stop. | partly built | low | `engine/config/algo.json`; `engine/algo/strategies.py:73-76` | D85 | - |
 | G150 | Each BUY shows the exact buy price and stop-loss price for a hand-set GTT (Sir S7, D85). | B3-7 ticket card: safe limit, quantity, GTT stop text with an approximate price. | No exact buy limit + stop trigger on each BUY row; no tick rounding from a sourced tick table. | partly built | low | `website/assets/wealth_core.js` `orderTicket` (about line 1185) | D85 | - |
-| G151 | Number of shares per pick from a fixed share of capital per trade, set by Sir (Sir S8, D85). | Ticket quantity = planner stock-model amount / limit. | No per-trade % setting. | partly built | low | `website/assets/wealth_core.js` `orderTicket` quantity branch | D85 | - |
+| G151 | Number of shares per pick sized by risk: shares = floor(capital x risk % / 100 / (buy price - stop price)), risk % Sir's setting (default 1%), capped by the per-stock limit (Sir S8 on 13 Dec, method replaced by S15 on 14 Dec, D85). | Model ticket quantity = planner stock-model amount / limit; algo tickets already size by risk (`engine/algo/sizing.py`, `website/assets/wealth_core.js` `algoQuantity`). | Model BUY tickets do not size by risk; no stop rule tying the size to the ticket's GTT stop; no Sir per-stock cap in the sizing. | partly built | low | `website/assets/wealth_core.js` `orderTicket` quantity branch; `engine/config/algo.json` sizing | D85 | - |
 | G152 | Portfolio check: Sir's caps per stock / sector, same-driver warning, overlap with Momentum 30 / Quality 30 funds (Sir S9, D85). | Model sector cap 25% of positions (S12), D22d trim above 10%; F2-5 plans overlap between Sir's index funds; Quality 30 members stored. | No caps Sir sets for his own portfolio, no driver map or warning, no Momentum 30 member list, no pick-vs-fund overlap flag. | partly built | medium | `engine/backtest.py:692-698`; `engine/config/index_membership_history.json` | D85 | - |
 | G153 | Per strategy, the normal losing streak from the backtest and a warning when a live paper streak goes far beyond it (Sir S10, D85). | `algo_stats.json` has no streak figures; per-strategy paper sub-ledgers planned in F2-3 (G068). | No streak statistics and no alarm. | not built | medium | `engine/config/algo_stats.json` | D85 | - |
 | G154 | The weekly profit-taking alert must not push strong long-term winners out too early; a rule is proposed and shown to Sir before any change (Sir S11, D85). | ST7-8 / G035 D22e weekly profit review planned in B4-1; D22d trims a holding above 10% back to 5%. | No rule keeps quiet while a winner is still strong; no paper test of a gentler trim. | partly built | medium | register ST7-8, D22d, D23 | D85 | - |
 | G155 | Fund check for the index funds: rolling 3- and 5-year returns, falls vs Nifty, expense ratio, tracking difference (Sir S12, D85). | G050 (B5-1) plans TER from the AMFI TER page; tracking difference in B4-1 / F2-5. | No rolling 3- / 5-year returns and no fall-by-fall comparison with Nifty. | partly built | low | `plan/Development_SoFar.md` B5-1; `plan/Future_development.md` F2-5 | D85 | - |
+| G164 | Paper test of the Turtle rule: buy a close above the 50-day high, sell the whole position on a close below the 20-day low, re-enter on the next 50-day high; results after all costs (Sir S13, D85). | `donchian_55` built and ACTIVE (55-day high with a volume filter, 20-day-low exit, 2 x ATR stop), results net of costs in `algo_stats.json`. | No 50 / 20 setting without the volume filter; no sub-ledger for it; re-entry not tested. | partly built | low | `engine/config/algo.json:75`; `engine/algo/strategies.py:177-192` | D85 | - |
+| G165 | Sell half when a trade is up by the amount risked (1R), trail the rest with a stop that only moves up (Sir S14, D85). | Algo exits are whole-position only; the model has "no fixed take-profit". | No partial exit in the backtest, sub-ledger or ticket; no up-only trailing stop after a partial sale; the model setting needs Sir's rule decision. | not built | medium | `engine/algo/algo_backtest.py`; `engine/config/algo.json` `exit_checks` | D85 | - |
+| G166 | Before a BUY, check the stock's sector index trend; a falling sector marks the pick "sector against" (Sir S16, D85). | Sector ranks from member-stock medians in `sector_rotation`; the store keeps only the Nifty 50 / Nifty 500 price indices. | No sectoral price indices in the store, no stock -> index map, no tag on BUY rows. | not built | low | `engine/algo/signals.py:80`; `engine/algo/data.py:197` | D85 | - |
+| G167 | Each pick graded A+ (all checks pass) or B (one weak), B at half quantity; the scorecard shows A+ and B results separately (Sir S17, D85). | Nothing grades a pick. | No grade, no grade tag in the ledgers, no split scorecard, no history replay. | not built | medium | `engine/decision/todays_list.py`; `engine/research/backtest_evidence.py` | D85 | - |
