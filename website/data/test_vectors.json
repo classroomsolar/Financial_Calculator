@@ -10436,6 +10436,55 @@
     "verdict": "SELL",
     "entry": 100
    }
+  },
+  {
+   "id": "cash_factor_old_lot_dividend_before_price_history",
+   "note": "G158 (lead ruling): a read 20% dividend about 300 sessions back (older than the 260-session price history) after the buy date - its factor is published, so the entry of the old lot is adjusted (100 x 0.8 = 80): a close below cost only by that dividend is no stop-loss",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2024-06-03"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2025-09-22 DIVIDEND 0.800000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 80,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "highest": {
+     "value": 82,
+     "partial": true
+    },
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY",
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "HOLD",
+    "entry": 80
+   }
   }
  ]
 }

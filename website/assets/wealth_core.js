@@ -596,6 +596,12 @@
     });
     return f;
   }
+  // G158: the factor Sir's entry is multiplied by for the stop-loss from entry - the read payouts after the buy date up to
+  // the row date (no buy date: every published factor, the safe side). sellAlerts and My Portfolio's stop distance
+  // both use it, so the alert and the display agree.
+  function cashEntryFactor(holding, row) {
+    return factorProduct(cashEventFactors(row), holding && holding.buy_date, row && isDate(row.asof) ? row.asof : null);
+  }
   // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
   // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
   // last history date), so a dividend drop is no fall from the peak; without factors: unchanged.
@@ -637,7 +643,7 @@
     var high = cb.trail_ok ? ctx.highest && ctx.highest.value : null;
     // G158 (AR-E17): a read dividend / rights amount after the buy date (no buy date: every published factor - the
     // safe side, never a false SELL) adjusts the entry the stop-loss compares with, as the engine does
-    var cf = factorProduct(cashEventFactors(row), holding.buy_date, row && isDate(row.asof) ? row.asof : null);
+    var cf = cashEntryFactor(holding, row);
     var stop = stopDistance(entryOk ? cb.entry * cf : null, close, high, r);
     var flags = (ctx.redFlags || []).filter(function (f) { return f && f.symbol === holding.id; });
     var tiFlags = row && row.triage_inputs && row.triage_inputs.red_flags || [];
@@ -1366,7 +1372,7 @@
   var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
-    highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
+    highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,
     ppfRateStatus: ppfRateStatus, quarterEnd: quarterEnd, validFromView: validFromView, algoQuantity: algoQuantity, algoCapital: algoCapital, VALID_FROM_MARKET_NOTE: VALID_FROM_MARKET_NOTE, isDate: isDate, rateOf: rateOf,
     position: position, isSlabFund: isSlabFund, portfolioTotals: portfolioTotals, inWeightBase: inWeightBase, allocateLtcgExemption: allocateLtcgExemption,
     freshnessView: freshnessView, prevWeekday: prevWeekday, papersSummary: papersSummary, sentenceEnd: sentenceEnd, algoExposure: algoExposure,

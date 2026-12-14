@@ -465,6 +465,23 @@ for (const v of V.cash_factor_stops || []) {
     assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
   });
 }
+test('cashEntryFactor: the one entry factor sellAlerts and My Portfolio\'s stop distance both use (G158)', () => {
+  const row = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2025-09-22 DIVIDEND 0.800000', 'CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000',
+    'CASH_EVENT_FACTOR 2026-12-05 DIVIDEND 0.5'] };
+  const h = (buy) => ({ type: 'STOCK', id: 'X', quantity: 1, avg_cost: 100, buy_date: buy });
+  assert.ok(close(W.cashEntryFactor(h('2024-06-03'), row), 0.8 * 0.975, 1e-12), 'both after the buy date; 12-05 is after the row date');
+  assert.ok(close(W.cashEntryFactor(h('2026-01-02'), row), 0.975, 1e-12), 'only the one after the buy date');
+  assert.equal(W.cashEntryFactor(h('2026-08-14'), row), 1, 'an ex-date on the buy date is not applied');
+  assert.ok(close(W.cashEntryFactor(h(undefined), row), 0.78, 1e-12), 'no buy date: every published factor (safe side)');
+  assert.equal(W.cashEntryFactor(h('2024-06-03'), null), 1);
+  assert.equal(W.cashEntryFactor(h('2024-06-03'), { asof: '2026-12-04', flags: [] }), 1);
+  // the STOP_LOSS_ENTRY alert and stopDistance on the same adjusted entry agree
+  const rules = { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20 };
+  const f = W.cashEntryFactor(h('2024-06-03'), row);
+  const sd = W.stopDistance(100 * f, 63, null, rules);
+  const al = W.sellAlerts(h('2024-06-03'), { ...row, rank: 5, decision: 'HOLD', triage_inputs: { red_flags: [] } }, 63, { today: '2026-12-07', rules });
+  assert.equal(sd.entry_hit, al.some(a => a.code === 'STOP_LOSS_ENTRY'));
+});
 test('cashEventFactors reads only valid CASH_EVENT_FACTOR flags on or before the row date', () => {
   const row = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.975000', 'CASH_EVENT_FACTOR 2026-12-05 DIVIDEND 0.9',
     'CASH_EVENT_FACTOR 2026-02-30 DIVIDEND 0.9', 'CASH_EVENT_FACTOR 2026-07-01 RIGHTS 1.2', 'CASH_EVENT_FACTOR 2026-07-02 RIGHTS 0',

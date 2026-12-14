@@ -184,9 +184,10 @@ def test_large_dividend_in_window_is_flagged_but_still_ranked(syn):
 
 
 def test_cash_event_flags_read_factor_window_and_unread_for_20_sessions(syn):
-    """G158: CASH_EVENT_FACTOR for every read event inside the last price_history_sessions (260) sessions - also
-    beyond the 253-session lookback, so the browser's 260-session peak is adjusted; UNADJUSTED_CASH_EVENT only for an
-    unread amount inside the last cash_event_unread_watch_sessions (20) sessions. The stock stays ranked."""
+    """G158: CASH_EVENT_FACTOR for every read event the store knows on or before the data date (lead ruling, D86 step 2:
+    no 260-session limit - changed on purpose - so the browser adjusts the entry of a lot older than price_history,
+    as the engine does); UNADJUSTED_CASH_EVENT only for an unread amount inside the last
+    cash_event_unread_watch_sessions (20) sessions. The stock stays ranked."""
     e, _, syms, calendar = syn
     asof = ASOF.isoformat()
     upto = [d for d in calendar if d <= asof]
@@ -195,15 +196,15 @@ def test_cash_event_flags_read_factor_window_and_unread_for_20_sessions(syn):
     prev = {d: upto[i - 1] for i, d in enumerate(upto) if i}
     rd = lambda d: f"Dividend - Rs {round(rawd[prev[d]]['close'] * 0.01, 2)} Per Share"   # noqa: E731
     divs = [{"exDate": upto[-258], "actionType": "DIVIDEND", "purpose": rd(upto[-258])},      # read, beyond 253
-            {"exDate": upto[-262], "actionType": "DIVIDEND", "purpose": rd(upto[-262])},      # read, beyond 260
+            {"exDate": upto[-262], "actionType": "DIVIDEND", "purpose": rd(upto[-262])},      # read, beyond 260 too
             {"exDate": upto[-10], "actionType": "DIVIDEND", "purpose": "Interim Dividend"},   # unread, inside 20
             {"exDate": upto[-25], "actionType": "DIVIDEND", "purpose": "Interim Dividend"}]   # unread, older
     ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=divs))
     p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
     assert p["ok"]
     fac = [x for x in p["flags"] if x.startswith("CASH_EVENT_FACTOR")]
-    assert [x.split()[1] for x in fac] == [upto[-258]] and fac[0].split()[2] == "DIVIDEND"
-    assert 0.98 < float(fac[0].split()[3]) < 1.0
+    assert [x.split()[1] for x in fac] == [upto[-262], upto[-258]] and {x.split()[2] for x in fac} == {"DIVIDEND"}
+    assert all(0.98 < float(x.split()[3]) < 1.0 for x in fac)
     assert [x for x in p["flags"] if x.startswith("UNADJUSTED_CASH_EVENT")] == \
         [f"UNADJUSTED_CASH_EVENT {upto[-10]} DIVIDEND"]
 
@@ -345,3 +346,21 @@ def test_unadjusted_demerger_flag_covers_the_price_history_span(syn):
     ps = _store_with(e, "SYNDEMRG", lambda ent: ent.update(flags=[f"DEMERGER_UNADJUSTED {ex2}"]))
     p = prices.symbol_prices(ps, "SYNDEMRG", asof, calendar, MODEL)
     assert p["ok"] and not any(f.startswith("DEMERGER_UNADJUSTED_REVIEW") for f in p["flags"])
+
+
+def test_old_read_dividend_factor_is_published_for_old_lots(syn):
+    """G158 (lead ruling on concern 1): a read dividend about 300 sessions back - outside the 260-session price
+    history - is still published as CASH_EVENT_FACTOR, so sellAlerts adjusts the entry of a lot bought before it
+    exactly as rules.decide does (browser and engine agree). A date after the data date is not published."""
+    e, _, syms, calendar = syn
+    asof = ASOF.isoformat()
+    upto = [d for d in calendar if d <= asof]
+    ps0 = prices.PriceStore(e["store"])
+    rawd = {b["date"]: b for b in ps0.raw("SYN050")}
+    old = upto[-300]
+    t1 = rawd[upto[-301]]["close"]
+    amt = round(t1 * 0.04, 2)
+    divs = [{"exDate": old, "actionType": "DIVIDEND", "purpose": f"Final Dividend - Rs {amt} Per Share"}]
+    ps = _store_with(e, "SYN050", lambda ent: ent.setdefault("corporate_actions", {}).update(dividend_events=divs))
+    p = prices.symbol_prices(ps, "SYN050", asof, calendar, MODEL)
+    assert p["ok"] and f"CASH_EVENT_FACTOR {old} DIVIDEND {1 - round(amt / t1, 6):.6f}" in p["flags"]

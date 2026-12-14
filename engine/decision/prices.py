@@ -22,7 +22,7 @@ Rules (Step 3, PROJECT_MASTER section 7; D12, D15, D16):
     flag 'CA_RESIDUAL_REVIEW <date>' (no BUY; a held stock gets WATCH DATA) until a reviewed override row clears it.
   * a DIVIDEND / RIGHTS ex-date (G158, AR-E17; replaces the G140 2% gate): an amount NSE's text gives is ADJUSTED -
     flag 'CASH_EVENT_FACTOR <date> <KIND> <factor>' (dividend 1 - D / T-1 close; rights TERP / P, exact price only)
-    for the last price_history_sessions; rules.decide and the browser adjust the entry and the peak with it. An unread
+    for every such ex-date on or before the data date; rules.decide and the browser adjust the entry and the peak. An unread
     amount -> flag 'UNADJUSTED_CASH_EVENT <date> <KIND>' for model.json cash_event_unread_watch_sessions sessions
     (WATCH DATA meanwhile). Still ranked either way (momentum is price-only, NSE's index method).
   * the latest bar in series BE (trade-to-trade) or BZ -> flag 'SURVEILLANCE_SERIES <series>' (batch 6A.7): still
@@ -354,15 +354,15 @@ def _event_flags(ps, sym: str, e: dict, adj: list[dict], asof: str, window: list
     ser = str(adj[-1].get("series") or "").strip().upper()
     if ser in SURVEILLANCE_SERIES:
         flags.append(f"SURVEILLANCE_SERIES {ser}")
-    # G158 (AR-E17): a read dividend / rights amount is published as its factor for the price_history span (260), so
-    # the browser adjusts Sir's entry and the trailing peak; an unread amount is flagged UNADJUSTED_CASH_EVENT only
+    # G158 (AR-E17): a read dividend / rights amount is published as its factor for every ex-date the store knows on
+    # or before the data date, so the browser adjusts Sir's entry (also a lot older than price_history) and the
+    # trailing peak exactly as rules.decide does; an unread amount is flagged UNADJUSTED_CASH_EVENT only
     # for cash_event_unread_watch_sessions sessions (stop-loss and trim off meanwhile). Momentum stays price-only
     # (NSE's index method): the stock is ranked either way.
-    ph = upto[-int(cfg.get("price_history_sessions", 260)):]
     recent = upto[-int(cfg.get("cash_event_unread_watch_sessions", CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT)):]
     cadj = cash_adjustments(ps, sym, e)
     for c in cadj["read"]:
-        if ph and ph[0] <= c["ex_date"] <= asof:
+        if c["ex_date"] <= asof:                    # every read event the store knows (lead ruling: old lots too)
             flags.append(f"CASH_EVENT_FACTOR {c['ex_date']} {c['kind']} {c['factor']:.6f}")
     for c in cadj["unread"]:
         if recent and recent[0] <= c["ex_date"] <= asof:

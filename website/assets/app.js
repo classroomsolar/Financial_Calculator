@@ -799,7 +799,8 @@
         var hist = findHistory(h.id);
         it.high = hist.h ? W.highestCloseSince(hist.h, h.id, h.buy_date, W.cashEventFactors(it.row)) : { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };   // G158: dividend / rights adjusted peak
         it.histO = hist.o;
-        it.stop = W.stopDistance(it.cb.usable ? it.cb.entry : null, it.close, it.cb.trail_ok ? it.high.value : null, rules.v || {});
+        it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
+           it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
         it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
       } else it.alerts = [];
