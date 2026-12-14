@@ -67,6 +67,7 @@ def _pct(x):
 
 
 LOOKBACK_SESSIONS = 253          # the rank model's lookback (model.json lookback_sessions; prices.symbol_prices)
+PRICE_HISTORY_SESSIONS = 260     # model.json price_history_sessions: the span the row demerger flag is published (G159)
 # G032 (B2-3, Claude's design choice recorded in plan/Gaps_list.md 18.1): at most ONE position without any close,
 # worth at most 10% of the total at its ledger cost, may be estimated so the trims and weekly buys still run
 MAX_ESTIMATED_SHARE = 0.10
@@ -452,8 +453,11 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             # G160 (AR-E18): an unadjusted demerger after the entry (outside the rank window) goes into this ONE row
             dem_txt = (f" Demerger {dem[-1]}: stop-loss and trim not checked across it - check the cost basis."
                        if dem else "")
-            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:150] + "."
-                 + week_txt + dem_txt
+            # G160 review M5: the demerger sentence and the weekly counter come first in the 240-character budget;
+            # the gap reasons are cut to fit
+            gap_cap = max(60, min(150, 240 - 1 - len(dem_txt) - len(week_txt)))
+            emit(sym, "WATCH", "DATA", f"Data gap - rank exit not checked ({', '.join(gap_reasons)})"[:gap_cap] + "."
+                 + dem_txt + week_txt
                  + (f" Stop-loss and trim not checked across {ev_txt}"[:80] + "." if other_ev else ""),
                  [_ev("DATA", f"Decision INSUFFICIENT_DATA at the weekly check ({', '.join(gap_reasons)}); missing "
                               f"{', '.join(r.get('missing') or []) or 'not listed'}.", src, asof)]
@@ -471,17 +475,23 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
         if rank_guard:
             when = ", ".join(rank_dem) or "under review"
             data_gaps.append({"symbol": sym, "weekly_checks": n_week, "reasons": ["DEMERGER_UNADJUSTED_REVIEW"]})
-            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when} (in the 253-session rank "
-                 f"lookback, D22a not applied)"
+            # G159 review M1: the row flag is published for the price-history span (260), a little longer than the
+            # rank lookback (253); the conservative WATCH stays for those sessions, and the text says which span
+            ph_n = int(ctx.get("price_history_sessions") or PRICE_HISTORY_SESSIONS)
+            span_txt = (f"in the {lb}-session rank lookback" if all(d >= w_from for d in rank_dem) else
+                        f"in the price history span: rank lookback {lb} / published {ph_n} sessions")
+            emit(sym, "WATCH", "DATA", f"Rank exit not checked: unadjusted demerger {when} ({span_txt}, D22a not "
+                 f"applied)"
                  + ("; stop-loss and trim not checked across it - check the cost basis." if dem else
                     "; held until the price series is corrected.") + week_txt,
                  [_ev("DATA", f"Demerger {when} not adjusted in the price series (store flag DEMERGER_UNADJUSTED / "
                               f"row reason DEMERGER_UNADJUSTED_REVIEW; NSE gives no demerger ratio); rank "
                               f"{(r or {}).get('rank') if (r or {}).get('rank') is not None else 'none'}, decision "
                               f"{(r or {}).get('decision') or 'no row'} at the weekly check.", src, asof),
-                  _ev("RULE", "Weekly rank exit (D22a) not checked while an unadjusted demerger is inside the "
-                              "lookback; stop-loss (D22b) and trim (D22d) not checked across the ex-date. A "
-                              "confirmed red flag (D22c) still sells (G001).", src, asof)]
+                  _ev("RULE", "Weekly rank exit (D22a) not checked while an unadjusted demerger is inside the rank "
+                              f"lookback or the published price history ({span_txt}); stop-loss (D22b) and trim "
+                              "(D22d) not checked across the ex-date. A confirmed red flag (D22c) still sells (G001, "
+                              "G159).", src, asof)]
                  + flag_ev(susp), blocked=["SUSPECTED_RED_FLAG"] if susp else ())
             if dem or other_ev:
                 continue

@@ -531,7 +531,10 @@ def _py_cash_factors(row, buy):
             x = float(p[3])
             if 0 < x <= 1:
                 out.append((p[1], x))
-    return out, math.prod(x for d, x in out if not buy or d > buy)
+    # review I1: no buy date -> only the factors with an ex-date within 365 days before the row date
+    import datetime
+    last_year = (datetime.date.fromisoformat(row["asof"]) - datetime.timedelta(days=365)).isoformat()
+    return out, math.prod(x for d, x in out if (d > buy if buy else d >= last_year))
 
 
 def test_cash_factor_stop_vectors_match_python():

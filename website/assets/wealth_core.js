@@ -597,10 +597,14 @@
     return f;
   }
   // G158: the factor Sir's entry is multiplied by for the stop-loss from entry - the read payouts after the buy date up to
-  // the row date (no buy date: every published factor, the safe side). sellAlerts and My Portfolio's stop distance
-  // both use it, so the alert and the display agree.
+  // the row date. Review I1: with NO buy date only the payouts of the last 365 days before the row date (no row date:
+  // none) - every payout in the store's span would weaken the only price stop such a lot has, silently; sellAlerts
+  // adds the INFO note CASH_FACTOR_NO_BUY_DATE. sellAlerts and My Portfolio's stop distance both use this factor.
   function cashEntryFactor(holding, row) {
-    return factorProduct(cashEventFactors(row), holding && holding.buy_date, row && isDate(row.asof) ? row.asof : null);
+    var asof = row && isDate(row.asof) ? row.asof : null, buy = holding && holding.buy_date;
+    if (isDate(buy)) return factorProduct(cashEventFactors(row), buy, asof);
+    if (!asof) return 1;
+    return factorProduct(cashEventFactors(row), addDays(asof, -366), asof);
   }
   // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
   // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
@@ -655,7 +659,12 @@
     var asBroker = cb.convention === 'broker_adjusted' && cb.later_events.length ? ' A split/bonus came after your buy date: if this row is the lot as you bought it, this alert is false - add cost_basis=original.' : '';
     var cfTxt = cf !== 1 ? '; dividend/rights adjusted x' + round4(cf) + ' = Rs ' + round2(cb.entry * cf) : '';
     if (stop.ok && stop.entry_hit) alerts.push({ code: 'STOP_LOSS_ENTRY', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_entry_pct + '% below entry (stop ' + num(r.stop_loss_from_entry_pct) + '%' + adj + cfTxt + ').' + asBroker });
-    if (stop.ok && stop.trail_hit) alerts.push({ code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_high_pct + '% below the highest close since entry (stop ' + num(r.stop_loss_from_high_pct) + '%)' + (ctx.highest && ctx.highest.partial ? ' - at least; history is shorter than the holding' : '') + '.' });
+    // review M7: say so when the peak was dividend / rights adjusted (a published factor after the buy date)
+    var peakAdj = isDate(holding.buy_date) && cashEventFactors(row).some(function (e) { return e.ex_date > holding.buy_date; });
+    if (stop.ok && stop.trail_hit) alerts.push({ code: 'STOP_LOSS_TRAIL', rule: 'D22b', severity: 'SELL', text: 'Close is ' + stop.below_high_pct + '% below the highest close since entry' + (peakAdj ? ' (dividend/rights adjusted peak)' : '') + ' (stop ' + num(r.stop_loss_from_high_pct) + '%)' + (ctx.highest && ctx.highest.partial ? ' - at least; history is shorter than the holding' : '') + '.' });
+    // review I1: no buy date - the entry stop is adjusted only for the last year's payouts; ask for the buy date
+    if (!isDate(holding.buy_date) && cashEventFactors(row).length) alerts.push({ code: 'CASH_FACTOR_NO_BUY_DATE', rule: 'D22b', severity: 'INFO',
+      text: 'No buy date in your file: the stop-loss from entry is adjusted only for dividend / rights payouts of the last year' + (cf !== 1 ? ' (x' + round4(cf) + ')' : '') + ', not for older ones. Add buy_date to this holdings.csv row for an exact stop-loss.' });
     if (row && !entryOk) alerts.push({ code: 'COST_BASIS_CHECK', rule: 'D22b', severity: 'INFO', text: 'Check cost basis: this row is marked cost_basis=original and a split/bonus after purchase ' +
       (cb.status === 'UNKNOWN_FACTOR' ? 'on ' + cb.events.map(function (e) { return e.ex_date; }).join(', ') + ' has no published factor' : 'cannot be ruled out from the data (' + cb.reason + ')') +
       ', so its value, P&L, weight and the stop-loss from entry' + (cb.status === 'UNKNOWN_FACTOR' ? ' and the trailing stop are' : ' are') + ' not worked out. Enter the quantity and average cost your broker shows today (cost_basis=broker_adjusted, the default).' });

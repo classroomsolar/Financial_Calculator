@@ -462,6 +462,9 @@ for (const v of V.cash_factor_stops || []) {
     for (const c of v.expect.codes_include) assert.ok(codes.includes(c), `missing ${c} in ${codes}`);
     for (const c of v.expect.codes_exclude) assert.ok(!codes.includes(c), `unexpected ${c} in ${codes}`);
     for (const [c, txt] of Object.entries(v.expect.text_includes || {})) assert.ok(by[c].text.includes(txt), `${c}: ${by[c].text}`);
+    for (const [c, sev] of Object.entries(v.expect.severity || {})) assert.equal(by[c].severity, sev, c);
+    for (const [c, rule] of Object.entries(v.expect.rule || {})) assert.equal(by[c].rule, rule, c);
+    assert.ok(close(100 * W.cashEntryFactor(v.holding, v.row), v.expect.entry, 1e-9), 'entry factor');
     assert.equal(W.holdingVerdict(alerts).verdict, v.expect.verdict);
   });
 }
@@ -472,7 +475,12 @@ test('cashEntryFactor: the one entry factor sellAlerts and My Portfolio\'s stop 
   assert.ok(close(W.cashEntryFactor(h('2024-06-03'), row), 0.8 * 0.975, 1e-12), 'both after the buy date; 12-05 is after the row date');
   assert.ok(close(W.cashEntryFactor(h('2026-01-02'), row), 0.975, 1e-12), 'only the one after the buy date');
   assert.equal(W.cashEntryFactor(h('2026-08-14'), row), 1, 'an ex-date on the buy date is not applied');
-  assert.ok(close(W.cashEntryFactor(h(undefined), row), 0.78, 1e-12), 'no buy date: every published factor (safe side)');
+  // review I1 (changed on purpose): no buy date -> only the factors within 365 days before the row date (2025-09-22 is
+  // 438 days back and left out)
+  assert.ok(close(W.cashEntryFactor(h(undefined), row), 0.975, 1e-12), 'no buy date: the last year only');
+  assert.equal(W.cashEntryFactor(h(undefined), { flags: row.flags }), 1, 'no row date: no window, no factor');
+  const edge = { asof: '2026-12-04', flags: ['CASH_EVENT_FACTOR 2025-12-04 DIVIDEND 0.9', 'CASH_EVENT_FACTOR 2025-12-03 DIVIDEND 0.8'] };
+  assert.ok(close(W.cashEntryFactor(h(undefined), edge), 0.9, 1e-12), '365 days back is inside, 366 is not');
   assert.equal(W.cashEntryFactor(h('2024-06-03'), null), 1);
   assert.equal(W.cashEntryFactor(h('2024-06-03'), { asof: '2026-12-04', flags: [] }), 1);
   // the STOP_LOSS_ENTRY alert and stopDistance on the same adjusted entry agree

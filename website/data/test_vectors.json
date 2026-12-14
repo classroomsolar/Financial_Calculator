@@ -10347,8 +10347,8 @@
    }
   },
   {
-   "id": "cash_factor_no_buy_date_uses_every_factor",
-   "note": "G158: no buy date in the file - every published factor is applied (the safe side: never a false SELL)",
+   "id": "cash_factor_no_buy_date_last_year_only",
+   "note": "G158 review I1 (renamed on purpose from cash_factor_no_buy_date_uses_every_factor): no buy date - only the factors with an ex-date within 365 days before the row date are applied (2026-01-10 x0.96 and 2026-08-14 x0.97 = 0.9312; 2025-11-01 and 2024-08-14 are older and left out), plus an INFO note asking for the buy date. Entry 93.12, stop 76.36: a close of 70 is a stop-loss (every factor would have given 0.7077 and no stop)",
    "holding": {
     "id": "SYNCASH",
     "type": "STOCK",
@@ -10362,13 +10362,16 @@
     "decision": "HOLD",
     "reasons": [],
     "flags": [
-     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+     "CASH_EVENT_FACTOR 2024-08-14 DIVIDEND 0.800000",
+     "CASH_EVENT_FACTOR 2025-11-01 DIVIDEND 0.950000",
+     "CASH_EVENT_FACTOR 2026-01-10 DIVIDEND 0.960000",
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.970000"
     ],
     "triage_inputs": {
      "red_flags": []
     }
    },
-   "close": 78,
+   "close": 70,
    "ctx": {
     "today": "2026-12-07",
     "weightPct": 3,
@@ -10381,13 +10384,73 @@
     }
    },
    "expect": {
-    "codes_include": [],
+    "codes_include": [
+     "STOP_LOSS_ENTRY",
+     "CASH_FACTOR_NO_BUY_DATE"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_TRAIL"
+    ],
+    "verdict": "SELL",
+    "entry": 93.12,
+    "severity": {
+     "CASH_FACTOR_NO_BUY_DATE": "INFO"
+    },
+    "rule": {
+     "CASH_FACTOR_NO_BUY_DATE": "D22b"
+    },
+    "text_includes": {
+     "CASH_FACTOR_NO_BUY_DATE": "buy_date"
+    }
+   }
+  },
+  {
+   "id": "cash_factor_no_buy_date_recent_payouts_no_stop",
+   "note": "G158 review I1: the same no-buy-date lot, close below cost only by the last year's payouts (90 > 76.36): no stop alert, the INFO note only - HOLD",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2024-08-14 DIVIDEND 0.800000",
+     "CASH_EVENT_FACTOR 2025-11-01 DIVIDEND 0.950000",
+     "CASH_EVENT_FACTOR 2026-01-10 DIVIDEND 0.960000",
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.970000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 90,
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "CASH_FACTOR_NO_BUY_DATE"
+    ],
     "codes_exclude": [
      "STOP_LOSS_ENTRY",
      "STOP_LOSS_TRAIL"
     ],
     "verdict": "HOLD",
-    "entry": 78
+    "entry": 93.12
    }
   },
   {
@@ -10484,6 +10547,72 @@
     ],
     "verdict": "HOLD",
     "entry": 80
+   }
+  },
+  {
+   "id": "cash_factor_trail_text_says_adjusted_peak",
+   "note": "G158 review M7: a trailing stop on the dividend-adjusted peak (120 x 0.78 = 93.6, stop 74.88; close 70) says so in its text",
+   "holding": {
+    "id": "SYNCASH",
+    "type": "STOCK",
+    "quantity": 10,
+    "avg_cost": 100,
+    "buy_date": "2026-03-02"
+   },
+   "row": {
+    "symbol": "SYNCASH",
+    "asof": "2026-12-04",
+    "rank": 5,
+    "decision": "HOLD",
+    "reasons": [],
+    "flags": [
+     "CASH_EVENT_FACTOR 2026-08-14 DIVIDEND 0.780000"
+    ],
+    "triage_inputs": {
+     "red_flags": []
+    }
+   },
+   "close": 70,
+   "history": {
+    "dates": [
+     "2026-08-12",
+     "2026-08-13",
+     "2026-08-14",
+     "2026-12-04"
+    ],
+    "closes": {
+     "SYNCASH": [
+      100,
+      120,
+      93.6,
+      70
+     ]
+    }
+   },
+   "ctx": {
+    "today": "2026-12-07",
+    "weightPct": 3,
+    "rules": {
+     "hold_rank": 40,
+     "stop_loss_from_entry_pct": 18,
+     "stop_loss_from_high_pct": 20,
+     "trim_above_weight_pct": 10,
+     "trim_to_weight_pct": 5
+    }
+   },
+   "expect": {
+    "codes_include": [
+     "STOP_LOSS_TRAIL"
+    ],
+    "codes_exclude": [
+     "STOP_LOSS_ENTRY"
+    ],
+    "verdict": "SELL",
+    "entry": 78,
+    "highest": 93.6,
+    "text_includes": {
+     "STOP_LOSS_TRAIL": "dividend/rights adjusted peak"
+    }
    }
   }
  ]

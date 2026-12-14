@@ -499,6 +499,41 @@ def test_one_watch_row_per_holding_gap_and_demerger():
     assert [g["symbol"] for g in gaps] == ["AAA"]
 
 
+def test_rank_guard_in_published_span_says_price_history_not_lookback():
+    """G159 review M1: the row flag DEMERGER_UNADJUSTED_REVIEW is published for 260 sessions; a held stock ranked 45
+    whose ex-date is 256 sessions back (outside the 253-session lookback) keeps the conservative WATCH DATA in place of
+    the weekly rank exit - never SELL D22a - and the reason says it is the price-history span, not the lookback."""
+    ex = S[-256]
+    ps = FlagStore({"AAA": dem_series(n_back=300, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    r = dict(row("AAA", 45, "AVOID"), flags=[f"DEMERGER_UNADJUSTED_REVIEW {ex}"])
+    acts, orders = rules.decide(ctx(ps=ps, rows={"AAA": r}, weekly=True,
+                                    state={"cash": 950_000.0, "positions": {"AAA": pos(280)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")] and orders == []
+    txt = mine[0]["reason"]
+    assert txt.lower().startswith(f"rank exit not checked: unadjusted demerger {ex}") and len(txt) <= 240
+    assert "253-session rank lookback" not in txt and "price history" in txt.lower()
+    ev = " ".join(e["text"] for e in mine[0]["evidence"])
+    assert "price history" in ev.lower()
+
+
+def test_merged_gap_row_keeps_the_demerger_sentence_and_the_counter():
+    """G160 review M5: long gap reasons + a demerger outside the rank window + a 5th weekly check -> the one WATCH DATA
+    row keeps the whole demerger sentence and the weekly counter within 240 characters (the gap reasons are cut)."""
+    ex = S[-300]
+    ps = FlagStore({"AAA": dem_series(n_back=360, ex=ex)}, {"AAA": [f"DEMERGER_UNADJUSTED {ex}"]})
+    reasons = ["QUALITY_LISTS_STALE", "PRICE_GAPS_IN_LOOKBACK", "LIQUIDITY_DATA_MISSING", "LENDER_TYPE_UNRESOLVED",
+               "FUNDAMENTALS_STALE", "CORPORATE_ACTIONS_UNVERIFIED", "STALE_PRICES"]
+    acts, _ = rules.decide(ctx(ps=ps, rows={"AAA": _gap_row(reasons)}, weekly=True, data_gap_weeks={"AAA": 4},
+                               state={"cash": 950_000.0, "positions": {"AAA": pos(350)}, "pending": []}))
+    mine = [a for a in acts if a["symbol"] == "AAA"]
+    assert [(a["action"], a["rule"]) for a in mine] == [("WATCH", "DATA")]
+    txt = mine[0]["reason"]
+    assert len(txt) <= 240 and txt.lower().startswith("data gap - rank exit not checked (quality_lists_stale")
+    assert f"Demerger {ex}: stop-loss and trim not checked across it - check the cost basis." in txt
+    assert "Weekly check 5 with this gap - review by hand." in txt
+
+
 def test_data_gap_counter_reads_the_weekly_files(tmp_path):
     """G033: the counter = 1 + the consecutive earlier weekly files (paper-ledger weekly/<date>.json) that list the
     stock in data_gap_list; a week without it restarts the count."""

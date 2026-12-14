@@ -4005,6 +4005,17 @@
    "india": null,
    "learn": "learn-sells"
   },
+  "alert_cash_factor_no_buy_date": {
+   "title": "No buy date: stop-loss adjusted for the last year only",
+   "category": "today",
+   "plain": "Your file has no buy date for this stock, so the stop-loss from entry counts only the dividends and rights payouts of the last year.",
+   "definition": "G158 (review I1): with a buy date the site multiplies your entry price by the factor of every dividend or rights payout after it (CASH_EVENT_FACTOR), as the engine does. Without a buy date it cannot tell which payouts you received, and counting every payout the price store knows would quietly weaken the only price stop such a lot has. So it uses only the payouts of the 365 days before the data date and shows this note. Add buy_date to the holdings.csv row for an exact stop-loss.",
+   "formula": null,
+   "example": "Illustration: two payouts in the last year (x0.96 and x0.97) and an older one (x0.95) -> the entry counts as cost x 0.9312, the older payout is left out.",
+   "why": "A stop-loss that is quietly much weaker than you think is worse than one that asks you for the missing date.",
+   "india": null,
+   "learn": "learn-sells"
+  },
   "alert_triage_review": {
    "title": "Triage review",
    "category": "today",
