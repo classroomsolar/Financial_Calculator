@@ -592,6 +592,125 @@
     "complete": false,
     "source": "GitHub Actions jobs API, each job rounded up to a whole minute"
    }
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-14T22:00:41+05:30",
+   "trigger": "workflow_run market-data success run 49335565831",
+   "expected_session": "2026-12-14",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2026-12-14",
+     "verified_ok": true,
+     "target_session": "2026-12-14",
+     "detail": "session 2026-12-14 already published and VERIFIED-OK (expected 2026-12-14)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2026-12-14",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "49301533368"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2026-12-14"
+    },
+    "reader": {
+     "state": "OK",
+     "date": "2026-12-14",
+     "last_status": "PARTIAL",
+     "runs": [
+      "PARTIAL"
+     ],
+     "claude_free": false,
+     "last_expected_day": "2027-01-05"
+    },
+    "morning_run": {
+     "state": "OK",
+     "date": "2026-12-14",
+     "ran": true,
+     "succeeded": true,
+     "list_published": false,
+     "replaced_by_a_later_list": true,
+     "runs": [
+      "49210937302"
+     ]
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2026-12-11",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "PARTIAL",
+     "date": "2026-12-14",
+     "failed_feeds": [
+      "Financial Results",
+      "Reason For Encumbrance"
+     ],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "PARTIAL"
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-14T19:21:38+05:30",
+     "data_asof": "2026-12-14",
+     "list_mode": "evening",
+     "list_status": "PROVISIONAL",
+     "buy": 0,
+     "watch": 20,
+     "list_hash": "sha256:glnmkmfpgcdkicdjdgfhbdldlbhblhpaleoidoeakadenigdogdinjhceeinboie",
+     "live_guard": null,
+     "red_flags": 5
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    }
+   },
+   "problems": [
+    {
+     "class": "DEV_GAP",
+     "check": "nse_filings",
+     "text": "NSE filings facts 2026-12-14 PARTIAL (Financial Results, Reason For Encumbrance failed) (the free filings route is pending, batch R)"
+    }
+   ],
+   "notes": [
+    "GitHub Actions: 1740 minutes this month ($10.44 of $12, 87.0%): over 75% of the included allowance - Actions stop when it is used up (no payment method, D81)",
+    "Actions minutes are still being counted run by run; the figure is a floor until the next record"
+   ],
+   "operational": 0,
+   "dev_gaps": 1,
+   "ok": true,
+   "actions_minutes": {
+    "month": "2026-12",
+    "minutes": 1740,
+    "cost_usd": 10.44,
+    "budget_usd": 12.0,
+    "percent_of_budget": 87.0,
+    "runs_counted": 360,
+    "complete": false,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute"
+   }
   }
  ]
 }
