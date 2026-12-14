@@ -1,0 +1,19 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-14",
+ "generated_at_ist": "2026-12-14T09:39:04+05:30",
+ "mode": "claude_digest",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "empty",
+  "Corporate Actions": "ok",
+  "Financial Results": "failed",
+  "Insider Trading": "empty",
+  "Reason For Encumbrance": "failed"
+ },
+ "items": [],
+ "note": "NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task (the NSE filings RSS is blocked from GitHub). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
