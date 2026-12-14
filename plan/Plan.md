@@ -37,7 +37,7 @@ reports in a short table and waits for Sir's "go".
 | 4 | **NF-3 Universe, feeds, expert rows** | Industries / themes from official lists; stale feeds dropped; a row for every expert-called stock | G017, G018 (symbol master), G023, G016 | B3-3 | - |
 | 5 | **RU-1 Splitter and OCR** | PDF splitter, OCR route, scanned pages phase 2 | G004, G003 (sidecar), G007 (PDF route), G002 (phase 2), G005 | B7-1 | Sir approves the splitter once (task #7) |
 | 6 | **RU-2 Filings on the runner** | NSE filings RSS fetched by GitHub, evening + 23:40 | G013, G119 (evening run) | B7-2 | - |
-| 7 | **RU-3 Reader prompt (one paste)** | The single reader-prompt change; connectors | G021, G025, G026, G009 (prompt), G010 (prompt), G022 (probe entry), G113 if answered | B7-3 | Sir pastes once (task #8); needs Claude (D84) |
+| 7 | **RU-3 Reader prompt (one paste)** | The single reader-prompt change; connectors | G021, G025, G026, G009 (prompt), G010 (prompt), G022 (probe entry), G113 if answered, G093 (the 6 skill cards; a light refresh was proposed on 14 Dec 2026, the full update here, re-checked at Check 4) | B7-3 | Sir pastes once (task #8); needs Claude (D84) |
 | 8 | **Check 2** | Independent audit of NF and RU (D46) | - | A2 | after RU-3 |
 | 9 | **SW-1 Scorecard, profit review, MF list** | Scorecard and planner wrong builds; the D22e profit review row; MF NAV list | G030, G031, G037, G035, G071 (NAV list), G123 | B4-1 | - |
 | 10 | **SW-2 Publish blocks** | Peak staircase, switch-on block and other published blocks | G073, G074, G070 (block), G040 | B4-2 | after SW-1 |
