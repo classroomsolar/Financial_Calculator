@@ -11,7 +11,7 @@ to its spec through its gap IDs. Open gap rows on `main` `7abd25a`: 135 (`plan/G
 `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS, schema 2.1) and the GitHub checks are
 green before a merge (AD16, D59); after every two stages an independent audit (D46); no build work 09:15-11:15 IST
 on weekdays (D74); Rs 0 spending (D37, D81); no order execution, ever (AD8); paper first for every new rule (D85);
-Sir decides the order of the S-items (D85: he accepted the order below on 14 Dec 2026). After each item Claude
+Sir decides the order of the S-items (D85: he accepted the order below on 14 Dec 2026). The reader upgrade (RU) comes right after NF, before SW, because the newspapers stop on 6 Jan 2027 and the reader work needs Claude (Sir, 14 Dec 2026, D92; D84). After each item Claude
 reports in a short table and waits for Sir's "go".
 
 ## 1. Done so far
@@ -35,24 +35,24 @@ reports in a short table and waits for Sir's "go".
 | 2 | **NF-1 Filings correct** | Quiet vs failed feeds; undated / link-less filings kept as SUSPECTED; frozen feed = stale; feed-cap note | G006, G119 (merge), G120, G121, G012, G027, G138 | B3-1 | - (G012 wording after 6 Jan per D82 #2) |
 | 3 | **NF-2 Reader proof and name resolver** | Every newspaper page proven read or PAGES_MISSING; outside names checked against the NSE equity list | G003 (marker), G007 (interim), G010, G018 (resolver) | B3-2 | - |
 | 4 | **NF-3 Universe, feeds, expert rows** | Industries / themes from official lists; stale feeds dropped; a row for every expert-called stock | G017, G018 (symbol master), G023, G016 | B3-3 | - |
-| 5 | **SW-1 Scorecard, profit review, MF list** | Scorecard and planner wrong builds; the D22e profit review row; MF NAV list | G030, G031, G037, G035, G071 (NAV list), G123 | B4-1 | - |
-| 6 | **SW-2 Publish blocks** | Peak staircase, switch-on block and other published blocks | G073, G074, G070 (block), G040 | B4-2 | after SW-1 |
-| 7 | **SW-3 Website fixes** | Browser parts of SW-1 / SW-2; expert rows on Today | G070, G072, G073, G074, G075, G031, G035, G030, G016 (render) | B4-3 | after SW-2 |
-| 8 | **Check 2** | Independent audit of everything built so far (D46) | - | A2 | after SW-3 |
-| 9 | **MB-1 Costs and config** | Cost constants, TER from AMFI | G061, G059, G060, G058, G050 | B5-1 | - |
-| 10 | **MB-2 Backtest parity** | Backtest matches the live rules; quality modes; TRI reading | G045, G055, G062, G046, G056, G057, G065, G036 (modes), G051 (reading) | B5-2 | - |
-| 11 | **MB-3 Ledger and paper clock** | Dividend income in the ledger replay; after-tax value; research variants registered; SELL fill price basis | G041, G047, G053 (registration), G063, G064, G156 | B5-3 | - |
-| 12 | **MB-4 Performance page** | Honest performance page with TRI files | G048, G049, G057, G047 (page), G051 (TRI files) | B5-4 | after MB-2, MB-3 |
-| 13 | **MB-5 PC backfill script** | One-time history backfill from Sir's PC | G042 | B5-5 | Sir's PC session (task #10) |
-| 14 | **OH-1 CI hygiene** | Pinned actions, install line | G102, G097, G076 (install) | B6-1 | Sir ticks the SHA-pin setting after merge |
-| 15 | **OH-2 Timers and health** | Timer and health-report fixes | G108, G118, G085, G008, G089 | B6-2 | - |
-| 16 | **OH-3 Legacy builder** | Old builder retired; watchlist.csv | G098 | B6-3 | - |
-| 17 | **OH-4 Contract size and accessibility** | latest.json size budget in the contract; accessibility pass | G082, G100, G076 (axe) | B6-4 | - |
-| 18 | **OH-5 Algo evidence** | Algo evidence texts, stats chaining | G067, G086 (chaining), G127, G129 | B6-5 | - |
-| 19 | **Check 3** | Independent audit (D46) | - | A3 | after OH-5 |
-| 20 | **RU-1 Splitter and OCR** | PDF splitter, OCR route, scanned pages phase 2 | G004, G003 (sidecar), G007 (PDF route), G002 (phase 2), G005 | B7-1 | Sir approves the splitter once (task #7) |
-| 21 | **RU-2 Filings on the runner** | NSE filings RSS fetched by GitHub, evening + 23:40 | G013, G119 (evening run) | B7-2 | - |
-| 22 | **RU-3 Reader prompt (one paste)** | The single reader-prompt change; connectors | G021, G025, G026, G009 (prompt), G010 (prompt), G022 (probe entry), G113 if answered | B7-3 | Sir pastes once (task #8); needs Claude (D84) |
+| 5 | **RU-1 Splitter and OCR** | PDF splitter, OCR route, scanned pages phase 2 | G004, G003 (sidecar), G007 (PDF route), G002 (phase 2), G005 | B7-1 | Sir approves the splitter once (task #7) |
+| 6 | **RU-2 Filings on the runner** | NSE filings RSS fetched by GitHub, evening + 23:40 | G013, G119 (evening run) | B7-2 | - |
+| 7 | **RU-3 Reader prompt (one paste)** | The single reader-prompt change; connectors | G021, G025, G026, G009 (prompt), G010 (prompt), G022 (probe entry), G113 if answered, G093 (the 6 skill cards; a light refresh was proposed on 14 Dec 2026, the full update here, re-checked at Check 4) | B7-3 | Sir pastes once (task #8); needs Claude (D84) |
+| 8 | **Check 2** | Independent audit of NF and RU (D46) | - | A2 | after RU-3 |
+| 9 | **SW-1 Scorecard, profit review, MF list** | Scorecard and planner wrong builds; the D22e profit review row; MF NAV list | G030, G031, G037, G035, G071 (NAV list), G123 | B4-1 | - |
+| 10 | **SW-2 Publish blocks** | Peak staircase, switch-on block and other published blocks | G073, G074, G070 (block), G040 | B4-2 | after SW-1 |
+| 11 | **SW-3 Website fixes** | Browser parts of SW-1 / SW-2; expert rows on Today | G070, G072, G073, G074, G075, G031, G035, G030, G016 (render) | B4-3 | after SW-2 |
+| 12 | **MB-1 Costs and config** | Cost constants, TER from AMFI | G061, G059, G060, G058, G050 | B5-1 | - |
+| 13 | **MB-2 Backtest parity** | Backtest matches the live rules; quality modes; TRI reading | G045, G055, G062, G046, G056, G057, G065, G036 (modes), G051 (reading) | B5-2 | - |
+| 14 | **MB-3 Ledger and paper clock** | Dividend income in the ledger replay; after-tax value; research variants registered; SELL fill price basis | G041, G047, G053 (registration), G063, G064, G156 | B5-3 | - |
+| 15 | **MB-4 Performance page** | Honest performance page with TRI files | G048, G049, G057, G047 (page), G051 (TRI files) | B5-4 | after MB-2, MB-3 |
+| 16 | **MB-5 PC backfill script** | One-time history backfill from Sir's PC | G042 | B5-5 | Sir's PC session (task #10) |
+| 17 | **Check 3** | Independent audit (D46) | - | A3 | after MB-5 |
+| 18 | **OH-1 CI hygiene** | Pinned actions, install line | G102, G097, G076 (install) | B6-1 | Sir ticks the SHA-pin setting after merge |
+| 19 | **OH-2 Timers and health** | Timer and health-report fixes | G108, G118, G085, G008, G089 | B6-2 | - |
+| 20 | **OH-3 Legacy builder** | Old builder retired; watchlist.csv | G098 | B6-3 | - |
+| 21 | **OH-4 Contract size and accessibility** | latest.json size budget in the contract; accessibility pass | G082, G100, G076 (axe) | B6-4 | - |
+| 22 | **OH-5 Algo evidence** | Algo evidence texts, stats chaining | G067, G086 (chaining), G127, G129 | B6-5 | - |
 | 23 | **PF-1 Rehearsal tools** | Z.1 rehearsal, read times, lender list | G091, G011, G103 | B8-1 | Sir: Run workflow on a Z.1 day; 19 lender rows (task #6) |
 | 24 | **PF-2 Groww import** | Sir's Groww export read in his browser | G080 | B8-2 | Sir loads an export (task #11) |
 | 25 | **PF-3 Records** | Proof records, 5-weekday proof | G107, G109, G111, G115, G104 (CSV), G106, G090, G136, G137, G005 (proof), G110 | B8-3 | 5 weekdays of runs |
@@ -119,4 +119,4 @@ into OH-4 (G082, contract size). No change made.
 B3-1/2/3 -> NF-1/2/3; B4-1/2/3 -> SW-1/2/3; A2 -> Check 2; B5-1..5 -> MB-1..5; B6-1 -> OH-1, B6-2 -> OH-2, B6-3 -> OH-3,
 B6-4 -> OH-4, B6-5 -> OH-5; A3 -> Check 3; B7-1/2/3 -> RU-1/2/3; B8-1/2/3 -> PF-1/2/3; A4 -> Check 4; F1-1..4 ->
 NR-1..4; F2-1..6 -> RN-1..6; A5 -> Check 5; F3-1..5 -> MG-1..5; F4-1 -> DH-1, F4-2 -> DH-2, F4-5 -> DH-3, F4-6 -> DH-4,
-F4-3 -> DH-5, F4-4 -> DH-6; A6 -> Check 6. "Step 13" = items 2-26; "step 14" = items 27-49. Check 1 = the done A1.
+F4-3 -> DH-5, F4-4 -> DH-6; A6 -> Check 6. "Step 13" = items 2-26 (B7 moved before B4: RU before SW, Sir 14 Dec 2026, D92); "step 14" = items 27-49. Check 1 = the done A1.
