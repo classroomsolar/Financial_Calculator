@@ -2,14 +2,54 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-15",
- "updated_at_ist": "2026-12-15T10:21:59+05:30",
+ "updated_at_ist": "2026-12-15T18:59:27+05:30",
  "counts": {
-  "items": 2,
+  "items": 8,
   "by_source": {
-   "rbi_press_releases": 2
+   "rbi_press_releases": 5,
+   "sebi_rss": 3
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9337 of 2026 drawn against- Avadhut Sathe Trading Academy Private Limited ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9337-of-2026-drawn-against-avadhut-sathe-trading-academy-private-limited-panremoved-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limite-_106289.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand Issued under RC No. 9337 of 2026 drawn against- Avadhut Sathe Trading Academy Private Limited ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9338 of 2026 drawn against- Avadhut Dinkar Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9338-of-2026-drawn-against-avadhut-dinkar-sathe-panremoved-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limited_106291.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand Issued under RC No. 9338 of 2026 drawn against- Avadhut Dinkar Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Rationalisation and harmonisation of disclosures relating to executive remuneration by AMCs",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/rationalisation-and-harmonisation-of-disclosures-relating-to-executive-remuneration-by-amcs_106292.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Rationalisation and harmonisation of disclosures relating to executive remuneration by AMCs",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -35,6 +75,45 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-15T10:21:59+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64197",
+   "published_ist": "2026-12-15T15:40:00+05:30",
+   "date_only": false,
+   "raw_text": "Sr. No State Amount to be raised (₹ Crore) Amount Accepted (₹ Crore) Cut off Price (₹)/ Yield (%) Tenor (Year) 1. Andhra Pradesh 1000 1000 96.73/7.9766 Re-issue of 7.56% Andhra Pradesh SGS 2039, issued on July 01, 2026 2. Goa 200 200 99.02/7.9920 Re-issue of 7.88% Goa SGS 2041, issued on Septembe...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "State Government Securities - Full Auction Result",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64198",
+   "published_ist": "2026-12-15T16:45:00+05:30",
+   "date_only": false,
+   "raw_text": "The result of the auction of State Government Securities held on December 15, 2026 is as under: (Amount in ₹ Crore) ANDHRA PRADESH SGS 2039 GOA SGS 2041 GUJARAT SGS 2034 GUJARAT SGS 2040 Notified Amount 1000 200 1000 1000 Tenor Re-issue of 7.56% ANDHRA SGS 2039 issued on 01-JUL-2026 Re-issue of 7...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Premature redemption under Sovereign Gold Bond (SGB) Scheme - Redemption Price for premature redemption of SGB 2020-21 Series III due on December 16, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64199",
+   "published_ist": "2026-12-15T18:20:00+05:30",
+   "date_only": false,
+   "raw_text": "In terms of GOI notification F.No. 4(4)-B(W&M)/2020 dated April 13, 2020 (SGB 2020-21 Series III - Issue date June 16, 2020) on Sovereign Gold Bond Scheme, premature redemption of Gold Bond may be permitted after fifth year from the date of issue of such Gold Bond on the date on which interest is...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."

@@ -1,0 +1,41 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-13",
+ "updated_at_ist": "2026-12-15T18:59:27+05:30",
+ "counts": {
+  "items": 2,
+  "by_source": {
+   "ibbi_public_announcements": 2
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SLN PROJECTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/412e56b7382dc4ecfb63d8f7ae88b0d6.pdf",
+   "published_ist": "2026-12-13T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SLN PROJECTS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SLN PROJECTS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: LAMIFABS & PAPERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f6fc4f1ebf5ae320fb6161d9222f4e4d.pdf",
+   "published_ist": "2026-12-13T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: LAMIFABS & PAPERS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "LAMIFABS & PAPERS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}

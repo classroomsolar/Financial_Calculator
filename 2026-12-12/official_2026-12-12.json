@@ -1,0 +1,41 @@
+{
+ "schema_version": 1,
+ "kind": "official_redflag_items",
+ "date": "2026-12-12",
+ "updated_at_ist": "2026-12-15T18:59:27+05:30",
+ "counts": {
+  "items": 2,
+  "by_source": {
+   "ibbi_public_announcements": 2
+  }
+ },
+ "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BUDDING MERCANTILE COMPANY PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-12-175706-d724u-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: BUDDING MERCANTILE COMPANY PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "BUDDING MERCANTILE COMPANY PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SHRI KARDHAR STONEX PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/afa1f7c7c1061f52ea9fe0484eef5e5a.pdf",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: SHRI KARDHAR STONEX PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "SHRI KARDHAR STONEX PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  }
+ ],
+ "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
+}

@@ -2,14 +2,28 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-08",
- "updated_at_ist": "2026-12-11T19:49:30+05:30",
+ "updated_at_ist": "2026-12-15T18:59:27+05:30",
  "counts": {
-  "items": 5,
+  "items": 6,
   "by_source": {
+   "ibbi_public_announcements": 1,
    "sebi_rss": 5
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: EWYNDOTHA INFRA VENTURES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/d747e50ecfe3b4a0615d9547a4cfd3a2.pdf",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: EWYNDOTHA INFRA VENTURES PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "EWYNDOTHA INFRA VENTURES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
