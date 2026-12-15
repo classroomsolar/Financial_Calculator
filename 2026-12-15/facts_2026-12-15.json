@@ -1,0 +1,53 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-15",
+ "generated_at_ist": "2026-12-15T10:20:38+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "NO_PAPERS",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [],
+  "views": [],
+  "stock_calls": [],
+  "company_news": [],
+  "red_flags": [],
+  "macro_figures": []
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}
