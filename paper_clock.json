@@ -30,6 +30,15 @@
     "NIFTY200 MOMENTUM 30 TRI": null,
     "NIFTY200 QUALITY 30 TRI": null
    }
+  },
+  {
+   "date": "2026-12-15",
+   "model_nav_inr": 991623.07,
+   "levels": {
+    "NIFTY 50 TRI": null,
+    "NIFTY200 MOMENTUM 30 TRI": null,
+    "NIFTY200 QUALITY 30 TRI": null
+   }
   }
  ],
  "marks": [
