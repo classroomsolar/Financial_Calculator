@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-14",
- "updated_at_ist": "2026-12-14T19:21:38+05:30",
+ "updated_at_ist": "2026-12-15T10:21:59+05:30",
  "counts": {
-  "items": 8,
+  "items": 9,
   "by_source": {
    "rbi_press_releases": 5,
-   "sebi_rss": 3
+   "sebi_rss": 4
   }
  },
  "items": [
@@ -36,6 +36,19 @@
    "category": "enforcement/orders",
    "subject": null,
    "first_seen_ist": "2026-12-14T19:21:38+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of Axis Securities Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-axis-securities-limited_106279.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement Order in the matter of Axis Securities Limited",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-15T10:21:59+05:30"
   },
   {
    "source": "sebi_rss",
