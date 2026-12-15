@@ -2,11 +2,11 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-10",
- "updated_at_ist": "2026-12-11T19:49:30+05:30",
+ "updated_at_ist": "2026-12-15T18:59:27+05:30",
  "counts": {
-  "items": 26,
+  "items": 27,
   "by_source": {
-   "ibbi_public_announcements": 2,
+   "ibbi_public_announcements": 3,
    "rbi_press_releases": 11,
    "sebi_rss": 13
   }
@@ -37,6 +37,19 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "PODDAR HOUSING AND DEVELOPMENT LIMITED",
    "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: JVPD PROPERTIES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/ee26c36a3659bf1b67b89397ed50ae7d.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: JVPD PROPERTIES PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "JVPD PROPERTIES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-15T18:59:27+05:30"
   },
   {
    "source": "sebi_rss",
