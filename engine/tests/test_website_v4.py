@@ -642,7 +642,7 @@ def test_contract_accepts_what_the_engine_2_1_publishes():
     for k in ("quality_score", "quality_members", "quality_applicable", "quality_source", "rank_method", "quality_pct", "momentum_pct"):
         assert k in comp, k
     assert {"quality_source", "rank_method"} <= set(CONTRACT["properties"]["model"]["properties"])
-    assert CONTRACT["properties"]["actions"]["items"]["properties"]["rule"]["enum"] == ["D21", "D22a", "D22b", "D22c", "D22d", "D22f", "D20", "DATA"]
+    assert CONTRACT["properties"]["actions"]["items"]["properties"]["rule"]["enum"] == ["D21", "D22a", "D22b", "D22c", "D22d", "D22e", "D22f", "D20", "DATA"]   # D22e: SW-1 (G035)
     assert "edition_date" in CONTRACT["properties"]["sector_views"]["items"]["properties"]
     assert "LIQUIDITY_BOTTOM_10PCT" in CONTRACT["properties"]["watchlist"]["description"]
 

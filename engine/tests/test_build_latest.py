@@ -138,7 +138,8 @@ def test_real_config_files_load_and_are_public():
     wl = bl.load_watchlist(ENGINE / "config" / "watchlist.csv")
     assert [w["symbol"] for w in wl][:3] == ["RELIANCE", "TCS", "INFY"]
     assert {w["symbol"] for w in wl if w["is_financial"]} == {"HDFCBANK", "SBIN"}
-    assert bl.load_mf_codes(ENGINE / "config" / "mf_watchlist.csv") == ["120716"]
+    codes = bl.load_mf_codes(ENGINE / "config" / "mf_watchlist.csv")        # SW-1 (G071): 14 verified codes
+    assert codes[0] == "120716" and len(codes) == 14 and len(set(codes)) == 14
     fund, prob = bl.load_fundamentals(ENGINE / "inputs" / "fundamentals.csv")
     assert fund == {} and prob == []                                     # header only until Sir supplies data
     _, _, st = bl.load_red_flags(ENGINE / "inputs" / "red_flags.json", NOW, 96)
