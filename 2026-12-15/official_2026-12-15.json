@@ -2,12 +2,12 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-15",
- "updated_at_ist": "2026-12-15T18:59:27+05:30",
+ "updated_at_ist": "2026-12-16T09:47:28+05:30",
  "counts": {
-  "items": 8,
+  "items": 11,
   "by_source": {
-   "rbi_press_releases": 5,
-   "sebi_rss": 3
+   "rbi_press_releases": 7,
+   "sebi_rss": 4
   }
  },
  "items": [
@@ -49,6 +49,19 @@
    "category": "legal/circulars",
    "subject": null,
    "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Review of Periodic Reporting format for Credit Rating Agencies",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/review-of-periodic-reporting-format-for-credit-rating-agencies_106293.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Review of Periodic Reporting format for Credit Rating Agencies",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T09:47:28+05:30"
   },
   {
    "source": "rbi_press_releases",
@@ -114,6 +127,32 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-15T18:59:27+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 16, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64200",
+   "published_ist": "2026-12-15T19:00:00+05:30",
+   "date_only": false,
+   "raw_text": "On a review of current and evolving liquidity conditions, it has been decided to conduct a Variable Rate Repo (VRR) auction on Wednesday, December 16, 2026, as under: Sl. No. Notified Amount (₹ crore) Tenor (day) Window Timing Date of Reversal 1 2,00,000 14 09:30 AM to 10:00 AM December 30, 2026...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T09:47:28+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "RBI Issues Amendment Directions on ‘Branch Authorisation’",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64201",
+   "published_ist": "2026-12-15T19:20:00+05:30",
+   "date_only": false,
+   "raw_text": "The Reserve Bank had reviewed the Business Correspondent framework for banks and had issued the draft Reserve Bank of India (Branch Authorisation) Amendment Directions on April 06, 2026 , for seeking feedback from stakeholders. 2. Feedback received on the above draft Directions has been examined...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T09:47:28+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
