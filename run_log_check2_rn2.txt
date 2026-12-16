@@ -1,0 +1,29 @@
+Backtest run log - Check 2 fix batch re-run (rn2), 17 Dec 2026 (IST). No-deploy log branch.
+engine_commit: 4f237304ba484ee4aefb822dad74b5f35b0d691a (main, PR #140)
+store: origin/market-data bbf7a36b6d61ad5f078afe7ae04fab102e5324b7 (store to 2026-12-16), --end 2026-12-11
+trial history: the 4 earlier backtest_*.json reports of this branch (AR-D31)
+command: python engine/backtest.py --store <market-data> --out <dir> --grid full --benchmarks engine/config/benchmarks --end 2026-12-11 --families --trial-history <backtest-log reports>
+sandbox run (not a GitHub run); NOT AUDITED until the independent india-backtest-auditor pass
+
+--- run output ---
+window 2022-12-16 .. 2026-12-11  (last 12 months from 2025-12-11, in-sample); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+RN-2 families with regime=nifty50_ema200
+studies with regime=off
+RN-2 families with regime=off
+RN-2 walk-forward, grade replay, circuit-hit list
+report /home/claude/notes/rerun/rn2/backtest_2026-12-11_758aced727_4f237304.json
+report_sha256 5abb5db18158a48f42463364a5ef644366e028e8ea137d9ca048a6b07c0e8ab7  inputs_sha256 758aced7279261d5208b07642da4eb82e59bd10fe51acebea97520622a3e2ba3
+default_50q_50m post-tax CAGR 0.11549912  max DD -0.24897911
+trials 943 (this report 274, history 652 from 4 files, Step 4 floor not used)
+VERDICT FAIL failed [1] {}  flags 32  (100s)
+
+real	1m42.336s
+user	1m41.096s
+sys	0m0.754s
