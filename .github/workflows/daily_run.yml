@@ -341,7 +341,10 @@ jobs:
           git config user.name "daily-run-bot"; git config user.email "daily-run-bot@users.noreply.github.com"
           git add website/data/latest.json
           # SW-2 (G082 part 2): the separate price history travels with the latest.json it was written (and validated) for
-          if [ -f website/data/price_history.json ]; then git add website/data/price_history.json; fi
+          # AR-W18 (Check 2): run_daily deleted it when no fresh one could be written -> stage the deletion too, so a
+          # file of an older data_asof never stays on main beside the new latest.json
+          if [ -f website/data/price_history.json ]; then git add website/data/price_history.json
+          else git rm -q --cached --ignore-unmatch website/data/price_history.json; fi
           if git diff --cached --quiet; then echo "latest.json unchanged"; exit 0; fi
           git commit -q -m "data: latest.json $MODE $(date -u +%FT%TZ)" -m "$(tail -12 run.txt)"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done

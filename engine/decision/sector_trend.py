@@ -57,17 +57,27 @@ def trend_detail(closes: list, ma: int | None = None, slope_sessions: int | None
     n = len(c)
     if n < ma + k:
         return {"state": "SHORT_HISTORY", "close": None, "average": None, "average_prev": None, "sessions": n}
-    avg = sum(c[-ma:]) / ma
-    prev = sum(c[-ma - k:-k]) / ma
-    last = c[-1]
-    if last < avg < prev:
-        state = "FALLING"
-    elif last > avg > prev:
-        state = "UP"
-    else:
-        state = "FLAT"
-    return {"state": state, "close": round(last, 2), "average": round(avg, 2), "average_prev": round(prev, 2),
-            "sessions": n}
+    # AR-E19 (Check 2, D120 (3) (9)): the numbers are rounded FIRST and the state is decided on the rounded numbers
+    # that are published, through the one helper the validator also uses - so its re-derivation can never disagree.
+    last, avg, prev = rounded(c[-1]), rounded(sum(c[-ma:]) / ma), rounded(sum(c[-ma - k:-k]) / ma)
+    return {"state": state_of(last, avg, prev), "close": last, "average": avg, "average_prev": prev, "sessions": n}
+
+
+def rounded(x: float) -> float:
+    """AR-E19: the published precision of close / average / average_prev (2 decimals)."""
+    return round(float(x), 2)
+
+
+def state_of(close: float, average: float, average_prev: float) -> str:
+    """AR-E19 (Check 2): the ONE trend-state rule, on the published (2-decimal) numbers; used by trend_detail and by
+    the validator (validate_latest_json._check_sector_trend). FALLING = close < average < average_prev, UP = the
+    mirror, FLAT = anything else (D120 (3)). Rounding an already-rounded number changes nothing."""
+    c, a, p = rounded(close), rounded(average), rounded(average_prev)
+    if c < a < p:
+        return "FALLING"
+    if c > a > p:
+        return "UP"
+    return "FLAT"
 
 
 def sector_trend(closes: list, ma: int | None = None, slope_sessions: int | None = None) -> str:

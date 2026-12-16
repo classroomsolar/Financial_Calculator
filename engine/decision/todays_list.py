@@ -1134,8 +1134,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     and 4), case_events / case_sessions = dated results / board-meeting events and the next NSE sessions (check 2);
     each None -> those checks are skipped with their reason (case_against_skipped), never guessed.
     DH-3 (G166): sector_trends = sector_trend.build of the run; every BUY row gets sector_trend (tag 'against' when its
-    sector is FALLING) and case-against check 9 - display only, after the list is decided; None -> no field, check 9
-    skipped with its reason."""
+    sector is FALLING) and case-against check 7 (SECTOR_AGAINST since DH-3b, D121 (1); AR-E20) - display only, after
+    the list is decided; None -> no field, check 7 skipped with its reason."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}

@@ -1,0 +1,218 @@
+"""Check 2 fixes in engine/run_daily.py at publish time. SYNTHETIC data only.
+
+AR-E19 (part 2): a validator FAIL whose every error touches only an OPTIONAL DISPLAY field (sector_trend, case_against,
+filing_match, live_prices) drops those fields with a WARNING line and validates again; any other error still fails
+the run with no latest.json written.
+AR-W18: price_history.json never sits beside a latest.json of another data date - deleted before each write and on
+any fault, and removed at publish when its data_asof differs from latest.json's.
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+
+import pytest
+
+import decision_helpers as H
+import run_daily
+import validate_latest_json as V
+from decision import todays_list as tl
+
+NOW = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+
+
+@pytest.fixture(scope="module")
+def res(tmp_path_factory):
+    e = H.env(tmp_path_factory.mktemp("publish_env"), now=NOW)
+    r = H.run(e, now=NOW, mode="morning", clock=lambda: NOW)
+    assert r["doc"]["todays_list"]["buy"] and V.validate(r["doc"], "2.1") == []
+    return r
+
+
+def _rehash(doc):
+    doc["todays_list"]["list_hash"] = tl.recompute_hash(doc["todays_list"])
+    return doc
+
+
+def _bad_sector_trend(doc):
+    """A published sector_trend whose state disagrees with its own numbers (the AR-E19 symptom)."""
+    r = doc["todays_list"]["buy"][0]
+    r["sector_trend"] = {"state": "FALLING", "tag": "against", "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
+                         "close": 100.0, "average": 100.0, "average_prev": 100.0, "sessions": 70,
+                         "date": doc["data_asof"], "source": "SYNTHETIC store", "reason": None}
+    return _rehash(doc)
+
+
+def _broken_action(doc):
+    """A core error: an action row without its reason."""
+    doc["actions"][0]["reason"] = ""
+    return doc
+
+
+def _main(res, tmp_path, monkeypatch, tamper):
+    """run_daily.main (real mode, output in tmp_path) on the fixture's doc after `tamper`; pipeline.run is replaced so
+    nothing is read from or written to a data folder (no ledger events, no side files)."""
+    doc = tamper(copy.deepcopy(res["doc"]))
+    fake = {"doc": doc, "red_flags_doc": res.get("red_flags_doc"), "ledger_events": [], "side_files": {},
+            "notes": [], "archive_root": None, "archive_files": {}}
+    monkeypatch.setattr(run_daily.pipeline, "run", lambda **kw: fake)
+    out = tmp_path / "latest.json"
+    rc = run_daily.main(["--mode", "evening", "--now", NOW.isoformat(), "--out", str(out)])
+    return rc, out
+
+
+# ---------------------------------------------------------------- AR-E19 part 2
+def test_classify_names_each_display_field_and_leaves_core_errors_unnamed():
+    c = run_daily.display_field_of
+    assert c("FAIL todays_list row X: sector_trend: state FALLING but close 100.0 ... give FLAT") == "sector_trend"
+    assert c("FAIL todays_list.watch X: sector_trend only on BUY candidates (G166)") == "sector_trend"
+    assert c("FAIL todays_list row X: case_against SECTOR_AGAINST -1.0 without a sector_trend tag") == "case_against"
+    assert c("FAIL todays_list row X: case_against_skipped: each entry needs a known code") == "case_against"
+    assert c("FAIL todays_list.buy X: no case_against while rules.case_against is set") == "case_against"
+    assert c("FAIL red_flags[0] X: filing_ref must be null when filing_match is NONE") == "filing_match"
+    assert c("FAIL stock_news X company_news[0]: filing_match_reason only with NONE") == "filing_match"
+    assert c("FAIL live_prices.prices X: quote too old - a stale price is never published as live") == "live_prices"
+    assert c("FAIL contract $.live_prices.status: 'X' not in [...]") == "live_prices"
+    assert c("FAIL contract $.todays_list.buy[0].sector_trend.state: 'X' not in [...]") == "sector_trend"
+    assert c("FAIL actions[0] X needs rule, reason and evidence") is None
+    assert c("FAIL todays_list.list_hash does not match its content") is None
+    assert c("FAIL todays_list row X: BUY with a confirmed red flag") is None
+
+
+def test_only_a_display_error_drops_the_field_and_publishes(res, tmp_path, monkeypatch, capsys):
+    """(a) the only error is a sector_trend mismatch -> latest.json written without sector_trend, WARNING names it."""
+    assert any("sector_trend" in e for e in V.validate(_bad_sector_trend(copy.deepcopy(res["doc"])), "2.1"))
+    rc, out = _main(res, tmp_path, monkeypatch, _bad_sector_trend)
+    text = capsys.readouterr().out
+    assert rc == 0 and out.exists(), text
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    t = doc["todays_list"]
+    assert all("sector_trend" not in r for r in t["buy"] + t["watch"])
+    assert "sector_trend" not in (t.get("rules") or {})
+    assert t["list_hash"] == tl.recompute_hash(t)
+    assert doc["pipeline_status"]["sources"]["sector_trend"]["status"] == "failed"
+    assert V.validate(doc, "2.1") == []
+    warn = [ln for ln in text.splitlines() if ln.startswith("WARNING optional display field sector_trend dropped")]
+    assert warn and "give FLAT" in warn[0], text
+    assert text.rstrip().splitlines()[-1].startswith("PASS ")
+
+
+def test_a_core_error_still_writes_nothing(res, tmp_path, monkeypatch, capsys):
+    """(b) a broken action row -> exit 1, no latest.json (as before AR-E19)."""
+    rc, out = _main(res, tmp_path, monkeypatch, _broken_action)
+    text = capsys.readouterr().out
+    assert rc == 1 and not out.exists()
+    assert "needs rule, reason and evidence" in text and "dropped" not in text
+
+
+def test_a_core_error_mixed_with_a_display_error_still_fails(res, tmp_path, monkeypatch, capsys):
+    """(c) a core error beside a display error -> nothing dropped, exit 1, no latest.json."""
+    rc, out = _main(res, tmp_path, monkeypatch, lambda d: _bad_sector_trend(_broken_action(d)))
+    text = capsys.readouterr().out
+    assert rc == 1 and not out.exists()
+    assert "needs rule, reason and evidence" in text and "sector_trend" in text and "dropped" not in text
+
+
+def test_drop_display_fields_cascades_and_recomputes_the_hash(res):
+    """Dropping sector_trend can leave a SECTOR_AGAINST line without its tag: that is a case_against error, so the
+    next round drops case_against too (display only); the final doc passes the full validator."""
+    doc = copy.deepcopy(res["doc"])
+    r = doc["todays_list"]["buy"][0]
+    asof = doc["data_asof"]
+    r["sector_trend"] = {"state": "FALLING", "tag": "against", "kind": "INDEX", "index": "Nifty Auto", "basis": "b",
+                         "close": 90.0, "average": 99.8, "average_prev": 107.0, "sessions": 70, "date": asof,
+                         "source": "SYNTHETIC store", "reason": None}
+    r["case_against"] = [{"code": "SECTOR_AGAINST", "check": tl.case_against.CHECK_OF["SECTOR_AGAINST"],
+                          "number": -9.82, "text": "x", "source": "s", "asof": asof}]
+    r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "SECTOR_AGAINST"]
+    r["sector_trend"]["average_prev"] = 99.0           # state FALLING on numbers that give FLAT
+    _rehash(doc)
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == []
+    assert any("sector_trend dropped" in ln for ln in lines) and any("case_against dropped" in ln for ln in lines)
+    t = doc["todays_list"]
+    assert all("case_against" not in x and "case_against_skipped" not in x for x in t["buy"] + t["watch"])
+    assert "case_against" not in t["rules"]
+    assert V.validate(doc, "2.1") == []
+
+
+def test_live_prices_and_filing_match_are_droppable(res):
+    doc = copy.deepcopy(res["doc"])
+    doc["live_prices"] = {"status": "NOPE"}
+    doc["pipeline_status"]["sources"]["live_prices"] = {"status": "ok", "error": None, "asof": None}
+    rf = next((x for x in doc.get("red_flags") or [] if isinstance(x, dict)), None)
+    if rf is not None:
+        rf.update(filing_match="NONE", filing_ref={"feed": "x"}, filing_match_reason="nope")
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [] and "live_prices" not in doc
+    assert doc["pipeline_status"]["sources"]["live_prices"]["status"] == "failed"
+    assert any("live_prices dropped" in ln for ln in lines)
+    if rf is not None:
+        assert not any(k in rf for k in ("filing_match", "filing_ref", "filing_match_reason"))
+        assert any("filing_match dropped" in ln for ln in lines)
+
+
+def test_a_clean_doc_passes_untouched(res):
+    doc = copy.deepcopy(res["doc"])
+    assert run_daily.publish_gate(doc) == ([], []) and doc == res["doc"]
+
+
+def test_optional_display_fields_constant_cites_the_audit():
+    assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices"}
+    src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
+    i = src.index("OPTIONAL_DISPLAY_FIELDS =")
+    assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]
+
+
+# ---------------------------------------------------------------- AR-W18
+def _old_price_history(tmp_path, asof="2026-12-01"):
+    p = tmp_path / "price_history.json"
+    p.write_text(json.dumps({"schema": "price-history-1.0", "data_asof": asof, "price_history": {}}), encoding="utf-8")
+    return p
+
+
+def test_a_bad_doc_removes_the_old_price_history_file(res, tmp_path, monkeypatch):
+    """AR-W18: before, write_price_history() with a bad doc said 'not written' and the old file (data_asof
+    2026-12-01) stayed beside the new latest.json."""
+    old = _old_price_history(tmp_path)
+    bad = copy.deepcopy(res["doc"])
+    sym = next(iter(bad["price_history"]["closes"]))
+    bad["price_history"]["closes"][sym] = bad["price_history"]["closes"][sym][:-1]   # one close short
+    line = run_daily.write_price_history(tmp_path / "latest.json", bad)
+    assert line.startswith("WARNING price_history.json not written") and not old.exists()
+    # a write fault: the same
+    _old_price_history(tmp_path)
+
+    def boom(*a, **k):
+        raise OSError("SYNTHETIC disk full")
+    monkeypatch.setattr(run_daily, "_write_json", boom)
+    line = run_daily.write_price_history(tmp_path / "latest.json", res["doc"])
+    assert line.startswith("WARNING price_history.json not written") and not old.exists()
+
+
+def test_a_good_doc_replaces_the_old_price_history_file(res, tmp_path):
+    old = _old_price_history(tmp_path)
+    run_daily.write_price_history(tmp_path / "latest.json", res["doc"])
+    assert json.loads(old.read_text(encoding="utf-8"))["data_asof"] == res["doc"]["data_asof"]
+
+
+def test_publish_check_removes_a_price_history_of_another_data_date(res, tmp_path):
+    out = tmp_path / "latest.json"
+    p = _old_price_history(tmp_path)
+    line = run_daily.check_price_history_asof(out, res["doc"])
+    assert line.startswith("WARNING price_history.json removed") and "2026-12-01" in line and not p.exists()
+    p = _old_price_history(tmp_path, asof=res["doc"]["data_asof"])
+    assert run_daily.check_price_history_asof(out, res["doc"]) is None and p.exists()
+    p.write_text("{not json", encoding="utf-8")                                       # unreadable -> removed too
+    assert run_daily.check_price_history_asof(out, res["doc"]).startswith("WARNING") and not p.exists()
+    assert run_daily.check_price_history_asof(out, res["doc"]) is None                # no file: nothing to say
+
+
+def test_run_daily_never_publishes_beside_a_stale_price_history(res, tmp_path, monkeypatch, capsys):
+    """End to end: the price-history write fails -> latest.json is written and the old file is gone."""
+    old = _old_price_history(tmp_path)
+    monkeypatch.setattr(run_daily.latest21, "price_history_doc", lambda d: (_ for _ in ()).throw(OSError("SYNTHETIC")))
+    rc, out = _main(res, tmp_path, monkeypatch, lambda d: d)
+    assert rc == 0 and out.exists() and not old.exists()
+    assert "WARNING price_history.json not written" in capsys.readouterr().out

@@ -495,3 +495,44 @@ def test_pipeline_fault_reading_a_bank_index_keeps_financial_services_with_its_r
     assert "Nifty PSU Bank" in v["basis"] and "not read" in v["basis"]
     s = doc["pipeline_status"]["sources"]["sector_trend"]
     assert s["status"] in ("ok", "stale") and "damaged index file" in (s["bank_error"] or "")
+
+
+# ---------------------------------------------------------------- AR-E19 (Check 2): one rounding helper
+def _published_row(d: dict, date=ASOF) -> dict:
+    """A BUY row carrying the engine's trend_detail exactly as the list publishes it (SYNTHETIC)."""
+    return {"symbol": "SYNAUTO", "sector_trend": {
+        "state": d["state"], "tag": st.TAG if d["state"] == "FALLING" else None, "kind": "INDEX",
+        "index": "Nifty Auto", "basis": "b", "close": d["close"], "average": d["average"],
+        "average_prev": d["average_prev"], "sessions": d["sessions"], "date": date,
+        "source": "market-data store index/ (NSE MCP get_index_history)", "reason": None}}
+
+
+def test_rounding_tie_engine_and_validator_agree():
+    """AR-E19: closes [100]*69 + [99.999] gave FALLING on the unrounded numbers but published 100.0 / 100.0 / 100.0,
+    which the validator re-derives as FLAT -> validator FAIL -> no latest.json. The state is now decided on the same
+    rounded numbers that are published, so the two can never disagree."""
+    d = st.trend_detail([100.0] * 69 + [99.999])
+    assert (d["close"], d["average"], d["average_prev"]) == (100.0, 100.0, 100.0)
+    assert d["state"] == "FLAT"
+    row = _published_row(d)
+    assert V._check_sector_trend({"data_asof": ASOF}, {"signal_close": ASOF}, [row], []) == []
+
+
+def test_one_state_helper_used_by_engine_and_validator(monkeypatch):
+    """AR-E19: the validator re-derives the state through sector_trend.state_of (no copy of the arithmetic)."""
+    assert st.state_of(90.0, 99.8, 108.0) == "FALLING"
+    assert st.state_of(110.0, 100.2, 92.0) == "UP"
+    assert st.state_of(90.0, 99.8, 92.0) == "FLAT"
+    assert st.state_of(99.999, 100.0, 100.001) == "FLAT"          # rounded first: 100.0 / 100.0 / 100.0
+    row = _published_row(st.trend_detail(FALLING))
+    calls = []
+    real = st.state_of
+    monkeypatch.setattr(st, "state_of", lambda *a: calls.append(a) or real(*a))
+    assert V._check_sector_trend({"data_asof": ASOF}, {"signal_close": ASOF}, [row], []) == []
+    assert calls == [(90.0, 99.8, 108.0)]
+
+
+def test_build_docstring_names_sector_against_check_7():
+    """AR-E20 (D121 (1)): since DH-3b the sector check is case-against check 7, not 9."""
+    doc = tl.build.__doc__
+    assert "case-against check 7" in doc and "check 9" not in doc

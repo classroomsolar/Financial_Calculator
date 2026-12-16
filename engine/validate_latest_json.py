@@ -1179,7 +1179,7 @@ def _check_sector_trend(doc, t, buy, watch) -> list[str]:
             continue
         if v.get("date") != asof:
             errors.append(f"FAIL {p}: dated {v.get('date')}, not the signal close {asof}")
-        want = "FALLING" if c < a < pa else ("UP" if c > a > pa else "FLAT")
+        want = st_.state_of(c, a, pa)        # AR-E19 (Check 2): the engine's own helper, never a second copy
         if want != state:
             errors.append(f"FAIL {p}: state {state} but close {c} / average {a} / 20 sessions earlier {pa} give {want}")
     return errors

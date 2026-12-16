@@ -63,3 +63,13 @@ def test_price_history_committed_with_latest_json():
     assert blk.index("git add website/data/latest.json") < blk.index("git add website/data/price_history.json")
     assert blk.index("publish-check") < blk.index("git add website/data/price_history.json")
     assert "git add website/data/*" not in blk and "git add -A" not in blk
+
+
+def test_a_removed_price_history_is_removed_on_main_too():
+    """AR-W18 (Check 2): run_daily deletes price_history.json when it cannot write a fresh one; the commit step must
+    then stage that deletion (git rm --cached), else a tracked file of an older data date stays on main beside the
+    new latest.json."""
+    blk = DAILY[DAILY.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
+    i = blk.index("git add website/data/price_history.json")
+    assert "git rm -q --cached --ignore-unmatch website/data/price_history.json" in blk[i:]
+    assert blk.index("publish-check") < blk.index("git rm -q --cached")
