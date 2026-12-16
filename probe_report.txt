@@ -1,4 +1,4 @@
-probe run Wed Dec 16 07:35:56 UTC 2026 on GitHub Actions
+probe run Wed Dec 16 14:18:16 UTC 2026 on GitHub Actions
 pytest: 
 NSE_UDIFF_20261204 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_SEC_BHAVDATA_FULL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
@@ -7,34 +7,37 @@ NSE_RSS_ANNOUNCEMENTS | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was n
 NSE_UDIFF_20261204_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
 NSE_IND_CLOSE_ALL_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
 NSE_RSS_ANNOUNCEMENTS_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
-BS_RSS_MARKETS_HTTP11 | HTTP 403 | 412 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
-AMFI_NAVALL_PORTAL | HTTP 200 | 1540713 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
-AMFI_NAVALL_WWW | HTTP 200 | 1540713 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
+BS_RSS_MARKETS_HTTP11 | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+AMFI_NAVALL_PORTAL | HTTP 200 | 1538839 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
+AMFI_NAVALL_WWW | HTTP 200 | 1538839 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
 MFAPI_SEARCH | HTTP 200 | 1473 bytes |  | [{"schemeCode":153529,"schemeName":"ANGEL ONE NIFTY 50 INDEX FUND - Direct Plan - Growth"},{"schemeCode":118882,"schemeN
-BS_RSS_MARKETS | HTTP 403 | 412 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
-BS_RSS_COMPANIES | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
-BS_RSS_LATEST | HTTP 403 | 403 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+BS_RSS_MARKETS | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+BS_RSS_COMPANIES | HTTP 403 | 416 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+BS_RSS_LATEST | HTTP 403 | 405 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
 NSE_RSS_CORP_ACTION | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_RSS_RESULTS | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_RSS_ENCUMBRANCE | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
 NSE_RSS_INSIDER | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
-ET_RSS_MARKETS | HTTP 200 | 48825 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Market
-ET_RSS_STOCKS | HTTP 200 | 47077 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stocks
+ET_RSS_MARKETS | HTTP 200 | 48726 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Market
+ET_RSS_STOCKS | HTTP 200 | 46801 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stocks
 ET_RSS_DEFAULT | HTTP 200 | 58660 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
-MINT_RSS_MARKETS | HTTP 200 | 38524 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
-MINT_RSS_COMPANIES | HTTP 200 | 35111 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
-FE_FEED_MARKET | HTTP 200 | 943663 bytes |  | <!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8" /> <link rel="next" href="https://www.financialexpress.c
-FE_FEED_BUSINESS | HTTP 200 | 956613 bytes |  | <!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8" /> <link rel="next" href="https://www.financialexpress.c
-FE_FEED_ALL | HTTP 410 | 214 bytes |  | <error>     <code>wp_die</code>     <title><![CDATA[WordPress &amp;rsaquo; Error]]></title>     <message><![CDATA[Feeds 
-CNBCTV18_RSS_MARKET | HTTP 200 | 225434 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
-CNBCTV18_RSS_LATEST | HTTP 200 | 219532 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
-HBL_RSS_MARKETS | HTTP 200 | 47464 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
-FT_RSS_MARKETS | HTTP 200 | 11648 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rs
-GNEWS_ET_1D | HTTP 200 | 194400 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_MINT_1D | HTTP 200 | 256090 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_BS_1D | HTTP 200 | 229445 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
-GNEWS_FE_1D | HTTP 429 | 1103 bytes |  | <html><head><meta http-equiv="content-type" content="text/html; charset=utf-8"/><title>Sorry...</title><style> body { fo
-GNEWS_MC_1D | HTTP 200 | 236103 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+MINT_RSS_MARKETS | HTTP 200 | 40970 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
+MINT_RSS_COMPANIES | HTTP 200 | 35357 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
+FE_FEED_MARKET | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+FE_FEED_BUSINESS | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+FE_FEED_ALL | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+CNBCTV18_RSS_MARKET | HTTP 200 | 225201 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+CNBCTV18_RSS_LATEST | HTTP 200 | 216034 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+HBL_RSS_MARKETS | HTTP 200 | 48174 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
+FT_RSS_MARKETS | HTTP 200 | 11613 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rs
+GNEWS_ET_1D | HTTP 200 | 201579 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MINT_1D | HTTP 200 | 249705 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_BS_1D | HTTP 429 | 1103 bytes |  | <html><head><meta http-equiv="content-type" content="text/html; charset=utf-8"/><title>Sorry...</title><style> body { fo
+GNEWS_FE_1D | HTTP 200 | 214645 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MC_1D | HTTP 200 | 233764 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
 NSE_MCP_INITIALIZE | HTTP 200 | session=no | {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"completions":{},"p
-NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"count\":3,\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1271.0,\"open\":1285.6,\"high\":1289.9,\"low\":1270.3,\"prev_close\":1283.7,\"pct_change\":-
-NSE_MCP_INDEX_SNAPSHOT | HTTP 200 | {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"date\":\"2026-12-15\",\"requested_date\":\"2026-12-16\",\"total_indices\":153,\"count\":2,\"indices\":[{\"indexName\":\"Nifty 50\",\"open\":26017.2,\
+NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1240.0,\"open\":1268.5,\"high\":1273.5,\"low\":1238.0,\"prev_close\":1271.0,\"pct_change\":-2.44,\"volum
+NSE_MCP_INDEX_SNAPSHOT | HTTP 200 | {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"date\":\"2026-12-16\",\"requested_date\":\"2026-12-16\",\"total_indices\":153,\"count\":2,\"indices\":[{\"indexName\":\"Nifty 50\",\"open\":25791.15,
+CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-16T14:20:27.356727558Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":118.76,"highPrice":124.89,"lowPrice":117.0,"preClosePrice":118.74,"lastTradedPrice":117.0,"indicativeClosePrice":0.0,"change":-1.74,"perChange":-1.47,"volume":2880,"value":0.03411936,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-6.85,"latestTimestamp":"2026-12-16 16:00:27"},{"type":"CM","symbol":"RELINFRA","series":"BE","openPrice":60.51,"highPrice":60.51,"lowPrice":60.51,"preClosePrice":61.74,"lastTradedPrice":60.51,"indicativeClosePrice":0.0,"change":-1.23,"perChange":-1.99,"volume":31469,"value":0.190418919,"fiftyTwoWeekHigh":173.2,"fiftyTwoWeekLow":42.56,"perChange30d":6.64,"latestTimestamp":"2026-12-16 16:00:27"}]}
+CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-16T14:20:27.356727558Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1268.5,"highPrice":1273.5,"lowPrice":1238.0,"preClosePrice":1271.0,"lastTradedPrice":1240.0,"indicativeClosePrice":0.0,"change":-31.0,"perChange":-2.44,"volume":11259477,"value":1409.990526279,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-7.79,"latestTimestamp":"2026-12-16 16:00:27"}]}
+CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-16T14:20:27.356727558Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3176,"SME":594,"CALL_AUCTION":760,"BONDS":6586,"TOTAL":10356}}
