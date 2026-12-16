@@ -2297,6 +2297,10 @@
    "milli_usd": 4,
    "minutes": 2
   },
+  "49811976400": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
   "49812155092": {
    "milli_usd": 6,
    "minutes": 1
@@ -2304,6 +2308,150 @@
   "49812155150": {
    "milli_usd": 24,
    "minutes": 4
+  },
+  "49812635647": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49813754064": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "49813754087": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "49813754217": {
+   "milli_usd": 62,
+   "minutes": 11
+  },
+  "49814013738": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49815431622": {
+   "milli_usd": 78,
+   "minutes": 15
+  },
+  "49815476323": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "49815476637": {
+   "milli_usd": 64,
+   "minutes": 12
+  },
+  "49815477078": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "49815611841": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49815804750": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49817667391": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49817698433": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49817772008": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "49819960074": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49820044242": {
+   "milli_usd": 64,
+   "minutes": 12
+  },
+  "49821946386": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49821963127": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "49822063796": {
+   "milli_usd": 76,
+   "minutes": 14
+  },
+  "49822063912": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49823324239": {
+   "milli_usd": 62,
+   "minutes": 11
+  },
+  "49824934761": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49826490702": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49828539883": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49828621412": {
+   "milli_usd": 78,
+   "minutes": 15
+  },
+  "49828621604": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "49829120543": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49830236508": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49830858801": {
+   "milli_usd": 58,
+   "minutes": 11
+  },
+  "49830885118": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49830885688": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "49831413484": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49833284784": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49834734473": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "49836562357": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49843845184": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
