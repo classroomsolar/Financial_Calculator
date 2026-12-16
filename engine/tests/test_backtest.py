@@ -1124,3 +1124,37 @@ def test_report_records_trial_inventory_with_and_without_history(tmp_path):
                                         "runs": ti1["history"]["files"][0]["runs"], "new_distinct_runs": 0}]
     assert ti1["n_trials"] == ti0["n_trials"]                 # identical series count once
     assert rep1["verdict"] == rep0["verdict"]                 # the inventory never changes the verdict
+
+
+# ------------------------------------------------------------------ AR-D33 (Check 2): family 5 vs its own TRI
+def test_family5_compared_with_alpha_lowvol_tri_when_present(tmp_path):
+    eng, info = make_engine(tmp_path, name="f5", n_sessions=420)
+    cal = info["sessions"]
+    start, end = cal[260], cal[-1]
+    pts = {d: 1000.0 * (1.0004 ** i) for i, d in enumerate(cal)}
+    eng.bench = {**eng.bench, "TRI": {"NIFTY ALPHA LOW-VOLATILITY 30": {
+        "points": pts, "files": [{"file": "nifty_alpha_lowvol30_tri_long.csv", "sha256": "s"}]}}}
+    c = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", start, end, family_cagr=0.10)
+    days = [d for d in cal if start <= d <= end]
+    curve = [[d, eng.start_value * pts[d] / pts[days[0]]] for d in days]
+    want = bt.curve_metrics(curve, eng.rf_rate)
+    assert c["status"] == "ok" and c["cagr"] == pytest.approx(want["cagr"])
+    assert c["max_drawdown"] == pytest.approx(want["max_drawdown"])
+    assert c["family_cagr_minus_tri"] == pytest.approx(0.10 - want["cagr"], abs=1e-6)
+    assert c["files"] == ["nifty_alpha_lowvol30_tri_long.csv"] and c["window"] == [start, end]
+
+
+def test_family5_tri_missing_only_when_absent(tmp_path):
+    eng, info = make_engine(tmp_path, name="f5m", n_sessions=420)
+    cal = info["sessions"]
+    c = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", cal[260], cal[-1], family_cagr=0.10)
+    assert c["status"] == "MISSING" and "not in" in c["reason"] and "manifest" in c["reason"]
+    eng.bench = {**eng.bench, "TRI": {"NIFTY ALPHA LOW-VOLATILITY 30": {
+        "points": {d: 1000.0 for d in cal[:300]}, "files": [{"file": "x.csv"}]}}}
+    short = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", cal[260], cal[-1], family_cagr=0.10)
+    assert short["status"] == "MISSING" and "cover" in short["reason"]
+    # the families table carries the comparator (no TRI in the SYNTHETIC fixture -> MISSING with the reason)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=make_engine(tmp_path, name="f5r",
+                    n_sessions=420)[0], log=lambda *a: None, families=True)
+    row = rep["studies"]["verdict_config"]["families"]["table"]["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"]
+    assert row["status"] == "MISSING" and "not in" in row["reason"] and "AR-D14" not in row["reason"]

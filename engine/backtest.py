@@ -2271,6 +2271,33 @@ def quality_modes_study(eng: "Engine", S, regime: str, pit_row: dict, summarize)
                     "harm, decided on method first, never on the best CAGR (Step 12, D82 #3)"}
 
 
+def tri_comparator(eng: "Engine", index: str, start: str, end: str, *, family_cagr: float | None = None) -> dict:
+    """AR-D33: a niftyindices TRI over the run's window (same coverage rule as bench_section: at least 95% of the
+    store sessions, both ends present), rebased to the start value; MISSING with the reason when the file is not in
+    the benchmarks manifest or does not cover the window."""
+    book = (eng.bench.get("TRI") or {}).get(index)
+    days = [d for d in eng.cal if start <= d <= end]
+    if not book:
+        return {"status": "MISSING", "index": f"{index} TRI",
+                "reason": f"the {index} TRI file is not in engine/config/benchmarks/manifest.json; compared with the "
+                          "model only"}
+    pts = book.get("points") or {}
+    cover = [d for d in days if d in pts]
+    if not days or len(cover) < 0.95 * len(days) or days[0] not in pts or days[-1] not in pts:
+        return {"status": "MISSING", "index": f"{index} TRI",
+                "reason": f"the {index} TRI file does not cover the window {start}..{end} ({len(cover)} of "
+                          f"{len(days)} sessions); compared with the model only"}
+    curve = [[d, round(eng.start_value * pts[d] / pts[cover[0]], 2)] for d in cover]
+    m = curve_metrics(curve, eng.rf_rate)
+    return {"status": "ok", "index": f"{index} TRI", "files": [f.get("file") for f in book.get("files") or []],
+            "manifest_sha256": eng.bench.get("manifest_sha256"), "window": [start, end],
+            "coverage_sessions": len(cover), "window_sessions": len(days),
+            "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+            "family_cagr_minus_tri": _r(family_cagr - m["cagr"], 6)
+            if family_cagr is not None and m["cagr"] is not None else None,
+            "note": "pre-tax index TRI vs the family's post-tax CAGR (the families table basis); information only"}
+
+
 def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> dict:
     """RN-2 (G053 engines, G054; D44 families 1-5, S4 family 6, S11 / S14 family 7, 6.10f): every registered
     setting of FAMILIES run on the same window, costs, PIT lists and regime as the verdict basis; each run is a trial
@@ -2290,9 +2317,10 @@ def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> d
                       "annual_turnover": r["annual_turnover"], "costs_inr": r["costs_inr"],
                       "tax_paid_inr": r["tax_paid_inr"], "gains_split": r.get("gains_split"),
                       "buys": r["buys"], "sells": r["sells"], "exit_reasons": r["exit_reasons"]}
-    table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = {
-        "status": "MISSING", "reason": "the NIFTY Alpha Low-Volatility 30 TRI file is not in "
-                                       "engine/config/benchmarks/manifest.json (AR-D14); compared with the model only"}
+    # AR-D33 (Check 2, D116 (8)): family 5 is compared with its own TRI when the manifest has it (#127), MISSING only
+    # when the file is absent or does not cover the window
+    table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = tri_comparator(
+        eng, "NIFTY ALPHA LOW-VOLATILITY 30", eng.start, eng.end, family_cagr=runs["f5_alpha_lowvol"]["post_tax"]["cagr"])
     return {"rule": "D44 families 1-5 + family 6 (S4 trend filter) + family 7 (S11 / S14 winner handling) + 6.10f "
                     "(5% cap); 6.10d regime on / off = the two study sections",
             "runs": runs, "table": table, "trials": len(runs),

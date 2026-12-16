@@ -108,11 +108,11 @@
       "id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
       "family": 5,
       "name": "Alpha + Low-Volatility price-only score",
-      "rule": "Price-only score of alpha + low volatility (D44 family 5), compared with the Nifty Alpha Low-Volatility 30 TRI as well as the model.",
+      "rule": "Price-only score of alpha + low volatility (D44 family 5). The paper-clock mark compares it with the model replay only; the RN-2 backtest report (backtest.py --families) compares it with the model and with the Nifty Alpha Low-Volatility 30 TRI when that TRI file is in the benchmarks manifest (MISSING with the reason only when absent or short; AR-D33).",
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model and NIFTY ALPHA LOW-VOLATILITY 30 TRI",
+      "comparator": "model (paper-clock mark); model and NIFTY ALPHA LOW-VOLATILITY 30 TRI (backtest report, AR-D33)",
       "replay": {
         "backtest_family": "f5_alpha_lowvol"
       }
