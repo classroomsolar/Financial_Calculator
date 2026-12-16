@@ -1010,6 +1010,70 @@ def algo_exits(doc: dict) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- expert-called stocks outside the band (G016, NF-3)
+EXPERT_CALLED_RULE = ("G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or "
+                      "magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own "
+                      "analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, "
+                      "the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock "
+                      "outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through "
+                      "the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[].")
+
+
+def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: dict, gblock: list[str],
+                       news_syms: dict, themes_by_symbol: dict, overall: str, edition: str | None,
+                       doc_news: dict, news: dict) -> tuple[list[dict], int]:
+    """-> (rows, total) for todays_list.expert_called. Source: latest.json experts_themes.experts (built from the
+    facts files by engine/news/themes.analyse), only calls of `edition` with a resolved symbol."""
+    et = doc.get("experts_themes") if isinstance(doc.get("experts_themes"), dict) else None
+    if not et or not edition:
+        return [], 0
+    calls: dict = {}
+    for e in et.get("experts") or []:
+        sym = e.get("symbol") if isinstance(e, dict) else None
+        if not sym or e.get("date") != edition:
+            continue
+        calls.setdefault(sym, []).append(
+            {k: e.get(k) for k in ("call", "action", "expert", "firm", "target", "stop_loss", "paper", "paper_name",
+                                   "page_label", "date")})
+    rows = []
+    for sym, cs in calls.items():
+        w = rows_by.get(sym)
+        if _in_band(w, top_n):
+            continue                                     # a rank-model candidate: already on buy[] or watch[]
+        comp = (w or {}).get("components") or {}
+        price = comp.get("price") or {}
+        blocks = list(gblock) + [b for b in stock_blocks(sym, w, flags, exits) if b not in gblock]
+        codes = []
+        if w is not None:
+            rk = w.get("rank")
+            codes.append("OUTSIDE_BUY_BAND" if isinstance(rk, int) and not isinstance(rk, bool) else "NOT_RANKED")
+            own = [str(x) for x in (w.get("reasons") or [])] if w.get("decision") != "BUY" else []
+            codes += [x for x in own if x not in blocks and not _repeats(x, blocks)]
+        row = {"symbol": sym, "name": (w or {}).get("name"), "sector": (w or {}).get("sector"),
+               "in_universe": w is not None, "rank": (w or {}).get("rank"), "decision": (w or {}).get("decision"),
+               "quality_pct": comp.get("quality_pct"), "momentum_pct": comp.get("momentum_pct"),
+               "close": _num(price.get("close")), "close_asof": (w or {}).get("asof"),
+               "label": "WATCH", "blocked_by": _uniq(blocks + codes),
+               "calls": sorted(cs, key=lambda c: (str(c.get("paper") or ""), str(c.get("page_label") or "")))[:LIMITS["per_symbol"]],
+               "calls_total": len(cs),
+               "themes": [{"label": t.get("label") or t.get("theme"), "direction": t.get("direction"),
+                           "paper": t.get("paper"), "page_label": t.get("page_label"), "date": t.get("date"),
+                           "match": t.get("match")} for t in (themes_by_symbol.get(sym) or [])][:LIMITS["row_themes"]],
+               "real_trading_authorized": False}
+        if w is not None:
+            row["news"] = _news_view(news_syms.get(sym), themes_by_symbol.get(sym), news_signal(news_syms.get(sym), overall),
+                                     edition)
+            row["checks"] = checks_passed(check_inputs(doc_news, sym, news))
+        row["reason"] = ("WATCH (expert-called, outside the rank model's candidates): "
+                         + (f"quant rank {row['rank']}" if row["rank"] is not None else
+                            "not in the NSE universe file" if w is None else "not ranked")
+                         + f"; {len(cs)} expert call(s) in the {edition} edition; blocked by "
+                         + ", ".join(row["blocked_by"]) + ".")
+        rows.append(row)
+    rows.sort(key=lambda r: (not r["in_universe"], r["rank"] is None, r["rank"] or 0, r["symbol"]))
+    return rows[:LIMITS["experts"]], len(rows)
+
+
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
           news: dict, verdict: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
@@ -1158,6 +1222,10 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         "series of the latest bar, price-gap and data gates, demerger review and algo exit signals "
                         "checked per stock."),
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
+    rules["expert_called"] = EXPERT_CALLED_RULE
+    ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
+                                           news_syms=news_syms, themes_by_symbol=themes_by_symbol, overall=overall,
+                                           edition=edition, doc_news=doc_news, news=news)
     core = {"signal_close": asof, "buy_blocked_reasons": gblock, "weekly_check": weekly, "buy": buy, "watch": watch,
             "rules": rules}
     return {"asof": asof, "built_by_mode": mode, "status": status, "signal_close": asof,
@@ -1167,6 +1235,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "buy_blocked_reasons": gblock, "buy_blocked_text": blocked_text,
             "weekly_check": weekly, "weekly_check_text": weekly_text,
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
+            "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
             "unresolved_red_flags": unresolved, "browser_side": browser,
             "list_hash": canonical_hash(core), "real_trading_authorized": False,

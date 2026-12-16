@@ -177,6 +177,23 @@ LIVE_GUARD = obj({
     "market hours. A BUY row that moved +3.5% or more, -5% or less since the previous close, or to within 1% of an "
     "upper price band given in the quote, is WATCH with PRICE_MOVED_TOO_FAR. Thresholds are judgement "
     "(engine/config/live_guard.json). A failed quote = NOT_CHECKED, never a block. Absent on evening and weekly lists.")
+EXPERT_CALL_CITED = obj({"call": STR_N, "action": STR_N, "expert": STR_N, "firm": STR_N, "target": NUM_N,
+                         "stop_loss": NUM_N, "paper": SOURCE_CODE, "paper_name": STR_N,
+                         "page_label": PAGE_LABEL, "date": DATE},
+                        ["paper", "page_label", "date"])
+EXPERT_CALLED_ROW = obj({
+    "symbol": STR, "name": STR_N, "sector": STR_N,
+    "in_universe": dict(BOOL, description="true = a row of watchlist[] (the NSE Nifty 500 universe file); false = "
+                                          "resolved outside it (NSE equity list, NF-3): no rank, no gates of its own."),
+    "rank": INT_N, "decision": STR_N, "quality_pct": NUM_N, "momentum_pct": NUM_N, "close": NUM_N,
+    "close_asof": DATE_N, "label": {"const": "WATCH"},
+    "blocked_by": arr(STR, minItems=1, description="OUTSIDE_BUY_BAND, NOT_RANKED or NOT_IN_UNIVERSE plus the "
+                                                   "list's global blocks and the stock's own hard-rule gates."),
+    "calls": arr(EXPERT_CALL_CITED, minItems=1), "calls_total": {"type": "integer"},
+    "themes": arr({"type": "object"}), "news": ROW_NEWS, "checks": CHECKS, "reason": STR,
+    "real_trading_authorized": {"const": False}},
+    ["symbol", "in_universe", "rank", "label", "blocked_by", "calls", "real_trading_authorized"])
+
 TODAYS_LIST = obj({
     "asof": DATE, "built_by_mode": MODE,
     "status": {"type": "string", "enum": ["FINAL", "PROVISIONAL"]},
@@ -207,10 +224,17 @@ TODAYS_LIST = obj({
                   ["buy", "watch", "watch_next_weekly_check"]),
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
-                  "paper_ledger": STR, "status": STR, "live_price": STR},
+                  "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "live_guard": LIVE_GUARD,
+    "expert_called": arr(EXPERT_CALLED_ROW, description=(
+        "Optional (NF-3, G016, D65; register D103): every stock with an expert call in today's edition "
+        "(experts_themes.experts with date = the edition, resolved to an NSE symbol) that is NOT a rank-model "
+        "candidate (outside the buy band, unranked or outside the universe): its own analysed WATCH row with the "
+        "list's gates and global blocks, news and checks (universe stocks), the cited calls and linked themes. Never "
+        "a BUY; not part of buy[] / watch[], counts or list_hash. Re-checked by the validator. Website: SW-3.")),
+    "expert_called_total": dict({"type": "integer"}, description="Rows before the cap of 150 (NF-3, G016)."),
     "honesty": obj({
         "rank_model": obj({"available": BOOL, "line": STR, "source": STR_N, "asof": DATE_N, "verdict": STR_N,
                            "failed_criteria": arr(STR)}, ["available", "line"]),

@@ -1042,3 +1042,55 @@ def test_the_list_rows_stack_on_a_phone():
     css = (SITE / "assets" / "app.css").read_text(encoding="utf-8")
     assert "table.rt td:before{display:block;content:attr(data-label)" in css and "@media (max-width:780px){" in css
     assert "function rtable(head, rows, cls)" in APP and "data-label=" in APP
+
+
+# ---------------------------------------------------------------- NF-3 (G016, D103): expert-called stocks outside the band
+def _with_calls(base):
+    d = copy.deepcopy(base)
+    t = d["todays_list"]
+    top_n = d["model"]["top_n"]
+    edition = t["news_status"]["edition"]
+    outside = next(w for w in d["watchlist"] if isinstance(w.get("rank"), int) and w["rank"] > top_n)
+    inside = t["buy"][0]["symbol"]
+    call = {"call": "BUY", "action": "BUY", "expert": "SYNTHETIC Expert", "firm": "SYNTHETIC Broking",
+            "target": 123.0, "stop_loss": 99.0, "paper": "BS", "paper_name": "Business Standard", "page": 9,
+            "page_label": "p.9", "date": edition, "summary": "SYNTHETIC call.", "resolved": True}
+    et = d.setdefault("experts_themes", {"experts": [], "themes": []})
+    et["experts"] = list(et.get("experts") or []) + [
+        {**call, "symbol": outside["symbol"]},
+        {**call, "symbol": "SYNTHOUTCO", "paper": "ET", "page_label": "p.3"},
+        {**call, "symbol": inside},                                    # inside the band: no extra row
+        {**call, "symbol": "OLDCALLCO", "date": "2026-11-01"},         # not today's edition: no row
+    ]
+    return d, outside, inside
+
+
+def test_expert_call_outside_band_gets_row(base):
+    d, outside, inside = _with_calls(base)
+    new = rebuild(d)
+    rows = {r["symbol"]: r for r in new["expert_called"]}
+    assert {outside["symbol"], "SYNTHOUTCO"} <= set(rows) and not {inside, "OLDCALLCO"} & set(rows)
+    o = rows[outside["symbol"]]
+    assert o["label"] == "WATCH" and "OUTSIDE_BUY_BAND" in o["blocked_by"] and o["rank"] == outside["rank"]
+    assert o["in_universe"] is True and o["news"]["status"] and o["checks"]["total"] >= 1
+    assert o["calls"][0]["paper"] == "BS" and o["calls"][0]["page_label"] == "p.9"
+    x = rows["SYNTHOUTCO"]
+    assert x["in_universe"] is False and x["rank"] is None and "NOT_IN_UNIVERSE" in x["blocked_by"]
+    assert new["expert_called_total"] == len(rows)
+    assert inside not in rows and all(r["symbol"] != outside["symbol"] for r in new["buy"] + new["watch"])
+    assert new["list_hash"] == tl.recompute_hash(new)            # buy / watch untouched by the extra rows
+    ok(with_list(d, new))
+
+
+def test_validator_checks_expert_called_rows(base):
+    d, outside, _ = _with_calls(base)
+    new = rebuild(d)
+    bad = copy.deepcopy(new)
+    bad["expert_called"] = [r for r in bad["expert_called"] if r["symbol"] != "SYNTHOUTCO"]
+    assert any("expert_called" in e for e in V.validate(with_list(d, bad), "2.1"))
+    bad = copy.deepcopy(new)
+    bad["expert_called"][0]["label"] = "BUY"
+    assert any("expert_called[0]" in e for e in V.validate(with_list(d, bad), "2.1"))
+    bad = copy.deepcopy(new)
+    bad["expert_called"][0]["blocked_by"] = ["OUTSIDE_BUY_BAND"] if d["todays_list"]["buy_blocked_reasons"] else []
+    assert V.validate(with_list(d, bad), "2.1")

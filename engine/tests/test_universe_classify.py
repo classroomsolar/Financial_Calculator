@@ -285,3 +285,21 @@ def test_industry_lists_are_scope_fixed_in_sources():
         assert spec["url"].startswith("https://www.niftyindices.com/IndexConstituent/")
     assert found >= 4
     assert src["lists"]["nifty_total_market"]["role"] == "names"
+
+
+def test_symbol_master_merges_duplicate_rows_when_every_row_is_covered(tmp_path):
+    """A segment count that counts a symbol twice (16 Dec 2026 probe: 3,171 symbols, count 3,175) passes only when
+    the disjoint leaf replies hold exactly that many rows; the duplicates are named in the status."""
+    class Dups(FakeMcp):
+        def __call__(self, tool, args):
+            out = super().__call__(tool, args)
+            if tool == "cm_get_equity_stocks" and args["symbolFilter"] == "O" and len(out["stocks"]) < 500:
+                out["stocks"] = out["stocks"] + [dict(r) for r in out["stocks"] if r["symbol"] == "OMAXE"]
+            return out
+    syms = synthetic_symbols()
+    st = sm.refresh(tmp_path, Dups(syms, count=len(syms) + 1), now=NOW)
+    assert st["status"] == "OK", st
+    assert st["duplicate_rows"] == ["OMAXE:EQ/EQ"] and st["rows"] == len(syms)
+    assert "duplicate" in st["count_check"]
+    st = sm.refresh(tmp_path, FakeMcp(syms, count=len(syms) + 1), now=NOW)     # a row really missing: refused
+    assert st["status"] == "FAILED" and "first characters seen" in st["detail"]

@@ -76,11 +76,19 @@ class MasterError(Exception):
 
 
 # ---------------------------------------------------------------- fetch
+SERIES_ORDER = ("EQ", "BE", "BZ", "BT", "IL", "IQ", "BL")   # one row per symbol: the first series of this order
+
+
 def fetch_all(call, *, max_calls: int = MAX_CALLS) -> tuple[dict, dict]:
     """call(tool, arguments) -> parsed JSON (NseMcpClient.call). -> ({symbol: series}, log).
-    Raises MasterError on any reply that cannot be trusted."""
+    Raises MasterError on any reply that cannot be trusted.
+
+    log["leaf_rows"] = rows in the replies under 500 (their prefixes never overlap, so this is the number of segment
+    rows the paging covered); log["duplicate_rows"] = the same symbol given twice there (merged; first seen on the PR
+    probe of 16 Dec 2026: 3,171 symbols for a segment count of 3,175)."""
     rows: dict[str, str] = {}
     queue, calls, split, exact_unseen = [""], 0, [], []
+    leaf_rows, leaf_seen, dup, extra_series, first_chars = 0, set(), [], {}, set()
     while queue:
         p = queue.pop(0)
         if calls >= max_calls:
@@ -97,6 +105,7 @@ def fetch_all(call, *, max_calls: int = MAX_CALLS) -> tuple[dict, dict]:
             raise MasterError(f"{TOOL}(symbolFilter={p!r}): segment {data['segment']!r}, expected EQUITY")
         if len(stocks) > PAGE_MAX:
             raise MasterError(f"{TOOL}(symbolFilter={p!r}): {len(stocks)} rows, more than the {PAGE_MAX} limit")
+        full = len(stocks) == PAGE_MAX
         seen = []
         for s in stocks:
             sym = str((s or {}).get("symbol") or "").strip().upper()
@@ -107,17 +116,29 @@ def fetch_all(call, *, max_calls: int = MAX_CALLS) -> tuple[dict, dict]:
                 raise MasterError(f"{TOOL}(symbolFilter={p!r}): {sym} does not start with the prefix (not a prefix filter?)")
             if not SERIES_RE.match(ser):
                 raise MasterError(f"{TOOL}(symbolFilter={p!r}): {sym} series {ser!r} unexpected")
-            if sym in rows and rows[sym] != ser:
-                raise MasterError(f"{sym}: series {rows[sym]} and {ser} in two replies")
-            rows[sym] = ser
+            first_chars.add(sym[0])
             seen.append(sym)
-        if len(stocks) == PAGE_MAX:                # full reply: split into longer prefixes
+            if not full:
+                leaf_rows += 1
+                if sym in leaf_seen:
+                    dup.append(f"{sym}:{rows[sym]}/{ser}")
+                leaf_seen.add(sym)
+            old = rows.get(sym)
+            if old and old != ser:
+                extra_series.setdefault(sym, set()).update({old, ser})
+                rank = {x: i for i, x in enumerate(SERIES_ORDER)}
+                ser = min((old, ser), key=lambda x: (rank.get(x, 99), x))
+            rows[sym] = ser
+        if full:                                   # full reply: split into longer prefixes
             split.append(p)
             nxt = {x[len(p)] for x in seen if len(x) > len(p)}
             queue.extend(p + c for c in sorted(nxt | set(ALPHABET)))
             if p and p not in seen:
                 exact_unseen.append(p)             # a symbol equal to p itself could be cut off (checked by the count)
-    return rows, {"calls": calls, "split_prefixes": split, "exact_prefix_unseen": exact_unseen}
+    return rows, {"calls": calls, "split_prefixes": split, "exact_prefix_unseen": exact_unseen,
+                  "leaf_rows": leaf_rows, "duplicate_rows": sorted(dup)[:50],
+                  "extra_series": {k: sorted(v) for k, v in sorted(extra_series.items())},
+                  "first_chars": "".join(sorted(first_chars))}
 
 
 def segment_count(call) -> tuple[int | None, str | None]:
@@ -216,14 +237,17 @@ def refresh(out_dir, call, *, names: dict | None = None, now: dt.datetime | None
     try:
         expected, why = segment_count(call)
         rows, log = fetch_all(call, max_calls=max_calls)
-        status.update(calls=log["calls"], split_prefixes=log["split_prefixes"],
-                      exact_prefix_unseen=log["exact_prefix_unseen"], fetched=len(rows), expected_equity_count=expected)
+        status.update(fetched=len(rows), expected_equity_count=expected, **log)
         if expected is not None:
             again, _ = segment_count(call)        # the cache is re-crawled every minute: accept either count
-            if len(rows) not in {expected, again}:
-                raise MasterError(f"fetched {len(rows)} symbols but the EQUITY segment holds {expected}"
-                                  + (f" (then {again})" if again not in (None, expected) else ""))
-            status["count_check"] = f"equal to {STATUS_TOOL} EQUITY count"
+            covered = {len(rows), log["leaf_rows"]}
+            if not covered & {expected, again}:
+                raise MasterError(f"fetched {len(rows)} symbols ({log['leaf_rows']} rows) but the EQUITY segment "
+                                  f"holds {expected}" + (f" (then {again})" if again not in (None, expected) else "")
+                                  + f"; first characters seen {log['first_chars']!r}")
+            status["count_check"] = (f"equal to {STATUS_TOOL} EQUITY count" if len(rows) in {expected, again} else
+                                     f"rows covered = {STATUS_TOOL} EQUITY count; {log['leaf_rows'] - len(rows)} "
+                                     "duplicate row(s) of the same symbol merged (duplicate_rows)")
         else:
             floor = max(MIN_ROWS, int(SHRINK_LIMIT * prev_rows))
             if len(rows) < floor:

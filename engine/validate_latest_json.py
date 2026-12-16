@@ -721,9 +721,71 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     if "watch_price_moved" in c and c.get("watch_price_moved") != sum(
             1 for r in watch if tl.PRICE_MOVED_CODE in (r.get("blocked_by") or [])):
         errors.append("FAIL todays_list.counts.watch_price_moved does not match the WATCH rows")
+    errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
+    return errors
+
+
+def _check_expert_called(doc, t, rows, top_n, seen, ns) -> list[str]:
+    """NF-3 (G016, D103): todays_list.expert_called (optional) is re-checked from watchlist[] and experts_themes: every
+    expert-called stock of the edition outside the rank-model candidates has exactly one WATCH row, never a BUY, never
+    a row of buy[] / watch[]; the same gates as the list; every call cited (paper, page label, date)."""
+    from decision import todays_list as tl
+    errors = []
+    ec = t.get("expert_called")
+    if ec is None:
+        return errors
+    if not isinstance(ec, list):
+        return ["FAIL todays_list.expert_called must be a list"]
+    edition = (ns or {}).get("edition")
+    et = doc.get("experts_themes") if isinstance(doc.get("experts_themes"), dict) else {}
+    called = {e.get("symbol") for e in et.get("experts") or [] if isinstance(e, dict) and e.get("symbol")
+              and edition and e.get("date") == edition}
+    want = {s for s in called if not (isinstance((rows.get(s) or {}).get("rank"), int)
+                                      and not isinstance(rows[s]["rank"], bool) and isinstance(top_n, int)
+                                      and rows[s]["rank"] <= top_n)}
+    got = []
+    for i, r in enumerate(ec):
+        sym = r.get("symbol") if isinstance(r, dict) else None
+        p = f"todays_list.expert_called[{i}] {sym}"
+        if not isinstance(r, dict):
+            errors.append(f"FAIL {p}: not an object")
+            continue
+        got.append(sym)
+        if sym in seen:
+            errors.append(f"FAIL {p}: also a row of buy[] / watch[]")
+        if sym not in called:
+            errors.append(f"FAIL {p}: no expert call of the {edition} edition names it in experts_themes")
+        w = rows.get(sym)
+        if r.get("label") != "WATCH" or not r.get("blocked_by"):
+            errors.append(f"FAIL {p}: label must be WATCH with blocking codes (never BUY outside the buy band)")
+        if r.get("in_universe") != (w is not None) or (w is not None and r.get("rank") != w.get("rank")):
+            errors.append(f"FAIL {p}: in_universe / rank differ from watchlist[]")
+        codes = r.get("blocked_by") if isinstance(r.get("blocked_by"), list) else []
+        if w is None and "NOT_IN_UNIVERSE" not in codes:
+            errors.append(f"FAIL {p}: NOT_IN_UNIVERSE missing")
+        gates = tl.stock_blocks(sym, w, tl.red_flag_levels(doc.get("red_flags") or []), tl.algo_exits(doc))
+        miss = [g for g in list(tl.global_blocks(doc)) + gates if g not in codes]
+        if miss:
+            errors.append(f"FAIL {p}: blocking code(s) {miss} missing")
+        if r.get("real_trading_authorized") is not False:
+            errors.append(f"FAIL {p}: real_trading_authorized must be false")
+        for j, c in enumerate(r.get("calls") or []):
+            if not isinstance(c, dict) or not c.get("paper") or c.get("date") != edition or \
+                    not _PAGE_LABEL.fullmatch(str(c.get("page_label") or "")):
+                errors.append(f"FAIL {p}: call {j} needs paper, page label (p.N / sec.N) and the edition date")
+        if not r.get("calls"):
+            errors.append(f"FAIL {p}: no call")
+    if len(got) != len(set(got)):
+        errors.append("FAIL todays_list.expert_called: a symbol is listed twice")
+    total = t.get("expert_called_total")
+    if total != len(want):
+        errors.append(f"FAIL todays_list.expert_called_total {total} != {len(want)} expert-called stock(s) outside the "
+                      "rank-model candidates")
+    elif len(want) <= tl.LIMITS["experts"] and set(got) != want:
+        errors.append(f"FAIL todays_list.expert_called: rows {sorted(set(got) ^ want)[:5]} missing or extra")
     return errors
 
 
