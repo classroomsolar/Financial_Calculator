@@ -661,7 +661,8 @@ def test_flagged_series_needs_review_row(tmp_path):
     assert eng.rows(cal[k + 30], st)["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
     rv = eng.series_review_status()
     assert rv["pending"] == [{"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT",
-                              "treatment": "excluded like an unadjusted demerger (window + lookback)"}]
+                              "treatment": "excluded from the residual date on (unranked from T's close, sold at "
+                                           "T+1's open, no buy T+1..T+N, lookback)"}]
     row = {"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT", "decision": "CLEARED",
            "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-16", "evidence": "test"}
     ok, _ = make_engine(tmp_path, name="ok", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
@@ -1031,3 +1032,53 @@ def test_grade_replay_equals_case_against_price_stats(eng_info):
         assert u.stretch(s, day) == (st["pct"], st["p95"]), s
         assert u.atr_pct(s, day) == ps["symbols"][s]["atr"]["pct"], s
     assert u.atr_cut(syms, day) == ps["atr_cut_pct"]
+
+
+# ------------------------------------------------------------------ AR-D30 (Check 2): no series-review look-ahead
+def test_series_review_exclusion_starts_at_the_residual_date_never_before(tmp_path):
+    """AR-D30 (Check 2, D122): an unreviewed CA_RESIDUAL_ABOVE_12PCT date T is a price jump nobody knows before T's
+    close. Before T: no sell, no skip, no unrank (the run equals the unflagged run up to T's close). At T's close the
+    stock is unranked (SERIES_REVIEW_PENDING); a held stock is sold at the open of T+1 (series_review_window_exit);
+    no buy from T+1 to T+20 (SERIES_REVIEW_WINDOW_EXCLUDED); unranked while T is inside the 253-session lookback.
+    Fails on main 16e3001: the window started 20 sessions BEFORE T and the stock was sold at T-20's open."""
+    probe, info = make_engine(tmp_path, name="p", n_syms=12)
+    probe.set_window(probe.weekly_days[60], info["sessions"][-1])
+    plain = probe.simulate(settings(**HOLD1), pay_tax=False)
+    b = next(t for t in plain["trades"] if t["side"] == "buy")
+    cal = info["sessions"]
+    k = cal.index(b["trade_date"])
+    t_ = k + 40
+    T = cal[t_]
+    eng, _ = make_engine(tmp_path, name="res", n_syms=12, flags={b["symbol"]: [f"CA_RESIDUAL_ABOVE_12PCT {T}"]},
+                         overrides={"series_review": {"rows": []}})
+    eng.set_window(probe.weekly_days[60], cal[-1])
+    res = eng.simulate(settings(**HOLD1), pay_tax=False)
+    sells = [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "sell"]
+    assert sells, "a held stock must still be sold after the unreviewed residual date"
+    assert sells[0]["exit_reason"] == "series_review_window_exit"
+    assert sells[0]["signal_date"] == T and sells[0]["trade_date"] == cal[t_ + 1]       # earliest sell: T+1 open
+    assert all(t["trade_date"] > T for t in res["trades"] if t["side"] == "sell")
+    # nothing before T's close differs from the unflagged run (no sell, no skip, no unrank before T)
+    assert [c for c in res["curve"] if c[0] <= T] == [c for c in plain["curve"] if c[0] <= T]
+    assert [t for t in res["trades"] if t["trade_date"] <= T] == [t for t in plain["trades"] if t["trade_date"] <= T]
+    st = settings()
+    for day in (cal[t_ - 20], cal[t_ - 10], cal[t_ - 1]):
+        assert eng.in_demerger_window(b["symbol"], day) is None, day
+        assert eng.base(day, True)["insuff"].get(b["symbol"]) == probe.base(day, True)["insuff"].get(b["symbol"]), day
+        assert eng.rows(day, st)["order"] == probe.rows(day, st)["order"], day
+    assert eng.base(T, True)["insuff"].get(b["symbol"]) == "SERIES_REVIEW_PENDING"       # visible at T's close
+    for day in (cal[t_ + 1], cal[t_ + 20]):
+        assert eng.base(day, True)["insuff"].get(b["symbol"]) == "SERIES_REVIEW_WINDOW_EXCLUDED", day
+    assert not [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "buy"
+                and cal[t_] < t["trade_date"] <= cal[t_ + 20]]
+
+
+def test_series_review_change_leaves_the_demerger_rule_unchanged(tmp_path):
+    """AR-D30: the unadjusted-DEMERGER rule (an announced ex-date) keeps its window BEFORE and after the ex-date."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    eng, _ = make_engine(tmp_path, name="dem", n_sessions=n, flags={"SYN003": [f"DEMERGER_UNADJUSTED {cal[k]}"]})
+    w = eng.demerger_windows["SYN003"]
+    assert w == [{"ex_date": cal[k], "from": cal[k - 20], "to": cal[k + 20]}]
+    assert eng.base(cal[k - 10], True)["insuff"].get("SYN003") == "DEMERGER_WINDOW_EXCLUDED"

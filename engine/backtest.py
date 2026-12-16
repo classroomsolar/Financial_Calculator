@@ -1089,11 +1089,11 @@ class Engine:
     # ---------- G046 / D15 / ST7-7: review-by-exception of flagged history ----------
     def _init_series_review(self):
         """Every flagged symbol-date of the store needs a reviewed row in engine/config/series_review.json or is
-        EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date (the adjusted series still jumps by more than 12% at a corporate
-        action) without a CLEARED row is treated exactly like an unadjusted demerger: a window of
-        demerger_window sessions before / after the date is not ranked or bought, a stock held when the window
-        starts is sold at its first open, and the stock stays unranked while the date is inside its lookback
-        (reasons SERIES_REVIEW_WINDOW_EXCLUDED / SERIES_REVIEW_PENDING). A date that is also an unadjusted
+        EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date T (the adjusted series still jumps by more than 12% at a corporate
+        action) without a CLEARED row is excluded FROM T ON, never before (AR-D30, D122: the jump is known only at
+        T's close): unranked from T's close while T is inside the lookback (SERIES_REVIEW_PENDING), a stock held at
+        T's close sold at the open of T+1 (series_review_window_exit), no buy from T+1 to T+demerger_window
+        sessions_after (SERIES_REVIEW_WINDOW_EXCLUDED). A date that is also an unadjusted
         demerger is already excluded by that rule. Other flags are cleared by their own existing rule (listed)."""
         doc = self.overrides.get("series_review")
         self.series_review_sha = None
@@ -1122,11 +1122,17 @@ class Engine:
                     self.review_cleared.append({**item, "reviewed_by": r.get("reviewed_by"),
                                                 "reviewed_on": r.get("reviewed_on"), "evidence": r.get("evidence")})
                 else:
-                    self.review_pending.append({**item, "treatment": "excluded like an unadjusted demerger (window + lookback)"})
+                    self.review_pending.append({**item, "treatment": "excluded from the residual date on "
+                                                "(unranked from T's close, sold at T+1's open, no buy T+1..T+N, lookback)"})
+                    # AR-D30 (Check 2, D122): a residual is a price jump, known only at the close of its own session
+                    # T (the first store session on / after the flagged date) - never act before it. The window
+                    # starts at T+1 (the earliest open after the jump is knowable) and ends dem_after sessions
+                    # after T; from T's close the stock is unranked by the lookback rule (review_in_lookback).
+                    # The unadjusted-DEMERGER window above (an announced ex-date) keeps its before / after window.
                     k = bisect.bisect_left(self.cal, parts[1])
-                    if not self.cal:
-                        continue
-                    lo = self.cal[max(0, k - self.dem_before)]
+                    if k + 1 >= len(self.cal):
+                        continue                               # no session after T in the store: nothing to sell into
+                    lo = self.cal[k + 1]
                     hi = self.cal[min(len(self.cal) - 1, k + self.dem_after)]
                     self.demerger_windows.setdefault(sym, []).append(
                         {"ex_date": parts[1], "from": lo, "to": hi, "kind": "series_review"})
