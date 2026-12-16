@@ -719,3 +719,315 @@ def test_long_history_benchmarks_use_the_full_files():
     assert math.isclose(n50["cagr"], 0.1, rel_tol=1e-3)
     assert out[bt.BLEND_KEY]["status"] == "ok" and out[bt.BLEND_KEY]["first_date"] == "2010-06-30"
     assert "information only" in out["note"]
+
+
+# ------------------------------------------------------------------ RN-2 (G053 engines, G054): D44 families
+def _rows(ranks, feats=None):
+    order = sorted(ranks, key=lambda s: ranks[s])
+    return {"rank": dict(ranks), "order": order, "insuff": {}, "avoid": set(), "liq": {}, "qasof": None,
+            "n_ranked": 200, "feats": feats or {s: {"above_ema200": True, "demerger": False} for s in order}}
+
+
+def _held(entry_open=100.0, close=100.0, high=None, value=50_000.0, **kw):
+    return {"entry_date": "2025-01-02", "entry_open": entry_open, "high": high if high is not None else close,
+            "value": value, "close": close, "fresh": True, "sector": "X", **kw}
+
+
+def _decide(view, rows, st, is_check=True, total=1_000_000.0, **kw):
+    return bt.decide(day="2025-06-02", nxt="2025-06-03", total=total, view=view, rows=rows, is_check=is_check,
+                     st=st, pending=[], costs=COSTS, regime_ok=True, sector_of=lambda s: "S" + s[-1], **kw)
+
+
+def test_families_registered_before_the_run():
+    """Every D44 family (1-5) and the S-item families 6-7 have fixed settings in bt.FAMILIES (D85: registered before
+    the run, never tuned after); the defaults reproduce the model exactly."""
+    fams = {v["family"] for v in bt.FAMILIES.values()}
+    assert {1, 2, 3, 4, 5, 6, 7} <= fams
+    d = bt.default_settings(MODEL)
+    assert d["score"] == "model" and d["stop_mode"] == "fixed" and d["trend"] == "off" and d["winner"] == "today"
+    assert d["buy_top"] is None and d["trim_to"] is None and d["trim_check_only"] is False
+    for key, f in bt.FAMILIES.items():
+        assert set(f["settings"]) <= set(d), key
+        assert f["label"] and f["rule"]
+
+
+def test_family1_nse_score_known_answer(tmp_path):
+    # pure order: composite = 0.5 x quality percentile + 0.5 x percentile of NSE's normalised score
+    order = bt.nse_exact_order({"A": 1.0, "B": 3.0, "C": 2.0}, {"A": 1.0, "B": 0.0, "C": 1.0})
+    assert order == ["C", "B", "A"]                         # 0.625, 0.5, 0.375
+    # engine inputs = research/nse_momentum.momentum_inputs on the closes up to the check day (same month-ends)
+    from research import nse_momentum as nm
+    eng, info = make_engine(tmp_path, name="f1", n_sessions=520)
+    day = eng.weekly_days[-5]
+    st = settings(score="nse_exact")
+    rows = eng.rows(day, st)
+    assert rows["order"] and set(rows["order"]) <= set(rows["feats"])
+    y, m = bt.nse_rebalance_month(eng.cal, day)
+    for s in rows["order"][:5]:
+        k = eng.d.adj_dates[s].index(day) + 1
+        ref, why = nm.momentum_inputs(list(zip(eng.d.adj_dates[s][:k], eng.d.adj_close[s][:k])), y, m)
+        mine = rows["nse_inputs"][s]
+        assert why is None and mine["asof"] == ref["asof"]
+        for f in ("r12", "r6", "sigma"):
+            assert math.isclose(mine[f], ref[f], rel_tol=1e-9), (s, f)
+    sc = nm.scores({s: rows["nse_inputs"][s] for s in rows["nse_inputs"]})
+    assert rows["order"] == bt.nse_exact_order({s: v["score"] for s, v in sc.items()},
+                                               {s: rows["q"][s] for s in rows["nse_inputs"]})
+
+
+def test_family2_cadence_buffer_known_answer(eng_info):
+    eng, info = eng_info
+    eng.set_window(info["sessions"][0], info["sessions"][-1])
+    cal = eng.cal
+    month_ends = [d for i, d in enumerate(cal) if i + 1 == len(cal) or cal[i + 1][:7] != d[:7]]
+    assert eng.check_days(settings(rank_check="monthly")) == month_ends
+    assert eng.check_days(settings(rank_check="quarterly")) == [d for d in month_ends if d[5:7] in ("03", "06", "09", "12")]
+    assert eng.check_days(settings(rank_check="half_yearly")) == [d for d in month_ends if d[5:7] in ("06", "12")]
+    # 15 / 45 buffer: a holding ranked 45 is kept, 46 sold; rank 15 is bought, 16 is not
+    st = settings(buy_top=15, hold_rank=45, positions=20, sector_cap=1.0)
+    ranks = {f"R{r:02d}": r for r in range(1, 49)}         # ranks are positions 1..48, as in Engine.rows
+    held = [f"R{r:02d}" for r in list(range(1, 14)) + [44, 45, 46, 47]]   # 17 holdings
+    view = {s: _held() for s in held}
+    out = _decide(view, _rows(ranks), st, total=20 * 50_000.0)
+    assert {o["symbol"] for o in out if o["kind"] == "sell"} == {"R46", "R47"}
+    assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["R14", "R15"]   # rank 16 is outside the top 15
+
+
+def test_family3_stops_known_answer():
+    ranks = {"P": 1}
+    base = settings(stop_entry=0.18, stop_high=0.20)
+    down30 = {"P": _held(close=70.0, high=100.0)}
+    assert [o["reason"] for o in _decide(down30, _rows(ranks), base) if o["kind"] == "sell"] == ["stop_loss"]
+    assert [o for o in _decide(down30, _rows(ranks), settings(stop_mode="none")) if o["kind"] == "sell"] == []
+    cat = settings(stop_entry=0.25, stop_high=0.30)          # catastrophe stop 25% / 30%
+    assert [o for o in _decide({"P": _held(close=76.0)}, _rows(ranks), cat) if o["kind"] == "sell"] == []
+    assert [o["reason"] for o in _decide({"P": _held(close=75.0)}, _rows(ranks), cat) if o["kind"] == "sell"] == ["stop_loss"]
+    # ATR trailing: stop = highest close since entry - 3 x ATR(14) = 120 - 15 = 105
+    atr = settings(stop_mode="atr_trailing", atr_mult=3.0)
+    v = lambda c: {"P": _held(close=c, high=120.0, atr=5.0)}          # noqa: E731
+    assert [o["reason"] for o in _decide(v(105.0), _rows(ranks), atr) if o["kind"] == "sell"] == ["atr_trailing_stop"]
+    assert [o for o in _decide(v(106.0), _rows(ranks), atr) if o["kind"] == "sell"] == []
+    # no ATR for the day -> no ATR stop is guessed (held, flagged by the run)
+    assert [o for o in _decide({"P": _held(close=50.0, high=120.0, atr=None)}, _rows(ranks), atr) if o["kind"] == "sell"] == []
+
+
+def test_family3_swing_atr_known_answer():
+    # stop = lowest low of the last 10 sessions - 1 x ATR(14), never closer than 1 x ATR below the entry
+    lows = [95, 96, 94, 97, 98, 99, 97.5, 96.5, 98.5, 99.5, 101]    # last 10: min 94
+    assert bt.swing_atr_stop(lows, atr_value=2.0, entry=100.0) == 92.0      # 94 - 2 = 92 (< 100 - 2)
+    assert bt.swing_atr_stop([99.5] * 10, atr_value=2.0, entry=100.0) == 97.5   # 2.5 below the entry: kept
+    assert bt.swing_atr_stop([101.0] * 10, atr_value=2.0, entry=100.0) == 98.0  # 99 would be too close: 100 - 2
+    assert bt.swing_atr_stop(lows[:5], atr_value=2.0, entry=100.0) is None      # fewer than 10 lows: no stop
+    assert bt.swing_atr_stop(lows, atr_value=None, entry=100.0) is None
+    st = settings(stop_mode="swing_atr")
+    assert [o["reason"] for o in _decide({"P": _held(close=92.0, stop_px=92.0)}, _rows({"P": 1}), st)
+            if o["kind"] == "sell"] == ["swing_atr_stop"]
+    assert [o for o in _decide({"P": _held(close=92.5, stop_px=92.0)}, _rows({"P": 1}), st) if o["kind"] == "sell"] == []
+
+
+def test_family4_quality_gate_known_answer():
+    feats = {"A": {"mom_6m": 3.0, "mom_12m": 3.0, "vol_12m": 0.3}, "B": {"mom_6m": 2.0, "mom_12m": 2.0, "vol_12m": 0.2},
+             "C": {"mom_6m": 9.0, "mom_12m": 9.0, "vol_12m": 0.1}, "D": {"mom_6m": 1.0, "mom_12m": 1.0, "vol_12m": 0.1}}
+    q = {"A": 1.0, "B": 0.5, "C": 0.0, "D": 1.0}
+    near = {"A": 0.9, "B": 1.0, "C": 1.0, "D": 0.8}
+    order, sc = bt.gate_continuous_order(feats, q, near)
+    assert order == ["B", "A", "D"] and "C" not in sc            # C is in no quality list: gated out
+    assert math.isclose(sc["B"], 2 / 3) and math.isclose(sc["A"], 0.5) and math.isclose(sc["D"], 1 / 3)
+    # a stock without a 52-week-high nearness value is not ranked (never guessed)
+    order2, _ = bt.gate_continuous_order(feats, q, {"A": 0.9, "B": 1.0, "D": None})
+    assert order2 == ["B", "A"]
+
+
+def test_family5_alpha_lowvol_known_answer():
+    rs, rm = [0.01, 0.02, 0.0, 0.03], [0.005, 0.01, 0.0, 0.015]      # the stock moves exactly 2 x the index
+    alpha, beta = bt.jensen_alpha(rs, rm, 0.0001)
+    assert math.isclose(beta, 2.0) and math.isclose(alpha, 0.0001, abs_tol=1e-15)   # alpha = rf when rs = 2 rm
+    order, sc = bt.alpha_lowvol_order({"A": 0.002, "B": 0.001, "C": 0.0}, {"A": 0.4, "B": 0.2, "C": 0.2})
+    assert order == ["B", "A", "C"]
+    assert math.isclose(sc["B"], 0.5 * (0.0 + 0.7071067811865476), rel_tol=1e-9)
+    assert math.isclose(sc["A"], 0.5 * (1.224744871391589 - 1.414213562373095), rel_tol=1e-9)
+
+
+def test_family6_trend_filter_blocks_long_downtrend_buys():
+    st = settings(trend="skip_downtrend", positions=20, sector_cap=1.0)
+    states = {"N1": "LONG_DOWNTREND", "N2": "NEUTRAL", "N3": "SHORT_HISTORY"}
+    out = _decide({}, _rows({"N1": 1, "N2": 2, "N3": 3}), st, trend_of=lambda s, d: states[s])
+    assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["N2", "N3"]   # SHORT_HISTORY is not a downtrend
+    # prefer NEAR_HIGH: with one free slot the near-high candidate goes first
+    pref = settings(trend="prefer_near_high", positions=2, sector_cap=1.0)
+    states2 = {"N1": "NEUTRAL", "N2": "NEAR_HIGH", "H3": "NEUTRAL"}
+    out = _decide({"H3": _held()}, _rows({"N1": 1, "N2": 2, "H3": 3}), pref, trend_of=lambda s, d: states2[s])
+    assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["N2"]
+
+
+def test_family7_winner_handling_known_answer():
+    # (1)+(2): trim above 10% back to 10% (not 5%): a 15% holding sells one third
+    st = settings(trim_to=0.10)
+    out = _decide({"W": _held(value=150_000.0)}, _rows({"W": 1}), st)
+    t = [o for o in out if o["kind"] == "trim"]
+    assert len(t) == 1 and math.isclose(t[0]["fraction"], 1 - 0.10 / 0.15, rel_tol=1e-6)
+    # today's rule trims the same holding back to 5%
+    t0 = [o for o in _decide({"W": _held(value=150_000.0)}, _rows({"W": 1}), settings()) if o["kind"] == "trim"]
+    assert math.isclose(t0[0]["fraction"], 1 - 0.05 / 0.15, rel_tol=1e-6)
+    # 6.10f cap at the checks only: no trim between checks
+    cap = settings(trim_above=0.05, trim_check_only=True)
+    assert [o for o in _decide({"W": _held(value=60_000.0)}, _rows({"W": 1}), cap, is_check=False)
+            if o["kind"] == "trim"] == []
+    assert [o["kind"] for o in _decide({"W": _held(value=60_000.0)}, _rows({"W": 1}), cap, is_check=True)] == ["trim"]
+
+
+def test_family7_half_at_1r_known_answer():
+    """S14 model setting (paper only): 1R = entry x 18% (D22b); a close >= entry + 1R sells half at the next open;
+    after that the stop = max(previous stop, entry, highest close - 2 x ATR(14)), never lowered."""
+    st = settings(winner="half_at_1r")
+    out = _decide({"W": _held(close=118.0, high=118.0, atr=3.0)}, _rows({"W": 1}), st)
+    assert [(o["kind"], o["reason"], o["fraction"]) for o in out] == [("trim", "scale_out_1r", 0.5)]
+    assert [o for o in _decide({"W": _held(close=117.9, high=117.9, atr=3.0)}, _rows({"W": 1}), st)] == []
+    # the trailing stop after the half sale
+    assert bt.scale_out_trail(None, entry=100.0, high=130.0, atr=3.0) == 124.0
+    assert bt.scale_out_trail(124.0, entry=100.0, high=126.0, atr=3.0) == 124.0     # never lowered (120 < 124)
+    assert bt.scale_out_trail(None, entry=100.0, high=101.0, atr=3.0) == 100.0      # never below the entry
+    sold = {"W": _held(close=123.9, high=130.0, atr=3.0, scaled=True, trail=124.0)}
+    assert [o["reason"] for o in _decide(sold, _rows({"W": 1}), st) if o["kind"] == "sell"] == ["scale_out_trailing_stop"]
+    # a scaled position is not sold by the fixed 18% / 20% stops any more (the trail replaces them)
+    kept = {"W": _held(close=124.5, high=160.0, atr=3.0, scaled=True, trail=124.0)}
+    assert [o for o in _decide(kept, _rows({"W": 1}), st) if o["kind"] == "sell"] == []
+
+
+def test_family_runs_simulate_on_the_store(tmp_path):
+    """Every registered family setting runs end to end on the SYNTHETIC store (research only; no crash, a curve)."""
+    eng, info = make_engine(tmp_path, name="fam", n_sessions=520)
+    eng.set_window(eng.weekly_days[55], info["sessions"][-1])
+    for key, f in bt.FAMILIES.items():
+        res = eng.simulate(settings(**f["settings"]), pay_tax=True, record_trades=True)
+        assert res["curve"] and res["curve"][-1][0] == info["sessions"][-1], key
+    half = eng.simulate(settings(**bt.FAMILIES["f7_half_at_1r"]["settings"]))
+    assert all(t["exit_reason"] in (None, "scale_out_1r", "scale_out_trailing_stop", "rank_buffer", "trim",
+                                    "stop_loss", "trailing_stop",
+                                    "demerger_window_exit") for t in half["trades"])
+
+
+def test_each_family_counted_in_deflated_sharpe(tmp_path):
+    from research import backtest_evidence as be
+    eng, info = make_engine(tmp_path, name="dsr", n_sessions=520)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None, families=True)
+    fam = rep["studies"]["verdict_config"]["families"]
+    assert set(fam["runs"]) == set(bt.FAMILIES)
+    inv = be.trial_inventory(rep)
+    keys = {(round(r["cagr"], 8), round(r["sharpe_annual"], 6)) for r in inv["runs"]}
+    for k, r in fam["runs"].items():
+        assert (round(r["post_tax"]["cagr"], 8), round(r["post_tax"]["sharpe"], 6)) in keys, k
+    assert fam["trials"] == len(bt.FAMILIES) and "deflated Sharpe" in fam["note"]
+    assert rep["studies"]["DIAGNOSTIC_NOT_FOR_VERDICT_regime_off"]["families"]["runs"]     # 6.10d: regime off too
+
+
+def test_family6_counted_in_deflated_sharpe(tmp_path):
+    eng, info = make_engine(tmp_path, name="dsr6", n_sessions=520)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None, families=True)
+    runs = rep["studies"]["verdict_config"]["families"]["runs"]
+    six = [k for k in bt.FAMILIES if bt.FAMILIES[k]["family"] == 6]
+    assert len(six) >= 2 and all(k in runs and "monthly_return_post_tax" in runs[k] for k in six)
+
+
+def test_family8_grade_replay_known_answer():
+    from research import grade_replay as gr
+    P, W, M = "PASS", "WEAK", "MISSING"
+    assert gr.price_grade({"trend": P, "stretch": P, "volatility": P}) == "A+"
+    assert gr.price_grade({"trend": P, "stretch": W, "volatility": P}) == "B"
+    assert gr.price_grade({"trend": W, "stretch": W, "volatility": P}) == "WATCH"
+    assert gr.price_grade({"trend": M, "stretch": P, "volatility": P}) == "B"       # MISSING is never a PASS
+    trades = [
+        {"symbol": "A", "side": "buy", "signal_date": "2024-01-05", "trade_date": "2024-01-08", "value_inr": 1000.0, "cost_inr": 10.0},
+        {"symbol": "A", "side": "sell", "buy_date": "2024-01-08", "trade_date": "2024-03-01", "value_inr": 1210.0, "cost_inr": 10.0},
+        {"symbol": "B", "side": "buy", "signal_date": "2024-01-05", "trade_date": "2024-01-08", "value_inr": 1000.0, "cost_inr": 10.0},
+        {"symbol": "B", "side": "sell", "buy_date": "2024-01-08", "trade_date": "2024-02-01", "value_inr": 500.0, "cost_inr": 5.0},
+        {"symbol": "B", "side": "sell", "buy_date": "2024-01-08", "trade_date": "2024-02-09", "value_inr": 400.0, "cost_inr": 5.0},
+        {"symbol": "C", "side": "buy", "signal_date": "2024-01-05", "trade_date": "2024-01-08", "value_inr": 1000.0, "cost_inr": 10.0},
+    ]
+    grades = {("A", "2024-01-05"): "A+", ("B", "2024-01-05"): "A+", ("C", "2024-01-05"): "B"}
+    sp = gr.split(trades, grades, min_trades=30)
+    a = sp["A+"]
+    assert a["trades"] == 2 and a["win_rate"] == 0.5
+    # A: (1210 - 10) / (1000 + 10) - 1 = 18.8119%; B: (495 + 395) / 1010 - 1 = -11.8812%
+    assert math.isclose(a["avg_net_return_pct"], (18.811881 - 11.881188) / 2, abs_tol=1e-5)
+    assert math.isclose(a["profit_factor"], 190.0 / 120.0, rel_tol=1e-6)
+    assert a["too_few_trades"] is True and sp["B"]["trades"] == 0 and sp["B"]["open"] == 1
+    # a leftover-cash buy below Rs 1,000 is not a pick: left out (its charges would swamp the average)
+    dust = trades + [{"symbol": "D", "side": "buy", "signal_date": "2024-01-05", "trade_date": "2024-01-08",
+                      "value_inr": 0.41, "cost_inr": 15.0},
+                     {"symbol": "D", "side": "sell", "buy_date": "2024-01-08", "trade_date": "2024-02-01",
+                      "value_inr": 0.42, "cost_inr": 0.1}]
+    sp2 = gr.split(dust, {**grades, ("D", "2024-01-05"): "A+"}, min_trades=30)
+    assert sp2["A+"]["trades"] == 2 and sp2["A+"]["dust_excluded"] == 1
+    assert sp2["A+"]["avg_net_return_pct"] == a["avg_net_return_pct"]
+
+
+def test_walk_forward_ties_keep_the_model():
+    eng = _StubEngine(b_after=0.5)
+    wf = bt.walk_forward(eng, {"model": {"name": "A"}, "Z": {"name": "A"}}, eng.cal[0], eng.cal[-1])
+    assert all(f["chosen"] == "model" for f in wf["folds"])
+    assert wf["chained_test_return"] == wf["model_chained_test_return"]
+
+
+class _StubEngine:
+    """Walk-forward stub: candidate A grows 10% a year in years 1-2 then stays flat; B is flat in years 1-2 and then
+    moves by `b_after` a year. Every simulate call records its window."""
+
+    def __init__(self, b_after=0.5):
+        self.cal = fx.sessions("2022-01-03", 1044)          # about 4 years of weekdays
+        self.b_after, self.calls = b_after, []
+        self.t0 = dt.date.fromisoformat(self.cal[0])
+
+    def set_window(self, start, end):
+        self.start, self.end = start, end
+
+    def _v(self, name, d):
+        t = (dt.date.fromisoformat(d) - self.t0).days / 365.25
+        if name == "A":
+            return 100 * 1.10 ** min(t, 2.0)
+        return 100 * (1 + self.b_after) ** max(t - 2.0, 0.0)
+
+    def simulate(self, st, pay_tax=True, record_trades=False):
+        self.calls.append((st["name"], self.start, self.end))
+        return {"curve": [[d, self._v(st["name"], d)] for d in self.cal if self.start <= d <= self.end]}
+
+
+def test_walk_forward_never_uses_future_data():
+    cands = {"A": {"name": "A"}, "B": {"name": "B"}}
+    eng = _StubEngine(b_after=0.5)
+    wf = bt.walk_forward(eng, cands, eng.cal[0], eng.cal[-1])
+    f = wf["folds"]
+    assert len(f) == 3 and wf["label"] == "under 5 years - low power, information only"
+    # year 3: the choice uses years 1-2 only (A best there) although B is far better in year 3 itself
+    assert f[1]["chosen"] == "A" and f[1]["train"][1] < f[1]["test"][0] and f[1]["test"][0] >= "2024-01-03"
+    assert f[2]["chosen"] == "B"                             # years 1-3: B (1.5) beats A (1.21)
+    # both candidates were scored on a window ending the session before each fold
+    for fold in f:
+        assert {n for n, s_, e in eng.calls if e == fold["train"][1]} == {"A", "B"}
+    # poison the future: B after year 2 now falls 50% a year -> the year-3 choice and its scores are unchanged
+    eng2 = _StubEngine(b_after=-0.5)
+    wf2 = bt.walk_forward(eng2, cands, eng2.cal[0], eng2.cal[-1])
+    assert wf2["folds"][1]["chosen"] == "A"
+    assert wf2["folds"][1]["train_post_tax_cagr"] == f[1]["train_post_tax_cagr"]
+    assert wf2["folds"][0]["train_post_tax_cagr"] == f[0]["train_post_tax_cagr"]
+    # the fold result is the chosen candidate's own curve between the session before the fold and its end
+    assert math.isclose(f[1]["test_return"], 0.0, abs_tol=1e-3)          # A is flat in year 3
+    assert math.isclose(f[2]["test_return"], eng._v("B", f[2]["test"][1]) / eng._v("B", f[2]["train"][1]) - 1,
+                        rel_tol=1e-5)
+
+
+def test_grade_replay_equals_case_against_price_stats(eng_info):
+    from decision import case_against as ca
+    from research import grade_replay as gr
+    eng, info = eng_info
+    day = info["sessions"][-1]
+    syms = info["symbols"]
+    bars = {s: [{"date": d, "high": h, "low": lo, "close": c} for d, h, lo, c in
+                zip(eng.d.adj_dates[s], eng.d.adj_high[s], eng.d.adj_low[s], eng.d.adj_close[s])] for s in syms}
+    ps = ca.price_stats(bars, day, source="SYNTHETIC")
+    u = gr.Universe(eng.d)
+    for s in syms:
+        st = ps["symbols"][s]["stretch"]
+        assert u.stretch(s, day) == (st["pct"], st["p95"]), s
+        assert u.atr_pct(s, day) == ps["symbols"][s]["atr"]["pct"], s
+    assert u.atr_cut(syms, day) == ps["atr_cut_pct"]

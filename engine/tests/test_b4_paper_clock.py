@@ -549,8 +549,8 @@ def test_variants_registered_and_marked(tmp_path):
     pub = run(tmp_path, "2026-12-18")["public"]
     marks = {v["id"]: v for v in pub["research_variants"]}
     assert set(marks) == {v["id"] for v in vs}
-    for v in marks.values():
-        assert v["mark_status"] == "MISSING" and "RN-2" in v["reason"]
+    for v in marks.values():          # RN-2: no market-data store given to this build -> no replay, MISSING
+        assert v["mark_status"] == "MISSING" and "RN-2" in v["reason"] and "store" in v["reason"]
 
 
 def test_a_fault_in_income_never_stops_the_replay(capsys):
@@ -566,3 +566,81 @@ def test_a_fault_in_income_never_stops_the_replay(capsys):
     assert st["cash"] == plain["cash"] and st["positions"].keys() == plain["positions"].keys()
     assert st["income"]["flags"] == ["INCOME_ERROR"] and st["income"]["dividends_inr"] == 0.0
     assert "model income replay failed" in capsys.readouterr().out
+
+
+# ---------------- RN-2 (G053 engines): each registered variant replayed with its own rule from registered_on ----------
+def _variant_engine(tmp_path):
+    import backtest as bt
+    import costs_tax
+    import index_history
+    from tests import backtest_fixtures as fx
+    root = tmp_path / "store"
+    info = fx.write_store(root, n_syms=30, n_sessions=420, start="2025-06-02")
+    uni = fx.write_universe(tmp_path / "universe.csv", info["symbols"])
+    data = bt.Data(root, universe_csv=uni)
+    cur = fx.current_sets(info["symbols"])
+    mem = index_history.Membership(fx.membership_doc(None), cur, "2099-12-31")
+    model = json.loads(bt.MODEL.read_text(encoding="utf-8"))
+    bcfg = json.loads(bt.CONFIG.read_text(encoding="utf-8"))
+    eng = bt.Engine(data, mem, model, bcfg, fx.costs_without_tbill_history(costs_tax.load_constants()),
+                    bt.load_benchmarks(None), start_value=1_000_000.0, today_sets=cur,
+                    overrides={"min_universe": 1, "regime": "off"})
+    return eng, info
+
+
+def _cfg_with(reg_dates):
+    cfg = copy.deepcopy(CFG)
+    for v, d in zip(cfg["research_variants"], reg_dates):
+        v["registered_on"] = d
+    return cfg
+
+
+def test_variants_marked_from_registration_date(tmp_path):
+    import backtest as bt
+    eng, info = _variant_engine(tmp_path)
+    cal = info["sessions"]
+    reg = cal[300]
+    later = (dt.date.fromisoformat(cal[350]) + dt.timedelta(days=1)).isoformat()    # a weekend-safe later date
+    asof = cal[380]
+    cfg = _cfg_with([reg, reg, reg, later, "2099-01-01"])
+    marks = {m["id"]: m for m in pc.mark_variants({"asof": asof}, cfg["research_variants"], eng)}
+    v1 = marks["V1_NSE_EXACT_MOMENTUM"]
+    assert v1["mark_status"] == "RUNNING" and v1["start_session"] == reg and v1["last_session"] == asof
+    first_later = next(d for d in cal if d >= later)
+    assert marks["V4_QUALITY_GATE_CONTINUOUS"]["start_session"] == first_later
+    assert marks["V5_ALPHA_LOWVOL_PRICE_ONLY"]["mark_status"] == "NOT_STARTED"
+    assert marks["V5_ALPHA_LOWVOL_PRICE_ONLY"]["return_since_start_pct"] is None
+    # the mark is the variant's own replay (pre-tax, after costs) on [registration session, as-of] - same engine
+    st = bt.Settings({**bt.default_settings(eng.model), **eng.overrides, **bt.FAMILIES["f3_no_stop"]["settings"]})
+    eng.set_window(reg, asof)
+    c = eng.simulate(st, pay_tax=False, record_trades=False)["curve"]
+    v3 = marks["V3_NO_FIXED_STOP"]
+    assert v3["return_since_start_pct"] == round(100 * (c[-1][1] / c[0][1] - 1), 4)
+    assert v3["model_replay_return_pct"] is not None and v3["excess_pct_points"] == round(
+        v3["return_since_start_pct"] - v3["model_replay_return_pct"], 4)
+    assert v3["research_only"] is True and "never a ledger order" in v3["note"]
+    assert not list(tmp_path.glob("**/ledger.jsonl"))                     # no ledger file is ever written
+
+
+def test_variant_settings_match_the_backtest_families():
+    import backtest as bt
+    by_id = {f["variant_id"]: k for k, f in bt.FAMILIES.items() if f.get("variant_id")}
+    for v in CFG["research_variants"]:
+        assert v["family"] == bt.FAMILIES[by_id[v["id"]]]["family"]
+        assert v["replay"] == {"backtest_family": by_id[v["id"]]}
+
+
+def test_a_fault_in_the_variant_replay_never_stops_the_clock(tmp_path):
+    """Lead review: an exception while building or running the variant replay marks every variant MISSING with the
+    reason; the clock still runs and the daily run is never stopped."""
+    def broken():
+        raise RuntimeError("store unreadable")
+    write_side(tmp_path, run(tmp_path, "2026-12-14"))
+    res = pc.build(ledger_dir=tmp_path, calendar=CAL, asof="2026-12-18", persist=False, costs=COSTS, bench_dir=None,
+                   nav_at=nav, config=CFG, levels=levels(), level_notes={}, variant_engine=broken)
+    pub = res["public"]
+    assert pub["status"] == "RUNNING"
+    for v in pub["research_variants"]:
+        assert v["mark_status"] == "MISSING" and "store unreadable" in v["reason"]
+    marks = pc.mark_variants({"asof": "2026-12-18"}, CFG["research_variants"], broken)
+    assert all(m["mark_status"] == "MISSING" for m in marks)

@@ -60,7 +60,10 @@
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model"
+      "comparator": "model",
+      "replay": {
+        "backtest_family": "f1_nse_exact"
+      }
     },
     {
       "id": "V2_MONTHLY_15_45",
@@ -70,7 +73,10 @@
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model"
+      "comparator": "model",
+      "replay": {
+        "backtest_family": "f2_monthly_15_45"
+      }
     },
     {
       "id": "V3_NO_FIXED_STOP",
@@ -80,7 +86,10 @@
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model"
+      "comparator": "model",
+      "replay": {
+        "backtest_family": "f3_no_stop"
+      }
     },
     {
       "id": "V4_QUALITY_GATE_CONTINUOUS",
@@ -90,7 +99,10 @@
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model"
+      "comparator": "model",
+      "replay": {
+        "backtest_family": "f4_quality_gate_continuous"
+      }
     },
     {
       "id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
@@ -100,8 +112,11 @@
       "registered_on": "2026-12-16",
       "approved": "D82 #7 (Sir, 13 Dec 2026)",
       "status": "REGISTERED",
-      "comparator": "model and NIFTY ALPHA LOW-VOLATILITY 30 TRI"
+      "comparator": "model and NIFTY ALPHA LOW-VOLATILITY 30 TRI",
+      "replay": {
+        "backtest_family": "f5_alpha_lowvol"
+      }
     }
   ],
-  "research_variants_note": "Five pre-registered research variants (D67: 3 to 5; approved D82 #7). Research only: no ledger orders, never a change to the live rules until Jay decides. Each is marked from its own replay from registered_on; that engine is plan item RN-2 (F2-2), so until it exists the clock lists every variant with mark MISSING."
+  "research_variants_note": "Five pre-registered research variants (D67: 3 to 5; approved D82 #7). Research only: no ledger orders, never a change to the live rules until Jay decides. RN-2: each is marked from its own replay (engine/decision/paper_clock.mark_variants) - a fresh notional book at the model's start value, the variant's rule (engine/backtest.py FAMILIES[replay.backtest_family], the machine form of the registered rule text) on the market-data store from the first session on or after registered_on to the run's data date, pre-tax after costs, beside the model's own rule replayed the same way on the same dates (model_replay_return_pct). A fault in the replay marks the variant MISSING with the reason and never stops the daily run."
 }
