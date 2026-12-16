@@ -28,7 +28,8 @@ Algo Lab): news MISSING, NSE filings MISSING, every row's pill 'Newspapers: not 
 ends with the PASS line.
 The summary line "todays_list ..." below and the PASS line name the list.
 
-Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched) or the ledger could not be
+Exit codes: 0 written and PASS | 1 validator FAIL (nothing written, ledger untouched; errors only in optional
+display fields - OPTIONAL_DISPLAY_FIELDS - are dropped with a WARNING line first, AR-E19) or the ledger could not be
 appended (latest.json not written) | 2 refused (a dry run aimed at the website file, or given --store /
 --news-facts / --ledger / --news-feeds / --redflag-archive / --filings-facts outside the temporary folder) |
 3 no price store / universe (previous file kept).
@@ -129,21 +130,145 @@ def price_history_path(out: Path) -> Path:
         out.with_name(out.stem + ".price_history.json")
 
 
+def _remove_price_history(out: Path) -> None:
+    """AR-W18 (Check 2): take away the price_history.json of this output (missing = nothing to do)."""
+    path = price_history_path(out)
+    path.unlink(missing_ok=True)
+    path.with_suffix(path.suffix + ".tmp").unlink(missing_ok=True)
+
+
 def write_price_history(out: Path, doc: dict) -> str:
     """Write the separate price_history.json for this latest.json (validated first). Never stops the run: any fault
-    is a WARNING line and the file is not written (latest.json still carries its own copy until SW-3)."""
+    is a WARNING line and the file is not written (latest.json still carries its own copy until SW-3).
+    AR-W18 (Check 2, D115 (9), G082): the old file is deleted BEFORE the write, so on any fault (validation or write)
+    no file of an earlier data date is left beside the new latest.json."""
     path = price_history_path(out)
     try:
+        _remove_price_history(out)
         ph = latest21.price_history_doc(doc)
         errs = validate_latest_json.validate_price_history(ph, latest=doc)
         if errs:
-            return f"WARNING price_history.json not written ({len(errs)} problem(s): {errs[0][:160]})"
+            return f"WARNING price_history.json not written ({len(errs)} problem(s): {errs[0][:160]}); old file removed"
         _write_json(path, ph, compact=True)
         h = ph.get("price_history") or {}
         return (f"price_history.json written: {path} ({len(h.get('closes') or {})} symbols x "
                 f"{len(h.get('dates') or [])} sessions)")
     except Exception as e:                           # noqa: BLE001 - a side file never stops the run
+        try:
+            _remove_price_history(out)
+        except OSError:
+            pass                                     # check_price_history_asof tries again at publish
         return f"WARNING price_history.json not written ({type(e).__name__}: {str(e)[:160]}); the run continues"
+
+
+def check_price_history_asof(out: Path, doc: dict) -> str | None:
+    """AR-W18 (Check 2): the publish check - a price_history.json beside latest.json must carry latest.json's
+    data_asof; another date (or an unreadable file) is removed with a WARNING line. None = nothing to say."""
+    path = price_history_path(out)
+    if not path.exists():
+        return None
+    try:
+        got = json.loads(path.read_text(encoding="utf-8")).get("data_asof")
+        why = None if got == doc.get("data_asof") else f"data_asof {got} != latest.json {doc.get('data_asof')}"
+    except (OSError, ValueError, AttributeError) as e:
+        why = f"unreadable ({type(e).__name__})"
+    if why is None:
+        return None
+    try:
+        _remove_price_history(out)
+    except OSError as e:
+        return f"WARNING price_history.json {why} and NOT removed ({type(e).__name__}: {e})"
+    return f"WARNING price_history.json removed: {why} (AR-W18: never a stale file beside latest.json)"
+
+
+# AR-E19 (Check 2, D120 (8)-(9), D111 (10)): the OPTIONAL DISPLAY fields of latest.json. A validator FAIL whose every
+# error touches only these fields must not stop the whole list: the fields are dropped with a WARNING line and the
+# doc is validated again (publish_gate). Any other error still fails the run and nothing is written.
+# Field -> the words that name it in a validator message (the JSON key itself; contract paths use the same keys).
+OPTIONAL_DISPLAY_FIELDS = {
+    "sector_trend": ("sector_trend",),
+    "case_against": ("case_against_skipped", "case_against"),
+    "filing_match": ("filing_match_reason", "filing_match", "filing_ref"),
+    "live_prices": ("live_prices",),
+}
+_SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices"}
+
+
+def display_field_of(err: str) -> str | None:
+    """AR-E19: the optional display field a validator message is about, else None (= a core error).
+    The validator returns plain strings ("FAIL <where>: <what>"), so the rule is: the FIRST key of
+    OPTIONAL_DISPLAY_FIELDS named in the message is the field (the place comes before the problem in every message,
+    e.g. 'todays_list row X: case_against SECTOR_AGAINST ... sector_trend tag' is about case_against). Keys are
+    lower case with underscores, so a symbol or a sentence never matches by accident. The final word is always the
+    full validator run after the drop, so a wrong match can only drop a display field, never publish a bad doc."""
+    best = None
+    for field, keys in OPTIONAL_DISPLAY_FIELDS.items():
+        for k in keys:
+            i = err.find(k)
+            if i >= 0 and (best is None or i < best[0]):
+                best = (i, field)
+    return best[1] if best else None
+
+
+def _drop_display_field(doc: dict, field: str, why: str) -> None:
+    """Take one optional display field out of the whole doc - the same shape the engine publishes when that step
+    fails (no field, no rule line, its source 'failed')."""
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    keys = list(OPTIONAL_DISPLAY_FIELDS[field])
+    if field == "live_prices":
+        doc.pop("live_prices", None)
+    elif field == "filing_match":
+        for r in doc.get("red_flags") or []:
+            for k in keys:
+                if isinstance(r, dict):
+                    r.pop(k, None)
+        sn = doc.get("stock_news") if isinstance(doc.get("stock_news"), dict) else {}
+        for s in (sn.get("symbols") or {}).values():
+            for n in (s or {}).get("company_news") or [] if isinstance(s, dict) else []:
+                for k in keys:
+                    if isinstance(n, dict):
+                        n.pop(k, None)
+    elif t is not None:
+        for r in (t.get("buy") or []) + (t.get("watch") or []):
+            for k in keys:
+                if isinstance(r, dict):
+                    r.pop(k, None)
+        if isinstance(t.get("rules"), dict):
+            t["rules"].pop(field, None)
+    if t is not None and field in ("sector_trend", "case_against"):
+        from decision import todays_list as tl_mod
+        t["list_hash"] = tl_mod.recompute_hash(t)
+        st_tl = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("todays_list")
+        if isinstance(st_tl, dict) and "list_hash" in st_tl:
+            st_tl["list_hash"] = t["list_hash"]
+    src = _SOURCE_OF_FIELD.get(field)
+    sources = (doc.get("pipeline_status") or {}).get("sources")
+    if src and isinstance(sources, dict):
+        old = sources.get(src) if isinstance(sources.get(src), dict) else {"asof": None}
+        sources[src] = {**old, "status": "failed", "error": f"dropped at publish (AR-E19): {why}"[:200]}
+
+
+def publish_gate(doc: dict) -> tuple[list[str], list[str]]:
+    """AR-E19 (Check 2): validate the doc; when every error is about an optional display field
+    (OPTIONAL_DISPLAY_FIELDS), drop those fields (WARNING line each: the field and its first error) and validate
+    again - a drop can expose the next display error (a SECTOR_AGAINST line without its sector_trend), so at most one
+    round per field. -> (errors left, warning lines). errors [] = publish; any core error -> returned unchanged,
+    nothing dropped in that round."""
+    lines, dropped = [], set()
+    for _ in range(len(OPTIONAL_DISPLAY_FIELDS) + 1):
+        errors = validate_latest_json.validate(doc, require_version="2.1")
+        if not errors:
+            return [], lines
+        fields = [display_field_of(e) for e in errors]
+        if None in fields or dropped & set(fields):
+            return errors, lines
+        for f in dict.fromkeys(fields):
+            mine = [e for e, g in zip(errors, fields) if g == f]
+            lines.append(f"WARNING optional display field {f} dropped (AR-E19): {len(mine)} validator error(s), "
+                         f"first: {mine[0][:300]}")
+            _drop_display_field(doc, f, mine[0])
+            dropped.add(f)
+    return validate_latest_json.validate(doc, require_version="2.1"), lines
 
 
 DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
@@ -303,7 +428,9 @@ def main(argv=None) -> int:
               + (f"; moved too far: {', '.join(lg.get('moved') or [])}" if lg.get("moved") else ""))
     if a.red_flags_out:
         redfeed.write(res["red_flags_doc"], a.red_flags_out)
-    errors = validate_latest_json.validate(doc, require_version="2.1")
+    errors, dropped = publish_gate(doc)            # AR-E19: optional display fields never stop the list
+    for line in dropped:
+        print(line)
     if errors:
         print("\n".join(errors[:50]))
         print(f"RESULT FAIL {len(errors)} problem(s); {out} NOT written, ledger untouched")
@@ -341,8 +468,12 @@ def main(argv=None) -> int:
     if st_led.get("status") == "ok":
         print(f"paper ledger: {st_led.get('events')} event(s), head {st_led.get('head_sha') or 'none'}, "
               f"anchor {st_led.get('anchor')}")
+    _remove_price_history(out)                     # AR-W18: never an older price_history.json beside the new file
     _write_json(out, doc, compact=True)
     print(write_price_history(out, doc))
+    ph_check = check_price_history_asof(out, doc)  # AR-W18: data_asof equality at publish
+    if ph_check:
+        print(ph_check)
     print(f"mode {mode}")
     for n in res["notes"]:
         print("NOTE " + n)
