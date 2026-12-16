@@ -1,0 +1,79 @@
+# GR-3 (plan item 5, gap G170; register D96, D101): the Claude and the Gemini newspaper readers side by side.
+# RESEARCH ONLY - it changes nothing the engine publishes. Until the switch (GR-4) both readers publish to branch
+# news-facts: the Claude 09:30 reader the edition <date>/facts_<date>.json, the Gemini reader (gemini-import, GR-2)
+# gemini/<date>/facts_<date>.json + run_report. engine/research/reader_compare.py matches the two by company + number
+# + page over every date on the branch and lists what each found and missed (stock calls and red flags first), each
+# side's unread pages and TOO_BIG files, and how many weekdays have been compared (GR-4 needs 5 and Sir's yes).
+# When it runs (free, on GitHub; no Claude scheduled task, no key, no paid service):
+#   * after every gemini-import run (workflow_run, main only) - pushes only when TODAY both readers have published
+#     (an early import with the Claude edition not yet there pushes nothing);
+#   * weekdays 12:47 IST ("17 7 * * 1-5"), after the Gemini reader's hard stop at 12:30 IST - always pushes, so a
+#     day with one reader only is on record too;
+#   * by hand (workflow_dispatch) - always pushes.
+# The report goes to branch probe-results as reader_compare/<IST date>_<run id>.json + reader_compare_latest.json
+# through the shared log script .github/scripts/push_log.sh (retried; never deploys). news-facts is read only.
+name: reader-compare
+on:
+  workflow_run:
+    workflows: [gemini-import]
+    types: [completed]
+  schedule:
+    - cron: "17 7 * * 1-5"       # weekdays 12:47 IST (07:17 UTC; odd minute to dodge the top-of-hour queue)
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: reader-compare
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      today_state: ${{ steps.cmp.outputs.today_state }}
+      json_b64: ${{ steps.cmp.outputs.b64 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Read-only copy of news-facts
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 --branch news-facts \
+            "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/nf
+          ls /tmp/nf /tmp/nf/gemini 2>/dev/null | head -40
+      - name: Compare the two readers
+        id: cmp
+        run: |
+          python engine/research/reader_compare.py --facts-dir /tmp/nf --out /tmp/reader_compare.json \
+            --github-output "$GITHUB_OUTPUT" | tee /tmp/table.txt
+          { echo '### Reader compare (GR-3)'; echo '```'; cat /tmp/table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "b64=$(gzip -9c /tmp/reader_compare.json | base64 -w0)" >> "$GITHUB_OUTPUT"
+  push:
+    # The only job with a write token; it runs no compare code, only push_log.sh (probe-results never deploys).
+    needs: compare
+    if: needs.compare.outputs.today_state == 'BOTH' || github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Save the report to probe-results branch
+        continue-on-error: true
+        env:
+          TOKEN: ${{ github.token }}
+          B64: ${{ needs.compare.outputs.json_b64 }}
+          LOG_DIR: reader_compare
+          LOG_EXT: json
+          LOG_KEEP: "20"           # GR-3 lasts about 5-10 weekdays; 20 reports are plenty
+        run: |
+          printf '%s' "$B64" | base64 -d | gunzip > /tmp/reader_compare.json
+          bash .github/scripts/push_log.sh probe-results /tmp/reader_compare.json reader_compare_latest.json

@@ -101,10 +101,11 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # algo_stats.yml 1: batch B2 (BT-06) weekly push of engine/config/algo_stats.json to main
     # daily_run.yml 5: batch O added job on-failure's push of website/data/run_status.json to main (HEAD:main)
     # gemini_import.yml 0: GR-2 pushes news-facts from engine/news/gemini_import.py publish (marker via nodeploy)
+    # reader_compare.yml 0: GR-3 writes probe-results only through push_log.sh (marker inside the script)
     # benchmarks_weekly.yml 1: B4-9 weekly append-only push of engine/config/benchmarks/ to main (HEAD:main)
     assert counts == {"benchmarks_probe.yml": 1, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_headline_probe.yml": 0,
                       "fundamentals_probe.yml": 1, "gemini_import.yml": 0, "health_check.yml": 1, "intraday_probe.yml": 0, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
-                      "probe_sources.yml": 0, "redflag_probe.yml": 1}
+                      "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1}
 
 
 def test_log_branches_are_written_only_through_push_log_sh():

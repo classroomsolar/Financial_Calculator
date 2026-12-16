@@ -2047,6 +2047,14 @@ never used (D34).
 * Tests: `engine/tests/test_gemini_import.py` (27) and 6 GR-2 tests in `test_gemini_reader_script.py`; two guard tests updated on purpose (`test_news_dry_run_contract.py` mode list, `test_audit_b3_workflows.py` push-step count).
 * Not yet live: Sir pastes the new script and adds `GH_TOKEN` to the reader project; then the first live import.
 
+### 3B.15 Two readers side by side (plan item GR-3, 16 Dec 2026; register D96, D101)
+
+* `engine/research/reader_compare.py` (research only, stdlib): for every date on `news-facts` it pairs the Claude edition `<date>/facts_<date>.json` with the Gemini files `gemini/<date>/` by paper + kind + company (NSE symbol, or name when unresolved) + page (within 1; a Claude text-route item by its PDF page; a constant per-paper offset found and applied) + number (entry / target / stop, macro value, market levels). Buckets per kind: matched, numbers differ, only Claude, only Gemini, not comparable (the other reader did not read that paper or page; TOO_BIG counts as not read). Per paper: each side's status, unread pages, unreadable count, TOO_BIG and Gemini's unread blocks. A day with one reader only is listed, never counted.
+* Report: totals over the days both readers ran, weekdays compared out of 5 (`ready_for_gr4_review`), no pass mark - Sir decides GR-4 (D96).
+* Workflow `.github/workflows/reader_compare.yml`: after every `gemini-import` run (pushes only when today both published), weekdays 12:47 IST (always pushes) and by hand; `news-facts` read only; report to `probe-results` `reader_compare/` + `reader_compare_latest.json` through `push_log.sh` in a job that runs no compare code. No Claude scheduled task, no key, no paid service.
+* Tests: `engine/tests/test_reader_compare.py` (28): match and miss counts, one reader only, text-route pages, page offset, unresolved names, papers not read, extra sources by name, the news-facts layout, the CLI and the workflow text; one guard test updated on purpose (`test_audit_b3_workflows.py` push-step list).
+* Not yet live: the first day both readers publish (first Gemini run expected Thu 17 Dec 2026), then 5 weekdays for GR-4.
+
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
 Evidence base for this section (all times IST):
