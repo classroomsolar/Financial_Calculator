@@ -272,8 +272,28 @@ def main(argv=None) -> int:
     if mode == "morning" and isinstance(doc.get("todays_list"), dict):
         from decision import live_quotes, todays_list as tl_mod
         checked = (dt.datetime.fromisoformat(a.now).astimezone(IST) if a.now else dt.datetime.now(IST))
-        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=live_quotes.load_cfg(), checked_ist=checked.isoformat(timespec="seconds"),
-                                                  fetch=live_quotes.fetch, dry_run=a.dry_run)
+        lg_cfg = live_quotes.load_cfg()
+        # SW-2 (G074): one live-price snapshot of the universe for Jay's SELL / TRIM tickets (market hours only);
+        # the BUY guard reuses it. A fault leaves the block out (status failed) and never stops the run.
+        raw_live = {}
+        try:
+            lp, raw_live = live_quotes.live_prices(doc, lg_cfg, checked.isoformat(timespec="seconds"),
+                                                   fetch_bulk=live_quotes.fetch_bulk, fetch=live_quotes.fetch,
+                                                   dry_run=a.dry_run)
+            doc["live_prices"] = lp
+            doc["pipeline_status"]["sources"]["live_prices"] = {
+                "status": {"CHECKED": "ok", "PARTIAL": "stale", "NOT_CHECKED": "failed"}.get(lp["status"], "disabled"),
+                "error": None if lp["status"] == "CHECKED" else lp.get("reason"), "asof": lp.get("signal_close"),
+                "asked": lp.get("asked"), "priced": len(lp.get("prices") or {}), "calls": lp.get("calls")}
+            print(f"live prices {lp['status']}: {lp.get('reason')}")
+        except Exception as e:                       # noqa: BLE001 - a display block never stops the list
+            doc.pop("live_prices", None)
+            raw_live = {}
+            doc["pipeline_status"]["sources"]["live_prices"] = {
+                "status": "failed", "asof": None, "error": f"live prices not built ({type(e).__name__}: {str(e)[:120]})"}
+            print(f"WARNING live prices not built ({type(e).__name__}); tickets say price not checked")
+        doc["todays_list"] = tl_mod.publish_guard(doc, cfg=lg_cfg, checked_ist=checked.isoformat(timespec="seconds"),
+                                                  fetch=live_quotes.fetch, dry_run=a.dry_run, prefetched=raw_live)
         st_tl = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
         if isinstance(st_tl, dict) and st_tl.get("status") == "ok":
             st_tl.update(buy=doc["todays_list"]["counts"]["buy"], watch=doc["todays_list"]["counts"]["watch"],

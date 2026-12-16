@@ -16,6 +16,11 @@
   "max_quote_age_s": 900,
   "timeout_s": 20,
   "max_symbols": 40,
+  "bulk_tool": "cm_get_equity_stocks",
+  "bulk_page_limit": 500,
+  "bulk_max_calls": 60,
+  "bulk_budget_s": 90,
+  "bulk_note": "SW-2 (G074, 16 Dec 2026): the morning run's live_prices snapshot of the whole universe for Jay's SELL / TRIM tickets. cm_get_equity_stocks(limit, symbolFilter) is a symbol-PREFIX filter with at most 500 rows a call (tool description; reply recorded 16 Dec 2026: rows carry lastTradedPrice, preClosePrice, latestTimestamp, series - the same keys as cm_get_stock_quote). One call per first letter, a full page split into longer prefixes; at most bulk_max_calls calls and bulk_budget_s seconds in all (judgement), timeout_s per call; whatever is left says 'price not checked'. Fallback cm_get_stock_quote for the BUY rows and the model's SELL / TRIM rows within max_symbols. The BUY guard reuses the snapshot. Only fresh quotes (today, max_quote_age_s) are published.",
   "upper_band_fields": [],
   "upper_band_fields_note": "The cm_get_stock_quote reply seen on 11 Dec 2026 has no price-band field (keys: openPrice, highPrice, lowPrice, preClosePrice, lastTradedPrice, change, perChange, volume, value, fiftyTwoWeekHigh, fiftyTwoWeekLow, series, latestTimestamp). No field name is invented: the band rule stays off until a band field is seen in a real reply and its name is added here.",
   "limit_price": {

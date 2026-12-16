@@ -5117,6 +5117,14 @@
            "number",
            "null"
           ]
+         },
+         "tool": {
+          "type": "string",
+          "enum": [
+           "cm_get_equity_stocks",
+           "cm_get_stock_quote"
+          ],
+          "description": "SW-2 (G074): which cm-market tool gave the quote - the morning live_prices snapshot (cm_get_equity_stocks) or the one-symbol quote (cm_get_stock_quote)."
          }
         },
         "required": [

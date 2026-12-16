@@ -579,7 +579,8 @@ def check_inputs(doc: dict, sym: str, news: dict | None) -> dict:
 LIVE_GUARD_STATES = ("PASS", "FAIL", "NOT_CHECKED")
 LIVE_GUARD_STATUS = ("CHECKED", "PARTIAL", "NOT_CHECKED", "NOT_APPLICABLE")
 PRICE_MOVED_CODE = "PRICE_MOVED_TOO_FAR"
-LIVE_GUARD_SOURCE = "NSE cm-market MCP https://mcp.nseindia.in/cmmkt/mcp (cm_get_stock_quote)"
+LIVE_GUARD_SOURCE = ("NSE cm-market MCP https://mcp.nseindia.in/cmmkt/mcp (the morning live_prices snapshot, "
+                     "cm_get_equity_stocks; else cm_get_stock_quote)")
 LIVE_GUARD_RULE = (
     "Live-price guard (step L.2, thresholds are judgement, engine/config/live_guard.json): when the morning run "
     "publishes during market hours it takes each BUY row's live quote from the NSE cm-market MCP. intraday move = "
@@ -607,6 +608,35 @@ def _parse_quote_ts(s):
         except ValueError:
             continue
     return None
+
+
+def quote_fresh(quote_ts, cfg: dict, checked_ist) -> tuple[bool, str | None]:
+    """SW-2 (G074): is a quote usable as a live price at checked_ist? The time half of guard_eval: settings labelled
+    judgement with max_quote_age_s, thresholds not past review_by, quote time readable, from the same IST day and not
+    older than max_quote_age_s. -> (ok, why-not). Pure: the validator calls it again on latest.json live_prices."""
+    import datetime as _dt
+    c = cfg or {}
+    max_age = _num(c.get("max_quote_age_s"))
+    if c.get("basis") != "judgement" or max_age is None:
+        return False, "guard settings missing"
+    try:
+        now = _dt.datetime.fromisoformat(str(checked_ist))
+    except ValueError:
+        return False, "check time missing"
+    if now.tzinfo is None:
+        return False, "check time missing"
+    if isinstance(c.get("review_by"), str) and now.date().isoformat() > c["review_by"]:
+        return False, f"guard thresholds out of date since {c['review_by']}"
+    ts = _parse_quote_ts(quote_ts)
+    if ts is None:
+        return False, "quote time not readable"
+    ist_now = now.astimezone(ts.tzinfo)
+    if ts.date() != ist_now.date():
+        return False, f"quote not from today ({quote_ts})"
+    age = (ist_now - ts).total_seconds()
+    if age > max_age:
+        return False, f"quote {int(age // 60)} min old (limit {int(max_age // 60)} min)"
+    return True, None
 
 
 def _pct(x: float) -> str:
@@ -722,7 +752,9 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
             prev, src = _num(r.get("close")), f"signal close {r.get('close_asof') or t.get('signal_close')}"
         rec = {"ltp": _num(raw.get("ltp")), "prev_close": prev, "prev_close_source": src,
                "upper_band": _num(raw.get("upper_band")), "quote_ts": raw.get("quote_ts"),
-               "error": (str(raw["error"])[:120] if raw.get("error") else None)}
+               "error": (str(raw["error"])[:120] if raw.get("error") else None),
+               "tool": raw.get("tool") if raw.get("tool") in ("cm_get_equity_stocks", "cm_get_stock_quote")
+               else "cm_get_stock_quote"}
         ev = guard_eval(rec, cfg, checked_ist)
         rec.update(state=ev["state"], why=ev["why"], move_pct=ev["move_pct"])
         block["quotes"][sym] = rec
@@ -740,7 +772,8 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
         if q["state"] in ("PASS", "FAIL"):
             r["reasons"] = list(r.get("reasons") or []) + [{
                 "layer": "LIVE_PRICE", "rule": "L.2 (judgement)", "text": "Live price guard: " + q["why"] + ".",
-                "source": "NSE cm-market MCP cm_get_stock_quote, quote " + str(q.get("quote_ts")), "asof": asof_day}]
+                "source": "NSE cm-market MCP " + str(q.get("tool") or "cm_get_stock_quote") + ", quote "
+                          + str(q.get("quote_ts")), "asof": asof_day}]
         if q["state"] == "FAIL":
             r.pop("position", None)
             r["label"], r["blocked_by"] = "WATCH", [PRICE_MOVED_CODE]
@@ -759,9 +792,12 @@ def apply_live_guard(doc: dict, raw_quotes: dict | None, cfg: dict, checked_ist:
     return t
 
 
-def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, dry_run: bool = False) -> dict:
+def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, dry_run: bool = False,
+                  prefetched: dict | None = None) -> dict:
     """run_daily.py's publish-time hook (morning run only). Returns the todays_list to publish. Never raises: any
-    error -> the list as built plus live_guard NOT_CHECKED with the reason (the list is never blocked)."""
+    error -> the list as built plus live_guard NOT_CHECKED with the reason (the list is never blocked).
+    prefetched (SW-2, G074): the raw quotes of the live_prices snapshot (live_quotes.live_prices); a BUY row with a
+    fresh one there is not asked again, the rest one by one with fetch (cm_get_stock_quote) as before."""
     t = doc.get("todays_list")
     try:
         cfg = cfg or {}            # engine/config/live_guard.json, read by live_quotes.load_cfg (no file I/O here)
@@ -774,11 +810,19 @@ def publish_guard(doc: dict, *, cfg: dict | None, checked_ist: str, fetch=None, 
         syms = [r["symbol"] for r in t.get("buy") or []]
         if not syms:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=True)
-        if fetch is None:
+        pre = {}
+        for s in syms:
+            r = (prefetched or {}).get(s)
+            if isinstance(r, dict) and not r.get("error") and quote_fresh(r.get("quote_ts"), cfg, checked_ist)[0]:
+                pre[s] = r
+        rest = [s for s in syms if s not in pre]
+        if fetch is None and not pre:
             return apply_live_guard(doc, None, cfg, checked_ist, applies=False, status_if_not="NOT_CHECKED",
                                     why_not="no quote source in this run: check the live price yourself")
         cap = int(_num(cfg.get("max_symbols")) or 0)
-        quotes = fetch(syms[:cap] if cap else syms, cfg)
+        quotes = dict(pre)
+        if rest and fetch is not None:
+            quotes.update(fetch(rest[:cap] if cap else rest, cfg) or {})
         return apply_live_guard(doc, quotes, cfg, checked_ist, applies=True)
     except Exception as e:  # noqa: BLE001 - never stop or block the list
         try:

@@ -418,12 +418,17 @@ def _check_live_prices(doc) -> list[str]:
         ok, why = tl.quote_fresh(q.get("quote_ts"), cfg, lp.get("checked_ist"))
         if not ok:
             errors.append(f"FAIL {p}: {why} - a stale price is never published as live")
-    n_nc = lp.get("not_checked_count")
-    if isinstance(n_nc, int) and not isinstance(n_nc, bool):
-        want = "NOT_APPLICABLE" if lp.get("asked", 0) == 0 else (
-            "NOT_CHECKED" if not prices_ else ("CHECKED" if n_nc == 0 else "PARTIAL"))
-        if lp.get("status") != want:
-            errors.append(f"FAIL live_prices.status {lp.get('status')} != {want} from its counts")
+    n_nc, asked = lp.get("not_checked_count"), lp.get("asked")
+    if isinstance(n_nc, int) and not isinstance(n_nc, bool) and isinstance(asked, int) and not isinstance(asked, bool):
+        if asked == 0:
+            if prices_ or lp.get("status") not in ("NOT_APPLICABLE", "NOT_CHECKED"):
+                errors.append(f"FAIL live_prices.status {lp.get('status')} with nothing asked")
+        else:
+            want = "NOT_CHECKED" if not prices_ else ("CHECKED" if n_nc == 0 else "PARTIAL")
+            if lp.get("status") != want:
+                errors.append(f"FAIL live_prices.status {lp.get('status')} != {want} from its counts")
+            if len(prices_) + n_nc != asked:
+                errors.append(f"FAIL live_prices: {len(prices_)} prices + {n_nc} not checked != {asked} asked")
     return errors
 
 
