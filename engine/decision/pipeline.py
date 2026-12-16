@@ -594,11 +594,15 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     # G041 (MB-3): NSE dividends and idle-cash T-bill interest are derived in every replay that feeds the model's
     # cash (fills, decide, NAV) - never written as events, so nothing is back-dated
+    income_error = None
     try:
         income = rules.store_income(ps, calendar, costs, asof)
     except Exception as e:  # noqa: BLE001  (lead review: income must never stop the run)
         print(f"::warning::model income source failed ({type(e).__name__}: {e}); NAV without income")
         income = None
+        # AR-D35 (Check 2; D112 (11)): the failure is a run note and INCOME_ERROR below - missing, never a silent Rs 0
+        income_error = f"model income source failed ({type(e).__name__}: {str(e)[:160]}); NAV without income"
+        notes.append("MODEL_INCOME_FAILED: " + income_error)
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs, income=income)
@@ -617,7 +621,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                             "derived in the replay from the first fill (G041)",
                     "dividends_credited": len(inc.get("credits") or []),
                     "from": inc.get("from"), "to": inc.get("to"),
-                    "flags": list(inc.get("flags") or [])})
+                    # AR-D32 (Check 2; D112 (1), G041): held-stock dividend rows with no readable amount, counted as
+                    # the backtest's DIVIDEND_AMOUNT_UNPARSED:n (the flags name each symbol)
+                    "unparsed_count": len(inc.get("unparsed") or []),
+                    "flags": list(inc.get("flags") or (["INCOME_ERROR"] if income_error else [])),
+                    **({"error": income_error} if income_error else {})})
         rows_by = {r["symbol"]: r for r in watch}
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         calls = {}
