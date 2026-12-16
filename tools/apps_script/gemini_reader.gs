@@ -78,6 +78,20 @@ var PDF_LIB_URL = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.
 var PDF_LIB_SHA256 = '0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f';
 var LIST_KEYS = ['page_notes', 'market_views', 'views', 'stock_calls', 'company_news', 'red_flags', 'macro_figures'];
 
+// AR-N37 (Check 2; D95, D100 (1) (4), AD7, CLAUDE.md rule 5): the facts files are shared by link, so the import's
+// copy and length rules run HERE, before a facts file is written or shared (the import still runs its own checks):
+// a quoted run of more than MAX_RUN_WORDS words = copied paper text -> the summary is removed, a required short
+// field (SHORT_FIELDS, = gemini_import.py SHORT_REQUIRED) is cut to MAX_RUN_WORDS words, any other field is set to
+// null; summaries at most MAX_SUMMARY_WORDS words; every text field at most its schema maxLength (TEXT_MAX =
+// engine/news/schema.json ai_* maxLength; a test keeps them equal); a field the schema does not have is not written.
+var MAX_RUN_WORDS = 12;
+var MAX_SUMMARY_WORDS = 40;
+var SHORT_FIELDS = ['market_text', 'subject_text', 'company_text', 'action_text', 'name', 'value_text'];
+var QUOTE_RE_SRC = '"([^"]+)"|\u201c([^\u201d]+)\u201d|\u2018([^\u2019]+)\u2019|\u00ab([^\u00bb]+)\u00bb';
+// BEGIN_TEXT_LIMITS
+var TEXT_MAX = {"market_views":{"market_text":80,"levels_text":160,"horizon_text":60,"expert_name":80,"firm":100,"summary":400},"views":{"subject_text":100,"horizon_text":60,"expert_name":80,"firm":100,"summary":400},"stock_calls":{"company_text":100,"ticker_text":20,"action_text":40,"entry_text":60,"target_text":60,"stop_loss_text":60,"horizon_text":60,"expert_name":80,"firm":100,"summary":400},"company_news":{"company_text":100,"ticker_text":20,"summary":400},"red_flags":{"company_text":100,"ticker_text":20,"other_text":80,"summary":400},"macro_figures":{"name":100,"value_text":40,"unit_text":40,"period_text":40,"summary":400}};
+// END_TEXT_LIMITS
+
 // The engine's paper patterns (engine/config/news_reader.json "papers"; case-insensitive, on the file name).
 // A name matching two papers is ambiguous and is read as an extra source (MAG).
 var PAPER_RULES = [
@@ -165,10 +179,38 @@ function missingPages_(first, last, pageNotes) {
   return out;
 }
 
+function words_(text) { var t = String(text || '').trim(); return t ? t.split(/\s+/) : []; }
+
 function trimSummary_(text) {
   if (text === null || text === undefined) return null;
-  var words = String(text).trim().split(/\s+/);
-  return words.length > 40 ? words.slice(0, 40).join(' ') : String(text).trim();
+  var words = words_(text);
+  return words.length > MAX_SUMMARY_WORDS ? words.slice(0, MAX_SUMMARY_WORDS).join(' ').replace(/[,;:-]+$/, '')
+                                          : String(text).trim();
+}
+
+// The longest quoted span (in words) inside text; 0 when none (gemini_import.py quoted_run).
+function quotedRun_(text) {
+  var re = new RegExp(QUOTE_RE_SRC, 'g'), t = String(text || ''), best = 0, m;
+  while ((m = re.exec(t)) !== null) {
+    var span = m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3] !== undefined ? m[3] : m[4];
+    best = Math.max(best, words_(span).length);
+  }
+  return best;
+}
+
+// AR-N37: one item of list k -> a new item with only the schema's fields, the copy rules and the length limits applied.
+function cleanItem_(k, item) {
+  var props = CHUNK_SCHEMA.properties[k].items.properties, limits = TEXT_MAX[k] || {}, out = {};
+  Object.keys(props).forEach(function (f) { if (Object.prototype.hasOwnProperty.call(item, f)) out[f] = item[f]; });
+  Object.keys(out).forEach(function (f) {
+    if (f === 'summary' || typeof out[f] !== 'string' || quotedRun_(out[f]) <= MAX_RUN_WORDS) return;
+    out[f] = SHORT_FIELDS.indexOf(f) >= 0 ? words_(out[f]).slice(0, MAX_RUN_WORDS).join(' ') : null;
+  });
+  if (typeof out.summary === 'string') out.summary = quotedRun_(out.summary) > MAX_RUN_WORDS ? null : trimSummary_(out.summary);
+  Object.keys(limits).forEach(function (f) {
+    if (typeof out[f] === 'string' && out[f].length > limits[f]) out[f] = out[f].slice(0, limits[f]).trim();
+  });
+  return out;
 }
 
 function emptyChunk_() {
@@ -202,8 +244,8 @@ function nextWork_(summary) {
   return null;
 }
 
-// The block's lists: pages moved from file pages to paper pages (+offset), items outside the block dropped,
-// summaries trimmed to 40 words. -> {chunk, dropped}
+// The block's lists: pages moved from file pages to paper pages (+offset), items outside the block dropped, and
+// every kept item cleaned by cleanItem_ (AR-N37: copy rules, schema fields and lengths). -> {chunk, dropped}
 function normaliseChunk_(data, offset, first, last) {
   var chunk = emptyChunk_(), dropped = 0;
   LIST_KEYS.forEach(function (k) {
@@ -214,9 +256,9 @@ function normaliseChunk_(data, offset, first, last) {
       if (isNaN(page)) { dropped++; return; }
       page += offset;
       if (page < first || page > last) { dropped++; return; }
-      item.page = page;
-      if (k !== 'page_notes' && 'summary' in item) item.summary = trimSummary_(item.summary);
-      chunk[k].push(item);
+      var clean = cleanItem_(k, item);
+      clean.page = page;
+      chunk[k].push(clean);
     });
   });
   return { chunk: chunk, dropped: dropped };
@@ -512,11 +554,13 @@ function splitInTwo_(folder, paper, s) {
   paper.split_attempted = true;
   saveSummary_(folder, s);
   var PDFLib, bytes;
-  try {
+  // AR-N42 (Check 2, D99 (7)): the chain starts with Promise.resolve().then(...) so an early failure (pdf-lib
+  // download, SHA-256 mismatch, Drive HTTP error) also lands in the .catch below and markTooBig_ keeps the real cause.
+  return Promise.resolve().then(function () {
     PDFLib = loadPdfLib_();
     bytes = downloadDriveBytes_(paper.file_id, paper.size_bytes);
-  } catch (e) { return Promise.reject(e); }
-  return PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }).then(function (src) {
+    return PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  }).then(function (src) {
     bytes = null;
     var n = Math.min(src.getPageCount(), MAX_PAGES), n1 = Math.ceil(n / 2);
     return makeHalf_(PDFLib, src, 0, n1).then(function (b1) {
@@ -707,10 +751,16 @@ function finishPaperIfDone_(folder, s, paper) {
   paper.status = read === 0 ? 'FAILED'
     : (read < paper.blocks.length || paper.unread_pages.length || !whole) ? 'PARTIAL' : 'READ';
   writePaperOutput_(folder, s, paper, null);
-  paper.parts.forEach(function (p) {
-    if (p.half) { try { DriveApp.getFileById(p.file_id).setTrashed(true); } catch (e) { /* already gone */ } }
-  });
+  trashHalves_(paper, true);
   // GR-2: the facts files are shared and sent to the engine once, when the timer stops (sendToEngine_).
+}
+
+// D99 (7): the two PDF halves of a split paper live in _gemini_work only while the paper is read. trashed = true
+// when the paper is done or the timer stops (AR-N42); false when restartToday reads it again.
+function trashHalves_(paper, trashed) {
+  (paper.parts || []).forEach(function (p) {
+    if (p.half) { try { DriveApp.getFileById(p.file_id).setTrashed(trashed); } catch (e) { /* already gone */ } }
+  });
 }
 
 // Every block that was not read, with the reason - results are never guessed (D94).
@@ -806,6 +856,7 @@ function stopTimer_(reason, folder, s) {
     p.status = read ? 'PARTIAL' : 'FAILED';
     if (!read) p.error = 'not read: ' + reason;
     writePaperOutput_(folder, s, p, null);
+    trashHalves_(p, true);                         // AR-N42: a split paper still PENDING leaves no halves behind
   });
   s.state = reason;
   s.unread_blocks = listUnread_(s, reason);
@@ -929,7 +980,10 @@ function restartToday() {
     s.papers.forEach(function (p) {
       var again = false;
       p.blocks.forEach(function (b) { if (b.status === 'UNREAD') { b.status = 'PENDING'; b.attempts = 0; again = true; } });
-      if (again && (p.status === 'PARTIAL' || p.status === 'FAILED')) p.status = 'PENDING';
+      if (again && (p.status === 'PARTIAL' || p.status === 'FAILED')) {
+        p.status = 'PENDING';
+        trashHalves_(p, false);                    // AR-N42: the halves trashed at the stop are read again
+      }
     });
     note_(s, 'restarted by hand');
     saveSummary_(folder, s);
