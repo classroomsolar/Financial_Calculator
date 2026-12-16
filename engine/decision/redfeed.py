@@ -181,6 +181,10 @@ def attach_to_stock_news(section: dict | None, filing_items: list[dict] | None, 
 
 
 # ---------------------------------------------------------------- NR-2 (G173): dated board-meeting events
+# AR-N36 (Check 2, D118 (9)): the only Board Meetings feed states that make a day 'read' for check 2's coverage.
+COVER_STATES = ("ok", "quiet")
+
+
 def events_route(mode: str) -> tuple[str, str]:
     """(sub-folder, label) of branch filings-facts the dated events are read from. Proof mode (RU-2 until gate P4)
     -> the runner's own files under runner/ (only their `events`, never their red-flag `items`); source mode (RU-3)
@@ -263,10 +267,24 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
             info["undated"] += 1
     info["files"] = len(docs)
 
-    def covered(d):
+    def why_not(d):
+        """None when the day's Board Meetings feed was read, else the reason in a few words. AR-N36 (Check 2, D118
+        (9)): read = state `ok` or `quiet` AND the file carries an `events` list; `stale_source` (a frozen feed),
+        `failed`, a missing or unknown state, or a pre-NR-2 file without `events` is not read - never 'clear'."""
         doc = docs.get(d)
-        return doc is not None and doc.get("status") != "FAILED" and \
-            (doc.get("feeds") or {}).get(fb.EVENT_FEED) not in (None, "failed")
+        if doc is None:
+            return "no valid file"
+        if doc.get("status") == "FAILED":
+            return "file status FAILED"
+        state = (doc.get("feeds") or {}).get(fb.EVENT_FEED)
+        if state not in COVER_STATES:
+            return f"Board Meetings feed {state or 'missing'}"
+        if not isinstance(doc.get("events"), list):
+            return "no events list (file made before NR-2)"
+        return None
+
+    def covered(d):
+        return why_not(d) is None
     last = today if cal.is_session(today, holidays) else None
     if last is None:
         last = today - dt.timedelta(days=1)
@@ -282,11 +300,12 @@ def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, loo
     info.update(status="ok", cover_to=last.isoformat() if first else None,
                 cover_from=first.isoformat() if first else None, complete=first is not None and d <= need_from)
     if first is None:
-        info["note"] = (f"no NSE board-meeting record for {last.isoformat()} ({label}: the file is missing or its Board "
-                        "Meetings feed failed), so results or a board meeting soon cannot be ruled out")
+        info["note"] = (f"no NSE board-meeting record for {last.isoformat()} ({label}: {why_not(last)}), so results "
+                        "or a board meeting soon cannot be ruled out")
     elif not info["complete"]:
         info["note"] = (f"the NSE board-meeting record ({label}) runs without a gap only from {first.isoformat()} to "
-                        f"{last.isoformat()} (needs {cover_days} days), so an earlier notice could be missing")
+                        f"{last.isoformat()} (needs {cover_days} days; {d.isoformat()}: {why_not(d)}), so an earlier "
+                        "notice could be missing")
     return by, info
 
 

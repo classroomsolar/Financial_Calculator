@@ -432,6 +432,9 @@ def feed_counts(raw: dict, state: dict | None) -> dict:
         new = sum(1 for i in its if i.get("date_kind") == "fetched" or last is None
                   or dt.datetime.fromisoformat(i["published_ist"]) > last)
         out[name] = {"state": st, "window_items": len(its), "new_items": new}
+        dup = (raw.get("duplicates") or {}).get(name)
+        if dup:                       # AR-N44 (Check 2): identical raw items dropped by the fetch; never a proof fault
+            out[name]["duplicates_dropped"] = dup
     return out
 
 

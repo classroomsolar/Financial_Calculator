@@ -553,3 +553,57 @@ def test_check_events_refuses_bad_rows():
     assert fb.check_events(bad)
     # the Claude edition has no events at all: valid
     assert fb.check_events({k: v for k, v in doc.items() if k not in ("events", "events_skipped")}) == []
+
+
+# ---------------------------------------------------------------- AR-N44 (Check 2): copies inside one feed
+def test_proof_record_counts_distinct_items_and_the_duplicates_dropped(remote):
+    """AR-N44: 20 raw Reason For Encumbrance items with 6 distinct ids -> the P4 counts and the summary count 6, and
+    the proof record names the 14 copies dropped (D108 (8) proof rule unchanged)."""
+    rem, clone = remote
+    enc = [(f"Synthdup{i % 6} Limited", f"Holder {i % 6} Private Limited", None, None) for i in range(20)]
+    code, rep = run_slot(clone, "evening", EVENING, bodies((), enc))
+    assert code == 0 and rep["published"] is True
+    rec = json.loads(show(rem, "runner/proof.log").splitlines()[-1])
+    assert rec["feeds"]["Reason For Encumbrance"] == {"state": "undated", "window_items": 6, "new_items": 6,
+                                                      "duplicates_dropped": 14}
+    assert "duplicates_dropped" not in rec["feeds"]["Announcements"]  # no copies -> no key (record shape unchanged)
+    assert rec["window_items"] == sum(f["window_items"] for f in rec["feeds"].values())
+    doc = json.loads(show(rem, "runner/2026-12-17/filings_2026-12-17.json"))
+    assert "duplicates dropped: 14" in doc["feed_notes"]["Reason For Encumbrance"]
+    v = fb.judge_proof([rec], holidays=HOL, now=dt.datetime(2026, 12, 17, 9, 0, tzinfo=IST))
+    assert v["days"][0]["ok"] is None and "late, morning" in v["days"][0]["why"]   # pending, not failed
+
+
+# a proof.log as the runner writes it (shape of origin/filings-facts:runner/proof.log, SYNTHETIC values): a failed
+# day, then five clean sessions with frozen / quiet / undated feeds, a retry and a weekend in between
+def _log_line(day, slot, states, published=True, extra=None):
+    feeds = {n: {"state": states.get(n, "ok"), "window_items": 3, "new_items": 1, **(extra or {})} for n in URL}
+    return json.dumps({"target_date": day, "slot": slot, "mode": "proof", "published": published, "feeds": feeds,
+                       "fetched_at_ist": f"{day}T10:30:00+05:30", "window_items": 18}, sort_keys=True)
+
+
+def _sample_log(extra=None):
+    quiet = {"Financial Results": "stale_source", "Board Meetings": "quiet", "Reason For Encumbrance": "undated"}
+    lines = [_log_line("2026-12-17", s, quiet, extra=extra) for s in fb.SLOTS]
+    lines.append(_log_line("2026-12-17", "morning", {"Announcements": "failed"}, extra=extra))   # a retry that failed
+    for d in ("2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"):
+        lines += [_log_line(d, s, quiet, extra=extra) for s in fb.SLOTS]
+    return "\n".join(lines) + "\nnot json\n"
+
+
+PROOF_SAMPLE_VERDICT = {"verdict": "PASS", "streak": 5, "restarts": 1, "needed": 5,
+                        "passed_days": ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]}
+
+
+def test_proof_check_on_a_sample_log_is_locked_in(tmp_path, capsys):
+    """AR-N44 lock-in: the D108 (8) proof-check rule is unchanged - the same verdict on the same sample log as before
+    the fix, and the new per-feed duplicates_dropped count never changes a verdict."""
+    for extra in (None, {"duplicates_dropped": 14}):
+        p = tmp_path / "proof.log"
+        p.write_text(_sample_log(extra), encoding="utf-8")
+        assert fb.main(["proof-check", "--log", str(p), "--now", "2026-12-24T12:00:00+05:30"]) == 0
+        out = capsys.readouterr().out
+        v = json.loads(out[:out.rindex("}") + 1])
+        assert {k: v[k] for k in PROOF_SAMPLE_VERDICT} == PROOF_SAMPLE_VERDICT
+        assert v["days"][0] == {"date": "2026-12-17", "ok": False, "why": "morning: Announcements failed"}
+        assert out.rstrip().endswith("proof-check: PASS (5 of 5 days in a row; 1 restart(s))")
