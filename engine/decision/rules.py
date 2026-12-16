@@ -40,7 +40,7 @@ Signals use the close of the signal session T (data_asof); every action executes
              universe file is merged)
   WATCH D22e at the weekly check only (once per holding per week; ST7-8, G035): a held model stock with no SELL / TRIM
              whose net gain if sold at the close - after the buy and sell charges and tax on the gross gain - is at or
-             above Sir's compound 0.033%/day goal since the entry (D7; model.json profit_review): "review this
+             above Jay's compound 0.033%/day goal since the entry (D7; model.json profit_review): "review this
              profit", never an order, never a forced sale
   No fixed take-profit (D23).
 Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
@@ -589,7 +589,7 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                                    f"charges {pr['buy_cost']:,.0f} - sell costs {pr['sell_cost']:,.0f} - tax "
                                    f"{pr['tax']:,.0f} ({pr['term']} {100 * pr['rate']:g}% x {1 + pr['cess']:g} on the "
                                    f"gross gain, no exemption assumed) = net {pr['net']:,.0f}.", src, asof),
-                      _ev("RULE", f"D22e: a holding ahead of Sir's compound {pr['goal_daily_pct']}%/day goal (D7) after "
+                      _ev("RULE", f"D22e: a holding ahead of your compound {pr['goal_daily_pct']}%/day goal (D7) after "
                                   "costs and tax is shown for review at the weekly check; never an order, no fixed "
                                   "take-profit (D23). Dividends not counted (price gain only).", src, asof)])
         if susp and not watched:                    # a WATCH DATA row above already carries the flag

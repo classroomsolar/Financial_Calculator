@@ -464,7 +464,7 @@
        "D20",
        "DATA"
       ],
-      "description": "Decision id (engine/decision/rules.py): D21 buy (or WATCH when the sector cap blocks it), D22a rank exit, D22b stop-loss, D22c confirmed red flag, D22d trim, D22e profit sell-review (WATCH only, at the weekly check only, never an order: a model holding at or above Sir's compound 0.033%/day goal after costs and tax, ST7-8 / G035), D22f LTCG delay (WATCH), D20 red flag that blocks new buys (WATCH), DATA = a held model stock whose stop-loss, trim or weekly rank exit could not be checked (WATCH): no close on the data date, an unadjusted demerger, a corporate-action residual, a large dividend / rights ex-date, or a data gap at the weekly check (G001, G033, G034, G140). D21 WATCH also marks a stock NSE removed from its fresh Nifty 500 list (G141)."
+      "description": "Decision id (engine/decision/rules.py): D21 buy (or WATCH when the sector cap blocks it), D22a rank exit, D22b stop-loss, D22c confirmed red flag, D22d trim, D22e profit sell-review (WATCH only, at the weekly check only, never an order: a model holding at or above Jay's compound 0.033%/day goal after costs and tax, ST7-8 / G035), D22f LTCG delay (WATCH), D20 red flag that blocks new buys (WATCH), DATA = a held model stock whose stop-loss, trim or weekly rank exit could not be checked (WATCH): no close on the data date, an unadjusted demerger, a corporate-action residual, a large dividend / rights ex-date, or a data gap at the weekly check (G001, G033, G034, G140). D21 WATCH also marks a stock NSE removed from its fresh Nifty 500 list (G141)."
      },
      "reason": {
       "type": "string",
