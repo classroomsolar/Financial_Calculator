@@ -1158,3 +1158,17 @@ def test_family5_tri_missing_only_when_absent(tmp_path):
                     n_sessions=420)[0], log=lambda *a: None, families=True)
     row = rep["studies"]["verdict_config"]["families"]["table"]["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"]
     assert row["status"] == "MISSING" and "not in" in row["reason"] and "AR-D14" not in row["reason"]
+
+
+# ------------------------------------------------------------------ AR-D34 (Check 2): the live entry point itself
+def test_live_engine_agreement_identical_on_fixture_store(tmp_path):
+    """AR-D34: the report's end-to-end check (scoring.rank_universe, the live entry point, fed from the backtest's own
+    closes and quality scores on three check dates) must show the identical order. Together with
+    test_rank_order_matches_rank_universe this fails when rank_universe is mutated (checked: rank_universe forced to
+    alphabetical order -> both fail)."""
+    eng, _ = make_engine(tmp_path, name="agree", n_sessions=420)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    ag = rep["live_engine_agreement"]
+    assert len(ag) == 3 and all(a["ranked"] >= 10 for a in ag)
+    assert all(a["identical_order"] and a["first_difference"] is None for a in ag), ag
+    assert "LIVE_ENGINE_RANK_DISAGREEMENT" not in rep["flags"]
