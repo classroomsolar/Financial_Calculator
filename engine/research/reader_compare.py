@@ -17,12 +17,20 @@ How a Claude item and a Gemini item are paired (one item pairs at most once; bes
     A constant page offset in one paper (at least OFFSET_MIN_PAIRS pairs, OFFSET_SHARE of them the same) is found
     first and applied, and said in the notes;
   * number: the printed numbers of entry / target / stop loss (stock calls), the value (macro figures) and the
-    levels (market views). Both sides print numbers and none agree -> "numbers differ" (found by both, not a match).
+    levels (market views), compared FIELD BY FIELD (AR-N39): a field agrees when both sides print the same set of
+    numbers in it (exact, after the commas are dropped and the value rounded to 4 decimals). A pair is
+    "action / type differs" when the stock-call action (BUY vs SELL) or the red-flag type differs, else
+    "numbers differ" when any field differs, else "one-sided" when a field has numbers on one side only, else a
+    match. Only a match counts as agree; the other three are found by both but count against the pass mark.
 An item on a paper the other reader did not read (MISSING, FAILED, NOT_RUN, TOO_BIG) or on a page the other listed
 as not read is "not comparable", never a miss. A day where only one reader published is listed, never counted.
 
-The report holds every date, the totals over the days both readers ran and the count of weekdays compared; GR-4
-needs 5 weekdays and Sir's yes (D96). There is no pass mark here: the numbers are for Sir to read.
+A day counts (days / weekdays compared, readiness) only when at least one paper is READ or PARTIAL on both sides
+(AR-N38): a no-upload day (every paper MISSING) is listed, never counted.
+
+The report holds every date, the totals over the days both readers published and the count of weekdays compared;
+GR-4 needs 5 weekdays and Sir's yes (D96). `gr4_pass` (AR-N40) checks the D106 (3) pass mark over the last 5 counted
+weekdays with unrounded ratios; Sir still decides.
 
   python engine/research/reader_compare.py --facts-dir <news-facts checkout> [--out R.json] [--today YYYY-MM-DD]
                                            [--github-output F]
@@ -54,6 +62,14 @@ WEEKDAYS_TARGET = 5
 SUMMARY_CHARS = 100
 LIST_CAP = 300
 NOT_READ = {"MISSING", "FAILED", "NOT_RUN", "AMBIGUOUS"}
+READ_STATES = {"READ", "PARTIAL"}                # AR-N38: a paper the reader actually read
+# AR-N39: the note field compared between paired items (stock-call action, red-flag type)
+COMPARED_NOTE = {"stock_calls": "action", "red_flags": "type"}
+# AR-N40 / D106 (3): the GR-4 pass mark, as integer percentages compared without rounding
+GR4_FOUND_MIN_PCT = 90
+GR4_AGREE_MIN_PCT = 95
+GR4_FULLY_READ_MIN_DAYS = 4
+PAIR_BUCKETS = ("matched", "numbers_differ", "numbers_one_sided", "action_type_differs")
 LEGAL = {"the", "ltd", "limited", "pvt", "private", "plc", "inc", "co", "company", "corp", "corporation", "and",
          "of", "ipo"}
 STOP = {"the", "and", "for", "with", "from", "into", "per", "cent", "rate", "year", "india", "indian", "market",
@@ -78,16 +94,27 @@ def subject_words(text) -> frozenset:
     return frozenset(w for w in words if len(w) >= 3) or frozenset(w for w in words if len(w) >= 2)
 
 
+def _field_numbers(text) -> list[float]:
+    out: list[float] = []
+    for tok in _NUM.findall(str(text or "")):
+        try:
+            v = round(float(tok.replace(",", "")), 4)
+        except ValueError:
+            continue
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def field_numbers(fact: dict, kind: str) -> dict:
+    """AR-N39: {number field: its numbers} - entry, target and stop are kept apart."""
+    return {f: _field_numbers(fact.get(f)) for f in NUMBER_FIELDS.get(kind, ())}
+
+
 def numbers(fact: dict, kind: str) -> list[float]:
     out: list[float] = []
-    for f in NUMBER_FIELDS.get(kind, ()):
-        for tok in _NUM.findall(str(fact.get(f) or "")):
-            try:
-                v = round(float(tok.replace(",", "")), 4)
-            except ValueError:
-                continue
-            if v not in out:
-                out.append(v)
+    for vals in field_numbers(fact, kind).values():
+        out.extend(v for v in vals if v not in out)
     return out
 
 
@@ -181,7 +208,8 @@ def _items(doc: dict, extra_names: dict) -> list[dict]:
                 "subject_text": subject, "symbol": res.get("nse_symbol"), "resolved": bool(res.get("nse_symbol")),
                 "ticker": str(fact.get("ticker_text") or "").strip().upper() or None,
                 "names": [n for n in names if n], "subject": subject_words(subject),
-                "numbers": numbers(fact, kind), "note": fact.get(NOTE_FIELD.get(kind, "")) if kind in NOTE_FIELD else None,
+                "numbers": numbers(fact, kind), "fields": field_numbers(fact, kind),
+                "note": fact.get(NOTE_FIELD.get(kind, "")) if kind in NOTE_FIELD else None,
                 "summary": str(fact.get("summary") or "")[:SUMMARY_CHARS]})
     return out
 
@@ -219,10 +247,37 @@ def similarity(a: dict, b: dict) -> float:
     return round(best, 4)
 
 
+def _field_state(x: list, y: list) -> str:
+    if x and y:
+        return "agree" if set(x) == set(y) else "differ"
+    return "one_side" if (x or y) else "none"
+
+
+def field_states(a: dict, b: dict) -> dict:
+    """AR-N39 (Check 2): each number field on its own - one shared number no longer makes the pair agree."""
+    return {f: _field_state(a["fields"].get(f) or [], b["fields"].get(f) or [])
+            for f in NUMBER_FIELDS.get(a["kind"], ())}
+
+
 def number_state(a: dict, b: dict) -> str:
-    if a["numbers"] and b["numbers"]:
-        return "agree" if set(a["numbers"]) & set(b["numbers"]) else "differ"
-    return "one_side" if (a["numbers"] or b["numbers"]) else "none"
+    states = set(field_states(a, b).values())
+    for s in ("differ", "one_side", "agree"):
+        if s in states:
+            return s
+    return "none"
+
+
+def _norm_note(v):
+    return str(v).strip().upper() if v is not None and str(v).strip() else None
+
+
+def pair_state(a: dict, b: dict) -> str:
+    """AR-N39: 'action_differs' (stock-call action / red-flag type) first, then the number state."""
+    if a["kind"] in COMPARED_NOTE:
+        x, y = _norm_note(a["note"]), _norm_note(b["note"])
+        if x and y and x != y:
+            return "action_differs"
+    return number_state(a, b)
 
 
 def _offsets(cl: list[dict], gm: list[dict]) -> dict:
@@ -255,8 +310,8 @@ def _pair(cl: list[dict], gm: list[dict], offsets: dict) -> list[tuple]:
                 dist, page_known = abs(b["page"] - offsets.get(a["paper"], 0) - a["page"]), True
                 if dist > PAGE_TOL:
                     continue
-            ns = number_state(a, b)
-            rank = {"agree": 0, "none": 1, "one_side": 1, "differ": 2}[ns]
+            ns = pair_state(a, b)
+            rank = {"agree": 0, "none": 1, "one_side": 1, "differ": 2, "action_differs": 3}[ns]
             cands.append((rank, dist, -similarity(a, b), 0 if page_known else 1, i, j, how, ns, page_known))
     cands.sort()
     used_c, used_g, pairs = set(), set(), []
@@ -289,11 +344,37 @@ def _readable(info: dict | None, page) -> bool:
     return not (page is not None and page in info["unread_set"])
 
 
+def _gemini_not_fully_read(pc: dict, pg: dict) -> list[str]:
+    """AR-N40 / D106 (3) 'every paper fully read': the Gemini papers with unread pages, TOO_BIG, a status other than
+    READ, or MISSING while the Claude reader read it. A paper neither reader had (not uploaded) is no fault."""
+    out = []
+    for key in dict.fromkeys([*pc, *pg]):
+        c, g = pc.get(key), pg.get(key)
+        code = (g or c)["code"] if not key.startswith("EX:") else key[3:]
+        c_read = bool(c) and c["status"] in READ_STATES
+        if g is None:
+            if c_read:
+                out.append(f"{code}: not in the Gemini file (the Claude reader read it)")
+        elif g["too_big"]:
+            out.append(f"{code}: TOO_BIG")
+        elif g["status"] == "READ":
+            if g["unread_set"] or g["unread_blocks"]:
+                out.append(f"{code}: unread pages {g['unread_pages'] or ', '.join(g['unread_blocks'])}")
+        elif g["status"] == "MISSING":
+            if c_read:
+                out.append(f"{code}: MISSING (the Claude reader read it)")
+        else:
+            out.append(f"{code}: {g['status']}" + (f", unread pages {g['unread_pages']}" if g["unread_pages"] else ""))
+    return out
+
+
 def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_report: dict | None) -> dict:
-    day = {"date": date, "weekday": _is_weekday(date), "state": None,
+    day = {"date": date, "weekday": _is_weekday(date), "state": None, "counted": False,
+           "gemini_fully_read": False, "gemini_not_fully_read": [],
            "claude_status": (claude or {}).get("status"), "gemini_status": (gemini or {}).get("status"),
            "gemini_state": (gemini_report or {}).get("gemini_state"), "papers": [], "page_offsets": {}, "kinds": {},
            "unresolved": {"claude": 0, "gemini": 0}, "only_claude": [], "only_gemini": [], "numbers_differ": [],
+           "numbers_one_sided": [], "action_type_differs": [],
            "gemini_on_papers_claude_did_not_read": [], "notes": []}
     if claude is None or gemini is None:
         day["state"] = "NEITHER" if claude is None and gemini is None else ("CLAUDE_ONLY" if gemini is None
@@ -309,6 +390,14 @@ def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_repo
         c, g = pc.get(key), pg.get(key)
         day["papers"].append({"paper": (c or g)["code"] if not key.startswith("EX:") else key[3:],
                               "claude": _side_paper(c), "gemini": _side_paper(g)})
+    # AR-N38 (Check 2; D101 (1), Plan P3): a day counts only when at least one paper is READ or PARTIAL on both
+    # sides - a no-upload day (both NO_PAPERS, every paper MISSING) is listed, never counted
+    day["counted"] = any((pc[k]["status"] in READ_STATES) and (pg.get(k) or {}).get("status") in READ_STATES
+                         for k in pc)
+    if not day["counted"]:
+        day["notes"].append("no paper READ or PARTIAL by both readers (no upload?): listed, not counted")
+    day["gemini_not_fully_read"] = _gemini_not_fully_read(pc, pg)
+    day["gemini_fully_read"] = not day["gemini_not_fully_read"]
     cl, gm = _items(claude, ex_c), _items(gemini, ex_g)
     day["unresolved"] = {"claude": sum(1 for x in cl if x["kind"] in COMPANY_KINDS and not x["resolved"]),
                          "gemini": sum(1 for x in gm if x["kind"] in COMPANY_KINDS and not x["resolved"])}
@@ -318,8 +407,8 @@ def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_repo
         day["notes"].append(f"{k}: Gemini pages are {v:+d} from Claude's in this paper - offset applied")
     pairs = _pair(cl, gm, offsets)
     kinds = {k: {"claude": 0, "gemini": 0, "matched": 0, "matched_by_name": 0, "matched_page_unknown": 0,
-                 "numbers_differ": 0, "only_claude": 0, "only_gemini": 0, "not_comparable_claude": 0,
-                 "not_comparable_gemini": 0} for k in KIND_ORDER}
+                 "numbers_differ": 0, "numbers_one_sided": 0, "action_type_differs": 0, "only_claude": 0,
+                 "only_gemini": 0, "not_comparable_claude": 0, "not_comparable_gemini": 0} for k in KIND_ORDER}
     for x in cl:
         kinds[x["kind"]]["claude"] += 1
     for x in gm:
@@ -330,9 +419,13 @@ def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_repo
         pc_i.add(i)
         pg_j.add(j)
         k = kinds[a["kind"]]
-        if ns == "differ":
-            k["numbers_differ"] += 1
-            day["numbers_differ"].append({"kind": a["kind"], "claude": _public(a), "gemini": _public(b)})
+        # AR-N39: only a full agreement is a match; the other three buckets are found by both but not agree
+        bucket = {"differ": "numbers_differ", "one_side": "numbers_one_sided",
+                  "action_differs": "action_type_differs"}.get(ns)
+        if bucket:
+            k[bucket] += 1
+            day[bucket].append({"kind": a["kind"], "claude": _public(a), "gemini": _public(b),
+                                "fields": field_states(a, b)})
             continue
         k["matched"] += 1
         k["matched_by_name"] += how == "name"
@@ -360,7 +453,8 @@ def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_repo
             if c_info is None or c_info["status"] in NOT_READ:
                 day["gemini_on_papers_claude_did_not_read"].append(_public(b))
     day["kinds"] = {k: _rates(v) for k, v in kinds.items()}
-    for key in ("only_claude", "only_gemini", "numbers_differ", "gemini_on_papers_claude_did_not_read"):
+    for key in ("only_claude", "only_gemini", "numbers_differ", "numbers_one_sided", "action_type_differs",
+                "gemini_on_papers_claude_did_not_read"):
         if len(day[key]) > LIST_CAP:
             day["notes"].append(f"{key}: {len(day[key])} items, first {LIST_CAP} listed (counts are complete)")
             day[key] = day[key][:LIST_CAP]
@@ -368,11 +462,56 @@ def compare_day(date: str, claude: dict | None, gemini: dict | None, gemini_repo
 
 
 def _rates(k: dict) -> dict:
-    found_g = k["matched"] + k["numbers_differ"]
+    found_g = sum(k.get(b, 0) for b in PAIR_BUCKETS)       # AR-N39: every pair is found by both
     k["gemini_found_pct"] = _pct(found_g, found_g + k["only_claude"])
     k["claude_found_pct"] = _pct(found_g, found_g + k["only_gemini"])
     k["number_agree_pct"] = _pct(k["matched"], found_g)
     return k
+
+
+# ---------------------------------------------------------------- AR-N40: the D106 (3) pass mark
+def _ratio(num: int, den: int) -> dict:
+    return {"numerator": num, "denominator": den, "ratio": (num / den) if den else None}
+
+
+def _at_least(r: dict, pct: int) -> bool:
+    """Exact integer test num / den >= pct / 100 - never on a rounded percentage (359/399 is not 90%)."""
+    return bool(r["denominator"]) and r["numerator"] * 100 >= pct * r["denominator"]
+
+
+def gr4_pass(days: list[dict]) -> dict:
+    """AR-N40 (Check 2; D106 (3), Plan P3): the GR-4 pass mark over the LAST 5 COUNTED weekdays only, with
+    unrounded ratios and each criterion true / false. 'met' needs 5 counted weekdays and every criterion."""
+    window = sorted((d for d in days if d.get("counted") and d.get("weekday")), key=lambda d: d["date"])
+    window = window[-WEEKDAYS_TARGET:]
+    s = {k: {f: sum(d["kinds"][k].get(f, 0) for d in window) for f in ("matched", "only_claude", *PAIR_BUCKETS[1:])}
+         for k in ("stock_calls", "red_flags")}
+    sc, rf = s["stock_calls"], s["red_flags"]
+    found = sum(sc[b] for b in PAIR_BUCKETS)
+    gemini_found, number_agree = _ratio(found, found + sc["only_claude"]), _ratio(sc["matched"], found)
+    not_full = [d["date"] for d in window if not d.get("gemini_fully_read")]
+    full_days = len(window) - len(not_full)
+    criteria = {
+        "red_flags_only_claude_zero": rf["only_claude"] == 0,
+        # AR-N39: a wrong red-flag type counts against the pass mark (Gemini found the flag but called it wrong)
+        "red_flags_type_differs_zero": rf["action_type_differs"] == 0,
+        "stock_calls_gemini_found_ge_0_90": _at_least(gemini_found, GR4_FOUND_MIN_PCT),
+        "stock_calls_number_agree_ge_0_95": _at_least(number_agree, GR4_AGREE_MIN_PCT),
+        "papers_fully_read_on_4_of_5_days": full_days >= GR4_FULLY_READ_MIN_DAYS}
+    enough = len(window) >= WEEKDAYS_TARGET
+    return {"window": [d["date"] for d in window], "weekdays_in_window": len(window), "enough_days": enough,
+            "red_flags": {"only_claude": rf["only_claude"], "action_type_differs": rf["action_type_differs"],
+                          "matched": rf["matched"]},
+            "stock_calls": {"gemini_found": gemini_found, "number_agree": number_agree,
+                            "matched": sc["matched"], "numbers_differ": sc["numbers_differ"],
+                            "numbers_one_sided": sc["numbers_one_sided"],
+                            "action_type_differs": sc["action_type_differs"], "only_claude": sc["only_claude"]},
+            "papers_fully_read": {"days": full_days, "of": len(window), "dates_not_fully_read": not_full},
+            "thresholds": {"gemini_found_min": GR4_FOUND_MIN_PCT / 100, "number_agree_min": GR4_AGREE_MIN_PCT / 100,
+                           "fully_read_min_days": GR4_FULLY_READ_MIN_DAYS, "weekdays": WEEKDAYS_TARGET},
+            "criteria": criteria, "met": enough and all(criteria.values()),
+            "not_computed": "D106 (3) also asks that every miss has a known cause the RU-1 script update fixes: "
+                            "read the per-day lists"}
 
 
 # ---------------------------------------------------------------- the news-facts folder
@@ -413,22 +552,27 @@ def compare_dir(facts_dir, today: str | None = None) -> dict:
         day["notes"] = notes + day["notes"]
         days.append(day)
     both = [d for d in days if d["state"] == "BOTH"]
+    counted = [d for d in both if d["counted"]]          # AR-N38: no-upload days never count
     total = {k: {f: sum(d["kinds"][k][f] for d in both) for f in
                  ("claude", "gemini", "matched", "matched_by_name", "matched_page_unknown", "numbers_differ",
-                  "only_claude", "only_gemini", "not_comparable_claude", "not_comparable_gemini")} for k in KIND_ORDER}
+                  "numbers_one_sided", "action_type_differs", "only_claude", "only_gemini", "not_comparable_claude",
+                  "not_comparable_gemini")} for k in KIND_ORDER}
     total = {k: _rates(v) for k, v in total.items()}
-    wk = sum(1 for d in both if d["weekday"])
+    wk = sum(1 for d in counted if d["weekday"])
+    passmark = gr4_pass(days)
     t = next((d for d in days if d["date"] == today), None)
     return {"schema_version": SCHEMA_VERSION, "research_only": True,
             "generated_at_ist": dt.datetime.now(IST).isoformat(timespec="seconds"),
             "rules": {"page_tolerance": PAGE_TOL, "offset_min_pairs": OFFSET_MIN_PAIRS, "offset_share": OFFSET_SHARE,
                       "number_fields": {k: list(v) for k, v in NUMBER_FIELDS.items()}},
             "today": {"date": today, "state": t["state"] if t else "NEITHER"},
-            "days_compared": len(both), "weekdays_compared": wk, "weekdays_target": WEEKDAYS_TARGET,
-            "ready_for_gr4_review": wk >= WEEKDAYS_TARGET,
-            "gr4_note": (f"{wk} of {WEEKDAYS_TARGET} weekdays compared. No pass mark is set here: Sir reads the counts "
-                         "and decides the switch (GR-4, D96)."),
-            "total": total, "dates": days}
+            "days_compared": len(counted), "days_both_published": len(both), "weekdays_compared": wk,
+            "weekdays_target": WEEKDAYS_TARGET, "ready_for_gr4_review": wk >= WEEKDAYS_TARGET,
+            "gr4_note": (f"{wk} of {WEEKDAYS_TARGET} weekdays compared (a day with no paper read by both readers "
+                         f"does not count). D106 (3) pass mark over the last {passmark['weekdays_in_window']} counted "
+                         f"weekdays: {'MET' if passmark['met'] else 'NOT MET'} (gr4_pass; the rounded % in 'total' "
+                         "are for display only). Sir reads the counts and decides the switch (GR-4, D96)."),
+            "gr4_pass": passmark, "total": total, "dates": days}
 
 
 # ---------------------------------------------------------------- CLI

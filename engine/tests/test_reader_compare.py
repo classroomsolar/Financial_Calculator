@@ -114,8 +114,9 @@ def test_match_and_miss_counts():
     assert k["company_news"]["gemini_found_pct"] == 0.0
     assert k["macro_figures"]["matched"] == 1
     for kind, c in k.items():                                       # every item lands in exactly one bucket
-        assert c["matched"] + c["numbers_differ"] + c["only_claude"] + c["not_comparable_claude"] == c["claude"], kind
-        assert c["matched"] + c["numbers_differ"] + c["only_gemini"] + c["not_comparable_gemini"] == c["gemini"], kind
+        paired = c["matched"] + c["numbers_differ"] + c["numbers_one_sided"] + c["action_type_differs"]
+        assert paired + c["only_claude"] + c["not_comparable_claude"] == c["claude"], kind
+        assert paired + c["only_gemini"] + c["not_comparable_gemini"] == c["gemini"], kind
     assert [x["company_text"] for x in day["only_claude"]] == ["Abcor Ltd"]
     assert [x["company_text"] for x in day["only_gemini"]] == ["Infosys"]
     diff = day["numbers_differ"][0]
@@ -396,3 +397,206 @@ def test_pages_missing_from_the_claude_text_are_not_comparable():
     k = day["kinds"]["stock_calls"]
     assert (k["only_gemini"], k["not_comparable_gemini"]) == (1, 1)
     assert next(p for p in day["papers"] if p["paper"] == "BS")["claude"]["unread_pages"] == "7-8"
+
+
+# ---------------------------------------------------------------- Check 2 fixes (AR-N38, AR-N39, AR-N40)
+ALL_MISSING = {p: paper(p, "MISSING", None, read=0, note="not uploaded") for p in ("FE", "ET", "Mint", "BS")}
+
+
+def test_no_upload_weekdays_do_not_count(tmp_path):
+    """AR-N38 (Check 2; D101 (1), Plan P3): five weekdays where both readers publish a NO_PAPERS file (every paper
+    MISSING) are not compared days and never make the report ready."""
+    days = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"]
+    for d in days:
+        _write(tmp_path, f"{d}/facts_{d}.json", {**doc([], ALL_MISSING, status="NO_PAPERS"), "date": d})
+        _write(tmp_path, f"gemini/{d}/facts_{d}.json", {**gdoc([], ALL_MISSING, status="NO_PAPERS"), "date": d})
+    rep = rc.compare_dir(tmp_path, today="2026-12-23")
+    assert rep["days_compared"] == 0 and rep["weekdays_compared"] == 0
+    assert rep["ready_for_gr4_review"] is False
+    assert all(d["state"] == "BOTH" and d["counted"] is False for d in rep["dates"])
+    assert rep["days_both_published"] == 5
+    assert rep["gr4_pass"]["enough_days"] is False and rep["gr4_pass"]["met"] is False
+
+
+def test_a_day_counts_only_when_one_paper_is_read_on_both_sides():
+    """AR-N38: Claude read only FE, Gemini read only ET -> nothing read by both -> not counted; PARTIAL on both
+    sides counts."""
+    c_only_fe = {**ALL_MISSING, "FE": paper("FE")}
+    g_only_et = {**ALL_MISSING, "ET": paper("ET")}
+    assert rc.compare_day(D, doc([], c_only_fe), gdoc([], g_only_et), None)["counted"] is False
+    c_part = {**ALL_MISSING, "BS": paper("BS", "PARTIAL", 30, read=20)}
+    g_part = {**ALL_MISSING, "BS": paper("BS", "PARTIAL", 30, read=25)}
+    assert rc.compare_day(D, doc([], c_part), gdoc([], g_part), None)["counted"] is True
+    assert rc.compare_day(D, doc([]), None, None)["counted"] is False
+
+
+def test_target_differs_with_same_entry_is_not_agree():
+    """AR-N39 (Check 2; D101 (4), D106 (3)): entry, target and stop are compared field by field - the same entry
+    with target 1500 vs 1600 is 'numbers differ', never a match."""
+    claude = doc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance Industries", "1500", entry="1400"),
+                                       symbol="RELIANCE"))])
+    gemini = gdoc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance", "1600", entry="1400"),
+                                        symbol="RELIANCE", gemini=True))])
+    day = rc.compare_day(D, claude, gemini, None)
+    k = day["kinds"]["stock_calls"]
+    assert (k["matched"], k["numbers_differ"]) == (0, 1)
+    assert k["number_agree_pct"] == 0.0
+    assert day["numbers_differ"][0]["fields"] == {"entry_text": "agree", "target_text": "differ",
+                                                  "stop_loss_text": "none"}
+
+
+def test_gemini_with_no_numbers_is_one_sided_not_agree():
+    """AR-N39: a number printed on one side only goes into its own bucket, never 'agree'."""
+    claude = doc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance Industries", "1500", entry="1400"),
+                                       symbol="RELIANCE"))])
+    gemini = gdoc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance", None), symbol="RELIANCE",
+                                        gemini=True))])
+    day = rc.compare_day(D, claude, gemini, None)
+    k = day["kinds"]["stock_calls"]
+    assert (k["matched"], k["numbers_differ"], k["numbers_one_sided"]) == (0, 0, 1)
+    assert k["gemini_found_pct"] == 100.0 and k["number_agree_pct"] == 0.0
+    assert len(day["numbers_one_sided"]) == 1
+
+
+def test_buy_vs_sell_is_action_differs():
+    """AR-N39: stock-call action is compared; BUY vs SELL counts against the pass mark (not a match)."""
+    claude = doc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance Industries", "1500"), symbol="RELIANCE"))])
+    gemini = gdoc([("stock_calls", item("stock_calls", "BS", 3, call("Reliance", "1500", action="SELL"),
+                                        symbol="RELIANCE", gemini=True))])
+    day = rc.compare_day(D, claude, gemini, None)
+    k = day["kinds"]["stock_calls"]
+    assert (k["matched"], k["action_type_differs"], k["only_claude"], k["only_gemini"]) == (0, 1, 0, 0)
+    assert k["number_agree_pct"] == 0.0
+    x = day["action_type_differs"][0]
+    assert (x["claude"]["note"], x["gemini"]["note"]) == ("BUY", "SELL")
+
+
+def test_red_flag_type_differs_is_counted():
+    """AR-N39: red-flag type is compared; a different type is its own bucket, not a match."""
+    claude = doc([("red_flags", item("red_flags", "ET", 8, flag("Xyzon Ltd", "auditor_resignation"), symbol="XYZON"))])
+    gemini = gdoc([("red_flags", item("red_flags", "ET", 8, flag("Xyzon", "sebi_or_regulator_order"), symbol="XYZON",
+                                      gemini=True))])
+    k = rc.compare_day(D, claude, gemini, None)["kinds"]["red_flags"]
+    assert (k["matched"], k["action_type_differs"], k["only_claude"]) == (0, 1, 0)
+
+
+def test_every_item_lands_in_exactly_one_bucket_with_the_new_buckets():
+    claude = doc([("stock_calls", item("stock_calls", "BS", 3, call("Alpha Ltd", "100"), symbol="ALPHA")),
+                  ("stock_calls", item("stock_calls", "BS", 5, call("Beta Ltd", "200"), symbol="BETA")),
+                  ("stock_calls", item("stock_calls", "BS", 7, call("Gamma Ltd", "300"), symbol="GAMMA"))])
+    gemini = gdoc([("stock_calls", item("stock_calls", "BS", 3, call("Alpha", None), symbol="ALPHA", gemini=True)),
+                   ("stock_calls", item("stock_calls", "BS", 5, call("Beta", "200", action="SELL"), symbol="BETA",
+                                        gemini=True)),
+                   ("stock_calls", item("stock_calls", "BS", 7, call("Gamma", "300"), symbol="GAMMA", gemini=True))])
+    c = rc.compare_day(D, claude, gemini, None)["kinds"]["stock_calls"]
+    paired = c["matched"] + c["numbers_differ"] + c["numbers_one_sided"] + c["action_type_differs"]
+    assert (c["matched"], c["numbers_one_sided"], c["action_type_differs"]) == (1, 1, 1)
+    assert paired + c["only_claude"] + c["not_comparable_claude"] == c["claude"]
+    assert paired + c["only_gemini"] + c["not_comparable_gemini"] == c["gemini"]
+
+
+# ---- AR-N40: the D106 (3) pass mark, over the last 5 counted weekdays, unrounded
+def _kinds(**over):
+    base = {f: 0 for f in ("claude", "gemini", "matched", "matched_by_name", "matched_page_unknown", "numbers_differ",
+                           "numbers_one_sided", "action_type_differs", "only_claude", "only_gemini",
+                           "not_comparable_claude", "not_comparable_gemini")}
+    out = {k: dict(base) for k in rc.KIND_ORDER}
+    for kind, vals in over.items():
+        out[kind].update(vals)
+    return {k: rc._rates(v) for k, v in out.items()}
+
+
+def _day(date, *, counted=True, fully=True, **over):
+    return {"date": date, "weekday": rc._is_weekday(date), "state": "BOTH", "counted": counted,
+            "gemini_fully_read": fully, "kinds": _kinds(**over)}
+
+
+FIVE = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"]
+
+
+def test_gr4_pass_ratios_are_not_rounded_before_comparison():
+    """AR-N40: 359/399 = 89.97% must fail >= 90% and 379/399 = 94.99% must fail >= 95% (rounded they show 90.0 /
+    95.0)."""
+    days = [_day(d) for d in FIVE[:4]] + [_day(FIVE[4], stock_calls={"matched": 379, "only_claude": 40,
+                                                                      "numbers_differ": 20})]
+    p = rc.gr4_pass(days)
+    gf, na = p["stock_calls"]["gemini_found"], p["stock_calls"]["number_agree"]
+    assert (gf["numerator"], gf["denominator"]) == (399, 439)
+    assert (na["numerator"], na["denominator"]) == (379, 399)
+    assert na["ratio"] == 379 / 399 and p["criteria"]["stock_calls_number_agree_ge_0_95"] is False
+    days[4] = _day(FIVE[4], stock_calls={"matched": 359, "only_claude": 40})
+    p = rc.gr4_pass(days)
+    assert (p["stock_calls"]["gemini_found"]["numerator"], p["stock_calls"]["gemini_found"]["denominator"]) == (359, 399)
+    assert p["criteria"]["stock_calls_gemini_found_ge_0_90"] is False
+    assert p["criteria"]["stock_calls_number_agree_ge_0_95"] is True
+    assert p["met"] is False
+    days[4] = _day(FIVE[4], stock_calls={"matched": 360, "only_claude": 40})       # 360/400 = 0.90 exactly: passes
+    assert rc.gr4_pass(days)["criteria"]["stock_calls_gemini_found_ge_0_90"] is True
+
+
+def test_gr4_pass_uses_only_the_last_five_counted_weekdays():
+    """AR-N40: older counted days, a Saturday and an uncounted (no-upload) day are outside the window."""
+    days = [_day("2026-12-14", red_flags={"only_claude": 3}),                 # older: outside the last 5
+            _day("2026-12-15", fully=False),
+            _day("2026-12-16", stock_calls={"matched": 1}),
+            _day("2026-12-19", red_flags={"only_claude": 1}),                 # Saturday: never in the window
+            _day("2026-12-24", counted=False, red_flags={"only_claude": 1})]  # no upload: not counted
+    days += [_day(d, stock_calls={"matched": 10}) for d in FIVE]
+    p = rc.gr4_pass(days)
+    assert p["window"] == FIVE and p["enough_days"] is True
+    assert p["red_flags"]["only_claude"] == 0 and p["criteria"]["red_flags_only_claude_zero"] is True
+    assert p["stock_calls"]["number_agree"] == {"numerator": 50, "denominator": 50, "ratio": 1.0}
+    assert all(p["criteria"].values()) and p["met"] is True
+
+
+def test_gr4_pass_red_flag_missed_or_type_differs_fails():
+    days = [_day(d, stock_calls={"matched": 10}) for d in FIVE]
+    days[2] = _day(FIVE[2], stock_calls={"matched": 10}, red_flags={"only_claude": 1})
+    p = rc.gr4_pass(days)
+    assert p["criteria"]["red_flags_only_claude_zero"] is False and p["met"] is False
+    days[2] = _day(FIVE[2], stock_calls={"matched": 10}, red_flags={"action_type_differs": 1, "matched": 2})
+    p = rc.gr4_pass(days)
+    assert p["criteria"]["red_flags_only_claude_zero"] is True
+    assert p["criteria"]["red_flags_type_differs_zero"] is False and p["met"] is False
+
+
+def test_gr4_pass_fully_read_on_four_of_five_days():
+    days = [_day(d, stock_calls={"matched": 10}) for d in FIVE]
+    days[0]["gemini_fully_read"] = False
+    p = rc.gr4_pass(days)
+    assert p["papers_fully_read"]["days"] == 4 and p["criteria"]["papers_fully_read_on_4_of_5_days"] is True
+    days[1]["gemini_fully_read"] = False
+    p = rc.gr4_pass(days)
+    assert p["criteria"]["papers_fully_read_on_4_of_5_days"] is False and p["met"] is False
+    assert p["papers_fully_read"]["dates_not_fully_read"] == FIVE[:2]
+
+
+def test_gr4_pass_not_met_with_fewer_than_five_counted_weekdays():
+    p = rc.gr4_pass([_day(d, stock_calls={"matched": 10}) for d in FIVE[:4]])
+    assert p["enough_days"] is False and p["met"] is False
+    p = rc.gr4_pass([_day(d) for d in FIVE])                                   # no stock calls at all: no ratio
+    assert p["stock_calls"]["gemini_found"]["ratio"] is None
+    assert p["criteria"]["stock_calls_gemini_found_ge_0_90"] is False and p["met"] is False
+
+
+def test_gemini_fully_read_flag_per_day():
+    """AR-N40: a day is 'every paper fully read' only when no Gemini paper has unread pages, TOO_BIG, or is
+    missing while the Claude reader read it; a paper nobody uploaded does not spoil the day."""
+    up = {**ALL_MISSING, "BS": paper("BS"), "ET": paper("ET")}
+    assert rc.compare_day(D, doc([], up), gdoc([], up), None)["gemini_fully_read"] is True
+    g_unread = {**up, "BS": paper("BS", "PARTIAL", 30, read=18, unconfirmed=list(range(13, 25)))}
+    assert rc.compare_day(D, doc([], up), gdoc([], g_unread), None)["gemini_fully_read"] is False
+    g_big = {**up, "ET": paper("ET", "MISSING", None, read=0, note="ET.pdf: TOO_BIG (63 MB) - not read")}
+    day = rc.compare_day(D, doc([], up), gdoc([], g_big), None)
+    assert day["gemini_fully_read"] is False and any("ET" in x for x in day["gemini_not_fully_read"])
+    g_missing = {**up, "ET": paper("ET", "MISSING", None, read=0)}
+    assert rc.compare_day(D, doc([], up), gdoc([], g_missing), None)["gemini_fully_read"] is False
+
+
+def test_report_carries_the_gr4_pass_block(tmp_path):
+    rep = rc.compare_dir(_tree(tmp_path), today="2026-12-18")
+    p = rep["gr4_pass"]
+    assert p["window"] == [D] and p["enough_days"] is False and p["met"] is False
+    assert set(p["criteria"]) == {"red_flags_only_claude_zero", "red_flags_type_differs_zero",
+                                  "stock_calls_gemini_found_ge_0_90", "stock_calls_number_agree_ge_0_95",
+                                  "papers_fully_read_on_4_of_5_days"}
