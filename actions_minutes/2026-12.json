@@ -1972,6 +1972,30 @@
   "49716862561": {
    "milli_usd": 18,
    "minutes": 3
+  },
+  "49717103704": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49719262448": {
+   "milli_usd": 64,
+   "minutes": 12
+  },
+  "49720404133": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49725369274": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "49725369296": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49725869579": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
