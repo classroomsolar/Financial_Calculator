@@ -29,6 +29,12 @@ offers that is not committed yet (an optional series) is never adopted here: it 
 and comes in only through benchmarks-probe and a reviewed pull request. After writing, every sha256 is read back
 and checked; a mismatch restores the previous files and exits 5.
 
+Long-history files (MB-4b, G051 files): a committed manifest entry with history "long" (<key>_long.csv, added by
+`engine/benchmarks.py merge-long` from a benchmarks-probe run with input `start`) is not part of the weekly 5-year
+fetch. It is still checked against its sha256, then carried over unchanged (bytes and manifest entry), the
+top-level "long_history" record is kept, and it is left out of review_by's oldest last_date (its rows end where the
+probe run ended; the 5-year file of the same index carries the new rows, and MB-2's reader joins the two).
+
 CLI:
   python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out \
          --validation /tmp/bm/validate.json [--today YYYY-MM-DD] [--holidays engine/config/nse_holidays.json]
@@ -167,7 +173,7 @@ def plan(stored: Path, fetched: Path, validation: dict, today: dt.date, holidays
     if not isinstance(validation, dict) or validation.get("ok") is not True:
         raise Refused("the validate result is not ok")
     specials = special_sessions(holidays)
-    out, appended, prev_last = {}, {}, {}
+    out, appended, prev_last, kept_long = {}, {}, {}, {}
     for name, e in sman["files"].items():
         sp, fp = stored / name, fetched / name
         if not sp.exists():
@@ -175,6 +181,9 @@ def plan(stored: Path, fetched: Path, validation: dict, today: dt.date, holidays
         old = sp.read_bytes()
         if sha256(old) != e.get("sha256"):
             raise Refused(f"{name}: the committed file does not match its manifest sha256 (hand edit?)")
+        if isinstance(e, dict) and e.get("history") == "long":
+            kept_long[name] = e                 # MB-4b: carried over unchanged, never refreshed here
+            continue
         if not fp.exists() or name not in (fman.get("files") or {}):
             raise Refused(f"{name}: not in the fetch")
         new = fp.read_bytes()
@@ -200,7 +209,11 @@ def plan(stored: Path, fetched: Path, validation: dict, today: dt.date, holidays
     man["failures"] = {k: v for k, v in fails.items() if f"{k}.csv" in files}
     if man["failures"]:
         raise Refused(f"the fetch reports failures for committed files: {sorted(man['failures'])}")
-    oldest = min(f["last_date"] for f in files.values())
+    oldest = min(f["last_date"] for f in files.values())       # the 5-year files only (long ones added below)
+    for name, e in kept_long.items():
+        man["files"][name] = e
+    if "long_history" in sman:
+        man["long_history"] = sman["long_history"]
     man["review_by"] = (dt.date.fromisoformat(oldest) + dt.timedelta(days=REVIEW_AFTER_DAYS)).isoformat()
     man["expiry_basis"] = REVIEW_BASIS
     man["retrieved_how"] = ("GitHub Actions job benchmarks-weekly (engine/benchmarks.py discover/fetch/validate, "
@@ -215,7 +228,8 @@ def plan(stored: Path, fetched: Path, validation: dict, today: dt.date, holidays
         "previous_manifest_sha256": sha256(sraw),
         "previous_last_date": prev_last,
         "appended_rows": appended,
-        "not_adopted": sorted(set(fman.get("files") or {}) - set(files)),
+        "not_adopted": sorted(set(fman.get("files") or {}) - set(files) - set(kept_long)),
+        "long_history_kept": sorted(kept_long),
         "optional_not_fetched": {k: v for k, v in fails.items() if f"{k}.csv" not in files},
     }
     return {"files": out, "manifest": man}
