@@ -55,13 +55,22 @@
     "ltcg_delay_days": 30,
     "source": "PROJECT_MASTER.md D21-D22 (7 Dec 2026)"
   },
+  "profit_review": {
+    "goal_daily_pct": 0.033,
+    "goal_source": "Sir's goal D7 (7 Dec 2026; PROJECT_MASTER section 11): 0.033% per calendar day, compounded since the entry. The browser's GOAL_DAILY_PCT (website/assets/wealth_core.js) is the same number.",
+    "weekly_check_only": true,
+    "note": "D22e profit sell-review (ST7-8, G035): at the weekly check only (once per holding per week), a MODEL holding whose net gain if sold at the close - after the buy and sell charges (costs_tax.trade_cost) and tax on the gross gain (STCG / LTCG rate + cess from costs_tax.json; no LTCG exemption assumed, costs not deducted from the taxable gain, as in the browser's after-cost check) - is at or above the compound goal since entry gets a WATCH D22e row 'review this profit'. Never an order and never a forced sale (D23: no fixed take-profit). Not with a SELL or TRIM of the same holding, not on a price series the stop-loss cannot use (no close today, unadjusted event), not on an out-of-date tax or cost constant. Price gain only: dividends are not added until G041."
+  },
   "scorecard": {
     "min_resolved_calls": 30,
+    "min_calls_to_show": 20,
+    "min_calls_to_show_note": "R9 (Sir, 10 Dec 2026; G031): an expert's hit rates (raw and shrunk) are published as null with hit_rate_note 'too few calls (n of 20)' while fewer than 20 of its calls are resolved. The gate is in the engine (engine/decision/scorecard.py), so the website and the chat brief both get it; engine/validate_latest_json.py re-checks it.",
     "cost_pct": 0.22,
     "prior": "Beta(10,10)",
     "prior_alpha": 10,
     "prior_beta": 10,
     "max_rank_move": 5,
+    "step_rule": "direction x round_half_up(5 x min(1, (shrunk hit rate - 50) / 10)), summed over the eligible sources' open calls on the stock, capped at +/-5 (D18 'at most +/-5'; Claude's design choice ST7-4, G037). A 60% shrunk hit rate or better = the full 5 places; a SELL call moves the rank down.",
     "eligible_rank_band": [
       1,
       60
@@ -69,8 +78,8 @@
     "expiry_trading_days": 30,
     "theme_expiry_trading_days": 60,
     "benchmark_index": "Nifty 500",
-    "source": "PROJECT_MASTER.md D18-D19, D24 (7 Dec 2026)",
-    "note": "A call is priced from the open of the first NSE session on or after the edition date (D24) and resolved at the first close at or beyond its stated target or stop-loss, else at the close of the 30th session. Excess return = direction x (stock return - Nifty 500 return) - 0.22%; a hit is an excess above 0. BUY/ACCUMULATE/ADD = +1, SELL/REDUCE/BOOK_PROFIT/AVOID = -1, HOLD/OTHER are shown but not scored. Nifty 500 is the NSE MCP PRICE index (no TRI): dividends are ignored (VERIFY in Step 6)."
+    "source": "PROJECT_MASTER.md D18-D19 (7 Dec 2026); Sir's decision 10 (Dec10) and R9 of 10 Dec 2026",
+    "note": "A call is priced at the session VWAP (traded value / raw volume x adj_factor) of the first NSE session that starts after the facts were published - the edition day only if published before 09:15, otherwise the next session (Sir's decision 10 of 10 Dec 2026, ST7-3; volume 0 or no traded value -> the typical price (high + low + close) / 3; no publication time -> the next session); the Nifty 500 leg uses that session's typical price. Resolved at the first close at or beyond its stated target or stop-loss, else at the close of the 30th session. Excess return = direction x (stock return - Nifty 500 return) - 0.22%; a hit is an excess above 0. BUY/ACCUMULATE/ADD = +1, SELL/REDUCE/BOOK_PROFIT/AVOID = -1, HOLD/OTHER are shown but not scored. Nifty 500 is the NSE MCP PRICE index (no TRI): dividends are ignored (VERIFY in Step 6)."
   },
   "paper_ledger": {
     "start_value_inr": 1000000,
