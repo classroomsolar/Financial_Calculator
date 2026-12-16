@@ -141,7 +141,10 @@ def _check2(sym, row, c, out, skipped):
                                          "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
                          c.get("asof")))
         return
-    undated = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") is None),
+    # an undated notice filed the same day as a dated one of the stock is its twin (NSE lists a PDF and an XBRL item)
+    dated_days = {e.get("feed_date") for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date")}
+    undated = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") is None
+                      and not (e.get("feed_date") and e.get("feed_date") in dated_days)),
                      key=lambda e: str(e.get("feed_date") or ""), reverse=True)
     if undated:
         u = undated[0]

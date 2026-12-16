@@ -345,6 +345,16 @@ def test_undated_board_meeting_notice_skips_check_2_with_its_reason():
     assert "RESULTS_SOON" not in [x["code"] for x in d2["skipped"]]
 
 
+def test_an_undated_twin_of_a_dated_notice_does_not_block_check_2():
+    # NSE lists one notice twice (a PDF and an XBRL item, probe 11 Dec 2026): when a same-day notice of the stock gave
+    # the date, the undated twin is that notice - check 2 is decided by the dated one
+    ev = {"SYNA": [{"kind": "RESULTS", "date": "2026-12-21", "feed_date": "2026-12-03", "source": "NSE"},
+                   {"kind": "BOARD_MEETING", "date": None, "reason": "NO_DATE_IN_TEXT", "feed_date": "2026-12-03",
+                    "link": BM_LINK, "source": "NSE-RSS Board Meetings"}]}
+    d = ca.case_against_detail(row(), ctx(events=ev, next_sessions=NXT))
+    assert "RESULTS_SOON" not in codes(d["lines"]) + [x["code"] for x in d["skipped"]]
+
+
 def test_a_short_events_record_is_never_read_as_clear():
     note = "the NSE board-meeting record covers 2026-12-04 only (needs 30 days); an earlier notice could be missing"
     # no notice for the stock and a record shorter than 30 days: skipped with the record's own reason
