@@ -1,43 +1,43 @@
-ci tests skipped on this push | commit 72cfba35cefc1824a46d1b88f721ad7207a470d0 | run 49886191494 | 2026-12-16T19:35:42Z | same tree already tested by green pull_request run 49882215132
+ci tests skipped on this push | commit f925099d0c221cc2f25835c9db4a001c117dd6fd | run 49889143514 | 2026-12-16T19:49:44Z | same tree already tested by green pull_request run 49886264823
 --- log text of that pull_request run follows
-ci success | commit dad3e23ed71875ec991902ca0514db91b2243fd7 | run 49882215132 | 2026-12-16T19:28:38Z
+ci success | commit d2ccea56527eb0c6297a83e08b9a850985149804 | run 49886264823 | 2026-12-16T19:48:51Z
 --- pytest (last 25 lines)
 ........................................................................ [ 52%]
-........................................................................ [ 55%]
+........................................................................ [ 54%]
 ........................................................................ [ 57%]
 ........................................................................ [ 60%]
-........................................................................ [ 63%]
+........................................................................ [ 62%]
 ........................................................................ [ 65%]
-........................................................................ [ 68%]
+........................................................................ [ 67%]
 ........................................................................ [ 70%]
 ........................................................................ [ 73%]
-........................................................................ [ 76%]
+........................................................................ [ 75%]
 ........................................................................ [ 78%]
 ........................................................................ [ 81%]
-........................................................................ [ 84%]
+........................................................................ [ 83%]
 ........................................................................ [ 86%]
-........................................................................ [ 89%]
+........................................................................ [ 88%]
 ........................................................................ [ 91%]
 ........................................................................ [ 94%]
-........................................................................ [ 97%]
+........................................................................ [ 96%]
 ........................................................................ [ 99%]
-....                                                                     [100%]
+..................                                                       [100%]
 =========================== short test summary info ============================
 SKIPPED [1] engine/tests/test_backtest_index_history.py:114: real market-data checkout not present
 SKIPPED [1] engine/tests/test_batch_o_expiry.py:54: base commit not in this clone
-2738 passed, 2 skipped in 711.05s (0:11:51)
+2752 passed, 2 skipped in 750.23s (0:12:30)
 pytest exit=0
 --- dry run
 DRY RUN: SYNTHETIC data only - nothing here is a real price, NAV, headline or trade.
 paper ledger: appended 4 event(s) (3 orders, 1 fills/cancels)
-paper ledger: 21 event(s), head 19b2-e768-91f8-1b0c-6df2-d652-e85f-0e9f-8772-3c5c-5cda-2f22-382c-ec48-9080-da45, anchor checked
+paper ledger: 21 event(s), head da0a-8f6d-5b75-663c-b32a-0dbe-e598-ab70-1d74-d860-8aa2-bfcc-d0aa-b43b-8681-5bd9, anchor checked
 price_history.json written: /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.price_history.json (141 symbols x 260 sessions)
 mode evening
 NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (15 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
 data_asof 2026-12-16 (expected session 2026-12-16), regime RISK_ON, paused False, no_new_buys none
 watchlist AVOID 97, BUY 17, HOLD 23, INSUFFICIENT_DATA 5 | ranked 121 | MF NAVs 1 | news 7
 actions SELL D22b x1, SELL D22c x1, TRIM D22d x1, WATCH D20 x4 | red flags 5 | newspapers FE=READ ET=READ Mint=PARTIAL BS=READ
-actions valid PRE_OPEN: session 2026-12-17 (planned 2026-12-17; signal close 2026-12-16; finished 2026-12-17T00:58:36+05:30); paper orders fill at 2026-12-17
+actions valid PRE_OPEN: session 2026-12-17 (planned 2026-12-17; signal close 2026-12-16; finished 2026-12-17T01:18:49+05:30); paper orders fill at 2026-12-17
 todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:nephakafaclg
 sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, filings_link=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, peak_staircase=ok, case_against_stats=ok, case_against_events=disabled, sector_trend=stale, news_layer=ok, todays_list=ok
 PASS /home/runner/work/Financial_Calculator/Financial_Calculator/engine/reports/latest_dry_run.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
