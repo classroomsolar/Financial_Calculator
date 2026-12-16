@@ -334,7 +334,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     liq_rank = {s: r.get("liquidity_rank") for s, r in liq["by_symbol"].items()}
     fund_rows, fprob, fres = bl.load_fundamentals_files(fundamentals_files, today=now.date())
     quality_source = model.get("quality_source", "fundamentals")
-    qsc = {}
+    qsc, q_note = {}, None
     if quality_source == "nse_quality_lists":
         # newest valid snapshot of the market-data store (weekly refresh, quality_lists/) or engine/config
         qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(
@@ -349,7 +349,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "non_zero": sum(1 for v in qsc.values() if v.get("score")),
                                    # additive (Step 4A): which snapshot, where from, last verified (S3 age base)
                                    "snapshot": any_q.get("asof"), "effective_from": any_q.get("effective_from"),
-                                   "location": any_q.get("location"), "verified_on": any_q.get("verified_on")}
+                                   "location": any_q.get("location"), "verified_on": any_q.get("verified_on"),
+                                   # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
+                                   # and whether the one in use is unreviewed (the reviewed one went stale)
+                                   "pending_review": any_q.get("pending_review"),
+                                   "unreviewed": bool(any_q.get("unreviewed"))}
+        q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -773,6 +778,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # amber note "out of date since <date>"; the numbers it feeds are blocked where they are computed (costs_tax,
     # latest21.benchmark_tri, the website's tcv). The holiday list has its own HOLIDAY_LIST_MISSING note; a quality
     # snapshot kept fresh by the weekly refresh (S3 verified_on) is not out of date.
+    if q_note and q_note.get("code") and q_note.get("text"):
+        fresh_notes.append({"code": str(q_note["code"]), "text": str(q_note["text"])[:400]})
+        notes.append(f"{q_note['code']}: {q_note['text']}")
     exp_rows = expiry.report(asof, costs=costs)
     status["constants_expiry"] = expiry.summary(exp_rows, asof)
     for r in exp_rows:

@@ -432,6 +432,11 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                      "the exit filled with the last value in force (AUD-B-08); add the new dated entry to "
                      "engine/config/costs_tax.json")
 
+    # 9c. SW-2 (G040, ST8-4): a newer quality-list snapshot waits for Claude's copy PR, or the one in use is unreviewed
+    # (ST7-10) - amber note only, never OPERATIONAL (the engine keeps scoring with the reviewed snapshot)
+    checks["quality_snapshot"], q_notes = quality_snapshot_check(latest)
+    notes.extend(q_notes)
+
     # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))
@@ -442,6 +447,26 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
             "notes": notes, "operational": len(ops), "dev_gaps": len(problems) - len(ops), "ok": not ops,
             "actions_minutes": ({k: v for k, v in actions_minutes.items() if k != "by_run"}
                                 if actions_minutes is not None else None)}
+
+
+def quality_snapshot_check(latest) -> tuple[dict, list[str]]:
+    """SW-2 (G040): -> ({"state": OK | AMBER, "pending_review", "unreviewed"}, notes) from latest.json
+    pipeline_status.sources.quality_lists (pending_review / unreviewed, written by the engine's select_snapshot)."""
+    q = (((latest or {}).get("pipeline_status") or {}).get("sources") or {}).get("quality_lists") \
+        if isinstance(latest, dict) else None
+    q = q if isinstance(q, dict) else {}
+    pend = q.get("pending_review") if isinstance(q.get("pending_review"), dict) else None
+    unrev = q.get("unreviewed") is True
+    notes = []
+    if unrev:
+        notes.append("QUALITY_SNAPSHOT_UNREVIEWED: the reviewed quality-list snapshot went stale and the newer one from "
+                     "branch market-data is in use unreviewed (ST7-10); Claude's next session opens the copy PR")
+    if pend and not unrev:
+        notes.append(f"NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: {pend.get('snapshot')} (effective "
+                     f"{pend.get('effective_from')}) waits for review; Claude's next session opens the copy PR "
+                     "(merging it is the review, ST8-4); the reviewed snapshot stays in use")
+    return {"state": "AMBER" if (pend or unrev) else "OK", "pending_review": (pend or {}).get("snapshot"),
+            "unreviewed": unrev}, notes
 
 
 DEMERGER_AMBER_WEEKLY_CHECKS = 4

@@ -39,10 +39,13 @@ days old (robust to late or missed GitHub crons; not tied to a weekday):
   * any list fails to download or fails its checks -> nothing is written but the attempt; the old snapshot
       stays in use (a warning, not a red run). Only a broken store (unreadable index.json, a stored snapshot
       that fails its own checks) exits 1.
-Old snapshots are never deleted. The engine (select_snapshot) uses the newest snapshot that passes its checks
-from the store or engine/config/quality_lists/ (by effective_from) and measures staleness (S3, 7 months) from the
-latest verification of that snapshot's exact content, so an unchanged list confirmed last week is fresh. No
-store snapshot -> exactly the old behaviour (newest committed snapshot, age from its snapshot_date).
+Old snapshots are never deleted. The engine (select_snapshot) uses the newest REVIEWED snapshot that passes its
+checks (engine/config/quality_lists/, or a store copy of the same bytes; SW-2, G040 / ST8-4): a newer store snapshot
+with changed lists is NEW_QUALITY_SNAPSHOT_PENDING_REVIEW until Claude's copy PR is merged (the market_data job opens
+no PR). If the reviewed one would be stale while the pending one is fresh, the pending one is used flagged
+UNREVIEWED (ST7-10). Staleness (S3, 7 months) counts from the latest verification of the chosen snapshot's exact
+content, so an unchanged list confirmed last week is fresh. No store snapshot -> exactly the old behaviour (newest
+committed snapshot, age from its snapshot_date).
 """
 from __future__ import annotations
 
@@ -342,12 +345,31 @@ def snapshot_candidates(config: dict | None = None, store_root: Path | None = No
     return out
 
 
+PENDING_REVIEW_CODE = "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW"
+UNREVIEWED_CODE = "QUALITY_SNAPSHOT_UNREVIEWED"
+
+
+def _pending_entry(c: dict, reviewed: dict | None) -> dict:
+    rl = ((reviewed or {}).get("manifest") or {}).get("lists") or {}
+    cl = (c.get("manifest") or {}).get("lists") or {}
+    changed = sorted(k for k in cl if (rl.get(k) or {}).get("sha256") != (cl.get(k) or {}).get("sha256"))
+    return {"snapshot": f"store/{c['dir'].name}", "effective_from": c["effective_from"],
+            "fingerprint": c["fingerprint"],
+            "retrieved_at_ist": (c.get("manifest") or {}).get("retrieved_at_ist"), "changed_lists": changed}
+
+
 def select_snapshot(config: dict | None = None, today: dt.date | None = None, store_root: Path | None = None,
                     config_root: Path | None = None) -> dict:
     """load_snapshot of the snapshot the engine should use, plus {"location", "verified_on", "fingerprint",
-    "skipped"}. store_root = <market-data checkout>/quality_lists. Without any store snapshot the result is exactly
-    the old behaviour: the newest committed snapshot (latest_snapshot_dir), age from its snapshot_date (plus a
-    store verification of the same content, if index.json has one)."""
+    "skipped", "pending_review", "unreviewed", "note"}. store_root = <market-data checkout>/quality_lists.
+
+    SW-2 (G040, ST8-4, ST7-10): only a REVIEWED snapshot is used - one in engine/config/quality_lists/ (it came in
+    by a merged PR) or a store snapshot with exactly the same bytes (fingerprint). A newer store snapshot with other
+    bytes is pending_review (note NEW_QUALITY_SNAPSHOT_PENDING_REVIEW; Claude's next session opens the copy PR, and
+    merging it is the review). Fallback (ST7-10): when the reviewed snapshot is stale or missing and the newest
+    pending one passes its checks and is fresh, that one is used with unreviewed true (note
+    QUALITY_SNAPSHOT_UNREVIEWED) rather than INSUFFICIENT_DATA for every stock. Staleness (S3) still counts from the
+    latest verification of the chosen content. Without any store snapshot: exactly the old behaviour."""
     config = config or load_config()
     today = today or dt.date.today()
     store_root = Path(store_root) if store_root else None
@@ -357,6 +379,7 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
     except StoreBroken as e:
         index, index_error = _empty_index(), str(e)
     skipped = []
+    base = {"pending_review": None, "unreviewed": False, "note": None, "index_error": index_error}
     if not _snapshot_dirs(store_root):
         d = latest_snapshot_dir(config, config_root)
         man = None
@@ -368,25 +391,51 @@ def select_snapshot(config: dict | None = None, today: dt.date | None = None, st
         fp = fingerprint(man) if man else None
         von = verified_on(index, fp) if fp else None
         res = load_snapshot(d, config, today, verified_on=von)
-        res.update(location="config" if d is not None else None, verified_on=von.isoformat() if von else None,
-                   fingerprint=fp, skipped=skipped, index_error=index_error)
+        res.update(base, location="config" if d is not None else None, verified_on=von.isoformat() if von else None,
+                   fingerprint=fp, skipped=skipped)
         return res
-    chosen = None
+    valid = []
     for c in snapshot_candidates(config, store_root, config_root):
         if c["problems"]:
             skipped.append(f"{c['location']}/{c['dir'].name}: " + "; ".join(c["problems"])[:200])
             continue
-        chosen = c
-        break
-    if chosen is None:
-        res = load_snapshot(None, config, today)
-        res.update(location=None, verified_on=None, fingerprint=None, skipped=skipped, index_error=index_error,
-                   error="no quality-list snapshot passes its checks: " + " | ".join(skipped)[:500])
-        return res
-    von = verified_on(index, chosen["fingerprint"])
-    res = load_snapshot(chosen["dir"], config, today, verified_on=von)
-    res.update(location=chosen["location"], verified_on=von.isoformat() if von else None,
-               fingerprint=chosen["fingerprint"], skipped=skipped, index_error=index_error)
+        valid.append(c)
+    reviewed_fps = {c["fingerprint"] for c in valid if c["location"] == "config"}
+    # newest reviewed content (a config snapshot; a store copy of the same bytes counts as the same content)
+    reviewed = next((c for c in valid if c["fingerprint"] in reviewed_fps), None)
+    pending = next((c for c in valid if c["fingerprint"] not in reviewed_fps and
+                    (reviewed is None or c["effective_from"] > reviewed["effective_from"])), None)
+    pend = _pending_entry(pending, reviewed) if pending else None
+
+    def chosen_result(c, unrev):
+        von = verified_on(index, c["fingerprint"])
+        r = load_snapshot(c["dir"], config, today, verified_on=von)
+        r.update(base, location=c["location"], verified_on=von.isoformat() if von else None,
+                 fingerprint=c["fingerprint"], skipped=skipped, pending_review=pend, unreviewed=unrev)
+        return r
+
+    res = chosen_result(reviewed, False) if reviewed else None
+    if res is None or res["status"] != "ok":
+        if pending is not None:
+            alt = chosen_result(pending, True)
+            if alt["status"] == "ok":
+                alt["reviewed_error"] = (res or {}).get("error") or "no reviewed quality-list snapshot"
+                alt["note"] = {"code": UNREVIEWED_CODE, "text": (
+                    f"Quality lists: the reviewed snapshot is not usable ({alt['reviewed_error'][:150]}); the newer "
+                    f"{pend['snapshot']} from branch market-data (effective {pend['effective_from']}) is used "
+                    "UNREVIEWED until Claude's copy PR is merged (ST7-10).")[:400]}
+                return alt
+        if res is None:
+            res = load_snapshot(None, config, today)
+            res.update(base, location=None, verified_on=None, fingerprint=None, skipped=skipped, pending_review=pend,
+                       error="no quality-list snapshot passes its checks: " + " | ".join(skipped)[:500])
+            return res
+    if pend:
+        res["note"] = {"code": PENDING_REVIEW_CODE, "text": (
+            f"Quality lists: a newer snapshot {pend['snapshot']} (effective {pend['effective_from']}; changed: "
+            f"{', '.join(pend['changed_lists']) or 'none'}) is on branch market-data and waits for review - Claude's "
+            "next session opens the copy PR; until it is merged the reviewed snapshot "
+            f"{(res.get('manifest') or {}).get('snapshot_date')} stays in use (G040, ST8-4).")[:400]}
     return res
 
 
@@ -485,7 +534,7 @@ def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[st
     config = config or load_config()
     man = snap.get("manifest") or {}
     src = f"NSE Indices quality lists snapshot {man.get('snapshot_date')} ({snap.get('dir')})"
-    extra = {k: snap[k] for k in ("location", "verified_on") if k in snap}
+    extra = {k: snap[k] for k in ("location", "verified_on", "pending_review", "unreviewed", "note") if k in snap}
     out = {}
     for sym in symbols:
         if snap["status"] != "ok":
