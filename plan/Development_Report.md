@@ -2032,6 +2032,12 @@ never used (D34).
 | News into latest.json / Today's list | WORKING as designed | weekday-only edition rule gave news MISSING on 12 Dec |
 | Skills | outdated text | four of six describe the old timeline or digest |
 
+### 3B.13 Gemini reader script (plan item GR-1, 16 Dec 2026; register D93, D94, D99)
+
+* `tools/apps_script/gemini_reader.gs` - a Google Apps Script for Sir's own Google account (own project `MarketMind Gemini reader`). Weekdays from 09:40 IST, a 5-minute timer, at most 2 Gemini requests a run, blocks of 12 pages, each PDF uploaded once whole (up to 50 MB; 50-100 MB split in two with pdf-lib, else TOO_BIG), a daily request budget (default 18), main papers first, late uploads accepted until 10:20 IST, hard stop 12:30 IST; the timer stops itself and lists every unread block. Output in the Drive folder: `<file name>.gemini.json` per PDF (the engine's `ai_chunk` lists, page numbers, block record, unread pages) and `gemini_summary_<date>.json` (state, requests used, unread blocks; also the resume state). No key in the repo: key and model name only in Script Properties, the key only in the `x-goog-api-key` header.
+* Tests: `engine/tests/test_gemini_reader_script.py` (30): script text checks, the response schema equal to `ai_chunk`, `node --check`, and the pure helpers run in a node vm. Offline node simulations (not kept) of a full day and of the split passed.
+* Not yet live: Sir's one-time setup, then a 3-weekday live test; GR-2 (facts into the engine) is next.
+
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
 Evidence base for this section (all times IST):
