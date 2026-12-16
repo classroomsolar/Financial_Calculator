@@ -5,7 +5,7 @@ This is the plan of record: everything still to build, in the order real depende
 Jay's additions S1-S17 (`plan/Future_development.md` section 13, register D85). The two old files stay the **detailed
 specs** (files, functions and test-first lines per gap ID); gap IDs never change, so every item points to its spec
 through its gap IDs. Old batch names (B0-B8, A1-A4, F1-F4, A5-A6, "step 13", "step 14") appear only in section 5.
-Open gap rows: 129 after NF-3 on 16 Dec 2026 (`plan/Gaps_list.md` section 17). All times IST.
+Open gap rows: 120 after RU-2, SW-1 and MB-2 on 16 Dec 2026 (`plan/Gaps_list.md` section 17). All times IST.
 
 **How the order works (D104, 16 Dec 2026; Jay: "it should be driven by me, not by a date").** No dates on build items
 and no daily cap. Section 3 is a **queue**: Jay drives the pace - the next build session takes the next ready items, as
@@ -43,6 +43,10 @@ rule); the next batch is ready to start at once, the same day.
 | GR-3 Two readers side by side (plan item 5) | - | BUILT 16 Dec 2026 (register D101; G170 open until 5 weekdays with both readers are compared) |
 | NF-2 Reader proof and name resolver (plan item 7) | B3-2 | DONE 16 Dec 2026 (register D102; G003 / G007 rest = RU-1, G010 prompt = RU-3, G018 symbol master = NF-3; dead by D93 and skipped: G007 section count, G018 MCP_LOOKUP) |
 | NF-3 Universe, feeds, expert rows (plan item 8) | B3-3 | BUILT 16 Dec 2026 (PR #108, register D103): NSE equity symbol master (G018; live with the first market-data publish run), industry lists 143 -> 195 of 500 (G017; committed snapshot refresh after that run), Moneycontrol via Google News (G023), `expert_called[]` rows (G016; rendering SW-3). Nothing of NF-3 dead by D93 |
+| RU-2 Filings on the runner | B7-2 | BUILT 16 Dec 2026 (#113 `0cfd65a`, register D108): the runner fetches the six NSE filings RSS feeds (evening, ~23:43 IST, morning) and publishes to `filings-facts` under `runner/` (proof mode); G133 closed (no feed terms of their own); G013 / G119 live proof = gate P4; the switch to source = RU-3 |
+| SW-1 Scorecard, profit review, MF list | B4-1 | BUILT 16 Dec 2026 (#114 `32615f9`, register D109): scorecard VWAP after publication (G030), 20-call gate in the engine (G031), evidence-scaled tilt (G037 closed), D22e weekly profit review row (G035), 14-fund NAV list with name guard and weekly tracking difference (G071, G123 closed); live proof: the first daily run ("MF NAVs 14") and the first benchmarks-weekly on Sat 19 Dec 2026; page parts = SW-3 |
+| MB-2 Backtest parity | B5-2 | BUILT 16 Dec 2026 (#115 `4eec6a1`, register D110): one ranking formula for backtest and live (G045), overdraft interest (G055), expired-rate flags (G062), label (G056), three lock-in tests (G065) - all closed; review-by-exception (G046; PC_BACKFILL row with MB-5), Sortino (G057; page line MB-4), TRI reading (G051; files MB-4), quality modes run (G036). Real store, end 11 Dec 2026: the verdict basis moved from FAIL [criterion 1] to FAIL [criteria 1, 2] (post-tax CAGR 11.10%, C2 missed by 0.04 points); not yet checked by the india-backtest-auditor |
+| RN-1 Quality-score adoption | F2-1 | DONE 16 Dec 2026 - closed as a record, NOT adopted (D82 #3: adopted only if the MB-2 run shows no material harm; it showed harm: "any list = 1" post-tax CAGR 9.71% vs 11.10%, max drawdown -26.00% vs -24.61%, lower Sharpe, higher turnover and costs) [Medium - one 4-year in-sample path]; G036 closed; register Dec11, D110 |
 | latest.json size after the dividend factor flags (G158) | first item of this plan | DONE 14 Dec 2026 - see 4.1 |
 
 ## 2. Gates - the outside events, each with its date and its rule (decided now)
@@ -52,61 +56,57 @@ rule); the next batch is ready to start at once, the same day.
 | **P1** NF-3 live | Wed 16 Dec, market-data run 19:05 (fallback 19:27 / 22:27) | Symbol master on branch `market-data` (G018) | NF-3 follow-ups the same evening after 20:00: snapshot refresh (G017), D103 -> DONE | The next morning run refreshes it (fallback built in NF-3); follow-ups after it |
 | **P2** Gemini live, day 1 of 3 | Thu 17 Dec 09:40-10:20, import right after | GR-1 reader and GR-2 import run for real (G168, G169) | Days 2 and 3 on 18 and 21 Dec; G168 / G169 closed on 21 Dec | Cause found and fixed the same afternoon (script fix = Jay re-pastes once); the 3 days restart |
 | **P3** GR-3 comparison | 5 weekdays with papers: 17, 18, 21, 22, 23 Dec at the earliest (a day with no upload does not count, so the result moves); result about 12:47 on day 5 | How far Gemini can be trusted (G170) | Pass mark of D106 (3): red flags missed by Gemini 0; stock calls found >= 90%, numbers agree >= 95%; every paper fully read on >= 4 of 5 days -> Jay's one-word yes -> GR-4 the same afternoon | Fix goes into RU-1 (24 Dec), 3 more weekdays (24, 28, 29 Dec), switch then; the Claude reader keeps reading until then (5 Jan at the latest) |
-| **P4** RU-2 filings proof | 5 weekdays from the first evening run after RU-2 merges (merged today = done by Tue 22 Dec) - so RU-2 goes first | GitHub fetches the NSE filings itself (G013, R.1b) | Runner route is the filings source; the Claude filings scan becomes a cross-check (RU-3) | Feed-level cause fixed; proof restarts; the Claude scan stays the source until it passes (5 Jan at the latest) |
+| **P4** RU-2 filings proof | 5 NSE sessions in a row; RU-2 merged 16 Dec -> sessions Thu 17, Fri 18, Mon 21, Tue 22, Wed 23 Dec; judged about 10:40 on Wed 23 Dec, after that morning's fetch | GitHub fetches the NSE filings itself (G013, G119, R.1b): each session has its evening + ~23:43 fetch (on the session before) and its morning fetch, every fetch published, no feed `failed` (ok / quiet / undated / stale_source count as read); judged by `filings_build.py proof-check` on `runner/proof.log` (rule D108 (8)) | RU-3 flips `runner_route.mode` to "source" and sets `route_expected.github_runner.first_day` that day; the runner route is the filings source; the Claude filings scan becomes a cross-check | Feed-level cause fixed; the count restarts at 0; the Claude scan stays the source until it passes (5 Jan at the latest) |
 | **P5** PF-3 proof | 5 NSE weekdays, starting the weekday after the last daily-chain change merges (GR-4, RU-1, RU-3 and every engine item). Earliest: Thu 24 Dec, 28, 29, 30, 31 Dec (25 Dec is an NSE holiday) | The full daily chain, every day, before 10:40 (G005 proof, G084, G090, G107-G111) | PF-3 records, Check 6 | Cause fixed, the 5 weekdays restart. During P5 only website / display changes merge, else it restarts; D-1 (data only) is the one exception |
 | **D-1** dated | Branch by Thu 31 Dec; merge Fri 1 Jan before 09:15 | 2027 NSE holidays and Jan-Mar PPF rate from official sources (G052) | Merged | Not yet published: stays open, re-checked daily; nothing guessed |
 | **6 Jan 2027** | Wed 6 Jan | Jay's paid Claude plan ends (D84) | Everything that needs Claude is done by 5 Jan; the core runs at Rs 0 on Gemini + GitHub + Vercel | Any item left open is listed with its spec in the handover prompt (5 Jan) |
 
 ## 3. The queue (Jay sets the pace)
 
-**3a. Ready now - nothing to wait for.** Take them in this order (RU-2 first: its 5-weekday proof starts only when it is
-live; then items that unlock others), as many per session as Jay runs. Same-file items go one after another.
+**3a. Ready now - nothing to wait for.** Take them in this order (RU-2, SW-1 and MB-2 merged 16 Dec 2026 - section 1;
+items that unlock others first), as many per session as Jay runs. Same-file items go one after another.
 
 | Order | Item | What it does (plain words) | Gap IDs (spec) | Old name | Unlocks |
 |---|---|---|---|---|---|
-| 1 | **RU-2 Filings on the runner** | NSE filings RSS fetched by GitHub, evening + 23:40; G133 feed terms read first (R.1b decided, D82 #1 a) | G013, G119 (evening run), G133 | B7-2 | P4, NR-2, RU-3 |
-| 2 | **SW-1 Scorecard, profit review, MF list** | Scorecard and planner wrong builds; the D22e profit review row; MF NAV list | G030, G031, G037, G035, G071 (NAV list), G123 | B4-1 | SW-2 |
-| 3 | **MB-2 Backtest parity** | Backtest matches the live rules; quality modes; TRI reading | G045, G055, G062, G046, G056, G057, G065, G036 (modes), G051 (reading) | B5-2 | MB-4, RN-1 |
-| 4 | **MB-3 Ledger and paper clock** | Dividend income in the ledger replay; after-tax value; research variants registered; SELL fill price basis | G041, G047, G053 (registration), G063, G064, G156 | B5-3 | MB-4, RN-2 |
-| 5 | **DH-1 Case against each BUY** | One or two lines on why a BUY could go wrong (S2) | G145 | F4-1 | DH-3 |
-| 6 | **DH-2 Order helpers** | Chart link and monthly view (S3), exact GTT numbers (S7), risk-sized quantity on the ticket's own stop (S15), swing-ATR info line (S6) | G146, G150, G151, G149 (info line) | F4-2 | DH-4, DH-5 |
-| 7 | **RN-5 MF review page** | Fund review; adds S12 rolling returns and fall capture | G071 (page), G132, G155 | F2-5 | DH-5 |
-| 8 | **NR-1 Web articles** | Optional last-resort backup (D93): article bodies only where robots.txt and terms allow; the G148 probe rides its dispatch | G015, G130, G131 | F1-1 | DH-6 |
-| 9 | **PF-1 Rehearsal tools** | Z.1 rehearsal, read times, lender list; built early so the rehearsal is done before P5 | G091, G011, G103 | B8-1 | rehearsal (Jay's 09:20 press) |
-| 10 | **MB-1 Costs and config** | Cost constants, TER from AMFI | G061, G059, G060, G058, G050 | B5-1 | - |
-| 11 | **OH-1 CI hygiene** | Pinned actions, install line (Jay ticks the SHA-pin setting after merge) | G102, G097, G076 (install) | B6-1 | - |
-| 12 | **OH-2 Timers and health** | Timer and health-report fixes | G108, G118, G085, G008, G089 | B6-2 | - |
-| 13 | **OH-3 Legacy builder** | Old builder retired; watchlist.csv | G098 | B6-3 | - |
-| 14 | **OH-4 Contract size and accessibility** | latest.json size budget in the contract; accessibility pass | G082, G100, G076 (axe) | B6-4 | - |
-| 15 | **OH-5 Algo evidence** | Algo evidence texts, stats chaining | G067, G086 (chaining), G127, G129 | B6-5 | - |
-| 16 | **RN-3 Algo sub-ledgers** | Per-strategy paper sub-ledgers; adds S10 losing-streak alarm, S13 Turtle 50/20 setting, S14 scale-out exit | G068, G153, G164, G165 (algo) | F2-3 | - |
-| 17 | **RN-4 Honest numbers** | Every number net of costs and labelled (S1), cost-drag line | G079, G144 | F2-4 | - |
-| 18 | **RN-6 Tax features** | Tax features | G077 | F2-6 | - |
-| 19 | **NR-3 Holdings outside the store + surveillance probe** | Surveillance-series note for holdings outside the store; ASM / GSM / ESM lists probed from GitHub and Apps Script (G022, moved from RU-3, D106) | G022 (rest), G022 (probe) | F1-3 | - |
-| 20 | **NR-4 Newspapers after 6 Jan** | Record only: after 6 Jan the papers come from the Gemini reader (D93 replaces D82 #2 'MISSING') | G014 | F1-4 | - |
-| 21 | **MG-1 Morning guide and history** | Learn-page guide; dated latest.json history | G081 | F3-1 | - |
-| 22 | **MG-2 Market context** | Index P/E and market mood, display only (D82 #12); its MCP tools probe needs market hours (a weekday 11:15-15:30 until the quiet window ends, then 09:15-15:30) | G114 | F3-2 | - |
-| 23 | **MG-4 Features considered** | V028 / V029 desk study (section 14 of the future spec); V022 cut | G104 (builds) | F3-4 | - |
-| 24 | **PF-2 Groww import** | Jay's Groww export read in his browser (code with a sample; Jay checks with his own export) | G080 | B8-2 | - |
-| 25 | **MB-5 PC backfill script** | One-time history backfill from Jay's PC: the script any time, the run whenever Jay is at his PC (task #10) | G042 | B5-5 | - |
+| 1 | **MB-3 Ledger and paper clock** | Dividend income in the ledger replay; after-tax value; research variants registered; SELL fill price basis | G041, G047, G053 (registration), G063, G064, G156 | B5-3 | MB-4, RN-2 |
+| 2 | **SW-2 Publish blocks** | Peak staircase, switch-on block and other published blocks | G073, G074, G070 (block), G040 | B4-2 | SW-3 |
+| 3 | **NR-2 News vs filings** | Each news item checked against the NSE filing (reads the top-level `filings-facts` edition; the runner files under `runner/` join it when P4 passes) | G019 | F1-2 | - |
+| 4 | **DH-1 Case against each BUY** | One or two lines on why a BUY could go wrong (S2) | G145 | F4-1 | DH-3 |
+| 5 | **DH-2 Order helpers** | Chart link and monthly view (S3), exact GTT numbers (S7), risk-sized quantity on the ticket's own stop (S15), swing-ATR info line (S6) | G146, G150, G151, G149 (info line) | F4-2 | DH-4, DH-5 |
+| 6 | **RN-5 MF review page** | Fund review; adds S12 rolling returns and fall capture | G071 (page), G132, G155 | F2-5 | DH-5 |
+| 7 | **NR-1 Web articles** | Optional last-resort backup (D93): article bodies only where robots.txt and terms allow; the G148 probe rides its dispatch | G015, G130, G131 | F1-1 | DH-6 |
+| 8 | **PF-1 Rehearsal tools** | Z.1 rehearsal, read times, lender list; built early so the rehearsal is done before P5 | G091, G011, G103 | B8-1 | rehearsal (Jay's 09:20 press) |
+| 9 | **MB-1 Costs and config** | Cost constants, TER from AMFI | G061, G059, G060, G058, G050 | B5-1 | - |
+| 10 | **OH-1 CI hygiene** | Pinned actions, install line (Jay ticks the SHA-pin setting after merge) | G102, G097, G076 (install) | B6-1 | - |
+| 11 | **OH-2 Timers and health** | Timer and health-report fixes; adds the optional `filingsLate` timer dispatch of `filings_fetch.yml` (RU-2, D108 (3); the GitHub cron already runs) | G108, G118, G085, G008, G089 | B6-2 | - |
+| 12 | **OH-3 Legacy builder** | Old builder retired; watchlist.csv | G098 | B6-3 | - |
+| 13 | **OH-4 Contract size and accessibility** | latest.json size budget in the contract; accessibility pass | G082, G100, G076 (axe) | B6-4 | - |
+| 14 | **OH-5 Algo evidence** | Algo evidence texts, stats chaining | G067, G086 (chaining), G127, G129 | B6-5 | - |
+| 15 | **RN-3 Algo sub-ledgers** | Per-strategy paper sub-ledgers; adds S10 losing-streak alarm, S13 Turtle 50/20 setting, S14 scale-out exit | G068, G153, G164, G165 (algo) | F2-3 | - |
+| 16 | **RN-4 Honest numbers** | Every number net of costs and labelled (S1), cost-drag line | G079, G144 | F2-4 | - |
+| 17 | **RN-6 Tax features** | Tax features | G077 | F2-6 | - |
+| 18 | **NR-3 Holdings outside the store + surveillance probe** | Surveillance-series note for holdings outside the store; ASM / GSM / ESM lists probed from GitHub and Apps Script (G022, moved from RU-3, D106) | G022 (rest), G022 (probe) | F1-3 | - |
+| 19 | **NR-4 Newspapers after 6 Jan** | Record only: after 6 Jan the papers come from the Gemini reader (D93 replaces D82 #2 'MISSING') | G014 | F1-4 | - |
+| 20 | **MG-1 Morning guide and history** | Learn-page guide; dated latest.json history | G081 | F3-1 | - |
+| 21 | **MG-2 Market context** | Index P/E and market mood, display only (D82 #12); its MCP tools probe needs market hours (a weekday 11:15-15:30 until the quiet window ends, then 09:15-15:30) | G114 | F3-2 | - |
+| 22 | **MG-4 Features considered** | V028 / V029 desk study (section 14 of the future spec); V022 cut | G104 (builds) | F3-4 | - |
+| 23 | **PF-2 Groww import** | Jay's Groww export read in his browser (code with a sample; Jay checks with his own export) | G080 | B8-2 | - |
+| 24 | **MB-5 PC backfill script** | One-time history backfill from Jay's PC: the script any time, the run whenever Jay is at his PC (task #10) | G042 | B5-5 | - |
 | - | **NF-3 follow-ups** | D103 close: market-data proof, G017 snapshot refresh | G017, G018 | B3-3 | needs gate P1 (tonight's 19:05 run) - any time after 20:00 |
 
 **3b. Unlocked by another item** - start the moment the item(s) named are merged.
 
 | Item | What it does (plain words) | Gap IDs (spec) | Old name | Starts after |
 |---|---|---|---|---|
-| **SW-2 Publish blocks** | Peak staircase, switch-on block and other published blocks | G073, G074, G070 (block), G040 | B4-2 | SW-1 |
-| **SW-3 Website fixes** | Browser parts of SW-1 / SW-2; expert rows on Today | G070, G072, G073, G074, G075, G031, G035, G030, G016 (render) | B4-3 | SW-2 |
-| **MB-4 Performance page** | Honest performance page with TRI files | G048, G049, G057, G047 (page), G051 (TRI files) | B5-4 | MB-2, MB-3 |
-| **RN-1 Quality-score adoption** | "Member of any list" = 1, if MB-2's run shows no harm (D82 #3) | G036 (adoption) | F2-1 | MB-2 (its run result) |
+| **SW-3 Website fixes** | Browser parts of SW-1 / SW-2; expert rows on Today; also the SAMPLE file's scorecard rows below 20 resolved calls (null + note, `website/tests/make_sample_data.py`) and `hit_rate_note` on the `experts_themes` / `todays_list` scorecard copies if the page needs it (SW-1 notes); the words-only momentum fix (docstring, glossary, Learn text: each window's own volatility; G039, given to SW-3 on 16 Dec 2026 as it edits the glossary) | G070, G072, G073, G074, G075, G031, G035, G030, G016 (render), G039 | B4-3 | SW-2 |
+| **MB-4 Performance page** | Honest performance page with TRI files | G048, G049, G057, G047 (page), G051 (TRI files) | B5-4 | MB-3 (MB-2 merged 16 Dec 2026) |
 | **RN-2 Research variants** | D44 families and walk-forward on the paper clock; adds S4, S6, S11, S14, S17 replay | G053 (engines), G054, G147, G149, G154, G165 (model), G167 (replay) | F2-2 | MB-3 |
-| **NR-2 News vs filings** | Each news item checked against the NSE filing | G019 | F1-2 | RU-2 |
 | **DH-3 Sector trend** | Sectoral indices in the store; "sector against" tag (S16) | G166 | F4-5 | DH-1 |
 | **DH-4 Setup grade** | A+ / B / WATCH grade, INCOMPLETE on a data outage; scorecard split (S17; D85 choices) | G167 | F4-6 | DH-3, DH-2 |
 | **DH-5 Portfolio check** | Jay's caps, same-driver warning, Momentum 30 / Quality 30 overlap (S9) | G152 | F4-3 | RN-5, DH-2 |
 | **DH-6 Sector measures** | Bank GNPA / NNPA etc. (S5) - built only if the G148 probe passes, else closed with the probe record | G148 | F4-4 | NR-1 (G148 probe) |
 | **Check 2** | Independent audit (D46) of everything merged since A1: NF-1..3, GR-1..3, RU-2, SW-1..3, MB-1..4, OH-1..3; fixes straight after | - | A2 | those items merged |
-| **Check 3** | Independent audit (D46) of OH-4, OH-5, MB-5, RN-1..6, NR-1..4, DH-1..6, MG-1, MG-2, MG-4, PF-1, PF-2; fixes straight after | - | A3 | those items merged |
+| **Check 3** | Independent audit (D46) of OH-4, OH-5, MB-5, RN-2..6, NR-1..4, DH-1..6, MG-1, MG-2, MG-4, PF-1, PF-2; fixes straight after | - | A3 | those items merged |
 
 **3c. Tied to a gate** (the only items that really wait for a date).
 
@@ -116,7 +116,7 @@ live; then items that unlock others), as many per session as Jay runs. Same-file
 | **GR-4 Switch to the Gemini reader** | Gemini becomes the newspaper reader; the Claude task stops reading PDFs; health check and `news_reader.json` expect the Gemini run; gemini-import publishes the edition and starts the morning run with trigger reader (G025 code); Gemini red flags SUSPECTED until the NSE filing confirms them | G171, G025 (code) | - | gate P3 passes + Jay's one-word yes (earliest Wed 23 Dec afternoon) |
 | **RU-1 Gemini script update (re-scoped, D106)** | Dead whatever GR-3 shows: Claude-route splitter, sidecar, PDF route, scanned pages phase 2. Built: one update of `tools/apps_script/gemini_reader.gs` - 09:15 missing-paper e-mail (G005 code), printed page numbers (G113), any fix GR-3 showed; Jay pastes once | G005 (code), G113; dead: G004, G003 (sidecar), G007 (PDF route), G002 (phase 2) | B7-1 | P3 result (same day as GR-4 if Jay has time) |
 | **MG-3 Printed page numbers** | Done inside RU-1 | G113 | F3-3 | closed with RU-1 |
-| **RU-3 Reader prompt (one paste; reviewer only, D106)** | The 09:30 task stops reading papers; becomes a reviewer until 5 Jan: filings cross-check against the runner route, a sanity check of the day's Gemini files, connectors cut to what it uses; the 6 skill cards delivered | G026, G093; G009 / G010 / G021 closed as dead | B7-3 | GR-4 and gate P4 |
+| **RU-3 Reader prompt (one paste; reviewer only, D106)** | The 09:30 task stops reading papers; becomes a reviewer until 5 Jan: filings cross-check against the runner route, a sanity check of the day's Gemini files, connectors cut to what it uses; the 6 skill cards delivered; the day gate P4 passes: `runner_route.mode` -> "source" and `route_expected.github_runner.first_day` set (RU-2, D108 (1)-(2)); the 09:30 filings step becomes a cross-check that no longer publishes the top-level edition; the "reader task" source wording in `engine/decision/redfeed.py` and `filing_evidence`'s `read_by` text reworded for the runner | G026, G093; G009 / G010 / G021 closed as dead; G013 (switch to source) | B7-3 | GR-4 and gate P4 |
 | **Check 4** | Independent audit (D46) of GR-4, RU-1, RU-3 and the Check 3 fixes; fixes straight after | - | A4 | RU-3 |
 | **PF-3 Records** | Proof records over the 5 weekdays | G107, G109, G111, G115, G104 (CSV), G106, G090, G136, G137, G005 (proof), G110 | B8-3 | gate P5 |
 | **Check 5** | Independent audit (D46) of everything merged after Check 3, against live runs, while P5 runs; a fix that touches the daily chain waits for the end of P5 (or restarts it) | - | A5 | P5 started |

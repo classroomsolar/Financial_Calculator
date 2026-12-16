@@ -1377,6 +1377,7 @@ the verdict file that the site quotes.
   of the yearly excess -7.58% to +11.43%.
 * Tier: PROVISIONAL_LT_10Y_NOT_PASSED. Switch-on test 1: NOT_MET.
 * The audit line reads AUDIT_CONFIRMED (11 Dec 2026).
+* Since MB-2 (16 Dec 2026, section 3A.17): a real-store run of the new code on the same basis gives FAIL [criteria 1, 2] (post-tax CAGR 11.10%; C2 missed by 0.04 points); it is not yet audited or published, so the verdict file above is unchanged.
 
 **Tests.**
 
@@ -1663,6 +1664,23 @@ from a primary source.
     the survivorship text is out of date and is written to the live manifest.
 13. Not run yet: `algo_stats.yml` and `benchmarks_weekly.yml` have 0 runs; the live-price guard has never run in
     market hours; the paper clock has not started; 15 past members are not re-walked.
+
+### 3A.16 Scorecard, profit review, MF list (plan item SW-1, 16 Dec 2026, #114 `32615f9`; register D109)
+
+* Expert scorecard (`engine/decision/scorecard.py`, G030): each call is priced at the VWAP of the first session whose 09:15 open comes after the facts file's `generated_at_ist` (traded value / raw volume x the bar's `adj_factor`; volume 0 -> typical price), the Nifty 500 leg at that session's typical price. Hit rates are null with `hit_rate_note` below 20 resolved calls (G031, `min_calls_to_show` 20). The rank tilt is an evidence step, round half-up(5 x min(1, (shrunk - 50) / 10)), capped at +/-5 (G037).
+* Profit review (`engine/decision/rules.py` `profit_review`, G035): a WATCH D22e row (never an order) at the weekly check for a model holding whose net gain after charges and tax beats the 0.033%/day compound goal since entry.
+* MF list (G071, G123): `engine/config/mf_watchlist.csv` 14 rows (UTI Nifty 50 + 8 NIFTY200 Momentum 30 + 5 NIFTY200 Quality 30 direct growth funds, checked in AMFI NAVAll on 16 Dec 2026); a name / plan / option guard (NAME_MISMATCH -> left out and named); weekly `tracking_diff_1y` from `engine/sources/mf_tracking.py` in benchmarks-weekly (`engine/config/benchmarks/mf_tracking.json`). Validator `_check_sw1` and contract updated.
+* Tests: 15 new in `test_decision_rules.py` (2 rewritten for the new pricing), 11 new in `test_mf_nav.py`; full suite 2492 passed, 2 skipped (builder's run).
+* Not yet live: the first daily run after the merge ("MF NAVs 14") and the first benchmarks-weekly (Sat 19 Dec 2026). Page parts (note, sell-review prompt, glossary) = SW-3.
+
+### 3A.17 Backtest parity (plan item MB-2, 16 Dec 2026, #115 `4eec6a1`; register D110)
+
+* One ranking formula (`scoring.composite_order`) for the live rank and the backtest (G045); criterion C5 compares only default vs 50/40/10 low-vol, `news_weight` NOT_TESTABLE. Overdraft pays the 91-day T-bill rate and blocks buys (G055); expired-rate flags reach every report (G062); `last_12_months_in_sample` label (G056); Sortino (G057, engine and evidence doc); three lock-in tests (G065).
+* Review-by-exception (G046): `engine/config/series_review.json` (no rows yet); a CA residual above 12% without a reviewed row is excluded like an unadjusted demerger; 12 residual dates pending on the real store.
+* Quality modes (G036): (a) share, (b) any list = 1, (c) count; TRI reading merges several files per index and reports the longest history (G051, information only).
+* Real-store run (market-data `ca2eb870`, end 2026-12-11, window 2022-12-16..2026-12-11, report `backtest_2026-12-11_7fd263b893_879e0ee4.json`, not yet on `backtest-log`): verdict basis post-tax CAGR 11.10%, max drawdown -24.61%, Sharpe 0.373, Sortino 0.491; **FAIL [criteria 1, 2]** (main 38cbbf6 on the same data: 11.56%, FAIL [criterion 1]). Mode (b) 9.71% / -26.00% - harm, so not adopted (D82 #3; RN-1 closed as a record).
+* Tests: 17 new in `test_backtest.py` (the identity test with 8 cases), 2 in `test_audit_b_f3_money.py`, 1 in `test_b2_rerun_stats.py`.
+* Not done here: the independent india-backtest-auditor check and the push of the report to `backtest-log`; the PC_BACKFILL review row (MB-5); the Performance-page line and the TRI files (MB-4).
 
 ## 3B. What is built - news engine, the 09:30 newspaper reader, NSE filings, headline feeds, red flags, expert calls and themes, skills
 
@@ -2072,6 +2090,15 @@ never used (D34).
 * Today's list (G016): `expert_called[]` - one analysed WATCH row for every expert-called stock of the edition that is not a rank-model candidate (rank, gates, news, checks, cited calls, themes); optional in schema 2.1 (contract generator, validator re-check, sample file regenerated). Website rendering: SW-3.
 * Tests: 16 new in `test_universe_classify.py`, 1 in `test_news_feeds.py`, 2 in `test_audit_b5_todays_list.py`.
 * Not yet live: the first market-data publish run (symbol master on branch market-data); the committed Nifty 500 snapshot refresh.
+
+### 3B.18 Filings on the runner (plan item RU-2, 16 Dec 2026, #113 `0cfd65a`; register D108)
+
+* Fetch: the GitHub runner itself reads the six NSE filings RSS feeds (`nsearchives.nseindia.com`, `engine/config/nse_filings_feeds.json`) three times a weekday - in the daily run's evening and morning modes (before the data-branch checkout) and in the new light workflow `.github/workflows/filings_fetch.yml` (cron `13 18 * * 1-5` = 23:43 IST, ubuntu-slim, plus workflow_dispatch). Every fetch serves the next morning's file (evening and late -> the next NSE session; morning -> today; window from 15:30 IST of the session before).
+* Builder (`engine/news/filings_build.py`, MODE `runner_rss`): type from the engine's own keyword table (`rules.classify`); every Reason For Encumbrance item = `pledge_increase` (SUSPECTED); symbols through `news.resolver.from_config` with EXACT routes only (never fuzzy for a filing); own-words summaries; every item passes `filings.check_input`; CONFIRMED / SUSPECTED is decided by `rules.filing_evidence`, never by the builder. Seen-set ids in `runner/state.json`; the raw feed text is never published.
+* Publish: proof mode - `filings-facts` `runner/<date>/filings_<date>.json`, `runner/state.json`, `runner/proof.log`, which the engine and the health check do not read; one switch `runner_route.mode` ("proof" now; RU-3 sets "source" when gate P4 passes). Push without force, up to 5 tries, each re-merging what the Claude step or the morning run pushed.
+* Feed terms (G133): the NSE RSS page lists the six feeds and has no terms of its own (read 16 Dec 2026); recorded in `feed_terms`. CLAUDE.md rule 3 names the new source.
+* Tests: 24 new in `engine/tests/test_filings_build.py`, 1 in `test_workflows_parse.py`, 2 lines in `test_audit_b3_workflows.py`.
+* Not yet live: gate P4 - 5 NSE sessions (Thu 17 to Wed 23 Dec 2026), judged by `filings_build.py proof-check` on `runner/proof.log` about 10:40 IST on 23 Dec; then RU-3 switches the source.
 
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
