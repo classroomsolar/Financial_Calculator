@@ -30,7 +30,7 @@ A day counts (days / weekdays compared, readiness) only when at least one paper 
 
 The report holds every date, the totals over the days both readers published and the count of weekdays compared;
 GR-4 needs 5 weekdays and Sir's yes (D96). `gr4_pass` (AR-N40) checks the D106 (3) pass mark over the last 5 counted
-weekdays with unrounded ratios; Sir still decides.
+weekdays with unrounded ratios; Jay still decides.
 
   python engine/research/reader_compare.py --facts-dir <news-facts checkout> [--out R.json] [--today YYYY-MM-DD]
                                            [--github-output F]
@@ -571,7 +571,7 @@ def compare_dir(facts_dir, today: str | None = None) -> dict:
             "gr4_note": (f"{wk} of {WEEKDAYS_TARGET} weekdays compared (a day with no paper read by both readers "
                          f"does not count). D106 (3) pass mark over the last {passmark['weekdays_in_window']} counted "
                          f"weekdays: {'MET' if passmark['met'] else 'NOT MET'} (gr4_pass; the rounded % in 'total' "
-                         "are for display only). Sir reads the counts and decides the switch (GR-4, D96)."),
+                         "are for display only). Jay reads the counts and decides the switch (GR-4, D96)."),
             "gr4_pass": passmark, "total": total, "dates": days}
 
 

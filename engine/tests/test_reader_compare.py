@@ -309,7 +309,7 @@ def test_compare_dir_reads_the_news_facts_layout(tmp_path):
     assert rep["weekdays_compared"] == 1 and rep["weekdays_target"] == 5 and rep["ready_for_gr4_review"] is False
     assert rep["total"]["stock_calls"]["matched"] == 1 and rep["total"]["company_news"]["only_claude"] == 1
     assert rep["today"] == {"date": "2026-12-18", "state": "CLAUDE_ONLY"}
-    assert "Sir" in rep["gr4_note"]                                  # no pass mark: Sir decides GR-4 (D96)
+    assert "Jay" in rep["gr4_note"]                                  # Jay decides GR-4 (D96)
 
 
 def test_five_weekdays_make_the_report_ready_for_review(tmp_path):
