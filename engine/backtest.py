@@ -74,6 +74,8 @@ CONFIG = ENGINE / "config" / "backtest.json"
 MODEL = ENGINE / "config" / "model.json"
 UNIVERSE_CSV = ENGINE / "config" / "universe" / "nifty500.csv"
 COSTS = ENGINE / "config" / "costs_tax.json"
+SERIES_REVIEW = ENGINE / "config" / "series_review.json"
+REVIEW_FLAGS = ("CA_RESIDUAL_ABOVE_12PCT",)       # G046: flags that need their own reviewed row (or are excluded)
 NIFTY_HIST_URL = "https://www.niftyindices.com/reports/historical-data"
 BENCH_KEYS = ("NIFTY 50 TRI", "NIFTY200 MOMENTUM 30 TRI", "NIFTY200 QUALITY 30 TRI")
 QUALITY_KEYS = ("nifty500_quality50", "nifty200_quality30", "midcap150_quality50", "smallcap250_quality50")
@@ -427,9 +429,18 @@ class Data:
 
 
 # =====================================================================================  quality + ranking
-def pit_quality_scores(symbols, sets: dict, available: set) -> dict[str, float | None]:
+QUALITY_SCORE_MODES = ("share", "any", "count")
+
+
+def pit_quality_scores(symbols, sets: dict, available: set, mode: str = "share") -> dict[str, float | None]:
     """quality_lists.score() rule on given list sets; a quality list not yet launched is not applicable.
-    sets: {key: set} for the 4 quality lists and 3 parents. No applicable list -> None (INSUFFICIENT_DATA)."""
+    sets: {key: set} for the 4 quality lists and 3 parents. No applicable list -> None (INSUFFICIENT_DATA).
+    mode (G036, comparison for Sir's #3 / D82 #3; the live rule stays "share" until RN-1 adopts another):
+      share - (a) member lists / applicable lists, 0..1 (live today: 1 of 3 overlapping lists = 0.333)
+      any   - (b) 1.0 when the stock is in ANY applicable quality list, else 0.0
+      count - (c) the number of quality lists the stock is in (0..4)"""
+    if mode not in QUALITY_SCORE_MODES:
+        raise ValueError(f"unknown quality score mode {mode!r}")
     out = {}
     for s in symbols:
         app = []
@@ -440,7 +451,14 @@ def pit_quality_scores(symbols, sets: dict, available: set) -> dict[str, float |
             if parent is None or s in (sets.get(parent) or ()) or s in sets[k]:
                 app.append(k)
         mem = [k for k in app if s in sets[k]]
-        out[s] = round(len(mem) / len(app), 6) if app else None
+        if not app:
+            out[s] = None
+        elif mode == "any":
+            out[s] = 1.0 if mem else 0.0
+        elif mode == "count":
+            out[s] = len(mem)
+        else:
+            out[s] = round(len(mem) / len(app), 6)
     return out
 
 
@@ -548,14 +566,18 @@ def _load_w3b_benchmarks(folder: Path, man: dict, out: dict) -> dict:
     files = man.get("files") or {}
     for kind in ("TRI", "PRICE"):
         for idx, book in (res.get(kind) or {}).items():
-            meta = files.get(book.get("file")) or {}
-            if not str(meta.get("source_url") or "").startswith(NIFTYINDICES_HOST):
-                out["problems"].append(f"{book.get('file')}: source_url is not on niftyindices.com")
+            parts = book.get("files") or [{"file": book.get("file"), "sha256": book.get("sha256")}]
+            metas = [(p_, files.get(p_["file"]) or {}) for p_ in parts]
+            off = [p_["file"] for p_, meta in metas if not str(meta.get("source_url") or "").startswith(NIFTYINDICES_HOST)]
+            if off:
+                out["problems"] += [f"{f_}: source_url is not on niftyindices.com" for f_ in off]
                 continue
+            # G051 reading (MB-2): several files per index (5-year + long history) arrive merged; each is listed
             out[kind][idx] = {"points": book["points"], "files": [{
-                "file": book["file"], "sha256": book["sha256"], "source_url": meta.get("source_url"),
+                "file": p_["file"], "sha256": p_["sha256"], "source_url": meta.get("source_url"),
                 "retrieved_at_ist": meta.get("retrieved_at_ist"), "first_date": meta.get("first_date"),
-                "last_date": meta.get("last_date"), "rows": meta.get("rows"), "kind": meta.get("kind")}]}
+                "last_date": meta.get("last_date"), "rows": meta.get("rows"), "kind": meta.get("kind")}
+                for p_, meta in metas]}
     return out
 
 
@@ -810,6 +832,86 @@ class Engine:
                 lo = self.cal[max(0, k - self.dem_before)]
                 hi = self.cal[min(len(self.cal) - 1, k + self.dem_after)]
                 self.demerger_windows.setdefault(sym, []).append({"ex_date": ex, "from": lo, "to": hi})
+        self._init_series_review()
+
+    # ---------- G046 / D15 / ST7-7: review-by-exception of flagged history ----------
+    def _init_series_review(self):
+        """Every flagged symbol-date of the store needs a reviewed row in engine/config/series_review.json or is
+        EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date (the adjusted series still jumps by more than 12% at a corporate
+        action) without a CLEARED row is treated exactly like an unadjusted demerger: a window of
+        demerger_window sessions before / after the date is not ranked or bought, a stock held when the window
+        starts is sold at its first open, and the stock stays unranked while the date is inside its lookback
+        (reasons SERIES_REVIEW_WINDOW_EXCLUDED / SERIES_REVIEW_PENDING). A date that is also an unadjusted
+        demerger is already excluded by that rule. Other flags are cleared by their own existing rule (listed)."""
+        doc = self.overrides.get("series_review")
+        self.series_review_sha = None
+        if doc is None:
+            raw = SERIES_REVIEW.read_bytes() if SERIES_REVIEW.exists() else b'{"rows": []}'
+            self.series_review_sha = hashlib.sha256(raw).hexdigest() if SERIES_REVIEW.exists() else None
+            doc = json.loads(raw.decode("utf-8"))
+        else:
+            self.series_review_sha = hashlib.sha256(canon_json(doc).encode()).hexdigest()
+        rows = {(r.get("symbol"), r.get("date"), r.get("flag")): r for r in doc.get("rows") or []}
+        self.series_review_batches = list(doc.get("batches") or [])
+        self.review_pending, self.review_cleared, self.review_covered = [], [], []
+        for sym in self.d.symbols:
+            fl = self.d.entry[sym].get("flags") or []
+            dem = {f.split()[1] for f in fl if f.startswith("DEMERGER_UNADJUSTED ") and len(f.split()) > 1}
+            for f in fl:
+                parts = f.split()
+                if parts[0] not in REVIEW_FLAGS or len(parts) < 2:
+                    continue
+                key = (sym, parts[1], parts[0])
+                r = rows.get(key)
+                item = {"symbol": sym, "date": parts[1], "flag": parts[0]}
+                if parts[1] in dem:
+                    self.review_covered.append({**item, "treatment": "excluded by the unadjusted-demerger rule (W3.4, G001)"})
+                elif r is not None and r.get("decision") == "CLEARED":
+                    self.review_cleared.append({**item, "reviewed_by": r.get("reviewed_by"),
+                                                "reviewed_on": r.get("reviewed_on"), "evidence": r.get("evidence")})
+                else:
+                    self.review_pending.append({**item, "treatment": "excluded like an unadjusted demerger (window + lookback)"})
+                    k = bisect.bisect_left(self.cal, parts[1])
+                    if not self.cal:
+                        continue
+                    lo = self.cal[max(0, k - self.dem_before)]
+                    hi = self.cal[min(len(self.cal) - 1, k + self.dem_after)]
+                    self.demerger_windows.setdefault(sym, []).append(
+                        {"ex_date": parts[1], "from": lo, "to": hi, "kind": "series_review"})
+        self.review_dates = {}
+        for it in self.review_pending:
+            self.review_dates.setdefault(it["symbol"], []).append(it["date"])
+
+    def review_in_lookback(self, s: str, day: str, n: int = 253) -> bool:
+        """G046: an unreviewed flagged date of `s` inside the n-session lookback ending on `day`."""
+        ds = self.review_dates.get(s)
+        if not ds:
+            return False
+        i = bisect.bisect_right(self.cal, day) - 1
+        if i < 0:
+            return False
+        lo = self.cal[max(0, i - n + 1)]
+        return any(lo <= d <= day for d in ds)
+
+    def series_review_status(self) -> dict:
+        e = self.d.entry
+        coll = {s: e[s].get("series_unresolved_dates") for s in self.d.symbols if e[s].get("series_unresolved_dates")}
+        return {
+            "rule": "D15 / ST7-7 (G046): review-by-exception - every flagged symbol-date needs a reviewed row in "
+                    "engine/config/series_review.json or is excluded; unflagged series pass automatically",
+            "review_file": "engine/config/series_review.json", "review_file_sha256": self.series_review_sha,
+            "store_manifest_sha256": self.d.manifest_sha,
+            "pending": self.review_pending, "cleared": self.review_cleared, "covered_by_demerger_rule": self.review_covered,
+            "batches": self.series_review_batches,
+            "cleared_by_existing_rules": {
+                "DEMERGER_UNADJUSTED": "excluded: demerger window + 253-session lookback (W3.4, G001)",
+                "DEMERGER_ADJUSTED": "cleared by its reviewed price-factor row (engine/config/corporate_action_overrides.json)",
+                "CORPORATE_ACTIONS_UNVERIFIED": "excluded: no adjusted series, never ranked",
+                "SOURCE_SERIES_COLLISION": "no wrong price is stored - the date is a gap (no EQ bar), not tradable "
+                                           "(W3.1d) and counted by the S4 gap gate",
+                "PC_BACKFILL": "one reviewed batch row (G042 verify report + store manifest sha) - none yet (MB-5)"},
+            "series_collision_symbols": len(coll),
+        }
 
     def _rate_fn(self, spec):
         """A number -> that constant rate. "costs_tax" -> the point-in-time value from costs_tax.json
@@ -908,13 +1010,18 @@ class Engine:
             if last is None:
                 insuff[s] = "CORPORATE_ACTIONS_UNVERIFIED"
                 continue
-            if self.in_demerger_window(s, day):
-                insuff[s] = "DEMERGER_WINDOW_EXCLUDED"
+            w = self.in_demerger_window(s, day)
+            if w:
+                insuff[s] = "SERIES_REVIEW_WINDOW_EXCLUDED" if w.get("kind") == "series_review" \
+                    else "DEMERGER_WINDOW_EXCLUDED"
                 continue
             if self.d.demerger_in_window(s, day, int(self.model.get("lookback_sessions", 253))):
                 # G001 phase 1 parity with engine/decision/prices.py: the unadjusted ex-date is inside the lookback,
                 # so the false fall would drive momentum -> not ranked (the pre-ex exit above is kept)
                 insuff[s] = "DEMERGER_UNADJUSTED_REVIEW"
+                continue
+            if self.review_in_lookback(s, day, int(self.model.get("lookback_sessions", 253))):
+                insuff[s] = "SERIES_REVIEW_PENDING"            # G046: unreviewed flagged date in the lookback
                 continue
             if last < day:
                 insuff[s] = "STALE_PRICES"
@@ -926,7 +1033,7 @@ class Engine:
             if f is None:
                 insuff[s] = why
                 continue
-            f["demerger"] = self.d.demerger_in_window(s, day)
+            f["demerger"] = self.d.demerger_in_window(s, day) or self.review_in_lookback(s, day)
             f["surveillance"] = day in self.d.surveillance.get(s, ())
             feats[s] = f
         out = {"day": day, "members": len(mem), "members_with_prices": len(have),
@@ -934,6 +1041,8 @@ class Engine:
                "avoid": avoid}
         self._base_cache[key] = out
         return out
+
+    QMODES = {"pit": "share", "pit_any": "any", "pit_count": "count"}     # G036: point-in-time lists, 3 score rules
 
     def quality(self, day: str, qmode: str, symbols) -> tuple[dict, str | None]:
         if qmode == "today_lookahead":
@@ -947,7 +1056,10 @@ class Engine:
             sets[k] = set(v) if v is not None else set()
             if k in QUALITY_KEYS and v is not None:
                 avail.add(k)
-        return pit_quality_scores(symbols, sets, avail), self.m.last_change_on_or_before(day, QUALITY_KEYS)
+        if qmode not in self.QMODES:
+            raise ValueError(f"unknown qmode {qmode!r}")
+        return (pit_quality_scores(symbols, sets, avail, self.QMODES[qmode]),
+                self.m.last_change_on_or_before(day, QUALITY_KEYS))
 
     def rows(self, day: str, st: Settings) -> dict:
         past = st.get("past_members", True)
@@ -1184,10 +1296,11 @@ class Engine:
                 w = self.in_demerger_window(sym, nxt)
                 if w and sym not in pend_sell:
                     pending = [o for o in pending if o["symbol"] != sym]
-                    pending.append({"kind": "sell", "symbol": sym, "signal": day, "reason": "demerger_window_exit",
+                    why = "series_review_window_exit" if w.get("kind") == "series_review" else "demerger_window_exit"
+                    pending.append({"kind": "sell", "symbol": sym, "signal": day, "reason": why,
                                     "waited": 0, "bucket": _bucket(((rows or {}).get("liq") or {}).get(sym, {}).get("rank")),
                                     "rank": ((rows or {}).get("rank") or {}).get(sym)})
-                    dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"]})
+                    dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"], "reason": why})
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
                               today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
@@ -1525,6 +1638,39 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
     return out, flags
 
 
+def long_history_benchmarks(bench: dict, rf) -> dict:
+    """G051 reading (MB-2): the benchmark TRIs over the LONGEST history their niftyindices files give (not cut to the
+    backtest window), and the same B2-4 blend rule on the common span of the two factor TRIs. Information only: the
+    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4."""
+    tri = (bench or {}).get("TRI") or {}
+    out = {"note": "information only - each index over its longest file history; the verdict uses the backtest "
+                   "window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)"}
+    curves = {}
+    for key, idx in (("NIFTY 50 TRI", "NIFTY 50"), ("NIFTY200 MOMENTUM 30 TRI", "NIFTY200 MOMENTUM 30"),
+                     ("NIFTY200 QUALITY 30 TRI", "NIFTY200 QUALITY 30")):
+        pts = ((tri.get(idx) or {}).get("points")) or {}
+        if len(pts) < 3:
+            out[key] = {"status": "MISSING", "note": "no niftyindices TRI file"}
+            continue
+        ds = sorted(pts)
+        curve = [[d, round(100.0 * pts[d] / pts[ds[0]], 6)] for d in ds]
+        curves[key] = curve
+        m = curve_metrics(curve, rf)
+        out[key] = {"status": "ok", "first_date": ds[0], "last_date": ds[-1], "sessions": len(ds),
+                    "years": _r(_years(curve), 4), "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+                    "files": [f.get("file") for f in (tri.get(idx) or {}).get("files") or []]}
+    a, b = curves.get("NIFTY200 MOMENTUM 30 TRI"), curves.get("NIFTY200 QUALITY 30 TRI")
+    if a and b:
+        bl = blend_curve(a, b, start_value=100.0)
+        m = curve_metrics(bl, rf)
+        out[BLEND_KEY] = {"status": "ok", "rule": BLEND_RULE, "first_date": bl[0][0], "last_date": bl[-1][0],
+                          "sessions": len(bl), "years": _r(_years(bl), 4), "cagr": m["cagr"],
+                          "max_drawdown": m["max_drawdown"]}
+    else:
+        out[BLEND_KEY] = {"status": "MISSING", "rule": BLEND_RULE, "note": "needs both factor TRI files"}
+    return out
+
+
 BLEND_KEY = "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI"
 BLEND_RULE = ("50% NIFTY200 Momentum 30 TRI + 50% NIFTY200 Quality 30 TRI, reset to 50/50 at the close of the "
               "last common session of each calendar month (batch B2 design choice B2-4); no costs, no tax - an index "
@@ -1715,6 +1861,63 @@ def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
                               "model.json sell rules"}
 
 
+QUALITY_MODE_RUNS = (("pit_share_a", "pit", "(a) share of applicable lists (live rule today)"),
+                     ("pit_any_b", "pit_any", "(b) member of any list = 1"),
+                     ("pit_count_c", "pit_count", "(c) count of member lists"))
+
+
+def quality_modes_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> dict:
+    """G036 (MB-2): the quality-score comparison for Sir's #3 (D82 #3) on the verdict configuration - (a) / (b) / (c),
+    same window, costs, PIT lists, weekly check, regime. Every run is a trial in the deflated Sharpe (its monthly
+    returns are kept). Research only: the verdict basis stays (a). A no-harm check for RN-1, decided on method first,
+    never on the best CAGR (Step 12): post-tax CAGR, drawdown, Sharpe, turnover, costs, tax, top-20 overlap with (a)
+    and the sector mix of the top 20 are reported side by side."""
+    runs = {"pit_share_a": pit_row}
+    for key, qm, label in QUALITY_MODE_RUNS[1:]:
+        runs[key] = summarize(f"quality mode {label}", S(qmode=qm, regime=regime))
+    st_a = S(regime=regime)
+    checks = eng.check_days(st_a)
+    overlap, sectors = {}, {}
+    tops = {}
+    for key, qm, _ in QUALITY_MODE_RUNS:
+        st = S(qmode=qm, regime=regime)
+        tops[key] = {d: eng.rows(d, st)["order"][:20] for d in checks}
+    for key, _, _ in QUALITY_MODE_RUNS:
+        shares, maxsec, nsec, members = [], [], [], []
+        for d in checks:
+            a, b = tops["pit_share_a"][d], tops[key][d]
+            if a and b:
+                shares.append(len(set(a) & set(b)) / max(len(a), len(b)))
+            if b:
+                cnt = {}
+                for x in b:
+                    sec_ = eng.d.sector.get(x) or "UNKNOWN"
+                    cnt[sec_] = cnt.get(sec_, 0) + 1
+                maxsec.append(max(cnt.values()) / len(b))
+                nsec.append(len(cnt))
+                q = eng.rows(d, S(qmode="pit", regime=regime))["q"]
+                members.append(sum(1 for x in b if (q.get(x) or 0) > 0) / len(b))
+        overlap[key] = {"avg_share": _r(statistics.fmean(shares), 4) if shares else None,
+                        "min_share": _r(min(shares), 4) if shares else None, "check_dates": len(shares)}
+        sectors[key] = {"avg_largest_sector_share_top20": _r(statistics.fmean(maxsec), 4) if maxsec else None,
+                        "avg_sectors_in_top20": _r(statistics.fmean(nsec), 4) if nsec else None,
+                        "avg_quality_list_members_in_top20": _r(statistics.fmean(members), 4) if members else None}
+    table = {}
+    for key, qm, label in QUALITY_MODE_RUNS:
+        r = runs[key]
+        table[key] = {"label": label, "qmode": qm, "post_tax_cagr": r["post_tax"]["cagr"],
+                      "post_tax_max_drawdown": r["post_tax"]["max_drawdown"], "post_tax_sharpe": r["post_tax"]["sharpe"],
+                      "post_tax_sortino": r["post_tax"].get("sortino"), "annual_turnover": r["annual_turnover"],
+                      "costs_inr": r["costs_inr"], "tax_paid_inr": r["tax_paid_inr"], "buys": r["buys"],
+                      "sells": r["sells"],
+                      "rolling_1y_excess_positive_share": r.get("rolling_1y_excess_positive_share")}
+    return {"rule": "G036 / D82 #3: (a) share of applicable lists, (b) member of any list = 1, (c) count of member lists",
+            "runs": runs, "table": table, "top20_overlap_with_a": overlap, "top20_sector_mix": sectors,
+            "verdict_basis_unchanged": True,
+            "note": "research only: the verdict basis stays (a); RN-1 adopts (b) only if this run shows no material "
+                    "harm, decided on method first, never on the best CAGR (Step 12, D82 #3)"}
+
+
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None
         ) -> tuple[dict, Path]:
@@ -1764,8 +1967,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         flags.append(f"BUYS_CANCELLED_NO_EQ_BAR:{len(d_post['buys_cancelled_no_bar'])}")
     if d_post["orders_expired_unfilled"]:
         flags.append(f"ORDERS_EXPIRED_UNFILLED:{len(d_post['orders_expired_unfilled'])}")
-    dem_windows = {sym: ws for sym, ws in sorted(eng.demerger_windows.items())
-                   if any(w["to"] >= start and w["from"] <= end for w in ws)}
+    dem_windows = {sym: [w for w in ws if w.get("kind") != "series_review"]
+                   for sym, ws in sorted(eng.demerger_windows.items())}
+    dem_windows = {sym: ws for sym, ws in dem_windows.items() if any(w["to"] >= start and w["from"] <= end for w in ws)}
     if dem_windows:
         flags.append(f"DEMERGER_WINDOW_EXCLUDED:{sum(len(v) for v in dem_windows.values())}")
     days_w = [x for x in eng.cal if start <= x <= end]
@@ -1840,6 +2044,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                           "max_drawdown_difference": _r(a["max_drawdown"] - b["max_drawdown"], 6) if a["max_drawdown"] is not None and b["max_drawdown"] is not None else None}
         q["look_ahead_bias_today_minus_pit"] = bias
         sec["quality_pit"] = q
+        sec["quality_modes"] = quality_modes_study(eng, S, regime, q["pit"], summarize)
         # non-member ceiling study
         def nonmembers_top20(st):
             vals = []
@@ -2019,8 +2224,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                 hit.append({"variant": v, **{k: t[k] for k in ("symbol", "signal_date", "exit_reason", "realised_gain_inr")}})
     review = {"adjusted_status": eng.d.manifest.get("adjusted_status"),
               "sells_signalled_on_an_unadjusted_demerger_date": hit,
-              "d15_rule": "PROJECT_MASTER section 5 / D15: backtest history must be human-reviewed; this store is "
-                          "'daily-use adjusted, not backtest-approved' (automatic NSE factors).",
+              "d15_rule": "D15 / ST7-7 (G046): backtest history is approved by review-by-exception - the store alone is "
+                          "'daily-use adjusted, not backtest-approved'; every flagged symbol-date is cleared by a "
+                          "reviewed row in engine/config/series_review.json or excluded (data_review.series_review).",
               "overnight_moves_over_threshold": om, "threshold": bcfg["overnight_move_review_threshold"],
               "missing_bars_in_window": gap_summary(eng.d, start, end),
               "demerger_unadjusted": demergers,
@@ -2067,7 +2273,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "default_50q_50m_post_tax_credits": len(d_post["dividend_credits"]),
         "not_included": d_post["dividends_not_included"],
         "amount_unparsed": d_post["dividend_amount_unparsed"]}
-    flags.append("ADJUSTED_SERIES_NOT_HUMAN_REVIEWED")
+    # G046 (D15, ST7-7): review-by-exception replaces the old blanket flag ADJUSTED_SERIES_NOT_HUMAN_REVIEWED
+    review["series_review"] = eng.series_review_status()
+    if eng.review_pending:
+        flags.append(f"SERIES_REVIEW_PENDING:{len(eng.review_pending)}")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
         flags.append(f"UNEXPLAINED_OVERNIGHT_MOVES_OVER_{int(100 * bcfg['overnight_move_review_threshold'])}PCT:{len(unexplained)}")
@@ -2135,7 +2344,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
               "costs_file_sha256": _sha_file(COSTS), "backtest_config_sha256": _sha_file(CONFIG),
               "model_config_sha256": _sha_file(MODEL), "universe_csv_sha256": _sha_file(UNIVERSE_CSV),
               "benchmarks_manifest_sha256": eng.bench.get("manifest_sha256"),
-              "past_members_manifest_sha256": eng.d.past_manifest_sha, "grid": grid}
+              "past_members_manifest_sha256": eng.d.past_manifest_sha, "grid": grid,
+              "series_review_sha256": eng.series_review_sha}
     inputs_hash = hashlib.sha256(canon_json(inputs).encode()).hexdigest()
     commit = git_commit()
     run_id = f"{end}_{inputs_hash[:10]}_{commit[:8]}"
@@ -2168,6 +2378,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "first_signal_note": "Momentum needs 253 sessions of prices; the store starts "
                                         f"{eng.cal[0]}, so the first full ranking is {start}."},
         "benchmarks": bench,
+        "benchmarks_long_history": long_history_benchmarks(eng.bench, rf),
         "benchmark_sessions": bench_extra,
         "variants": variants,
         "flags": sorted(set(flags)),

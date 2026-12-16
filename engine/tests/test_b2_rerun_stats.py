@@ -354,3 +354,15 @@ def test_a_report_file_name_with_an_all_digit_hash_is_not_a_private_number():
     assert errs == []
     V._walk({"a": "folio 8000129623"}, "", errs)
     assert errs and "long digit" in errs[0]
+
+
+def test_evidence_carries_sharpe_and_sortino_of_the_model():
+    """G057 (MB-2): the evidence doc copies the verdict variant's post-tax Sharpe and Sortino (same daily basis,
+    backtest.curve_metrics); a report without Sortino gives null, never a computed stand-in."""
+    rep = _report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3))
+    rep["variants"]["default_50q_50m"]["metrics"]["post_tax"]["sortino"] = 0.9
+    doc = be.build(rep, None)
+    assert doc["model_risk_adjusted"] == {"sharpe": 0.5, "sortino": 0.9,
+                                          "basis": "post-tax daily returns, backtest.curve_metrics (G057)"}
+    del rep["variants"]["default_50q_50m"]["metrics"]["post_tax"]["sortino"]
+    assert be.build(rep, None)["model_risk_adjusted"]["sortino"] is None

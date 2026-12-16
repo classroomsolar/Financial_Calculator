@@ -362,8 +362,19 @@ def load_benchmark_dir(folder) -> dict:
                     if not math.isfinite(v) or v <= 0:
                         raise ValueError("non-positive level")
                     pts[r["date"]] = v
-            out[kind][str(f.get("index_name", "")).upper()] = {"points": pts, "file": name,
-                                                               "sha256": f.get("sha256")}
+            idx = str(f.get("index_name", "")).upper()
+            book = out[kind].get(idx)
+            if book is None:
+                out[kind][idx] = {"points": pts, "file": name, "sha256": f.get("sha256"),
+                                  "files": [{"file": name, "sha256": f.get("sha256")}]}
+                continue
+            # G051 reading (MB-2): a second file for the same index (e.g. the long-history TRI next to the 5-year
+            # one) is MERGED, never overwrites; overlapping dates must agree within 0.01% or the file is refused
+            bad = [d for d, v in pts.items() if d in book["points"] and abs(book["points"][d] / v - 1) > 1e-4]
+            if bad:
+                raise ValueError(f"overlapping date {bad[0]} disagrees with {book['file']}")
+            book["points"] = dict(sorted({**book["points"], **pts}.items()))
+            book["files"].append({"file": name, "sha256": f.get("sha256")})
         except (ValueError, KeyError, OSError) as e:
             out["problems"].append(f"{name}: {e}")
     return out
