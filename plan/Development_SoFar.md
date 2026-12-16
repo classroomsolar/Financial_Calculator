@@ -1,6 +1,6 @@
 # MarketMind - Development so far: the plan to CORRECT what is already built (workflow step 8)
 
-> **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 4).
+> **Build order and names: `plan/Plan.md` (D91, 14 Dec 2026; re-planned 16 Dec 2026 as dated waves and gates, D104).** This file is now the detailed spec per gap ID; its batch names are old names (mapping: `plan/Plan.md` section 5). B7-1 (RU-1) and B7-3 (RU-3) are re-scoped by D106 (`plan/Gaps_list.md` section 21).
 
 **Workflow step 8 (Sir, 13 Dec 2026).** Read `plan/Decision_Register.md` first. This file is the researched build plan
 for every gap whose "Goes to" in `plan/Gaps_list.md` section 18.1 is 8 (106 rows) plus the step-8 part of the 5 split
