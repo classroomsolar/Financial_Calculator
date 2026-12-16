@@ -1,0 +1,2024 @@
+{
+ "schema_version": 1,
+ "kind": "redflag_run_report",
+ "date": "2026-12-16",
+ "mode": "evening",
+ "generated_at_ist": "2026-12-16T19:21:58+05:30",
+ "counts": {
+  "official_items": 173,
+  "newspaper_facts": 37,
+  "filing_items": 4,
+  "headlines": 5,
+  "not_adverse": 38,
+  "evidence": 14,
+  "duplicates_merged": 0,
+  "flags": 12,
+  "confirmed": 0,
+  "suspected": 12,
+  "unresolved": 83,
+  "ignored": 113,
+  "items": 12,
+  "newspaper_only": 0
+ },
+ "sources": {
+  "sebi_rss": {
+   "status": "ok",
+   "items": 30,
+   "error": null
+  },
+  "rbi_press_releases": {
+   "status": "ok",
+   "items": 10,
+   "error": null
+  },
+  "ibbi_public_announcements": {
+   "status": "ok",
+   "items": 20,
+   "error": null
+  },
+  "nse_rss_announcements": {
+   "status": "disabled",
+   "items": 0,
+   "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (HTTP/1.1: no reply in 30 s; HTTP/2: stream reset INTERNAL_ERROR). Disabled; the weekly probe keeps re-testing it."
+  },
+  "nse_rss_encumbrance": {
+   "status": "disabled",
+   "items": 0,
+   "error": "BLOCKED from GitHub: 0/4 probe runs on 7 Dec 2026 (same failures as the announcements feed). Disabled; the weekly probe keeps re-testing it."
+  }
+ },
+ "archive": {
+  "state": "OK",
+  "files": 16,
+  "items_in_window": 155,
+  "added_to_live": 113,
+  "rejected": []
+ },
+ "unresolved": [
+  {
+   "source": "nse_filings",
+   "source_kind": "official",
+   "title": "Future Consumer Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-16T09:37:34+05:30",
+   "types": [
+    "pledge_increase"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "nse_filings",
+   "source_kind": "official",
+   "title": "Future Enterprises Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-16T09:37:34+05:30",
+   "types": [
+    "pledge_increase"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "nse_filings",
+   "source_kind": "official",
+   "title": "Omaxe Limited",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-16T09:37:34+05:30",
+   "types": [
+    "pledge_increase"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of Axis Securities Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-axis-securities-limited_106279.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of PL Capital Markets Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-pl-capital-markets-private-limited_106259.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Final Order in respect of Oro Financial Consultants Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/final-order-in-respect-of-oro-financial-consultants-private-limited_106253.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: Anil Contractors Private Limited",
+   "link": "https://ibbi.gov.in/uploads/announcement/897ab38b1b088c78e23a12e94e36ce6f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BERRYS AUTO ANCILLARIES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/735df638e209c6e3af4390db53492a9d.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: LAMIFABS & PAPERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f6fc4f1ebf5ae320fb6161d9222f4e4d.pdf",
+   "published_ist": "2026-12-13T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SLN PROJECTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/412e56b7382dc4ecfb63d8f7ae88b0d6.pdf",
+   "published_ist": "2026-12-13T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BUDDING MERCANTILE COMPANY PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-12-175706-d724u-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SHRI KARDHAR STONEX PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/afa1f7c7c1061f52ea9fe0484eef5e5a.pdf",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MAHALA COKE PRODUCTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/e66e23fa49ad83125b663e321cfe9454.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: PODDAR HOUSING AND DEVELOPMENT LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2eef5d2dcc02d5a4aa698954caa9436f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ASAHI INFRASTRUCTURE AND PROJECTS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-10-192620-crsou-63911b0b34ebf2a1fbc8f960d1d5cbcb.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: JVPD PROPERTIES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/ee26c36a3659bf1b67b89397ed50ae7d.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ASIA COKE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-15-210554-wmdvq-e6402a4d81f8b1118f9ddefb24fd927f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: HALDIA COKE AND CHEMICALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/e6402a4d81f8b1118f9ddefb24fd927f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ADITYA COKE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/0989fcc052ede709d910afb399d5f517.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: WELLMAN COKE INDIA LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/39f46727e4ba9ef4aa4ce0d6d43f19db.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: IMPACT THERAPEUTICS LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/170d5e7716344f61e5f0e5cbf0d08926.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "RBI issues Draft Amendment Directions for ‘Preventive Safeguards for Electronic Banking Transactions (EBTs)’",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64026",
+   "published_ist": "2026-11-23T16:35:00+05:30",
+   "types": [
+    "fraud_or_forensic"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MIRADOR CONSTRUCTION PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-02-165138-y0jgd-96e9d17d7d38ab75db0335e63861d283.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: GLENDALE ORGANICS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-08-164404-2sghb-9927407a6e3da5f3f8254198e57c93ba.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: KARTIKEYA PAPER DISTRIBUTOR PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/7043f538561e7a5a2aa25019b51b21df.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ADINATH PORT AND LOGISTICS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-05-120115-wqox1-e1f2a04de9951ee2177336926fe6fca6.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: DELIUS PHARMACEUTICALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-05-133812-z8bn6-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: CHENDHOOR MURUGHAN YARN TEX INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-07-211006-0hnud-7388fa8bf129112372e7a8b77955c33d.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: INTERNATIONAL AMUSEMENT LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/4e6ac67198d7c986e1f34871cfa890a8.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SSSC ESCATICS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/5d6cb04a8cd842f0656d0a7788724f82.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BASUTI SALES AND TRADING PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/6f940677c0f0d8266805baa0369a1ee3.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECKNOWELD ALLOYS (INDIA) PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/c53d6fe43b638cc4adca4be83473ef49.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: INDITRADE CAPITAL LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f2e2b6511f44e96d2f159410c40206fd.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BHARANI PROPERTIES AND DEVELOPERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5435dd5b073d2f7d033e2ab69a21939.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: AVA MERCHANDISING SOLUTIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/a5e68104e06a032de3174b0ff2d0c4e0.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "SETTLEMENT ORDER In respect of Summary Settlement Applications In the matter of Karnataka Information Technology Venture Capital Fund",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-respect-of-summary-settlement-applications-in-the-matter-of-karnataka-information-technology-venture-capital-fund_106158.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Settlement Order in the matter of Trafiksol ITS Technologies Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-trafiksol-its-technologies-limited_106138.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Conviction by the Special Court in the prosecution case SEBI vs. Four Season Farms Ltd. and Others (SEBI Spl Case No. 428/ 2014)",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/conviction-by-the-special-court-in-the-prosecution-case-sebi-vs-four-season-farms-ltd-and-others-sebi-spl-case-no-428-2014-_106061.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Initiation of prosecution and cognizance of offence punishable under Section 24(2) of the SEBI Act, 1992 by the Special Court, Mumbai in the matter of SEBI v. Avadhut Sathe Trading Academy Pvt. Ltd. & Anr. (Special Case 1376/2026)",
+   "link": "https://www.sebi.gov.in/media-and-notifications/press-releases/dec-2026/initiation-of-prosecution-and-cognizance-of-offence-punishable-under-section-24-2-of-the-sebi-act-1992-by-the-special-court-mumbai-in-the-matter-of-sebi-v-avadhut-sathe-trading-academy-pvt-ltd-_106060.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: SATYAM DESIGNERS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/9645fe6a57ff2c53e8538ca39bfcc12b.pdf",
+   "published_ist": "2026-12-05T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ARUNIMA CONSTRUCTIONS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5d93cffdab054c37886c8e47f83c975.pdf",
+   "published_ist": "2026-12-05T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MAMATA MILK AND MILK PRODUCTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-07-151516-qotge-fafd1a6e67d272bfbb9eea52cf765815.pdf",
+   "published_ist": "2026-12-06T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: TECH4BILLION MEDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/7f2f7635de0d9807728bd4903e740e7f.pdf",
+   "published_ist": "2026-12-06T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Adjudication order in the matter of trading activities of Jatesh Jain suspected to be front running the trades of Big Client",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/adjudication-order-in-the-matter-of-trading-activities-of-jatesh-jain-suspected-to-be-front-running-the-trades-of-big-client_106114.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Ex-Parte Interim Order-cum-Show Cause Notice in the matter of Spice Islands Industries Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/ex-parte-interim-order-cum-show-cause-notice-in-the-matter-of-spice-islands-industries-limited_106115.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: EWYNDOTHA INFRA VENTURES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/d747e50ecfe3b4a0615d9547a4cfd3a2.pdf",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "subject not in universe"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Settlement Order In the matter of PL Capital Markets Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-pl-capital-markets-private-limited_106160.html",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The Gujarat Rajya Karmachari Co-op. Bank Ltd., Ahmedabad – Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64153",
+   "published_ist": "2026-12-09T12:10:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Kanaka Pattana Sahakara Bank Niyamita, Davangere - Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64158",
+   "published_ist": "2026-12-09T17:10:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Amanath Co-operative Bank Ltd., Bangalore - Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64159",
+   "published_ist": "2026-12-09T17:15:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – The U.P Civil Secretariat Primary Co-operative Bank Ltd., Vidhan Bhawan, Lucknow, U.P – Extension of period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64160",
+   "published_ist": "2026-12-09T17:30:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 – Loknete R.D. (Appa) Kshirsagar Sahakari Bank Ltd., Niphad, Tal. Niphad, Dist. Nashik – Extension of Period",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64177",
+   "published_ist": "2026-12-11T11:00:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on Consolidated Finvest and Holdings Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64181",
+   "published_ist": "2026-12-11T17:35:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on SRG Housing Finance Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64183",
+   "published_ist": "2026-12-11T17:35:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Reserve Bank of India imposes monetary penalty on Globe Fincap Limited",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64184",
+   "published_ist": "2026-12-11T17:35:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "RBI cancels Certificate of Registration of 36 NBFCs",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64186",
+   "published_ist": "2026-12-11T17:40:00+05:30",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "no universe name in text"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "ET",
+   "page": 18,
+   "edition_date": "2026-12-09",
+   "source_ref": "ET 2026-12-09 sec.18",
+   "id": "ET-p18-flag-1",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "ET",
+   "page": 19,
+   "edition_date": "2026-12-09",
+   "source_ref": "ET 2026-12-09 sec.19",
+   "id": "ET-p19-flag-1",
+   "types": [
+    "qualified_audit_opinion"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 19,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.19",
+   "id": "Mint-p19-flag-1",
+   "types": [
+    "qualified_audit_opinion"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 19,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.19",
+   "id": "Mint-p19-flag-2",
+   "types": [
+    "plant_shutdown_or_major_accident"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "BS",
+   "page": 7,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.7",
+   "id": "BS-p7-flag-1",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "BS",
+   "page": 13,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.13",
+   "id": "BS-p13-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.62, runner-up 0.55))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "BS",
+   "page": 13,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.13",
+   "id": "BS-p13-flag-2",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.79, runner-up 0.78))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "BS",
+   "page": 19,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.19",
+   "id": "BS-p19-flag-1",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "BS",
+   "page": 27,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.27",
+   "id": "BS-p27-flag-1",
+   "types": [
+    "fraud_or_forensic"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.77, runner-up 0.74))"
+  },
+  {
+   "source": "Financial Express",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "FE",
+   "page": 1,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.1",
+   "id": "FE-p1-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Financial Express",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "FE",
+   "page": 15,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.15",
+   "id": "FE-p15-flag-1",
+   "types": [
+    "insolvency_or_nclt"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.80, runner-up 0.79))"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "ET",
+   "page": 21,
+   "edition_date": "2026-12-12",
+   "source_ref": "ET 2026-12-12 p.11",
+   "id": "ET-p21-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 13,
+   "edition_date": "2026-12-12",
+   "source_ref": "Mint 2026-12-12 sec.13",
+   "id": "Mint-p13-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 13,
+   "edition_date": "2026-12-12",
+   "source_ref": "Mint 2026-12-12 sec.13",
+   "id": "Mint-p13-flag-2",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "BS",
+   "page": 2,
+   "edition_date": "2026-12-12",
+   "source_ref": "BS 2026-12-12 p.1",
+   "id": "BS-p2-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-12",
+   "source_ref": "BS 2026-12-12 p.12",
+   "id": "BS-p26-flag-1",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 8,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.7",
+   "id": "Mint-p8-flag-1",
+   "types": [
+    "debt_default_or_downgrade"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 23,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.17",
+   "id": "Mint-p23-flag-1",
+   "types": [
+    "debt_default_or_downgrade"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.78, runner-up 0.76))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 27,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.19",
+   "id": "Mint-p27-flag-1",
+   "types": [
+    "fraud_or_forensic"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "ET",
+   "page": 8,
+   "edition_date": "2026-12-16",
+   "source_ref": "ET 2026-12-16 p.6",
+   "id": "ET-p8-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "ET",
+   "page": 8,
+   "edition_date": "2026-12-16",
+   "source_ref": "ET 2026-12-16 p.6",
+   "id": "ET-p8-flag-2",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 18,
+   "edition_date": "2026-12-16",
+   "source_ref": "Mint 2026-12-16 p.13",
+   "id": "Mint-p18-flag-1",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 18,
+   "edition_date": "2026-12-16",
+   "source_ref": "Mint 2026-12-16 p.13",
+   "id": "Mint-p18-flag-2",
+   "types": [
+    "qualified_audit_opinion"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 18,
+   "edition_date": "2026-12-16",
+   "source_ref": "Mint 2026-12-16 p.13",
+   "id": "Mint-p18-flag-3",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "BS",
+   "page": 28,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.14",
+   "id": "BS-p28-flag-1",
+   "types": [
+    "sebi_or_regulator_order"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "BS",
+   "page": 28,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.14",
+   "id": "BS-p28-flag-2",
+   "types": [
+    "auditor_resignation"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  },
+  {
+   "source": "Business Standard",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "paper": "BS",
+   "page": 29,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.14",
+   "id": "BS-p29-flag-1",
+   "types": [
+    "qualified_audit_opinion"
+   ],
+   "reason": "2B resolver: UNRESOLVED (no clear match (best 0.56, runner-up 0.53))"
+  }
+ ],
+ "ignored": [
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "ET",
+   "page": 18,
+   "edition_date": "2026-12-09",
+   "source_ref": "ET 2026-12-09 sec.18",
+   "id": "ET-p18-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 9,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.9",
+   "id": "Mint-p9-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 10,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.10",
+   "id": "Mint-p10-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 10,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.10",
+   "id": "Mint-p10-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 7,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.7",
+   "id": "BS-p7-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 20,
+   "edition_date": "2026-12-09",
+   "source_ref": "BS 2026-12-09 sec.20",
+   "id": "BS-p20-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-3",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-4",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-5",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-6",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-7",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 11,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.11",
+   "id": "FE-p11-flag-8",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "FE",
+   "page": 14,
+   "edition_date": "2026-12-12",
+   "source_ref": "FE 2026-12-12 p.14",
+   "id": "FE-p14-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "ET",
+   "page": 24,
+   "edition_date": "2026-12-12",
+   "source_ref": "ET 2026-12-12 p.12",
+   "id": "ET-p24-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-12",
+   "source_ref": "BS 2026-12-12 p.12",
+   "id": "BS-p26-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 26,
+   "edition_date": "2026-12-12",
+   "source_ref": "BS 2026-12-12 p.12",
+   "id": "BS-p26-flag-3",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "ET",
+   "page": 21,
+   "edition_date": "2026-12-14",
+   "source_ref": "ET 2026-12-14 p.15",
+   "id": "ET-p21-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 8,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.7",
+   "id": "Mint-p8-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 26,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.19",
+   "id": "Mint-p26-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 27,
+   "edition_date": "2026-12-14",
+   "source_ref": "Mint 2026-12-14 p.19",
+   "id": "Mint-p27-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-14",
+   "source_ref": "BS 2026-12-14 p.8",
+   "id": "BS-p10-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 10,
+   "edition_date": "2026-12-14",
+   "source_ref": "BS 2026-12-14 p.8",
+   "id": "BS-p10-flag-2",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "ET",
+   "page": 8,
+   "edition_date": "2026-12-16",
+   "source_ref": "ET 2026-12-16 p.6",
+   "id": "ET-p8-flag-3",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "Mint",
+   "page": 18,
+   "edition_date": "2026-12-16",
+   "source_ref": "Mint 2026-12-16 p.13",
+   "id": "Mint-p18-flag-4",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 5,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.4",
+   "id": "BS-p5-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 16,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.9",
+   "id": "BS-p16-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "newspaper",
+   "source_kind": "newspaper",
+   "paper": "BS",
+   "page": 33,
+   "edition_date": "2026-12-16",
+   "source_ref": "BS 2026-12-16 p.16",
+   "id": "BS-p33-flag-1",
+   "reason": "OTHER_TYPE: the reader typed this item 'other' (not an adverse event type)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Framework for Electronic Gold Receipts and Standard Operating Procedures for providing Vaulting Services for bullion underlying the bullion related instruments",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/framework-for-electronic-gold-receipts-and-standard-operating-procedures-for-providing-vaulting-services-for-bullion-underlying-the-bullion-related-instruments_106309.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "reason": "not a company red flag: circular (rule-making, not one company)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 16, 2026 issued under RC No. 9319 of 2026 drawn against Investowryght Research Analytics Private Limited ([PAN removed]) in the matter of Investowryght Research Analytics Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-16-2026-issued-under-rc-no-9319-of-2026-drawn-against-investowryght-research-analytics-private-limited-aagci9545k-in-the-matter-of-investowryght-research-analytics-pri-_106307.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9339 of 2026 drawn against- Gouri Avadhut Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9339-of-2026-drawn-against-gouri-avadhut-sathe-biups6942q-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limited_106305.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 16, 2026 issued under RC No. 9321 of 2026 drawn against Natasha Sinha ([PAN removed]) in the matter of Mideast Integrated Steel Limited (MISL)",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-16-2026-issued-under-rc-no-9321-of-2026-drawn-against-natasha-sinha-aaups3146b-in-the-matter-of-mideast-integrated-steel-limited-misl-_106303.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Review of Periodic Reporting format for Credit Rating Agencies",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/review-of-periodic-reporting-format-for-credit-rating-agencies_106293.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "not a company red flag: circular (rule-making, not one company)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Rationalisation and harmonisation of disclosures relating to executive remuneration by AMCs",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/rationalisation-and-harmonisation-of-disclosures-relating-to-executive-remuneration-by-amcs_106292.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "not a company red flag: circular (rule-making, not one company)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9338 of 2026 drawn against- Avadhut Dinkar Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9338-of-2026-drawn-against-avadhut-dinkar-sathe-bcsps7915k-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limited_106291.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9337 of 2026 drawn against- Avadhut Sathe Trading Academy Private Limited ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9337-of-2026-drawn-against-avadhut-sathe-trading-academy-private-limited-aatca1675k-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limite-_106289.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7186 of 2026 filed by Keshav",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7186-of-2026-filed-by-keshav_106273.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7185 of 2026 filed by Radheshyam Kusawaha",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7185-of-2026-filed-by-radheshyam-kusawaha_106271.html",
+   "published_ist": "2026-12-14T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7184 of 2026 filed by Sahundala",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7184-of-2026-filed-by-sahundala_106229.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7183 of 2026 filed by Sristi Nimodia",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7183-of-2026-filed-by-sristi-nimodia_106228.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7182 of 2026 filed by Surajit Rout",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7182-of-2026-filed-by-surajit-rout_106227.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7181 of 2026 filed by Abhishek Kumar Shaw",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7181-of-2026-filed-by-abhishek-kumar-shaw_106225.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7180 of 2026 filed by Ajay Pratap Singh",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7180-of-2026-filed-by-ajay-pratap-singh_106223.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7179 of 2026 filed by Ajay Pratap Singh",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/appeal-no-7179-of-2026-filed-by-ajay-pratap-singh_106222.html",
+   "published_ist": "2026-12-11T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against Secunderabad Healthcare Limited [Defaulter] PAN: [PAN removed] in the matter of Secunderabad Healthcare Limited under Recovery Certificate No. 7734 of 2024",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-secunderabad-healthcare-limited-defaulter-pan-aaccs8246b-in-the-matter-of-secunderabad-healthcare-limited-under-recovery-certificate-no-7734-of-2024_106242.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against Chennai Commodities [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7470 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-chennai-commodities-defaulter-pan-agopg2342m-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7470-of-2023_106240.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against First Futures and Stocks Private Limited [Defaulter] PAN: [PAN removed] in the matter of First Futures and Stocks Private Limited under Recovery Certificate No. 7469 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-first-futures-and-stocks-private-limited-defaulter-pan-aabcf1127b-in-the-matter-of-first-futures-and-stocks-private-limited-under-recovery-certificate-no-7469-of-2-_106238.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Order against R Ravichandran [Defaulter] PAN: [PAN removed] in the matter of Teledata Technology Solutions Limited under Recovery Certificate No. 6735 of 2023",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-order-against-r-ravichandran-defaulter-pan-ahjpr6079c-in-the-matter-of-teledata-technology-solutions-limited-under-recovery-certificate-no-6735-of-2023_106236.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order – Priyanka Jain [Defaulter] PAN: [PAN removed] in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Certificate No. 9318 of 2026.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-under-certificate-no-9318-of-2026-_106207.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Completion of Recovery Certificate No. 9318 of 2026 dated November 05, 2026 issued to Priyanka Jain [Defaulter] PAN: [PAN removed] in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.).",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-9318-of-2026-dated-november-05-2026-issued-to-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-_106205.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7178 of 2026 filed by Babulal Sahu",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207178%20of%202026%20filed%20by%20Babulal%20Sahu%20-80%20(1)_p.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7177 of 2026 filed by Noushad Ali",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207177%20of%202026%20filed%20by%20NOUSHAD%20ALI-421_p.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand issued under RC No. 9335 of 2026 drawn against- Shares Bazaar Private Limited ([PAN removed]) [Defaulter] in the matter of- Shares Bazaar Pvt. Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9335-of-2026-drawn-against-shares-bazaar-private-limited-abecs9026n-defaulter-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst_106198.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 10, 2026 issued under RC No. 9219 of 2026 drawn against Jitendra Surendra Gupta (PAN: [PAN removed]) in the matter of Oriental Trimex Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-10-2026-issued-under-rc-no-9219-of-2026-drawn-against-jitendra-surendra-gupta-pan-aejpg1171r-in-the-matter-of-oriental-trimex-limited_106187.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 16, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64203",
+   "published_ist": "2026-12-16T10:30:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 15, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64202",
+   "published_ist": "2026-12-16T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 16, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64200",
+   "published_ist": "2026-12-15T19:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64197",
+   "published_ist": "2026-12-15T15:40:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: METAPHOR TRADELINKS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/4e14e0bd0708e7ca6a8a83bcc5c8b46f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: HUNTKEY INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5eba702d7a1b5d72aee7f134dc90a8d.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: CREYON BIO INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-15-132339-mc2fa-5c06ce6c0111806ecfd4fbad7e27f559.pdf",
+   "published_ist": "2026-12-12T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: IMC TOYS INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/295f41eb086db6f1a6b570eeedf5f650.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: ISRA VISION INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/5e8e73591e3070d00b81f4e59ab9fbfd.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Result of the 2-day Variable Rate Repo (VRR) auction held on November 23, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64021",
+   "published_ist": "2026-11-23T11:35:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on November 21, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64022",
+   "published_ist": "2026-11-23T11:40:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on November 22, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64023",
+   "published_ist": "2026-11-23T11:45:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Result of Yield/Price Based Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64024",
+   "published_ist": "2026-11-23T15:05:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64029",
+   "published_ist": "2026-11-23T17:45:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: PAVNI (GUJ) SOLAR PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/06a109b6535815fc044141a2a5db472c.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: SURAT MULTISPECIALITY HOSPITAL PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-03-184403-yimz6-1172d942ec0558d9df747f766cbcbe2b.pdf",
+   "published_ist": "2026-12-02T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: Marvel Infracon LLP",
+   "link": "https://ibbi.gov.in/uploads/announcement/6780f3d482328b5702c08d232f00a34b.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: Petal Infrastructure LLP",
+   "link": "https://ibbi.gov.in/uploads/announcement/e96f5eebd0b660a69347abc801a643a8.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand dated December 03, 2026 issued under RC No. 9329 of 2026 drawn against Saket Jalan (PAN: [PAN removed]) in the matter of Orange Rich Financials and its proprietor Mr. Saket Jalan",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-dated-december-03-2026-issued-under-rc-no-9329-of-2026-drawn-against-saket-jalan-pan-abspj5836a-in-the-matter-of-orange-rich-financials-and-its-proprietor-mr-saket-jalan_106057.html",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "SEBI Order for Compliance - Notice of Attachment of Bank/Post office Account for Recovery Certificate No.5455 of 2022 against Mr. Ravikumar Parmar in the matter of Gala Global Products Ltd.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-notice-of-attachment-of-bank-post-office-account-for-recovery-certificate-no-5455-of-2022-against-mr-ravikumar-parmar-in-the-matter-of-gala-global-products-ltd-_106108.html",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "SEBI Order for Compliance - Notice of Attachment of Demat Account and Mutual Fund Folios for Recovery Certificate No.5455 of 2022 against Mr. Ravikumar Parmar in the matter of Gala Global Products Ltd.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/sebi-order-for-compliance-notice-of-attachment-of-demat-account-and-mutual-fund-folios-for-recovery-certificate-no-5455-of-2022-against-mr-ravikumar-parmar-in-the-matter-of-gala-global-products-ltd-_106110.html",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Exemption Order in the matter of Centum Electronics Limited",
+   "link": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/exemption_order_centrum.pdf",
+   "published_ist": "2026-12-03T00:00:00+05:30",
+   "reason": "negated: 'Exemption Order' (regulator order or action)"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: NEORIS CONSULTING SERVICES INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/1b79031a0ecc074fc1c88d79829e674b.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "negated: 'Voluntary Liquidation' (insolvency or NCLT proceeding)"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand issued under RC No. 9330 of 2026 drawn against Tirumala Lakshmi Venkata Ramesh (PAN – [PAN removed]) in the matter of Shares Bazaar Pvt Ltd.- Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9330-of-2026-drawn-against-tirumala-lakshmi-venkata-ramesh-pan-admpt9962d-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst_106059.html",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7171 of 2026 filed by Varun Chikhale",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207171%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7172 of 2026 filed by Chander Mohan Mehra",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207172%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7173 of 2026 filed by Amit Jain",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207173%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7175 of 2026 filed by Narendran K",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207175%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7174 of 2026 filed by Jyoti Purbey",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/order%20Appeal%20No.%207174%20of%202026_p.pdf",
+   "published_ist": "2026-12-04T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Certificate No. RC9331 of 2026 Notice of Demand in respect of VCK Share & Stock Broking Services Ltd. (PAN: [PAN removed]) in the matter of VCK Share & Stock Broking Services Ltd.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-no-rc9331-of-2026-notice-of-demand-in-respect-of-vck-share-and-stock-broking-services-ltd-pan-aaacv8988p-in-the-matter-of-vck-share-and-stock-broking-services-ltd-_106124.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Certificate of Completion issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/certificate-of-completion-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106106.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Alka Jain [Defaulter] PAN: [PAN removed] in the matter of front running by Alka Jain (Big Client-Sapphire Intrex Limited): under Recovery Certificate No. 8966 of 2025.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-alka-jain-defaulter-pan-asjpj4155a-in-the-matter-of-front-running-by-alka-jain-big-client-sapphire-intrex-limited-under-recovery-certificate-no-8966-of-2025-_106123.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of market manipulation using social media in the scrip of Moksh Ornaments Limited: under Recovery Certificate No. 9302 of 2026.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-iszps7481g-in-the-matter-of-market-manipulation-using-social-media-in-the-scrip-of-moksh-ornaments-limited-under-recovery-certificate-_106119.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "General Remittance Advice against: Arvind Shukla [Defaulter] PAN: [PAN removed] in the matter of Superior Finlease Ltd.: under Recovery Certificate No. 9278 of 2026.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/general-remittance-advice-against-arvind-shukla-defaulter-pan-iszps7481g-in-the-matter-of-superior-finlease-ltd-under-recovery-certificate-no-9278-of-2026-_106117.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-_106181.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Accounts 15926 of 2026 dated December 07, 2026, against Priyanka Jain [Defaulter] (PAN: [PAN removed]) in the matter of Vedic Ayurveda Ltd (formerly known as KD Leisures Ltd.): under Recovery Certificate No....",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-accounts-15926-of-2026-dated-december-07-2026-against-priyanka-jain-defaulter-pan-bazpj9596e-in-the-matter-of-vedic-ayurveda-ltd-formerly-known-as-kd-leisures-ltd-_106179.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 07, 2026 issued under RC No. 4382 of 2021 drawn against Ankit Yarns Limited in the matter of Failure to obtain SCORES authentication and redress investor grievances.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-4382-of-2021-drawn-against-ankit-yarns-limited-in-the-matter-of-failure-to-obtain-scores-authentication-and-redress-investor-grievances-_106112.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Release Order dated December 07, 2026 issued under RC No. 9322 of 2026 drawn against First Overseas Capital Limited (PAN: [PAN removed]) in the matter of Veerkrupa Jewellers Limited.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-07-2026-issued-under-rc-no-9322-of-2026-drawn-against-first-overseas-capital-limited-pan-aaacl4737a-in-the-matter-of-veerkrupa-jewellers-limited-_106121.html",
+   "published_ist": "2026-12-07T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Completion of Recovery Certificate No. 8963 of 2025 dated December 01, 2025 issued to Nitin Kumar Garg [Defaulter] (PAN: [PAN removed]) in the matter of suspected insider trading activity of certain entities in the scrip of M/s Nucleus S...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-8963-of-2025-dated-december-01-2025-issued-to-nitin-kumar-garg-defaulter-pan-aixpg1991k-in-the-matter-of-suspected-insider-trading-activity-of-certain-enti-_106145.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery Certificate No. 9334 of 2026 issued against Bhupal Nanavath ([PAN removed]) in the matter of Shares Bazaar Pvt. Ltd.- Research Analyst.",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-no-9334-of-2026-issued-against-bhupal-nanavath-byypn2941q-in-the-matter-of-shares-bazaar-pvt-ltd-research-analyst-_106230.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery Certificate number 9333 of 2026 dated December 08, 2026, issued to Madhukar Dubey its proprietorship firm viz Alliance Traders N V Sales Corporation A One Furniture Magnum Industrial (PAN: [PAN removed]) [...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-number-9333-of-2026-dated-december-08-2026-issued-to-madhukar-dubey-its-proprietorship-firm-viz-alliance-traders-n-v-sales-corporation-a-one-furniture-mag-_106143.html",
+   "published_ist": "2026-12-08T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 09, 2026, against Sarang Wadhawan [Defaulter] (PAN: [PAN removed]) in the matter of Dewan Housing Finance Corporation Ltd (DHFL) under Recovery Certificat...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-09-2026-against-sarang-wadhawan-defaulter-pan-aaapw2530r-in-the-matter-of-dewan-housing-finance-corporation-lt-_106232.html",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15925 of 2026 dated December 09, 2026, against Sarang Wadhawan [Defaulter] (PAN: [PAN removed]) in the matter of Dewan Housing Finance Corporation Ltd (DHFL) under Recovery Certificat...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15925-of-2026-dated-december-09-2026-against-sarang-wadhawan-defaulter-pan-aaapw2530r-in-the-matter-of-dewan-housing-finance-corporation-lt-_106234.html",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Appeal No. 7176 of 2026 filed by Amit Jain",
+   "link": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Appeal%20No.%207176%20of%202026%20filed%20by%20Amit%20Jain%20-420_p.pdf",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "reason": "not a company red flag: RTI appeal"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Completion of Recovery Certificate No. 9219 of 2026 issued against Jitendra Surendra Gupta (PAN – [PAN removed]) in the matter of Oriental Trimex Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/completion-of-recovery-certificate-no-9219-of-2026-issued-against-jitendra-surendra-gupta-pan-aejpg1171r-in-the-matter-of-oriental-trimex-limited_106185.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "sebi_rss",
+   "source_kind": "official",
+   "title": "Notice of Demand under Recovery certificate number 9336 of 2026 dated December 10, 2026 issued to Ms. Prasanna Lakshmi Atluri ([PAN removed]) [Defaulter] in the matter of Shares Bazaar Pvt. Ltd. – Research Analyst",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-under-recovery-certificate-number-9336-of-2026-dated-december-10-2026-issued-to-ms-prasanna-lakshmi-atluri-butpa3403m-defaulter-in-the-matter-of-shares-bazaar-pvt-ltd-resear-_106183.html",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "reason": "not a company red flag: recovery proceedings against individuals"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 09, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64163",
+   "published_ist": "2026-12-10T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 10, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64175",
+   "published_ist": "2026-12-11T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Auction of State Government Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64188",
+   "published_ist": "2026-12-11T18:40:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "RBI to conduct 14-day Variable Rate Repo (VRR) auction under LAF on December 14, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64189",
+   "published_ist": "2026-12-11T19:10:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 11, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64190",
+   "published_ist": "2026-12-14T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 14, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64191",
+   "published_ist": "2026-12-14T10:30:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 12, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64192",
+   "published_ist": "2026-12-14T11:40:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 13, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64193",
+   "published_ist": "2026-12-14T11:45:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Auction of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64194",
+   "published_ist": "2026-12-14T19:15:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_kind": "official",
+   "title": "Money Market Operations as on December 14, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64195",
+   "published_ist": "2026-12-15T09:00:00+05:30",
+   "reason": "not a company red flag: market operation"
+  },
+  {
+   "source": "Economic Times",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "ET",
+   "page": 12,
+   "edition_date": "2026-12-09",
+   "source_ref": "ET 2026-12-09 sec.12",
+   "id": "ET-p12-flag-1",
+   "reason": "negated in the summary: 'Non-promoter' (the summary does not report a promoter exit or large stake sale)"
+  },
+  {
+   "source": "Mint",
+   "source_kind": "newspaper",
+   "published_ist": "2026-12-09T00:00:00+05:30",
+   "paper": "Mint",
+   "page": 18,
+   "edition_date": "2026-12-09",
+   "source_ref": "Mint 2026-12-09 sec.18",
+   "id": "Mint-p18-flag-1",
+   "reason": "negated in the summary: 'not promoters' (the summary does not report a promoter exit or large stake sale)"
+  }
+ ],
+ "note": "unresolved = adverse items whose company could not be matched to one NSE symbol; ignored = outside the lookback, not adverse for a listed company, or set aside by a rule. Lists are cut at 200 rows each; counts give the full numbers."
+}

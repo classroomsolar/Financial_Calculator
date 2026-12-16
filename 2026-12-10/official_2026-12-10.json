@@ -2,16 +2,29 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-10",
- "updated_at_ist": "2026-12-15T18:59:27+05:30",
+ "updated_at_ist": "2026-12-16T19:21:58+05:30",
  "counts": {
-  "items": 27,
+  "items": 32,
   "by_source": {
-   "ibbi_public_announcements": 3,
+   "ibbi_public_announcements": 8,
    "rbi_press_releases": 11,
    "sebi_rss": 13
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ADITYA COKE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/0989fcc052ede709d910afb399d5f517.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: ADITYA COKE PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "ADITYA COKE PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
   {
    "source": "ibbi_public_announcements",
    "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
@@ -29,6 +42,19 @@
    "source": "ibbi_public_announcements",
    "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
    "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: ASIA COKE PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-15-210554-wmdvq-e6402a4d81f8b1118f9ddefb24fd927f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: ASIA COKE PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "ASIA COKE PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
    "title": "Public Announcement of Corporate Insolvency Resolution Process: PODDAR HOUSING AND DEVELOPMENT LIMITED",
    "link": "https://ibbi.gov.in/uploads/announcement/2eef5d2dcc02d5a4aa698954caa9436f.pdf",
    "published_ist": "2026-12-10T00:00:00+05:30",
@@ -37,6 +63,45 @@
    "category": "public announcement of corporate insolvency resolution process",
    "subject": "PODDAR HOUSING AND DEVELOPMENT LIMITED",
    "first_seen_ist": "2026-12-11T19:49:30+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: WELLMAN COKE INDIA LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/39f46727e4ba9ef4aa4ce0d6d43f19db.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: WELLMAN COKE INDIA LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "WELLMAN COKE INDIA LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: HALDIA COKE AND CHEMICALS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/e6402a4d81f8b1118f9ddefb24fd927f.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: HALDIA COKE AND CHEMICALS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "HALDIA COKE AND CHEMICALS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: MAHALA COKE PRODUCTS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/e66e23fa49ad83125b663e321cfe9454.pdf",
+   "published_ist": "2026-12-10T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: MAHALA COKE PRODUCTS PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "MAHALA COKE PRODUCTS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
   },
   {
    "source": "ibbi_public_announcements",
