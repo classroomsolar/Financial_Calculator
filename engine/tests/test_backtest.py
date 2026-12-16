@@ -661,7 +661,8 @@ def test_flagged_series_needs_review_row(tmp_path):
     assert eng.rows(cal[k + 30], st)["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
     rv = eng.series_review_status()
     assert rv["pending"] == [{"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT",
-                              "treatment": "excluded like an unadjusted demerger (window + lookback)"}]
+                              "treatment": "excluded from the residual date on (unranked from T's close, sold at "
+                                           "T+1's open, no buy T+1..T+N, lookback)"}]
     row = {"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT", "decision": "CLEARED",
            "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-16", "evidence": "test"}
     ok, _ = make_engine(tmp_path, name="ok", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
@@ -1031,3 +1032,185 @@ def test_grade_replay_equals_case_against_price_stats(eng_info):
         assert u.stretch(s, day) == (st["pct"], st["p95"]), s
         assert u.atr_pct(s, day) == ps["symbols"][s]["atr"]["pct"], s
     assert u.atr_cut(syms, day) == ps["atr_cut_pct"]
+
+
+# ------------------------------------------------------------------ AR-D30 (Check 2): no series-review look-ahead
+def test_series_review_exclusion_starts_at_the_residual_date_never_before(tmp_path):
+    """AR-D30 (Check 2, D122): an unreviewed CA_RESIDUAL_ABOVE_12PCT date T is a price jump nobody knows before T's
+    close. Before T: no sell, no skip, no unrank (the run equals the unflagged run up to T's close). At T's close the
+    stock is unranked (SERIES_REVIEW_PENDING); a held stock is sold at the open of T+1 (series_review_window_exit);
+    no buy from T+1 to T+20 (SERIES_REVIEW_WINDOW_EXCLUDED); unranked while T is inside the 253-session lookback.
+    Fails on main 16e3001: the window started 20 sessions BEFORE T and the stock was sold at T-20's open."""
+    probe, info = make_engine(tmp_path, name="p", n_syms=12)
+    probe.set_window(probe.weekly_days[60], info["sessions"][-1])
+    plain = probe.simulate(settings(**HOLD1), pay_tax=False)
+    b = next(t for t in plain["trades"] if t["side"] == "buy")
+    cal = info["sessions"]
+    k = cal.index(b["trade_date"])
+    t_ = k + 40
+    T = cal[t_]
+    eng, _ = make_engine(tmp_path, name="res", n_syms=12, flags={b["symbol"]: [f"CA_RESIDUAL_ABOVE_12PCT {T}"]},
+                         overrides={"series_review": {"rows": []}})
+    eng.set_window(probe.weekly_days[60], cal[-1])
+    res = eng.simulate(settings(**HOLD1), pay_tax=False)
+    sells = [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "sell"]
+    assert sells, "a held stock must still be sold after the unreviewed residual date"
+    assert sells[0]["exit_reason"] == "series_review_window_exit"
+    assert sells[0]["signal_date"] == T and sells[0]["trade_date"] == cal[t_ + 1]       # earliest sell: T+1 open
+    assert all(t["trade_date"] > T for t in res["trades"] if t["side"] == "sell")
+    # nothing before T's close differs from the unflagged run (no sell, no skip, no unrank before T)
+    assert [c for c in res["curve"] if c[0] <= T] == [c for c in plain["curve"] if c[0] <= T]
+    assert [t for t in res["trades"] if t["trade_date"] <= T] == [t for t in plain["trades"] if t["trade_date"] <= T]
+    st = settings()
+    for day in (cal[t_ - 20], cal[t_ - 10], cal[t_ - 1]):
+        assert eng.in_demerger_window(b["symbol"], day) is None, day
+        assert eng.base(day, True)["insuff"].get(b["symbol"]) == probe.base(day, True)["insuff"].get(b["symbol"]), day
+        assert eng.rows(day, st)["order"] == probe.rows(day, st)["order"], day
+    assert eng.base(T, True)["insuff"].get(b["symbol"]) == "SERIES_REVIEW_PENDING"       # visible at T's close
+    for day in (cal[t_ + 1], cal[t_ + 20]):
+        assert eng.base(day, True)["insuff"].get(b["symbol"]) == "SERIES_REVIEW_WINDOW_EXCLUDED", day
+    assert not [t for t in res["trades"] if t["symbol"] == b["symbol"] and t["side"] == "buy"
+                and cal[t_] < t["trade_date"] <= cal[t_ + 20]]
+
+
+def test_series_review_change_leaves_the_demerger_rule_unchanged(tmp_path):
+    """AR-D30: the unadjusted-DEMERGER rule (an announced ex-date) keeps its window BEFORE and after the ex-date."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    eng, _ = make_engine(tmp_path, name="dem", n_sessions=n, flags={"SYN003": [f"DEMERGER_UNADJUSTED {cal[k]}"]})
+    w = eng.demerger_windows["SYN003"]
+    assert w == [{"ex_date": cal[k], "from": cal[k - 20], "to": cal[k + 20]}]
+    assert eng.base(cal[k - 10], True)["insuff"].get("SYN003") == "DEMERGER_WINDOW_EXCLUDED"
+
+
+def test_reviewed_exclude_row_is_excluded_and_labelled_not_pending(tmp_path):
+    """AR-D30 / D15: a reviewed EXCLUDE row (a real data error) keeps the date excluded exactly like no row, but the
+    report labels it reviewed (flag SERIES_REVIEW_EXCLUDED:n), not pending."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    flag = {"SYN003": [f"CA_RESIDUAL_ABOVE_12PCT {cal[k]}"]}
+    row = {"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT", "decision": "EXCLUDE",
+           "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-17", "evidence": "test"}
+    eng, _ = make_engine(tmp_path, name="ex", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
+    assert eng.base(cal[k + 10], True)["insuff"].get("SYN003") == "SERIES_REVIEW_WINDOW_EXCLUDED"
+    assert eng.base(cal[k + 30], True)["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
+    rv = eng.series_review_status()
+    assert rv["pending"][0]["review"] == {"decision": "EXCLUDE", "reviewed_by": "SYNTHETIC test",
+                                          "reviewed_on": "2026-12-17", "evidence": "test"}
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "SERIES_REVIEW_EXCLUDED:1" in rep["flags"]
+    assert not [f for f in rep["flags"] if f.startswith("SERIES_REVIEW_PENDING")]
+
+
+# ------------------------------------------------------------------ AR-D31 (Check 2): cumulative trials in the report
+def test_report_records_trial_inventory_with_and_without_history(tmp_path):
+    from research import backtest_evidence as be
+    eng, _ = make_engine(tmp_path, name="tr", n_sessions=420)
+    rep0, p0 = bt.run(eng.d.root, tmp_path / "out0", grid="default", engine=eng, log=lambda *a: None)
+    ti0 = rep0["trial_inventory"]
+    assert "TRIAL_HISTORY_NOT_GIVEN" in rep0["flags"] and ti0["history"]["given"] is False
+    assert ti0["n_trials"] == ti0["runs_in_this_report"] + be.STEP4_FLOOR + 17 and "runs" not in ti0
+    hist = tmp_path / "hist"
+    hist.mkdir()
+    (hist / p0.name).write_bytes(p0.read_bytes())           # an earlier report with the very same runs
+    rep1, _ = bt.run(eng.d.root, tmp_path / "out1", grid="default", engine=eng, log=lambda *a: None,
+                     trial_history=hist)
+    ti1 = rep1["trial_inventory"]
+    assert "TRIAL_HISTORY_NOT_GIVEN" not in rep1["flags"] and ti1["history"]["given"] is True
+    import hashlib
+    assert ti1["history"]["files"] == [{"name": p0.name, "sha256": hashlib.sha256(p0.read_bytes()).hexdigest(),
+                                        "runs": ti1["history"]["files"][0]["runs"], "new_distinct_runs": 0}]
+    assert ti1["n_trials"] == ti0["n_trials"]                 # identical series count once
+    assert rep1["verdict"] == rep0["verdict"]                 # the inventory never changes the verdict
+
+
+# ------------------------------------------------------------------ AR-D33 (Check 2): family 5 vs its own TRI
+def test_family5_compared_with_alpha_lowvol_tri_when_present(tmp_path):
+    eng, info = make_engine(tmp_path, name="f5", n_sessions=420)
+    cal = info["sessions"]
+    start, end = cal[260], cal[-1]
+    pts = {d: 1000.0 * (1.0004 ** i) for i, d in enumerate(cal)}
+    eng.bench = {**eng.bench, "TRI": {"NIFTY ALPHA LOW-VOLATILITY 30": {
+        "points": pts, "files": [{"file": "nifty_alpha_lowvol30_tri_long.csv", "sha256": "s"}]}}}
+    c = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", start, end, family_cagr=0.10)
+    days = [d for d in cal if start <= d <= end]
+    curve = [[d, eng.start_value * pts[d] / pts[days[0]]] for d in days]
+    want = bt.curve_metrics(curve, eng.rf_rate)
+    assert c["status"] == "ok" and c["cagr"] == pytest.approx(want["cagr"])
+    assert c["max_drawdown"] == pytest.approx(want["max_drawdown"])
+    assert c["family_cagr_minus_tri"] == pytest.approx(0.10 - want["cagr"], abs=1e-6)
+    assert c["files"] == ["nifty_alpha_lowvol30_tri_long.csv"] and c["window"] == [start, end]
+
+
+def test_family5_tri_missing_only_when_absent(tmp_path):
+    eng, info = make_engine(tmp_path, name="f5m", n_sessions=420)
+    cal = info["sessions"]
+    c = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", cal[260], cal[-1], family_cagr=0.10)
+    assert c["status"] == "MISSING" and "not in" in c["reason"] and "manifest" in c["reason"]
+    eng.bench = {**eng.bench, "TRI": {"NIFTY ALPHA LOW-VOLATILITY 30": {
+        "points": {d: 1000.0 for d in cal[:300]}, "files": [{"file": "x.csv"}]}}}
+    short = bt.tri_comparator(eng, "NIFTY ALPHA LOW-VOLATILITY 30", cal[260], cal[-1], family_cagr=0.10)
+    assert short["status"] == "MISSING" and "cover" in short["reason"]
+    # the families table carries the comparator (no TRI in the SYNTHETIC fixture -> MISSING with the reason)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=make_engine(tmp_path, name="f5r",
+                    n_sessions=420)[0], log=lambda *a: None, families=True)
+    row = rep["studies"]["verdict_config"]["families"]["table"]["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"]
+    assert row["status"] == "MISSING" and "not in" in row["reason"] and "AR-D14" not in row["reason"]
+
+
+# ------------------------------------------------------------------ AR-D34 (Check 2): the live entry point itself
+def test_live_engine_agreement_identical_on_fixture_store(tmp_path):
+    """AR-D34: the report's end-to-end check (scoring.rank_universe, the live entry point, fed from the backtest's own
+    closes and quality scores on three check dates) must show the identical order. Together with
+    test_rank_order_matches_rank_universe this fails when rank_universe is mutated (checked: rank_universe forced to
+    alphabetical order -> both fail)."""
+    eng, _ = make_engine(tmp_path, name="agree", n_sessions=420)
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    ag = rep["live_engine_agreement"]
+    assert len(ag) == 3 and all(a["ranked"] >= 10 for a in ag)
+    assert all(a["identical_order"] and a["first_difference"] is None for a in ag), ag
+    assert "LIVE_ENGINE_RANK_DISAGREEMENT" not in rep["flags"]
+
+
+# ------------------------------------------------------------------ AR-D37 (Check 2): information blocks clipped to --end
+def test_long_history_and_regime_detail_clipped_to_end(tmp_path):
+    pts = {f"20{y:02d}-06-30": 100.0 * 1.1 ** (y - 10) for y in range(10, 27)}
+    tri = {"NIFTY 50": {"points": pts}, "NIFTY200 MOMENTUM 30": {"points": pts},
+           "NIFTY200 QUALITY 30": {"points": {d: v * 1.01 for d, v in pts.items()}}}
+    out = bt.long_history_benchmarks({"TRI": tri}, 0.0, end="2024-12-31")
+    assert out["NIFTY 50 TRI"]["last_date"] == "2024-06-30" and out[bt.BLEND_KEY]["last_date"] == "2024-06-30"
+    eng, info = make_engine(tmp_path, name="clip", n_sessions=420)
+    cal = info["sessions"]
+    end = cal[-30]
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None, end=end)
+    rd = rep["config"]["regime_detail"]
+    assert rd["last_close"] == end and rd["closes"] == len([d for d in eng.regime_dates if d <= end])
+    for v in rep["benchmarks_long_history"].values():
+        assert not isinstance(v, dict) or v.get("last_date") is None or v["last_date"] <= end
+
+
+# ------------------------------------------------------------------ AR-D38 (Check 2): real-engine walk-forward
+def test_walk_forward_real_engine_never_uses_bars_after_train_end(tmp_path):
+    """AR-D38: the real simulate() inside walk_forward. Changing every bar AFTER fold 1's train_end (prices x 0.6)
+    and planting an unreviewed CA_RESIDUAL_ABOVE_12PCT date 5 sessions after it on every stock leaves fold 1's
+    training scores and choice unchanged (fails before AR-D30: the series-review window reached 20 sessions back
+    into the training window); the fold's test result does change (the poison is real)."""
+    kw = dict(n_syms=20, n_sessions=800, seed=11)
+    probe, info = make_engine(tmp_path, name="wf_probe", **kw)
+    cal = info["sessions"]
+    start = cal[253]
+    cands = {"model": settings(), "monthly": settings(**bt.FAMILIES["f2_monthly_15_45"]["settings"])}
+    wf_a = bt.walk_forward(probe, cands, start, cal[-1])
+    f0 = wf_a["folds"][0]
+    train_end = f0["train"][1]
+    T = cal[cal.index(train_end) + 5]
+    flags = {s: [f"CA_RESIDUAL_ABOVE_12PCT {T}"] for s in info["symbols"]}
+    poisoned, _ = make_engine(tmp_path, name="wf_poison", change_after=train_end, change_factor=0.6, flags=flags,
+                              overrides={"series_review": {"rows": []}}, **kw)
+    wf_b = bt.walk_forward(poisoned, cands, start, cal[-1])
+    g0 = wf_b["folds"][0]
+    assert len(wf_a["folds"]) >= 2 and g0["train"] == f0["train"]
+    assert g0["train_post_tax_cagr"] == f0["train_post_tax_cagr"] and g0["chosen"] == f0["chosen"]
+    assert g0["test_return"] != f0["test_return"]

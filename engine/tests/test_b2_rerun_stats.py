@@ -296,8 +296,9 @@ def test_trials_count_every_run_once_plus_earlier_ones():
     assert t["runs_in_this_report"] == 11                       # 1 variant + 10 grid rows
     # Audit A (AUD-A-06): the grid rows of this synthetic report hold no monthly series -> counted in N, not in the
     # variance; one run with a series is not enough for a same-basis variance (None, the DSR test fails closed)
-    assert t["n_trials"] == 11 + 54 + 17 and t["var_trial_sharpe_per_month"] is None
-    assert t["runs_in_variance"] == 1 and t["runs_without_monthly_series"] == 10 + 54 + 17
+    # AR-D31: the Step 4 floor is its file's 111 distinct runs (was 54, the W4 grid size)
+    assert t["n_trials"] == 11 + 111 + 17 and t["var_trial_sharpe_per_month"] is None
+    assert t["runs_in_variance"] == 1 and t["runs_without_monthly_series"] == 10 + 111 + 17
 
 
 def test_switch_on_and_tier_are_computed_with_every_number():
@@ -531,3 +532,80 @@ def test_committed_performance_evidence_is_honest():
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["audit"] == "AUDIT_CONFIRMED" and v["failed_criteria"] == ["C1", "C2", "C3"]
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
+
+
+# ------------------------------------------------------------------ AR-D31 (Check 2): cumulative trial inventory
+def _series_report(seeds, name_sha="x"):
+    """SYNTHETIC report whose grid rows carry their own monthly series (one row per seed)."""
+    import math as _m
+    rep = _report(lambda i: 0.01 + 0.004 * _m.sin(i), lambda i: 0.008 + 0.003 * _m.cos(i))
+    rep["report_sha256"] = name_sha
+    rows = []
+    for k in seeds:
+        c = _curve("2021-01-28", 60, lambda i, k=k: 0.01 * _m.sin(i + k) + 0.002 * k)
+        rows.append({"label": f"s{k}", "post_tax": {"cagr": be.cagr(c), "sharpe": 0.1 * k},
+                     "monthly_return_post_tax": be.monthly_returns(c)})
+    rep["studies"] = {"verdict_config": {"robustness": rows}}
+    return rep
+
+
+def test_trials_without_history_use_the_step4_floor_and_are_flagged():
+    t = be.trial_inventory(_series_report([1, 2, 3]))
+    assert t["runs_in_this_report"] == 4                            # model + 3 rows
+    assert t["n_trials"] == 4 + 111 + 17                             # floor = the Step 4 report's 111 distinct runs
+    assert t["history"]["given"] is False and t["history"]["flag"] == "TRIAL_HISTORY_NOT_GIVEN"
+    step4 = next(e for e in t["earlier"] if e["id"].startswith("step4"))
+    assert step4["runs"] == 111 and step4["floor_used"] is True
+
+
+def test_trial_history_is_cumulative_and_identical_series_count_once(tmp_path):
+    now = _series_report([1, 2, 3], "now")
+    old_same = _series_report([1, 2, 3], "old_same")                 # the same runs again: 0 new trials
+    old_more = _series_report([1, 4, 5, 6], "old_more")              # 3 new series (4, 5, 6)
+    step4 = {"variants": {"default_50q_50m": {"metrics": {"post_tax": {"cagr": 0.07, "sharpe": 0.2}}}},
+             "studies": {"x": [{"post_tax": {"cagr": 0.05 + i / 100, "sharpe": 0.1 + i / 10}} for i in range(5)]},
+             "config": {"start": "2021-12-01", "end": "2026-12-01"}}
+    for nm, doc in (("backtest_a.json", old_same), ("backtest_b.json", old_more), (be.STEP4_REPORT, step4)):
+        (tmp_path / nm).write_text(json.dumps(doc), encoding="utf-8")
+    (tmp_path / "evidence_x.json").write_text(json.dumps({"schema": "backtest-evidence-1.0"}), encoding="utf-8")
+    hist = be.load_trial_history(tmp_path)
+    assert [h["name"] for h in hist] == sorted(["backtest_a.json", "backtest_b.json", be.STEP4_REPORT])  # reports only
+    t = be.trial_inventory(now, history=hist)
+    files = {f["name"]: f for f in t["history"]["files"]}
+    assert files["backtest_a.json"]["new_distinct_runs"] == 0 and files["backtest_b.json"]["new_distinct_runs"] == 3
+    assert files[be.STEP4_REPORT]["new_distinct_runs"] == 6
+    import hashlib
+    assert files["backtest_b.json"]["sha256"] == hashlib.sha256((tmp_path / "backtest_b.json").read_bytes()).hexdigest()
+    step4row = next(e for e in t["earlier"] if e["id"].startswith("step4"))
+    assert step4row["floor_used"] is False and step4row["runs"] == 0      # counted from its file, no floor on top
+    assert t["n_trials"] == 4 + 0 + 3 + 6 + 17
+    assert t["history"]["given"] is True and t["history"]["flag"] is None
+    assert t["runs_in_variance"] == 4 + 3                                 # the step-4 rows hold no series
+    # history without the Step 4 file: its floor (111) is still added
+    t2 = be.trial_inventory(now, history=[h for h in hist if h["name"] != be.STEP4_REPORT])
+    assert t2["n_trials"] == 4 + 3 + 111 + 17
+
+
+def test_evidence_uses_the_trial_inventory_recorded_in_the_report():
+    rep = _series_report([1, 2, 3])
+    rec = be.trial_inventory(rep, history=[{"name": "backtest_b.json", "sha256": "s", "report": _series_report([7, 8])}])
+    rep["trial_inventory"] = {k: v for k, v in rec.items() if k != "runs"}
+    doc = be.build(rep, None, report_name="SYN.json")
+    assert doc["trials"]["n_trials"] == rec["n_trials"] == 4 + 2 + 111 + 17
+    assert doc["trials"]["var_trial_sharpe_per_month"] == pytest.approx(rec["var_trial_sharpe_per_month"])
+    assert doc["trials"]["history"]["files"][0]["name"] == "backtest_b.json"
+    from research import evidence as ev_
+    xs = [x for _, x in be.excess_series(rep["variants"]["default_50q_50m"]["equity_curve_post_tax"],
+                                         rep["benchmarks"][be.N50]["equity_curve"])]
+    assert doc["deflated_sharpe"]["dsr"] == pytest.approx(
+        ev_.deflated_sharpe(xs, rec["n_trials"], rec["var_trial_sharpe_per_month"])["dsr"])
+
+
+def test_same_run_with_and_without_its_series_counts_once():
+    """AR-D31: a variant (series from its curve) repeated as a grid row without a series (same window, post-tax CAGR
+    and Sharpe) is one trial, not two (found on the real 4 Dec report: 114 would have been counted for its 111)."""
+    rep = _series_report([1, 2])
+    v = rep["variants"]["default_50q_50m"]["metrics"]["post_tax"]
+    rep["studies"]["verdict_config"]["robustness"].append({"label": "dup", "post_tax": {"cagr": v["cagr"],
+                                                                                          "sharpe": v["sharpe"]}})
+    assert be.trial_inventory(rep)["runs_in_this_report"] == 3

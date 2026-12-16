@@ -17,6 +17,7 @@ CLI:
   python engine/research/backtest_evidence.py --report engine/reports/backtest_<run>.json \
       --store <market-data checkout> --benchmarks engine/config/benchmarks --out engine/reports/ \
       [--placebos 1000] [--workers 2] [--site-json website/data/performance_evidence.json]
+      [--trial-history <folder of earlier reports, e.g. a backtest-log checkout>]   (AR-D31)
 """
 from __future__ import annotations
 
@@ -44,12 +45,18 @@ PLACEBO_SEED = 20261211
 TIER = {"min_years": 4.0, "max_years": 10.0, "up_leg_min": 0.15, "fall_min": 0.15}   # D45 (B2-6)
 SWITCH_DD_SLACK = 0.05             # D39 test 1: max drawdown no worse than the blend's + 5 points
 # Trials run before this report that are not inside it (counted in the deflated Sharpe ratio, D44 "every trial").
+# AR-D31 (Check 2): the Step 4 report's floor is 111 - the distinct runs its file on backtest-log holds (the 8 Dec
+# evidence file counted exactly 111 from it); the old 54 (the W4 grid size) understated it. With --trial-history
+# the file itself is counted (no floor on top); the floor applies only when that file is not given.
+STEP4_REPORT = "backtest_2026-12-04_6f83063c5c_f5a2065b.json"
+STEP4_FLOOR = 111
 EARLIER_TRIALS = [
     {"id": "step4_report_2026-12-04", "runs": None,
-     "note": "Step 4 report backtest_2026-12-04_6f83063c5c_f5a2065b.json (backtest-log): its runs are counted when "
-             "the file is given with --earlier-report; otherwise this row counts as the W4 grid size (54) as a floor"},
+     "note": f"Step 4 report {STEP4_REPORT} (backtest-log): its runs are counted when the file is given (--trial-history "
+             f"or --earlier-report); otherwise this row counts the {STEP4_FLOOR} distinct runs that file holds as a floor"},
     {"id": "algo_strategies_w5", "runs": 17, "note": "17 algo strategies screened on the same window (W5, algo_stats.json)"},
 ]
+TRIAL_HISTORY_NOT_GIVEN = "TRIAL_HISTORY_NOT_GIVEN"
 
 
 # ------------------------------------------------------------------ curves -> returns
@@ -270,9 +277,39 @@ def excess_sharpe_per_month(monthly: dict | None, bench_monthly: dict) -> float 
     return statistics.fmean(xs) / sd if sd > 0 else None
 
 
-def trial_inventory(report: dict, earlier_report: dict | None = None) -> dict:
-    """Every distinct run of the report (+ the earlier Step 4 report when given) + the 17 algo strategies.
-    Duplicates (same post-tax CAGR and Sharpe: the same setting reported in two tables) count once.
+def load_trial_history(folder) -> list[dict]:
+    """AR-D31: every earlier backtest report JSON in `folder` (e.g. a checkout of branch backtest-log), sorted by file
+    name -> [{"name", "sha256", "report"}]. Files that are not backtest reports (evidence_*, placebo_*, logs: no
+    "variants" key) are skipped."""
+    out = []
+    for p in sorted(Path(folder).glob("*.json")):
+        raw = p.read_bytes()
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if isinstance(doc, dict) and isinstance(doc.get("variants"), dict):
+            out.append({"name": p.name, "sha256": hashlib.sha256(raw).hexdigest(), "report": doc})
+    return out
+
+
+def _trial_keys(rep: dict, r: dict) -> list:
+    """AR-D31: one distinct trial = one monthly post-tax return series (identical series count once, in any report).
+    The same run also appears without its series (a variant repeated as a grid row, older reports), so a run is a
+    duplicate when EITHER key was seen: its series, or its report window + post-tax CAGR (8 d.p.) + Sharpe (6 d.p.)."""
+    cfg = rep.get("config") or {}
+    keys = [("cagr_sharpe", cfg.get("start"), cfg.get("end"), round(r["cagr"], 8), round(r["sharpe_annual"], 6))]
+    m = r.get("monthly")
+    if isinstance(m, dict) and m:
+        keys.append(("monthly", tuple((k, round(float(v), 10)) for k, v in sorted(m.items()))))
+    return keys
+
+
+def trial_inventory(report: dict, earlier_report: dict | None = None, history: list[dict] | None = None) -> dict:
+    """Every distinct run of the report + every distinct run of the earlier reports (AR-D31: `history`, the reports on
+    backtest-log from load_trial_history; or the Step 4 report alone as `earlier_report`) + the 17 algo strategies.
+    A run counts once: identical monthly return series are one trial wherever they appear (_trial_keys). Without the
+    Step 4 file its floor (STEP4_FLOOR) is added; without any history the inventory is flagged TRIAL_HISTORY_NOT_GIVEN.
 
     Audit A (AUD-A-06): the variance of trial Sharpe ratios is taken on the observed statistic's own basis - the
     per-month Sharpe ratio of the monthly EXCESS return vs the NIFTY 50 TRI (of the report the run belongs to) -
@@ -280,39 +317,57 @@ def trial_inventory(report: dict, earlier_report: dict | None = None) -> dict:
     algo strategies) counts in n_trials but is left out of the variance (counted in runs_without_monthly_series);
     absolute post-tax Sharpe ratios are never mixed in. Fewer than 2 runs with a series -> variance None (the
     deflated Sharpe test then fails closed)."""
-    seen, rows = set(), []
-    for src, rep in (("this_report", report), ("step4_report", earlier_report)):
+    sources = [("this_report", None, None, report)]
+    if earlier_report:
+        sources.append(("step4_report", STEP4_REPORT, None, earlier_report))
+    for h in history or []:
+        src = "step4_report" if h["name"] == STEP4_REPORT else "history"
+        sources.append((src, h["name"], h.get("sha256"), h["report"]))
+    seen, rows, files = set(), [], []
+    for src, name, sha, rep in sources:
         if not rep:
             continue
         bc = ((rep.get("benchmarks") or {}).get(N50) or {}).get("equity_curve") or []
         bm = monthly_returns(bc) if bc else {}
+        found = new = 0
         for r in _runs_in({k: v for k, v in rep.items() if k in ("variants", "studies", "execution_variants")}):
-            key = (src, round(r["cagr"], 8), round(r["sharpe_annual"], 6))
-            if key in seen:
+            found += 1
+            keys = _trial_keys(rep, r)
+            dup = any(k in seen for k in keys)
+            seen.update(keys)
+            if dup:
                 continue
-            seen.add(key)
+            new += 1
             sr = excess_sharpe_per_month(r.pop("monthly"), bm)
-            rows.append({"source": src, **r, "sharpe_excess_per_month": sr})
+            rows.append({"source": src, **({"file": name} if name else {}), **r, "sharpe_excess_per_month": sr})
+        if name:
+            files.append({"name": name, "sha256": sha, "runs": found, "new_distinct_runs": new})
     n_report = sum(1 for r in rows if r["source"] == "this_report")
-    n_step4 = sum(1 for r in rows if r["source"] == "step4_report")
+    step4_given = any(src == "step4_report" for src, _n, _s, rep in sources if rep)
     extra = [dict(t) for t in EARLIER_TRIALS]
-    if earlier_report:
-        extra[0]["runs"] = n_step4
-    else:
-        extra[0]["runs"] = 54
-    n_total = n_report + sum(int(t["runs"]) for t in extra)
+    extra[0]["runs"] = 0 if step4_given else STEP4_FLOOR
+    extra[0]["floor_used"] = not step4_given
+    if step4_given:
+        extra[0]["counted_in"] = "history files (distinct runs of the file itself)"
+    n_total = len(rows) + sum(int(t["runs"]) for t in extra)
     srs = [r["sharpe_excess_per_month"] for r in rows if r["sharpe_excess_per_month"] is not None]
     var = statistics.pvariance(srs) if len(srs) > 1 else None
-    without = len(rows) - len(srs)
-    without_total = without + sum(int(t["runs"]) for t in extra if not (t["id"].startswith("step4") and earlier_report))
-    return {"n_trials": n_total, "runs_in_this_report": n_report, "earlier": extra,
+    without_total = (len(rows) - len(srs)) + sum(int(t["runs"]) for t in extra)
+    given = bool(history)
+    return {"n_trials": n_total, "runs_in_this_report": n_report,
+            "runs_from_history": len(rows) - n_report, "earlier": extra,
+            "history": {"given": given, "files": files,
+                        "flag": None if given else TRIAL_HISTORY_NOT_GIVEN,
+                        "rule": "D44 'every trial' (AR-D31): every report on backtest-log counts; a run counts once - "
+                                "a duplicate is an identical monthly return series or the same window + post-tax CAGR "
+                                "+ Sharpe; the Step 4 floor applies only when its file is not given"},
             "var_trial_sharpe_per_month": var,
             "runs_in_variance": len(srs), "runs_without_monthly_series": without_total,
             "var_basis": "variance of the per-month Sharpe ratios of the monthly EXCESS return vs the NIFTY 50 TRI "
                          "(the observed statistic's basis), one per run with a monthly series; runs without one (and "
                          "the algo strategies) count in n_trials only (Audit A, AUD-A-06)",
-            "runs": [{k: r[k] for k in ("source", "path", "label", "cagr", "sharpe_annual", "sharpe_excess_per_month")}
-                     for r in rows]}
+            "runs": [{k: r.get(k) for k in ("source", "file", "path", "label", "cagr", "sharpe_annual",
+                                            "sharpe_excess_per_month")} for r in rows]}
 
 
 # ------------------------------------------------------------------ placebo (same engine, random entries)
@@ -419,7 +474,7 @@ def switch_on_test1(model: dict, n50: dict, blend: dict, tier: dict) -> dict:
 
 
 def build(report: dict, placebo: dict | None, earlier_report: dict | None = None, *, report_name: str = "",
-          w4: dict | None = None) -> dict:
+          w4: dict | None = None, history: list[dict] | None = None) -> dict:
     var = report["variants"][MODEL_KEY]
     mcurve = var["equity_curve_post_tax"]
     bench = report["benchmarks"]
@@ -428,7 +483,11 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         raise ValueError("the report has no NIFTY 50 TRI curve: no evidence statistics (BENCHMARK_MISSING)")
     ex = excess_series(mcurve, n50c)
     xs = [x for _, x in ex]
-    trials = trial_inventory(report, earlier_report)
+    rec = report.get("trial_inventory")
+    if history is None and earlier_report is None and isinstance(rec, dict) and (rec.get("history") or {}).get("given"):
+        trials = dict(rec)          # AR-D31: the cumulative inventory backtest.py --trial-history recorded in the report
+    else:
+        trials = trial_inventory(report, earlier_report, history)
     pl_vals = (placebo or {}).get("values") or []
     var_t = trials["var_trial_sharpe_per_month"]
     res = ev.evaluate(xs, ex, PERIODS, trials["n_trials"], var_t if var_t is not None else 0.0,
@@ -633,6 +692,8 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--placebo-file", help="reuse the placebo_<run>.json of an earlier call (same report)")
     ap.add_argument("--earlier-report", help="the Step 4 report (its runs count as trials)")
+    ap.add_argument("--trial-history", help="AR-D31: folder of every earlier backtest report (branch backtest-log); "
+                                            "all their distinct runs count as trials (D44 'every trial')")
     ap.add_argument("--w4", help="the W4 report, for the comparison block")
     ap.add_argument("--report-location", default="branch backtest-log")
     ap.add_argument("--site-json", help="write the Performance page summary here (e.g. website/data/performance_evidence.json)")
@@ -651,7 +712,11 @@ def main(argv=None) -> int:
                                a.placebos, a.workers)
     earlier = json.loads(Path(a.earlier_report).read_text(encoding="utf-8")) if a.earlier_report else None
     w4 = json.loads(Path(a.w4).read_text(encoding="utf-8")) if a.w4 else None
-    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4))
+    hist = None
+    if a.trial_history:     # AR-D31: the report being read is never its own history
+        hist = [h for h in load_trial_history(Path(a.trial_history))
+                if h["report"].get("report_sha256") != report.get("report_sha256")]
+    doc = _clean(build(report, placebo, earlier, report_name=rp.name, w4=w4, history=hist))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     ep = out / f"evidence_{report.get('run_id') or rp.stem}.json"

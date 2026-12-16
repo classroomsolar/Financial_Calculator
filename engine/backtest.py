@@ -1089,11 +1089,11 @@ class Engine:
     # ---------- G046 / D15 / ST7-7: review-by-exception of flagged history ----------
     def _init_series_review(self):
         """Every flagged symbol-date of the store needs a reviewed row in engine/config/series_review.json or is
-        EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date (the adjusted series still jumps by more than 12% at a corporate
-        action) without a CLEARED row is treated exactly like an unadjusted demerger: a window of
-        demerger_window sessions before / after the date is not ranked or bought, a stock held when the window
-        starts is sold at its first open, and the stock stays unranked while the date is inside its lookback
-        (reasons SERIES_REVIEW_WINDOW_EXCLUDED / SERIES_REVIEW_PENDING). A date that is also an unadjusted
+        EXCLUDED. A CA_RESIDUAL_ABOVE_12PCT date T (the adjusted series still jumps by more than 12% at a corporate
+        action) without a CLEARED row is excluded FROM T ON, never before (AR-D30, D122: the jump is known only at
+        T's close): unranked from T's close while T is inside the lookback (SERIES_REVIEW_PENDING), a stock held at
+        T's close sold at the open of T+1 (series_review_window_exit), no buy from T+1 to T+demerger_window
+        sessions_after (SERIES_REVIEW_WINDOW_EXCLUDED). A date that is also an unadjusted
         demerger is already excluded by that rule. Other flags are cleared by their own existing rule (listed)."""
         doc = self.overrides.get("series_review")
         self.series_review_sha = None
@@ -1122,11 +1122,21 @@ class Engine:
                     self.review_cleared.append({**item, "reviewed_by": r.get("reviewed_by"),
                                                 "reviewed_on": r.get("reviewed_on"), "evidence": r.get("evidence")})
                 else:
-                    self.review_pending.append({**item, "treatment": "excluded like an unadjusted demerger (window + lookback)"})
+                    self.review_pending.append({**item, "treatment": "excluded from the residual date on "
+                                                "(unranked from T's close, sold at T+1's open, no buy T+1..T+N, lookback)",
+                                                # AR-D30 / D15: a reviewed EXCLUDE row (data error) is labelled reviewed
+                                                **({"review": {k_: r.get(k_) for k_ in ("decision", "reviewed_by",
+                                                                                        "reviewed_on", "evidence")}}
+                                                   if r is not None and r.get("decision") == "EXCLUDE" else {})})
+                    # AR-D30 (Check 2, D122): a residual is a price jump, known only at the close of its own session
+                    # T (the first store session on / after the flagged date) - never act before it. The window
+                    # starts at T+1 (the earliest open after the jump is knowable) and ends dem_after sessions
+                    # after T; from T's close the stock is unranked by the lookback rule (review_in_lookback).
+                    # The unadjusted-DEMERGER window above (an announced ex-date) keeps its before / after window.
                     k = bisect.bisect_left(self.cal, parts[1])
-                    if not self.cal:
-                        continue
-                    lo = self.cal[max(0, k - self.dem_before)]
+                    if k + 1 >= len(self.cal):
+                        continue                               # no session after T in the store: nothing to sell into
+                    lo = self.cal[k + 1]
                     hi = self.cal[min(len(self.cal) - 1, k + self.dem_after)]
                     self.demerger_windows.setdefault(sym, []).append(
                         {"ex_date": parts[1], "from": lo, "to": hi, "kind": "series_review"})
@@ -1196,10 +1206,13 @@ class Engine:
             return "UNKNOWN"
         return "RISK_ON" if self.regime_close[k - 1] >= self.regime_ema[k - 1] else "RISK_OFF"
 
-    def regime_detail(self, days: list[str], checks: list[str]) -> dict:
+    def regime_detail(self, days: list[str], checks: list[str], end: str | None = None) -> dict:
         """W4: what the regime gate saw over the window (NIFTY 50 close vs its 200-EMA on the index's own
-        sessions: niftyindices PRICE file from 2021-01-01, then the store after the file's last date)."""
+        sessions: niftyindices PRICE file from 2021-01-01, then the store after the file's last date).
+        AR-D37: the closes listed stop at `end` (default: the window's last day), never after the run's --end."""
         cal = set(self.cal)
+        end = end if end is not None else (days[-1] if days else None)
+        rdates = [d for d in self.regime_dates if end is None or d <= end]
         st = {d: self.regime(d, "nifty50_ema200") for d in checks}
         sess = [self.regime(d, "nifty50_ema200") for d in days]
         changes, prev = [], None
@@ -1208,13 +1221,14 @@ class Engine:
                 changes.append([d, st[d]])
                 prev = st[d]
         file_pts = (self.bench.get("PRICE") or {}).get("NIFTY 50", {}).get("points") or {}
-        return {"source": self.regime_source, "closes": len(self.regime_dates),
-                "first_close": self.regime_dates[0] if self.regime_dates else None,
-                "last_close": self.regime_dates[-1] if self.regime_dates else None,
-                "closes_from_price_file": len(file_pts),
-                "closes_from_store": len(self.regime_dates) - len(file_pts),
-                "first_session_with_known_regime": self.regime_dates[200] if len(self.regime_dates) > 200 else None,
-                "index_only_closes_in_ema": [d for d in self.regime_dates if d not in cal and d >= self.cal[0]]
+        n_file = sum(1 for d in file_pts if end is None or d <= end)
+        return {"source": self.regime_source, "closes": len(rdates),
+                "first_close": rdates[0] if rdates else None,
+                "last_close": rdates[-1] if rdates else None,
+                "closes_from_price_file": n_file,
+                "closes_from_store": len(rdates) - n_file,
+                "first_session_with_known_regime": rdates[200] if len(rdates) > 200 else None,
+                "index_only_closes_in_ema": [d for d in rdates if d not in cal and d >= self.cal[0]]
                 if self.cal else [],
                 "check_days": len(checks),
                 "risk_on_check_days": sum(1 for v in st.values() if v == "RISK_ON"),
@@ -1981,10 +1995,11 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
     return out, flags
 
 
-def long_history_benchmarks(bench: dict, rf) -> dict:
+def long_history_benchmarks(bench: dict, rf, end: str | None = None) -> dict:
     """G051 reading (MB-2): the benchmark TRIs over the LONGEST history their niftyindices files give (not cut to the
     backtest window), and the same B2-4 blend rule on the common span of the two factor TRIs. Information only: the
-    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4."""
+    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4.
+    end (AR-D37): no point after the run's --end date (the report never changes on a later re-run)."""
     tri = (bench or {}).get("TRI") or {}
     out = {"note": "information only - each index over its longest file history; the verdict uses the backtest "
                    "window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)"}
@@ -1992,6 +2007,8 @@ def long_history_benchmarks(bench: dict, rf) -> dict:
     for key, idx in (("NIFTY 50 TRI", "NIFTY 50"), ("NIFTY200 MOMENTUM 30 TRI", "NIFTY200 MOMENTUM 30"),
                      ("NIFTY200 QUALITY 30 TRI", "NIFTY200 QUALITY 30")):
         pts = ((tri.get(idx) or {}).get("points")) or {}
+        if end is not None:
+            pts = {d: v for d, v in pts.items() if d <= end}
         if len(pts) < 3:
             out[key] = {"status": "MISSING", "note": "no niftyindices TRI file"}
             continue
@@ -2261,6 +2278,33 @@ def quality_modes_study(eng: "Engine", S, regime: str, pit_row: dict, summarize)
                     "harm, decided on method first, never on the best CAGR (Step 12, D82 #3)"}
 
 
+def tri_comparator(eng: "Engine", index: str, start: str, end: str, *, family_cagr: float | None = None) -> dict:
+    """AR-D33: a niftyindices TRI over the run's window (same coverage rule as bench_section: at least 95% of the
+    store sessions, both ends present), rebased to the start value; MISSING with the reason when the file is not in
+    the benchmarks manifest or does not cover the window."""
+    book = (eng.bench.get("TRI") or {}).get(index)
+    days = [d for d in eng.cal if start <= d <= end]
+    if not book:
+        return {"status": "MISSING", "index": f"{index} TRI",
+                "reason": f"the {index} TRI file is not in engine/config/benchmarks/manifest.json; compared with the "
+                          "model only"}
+    pts = book.get("points") or {}
+    cover = [d for d in days if d in pts]
+    if not days or len(cover) < 0.95 * len(days) or days[0] not in pts or days[-1] not in pts:
+        return {"status": "MISSING", "index": f"{index} TRI",
+                "reason": f"the {index} TRI file does not cover the window {start}..{end} ({len(cover)} of "
+                          f"{len(days)} sessions); compared with the model only"}
+    curve = [[d, round(eng.start_value * pts[d] / pts[cover[0]], 2)] for d in cover]
+    m = curve_metrics(curve, eng.rf_rate)
+    return {"status": "ok", "index": f"{index} TRI", "files": [f.get("file") for f in book.get("files") or []],
+            "manifest_sha256": eng.bench.get("manifest_sha256"), "window": [start, end],
+            "coverage_sessions": len(cover), "window_sessions": len(days),
+            "cagr": m["cagr"], "max_drawdown": m["max_drawdown"],
+            "family_cagr_minus_tri": _r(family_cagr - m["cagr"], 6)
+            if family_cagr is not None and m["cagr"] is not None else None,
+            "note": "pre-tax index TRI vs the family's post-tax CAGR (the families table basis); information only"}
+
+
 def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> dict:
     """RN-2 (G053 engines, G054; D44 families 1-5, S4 family 6, S11 / S14 family 7, 6.10f): every registered
     setting of FAMILIES run on the same window, costs, PIT lists and regime as the verdict basis; each run is a trial
@@ -2280,9 +2324,10 @@ def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> d
                       "annual_turnover": r["annual_turnover"], "costs_inr": r["costs_inr"],
                       "tax_paid_inr": r["tax_paid_inr"], "gains_split": r.get("gains_split"),
                       "buys": r["buys"], "sells": r["sells"], "exit_reasons": r["exit_reasons"]}
-    table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = {
-        "status": "MISSING", "reason": "the NIFTY Alpha Low-Volatility 30 TRI file is not in "
-                                       "engine/config/benchmarks/manifest.json (AR-D14); compared with the model only"}
+    # AR-D33 (Check 2, D116 (8)): family 5 is compared with its own TRI when the manifest has it (#127), MISSING only
+    # when the file is absent or does not cover the window
+    table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = tri_comparator(
+        eng, "NIFTY ALPHA LOW-VOLATILITY 30", eng.start, eng.end, family_cagr=runs["f5_alpha_lowvol"]["post_tax"]["cagr"])
     return {"rule": "D44 families 1-5 + family 6 (S4 trend filter) + family 7 (S11 / S14 winner handling) + 6.10f "
                     "(5% cap); 6.10d regime on / off = the two study sections",
             "runs": runs, "table": table, "trials": len(runs),
@@ -2384,7 +2429,7 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
 
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
-        families: bool = False) -> tuple[dict, Path]:
+        families: bool = False, trial_history: Path | None = None) -> tuple[dict, Path]:
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
     families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
     6.12 circuit-hit list (report key research_rn2)."""
@@ -2745,8 +2790,11 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "amount_unparsed": d_post["dividend_amount_unparsed"]}
     # G046 (D15, ST7-7): review-by-exception replaces the old blanket flag ADJUSTED_SERIES_NOT_HUMAN_REVIEWED
     review["series_review"] = eng.series_review_status()
-    if eng.review_pending:
-        flags.append(f"SERIES_REVIEW_PENDING:{len(eng.review_pending)}")
+    unreviewed = [p for p in eng.review_pending if "review" not in p]
+    if unreviewed:
+        flags.append(f"SERIES_REVIEW_PENDING:{len(unreviewed)}")
+    if len(unreviewed) < len(eng.review_pending):           # AR-D30 / D15: reviewed EXCLUDE rows (data errors)
+        flags.append(f"SERIES_REVIEW_EXCLUDED:{len(eng.review_pending) - len(unreviewed)}")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
         flags.append(f"UNEXPLAINED_OVERNIGHT_MOVES_OVER_{int(100 * bcfg['overnight_move_review_threshold'])}PCT:{len(unexplained)}")
@@ -2848,7 +2896,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "first_signal_note": "Momentum needs 253 sessions of prices; the store starts "
                                         f"{eng.cal[0]}, so the first full ranking is {start}."},
         "benchmarks": bench,
-        "benchmarks_long_history": long_history_benchmarks(eng.bench, rf),
+        "benchmarks_long_history": long_history_benchmarks(eng.bench, rf, end=end),
         "benchmark_sessions": bench_extra,
         "variants": variants,
         "flags": sorted(set(flags)),
@@ -2877,6 +2925,15 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if families:
         log("RN-2 walk-forward, grade replay, circuit-hit list")
         report["research_rn2"] = research_extras(eng, S, start, end, d_post["trades"])
+    # AR-D31 (Check 2, D44 'every trial'): the cumulative trial inventory - this report's distinct runs + every earlier
+    # report in --trial-history (identical monthly series once) + the Step 4 floor (only without its file) + the 17
+    # algo strategies. Information for the deflated Sharpe; it never changes the verdict above.
+    from research import backtest_evidence as be
+    hist = be.load_trial_history(trial_history) if trial_history else None
+    ti = be.trial_inventory(json.loads(json.dumps(report)), history=hist)
+    report["trial_inventory"] = {k: v for k, v in ti.items() if k != "runs"}
+    if ti["history"]["flag"]:
+        report["flags"] = sorted(set(report["flags"]) | {ti["history"]["flag"]})
     report["report_sha256"] = hashlib.sha256(canon_json(report).encode()).hexdigest()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2893,14 +2950,19 @@ def main(argv=None) -> int:
     ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
     ap.add_argument("--end", help="last session to use (default: the store's last session)")
     ap.add_argument("--families", action="store_true", help="RN-2: D44 families, walk-forward, grade replay, 6.12 list")
+    ap.add_argument("--trial-history", help="AR-D31: folder of every earlier report (branch backtest-log); their "
+                                            "distinct runs count in the report's trial_inventory (D44 'every trial')")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
     rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
-                    families=a.families)
+                    families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")
     print(f"default_50q_50m post-tax CAGR {d0['post_tax']['cagr']}  max DD {d0['post_tax']['max_drawdown']}")
+    ti = rep["trial_inventory"]
+    print(f"trials {ti['n_trials']} (this report {ti['runs_in_this_report']}, history {ti['runs_from_history']} from "
+          f"{len(ti['history']['files'])} files, Step 4 floor {'used' if ti['earlier'][0]['floor_used'] else 'not used'})")
     print(f"VERDICT {rep['verdict']['result']} failed {rep['verdict']['failed_criteria']} "
           f"{rep['verdict']['failed_because']}  flags {len(rep['flags'])}  ({(dt.datetime.now() - t0).seconds}s)")
     return 0
