@@ -307,7 +307,27 @@ def _income_step(st: dict, prev: str, day: str, inc: Income, out: dict) -> None:
                                    "purpose": purpose})
 
 
+def _empty_income(asof, flag: str) -> dict:
+    return {"dividends_inr": 0.0, "interest_inr": 0.0, "credits": [], "flags": [flag], "dividends_missing": {},
+            "cash_yield_missing": {"sessions": 0, "from": None, "to": None}, "unparsed": [], "interest_by_day": [],
+            "cum_by_day": {}, "from": None, "to": asof}
+
+
 def replay(events: list[dict], start_value: float, income: Income | None = None) -> dict:
+    """Lead review (MB-3): a fault while deriving income must never stop the daily run - the replay is done again
+    without income and its income block carries INCOME_ERROR (missing, never a guess)."""
+    if income is None:
+        return _replay(events, start_value, None)
+    try:
+        return _replay(events, start_value, income)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::model income replay failed ({type(e).__name__}: {e}); NAV shown without income")
+        st = _replay(events, start_value, None)
+        st["income"] = _empty_income(getattr(income, "asof", None), "INCOME_ERROR")
+        return st
+
+
+def _replay(events: list[dict], start_value: float, income: Income | None = None) -> dict:
     """Events (persisted + in-memory) -> state.
 
     positions {symbol: {entry_date, invested_inr, fraction, order_id, raw_open, sector, buy_cost_inr}}

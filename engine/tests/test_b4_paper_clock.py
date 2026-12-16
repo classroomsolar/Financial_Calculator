@@ -551,3 +551,18 @@ def test_variants_registered_and_marked(tmp_path):
     assert set(marks) == {v["id"] for v in vs}
     for v in marks.values():
         assert v["mark_status"] == "MISSING" and "RN-2" in v["reason"]
+
+
+def test_a_fault_in_income_never_stops_the_replay(capsys):
+    """Lead review (MB-3): an exception while deriving income gives the plain replay plus INCOME_ERROR, never a
+    failed daily run."""
+    led, rules, ps, events = _income_case()
+
+    class Broken:
+        asof = "2026-12-22"
+        sessions = property(lambda self: (_ for _ in ()).throw(RuntimeError("bad store")))
+    st = led.replay(events, 130_000.0, income=Broken())
+    plain = led.replay(events, 130_000.0)
+    assert st["cash"] == plain["cash"] and st["positions"].keys() == plain["positions"].keys()
+    assert st["income"]["flags"] == ["INCOME_ERROR"] and st["income"]["dividends_inr"] == 0.0
+    assert "model income replay failed" in capsys.readouterr().out

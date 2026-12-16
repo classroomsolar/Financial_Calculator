@@ -573,7 +573,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
     # G041 (MB-3): NSE dividends and idle-cash T-bill interest are derived in every replay that feeds the model's
     # cash (fills, decide, NAV) - never written as events, so nothing is back-dated
-    income = rules.store_income(ps, calendar, costs, asof)
+    try:
+        income = rules.store_income(ps, calendar, costs, asof)
+    except Exception as e:  # noqa: BLE001  (lead review: income must never stop the run)
+        print(f"::warning::model income source failed ({type(e).__name__}: {e}); NAV without income")
+        income = None
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
                                     liq_rank=liq_rank, costs=costs, income=income)
