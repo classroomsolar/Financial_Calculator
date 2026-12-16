@@ -113,7 +113,9 @@ def test_paper_status_enum_is_the_c2_list():
 def test_modes_and_statuses_have_no_api_leftovers():
     raw = json.loads(validate.SCHEMA_PATH.read_text())
     ff = raw["$defs"]["facts_file"]["properties"]
-    assert ff["mode"]["enum"] == ["claude_session", "dry_run"]
+    # gemini_script (GR-2, D95/D100): files converted by engine/news/gemini_import.py from Sir's Apps Script reader;
+    # still no AI key or API call in this repo
+    assert ff["mode"]["enum"] == ["claude_session", "dry_run", "gemini_script"]
     assert ff["status"]["enum"] == ["OK", "PARTIAL", "NO_PAPERS"]
 
 

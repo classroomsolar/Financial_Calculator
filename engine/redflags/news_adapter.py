@@ -10,6 +10,7 @@ For each item in items.red_flags[]:
     page         = source.page
     edition_date = source.date
     summary      = fact.summary
+    reader       = "gemini" when source.reader says the Gemini reader read it (GR-2, D96; key absent otherwise)
     copy_check_status = copy_check.status (B1-2, G002: PASS / TRIMMED / UNVERIFIABLE_SCANNED / ...; None when the
                    item has no copy check - rules.newspaper_evidence then treats it as unverified, fail closed)
     id           = id
@@ -97,6 +98,8 @@ def from_news_facts(doc: dict) -> tuple[list[dict], list[dict]]:
                 "page_label": label}
         cc = it.get("copy_check")
         flat["copy_check_status"] = cc.get("status") if isinstance(cc, dict) and cc.get("status") else None
+        if src.get("reader") == "gemini":          # GR-2 (D96): Gemini items stay SUSPECTED (rules.copy_check_why)
+            flat["reader"] = "gemini"
         if paper in extra_names:
             flat["source_name"] = extra_names[paper] or paper
         if not flat["symbol"]:

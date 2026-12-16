@@ -1,0 +1,65 @@
+# Gemini facts into the engine (plan item GR-2, gap G169; register D95, D96, D100).
+# Started ONLY by the Gemini reader in Sir's own Apps Script (tools/apps_script/gemini_reader.gs) when its timer
+# stops for the day: it shares each facts file and the day manifest view-only by link and sends workflow_dispatch
+# with the manifest's Drive file ID, using the outside-timer token GH_TOKEN (Actions: write, this repo only) kept
+# only in that script's Script Properties - never in this repo or in GitHub Secrets.
+# The runner downloads the files through the public share link (no Drive API, no key), converts them to the
+# news-facts schema (mode gemini_script, every item labelled reader gemini), resolves names to NSE symbols, runs the
+# copy check, keeps Gemini red flags SUSPECTED (D96) and publishes to branch news-facts:
+#   until the switch (GR-4)  -> gemini/<date>/ beside the Claude reader's edition (GR-3 compares the two); the
+#                               morning run is NOT dispatched (the Claude reader dispatches it)
+#   after the switch          -> <date>/facts_<date>.json (the edition), then the morning run (trigger reader)
+# Never a PDF or page text: the runner only ever sees facts and own-words summaries.
+name: gemini-import
+run-name: "gemini-import ${{ inputs.date }}"
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "edition date YYYY-MM-DD (IST)"
+        required: true
+        type: string
+      manifest_id:
+        description: "Drive file ID of gemini_day_<date>.json (shared view-only by link)"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: gemini-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write        # push branch news-facts only
+      actions: write         # dispatch daily_run.yml after the switch (GitHub allows workflow_dispatch from GITHUB_TOKEN)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Download, convert and publish (engine/news/gemini_import.py)
+        id: imp
+        env:
+          DAY: ${{ inputs.date }}
+          MANIFEST_ID: ${{ inputs.manifest_id }}
+        run: |
+          case "$DAY" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "::error::bad date"; exit 1;; esac
+          if ! printf '%s' "$MANIFEST_ID" | grep -Eq '^[A-Za-z0-9_-]{20,120}$'; then echo "::error::bad file ID"; exit 1; fi
+          git config user.name gemini-import-bot
+          git config user.email gemini-import-bot@users.noreply.github.com
+          python engine/news/gemini_import.py run --date "$DAY" --manifest-id "$MANIFEST_ID" \
+            --out "$RUNNER_TEMP/gemini" --publish --github-output "$GITHUB_OUTPUT"
+      - name: Start the morning run (only after the switch, GR-4)
+        if: steps.imp.outputs.morning_dispatch == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run daily_run.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=morning -f trigger=reader
+      - name: No PDF anywhere
+        if: always()
+        run: |
+          found=$(find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" -iname '*.pdf' -not -path '*/.git/*' 2>/dev/null | head -5)
+          if [ -n "$found" ]; then echo "::error title=PDF found::$found"; exit 1; fi
+          echo "no PDF found"

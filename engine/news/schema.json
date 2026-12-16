@@ -787,6 +787,13 @@
      "minimum": 1,
      "maximum": 2000,
      "description": "Optional. Text route only: the page number found in the text - the PDF page from Drive's own page-marker line (the same number the PDF route cites), or a printed page header where a text carries one; null = not known (the site then shows sec.<page>)."
+    },
+    "reader": {
+     "type": "string",
+     "enum": [
+      "gemini"
+     ],
+     "description": "Optional (GR-2, D96). Present only on items read by the Gemini reader in Sir's Apps Script: such items are not grounded in stored page text, so a red flag from them stays SUSPECTED until an NSE filing confirms it. Absent = the Claude reader."
     }
    }
   },
@@ -806,8 +813,10 @@
       "TRIMMED",
       "REMOVED_COPY_RUN",
       "UNVERIFIABLE_SCANNED",
-      "NO_SUMMARY"
-     ]
+      "NO_SUMMARY",
+      "NO_PAPER_TEXT"
+     ],
+     "description": "NO_PAPER_TEXT (GR-2, D100): Gemini reader item - no page text is ever stored, so the 12-word run check against the paper is not possible; quoted runs over 12 words were removed and the summary is at most 40 words. Never counts as grounded."
     },
     "words": {
      "type": "integer",
@@ -1242,7 +1251,8 @@
      "type": "string",
      "enum": [
       "claude_session",
-      "dry_run"
+      "dry_run",
+      "gemini_script"
      ]
     },
     "synthetic": {

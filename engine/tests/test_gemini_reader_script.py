@@ -329,3 +329,72 @@ def test_merge_chunk_and_next_work(helpers):
     assert helpers["merged"] == [2, 2, 1]
     assert helpers["next"] == [1, 1]
     assert helpers["nextDone"] is None
+
+
+# ---------------------------------------------------------------- GR-2 hook (D95, D100): share view-only, dispatch
+def test_gr2_token_comes_from_script_properties_only():
+    need_script()
+    assert "getProperty('GH_TOKEN')" in GS
+    assert "'Bearer ' + token" in GS
+    assert "api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/" in GS
+    assert "var IMPORT_WORKFLOW = 'gemini_import.yml';" in GS and "IMPORT_WORKFLOW + '/dispatches'" in GS
+    assert "ref: 'main'" in GS
+
+
+def test_gr2_files_are_shared_view_only_by_link():
+    need_script()
+    assert "setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW)" in GS
+    assert "Permission.EDIT" not in GS and "Permission.COMMENT" not in GS
+    body = func_body("sharePaperFile_")
+    assert "setSharing" in body
+
+
+def test_gr2_facts_file_carries_no_pdf_file_id():
+    need_script()
+    body = func_body("writePaperOutput_")
+    assert "doc.file_id =" not in body and "delete doc.file_id" in body
+
+
+def test_gr2_dispatch_happens_once_when_the_timer_stops():
+    need_script()
+    assert "sendToEngine_(folder, s)" in func_body("stopTimer_")
+    send = func_body("sendToEngine_")
+    assert "s.dispatch && s.dispatch.ok" in send                     # once a day
+    assert "manifest_id" in send and "date: s.date" in send
+    assert "s.dispatch = null" in func_body("restartToday")           # a re-read sends again
+
+
+def test_gr2_setup_steps_name_gh_token():
+    need_script()
+    assert "GH_TOKEN" in GS[:6000] and "Actions" in GS[:6000]
+
+
+GR2_HARNESS = r"""
+const fs = require('fs'); const vm = require('vm');
+const ctx = {console: console}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+const s = {date: '2026-12-16', state: 'DONE', model: 'm', requests_used: 7, budget: 18, notes: ['n1'],
+  unread_blocks: [{code: 'ET', file: 'ET.pdf', first: 13, last: 24, reason: 'BUDGET_USED'}],
+  papers: [{code: 'BS', file_index: 1, file_name: 'BS.pdf', file_id: 'PDFID1', status: 'READ', error: null,
+            total_pages: 12, output_file_id: 'OUT1', parts: [{file_id: 'PDFID1', gemini_uri: 'https://x/files/abc'}]},
+           {code: 'ET', file_index: 1, file_name: 'ET.pdf', file_id: 'PDFID2', status: 'TOO_BIG', error: 'too big',
+            total_pages: null, output_file_id: null, parts: []}]};
+const m = ctx.dayManifest_(s);
+process.stdout.write(JSON.stringify(m));
+"""
+
+
+def test_gr2_day_manifest_has_no_pdf_ids_or_upload_links(tmp_path):
+    if NODE is None:
+        pytest.skip("node not installed")
+    need_script()
+    (tmp_path / "h.js").write_text(GR2_HARNESS, encoding="utf-8")
+    (tmp_path / "s.js").write_text(GS, encoding="utf-8")
+    out = subprocess.run([NODE, str(tmp_path / "h.js"), str(tmp_path / "s.js")], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    m = json.loads(out.stdout)
+    assert m["kind"] == "gemini_day_manifest" and m["date"] == "2026-12-16" and m["state"] == "DONE"
+    assert [p["facts_file_id"] for p in m["papers"]] == ["OUT1", None]
+    assert m["papers"][1]["status"] == "TOO_BIG" and m["unread_blocks"][0]["first"] == 13
+    text = out.stdout
+    assert "PDFID" not in text and "gemini_uri" not in text and "https://x/files" not in text

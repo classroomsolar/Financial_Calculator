@@ -24,7 +24,7 @@ from news.papers import IST, PAPERS, is_extra_code
 
 SCHEMA_VERSION = "news-facts-1.1"
 
-MODES = ("claude_session", "dry_run")
+MODES = ("claude_session", "dry_run", "gemini_script")   # gemini_script: GR-2 importer (engine/news/gemini_import.py)
 NOTE = ("Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. "
         "Research only; not investment advice; no orders.")
 
