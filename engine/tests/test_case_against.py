@@ -565,3 +565,21 @@ def test_rule_glossary_and_contract_describe_nine_checks_in_the_new_order():
             < text.index("momentum")
     con = json.loads((root / "website/data/contract_latest_2_1.json").read_text(encoding="utf-8"))
     assert "6 = NEGATIVE_NEWS" in json.dumps(con)
+
+
+def test_sector_against_follows_the_bank_sub_map_and_the_rows_own_sector_trend():
+    """DH-3b (G181): check 7 reads the stock's own view (bank sub-map by symbol), and the row's published sector_trend
+    when present, so the line and the row's tag can never disagree."""
+    from decision import sector_trend as st_
+    fs = _trends("UP", sector="Financial Services")
+    psu = dict(_trends("FALLING")["sectors"]["Capital Goods"], index="Nifty PSU Bank")
+    tr = dict(fs, groups={"Financial Services / Public Sector Bank": psu},
+              symbol_group={"SBIN": "Financial Services / Public Sector Bank"})
+    lines = ca.case_against(row("SBIN", "Financial Services"), ctx(sector_trends=tr, watchlist=wl("SBIN")))
+    assert codes(lines) == ["SECTOR_AGAINST"] and "Nifty PSU Bank" in lines[0]["text"]
+    # a non-bank Financial Services row reads the Financial Services index (UP: no line)
+    assert codes(ca.case_against(row("BAJFINANCE", "Financial Services"),
+                                 ctx(sector_trends=tr, watchlist=wl("BAJFINANCE")))) == ["MARKET_FALL"]
+    # the row's own published view wins (todays_list attaches it before the case against is built)
+    r = dict(row("SBIN", "Financial Services"), sector_trend=st_.row_view("Financial Services", fs))
+    assert codes(ca.case_against(r, ctx(sector_trends=tr, watchlist=wl("SBIN")))) == ["MARKET_FALL"]

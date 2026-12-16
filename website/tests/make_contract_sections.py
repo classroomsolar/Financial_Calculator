@@ -159,7 +159,9 @@ SECTOR_TREND = obj({
     ["state", "tag", "kind", "index", "close", "average", "average_prev", "date", "source", "reason"],
     "Optional (DH-3, G166, Jay's addition S16, D85): BUY rows only (a row the live-price guard moved to WATCH keeps "
     "it) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the "
-    "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history); PROXY "
+    "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history; a bank "
+    "by its NSE basic industry: Nifty PSU Bank / Nifty Private Bank / Nifty Bank, else the Financial Services index "
+    "with the reason in basis - DH-3b, G181); PROXY "
     "= the chained median daily return of the industry's member stocks (no index for it; index null, members = how "
     "many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = "
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "

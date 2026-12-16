@@ -313,3 +313,110 @@ def test_pipeline_tags_a_buy_when_the_store_holds_a_falling_sector_index(tmp_pat
         assert r["sector_trend"]["tag"] == "against" and r["sector_trend"]["index"] == mapped[r["sector"]]
         has_line = any(x["code"] == "SECTOR_AGAINST" for x in r["case_against"])
         assert has_line or len(r["case_against"]) == 2          # the line can only be cut by the two-line cap
+
+
+# ---------------------------------------------------------------- DH-3b (G181): the bank sub-map (Jay, 16 Dec 2026)
+BANK_IDX = ("Nifty PSU Bank", "Nifty Private Bank", "Nifty Bank")
+
+
+def _bank_trends(banks, bars_by_index=None):
+    """FS index UP; PSU Bank FALLING; Private Bank UP; Nifty Bank DIP_IN_RISING (FLAT). SYNTHETIC levels."""
+    shapes = {"Nifty Financial Services": UP, "Nifty PSU Bank": FALLING, "Nifty Private Bank": UP,
+              "Nifty Bank": DIP_IN_RISING}
+    idx = bars_by_index if bars_by_index is not None else {k: bars(v) for k, v in shapes.items()}
+    members = {"Financial Services": ["SBIN", "HDFCBANK", "OTHB", "CUB", "BAJFINANCE"]}
+    return st.build(idx, members, {}, ASOF, st.load_map(), banks=banks)
+
+
+BANKS = {"SBIN": "Public Sector Bank", "HDFCBANK": "Private Sector Bank", "OTHB": "Other Bank", "CUB": None}
+
+
+def test_bank_sub_map_names_and_basis_lines():
+    m = st.load_map()
+    b = m["bank_sub_map"]
+    assert b["sector"] == "Financial Services"
+    assert b["rows"]["Public Sector Bank"]["index"] == "Nifty PSU Bank"
+    assert b["rows"]["Private Sector Bank"]["index"] == "Nifty Private Bank"
+    assert b["other_bank"]["index"] == "Nifty Bank"
+    assert all(r.get("basis") for r in list(b["rows"].values()) + [b["other_bank"], b["no_sub_class"]])
+    assert "2026-12-16" in b["index_names_source"]
+    assert set(BANK_IDX) <= set(st.index_names(m))
+    assert not set(st.index_names(m)) & set(backfill.INDICES)
+
+
+def test_psu_bank_row_reads_nifty_psu_bank():
+    tr = _bank_trends(BANKS)
+    v = st.row_view("Financial Services", tr, "SBIN")
+    assert v["index"] == "Nifty PSU Bank" and v["kind"] == "INDEX"
+    assert v["state"] == "FALLING" and v["tag"] == st.TAG and v["close"] == 90.0 and v["date"] == ASOF
+    assert "Public Sector Bank" in v["basis"]
+
+
+def test_private_bank_row_reads_nifty_private_bank_and_any_other_bank_reads_nifty_bank():
+    tr = _bank_trends(BANKS)
+    v = st.row_view("Financial Services", tr, "HDFCBANK")
+    assert v["index"] == "Nifty Private Bank" and v["state"] == "UP" and v["tag"] is None
+    o = st.row_view("Financial Services", tr, "OTHB")
+    assert o["index"] == "Nifty Bank" and o["state"] == "FLAT"
+
+
+def test_bank_without_sub_class_keeps_the_financial_services_mapping_and_says_why():
+    tr = _bank_trends(BANKS)
+    v = st.row_view("Financial Services", tr, "CUB")
+    assert v["index"] == "Nifty Financial Services" and v["state"] == "UP"
+    assert "no NSE basic-industry sub-class" in v["basis"]
+
+
+def test_non_bank_financial_services_row_is_unchanged():
+    old = st.build({"Nifty Financial Services": bars(UP)}, {"Financial Services": ["BAJFINANCE"]}, {}, ASOF)
+    tr = _bank_trends(BANKS)
+    assert st.row_view("Financial Services", tr, "BAJFINANCE") == st.row_view("Financial Services", old)
+    assert st.row_view("Financial Services", tr) == st.row_view("Financial Services", old)
+    # no bank sub-classes passed (an older caller) -> today's mapping for every row, banks included
+    tr0 = _bank_trends(None)
+    assert st.row_view("Financial Services", tr0, "SBIN") == st.row_view("Financial Services", old)
+
+
+def test_a_bank_index_without_a_value_on_the_signal_close_falls_back_to_financial_services_with_its_reason():
+    idx = {"Nifty Financial Services": bars(UP), "Nifty Private Bank": bars(UP),
+           "Nifty PSU Bank": bars(FALLING, end="2026-12-03")}           # ends a session early; Nifty Bank absent
+    tr = _bank_trends(BANKS, idx)
+    v = st.row_view("Financial Services", tr, "SBIN")
+    assert v["index"] == "Nifty Financial Services" and v["state"] == "UP" and v["tag"] is None
+    assert "Nifty PSU Bank" in v["basis"] and "2026-12-03" in v["basis"]
+    o = st.row_view("Financial Services", tr, "OTHB")
+    assert o["index"] == "Nifty Financial Services" and "Nifty Bank" in o["basis"]
+    assert st.row_view("Financial Services", tr, "HDFCBANK")["index"] == "Nifty Private Bank"
+
+
+def test_a_fault_in_the_bank_lookup_never_stops_the_trends(monkeypatch):
+    m = st.load_map()
+    m["bank_sub_map"] = {"sector": "Financial Services", "rows": "broken"}
+    tr = st.build({"Nifty Financial Services": bars(UP)}, {"Financial Services": ["SBIN"]}, {}, ASOF, m,
+                  banks={"SBIN": "Public Sector Bank"})
+    v = st.row_view("Financial Services", tr, "SBIN")
+    assert v["index"] == "Nifty Financial Services" and v["state"] == "UP"
+    assert tr.get("bank_error")
+
+
+def test_bank_sub_classes_read_from_the_universe_classification(tmp_path):
+    banks, err = st.bank_sub_classes()
+    assert err is None
+    assert banks["SBIN"] == "Public Sector Bank" and banks["HDFCBANK"] == "Private Sector Bank"
+    assert banks["CUB"] is None and banks["AUBANK"] is None          # banks with no sub-class in the file
+    assert "BAJFINANCE" not in banks and "TCS" not in banks
+    # only the symbols asked for
+    assert set(st.bank_sub_classes(symbols={"SBIN", "TCS"})[0]) == {"SBIN"}
+    # a file without the classification columns -> no banks, no error; a missing file -> no banks, the error
+    p = tmp_path / "u.csv"
+    p.write_text("symbol,company_name,sector\nSYNA,a,Financial Services\n", encoding="utf-8")
+    assert st.bank_sub_classes(p) == ({}, None)
+    b, e = st.bank_sub_classes(tmp_path / "missing.csv")
+    assert b == {} and e
+
+
+def test_backfill_picks_up_the_three_bank_indices():
+    names, err = backfill.load_sector_indices()
+    assert err is None
+    assert set(BANK_IDX) <= set(names)
+    assert len(names) == len(set(names))

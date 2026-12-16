@@ -292,7 +292,9 @@ def _check_sector_against(row, c, out, skipped):
         skipped.append(_skip("SECTOR_AGAINST", "the sector trends were not worked out in this run"))
         return
     sec = row.get("sector")
-    v = st.row_view(sec, tr)
+    # the row's own published view when todays_list attached it (so the line and the row's tag never disagree), else
+    # the stock's view: a bank follows the bank sub-map by its symbol (DH-3b, G181)
+    v = row["sector_trend"] if isinstance(row.get("sector_trend"), dict) else st.row_view(sec, tr, row.get("symbol"))
     if v is None:
         skipped.append(_skip("SECTOR_AGAINST", f"no sector trend for the stock's sector ({sec or 'not known'})"))
         return

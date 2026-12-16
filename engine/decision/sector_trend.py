@@ -13,23 +13,33 @@ Before a BUY, look at the trend of the stock's sector: a FALLING sector marks th
   index - a PROXY: the chained median daily return of the industry's member stocks (store, split/bonus adjusted).
   The series must have a value ON the signal close, else NO_DATA with the reason (never yesterday's value as today's).
 
+  Banks (DH-3b, G181, Jay's delegated choice of 16 Dec 2026): a bank in Financial Services follows the map's
+  bank_sub_map by its NSE basic industry (engine/config/universe/nifty500.csv, NF-3 classification): Public Sector
+  Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, any other bank sub-class -> Nifty Bank. A bank
+  with no sub-class, or whose bank index has no usable value on the signal close, keeps the Financial Services view
+  and its basis line says why. Every other row is unchanged.
+
 The settings are registered here before any use (D85) and never tuned after.
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
 import statistics
 from pathlib import Path
 
 MAP_FILE = Path(__file__).resolve().parents[1] / "config" / "sector_index_map.json"
+UNIVERSE_FILE = Path(__file__).resolve().parents[1] / "config" / "universe" / "nifty500.csv"
 SETTINGS = {"ma": 50, "slope_sessions": 20, "proxy_min_members": 3}
 STATES = ("UP", "FLAT", "FALLING", "SHORT_HISTORY", "NO_DATA")
 TAG = "against"
 RULE = ("Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session "
         "average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). "
         "The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/"
-        "sector_index_map.json); an industry without one uses the median daily return of its member stocks, "
+        "sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private "
+        "Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial "
+        "Services index, and the basis line says why); an industry without an index uses the median daily return of its member stocks, "
         "labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against "
         "check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a "
         "BUY; a quantity effect can come only through the S17 setup grade, on paper first.")
@@ -74,15 +84,63 @@ def load_map(path=None) -> dict:
         if not isinstance(v, dict) or not v.get("basis") or not (v.get("index") is None or
                                                                  (isinstance(v["index"], str) and v["index"].strip())):
             raise ValueError(f"sector_index_map.json: row {k!r} needs a basis line and an index name or null")
+    if "bank_sub_map" in m:
+        _bank_rows(m["bank_sub_map"])
     return m
 
 
+def _bank_rows(b) -> tuple[str, dict, dict, str]:
+    """-> (sector, {sub-class: row}, other-bank row, no-sub-class basis) of bank_sub_map. Raises ValueError."""
+    ok = lambda r: isinstance(r, dict) and r.get("basis") and isinstance(r.get("index"), str) and r["index"].strip()
+    if not isinstance(b, dict) or not b.get("sector") or not isinstance(b.get("rows"), dict) \
+            or not all(ok(r) for r in b["rows"].values()) or not ok(b.get("other_bank")) \
+            or not (b.get("no_sub_class") or {}).get("basis"):
+        raise ValueError("sector_index_map.json: bank_sub_map needs sector, rows {sub-class: {index, basis}}, "
+                         "other_bank {index, basis} and no_sub_class {basis}")
+    return b["sector"], b["rows"], b["other_bank"], b["no_sub_class"]["basis"]
+
+
+def bank_index_names(m: dict) -> list[str]:
+    """The index names of bank_sub_map (DH-3b), in the file's order; [] when the map has none."""
+    if "bank_sub_map" not in m:
+        return []
+    _, rows, other, _ = _bank_rows(m["bank_sub_map"])
+    out = []
+    for r in list(rows.values()) + [other]:
+        if r["index"] not in out:
+            out.append(r["index"])
+    return out
+
+
+def bank_sub_classes(path=None, symbols=None) -> tuple[dict, str | None]:
+    """DH-3b (G181): {symbol: NSE basic industry or None} for every bank of the universe classification file
+    (engine/config/universe/nifty500.csv: financial_type 'bank' or industry 'Banks'); None = a bank whose sub-class
+    the file does not give. symbols limits the result. Never raises: -> ({}, error) when the file cannot be read; a
+    file without the classification columns (the SYNTHETIC universe) -> ({}, None)."""
+    try:
+        out = {}
+        with open(Path(path or UNIVERSE_FILE), encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                sym = (r.get("symbol") or "").strip().upper()
+                if not sym or (symbols is not None and sym not in symbols):
+                    continue
+                if (r.get("financial_type") or "").strip() == "bank" or (r.get("industry") or "").strip() == "Banks":
+                    out[sym] = (r.get("basic_industry") or "").strip() or None
+        return out, None
+    except Exception as e:  # noqa: BLE001 - display only; the caller keeps today's mapping
+        return {}, f"{type(e).__name__}: {str(e)[:200]}"
+
+
 def index_names(m: dict) -> list[str]:
-    """The distinct sectoral index names of the map, in the map's order."""
+    """The distinct sectoral index names of the map, in the map's order, then the bank sub-map's (DH-3b) - the list
+    the evening market-data job fetches (backfill.load_sector_indices)."""
     out = []
     for v in (m.get("map") or {}).values():
         n = (v or {}).get("index")
         if n and n not in out:
+            out.append(n)
+    for n in bank_index_names(m):
+        if n not in out:
             out.append(n)
     return out
 
@@ -142,9 +200,12 @@ def _view(kind, index, basis, source, closes_by_date: list[tuple[str, float]], a
 
 
 def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: str, m: dict | None = None,
-          source: str = "market-data store index/ (NSE official MCP get_index_history, price index)") -> dict:
+          source: str = "market-data store index/ (NSE official MCP get_index_history, price index)",
+          banks: dict | None = None) -> dict:
     """-> {asof, settings, sectors: {sector: view}} for every sector of members_by_sector. index_bars = {index name:
-    [bars]}; member_bars = {symbol: adjusted bars} (only read for PROXY sectors)."""
+    [bars]}; member_bars = {symbol: adjusted bars} (only read for PROXY sectors). banks = bank_sub_classes() of the
+    run (DH-3b): adds groups / symbol_group for the banks (a fault there -> bank_error, the banks keep the sector's
+    view); None -> today's mapping for every row."""
     m = m if m is not None else load_map()
     rows = m.get("map") or {}
     out = {}
@@ -168,15 +229,61 @@ def build(index_bars: dict, members_by_sector: dict, member_bars: dict, asof: st
             continue
         lv = proxy_levels({s: member_bars[s] for s in syms}, asof, need)
         out[sector] = _view("PROXY", None, basis, src, lv, asof, members=len(syms))
-    return {"asof": asof, "settings": dict(SETTINGS), "sectors": out}
+    res = {"asof": asof, "settings": dict(SETTINGS), "sectors": out}
+    if banks:
+        try:
+            _bank_groups(res, index_bars, members_by_sector, banks, asof, m, source)
+        except Exception as e:  # noqa: BLE001 - display only: the banks keep the Financial Services view
+            res.pop("groups", None)
+            res.pop("symbol_group", None)
+            res["bank_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+    return res
 
 
-def row_view(sector, trends: dict | None) -> dict | None:
-    """The BUY row's sector_trend field: the sector's view plus tag 'against' when FALLING, else tag None.
-    None when the trends were not computed in this run or the row has no sector."""
+def _bank_groups(res, index_bars, members_by_sector, banks, asof, m, source) -> None:
+    """DH-3b (G181): res['groups'] = {group key: view}, res['symbol_group'] = {symbol: group key} for the banks of
+    the sub-map's sector. A bank index without a usable trend on the signal close (NO_DATA / SHORT_HISTORY) -> the
+    bank keeps the sector's view, its basis line naming the index and why."""
+    if "bank_sub_map" not in m:
+        return
+    sector, rows, other, no_sub = _bank_rows(m["bank_sub_map"])
+    base = res["sectors"].get(sector)
+    if not isinstance(base, dict):
+        return
+    groups, sg = {}, {}
+    for sym in members_by_sector.get(sector) or []:
+        if sym not in banks:
+            continue
+        sub = banks[sym]
+        key = f"{sector} / {sub or 'bank, sub-class not known'}"
+        if key not in groups:
+            if not sub:
+                v = dict(base, basis=f"{base.get('basis') or ''} {no_sub}".strip())
+            else:
+                row = rows.get(sub) or other
+                name = row["index"]
+                pts = [(b["date"], b.get("close")) for b in index_bars.get(name) or [] if isinstance(b, dict)
+                       and b.get("date")]
+                v = _view("INDEX", name, f"NSE basic industry '{sub}': {row['basis']}", source, pts, asof)
+                if v["state"] in ("NO_DATA", "SHORT_HISTORY"):
+                    v = dict(base, basis=(f"{base.get('basis') or ''} NSE basic industry '{sub}' maps to {name}, "
+                                          f"which gives no trend today ({v.get('reason')}): judged by the "
+                                          f"{sector} index meanwhile.").strip())
+            groups[key] = v
+        sg[sym] = key
+    res["groups"], res["symbol_group"] = groups, sg
+
+
+def row_view(sector, trends: dict | None, symbol=None) -> dict | None:
+    """The BUY row's sector_trend field: the sector's view (for a bank of the sub-map, given its symbol, its bank
+    group's view - DH-3b) plus tag 'against' when FALLING, else tag None. None when the trends were not computed in
+    this run or the row has no sector."""
     if not trends or not sector:
         return None
     v = (trends.get("sectors") or {}).get(sector)
+    key = (trends.get("symbol_group") or {}).get(symbol) if symbol else None
+    if key and isinstance((trends.get("groups") or {}).get(key), dict):
+        v = trends["groups"][key]
     if not isinstance(v, dict):
         return None
     out = {k: v.get(k) for k in ("state", "kind", "index", "basis", "members", "close", "average", "average_prev",
