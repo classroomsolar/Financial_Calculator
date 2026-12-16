@@ -14,7 +14,9 @@ Output (kept under /tmp, never committed; filing text is never published):
   {"date", "since", "fetched_at_ist", "feeds": {name: STATE}, "feed_notes": {name: reason},
    "items": [{id, feed, title, link, link_kind, published_ist, date_kind, description, flag_words[],
               new_by?, merged_from?}],
-   "seen": {name: [id, ...]}, "truncated": [names], "merged_from_prev": n, "prev_note"?}
+   "seen": {name: [id, ...]}, "truncated": [names], "merged_from_prev": n, "duplicates": {name: n}, "prev_note"?}
+Identical raw items (same id) inside one feed are listed once; the copies dropped are counted in "duplicates" and
+in the feed's note ("duplicates dropped: N", AR-N44).
 Feed STATE (G006; only "failed" is a fault, so only it makes the published file PARTIAL):
   ok            at least one item in the window
   quiet         a valid feed with 0 items, or every item older than the window (note: the newest time)
@@ -132,14 +134,28 @@ def _scan(body: bytes) -> tuple[list[dict] | None, str | None, bool]:
 
 def parse_feed(name: str, body: bytes, since: dt.datetime, max_items: int, *, date: str | None = None,
                fetched_at: dt.datetime | None = None, seen: set | None = None,
-               feed_url: str = "") -> tuple[str, str | None, list[dict], list[str]]:
-    """-> (state, note, items in the window, ids of every raw item read). States: see the module docstring.
+               feed_url: str = "", counts: dict | None = None) -> tuple[str, str | None, list[dict], list[str]]:
+    """-> (state, note, items in the window, ids of every distinct raw item read). States: see the module docstring.
     seen = ids already known from the previous fetch (None = no previous fetch: every undated item counts as new,
-    and the note says so)."""
+    and the note says so). counts (optional dict) gets {"duplicates": N}: identical raw items (same id) dropped."""
     raw, scan_note, cut = _scan(body)
     if raw is None:
         return "failed", scan_note, [], []
     notes = [scan_note] if scan_note else []
+    # AR-N44 (Check 2, D108 (8), D98 (4)): NSE can serve the same item more than once in one feed (Reason For
+    # Encumbrance: 20 items, 6 distinct ids). Keep the first of each id, so every count below is of distinct items.
+    keep, dropped = {}, 0
+    for r in raw:
+        i = item_id(name, r)
+        if i in keep:
+            dropped += 1
+        else:
+            keep[i] = r
+    if dropped:
+        raw = list(keep.values())
+        notes.append(f"duplicates dropped: {dropped}")
+    if counts is not None:
+        counts["duplicates"] = dropped
     if len(raw) > max_items:                                     # G138: cut, never silently
         notes.append(f"truncated {len(raw)}>{max_items}: only the first {max_items} items read")
         raw = raw[:max_items]
@@ -218,7 +234,8 @@ def run(date: str, since: dt.datetime, cfg: dict, opener=urllib.request.urlopen,
     fetched_at = (now or dt.datetime.now(IST)).astimezone(IST)
     out = {"date": date, "since": since.isoformat(timespec="minutes"),
            "fetched_at_ist": fetched_at.isoformat(timespec="seconds"),
-           "feeds": {}, "feed_notes": {}, "items": [], "seen": {}, "truncated": [], "merged_from_prev": 0}
+           "feeds": {}, "feed_notes": {}, "items": [], "seen": {}, "truncated": [], "merged_from_prev": 0,
+           "duplicates": {}}
     prev_seen = (prev or {}).get("seen") if isinstance((prev or {}).get("seen"), dict) else None
     for f in cfg["feeds"]:
         name = f["name"]
@@ -230,10 +247,14 @@ def run(date: str, since: dt.datetime, cfg: dict, opener=urllib.request.urlopen,
             out["feed_notes"][name] = f"fetch failed: {type(e).__name__}: {str(e)[:120]}"
             out["seen"][name] = known[:SEEN_CAP]                 # keep what the previous fetch knew
             continue
+        pc = {}
         state, note, items, ids = parse_feed(name, body, since, int(cfg.get("max_items_per_feed", 2000)),
                                              date=date, fetched_at=fetched_at,
-                                             seen=set(known) if prev_seen is not None else None, feed_url=f["url"])
+                                             seen=set(known) if prev_seen is not None else None, feed_url=f["url"],
+                                             counts=pc)
         out["feeds"][name] = state
+        if pc.get("duplicates"):                                     # AR-N44: copies dropped inside this feed
+            out["duplicates"][name] = pc["duplicates"]
         if note:
             out["feed_notes"][name] = note
             if note.startswith("truncated") or "; truncated" in note:

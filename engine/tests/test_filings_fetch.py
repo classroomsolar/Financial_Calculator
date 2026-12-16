@@ -64,7 +64,9 @@ def test_window_flags_stale_failed_and_empty():
         urls[4]: rss(),                                                             # nothing -> quiet (G006)
         urls[5]: TimeoutError("timed out"),                                         # fetch failed
     }
-    out = ff.run("2026-12-10", SINCE, c, opener=opener_for(bodies), sleep=lambda s: None)
+    # fixed clock (the test failed on the real clock from 17 Dec 2026: the 9 Dec item became 8 days old)
+    out = ff.run("2026-12-10", SINCE, c, opener=opener_for(bodies), sleep=lambda s: None,
+                 now=dt.datetime(2026, 12, 10, 9, 35, tzinfo=IST))
     assert out["feeds"] == {"Announcements": "ok", "Financial Results": "ok", "Corporate Actions": "stale_source",
                             "Board Meetings": "failed", "Reason For Encumbrance": "quiet",
                             "Insider Trading": "failed"}
@@ -251,3 +253,28 @@ def test_feed_note_fits_the_published_limit():
     note = out["feed_notes"]["Reason For Encumbrance"]
     assert len(note) <= rf_filings.MAX_NOTE_CHARS == ff.NOTE_CAP
     assert rf_filings.check_feed_notes(out["feed_notes"]) is None
+
+
+def test_identical_raw_items_are_dropped_inside_parse_feed_and_counted():
+    """AR-N44 (Check 2, D108 (8), D98 (4)): NSE's Reason For Encumbrance feed served 20 items with only 6 distinct ids
+    (runner/state.json vs runner/proof.log). parse_feed keeps the first of each id, says how many copies it dropped,
+    and the window and seen-set hold distinct items only."""
+    names = [f"Synthdup{i} Limited" for i in range(6)]
+    titles = [names[i % 6] for i in range(20)]                          # 20 raw items, 6 distinct ids
+    out = one("Reason For Encumbrance", undated_rss(*titles))
+    enc = [i for i in out["items"] if i["feed"] == "Reason For Encumbrance"]
+    assert len(enc) == 6 and len({i["id"] for i in enc}) == 6
+    assert [i["title"] for i in enc] == names                           # the first of each, in feed order
+    assert "duplicates dropped: 14" in out["feed_notes"]["Reason For Encumbrance"]
+    assert out["duplicates"] == {"Reason For Encumbrance": 14}
+    assert len(out["seen"]["Reason For Encumbrance"]) == 6
+    assert "6 item(s) without pubDate" in out["feed_notes"]["Reason For Encumbrance"]   # counts distinct items
+    # a dated feed with an exact copy: one item kept; a feed without copies has no note and no count
+    dup = ("SYNTHCO Ltd - Outcome", "x", "10-Dec-2026 09:00:00")
+    body = ('<?xml version="1.0"?><rss version="2.0"><channel><title>NSE</title>' + 2 * (
+        f"<item><title>{dup[0]}</title><link>https://nsearchives.nseindia.com/x/a.pdf</link>"
+        f"<description>{dup[1]}</description><pubDate>{dup[2]}</pubDate></item>") + "</channel></rss>").encode()
+    out2 = one("Announcements", body)
+    assert sum(1 for i in out2["items"] if i["feed"] == "Announcements") == 1
+    assert out2["duplicates"] == {"Announcements": 1}
+    assert "duplicates dropped" not in (out2["feed_notes"].get("Board Meetings") or "")
