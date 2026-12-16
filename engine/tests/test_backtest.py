@@ -952,6 +952,21 @@ def test_family8_grade_replay_known_answer():
     assert math.isclose(a["avg_net_return_pct"], (18.811881 - 11.881188) / 2, abs_tol=1e-5)
     assert math.isclose(a["profit_factor"], 190.0 / 120.0, rel_tol=1e-6)
     assert a["too_few_trades"] is True and sp["B"]["trades"] == 0 and sp["B"]["open"] == 1
+    # a leftover-cash buy below Rs 1,000 is not a pick: left out (its charges would swamp the average)
+    dust = trades + [{"symbol": "D", "side": "buy", "signal_date": "2024-01-05", "trade_date": "2024-01-08",
+                      "value_inr": 0.41, "cost_inr": 15.0},
+                     {"symbol": "D", "side": "sell", "buy_date": "2024-01-08", "trade_date": "2024-02-01",
+                      "value_inr": 0.42, "cost_inr": 0.1}]
+    sp2 = gr.split(dust, {**grades, ("D", "2024-01-05"): "A+"}, min_trades=30)
+    assert sp2["A+"]["trades"] == 2 and sp2["A+"]["dust_excluded"] == 1
+    assert sp2["A+"]["avg_net_return_pct"] == a["avg_net_return_pct"]
+
+
+def test_walk_forward_ties_keep_the_model():
+    eng = _StubEngine(b_after=0.5)
+    wf = bt.walk_forward(eng, {"model": {"name": "A"}, "Z": {"name": "A"}}, eng.cal[0], eng.cal[-1])
+    assert all(f["chosen"] == "model" for f in wf["folds"])
+    assert wf["chained_test_return"] == wf["model_chained_test_return"]
 
 
 class _StubEngine:

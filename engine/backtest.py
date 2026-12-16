@@ -2321,7 +2321,7 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
     old = (getattr(eng, "start", None), getattr(eng, "end", None))
     folds, chain, chain_model = [], 1.0, 1.0
     names = sorted(candidates)
-    model_name = "model" if "model" in candidates else names[0]
+    model_name = "model" if "model" in candidates else None
     for i, b in enumerate(bounds):
         train_end = cal[cal.index(b) - 1]
         test_end = cal[cal.index(bounds[i + 1]) - 1] if i + 1 < len(bounds) else cal[-1]
@@ -2330,7 +2330,8 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
             eng.set_window(start, train_end)
             scores[n] = _cagr_of(eng.simulate(candidates[n], pay_tax=True, record_trades=False)["curve"])
         ok = [n for n in names if scores[n] is not None]
-        chosen = sorted(ok, key=lambda n: (-scores[n], n))[0] if ok else None     # ties: name order
+        # ties: the model first (a variant must be strictly better to replace it), then name order
+        chosen = sorted(ok, key=lambda n: (-scores[n], n != model_name, n))[0] if ok else None
 
         def seg(n):
             eng.set_window(start, test_end)
@@ -2338,7 +2339,7 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
             return pts[test_end] / pts[train_end] - 1.0 if pts.get(train_end) else None
 
         r = seg(chosen) if chosen else None
-        rm = seg(model_name)
+        rm = seg(model_name) if model_name else None
         if r is not None:
             chain *= 1 + r
         if rm is not None:

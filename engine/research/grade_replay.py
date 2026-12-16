@@ -115,17 +115,25 @@ def replay(eng, st, trades: list[dict]) -> dict:
     return out
 
 
-def split(trades: list[dict], grades: dict, *, min_trades: int = 30) -> dict:
-    """Closed round trips per grade, after all costs. grades: {(symbol, signal_date): grade}."""
+MIN_BUY_INR = 1000.0
+
+
+def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr: float = MIN_BUY_INR) -> dict:
+    """Closed round trips per grade, after all costs. grades: {(symbol, signal_date): grade}. A buy below
+    `min_buy_inr` (leftover cash in a Rs 10 lakh book, not a pick: its charges swamp the return) is left out and
+    counted in dust_excluded."""
     buys = {(t["symbol"], t["trade_date"]): t for t in trades if t.get("side") == "buy"}
     legs: dict = {}
     for t in trades:
         if t.get("side") == "sell":
             legs.setdefault((t["symbol"], t.get("buy_date")), []).append(t)
-    res = {g: {"rets": [], "gains": [], "open": 0} for g in ("A+", "B", "WATCH", "UNGRADED")}
+    res = {g: {"rets": [], "gains": [], "open": 0, "dust": 0} for g in ("A+", "B", "WATCH", "UNGRADED")}
     for key, b in sorted(buys.items()):
         g = grades.get((b["symbol"], b.get("signal_date")), "UNGRADED")
         g = g["grade"] if isinstance(g, dict) else g
+        if float(b["value_inr"]) < min_buy_inr:
+            res[g]["dust"] += 1
+            continue
         ls = legs.get(key) or []
         if not any(lg.get("exit_reason") not in PARTIAL_EXITS for lg in ls):
             res[g]["open"] += 1
@@ -139,7 +147,7 @@ def split(trades: list[dict], grades: dict, *, min_trades: int = 30) -> dict:
         n = len(r["rets"])
         wins = sum(x for x in r["gains"] if x > 0)
         losses = -sum(x for x in r["gains"] if x < 0)
-        out[g] = {"trades": n, "open": r["open"],
+        out[g] = {"trades": n, "open": r["open"], "dust_excluded": r["dust"],
                   "win_rate": round(sum(1 for x in r["rets"] if x > 0) / n, 6) if n else None,
                   "avg_net_return_pct": round(100 * statistics.fmean(r["rets"]), 6) if n else None,
                   "profit_factor": round(wins / losses, 6) if losses > 0 else None,
