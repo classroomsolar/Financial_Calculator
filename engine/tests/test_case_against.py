@@ -324,3 +324,173 @@ def test_pipeline_price_statistics_fault_is_a_status_never_a_crash():
     status = {}
     assert pipeline._case_stats(PS(), [{"symbol": "AAA"}], "2026-12-15", status) is None
     assert status["case_against_stats"]["status"] == "failed"
+
+
+# ---------------------------------------------------------------- NR-2 / G173: check 2 with the dated filings events
+NXT = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
+BM_LINK = "https://nsearchives.nseindia.in/corporate/SYNA_02122026_bm.pdf"
+
+
+def test_undated_board_meeting_notice_skips_check_2_with_its_reason():
+    ev = {"SYNA": [{"kind": "BOARD_MEETING", "date": None, "reason": "NO_DATE_IN_TEXT", "feed_date": "2026-12-03",
+                    "link": BM_LINK, "source": "NSE-RSS Board Meetings"}]}
+    d = ca.case_against_detail(row(), ctx(events=ev, next_sessions=NXT))
+    sk = {x["code"]: x for x in d["skipped"]}
+    assert "RESULTS_SOON" in sk and "2026-12-03" in sk["RESULTS_SOON"]["reason"]
+    assert "no meeting date" in sk["RESULTS_SOON"]["reason"] and "NO_DATE_IN_TEXT" in sk["RESULTS_SOON"]["reason"]
+    # a dated notice of the same stock inside the window still gives the line (and then it is not skipped)
+    ev["SYNA"].append({"kind": "RESULTS", "date": "2026-12-08", "source": "NSE-RSS Board Meetings"})
+    d2 = ca.case_against_detail(row(), ctx(events=ev, next_sessions=NXT))
+    assert codes(d2["lines"])[0] == "RESULTS_SOON" and d2["lines"][0]["number"] == 2
+    assert "RESULTS_SOON" not in [x["code"] for x in d2["skipped"]]
+
+
+def test_an_undated_twin_of_a_dated_notice_does_not_block_check_2():
+    # NSE lists one notice twice (a PDF and an XBRL item, probe 11 Dec 2026): when a same-day notice of the stock gave
+    # the date, the undated twin is that notice - check 2 is decided by the dated one
+    ev = {"SYNA": [{"kind": "RESULTS", "date": "2026-12-21", "feed_date": "2026-12-03", "source": "NSE"},
+                   {"kind": "BOARD_MEETING", "date": None, "reason": "NO_DATE_IN_TEXT", "feed_date": "2026-12-03",
+                    "link": BM_LINK, "source": "NSE-RSS Board Meetings"}]}
+    d = ca.case_against_detail(row(), ctx(events=ev, next_sessions=NXT))
+    assert "RESULTS_SOON" not in codes(d["lines"]) + [x["code"] for x in d["skipped"]]
+
+
+def test_a_short_events_record_is_never_read_as_clear():
+    note = "the NSE board-meeting record covers 2026-12-04 only (needs 30 days); an earlier notice could be missing"
+    # no notice for the stock and a record shorter than 30 days: skipped with the record's own reason
+    d = ca.case_against_detail(row(), ctx(events={}, next_sessions=NXT, events_note=note))
+    assert {x["code"]: x["reason"] for x in d["skipped"]}["RESULTS_SOON"] == note
+    # a notice inside the window is shown even then
+    ev = {"SYNA": [{"kind": "RESULTS", "date": "2026-12-09", "source": "NSE-RSS Board Meetings"}]}
+    d2 = ca.case_against_detail(row(), ctx(events=ev, next_sessions=NXT, events_note=note))
+    assert codes(d2["lines"])[0] == "RESULTS_SOON" and d2["lines"][0]["number"] == 3
+    # no events at all (None): the reason given by the run is used
+    d3 = ca.case_against_detail(row(), ctx(events=None, events_note="no runner file in the last 30 days"))
+    assert {x["code"]: x["reason"] for x in d3["skipped"]}["RESULTS_SOON"] == "no runner file in the last 30 days"
+    # a full record and no notice: checked and clear (neither a line nor a skip)
+    d4 = ca.case_against_detail(row(), ctx(events={}, next_sessions=NXT, events_note=None))
+    assert "RESULTS_SOON" not in codes(d4["lines"]) + [x["code"] for x in d4["skipped"]]
+
+
+# ---- the loader (engine/decision/redfeed.py load_events) and the pipeline wiring
+import datetime as _dt  # noqa: E402
+import json as _json  # noqa: E402
+
+from decision import redfeed  # noqa: E402
+
+
+def _events_file(root, day, events=(), skipped=(), *, route="runner", bm_state="ok", status="OK"):
+    base = root / route if route else root
+    p = base / day / f"filings_{day}.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"schema_version": "filings-facts-1.0", "kind": "nse_filing_facts", "date": day,
+           "generated_at_ist": f"{day}T10:30:00+05:30", "mode": "runner_rss", "synthetic": False, "status": status,
+           "feeds": {"Board Meetings": bm_state}, "items": [], "events": list(events),
+           "events_skipped": list(skipped), "note": "SYNTHETIC test file"}
+    p.write_text(_json.dumps(doc), encoding="utf-8")
+    return p
+
+
+def _ev(sym, meeting, feed_day, kind="RESULTS", n=1):
+    return {"symbol": sym, "company": f"{sym} Limited", "kind": kind, "meeting_date": meeting, "date_text": meeting,
+            "link": f"https://nsearchives.nseindia.in/corporate/{sym}_{n}_bm.pdf",
+            "feed_date": f"{feed_day}T17:00:00+05:30", "source": "NSE-RSS Board Meetings",
+            "summary": "Built by code from NSE's Board Meetings feed (SYNTHETIC test row)."}
+
+
+NOW_EV = _dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+
+
+def test_load_events_reads_the_runner_route_in_proof_mode_and_the_edition_in_source_mode(tmp_path):
+    _events_file(tmp_path, "2026-12-07", [_ev("SYNA", "2026-12-09", "2026-12-04")])
+    _events_file(tmp_path, "2026-12-07", [_ev("SYNB", "2026-12-10", "2026-12-04")], route=None)
+    ev, info = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert set(ev) == {"SYNA"} and ev["SYNA"][0]["date"] == "2026-12-09" and ev["SYNA"][0]["kind"] == "RESULTS"
+    assert "2026-12-04" in ev["SYNA"][0]["source"] and info["route"] == "runner/" and info["status"] == "ok"
+    ev2, info2 = redfeed.load_events(tmp_path, NOW_EV, mode="source", holidays=H.HOLIDAYS)
+    assert set(ev2) == {"SYNB"} and info2["route"] == "top-level"
+    # no checkout, or no file in the window: None with the reason (check 2 skipped, never "clear")
+    assert redfeed.load_events(None, NOW_EV, mode="proof", holidays=H.HOLIDAYS)[0] is None
+    none_ev, why = redfeed.load_events(tmp_path / "nothing", NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert none_ev is None and why["note"] and why["status"] == "disabled"
+
+
+def test_load_events_coverage_and_undated_notices(tmp_path):
+    # 30 days of runner files (every session 2026-11-07 .. 2026-12-07) with one gap-free run: complete
+    d = _dt.date(2026, 11, 7)
+    while d <= NOW_EV.date():
+        if d.weekday() < 5 and d not in H.HOLIDAYS["dates"]:
+            _events_file(tmp_path, d.isoformat())
+        d += _dt.timedelta(days=1)
+    _events_file(tmp_path, "2026-12-04", [_ev("SYNA", "2026-12-09", "2026-12-04")],
+                 [{"symbol": "SYNC", "company": "SYNC Limited", "link": "https://nsearchives.nseindia.in/corporate/c.pdf",
+                   "feed_date": "2026-12-04T18:00:00+05:30", "reason": "NO_DATE_IN_TEXT"},
+                  {"symbol": None, "company": "Unlisted Co", "link": "https://nsearchives.nseindia.in/corporate/u.pdf",
+                   "feed_date": "2026-12-04T18:00:00+05:30", "reason": "UNRESOLVED"}])
+    ev, info = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert info["complete"] is True and info["note"] is None
+    assert ev["SYNC"] == [{"kind": "BOARD_MEETING", "date": None, "reason": "NO_DATE_IN_TEXT",
+                           "feed_date": "2026-12-04", "link": "https://nsearchives.nseindia.in/corporate/c.pdf",
+                           "source": "NSE-RSS Board Meetings"}]
+    assert all(e.get("date") or e.get("reason") for es in ev.values() for e in es)
+    # a session whose file has the Board Meetings feed failed breaks the record: incomplete, with the reason
+    _events_file(tmp_path, "2026-12-02", bm_state="failed")
+    ev2, info2 = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert info2["complete"] is False and "2026-12-03" in info2["note"] and "30 days" in info2["note"]
+    # today's file missing: incomplete too
+    (tmp_path / "runner" / "2026-12-07" / "filings_2026-12-07.json").unlink()
+    _ev3, info3 = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert info3["complete"] is False and "2026-12-07" in info3["note"]
+    # a file with a bad event row is not used (named in bad), never half-read
+    _events_file(tmp_path, "2026-12-04", [dict(_ev("SYNA", "2026-12-09", "2026-12-04"), kind="AGM")])
+    ev4, info4 = redfeed.load_events(tmp_path, NOW_EV, mode="proof", holidays=H.HOLIDAYS)
+    assert "SYNA" not in ev4 and any("2026-12-04" in b for b in info4["bad"])
+
+
+def test_case_sessions_are_the_next_five_listed_sessions():
+    from decision import pipeline
+    assert pipeline._case_sessions("2026-12-04", H.HOLIDAYS) == NXT
+    # 24 Dec 2026 + 5 sessions runs into 2027, a year with no NSE holiday list: unknown, never guessed
+    assert pipeline._case_sessions("2026-12-24", H.HOLIDAYS) is None
+    assert pipeline._case_sessions("2026-12-04", {"status": "disabled", "dates": {}, "years": set()}) is None
+
+
+def test_pipeline_board_meeting_3_sessions_ahead_gives_results_soon(tmp_path):
+    """G173 acceptance: a Board Meetings event (runner proof route) with a meeting date 3 sessions after the signal
+    close gives a RESULTS_SOON line on that BUY row; a notice without a date gives a skip with its reason."""
+    base_doc = H.run(H.env(tmp_path / "a", now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV)["doc"]
+    buys = [r["symbol"] for r in base_doc["todays_list"]["buy"]]
+    assert len(buys) >= 2
+    fdir = tmp_path / "filings"
+    _events_file(fdir, "2026-12-07", [_ev(buys[0], "2026-12-09", "2026-12-04")],
+                 [{"symbol": buys[1], "company": f"{buys[1]} Limited", "reason": "NO_DATE_IN_TEXT",
+                   "link": "https://nsearchives.nseindia.in/corporate/x.pdf", "feed_date": "2026-12-04T18:00:00+05:30"}])
+    doc = H.run(H.env(tmp_path / "b", now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV, filings_dir=fdir)["doc"]
+    assert V.validate(doc, require_version="2.1") == []
+    rows = {r["symbol"]: r for r in doc["todays_list"]["buy"]}
+    line = next(x for x in rows[buys[0]]["case_against"] if x["code"] == "RESULTS_SOON")
+    assert line["number"] == 3 and "2026-12-09" in line["text"] and line["text"].startswith("Results")
+    sk = {x["code"]: x["reason"] for x in rows[buys[1]].get("case_against_skipped") or []}
+    assert "no meeting date" in sk["RESULTS_SOON"]
+    st = doc["pipeline_status"]["sources"]["case_against_events"]
+    assert st["status"] == "ok" and st["route"] == "runner/" and st["complete"] is False
+    # the validator re-checks the line's number: a session count inside the 5-session window
+    import copy as _copy
+    bad = _copy.deepcopy(doc)
+    b = next(r for r in bad["todays_list"]["buy"] if r["symbol"] == buys[0])
+    next(x for x in b["case_against"] if x["code"] == "RESULTS_SOON")["number"] = 9
+    assert any("RESULTS_SOON 9" in e for e in V.validate(bad, require_version="2.1"))
+    # same order, labels and blocks as without the events: display only
+    assert [r["symbol"] for r in doc["todays_list"]["buy"]] == buys
+
+
+def test_pipeline_events_fault_is_a_status_never_a_crash(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("checkout unreadable")
+    monkeypatch.setattr(redfeed, "load_events", boom)
+    doc = H.run(H.env(tmp_path, now=NOW_EV), now=NOW_EV, clock=lambda: NOW_EV, filings_dir=tmp_path / "f")["doc"]
+    assert doc["todays_list"]["buy"]
+    st = doc["pipeline_status"]["sources"]["case_against_events"]
+    assert st["status"] == "failed" and "OSError" in st["error"]
+    for r in doc["todays_list"]["buy"]:
+        assert "RESULTS_SOON" in [x["code"] for x in r.get("case_against_skipped") or []]

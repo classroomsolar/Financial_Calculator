@@ -289,6 +289,20 @@ TODAYS_LIST = obj({
     "hash. A file without this section (written before batch 5, or a run where the list could not be built: "
     "todays_list_reason) is valid; the website then says 'Today's list not published yet'.")
 
+# NR-2 (G019): news vs NSE filings, optional on company_news items (and, hand-kept, on red_flags rows)
+FILING_MATCH = {"type": "string", "enum": ["MATCH", "RELATED", "NONE"],
+                "description": "News vs NSE filings (G019): MATCH = a filing of the same stock and event type from 3 "
+                               "days before to 1 day after the news date; RELATED = another filing of the stock in "
+                               "that window; NONE = none (filing_match_reason says why). Evidence only: it never "
+                               "changes a red-flag level (D20). Company news has no red-flag type, so never MATCH."}
+FILING_REF = {"type": ["object", "null"], "properties": {"feed": STR, "date": DATE, "type": STR,
+                                                          "link": {"type": "string", "pattern": "^https://"}},
+              "description": "The filing found (MATCH / RELATED); null with NONE."}
+FILING_MATCH_REASON = {"type": ["string", "null"],
+                       "enum": ["FILINGS_MISSING", "FILINGS_NOT_CURRENT", "NO_FILING_IN_WINDOW", "NO_NEWS_DATE",
+                                "NO_SYMBOL", "LINKER_FAILED", None],
+                       "description": "Why filing_match is NONE (only then)."}
+
 STOCK_NEWS = obj({
     "status": SECTION_STATUS, "built_by_mode": MODE, "edition": DATE_N, "asof": DATE_N, "sessions": arr(DATE),
     "symbols": {"type": "object", "additionalProperties": obj({
@@ -296,7 +310,9 @@ STOCK_NEWS = obj({
         "company_news": arr(obj({"id": STR_N, "category": STR_N,
                                  "polarity": {"type": ["string", "null"], "enum": ["POSITIVE", "NEGATIVE", "NEUTRAL", None]},
                                  "rule": STR_N, "paper": SOURCE_CODE, "paper_name": STR_N, "page": INT_N,
-                                 "page_label": PAGE_LABEL, "date": DATE_N, "summary": SUMMARY}), maxItems=6),
+                                 "page_label": PAGE_LABEL, "date": DATE_N, "summary": SUMMARY,
+                                 "filing_match": FILING_MATCH, "filing_ref": FILING_REF,
+                                 "filing_match_reason": FILING_MATCH_REASON}), maxItems=6),
         "red_flags": arr(obj({"type": STR_N, "level": {"type": ["string", "null"]}}), maxItems=6),
         "filings": arr(obj({"type": STR_N, "title": STR_N, "link": {"type": ["string", "null"], "pattern": "^https://"},
                             "published_ist": STR_N, "summary": SUMMARY}), maxItems=6),

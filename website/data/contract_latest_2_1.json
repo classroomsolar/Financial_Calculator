@@ -1323,6 +1323,54 @@
      "effect": {
       "type": "string",
       "description": "Engine text for a holder: CONFIRMED -> 'SELL at the next open (D20, D22c)'; SUSPECTED -> 'No new buys until confirmed or cleared (D20)'. For a CONFIRMED flag on a stock that neither the model portfolio (no SELL/TRIM action for it today) nor Sir's loaded holdings contain, the website shows 'Avoid new buys; if you hold it: sell at the next open (D22c)' instead (the model itself publishes WATCH D20 for such a stock)."
+     },
+     "filing_match": {
+      "type": "string",
+      "enum": [
+       "MATCH",
+       "RELATED",
+       "NONE"
+      ],
+      "description": "News vs NSE filings (NR-2, G019; optional, only on rows with newspaper or headline evidence): MATCH = an NSE filing of the same stock and event type from 3 days before to 1 day after the news date; RELATED = another filing of the stock in that window; NONE = none (filing_match_reason says why). Evidence only: it never changes the level (D20); a row built from a filing or an official source alone carries none."
+     },
+     "filing_ref": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "feed": {
+        "type": "string"
+       },
+       "date": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "type": {
+        "type": "string"
+       },
+       "link": {
+        "type": "string",
+        "pattern": "^https://"
+       }
+      },
+      "description": "The filing found (MATCH / RELATED); null with NONE."
+     },
+     "filing_match_reason": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "FILINGS_MISSING",
+       "FILINGS_NOT_CURRENT",
+       "NO_FILING_IN_WINDOW",
+       "NO_NEWS_DATE",
+       "NO_SYMBOL",
+       "LINKER_FAILED",
+       null
+      ],
+      "description": "Why filing_match is NONE (only then)."
      }
     },
     "required": [
@@ -5986,6 +6034,54 @@
            ],
            "maxLength": 400,
            "description": "Own words, 40 words or fewer (AD7)."
+          },
+          "filing_match": {
+           "type": "string",
+           "enum": [
+            "MATCH",
+            "RELATED",
+            "NONE"
+           ],
+           "description": "News vs NSE filings (G019): MATCH = a filing of the same stock and event type from 3 days before to 1 day after the news date; RELATED = another filing of the stock in that window; NONE = none (filing_match_reason says why). Evidence only: it never changes a red-flag level (D20). Company news has no red-flag type, so never MATCH."
+          },
+          "filing_ref": {
+           "type": [
+            "object",
+            "null"
+           ],
+           "properties": {
+            "feed": {
+             "type": "string"
+            },
+            "date": {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "type": {
+             "type": "string"
+            },
+            "link": {
+             "type": "string",
+             "pattern": "^https://"
+            }
+           },
+           "description": "The filing found (MATCH / RELATED); null with NONE."
+          },
+          "filing_match_reason": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "enum": [
+            "FILINGS_MISSING",
+            "FILINGS_NOT_CURRENT",
+            "NO_FILING_IN_WINDOW",
+            "NO_NEWS_DATE",
+            "NO_SYMBOL",
+            "LINKER_FAILED",
+            null
+           ],
+           "description": "Why filing_match is NONE (only then)."
           }
          }
         },

@@ -8,8 +8,9 @@ case_against(row, ctx, max_lines=2) -> [line]; each line {code, check, text, num
 a FIXED order and the first `max_lines` that apply are shown:
   1 RED_FLAG / EXPERT_SELL   a red flag of either level on the symbol (red_flags[], D20), else an expert SELL /
                              REDUCE call in the stock's news window (stock_news, with paper, page and date)
-  2 RESULTS_SOON             results or a board meeting within RESULTS_SESSIONS sessions (dated filings events;
-                             the filings facts carry no such dates yet -> skipped, never guessed)
+  2 RESULTS_SOON             results or a board meeting within RESULTS_SESSIONS sessions (dated events from the
+                             NSE Board Meetings feed, NR-2 / G173; a notice without a date, a missing record or one
+                             shorter than events_cover_days -> skipped with the reason, never guessed)
   3 STRETCHED                the close's distance above its 50-day average is in the top 5% of the stock's own
                              history in the store (5 years at most: the store's limit)
   4 HIGH_VOLATILITY          ATR(14) / close in the top fifth of the universe on the same close, with the rupee
@@ -45,7 +46,10 @@ SELL_CALLS = ("SELL", "REDUCE")
 # Fixed settings (G145 spec values; D85: registered before use, never tuned after)
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
             "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
-            "regime_near_pct": 2.0, "sector_min_picks": 3}
+            "regime_near_pct": 2.0, "sector_min_picks": 3,
+            # NR-2 (G173, registered before use): the board-meeting record must cover this many calendar days of
+            # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
+            "events_cover_days": 30}
 RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the "
         "first two of eight checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
@@ -114,9 +118,13 @@ def _check1(sym, c, out, skipped):
 
 
 def _check2(sym, row, c, out, skipped):
-    ev, nxt = c.get("events"), c.get("next_sessions")
+    """NR-2 (G173): events = {symbol: [{kind, date, source} | {kind, date None, reason, feed_date, link}]} from the
+    NSE Board Meetings feed (redfeed.load_events); events_note = why the record cannot rule a meeting out (missing,
+    or shorter than events_cover_days) - then a stock with no notice is skipped with that reason, never "clear"."""
+    ev, nxt, note = c.get("events"), c.get("next_sessions"), c.get("events_note")
     if ev is None:
-        skipped.append(_skip("RESULTS_SOON", "the NSE filings facts carry no results or board-meeting dates yet"))
+        skipped.append(_skip("RESULTS_SOON", note or "the NSE filings facts carry no results or board-meeting dates "
+                                                     "yet"))
         return
     n = SETTINGS["results_sessions"]
     if not isinstance(nxt, list) or len(nxt) < n:
@@ -132,6 +140,19 @@ def _check2(sym, row, c, out, skipped):
         out.append(_line("RESULTS_SOON", f"{what} on {e['date']}, {k} session(s) after the signal close: the price "
                                          "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
                          c.get("asof")))
+        return
+    # an undated notice filed the same day as a dated one of the stock is its twin (NSE lists a PDF and an XBRL item)
+    dated_days = {e.get("feed_date") for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date")}
+    undated = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") is None
+                      and not (e.get("feed_date") and e.get("feed_date") in dated_days)),
+                     key=lambda e: str(e.get("feed_date") or ""), reverse=True)
+    if undated:
+        u = undated[0]
+        skipped.append(_skip("RESULTS_SOON", f"an NSE board-meeting notice of {u.get('feed_date') or 'an unknown date'} "
+                                             f"gives no meeting date in its text ({u.get('reason') or 'no date'}); "
+                                             f"check it on NSE: {u.get('link') or 'NSE Board Meetings feed'}"))
+    elif note:
+        skipped.append(_skip("RESULTS_SOON", note))
 
 
 def _stats_of(sym, c, code, key, skipped):
@@ -287,7 +308,7 @@ def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
 
 # ---------------------------------------------------------------- inputs
 def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: dict, case_stats: dict | None = None,
-            events: dict | None = None, next_sessions: list | None = None) -> dict:
+            events: dict | None = None, next_sessions: list | None = None, events_note: str | None = None) -> dict:
     """The ctx for case_against from the assembled latest.json 2.1 doc and the day's BUY rows. stock_news = the
     stock_news section (None when the news layer failed); case_stats = price_stats() of the store (None when the
     run did not pass it); events = {symbol: [{kind: RESULTS | BOARD_MEETING, date, source}]} (None = no dated
@@ -305,7 +326,7 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
         overall = "MISSING"
     return {"asof": doc.get("data_asof"), "red_flags": rf,
             "stock_news": None if stock_news is None else (stock_news.get("symbols") or {}),
-            "news_overall": overall, "edition": news.get("edition"), "events": events,
+            "news_overall": overall, "edition": news.get("edition"), "events": events, "events_note": events_note,
             "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": counts,
             "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
             "stats": case_stats, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
