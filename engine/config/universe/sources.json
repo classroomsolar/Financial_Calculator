@@ -74,7 +74,56 @@
       "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-financial--services-ex-bank",
       "role": "classification_negative",
       "not_financial_type": "bank"
+    },
+    "nifty_cement": {
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_NiftyCement_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-cement",
+      "role": "industry",
+      "sector": "Construction Materials",
+      "industry": "Cement & Cement Products",
+      "basic_industry": "Cement & Cement Products",
+      "scope_quote": "stocks from the Nifty Total Market Index that belong to the 'Cement & Cement products' industry",
+      "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)"
+    },
+    "nifty_hospitals": {
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHospitals_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-hospitals",
+      "role": "industry",
+      "sector": "Healthcare",
+      "industry": "Healthcare Services",
+      "basic_industry": "Hospital",
+      "scope_quote": "aims to track the performance of hospitals from the Nifty Total Market Index",
+      "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)"
+    },
+    "nifty_pharma": {
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypharmalist.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-pharma",
+      "role": "industry",
+      "sector": "Healthcare",
+      "industry": "Pharmaceuticals & Biotechnology",
+      "basic_industry": null,
+      "scope_quote": "designed to reflect the behavior and performance of the pharmaceutical sector in India",
+      "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)",
+      "scope_note": "the page says 'pharmaceutical sector', not a guideline industry name; mapped to the one guideline industry that holds pharmaceuticals (Pharmaceuticals & Biotechnology) and no basic industry - VERIFY against the index methodology [Medium]"
+    },
+    "nifty_retail": {
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/sectoral-indices/nifty-retail",
+      "role": "industry",
+      "sector": "Consumer Services",
+      "industry": "Retailing",
+      "basic_industry": null,
+      "scope_quote": "stocks from the Nifty Total Market Index that belong to the 'Retailing' industry",
+      "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)"
+    },
+    "nifty_total_market": {
+      "url": "https://www.niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv",
+      "page_url": "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-total-market",
+      "role": "names",
+      "read": "URL and scope read from the index's own niftyindices.com page on 16 Dec 2026 (NF-3, G017, register D103)",
+      "use": "company names for the NSE equity symbol master (engine/universe/symbol_master.py): Nifty 500 + Nifty Microcap 250 = 750 companies; no classification use"
     }
   },
-  "classification_rule_note": "A sectoral index list only says 'this stock is in index X'. Its use as a type label rests on the index's stated scope on its niftyindices page (e.g. Nifty PSU Bank = public sector banks). VERIFY each mapping against the index methodology/factsheet before relying on it for money decisions. Stocks in no list keep financial_type empty with a reason; a reviewed row in classification_overrides.csv (with its own source) is the only other way to fill it."
+  "classification_rule_note": "A sectoral index list only says 'this stock is in index X'. Its use as a type label rests on the index's stated scope on its niftyindices page (e.g. Nifty PSU Bank = public sector banks). VERIFY each mapping against the index methodology/factsheet before relying on it for money decisions. Stocks in no list keep financial_type empty with a reason; a reviewed row in classification_overrides.csv (with its own source) is the only other way to fill it.",
+  "industry_rule_note": "role 'industry' (NF-3, G017): a list whose stated scope on its niftyindices page fixes ONE guideline industry fills industry (and basic_industry when the scope fixes it) - scope-fixed: only for a stock whose sector (Industry column of the Nifty 500 list) equals the list's sector; any other member is a conflict, list ignored for it. Sector-wide lists (Auto, IT, Metal, Media, Chemicals, Oil & Gas, Telecom, Healthcare) cannot fix an industry and are not used. A reviewed override row still wins."
 }

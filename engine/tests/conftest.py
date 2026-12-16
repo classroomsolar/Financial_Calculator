@@ -9,3 +9,8 @@ from pathlib import Path
 for p in (Path(__file__).resolve().parents[1], Path(__file__).resolve().parent):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+# NF-3 (G018, D103): tests never fetch the NSE equity symbol master from branch market-data (session_mode prepare).
+import os  # noqa: E402
+
+os.environ.setdefault("NEWS_READER_EQUITY_LIST", "off")

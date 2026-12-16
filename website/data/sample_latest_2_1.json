@@ -14759,7 +14759,8 @@
    "stop_loss": "Rank-model stop-loss (D22b): sell when the close is 18% or more below your entry, or 20% or more below the highest close since entry. stop_reference = that rule applied to the last close; your own entry price decides.",
    "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount). Nothing about you is in this file.",
    "paper_ledger": "The model's paper ledger buys only at the weekly check (S5), and so does this list (D40); paper_ledger_action says when the ledger buys the stock.",
-   "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read."
+   "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read.",
+   "expert_called": "G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[]."
   },
   "hard_rules_evidence": {
    "rule": "AD11, D12, D20, D26, D40, S4, S12, 6A.7",
@@ -14767,6 +14768,334 @@
    "source": "SAMPLE (fictional numbers)",
    "asof": "2026-12-04"
   },
+  "expert_called": [
+   {
+    "symbol": "SMPL_KAPPA",
+    "name": "Sample Kappa Ltd (fictional)",
+    "sector": "Fast Moving Consumer Goods",
+    "in_universe": true,
+    "rank": 25,
+    "decision": "HOLD",
+    "quality_pct": 0.8269,
+    "momentum_pct": 0.1538,
+    "close": 2650.0,
+    "close_asof": "2026-12-04",
+    "label": "WATCH",
+    "blocked_by": [
+     "OUTSIDE_BUY_BAND"
+    ],
+    "calls": [
+     {
+      "call": "ACCUMULATE",
+      "action": "ADD",
+      "expert": "Sample Analyst D (fictional)",
+      "firm": "Sample Capital (fictional)",
+      "target": 2950.0,
+      "stop_loss": 2450.0,
+      "paper": "FE",
+      "paper_name": "Financial Express",
+      "page_label": "p.6",
+      "date": "2026-12-07"
+     }
+    ],
+    "calls_total": 1,
+    "themes": [],
+    "real_trading_authorized": false,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 1,
+     "score": 0,
+     "items": [
+      {
+       "kind": "EXPERT_CALL",
+       "polarity": "POSITIVE",
+       "counted": false,
+       "rule": "D18",
+       "text": "ACCUMULATE call by Sample Analyst D (fictional) (Sample Capital (fictional)), target 2,950.00",
+       "paper": "FE",
+       "page_label": "p.6",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "WARN",
+       "text": "Rank #25 (hold zone, up to 40)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 4,
+     "total": 8,
+     "failed": [],
+     "warned": [
+      "RANK",
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "reason": "WATCH (expert-called, outside the rank model's candidates): quant rank 25; 1 expert call(s) in the 2026-12-07 edition; blocked by OUTSIDE_BUY_BAND."
+   },
+   {
+    "symbol": "SMPL_TAU",
+    "name": "Sample Tau Ltd (fictional)",
+    "sector": "Metals & Mining",
+    "in_universe": true,
+    "rank": 52,
+    "decision": "AVOID",
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.0769,
+    "close": 118.0,
+    "close_asof": "2026-12-04",
+    "label": "WATCH",
+    "blocked_by": [
+     "OUTSIDE_BUY_BAND"
+    ],
+    "calls": [
+     {
+      "call": "SELL",
+      "action": "SELL",
+      "expert": "Sample Analyst B (fictional)",
+      "firm": "Sample Broking (fictional)",
+      "target": 100.0,
+      "stop_loss": 126.0,
+      "paper": "ET",
+      "paper_name": "Economic Times",
+      "page_label": "p.14",
+      "date": "2026-12-07"
+     }
+    ],
+    "calls_total": 1,
+    "themes": [],
+    "real_trading_authorized": false,
+    "news": {
+     "status": "NEGATIVE",
+     "mentions": 1,
+     "score": -1,
+     "items": [
+      {
+       "kind": "EXPERT_CALL",
+       "polarity": "NEGATIVE",
+       "counted": true,
+       "rule": "D18",
+       "text": "SELL call by Sample Analyst B (fictional) (Sample Broking (fictional)), target 100.00",
+       "paper": "ET",
+       "page_label": "p.14",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "FAIL",
+       "text": "Rank #52 (worse than the hold rank 40)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "PASS",
+       "text": "Red flags: none found (NSE filings not checked today)"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today - negative news on this stock"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 4,
+     "total": 8,
+     "failed": [
+      "RANK"
+     ],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "reason": "WATCH (expert-called, outside the rank model's candidates): quant rank 52; 1 expert call(s) in the 2026-12-07 edition; blocked by OUTSIDE_BUY_BAND."
+   },
+   {
+    "symbol": "SMPL_PHI",
+    "name": "Sample Phi Ltd (fictional)",
+    "sector": "Consumer Services",
+    "in_universe": true,
+    "rank": 75,
+    "decision": "AVOID",
+    "quality_pct": 0.3654,
+    "momentum_pct": 0.0,
+    "close": 1320.0,
+    "close_asof": "2026-12-04",
+    "label": "WATCH",
+    "blocked_by": [
+     "RED_FLAG_CONFIRMED",
+     "OUTSIDE_BUY_BAND"
+    ],
+    "calls": [
+     {
+      "call": null,
+      "action": "AVOID",
+      "expert": "Sample Analyst B (fictional)",
+      "firm": "Sample Broking (fictional)",
+      "target": null,
+      "stop_loss": null,
+      "paper": "ET",
+      "paper_name": "Economic Times",
+      "page_label": "p.15",
+      "date": "2026-12-07"
+     }
+    ],
+    "calls_total": 1,
+    "themes": [],
+    "real_trading_authorized": false,
+    "news": {
+     "status": "NEUTRAL",
+     "mentions": 1,
+     "score": 0,
+     "items": [
+      {
+       "kind": "EXPERT_CALL",
+       "polarity": "NEUTRAL",
+       "counted": false,
+       "rule": "D18",
+       "text": "AVOID call by Sample Analyst B (fictional) (Sample Broking (fictional))",
+       "paper": "ET",
+       "page_label": "p.15",
+       "date": "2026-12-07"
+      }
+     ],
+     "themes": []
+    },
+    "checks": {
+     "pills": [
+      {
+       "id": "RANK",
+       "state": "FAIL",
+       "text": "Rank #75 (worse than the hold rank 40)"
+      },
+      {
+       "id": "REGIME",
+       "state": "PASS",
+       "text": "Regime: NIFTY 50 above its 200-day EMA"
+      },
+      {
+       "id": "RED_FLAGS",
+       "state": "FAIL",
+       "text": "Red flags: CONFIRMED"
+      },
+      {
+       "id": "DATA",
+       "state": "PASS",
+       "text": "Data: fresh"
+      },
+      {
+       "id": "LIQUIDITY_SERIES",
+       "state": "PASS",
+       "text": "Liquidity & series: OK"
+      },
+      {
+       "id": "LIVE_PRICE",
+       "state": "NOT_CHECKED",
+       "text": "Live price guard: not checked - check the live price yourself"
+      },
+      {
+       "id": "NEWSPAPERS",
+       "state": "WARN",
+       "text": "Newspapers: partly read today"
+      },
+      {
+       "id": "NSE_FILINGS",
+       "state": "NOT_CHECKED",
+       "text": "NSE filings: not checked today"
+      }
+     ],
+     "passed": 3,
+     "total": 8,
+     "failed": [
+      "RANK",
+      "RED_FLAGS"
+     ],
+     "warned": [
+      "NEWSPAPERS"
+     ],
+     "not_checked": [
+      "LIVE_PRICE",
+      "NSE_FILINGS"
+     ]
+    },
+    "reason": "WATCH (expert-called, outside the rank model's candidates): quant rank 75; 1 expert call(s) in the 2026-12-07 edition; blocked by RED_FLAG_CONFIRMED, OUTSIDE_BUY_BAND."
+   }
+  ],
+  "expert_called_total": 3,
   "honesty": {
    "rank_model": {
     "available": true,
@@ -14812,7 +15141,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:neokdahecndbdjecacjniipajjpmhiedgppaogklmmjfnmcbjghiiaalehojfion",
+  "list_hash": "sha256:pffpbajbckbfkpplgepfnfiofaffhljnohdffihmgknndbhoppjidndpnlkbpaio",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {

@@ -285,7 +285,8 @@ def main(argv=None) -> int:
     if a.cmd == "fetch":
         log = fetch_all(Path(a.out))
         for k, e in log["lists"].items():
-            print(f"{k}: {e['status']} {e.get('rows', '')} rows {e.get('error', '')}")
+            probs = "; ".join(e.get("problems") or [])[:300] if e["status"] != "ok" else ""
+            print(f"{k}: {e['status']} {e.get('rows', '')} rows {e.get('error', '')}" + (f" | {probs}" if probs else ""))
         return 0 if log["lists"].get("nifty500", {}).get("status") == "ok" else 1
     data = Path(a.file).read_bytes()
     rows = parse(data)

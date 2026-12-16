@@ -31,7 +31,13 @@ def mapper():
 
 @pytest.fixture(scope="module")
 def doc(cfg, mapper):
-    return feeds.run(cfg, date=DATE, now=NOW, holidays=NO_HOLIDAYS, mapper=mapper, get=feeds._fixture_get(FIX))
+    # the recorded fixture feeds of 9 Dec 2026 include moneycontrol_latest (dropped from the live config in NF-3,
+    # G023): it stays in this test run as a fixture-only feed so the parser cases it carries are still covered
+    fixture_cfg = {**cfg, "feeds": cfg["feeds"] + [{"id": d["id"], "publisher": "Moneycontrol", "url": d["url"],
+                                                    "route": "direct", "proven_by": "fixture only"}
+                                                   for d in cfg["dropped_feeds"]]}
+    return feeds.run(fixture_cfg, date=DATE, now=NOW, holidays=NO_HOLIDAYS, mapper=mapper,
+                     get=feeds._fixture_get(FIX))
 
 
 def _by_title(doc, start):
@@ -47,21 +53,33 @@ def test_config_lists_only_the_probed_feeds_with_proof(cfg):
         "https://www.livemint.com/rss/markets", "https://www.livemint.com/rss/companies",
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml",
         "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml",
-        "https://www.moneycontrol.com/rss/latestnews.xml", "https://www.moneycontrol.com/rss/marketreports.xml",
         "https://www.thehindubusinessline.com/markets/feeder/default.rss", "https://www.ft.com/markets?format=rss",
         "https://news.google.com/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
         "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+        "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     }
     assert {f["url"] for f in cfg["feeds"]} == proven
-    assert cfg["asof"] == "2026-12-09"
+    assert cfg["asof"] == "2026-12-16"
     for f in cfg["feeds"]:
-        assert f["proven_by"] == "probe run 48233071849 2026-12-09"
+        assert f["proven_by"] == ("probe run 49745143629 2026-12-16" if f["id"] == "gnews_mc"
+                                  else "probe run 48233071849 2026-12-09")
         assert f["route"] in ("direct", "google_news")
         # BS and FE are blocked from GitHub (403): only through Google News site search
         assert ("business-standard.com" not in f["url"] and "financialexpress.com" not in f["url"]) or \
             (f["route"] == "google_news" and f["url"].startswith("https://news.google.com/"))
     labels = {f["publisher"] for f in cfg["feeds"] if f["route"] == "google_news"}
-    assert labels == {"BS via Google News", "FE via Google News"}
+    assert labels == {"BS via Google News", "FE via Google News", "Moneycontrol via Google News"}
+
+
+def test_config_has_no_stale_feed(cfg):
+    """NF-3 (G023, D103): the two Moneycontrol direct feeds (HTTP 200 but stale 9-12 Dec 2026) are gone from the
+    config and from the weekly probe; Moneycontrol comes through Google News site search, which the probe checks."""
+    dead = {"https://www.moneycontrol.com/rss/latestnews.xml", "https://www.moneycontrol.com/rss/marketreports.xml"}
+    assert not dead & {f["url"] for f in cfg["feeds"]}
+    assert dead == {d["url"] for d in cfg["dropped_feeds"]} and all(d["why"] and d["dropped"] for d in cfg["dropped_feeds"])
+    probe = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "probe_sources.yml").read_text(encoding="utf-8")
+    assert not any(u in probe for u in dead)
+    assert "probe GNEWS_MC_1D \"https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d" in probe
 
 
 # ---------------------------------------------------------------- parse

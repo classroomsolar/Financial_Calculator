@@ -1,6 +1,6 @@
 {
   "_note": "Daily headline RSS feeds read by engine/news/feeds.py on the free GitHub runner (Sir's instruction, 9 Dec 2026). Only feeds that a GitHub Actions probe proved reachable (HTTP 200, valid RSS) are listed. Business Standard and Financial Express block GitHub (HTTP 403), so they come only via Google News site search. Headlines and links only: no article text is ever stored. Headlines can only raise SUSPECTED red flags (no new buys, check before deciding), never CONFIRMED.",
-  "asof": "2026-12-09",
+  "asof": "2026-12-16",
   "schema_version": "news-feeds-config-1.0",
   "probe": {
     "run": "48233071849",
@@ -26,12 +26,15 @@
     {"id": "mint_companies", "publisher": "Mint", "url": "https://www.livemint.com/rss/companies", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
     {"id": "cnbctv18_market", "publisher": "CNBC-TV18", "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
     {"id": "cnbctv18_latest", "publisher": "CNBC-TV18", "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
-    {"id": "moneycontrol_latest", "publisher": "Moneycontrol", "url": "https://www.moneycontrol.com/rss/latestnews.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
-    {"id": "moneycontrol_marketreports", "publisher": "Moneycontrol", "url": "https://www.moneycontrol.com/rss/marketreports.xml", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
     {"id": "businessline_markets", "publisher": "BusinessLine", "url": "https://www.thehindubusinessline.com/markets/feeder/default.rss", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
     {"id": "ft_markets", "publisher": "FT", "url": "https://www.ft.com/markets?format=rss", "route": "direct", "proven_by": "probe run 48233071849 2026-12-09"},
     {"id": "gnews_bs", "publisher": "BS via Google News", "url": "https://news.google.com/rss/search?q=site:business-standard.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "business-standard.com", "proven_by": "probe run 48233071849 2026-12-09"},
-    {"id": "gnews_fe", "publisher": "FE via Google News", "url": "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "financialexpress.com", "proven_by": "probe run 48233071849 2026-12-09"}
+    {"id": "gnews_fe", "publisher": "FE via Google News", "url": "https://news.google.com/rss/search?q=site:financialexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "financialexpress.com", "proven_by": "probe run 48233071849 2026-12-09"},
+    {"id": "gnews_mc", "publisher": "Moneycontrol via Google News", "url": "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en", "route": "google_news", "site": "moneycontrol.com", "proven_by": "probe run 49745143629 2026-12-16"}
   ],
-  "google_news_note": "probe run 48233071849 proved news.google.com/rss/search site: queries return HTTP 200 RSS from GitHub (site:livemint.com and site:economictimes.indiatimes.com). The site:business-standard.com and site:financialexpress.com queries use the same host and URL form; probe_sources.yml probes them by name from 9 Dec 2026 (GNEWS_BS_1D, GNEWS_FE_1D). Direct business-standard.com RSS and financialexpress.com /feed/ returned HTTP 403 in that run."
+  "dropped_feeds": [
+    {"id": "moneycontrol_latest", "url": "https://www.moneycontrol.com/rss/latestnews.xml", "dropped": "2026-12-16", "why": "stale: HTTP 200 but every one of its 15 items outside the window on each day 9-12 Dec 2026 (branch news-feeds, items_parsed 15, outside_window 15)", "decision": "G023, register D103 (NF-3)"},
+    {"id": "moneycontrol_marketreports", "url": "https://www.moneycontrol.com/rss/marketreports.xml", "dropped": "2026-12-16", "why": "stale in the same way 9-12 Dec 2026", "decision": "G023, register D103 (NF-3)"}
+  ],
+  "google_news_note": "probe run 48233071849 proved news.google.com/rss/search site: queries return HTTP 200 RSS from GitHub (site:livemint.com and site:economictimes.indiatimes.com). The site:business-standard.com and site:financialexpress.com queries use the same host and URL form; probe_sources.yml probes them by name from 9 Dec 2026 (GNEWS_BS_1D, GNEWS_FE_1D). Direct business-standard.com RSS and financialexpress.com /feed/ returned HTTP 403 in that run. Moneycontrol (NF-3, G023): its two direct feeds were stale 9-12 Dec 2026 and are dropped (dropped_feeds); site:moneycontrol.com is read through the same Google News form, proven by probe run 49745143629 (16 Dec 2026, 13:05 IST, GNEWS_MC_1D HTTP 200, valid RSS)."
 }

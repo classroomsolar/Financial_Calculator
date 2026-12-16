@@ -493,7 +493,8 @@ def news_sections(doc: dict) -> dict:
     experts_themes = tl.experts_themes_section(analysis, status="OK", mode="morning", edition=NEXT_OPEN, sessions=[NEXT_OPEN])
     src = doc["pipeline_status"]["sources"]
     status = tl.news_status(doc["newspapers"], {}, {"state": "MISSING"}, src.get("red_flags_official"))
-    todays = tl.build({**doc, "stock_news": stock_news}, mode="morning", finished_ist=GENERATED, stock_news=stock_news,
+    todays = tl.build({**doc, "stock_news": stock_news, "experts_themes": experts_themes}, mode="morning",
+                      finished_ist=GENERATED, stock_news=stock_news,
                       themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict())
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)

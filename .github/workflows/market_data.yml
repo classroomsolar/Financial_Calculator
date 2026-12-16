@@ -218,6 +218,17 @@ jobs:
           elif [ -f /tmp/lists/ind_nifty500list.csv ]; then U=/tmp/lists/ind_nifty500list.csv
           else echo "::error::no universe list (niftyindices unreachable and none committed)"; exit 1; fi
           echo "UNIVERSE=$U" >> "$GITHUB_ENV"; echo "universe file: $U"
+      - name: NSE equity symbol master (NSE official MCP cm-market; NF-3 G018, register D103)
+        run: |
+          # Every NSE EQUITY-segment symbol (symbol,name,series) for the newspaper resolver's outside-Nifty-500 routes.
+          # Fail closed: a failed, short or miscounted fetch keeps the old list (warning, never a red run). Publish runs
+          # write into the store (pushed with it to market-data); verify-only runs into a throw-away copy.
+          if [ "$PUBLISH" = true ]; then SM_DIR=store; else SM_DIR=/tmp/sm_verify; mkdir -p "$SM_DIR"; cp store/nse_equity_symbols.* "$SM_DIR"/ 2>/dev/null || true; fi
+          smrc=0; python engine/universe/symbol_master.py refresh --dir "$SM_DIR" --names engine/config/universe/nifty500.csv \
+            --names-dir /tmp/lists > symbol_master.txt 2>&1 || smrc=$?
+          cat symbol_master.txt
+          [ "$smrc" -eq 0 ] || echo "::warning::symbol master not refreshed (exit $smrc); the old list stays in use: $(tail -1 symbol_master.txt | cut -c1-300)"
+          echo "SM_RC=$smrc" >> "$GITHUB_ENV"
       - name: Quality lists weekly refresh (niftyindices.com = NSE Indices Ltd; due 6+ days after the last verification)
         run: |
           mkdir -p store/quality_lists
@@ -270,12 +281,20 @@ jobs:
           vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || vrc=$?
           lrc=0; python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || lrc=$?
           crc=0
-          if [ -f /tmp/lists/ind_nifty500list.csv ]; then
-            python engine/universe/classify.py build --nifty500 /tmp/lists/ind_nifty500list.csv --lists-dir /tmp/lists \
+          # NF-3 (G017): coverage is measured every run - with tonight's Nifty 500 list, or, when that fetch failed, with
+          # the committed raw snapshot (nifty500_manifest.json "file") and tonight's classification lists. Log only.
+          NF=/tmp/lists/ind_nifty500list.csv; NOTE=""
+          if [ ! -f "$NF" ]; then
+            NF="engine/config/universe/$(python -c "import json; print(json.load(open('engine/config/universe/nifty500_manifest.json'))['file'])")"
+            NOTE="no fresh Nifty 500 list this run: committed snapshot $NF with this run's classification lists"
+          fi
+          if [ -f "$NF" ]; then
+            [ -z "$NOTE" ] || echo "$NOTE" > classify.txt
+            python engine/universe/classify.py build --nifty500 "$NF" --lists-dir /tmp/lists \
               --asof "$(TZ=Asia/Kolkata date +%F)" --out logdir/nifty500_classified.csv --coverage logdir/classification_coverage.json \
-              > classify.txt 2>&1 || crc=$?
+              >> classify.txt 2>&1 || crc=$?
           else
-            echo "skipped: no fresh niftyindices list this run (committed snapshot in use)" > classify.txt
+            echo "skipped: no Nifty 500 list at all (fresh or committed)" > classify.txt
           fi
           # Universe status (audit 9 Dec 2026, DATA-06): is the committed universe file still tonight's Nifty 500 list
           # on niftyindices.com? ok / changed (+n -m) / stale (no fresh list; last fetch date kept) goes into the store
@@ -298,10 +317,11 @@ jobs:
         if: always()
         run: |
           { echo "market-data run $GITHUB_RUN_ID | event $GITHUB_EVENT_NAME | ref $GITHUB_REF | publish $PUBLISH | sha $GITHUB_SHA | $(date -u +%FT%TZ)"
-            echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run} | quality lists ${QL_RC:-not run} (${QL_STATUS:-none}) carry ${QL_CARRY_RC:-not run}"
+            echo "exit codes: run ${RUN_RC:-not run} | verify ${VERIFY_RC:-not run} | liquidity ${LIQUIDITY_RC:-not run} | classify ${CLASSIFY_RC:-not run} | quality lists ${QL_RC:-not run} (${QL_STATUS:-none}) carry ${QL_CARRY_RC:-not run} | symbol master ${SM_RC:-not run}"
             echo "--- lists"; cat lists.txt 2>/dev/null
             echo "--- universe status"; cat universe.txt 2>/dev/null
             echo "--- quality lists refresh"; cat quality_lists.txt 2>/dev/null
+            echo "--- symbol master"; cat symbol_master.txt 2>/dev/null
             echo "--- run (last 80 lines)"; tail -80 run.log 2>/dev/null
             echo "--- verify"; cat verify.txt 2>/dev/null
             echo "--- liquidity"; cat liquidity.txt 2>/dev/null
@@ -309,6 +329,7 @@ jobs:
           cp store/coverage_report.json store/manifest.json logdir/ 2>/dev/null || true      # copy only
           cp store/liquidity_screen.json logdir/ 2>/dev/null || true                         # copy only
           cp store/quality_lists/index.json logdir/quality_lists_index.json 2>/dev/null || true   # copy only
+          cp store/nse_equity_symbols.json logdir/ 2>/dev/null || true                        # copy only
           { echo "### market-data ($([ "$PUBLISH" = true ] && echo publish || echo 'verify-only, nothing pushed'))"
             echo '```'; tail -60 logdir/run_log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$PUBLISH" = true ]; then bash /tmp/push.sh logdir market-data-log "market-data log run $GITHUB_RUN_ID"; fi

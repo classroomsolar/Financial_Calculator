@@ -2064,6 +2064,15 @@ never used (D34).
 * Tests: 7 new in `test_news_session_mode.py`, 8 in `test_news_resolver.py`, 1 in `test_reader_compare.py`, 1 in `test_audit_b4_reader.py` (SpiceJet moved out of the never-resolve list on purpose).
 * Not yet live: the first real reader run with a text-route paper; the outside-Nifty-500 routes wait for NF-3's equity list.
 
+### 3B.17 Universe, feeds, expert rows (plan item NF-3, 16 Dec 2026; register D103)
+
+* NSE equity symbol master (`engine/universe/symbol_master.py`, G018): every NSE EQUITY-segment symbol (symbol, name, series) from the NSE official MCP cm-market `cm_get_equity_stocks`, prefix-paged (500 a call, a full reply split recursively), checked against `cm_get_allstocks_status`; fail closed (the old list stays, never a partial one). A new market-data step writes it to branch market-data; `daily_run` (morning: refreshed for that run when the stored list is missing or older than 30 hours), `gemini-import` and the Claude reader's `prepare` install it into the resolver's path (never committed). Probed from GitHub in market hours on PR #108: 3,171 symbols, 41 calls, 22 s; 519 with an official name.
+* Industry lists (`classify.py`, `sources.json`, G017): Nifty Cement, Hospitals, Pharma and Retail fill industry only for a stock of the list's sector; measured on the PR run: industry 143 -> 195 of 500, basic industry 44 -> 63, no conflict. Coverage is now measured every run. The committed `nifty500.csv` is not yet refreshed (needs the job's exact list bytes).
+* Headline feeds (G023): the two stale Moneycontrol direct feeds dropped on record; Moneycontrol via Google News site search (probe run 49745143629).
+* Today's list (G016): `expert_called[]` - one analysed WATCH row for every expert-called stock of the edition that is not a rank-model candidate (rank, gates, news, checks, cited calls, themes); optional in schema 2.1 (contract generator, validator re-check, sample file regenerated). Website rendering: SW-3.
+* Tests: 16 new in `test_universe_classify.py`, 1 in `test_news_feeds.py`, 2 in `test_audit_b5_todays_list.py`.
+* Not yet live: the first market-data publish run (symbol master on branch market-data); the committed Nifty 500 snapshot refresh.
+
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
 Evidence base for this section (all times IST):

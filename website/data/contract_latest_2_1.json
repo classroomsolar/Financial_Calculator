@@ -4641,6 +4641,9 @@
       },
       "live_price": {
        "type": "string"
+      },
+      "expert_called": {
+       "type": "string"
       }
      },
      "required": [
@@ -4837,6 +4840,420 @@
       "quotes",
       "moved"
      ]
+    },
+    "expert_called": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "symbol": {
+        "type": "string"
+       },
+       "name": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sector": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "in_universe": {
+        "type": "boolean",
+        "description": "true = a row of watchlist[] (the NSE Nifty 500 universe file); false = resolved outside it (NSE equity list, NF-3): no rank, no gates of its own."
+       },
+       "rank": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "decision": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "quality_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "momentum_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "close_asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "label": {
+        "const": "WATCH"
+       },
+       "blocked_by": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "OUTSIDE_BUY_BAND, NOT_RANKED or NOT_IN_UNIVERSE plus the list's global blocks and the stock's own hard-rule gates.",
+        "minItems": 1
+       },
+       "calls": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "call": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "action": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "expert": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "firm": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "target": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "stop_loss": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "paper": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+           "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+          },
+          "paper_name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "page_label": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^(p|sec)\\.\\d{1,4}$",
+           "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+          },
+          "date": {
+           "type": "string",
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         },
+         "required": [
+          "paper",
+          "page_label",
+          "date"
+         ]
+        },
+        "minItems": 1
+       },
+       "calls_total": {
+        "type": "integer"
+       },
+       "themes": {
+        "type": "array",
+        "items": {
+         "type": "object"
+        }
+       },
+       "news": {
+        "type": "object",
+        "description": "The stock's news over the last 5 editions: POSITIVE / NEGATIVE / NEUTRAL by the news score (expert calls with scorecard weight, D18, and company news), or MISSING when no paper or magazine of the edition was read. Every item has paper, page label and date.",
+        "properties": {
+         "status": {
+          "type": "string",
+          "enum": [
+           "POSITIVE",
+           "NEGATIVE",
+           "NEUTRAL",
+           "MISSING"
+          ]
+         },
+         "mentions": {
+          "type": "integer"
+         },
+         "score": {
+          "type": "integer"
+         },
+         "items": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "kind": {
+             "type": "string",
+             "enum": [
+              "EXPERT_CALL",
+              "COMPANY_NEWS"
+             ]
+            },
+            "polarity": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "enum": [
+              "POSITIVE",
+              "NEGATIVE",
+              "NEUTRAL",
+              null
+             ]
+            },
+            "counted": {
+             "type": "boolean",
+             "description": "false = shown but not counted in the news score (an expert BUY call of a source without rank weight in the scorecard, D18)."
+            },
+            "rule": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "text": {
+             "type": "string"
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           },
+           "required": [
+            "kind",
+            "text",
+            "paper",
+            "date"
+           ]
+          },
+          "maxItems": 4
+         },
+         "items_total": {
+          "type": "integer"
+         },
+         "themes": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "label": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "direction": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "paper": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(FE|ET|Mint|BS|MAG[1-9])$",
+             "description": "FE, ET, Mint, BS or an extra source (magazine) MAG1..MAG9."
+            },
+            "page_label": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^(p|sec)\\.\\d{1,4}$",
+             "description": "Citation as shown: 'p.14' = a PDF page (or Drive's page marker), 'sec.16' = a text section of a paper read from its Drive text (audit OPS-08)."
+            },
+            "date": {
+             "type": [
+              "string",
+              "null"
+             ],
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+           }
+          },
+          "maxItems": 3
+         },
+         "themes_total": {
+          "type": "integer"
+         },
+         "items_uncited": {
+          "type": "integer"
+         },
+         "note": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "status",
+         "mentions",
+         "items"
+        ]
+       },
+       "checks": {
+        "type": "object",
+        "description": "Checks passed (batch 6A.4, review C1 #5; replaces the batch 5 confidence label): one pill per non-overlapping fact, re-derived by the validator from the raw sections (engine/decision/todays_list.py check_inputs + checks_passed; website wealth_core.js checkInputs + checksPassed; shared vectors). A pill only informs, warns or blocks - nothing upgrades a row; a BUY row has no FAIL pill.",
+        "properties": {
+         "pills": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "description": "One fact about the stock or the data on the signal close (rules.checks).",
+           "properties": {
+            "id": {
+             "type": "string",
+             "enum": [
+              "RANK",
+              "REGIME",
+              "RED_FLAGS",
+              "DATA",
+              "LIQUIDITY_SERIES",
+              "LIVE_PRICE",
+              "NEWSPAPERS",
+              "NSE_FILINGS"
+             ]
+            },
+            "state": {
+             "type": "string",
+             "enum": [
+              "PASS",
+              "WARN",
+              "FAIL",
+              "NOT_CHECKED"
+             ]
+            },
+            "text": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "state",
+            "text"
+           ]
+          },
+          "minItems": 8,
+          "maxItems": 8
+         },
+         "passed": {
+          "type": "integer"
+         },
+         "total": {
+          "type": "integer"
+         },
+         "failed": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "warned": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "not_checked": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "pills",
+         "passed",
+         "total",
+         "failed",
+         "warned",
+         "not_checked"
+        ]
+       },
+       "reason": {
+        "type": "string"
+       },
+       "real_trading_authorized": {
+        "const": false
+       }
+      },
+      "required": [
+       "symbol",
+       "in_universe",
+       "rank",
+       "label",
+       "blocked_by",
+       "calls",
+       "real_trading_authorized"
+      ]
+     },
+     "description": "Optional (NF-3, G016, D65; register D103): every stock with an expert call in today's edition (experts_themes.experts with date = the edition, resolved to an NSE symbol) that is NOT a rank-model candidate (outside the buy band, unranked or outside the universe): its own analysed WATCH row with the list's gates and global blocks, news and checks (universe stocks), the cited calls and linked themes. Never a BUY; not part of buy[] / watch[], counts or list_hash. Re-checked by the validator. Website: SW-3."
+    },
+    "expert_called_total": {
+     "type": "integer",
+     "description": "Rows before the cap of 150 (NF-3, G016)."
     },
     "honesty": {
      "type": "object",

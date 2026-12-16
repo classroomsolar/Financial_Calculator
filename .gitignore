@@ -23,3 +23,6 @@ news_pdfs_*/
 financial-calculator-reader-*.json
 *service-account*.json
 *-credentials.json
+
+# NF-3 (G018, D103): the NSE equity symbol master is installed from branch market-data at run time, never committed
+engine/config/universe/nse_equity_symbols.csv

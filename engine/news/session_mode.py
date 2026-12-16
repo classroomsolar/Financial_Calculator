@@ -84,6 +84,7 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -1251,6 +1252,20 @@ def _csv_rows(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def equity_list_line(repo: Path = REPO, installer=None) -> str:
+    """NF-3 (G018, register D103): install the NSE equity symbol master from branch market-data into the resolver's
+    path before finalize, so this reader resolves outside-Nifty-500 names exactly like the gemini-import runner
+    (same file, same factory). Never fails prepare: without the list the outside routes stay off, as before NF-3."""
+    try:
+        if installer is None:
+            from universe import symbol_master
+            installer = symbol_master.install_from_git
+        ok, msg = installer(repo)
+    except Exception as e:  # noqa: BLE001 - the list is optional; prepare must go on
+        ok, msg = False, f"install failed: {str(e)[:200]}"
+    return f"NSE equity list (NF-3): {'installed' if ok else 'not installed'} - {msg}"
+
+
 def make_resolver(cfg: dict, repo: Path = REPO, master_rows=None) -> Resolver:
     """NF-2: the one resolver of every reader path (news.resolver.from_config)."""
     return resolver_from_config(cfg, repo, master_rows)
@@ -1396,6 +1411,8 @@ def main(argv=None) -> int:
     a1.add_argument("--pdf-dir", required=True)
     a1.add_argument("--date", required=True)
     a1.add_argument("--work-dir")
+    a1.add_argument("--no-equity-list", action="store_true",
+                    help="do not install the NSE equity symbol master from branch market-data (NF-3)")
     ar = sub.add_parser("print-rules")
     ar.add_argument("--paper", help="print the rules for ONE reading sub-agent (FE, ET, Mint, BS or MAG1..MAG9)")
     ar.add_argument("--date")
@@ -1447,6 +1464,8 @@ def main(argv=None) -> int:
         if a.cmd == "prepare":
             m = prepare(a.pdf_dir, a.date, cfg, a.work_dir)
             print(plan_text(m))
+            if not a.no_equity_list and os.environ.get("NEWS_READER_EQUITY_LIST", "git") != "off":
+                print(equity_list_line())
             return 0
         if a.cmd == "print-rules":
             print(rules_text(a.paper, a.date, a.parts_dir))
