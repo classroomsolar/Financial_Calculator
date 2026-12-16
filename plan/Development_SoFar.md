@@ -914,43 +914,43 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G037 | B4-1 | 8 | done (SW-1 #114, 16 Dec 2026) |
 | G038 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G039 | B5-2 | 8 | open - moved to SW-3 (16 Dec 2026, D105 re-plan check; no plan item had it) |
-| G040 | B4-2 | 8 | open |
+| G040 | B4-2 | 8 | done (SW-2 #123, 16 Dec 2026, D115) |
 | G041 | B5-2, B5-3 | 8 | done (MB-3 #118, 16 Dec 2026) |
 | G042 | B5-5 | 8 | open |
 | G043 | B5 (ops) | 8 | open |
 | G044 | B2-3 | 8 | merged 14 Dec 2026 (#95, D86); open - no store run has applied the rows yet; TMPV not stitched |
 | G045 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G046 | B5-2 | 8 | MB-2 built 16 Dec 2026 (#115, D110); open - PC_BACKFILL batch row (MB-5) |
-| G047 | B5-3 | 8 | MB-3 built 16 Dec 2026 (#118, D112); open - real test 2 waits for G050 (MB-1), page lines (MB-4) |
-| G048 | B5-2 | 8 | open |
-| G049 | B5-2 | 8 | open |
+| G047 | B5-3 | 8 | MB-3 built 16 Dec 2026 (#118, D112); page lines MB-4 (#122, D114); open - real test 2 waits for G050 (MB-1) |
+| G048 | B5-2 | 8 | done (MB-4 #122, 16 Dec 2026, D114) |
+| G049 | B5-2 | 8 | done (MB-4 #122, 16 Dec 2026, D114) |
 | G050 | B5-1 | 8 | open |
-| G051 | B5-4 | 8 | MB-2 reading built 16 Dec 2026 (#115, D110); open - TRI files and page (MB-4) |
+| G051 | B5-4 | 8 | MB-2 reading (#115), MB-4 page line (#122), MB-4b long-fetch code (#125) and the long files (#127, D117) on main 16 Dec 2026; open - the MQVLv 50 file (MB-1) |
 | G052 | B0a | 8 (dated: by 31 Dec) | open |
-| G053 | B5-3 | 8 (register) / 9-10 (variant engines) | MB-3 registration built 16 Dec 2026 (#118, D112); open - replays (RN-2) |
-| G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); open - the rest of the row |
+| G053 | B5-3 | 8 (register) / 9-10 (variant engines) | MB-3 registration (#118) and RN-2 replays (#124, D116) built 16 Dec 2026; open - the live marks |
+| G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); families, walk-forward, 6.12 list built (RN-2 #124, D116); open - the independent audit of the report (Check 2), then R3 / R4 / R8 |
 | G055 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G056 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
-| G057 | B5-2 | 8 | MB-2 engine part built 16 Dec 2026 (#115, D110); open - Performance-page line (MB-4) |
+| G057 | B5-2 | 8 | MB-2 engine part (#115) and MB-4 page line (#122) built 16 Dec 2026; open - rolling 3-year view and index-fund comparison (MB-1) |
 | G058 | B5-1 | 8 | open |
 | G059 | B5-1 | 8 | open |
 | G060 | B5-1 | 8 | open |
 | G061 | B5-1 | 8 | open |
 | G062 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G063 | B5-3 | 8 | done (MB-3 #118, 16 Dec 2026; page count with MB-4) |
-| G064 | B5-3 | 8 | open - new item MB-6 (16 Dec 2026): six company-declared totals read from primary disclosures first |
+| G064 | B5-3 | 8 | done (MB-6 #121, 16 Dec 2026, D113: 6 of 6 stock-years equal) |
 | G065 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G066 | B0b, B6 (closed) | 8 | closed (nothing to build) |
 | G067 | B6-5 | 8 | open |
-| G070 | B4-2, B4-3 | 8 | open |
+| G070 | B4-2, B4-3 | 8 | SW-2 block built 16 Dec 2026 (#123, D115); open - planner (SW-3) |
 | G071 | B4-1 | 8 / 9-10 (review page) | SW-1 NAV list built 16 Dec 2026 (#114, D109; live proof: first daily run, benchmarks-weekly 19 Dec); open - review page (RN-5), planner (SW-2 / SW-3) |
 | G072 | B4-3 | 8 | open |
-| G073 | B4-2, B4-3 | 8 | open |
-| G074 | B4-2, B4-3 | 8 | open |
+| G073 | B4-2, B4-3 | 8 | SW-2 engine part built 16 Dec 2026 (#123, D115); open - browser (SW-3) |
+| G074 | B4-2, B4-3 | 8 | SW-2 engine built 16 Dec 2026 (#123, D115); open - first market-hours run (gate P7) and browser ticket limit (SW-3) |
 | G075 | B4-3 | 8 | open |
 | G076 | B6-1 | 8 | open |
 | G080 | B8-2 | 8 | open |
-| G082 | B4-2 / B4-3 (split) / B6-4 (rest) | 8 | open |
+| G082 | B4-2 / B4-3 (split) / B6-4 (rest) | 8 | SW-2 part (2) file built 16 Dec 2026 (#123, D115); open - SW-3 switch and copy drop; parts (1), (3) OH-4 |
 | G084 | B8 (Z.1) | 8 | open |
 | G085 | B6-2 | 8 | open |
 | G086 | B0b, B6-5 | 8 | open |
