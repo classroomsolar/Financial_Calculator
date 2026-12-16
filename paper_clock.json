@@ -3,7 +3,58 @@
  "start_session": "2026-12-14",
  "start_recorded_ist": "2026-12-14T19:21:53+05:30",
  "start_rule": "The clock starts on the close of the first persisted engine run (evening, morning or weekly) whose data date is on or after start_not_before - in practice the first session closed after the batch B4 merge. The start is written once to paper_clock.json on branch paper-ledger and is never moved; changing start_not_before later changes nothing once a start is recorded.",
- "research_variants": [],
+ "research_variants": [
+  {
+   "id": "V1_NSE_EXACT_MOMENTUM",
+   "family": 1,
+   "name": "NSE's exact momentum score",
+   "registered_on": "2026-12-16",
+   "status": "REGISTERED",
+   "mark_status": "MISSING",
+   "return_since_start_pct": null,
+   "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"
+  },
+  {
+   "id": "V2_MONTHLY_15_45",
+   "family": 2,
+   "name": "Monthly rebalance with a 15 / 45 buffer",
+   "registered_on": "2026-12-16",
+   "status": "REGISTERED",
+   "mark_status": "MISSING",
+   "return_since_start_pct": null,
+   "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"
+  },
+  {
+   "id": "V3_NO_FIXED_STOP",
+   "family": 3,
+   "name": "No fixed stop-loss",
+   "registered_on": "2026-12-16",
+   "status": "REGISTERED",
+   "mark_status": "MISSING",
+   "return_since_start_pct": null,
+   "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"
+  },
+  {
+   "id": "V4_QUALITY_GATE_CONTINUOUS",
+   "family": 4,
+   "name": "Quality-list gate + continuous score",
+   "registered_on": "2026-12-16",
+   "status": "REGISTERED",
+   "mark_status": "MISSING",
+   "return_since_start_pct": null,
+   "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"
+  },
+  {
+   "id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
+   "family": 5,
+   "name": "Alpha + Low-Volatility price-only score",
+   "registered_on": "2026-12-16",
+   "status": "REGISTERED",
+   "mark_status": "MISSING",
+   "return_since_start_pct": null,
+   "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"
+  }
+ ],
  "lines": {
   "NIFTY 50 TRI": {
    "label": "NIFTY 50 TRI",
@@ -39,6 +90,15 @@
     "NIFTY200 MOMENTUM 30 TRI": null,
     "NIFTY200 QUALITY 30 TRI": null
    }
+  },
+  {
+   "date": "2026-12-16",
+   "model_nav_inr": 980315.42,
+   "levels": {
+    "NIFTY 50 TRI": null,
+    "NIFTY200 MOMENTUM 30 TRI": null,
+    "NIFTY200 QUALITY 30 TRI": null
+   }
   }
  ],
  "marks": [
@@ -55,5 +115,24 @@
    "state": "NOT_REACHED"
   }
  ],
+ "after_tax_last_session": {
+  "status": "ok",
+  "value_inr": 977521.16,
+  "pre_tax_nav_inr": 980315.42,
+  "redemption_charges_inr": 2794.26,
+  "capital_gains_tax_inr": 0.0,
+  "income_tax_inr": 0.0,
+  "dividends_inr": 0.0,
+  "interest_inr": 0.0,
+  "fy": {
+   "FY2026-27": {
+    "tax_inr": 0.0,
+    "carry_forward_stcl": 20500.96,
+    "carry_forward_ltcl": 0.0
+   }
+  },
+  "flags": [],
+  "slippage_bucket": "rank_101_200"
+ },
  "note": "MODEL paper ledger only (never Sir's holdings). Recomputed from the ledger and the committed TRI files at every persisted run; the start is never moved."
 }
