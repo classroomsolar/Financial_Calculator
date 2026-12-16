@@ -1,24 +1,28 @@
-daily-run success | mode morning | event workflow_dispatch | commit c4fb081306b750a3da1dd56fe5231aee0ddf6a4d | run 49716862561 | 2026-12-16T04:17:57Z
+daily-run success | mode evening | event workflow_run | commit 6ef655e201e30f3a4508fdceded636e2e12dae18 | run 49812155150 | 2026-12-16T13:52:42Z
 --- pytest
-todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:lfhhlbglaaja
-sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=ok, todays_list=ok
-PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=READ ET=READ Mint=PARTIAL BS=READ NSE_FILINGS=MISSING OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:cffielnohpli
+sources market_data_store=ok, universe_list=disabled, liquidity_screen=ok, quality_lists=ok, fundamentals_file=ok, fundamentals_financials_file=ok, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=disabled, red_flags_archive=disabled, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=failed, mfapi=ok, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, case_against_stats=ok, news_layer=ok, todays_list=ok
+PASS /tmp/dry_run_latest.json: 142 watchlist, 1 MF NAVs, 7 news clusters, regime RISK_ON, schema 2.1: 7 actions, 5 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
 --- news feeds
-news feeds ok: 11 ok, 2 empty, 0 failed of 13; 393 headlines (465 before de-duplication), 33 with an NSE symbol, 1 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-16/news_feeds_2026-12-16.json
-window 2026-12-15T15:30:00+05:30 .. 2026-12-16T09:47:09+05:30
-  et_markets: ok (19 in window of 50)
+news feeds ok: 12 ok, 0 empty, 0 failed of 12; 868 headlines (807 before de-duplication), 90 with an NSE symbol, 3 SUSPECTED red-flag headlines -> .data/news-feeds/2026-12-16/news_feeds_2026-12-16.json
+window 2026-12-15T15:30:00+05:30 .. 2026-12-16T19:21:31+05:30 | 166 headline(s) kept from earlier run(s) today
+  et_markets: ok (46 in window of 50)
+--- NSE filings runner (RU-2)
+filings-runner: evening -> 2026-12-17 (mode proof, window from 2026-12-16T15:30+05:30)
+filings-runner: feeds Announcements=ok, Financial Results=stale_source, Corporate Actions=quiet, Board Meetings=ok, Reason For Encumbrance=undated, Insider Trading=ok
+filings-runner: 483 item(s) in the window, 7 red-flag fact(s) built, 18 unresolved, 0 rejected; file 1 item(s) (1 new), status OK
+filings-runner: pushed to filings-facts
 --- run_daily
-live-price guard NOT_APPLICABLE: no BUY row to check
-red-flag archive: wrote 3 file(s) (2026-12-15/official_2026-12-15.json, 2026-12-16/official_2026-12-16.json, 2026-12-16/run_2026-12-16_morning.json)
+red-flag archive: wrote 5 file(s) (2026-12-10/official_2026-12-10.json, 2026-12-12/official_2026-12-12.json, 2026-12-15/official_2026-12-15.json, 2026-12-16/official_2026-12-16.json ...)
 paper ledger: 40 event(s), head 6339-507b-f077-605a-af21-1f01-faca-47a6-30bc-7280-88cf-5437-da02-e1f7-6991-a9ca, anchor checked
-mode morning
+mode evening
 NOTE HOLIDAY_LIST_MISSING_2027: The NSE holiday list for 2027 is not in engine/config/nse_holidays.json yet (16 day(s) to 1 Jan 2027). Without it every weekday of 2027 is treated as a trading day and a holiday shows as stale data. Add it from NSE's own circular when NSE publishes it.
-data_asof 2026-12-15 (expected session 2026-12-15), regime RISK_ON, paused False, no_new_buys none
-watchlist AVOID 448, BUY 20, HOLD 20, INSUFFICIENT_DATA 12 | ranked 438 | MF NAVs 1 | news 402
-actions none | red flags 10 | newspapers FE=FAILED ET=PARTIAL Mint=PARTIAL BS=PARTIAL
-actions valid MARKET_HOURS: session 2026-12-16 (planned 2026-12-16; signal close 2026-12-15; finished 2026-12-16T09:47:39+05:30); paper orders fill at none
-todays_list FINAL (morning): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=MISSING ET=PARTIAL Mint=PARTIAL BS=PARTIAL NSE_FILINGS=READ OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:omkgpmdkpkji
-sources market_data_store=ok, universe_list=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=ok, red_flags_archive=ok, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, news_layer=ok, todays_list=ok
-PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 1 MF NAVs, 402 news clusters, regime RISK_ON, schema 2.1: 0 actions, 10 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+data_asof 2026-12-16 (expected session 2026-12-16), regime RISK_ON, paused False, no_new_buys none
+watchlist AVOID 448, BUY 20, HOLD 20, INSUFFICIENT_DATA 12 | ranked 438 | MF NAVs 14 | news 879
+actions none | red flags 12 | newspapers FE=FAILED ET=PARTIAL Mint=PARTIAL BS=PARTIAL
+actions valid PRE_OPEN: session 2026-12-17 (planned 2026-12-17; signal close 2026-12-16; finished 2026-12-16T19:22:15+05:30); paper orders fill at none
+todays_list PROVISIONAL (evening): BUY 0 [none] (checks passed) | weekly check no | WATCH 20 (NEXT_WEEKLY_CHECK 20, SURVEILLANCE_SERIES 0) | buy_status OPEN | news PARTIAL (FE=MISSING ET=PARTIAL Mint=PARTIAL BS=PARTIAL NSE_FILINGS=READ OFFICIAL_RED_FLAGS=READ HEADLINES=READ) | sha256:edilmbpfjokc
+sources market_data_store=ok, universe_list=ok, liquidity_screen=ok, quality_lists=ok, fundamentals_file=disabled, fundamentals_financials_file=disabled, newspaper_reader=stale, news_feeds=ok, red_flags_sebi_rss=ok, red_flags_rbi_press_releases=ok, red_flags_ibbi_public_announcements=ok, red_flags_nse_rss_announcements=disabled, red_flags_nse_rss_encumbrance=disabled, red_flags_official=ok, red_flags_nse_filings_facts=ok, red_flags_archive=ok, red_flags_loader=ok, nse_mcp_index=ok, paper_ledger=ok, algo_engine=ok, amfi_nav=ok, mfapi=disabled, nse_holiday_calendar=stale, constants_expiry=ok, session_check=ok, rss_business_standard=disabled, nse_filings_rss=disabled, engine_mode=ok, benchmark_tri=ok, case_against_stats=ok, news_layer=ok, todays_list=ok
+PASS /home/runner/work/Financial_Calculator/Financial_Calculator/website/data/latest.json: 500 watchlist, 14 MF NAVs, 879 news clusters, regime RISK_ON, schema 2.1: 0 actions, 12 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
 run_daily exit=0
-PASS website/data/latest.json: 500 watchlist, 1 MF NAVs, 402 news clusters, regime RISK_ON, schema 2.1: 0 actions, 10 red flags, contract OK, todays_list FINAL: 0 BUY, 20 WATCH, news PARTIAL
+PASS website/data/latest.json: 500 watchlist, 14 MF NAVs, 879 news clusters, regime RISK_ON, schema 2.1: 0 actions, 12 red flags, contract OK, todays_list PROVISIONAL: 0 BUY, 20 WATCH, news PARTIAL
