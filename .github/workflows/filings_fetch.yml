@@ -1,0 +1,35 @@
+# NSE filings, the ~23:40 IST fetch (plan item RU-2; gaps G013, G119; register D82 #1 (a), R.1b).
+# NSE's Announcements feed keeps only the current day's items, so filings made after the close (most results and
+# board outcomes) would be lost by the morning fetch alone. Three fetches a weekday, merged by the seen-set and the
+# facts already published (engine/news/filings_build.py): the evening daily run, THIS light job, the morning daily run.
+# It only fetches the six NSE filings RSS feeds (nsearchives.nseindia.com, engine/config/nse_filings_feeds.json),
+# builds the facts by code and publishes to branch filings-facts - never main, no engine run, no secrets.
+# Proof mode (runner_route.mode "proof", until gate P4 passes): files under runner/ only, a fault is a warning.
+# Triggers: GitHub cron 23:43 IST Mon-Fri (GitHub crons can start late; a late or skipped run is covered by the
+# seen-set merge and the morning fetch) and workflow_dispatch (Sir by hand; later the outside timer's filingsLate
+# trigger, OH-2).
+name: filings-fetch
+run-name: "filings-fetch slot late trigger ${{ github.event_name }}"
+on:
+  schedule:
+    - cron: "13 18 * * 1-5"     # 23:43 IST Mon-Fri
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: filings-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: write        # branch filings-facts only (engine/news/filings_build.py refuses any other file)
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the NSE equity symbol master (NF-3, G018; outside-Nifty-500 names)
+        continue-on-error: true
+        timeout-minutes: 2       # a slow fetch of branch market-data must not eat the job's 5 minutes
+        run: python3 engine/universe/symbol_master.py install --git
+      - name: Fetch, build and publish the NSE filings facts (late slot)
+        run: python3 engine/news/filings_build.py run --slot late --publish --run-id "$GITHUB_RUN_ID"

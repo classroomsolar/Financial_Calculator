@@ -439,13 +439,13 @@ def test_filings_fetch_workflow_is_the_light_2343_job():
     assert re.search(r"^permissions:\n  contents: read", t, re.M)               # read-only by default
     assert t.count("contents: write") == 1 and "actions: write" not in t
     assert "python3 engine/news/filings_build.py run --slot late --publish" in t
-    assert "secrets." not in t and "HEAD:main" not in t
+    assert "${{ secrets." not in t and "HEAD:main" not in t
     assert "uses: actions/checkout@v7" in t
 
 
 def test_daily_run_fetches_before_the_data_branch_checkout():
     t = (WF / "daily_run.yml").read_text(encoding="utf-8")
-    i = t.index("- name: NSE filings on the runner (RU-2)")
+    i = t.index("- name: NSE filings on the runner (RU-2")
     assert i < t.index("- name: Check out data branches into .data/")
     blk = t[i:t.index("- name: Check out data branches into .data/")]
     assert "if: env.MODE != 'weekly'" in blk and "continue-on-error: true" in blk and "timeout-minutes: 5" in blk

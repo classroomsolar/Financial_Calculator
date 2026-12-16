@@ -31,8 +31,8 @@ cited) or an NSE listing page. A "feed" link or a "fetched" date can only give a
 known, and its items still inside the window are merged back (NSE's Announcements feed keeps only the current day's
 items, 12 Dec 2026: all 179 from 00:03), so a filing made after the close is not lost. Each item is listed once.
 NSE-only (AD10). Config: engine/config/nse_filings_feeds.json. A GitHub runner got HTTP 200 on all six feeds on
-11 and 12 Dec 2026; the runner route (Sir's choice #1 (a), D82) is built in plan item RU-2. Until then only the
-reader task runs this tool.
+11 and 12 Dec 2026; since plan item RU-2 (Sir's choice #1 (a), D82) the runner runs this tool too, through
+engine/news/filings_build.py (evening, ~23:43 IST and morning fetches; facts built by code).
 """
 from __future__ import annotations
 
@@ -254,7 +254,7 @@ def run(date: str, since: dt.datetime, cfg: dict, opener=urllib.request.urlopen,
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="fetch the NSE filings RSS feeds (reader task only)")
+    ap = argparse.ArgumentParser(description="fetch the NSE filings RSS feeds (reader task filings step; the runner uses filings_build.py)")
     ap.add_argument("--date", required=True)
     ap.add_argument("--since", required=True, help='window start, e.g. "2026-12-10T15:30+05:30"')
     ap.add_argument("--out", required=True)

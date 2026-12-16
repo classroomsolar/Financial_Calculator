@@ -40,7 +40,9 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    announcements, the RBI scheduled-banks page, the headline feeds in
    `engine/config/news_feeds.json`; and, since GR-2 (D95, D100), Jay's Gemini facts files and day manifest shared
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
-   `engine/news/gemini_import.py` - no Drive API). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
+   `engine/news/gemini_import.py` - no Drive API; and, since RU-2 (D82 #1 (a), R.1b), the runner's own fetch of the
+   six NSE filings RSS feeds on `nsearchives.nseindia.com` listed in `engine/config/nse_filings_feeds.json`, by
+   `engine/news/filings_build.py` - evening, ~23:43 IST and morning, plain request, feed terms read 16 Dec 2026, G133). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
 4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
