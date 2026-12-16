@@ -45,6 +45,7 @@ index fund (G123 re-check: NAME_MISMATCH).
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import re
 import sys
@@ -213,6 +214,7 @@ def validate_2_1(doc) -> list[str]:
         errors += [f"FAIL contract {e}" for e in jsonschema_lite.check(doc, contract)]
     except (OSError, ValueError, ImportError) as e:
         errors.append(f"FAIL website contract not readable ({type(e).__name__}: {e})")
+    errors += _check_filing_match(doc)
     fr = doc.get("freshness") or {}
     paused, nnb = doc.get("paused") is True, fr.get("no_new_buys") is True
     state = (doc.get("regime") or {}).get("state")
@@ -987,6 +989,65 @@ def _check_expert_called(doc, t, rows, top_n, seen, ns) -> list[str]:
     return errors
 
 
+def _check_filing_match(doc) -> list[str]:
+    """NR-2 (G019): the optional news-vs-filings fields on red_flags[] rows with news evidence and on
+    stock_news company_news items. filing_match MATCH / RELATED / NONE; MATCH and RELATED name the filing
+    (filing_ref {feed, date, link on an NSE host, type}; MATCH = the row's own event type) and carry no reason; NONE
+    has filing_ref null and a known reason. A row built from filings / official sources alone carries none (it is
+    the official record itself). Evidence only: nothing here relates to the level (D20)."""
+    from news import link_filings as lf
+    from redflags import filings as rf_filings
+    from urllib.parse import urlparse
+    errors = []
+
+    def one(x, p, typ):
+        if not any(k in x for k in ("filing_match", "filing_ref", "filing_match_reason")):
+            return
+        m, ref, why = x.get("filing_match"), x.get("filing_ref"), x.get("filing_match_reason")
+        if m not in lf.STATES:
+            errors.append(f"FAIL {p}: filing_match {m!r} is not one of {list(lf.STATES)}")
+            return
+        if m == lf.NONE:
+            if ref is not None:
+                errors.append(f"FAIL {p}: filing_ref must be null when filing_match is NONE")
+            if why not in lf.REASONS:
+                errors.append(f"FAIL {p}: filing_match_reason {why!r} is not one of {list(lf.REASONS)}")
+            return
+        if why is not None:
+            errors.append(f"FAIL {p}: filing_match_reason only with NONE")
+        u = urlparse(str((ref or {}).get("link") or "")) if isinstance(ref, dict) else None
+        if (u is None or u.scheme != "https" or (u.hostname or "").lower() not in rf_filings.ALLOWED_HOSTS
+                or not _date_ok(ref.get("date")) or not ref.get("feed") or not ref.get("type")):
+            errors.append(f"FAIL {p}: filing_ref must name the filing (feed, date, https NSE link, type) for {m}")
+        elif m == lf.MATCH and typ is not None and ref.get("type") != typ:
+            errors.append(f"FAIL {p}: MATCH with a filing of another type ({ref.get('type')} != {typ})")
+
+    for i, r in enumerate(doc.get("red_flags") or []):
+        if not isinstance(r, dict):
+            continue
+        news = any(isinstance(e, dict) and e.get("source_kind") in ("newspaper", "headline")
+                   for e in r.get("evidence") or [])
+        if not news and "filing_match" in r:
+            errors.append(f"FAIL red_flags[{i}] {r.get('symbol')}: filing_match only on rows with news evidence")
+        one(r, f"red_flags[{i}] {r.get('symbol')}", r.get("type"))
+    for sym, s in (((doc.get("stock_news") or {}).get("symbols") or {}) if isinstance(doc.get("stock_news"), dict)
+                   else {}).items():
+        for j, n in enumerate((s or {}).get("company_news") or [] if isinstance(s, dict) else []):
+            if isinstance(n, dict):
+                if n.get("filing_match") == lf.MATCH:
+                    errors.append(f"FAIL stock_news {sym} company_news[{j}]: company news has no red-flag type, "
+                                  "so it is never a MATCH")
+                one(n, f"stock_news {sym} company_news[{j}]", None)
+    return errors
+
+
+def _date_ok(x) -> bool:
+    try:
+        return bool(x) and dt.date.fromisoformat(str(x)) is not None and len(str(x)) == 10
+    except ValueError:
+        return False
+
+
 def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     """DH-1 (G145): todays_list.buy[].case_against is optional; when present it is checked. 1 or 2 lines, known codes
     in the fixed check order, text / number / source / date on each; MARKET_FALL only alone, its number = the row's
@@ -1044,6 +1105,10 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
                 want = round((rc / re_ - 1.0) * 100.0, 2) if rc is not None and re_ else None
                 if want is None or num != want or abs(want) > ca.SETTINGS["regime_near_pct"]:
                     errors.append(f"FAIL {p} REGIME_NEAR {num} != the regime's distance {want} (within 2%)")
+            elif code == "RESULTS_SOON":
+                if not (isinstance(num, int) and 1 <= num <= ca.SETTINGS["results_sessions"]):
+                    errors.append(f"FAIL {p} RESULTS_SOON {num} is not a session count 1-"
+                                  f"{ca.SETTINGS['results_sessions']} (G173)")
             elif code == "MOMENTUM_ONLY":
                 q = _num(((rows.get(sym) or {}).get("components") or {}).get("quality_score"))
                 if q != 0 or num != 0:

@@ -51,7 +51,8 @@
       "morning_due_ist": "12:00",
       "pass": "On 5 consecutive NSE sessions (target dates, from the first one with an evening fetch after RU-2 merges) every one of the 3 fetches (evening, late, morning) ran and published its files, and no feed was 'failed' in any of them (ok / quiet / undated / stale_source are not faults, NF-1 G006 / G121). Judged by: python engine/news/filings_build.py proof-check --log runner/proof.log",
       "fail": "A session with a missing or unpublished fetch or a failed feed: find and fix the feed-level cause; the count restarts at 0 from the next session; the Claude filings step stays the source until P4 passes (5 Jan 2027 at the latest)."
-    }
+    },
+    "events": "NR-2 (G173): every fetch also writes dated board-meeting events from the Board Meetings feed (meeting date read from the item text, its link and the feed date) into the same file as `events`, and the notices whose text gives no usable date as `events_skipped` with the reason - never red flags. The engine reads ONLY these events from runner/ while mode is proof (for the case against's check 2, display only), and from the top-level edition in source mode; the red-flag items under runner/ stay unread until gate P4 (D108)."
   },
   "feeds": [
     {

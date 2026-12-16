@@ -399,6 +399,20 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                                  (rf_summary.get("archive") or {}).get("added_to_live", 0))
         archive_files[rel] = rep
     rf_rows = redfeed.rows_for_latest(rf_doc)
+    # NR-2 (G019): each news-based red flag checked against the NSE filings of the stock - evidence only (D20), set
+    # after the levels are final; a fault marks the news rows NONE / LINKER_FAILED, never a stopped run
+    link_items, link_latest = None, None
+    try:
+        link_items, link_latest = _filing_items_for_link(rf_summary, now, lookback)
+        rf_rows = redfeed.attach_filing_match(rf_rows, link_items, filings_latest=link_latest)
+        status["filings_link"] = redfeed.filings_link_status(link_items, (rf_summary.get("filings") or {}).get("state"),
+                                                             rf_rows)
+    except Exception as e:  # noqa: BLE001 - display only
+        from news import link_filings as _lf
+        link_items = None
+        rf_rows = [({**r, **_lf.none("LINKER_FAILED")} if redfeed._has_news(r) else r) for r in rf_rows]
+        status["filings_link"] = {"status": "failed", "asof": None,
+                                  "error": f"LINKER_FAILED: {type(e).__name__}: {e}"[:200]}
     rf_unresolved, rf_unresolved_total = redfeed.unresolved_for_latest(rf_doc)
     # flags_by is THE red-flag veto: every row of the run's red flags, either level. The BUY label (step 6), the
     # BUY action (rules.decide), the algo engine and the SELL / WATCH rules all read it. The older loader below
@@ -870,8 +884,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
                  universe_csv=universe_csv, scorecard_rows=sc["rows"], rf_rows=rf_rows, now=now,
                  filings_root=rf_summary.get("filings_root"), lookback=lookback, status=status,
+                 link_items=link_items, link_latest=link_latest, linker_failed=status["filings_link"]["status"] == "failed",
                  verdict=tl.load_verdict(verdict_file) if verdict_file else tl.load_verdict(),
-                 case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status))
+                 case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status),
+                 case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
+                 case_sessions=_case_sessions(asof, holidays))
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
@@ -919,8 +936,66 @@ def _case_stats(ps, watch, asof, status):
         return None
 
 
+def _case_sessions(asof, holidays, n: int | None = None) -> list[str] | None:
+    """NR-2 (G173): the next n NSE sessions after the signal close (check 2's window, case_against SETTINGS
+    results_sessions). None when the holiday list is not usable or the window reaches a year it does not list
+    (those sessions are unknown, never guessed)."""
+    from decision import case_against
+    n = n or case_against.SETTINGS["results_sessions"]
+    h = holidays or {}
+    years = {int(y) for y in (h.get("years") or [])}
+    if not asof or h.get("status") != "ok" or not years:
+        return None
+    out, d = [], dt.date.fromisoformat(str(asof)[:10])
+    for _ in range(n):
+        d = cal.next_session(d, holidays)
+        if d.year not in years:
+            return None
+        out.append(d.isoformat())
+    return out
+
+
+def _case_events(filings_root, now, holidays, status) -> tuple[dict | None, str | None]:
+    """NR-2 (G173): dated results / board-meeting events for check 2 -> (events by symbol or None, note). Read from
+    the runner's files under runner/ while nse_filings_feeds.json runner_route.mode is "proof" (events only, never
+    its red-flag items - the engine's red flags stay on the top-level edition until gate P4 / RU-3, D108), from the
+    top-level edition in "source" mode. Never stops the run: a fault -> status failed, check 2 skipped with it."""
+    try:
+        from news import filings_build as fb
+        from news import filings_fetch as ff
+        mode = fb.runner_mode(ff.load_config())
+        ev, info = redfeed.load_events(filings_root, now, mode=mode, holidays=holidays)
+        status["case_against_events"] = {k: info.get(k) for k in ("status", "route", "files", "events", "undated",
+                                                                  "cover_from", "cover_to", "complete")}
+        status["case_against_events"].update(error=info.get("note"), asof=info.get("cover_to"),
+                                             bad=list(info.get("bad") or [])[:5],
+                                             source=f"branch filings-facts {info.get('route')} (NSE Board Meetings "
+                                                    "feed, runner fetch)")
+        return ev, info.get("note")
+    except Exception as e:  # noqa: BLE001 - display only
+        err = f"{type(e).__name__}: {e}"[:200]
+        status["case_against_events"] = {"status": "failed", "error": err, "asof": None}
+        return None, f"the NSE board-meeting record could not be read in this run ({err})"
+
+
+def _filing_items_for_link(rf_summary: dict, now, lookback) -> tuple[list[dict] | None, str | None]:
+    """The NSE filing items the news-vs-filings linker (G019) checks against: the TOP-LEVEL edition of branch
+    filings-facts the red-flag engine read (the runner's runner/ proof files join it only when gate P4 passes, D108).
+    None = no filings facts in this run (FILINGS_MISSING)."""
+    from redflags import filings as rf_filings
+    fs = rf_summary.get("filings") or {}
+    root = rf_summary.get("filings_root")
+    if root is None or fs.get("state") in (None, "MISSING", "FAILED"):
+        return None, None
+    docs = rf_filings.load_window(root, now, lookback)[0]
+    if not docs:
+        return None, None
+    return rf_filings.items_from(docs), fs.get("latest")
+
+
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
-                 filings_root, lookback, status, verdict, case_stats=None) -> None:
+                 filings_root, lookback, status, verdict, case_stats=None, link_items=None, link_latest=None,
+                 linker_failed=False, case_events=(None, None), case_sessions=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -944,8 +1019,15 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
         universe = themes.load_universe(universe_csv)
         layer = stock_layer.build(docs, universe, scorecard_rows, asof=edition, sessions=stock_layer.SESSIONS,
                                   filings_docs=fdocs, red_flag_rows=rf_rows)
-        sn = latest21.sanitize(tl.stock_news_section(layer, status=sec_status, mode=mode, edition=edition),
-                               latest21.TEXT_LIMITS)
+        sn = tl.stock_news_section(layer, status=sec_status, mode=mode, edition=edition)
+        # NR-2 (G019): company news vs the NSE filings of the stock (evidence only; a fault -> NONE / LINKER_FAILED)
+        sn = redfeed.attach_to_stock_news(sn, None if linker_failed else link_items, filings_latest=link_latest)
+        if linker_failed:
+            from news import link_filings as _lf
+            for s_ in (sn.get("symbols") or {}).values():
+                for n_ in (s_.get("company_news") or []) if isinstance(s_, dict) else []:
+                    n_.update(_lf.none("LINKER_FAILED"))
+        sn = latest21.sanitize(sn, latest21.TEXT_LIMITS)
         analysis = themes.analyse(docs, universe, latest=doc, scorecard=scorecard_rows)
         themes_by = tl.theme_index(analysis)
         et = latest21.sanitize(tl.experts_themes_section(analysis, status=sec_status, mode=mode, edition=edition,
@@ -970,7 +1052,8 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
     try:
         built = latest21.sanitize(tl.build(doc, mode=mode, finished_ist=finished.isoformat(timespec="seconds"),
                                            stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
-                                           case_stats=case_stats))
+                                           case_stats=case_stats, case_events=case_events[0],
+                                           case_events_note=case_events[1], case_sessions=case_sessions))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],

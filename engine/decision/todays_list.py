@@ -1122,7 +1122,8 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
 
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
-          case_events: dict | None = None, case_sessions: list | None = None) -> dict:
+          case_events: dict | None = None, case_sessions: list | None = None,
+          case_events_note: str | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1207,7 +1208,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     # A fault in this display-only step must never stop the list: the row is published without the optional field.
     try:
         cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
-                                    events=case_events, next_sessions=case_sessions)
+                                    events=case_events, next_sessions=case_sessions, events_note=case_events_note)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
         cctx = None

@@ -15,6 +15,10 @@ levelled by engine/redflags (D20 as amended 8 Dec 2026, contract C3/C4).
 * Extra sources (W6, magazines MAG1..MAG9) count like a paper (rules.EXTRA_CODE, design choice W6-E1); in
   latest.json their evidence carries extra_source = the code instead of `paper` (the 2.1 contract allows only
   FE, ET, Mint, BS in evidence.paper).
+* NR-2 (G019, G173): attach_filing_match / attach_to_stock_news add filing_match / filing_ref / filing_match_reason
+  (engine/news/link_filings.py) to news-based red flags and company news - evidence only, never a level change;
+  load_events reads the dated board-meeting events for the case against's check 2 (runner/ in proof mode, events
+  only; top-level in source mode). Both are display only: a fault is a status, never a stopped run.
 * A source that fails is a status, never a crash. If every official source failed AND no newspaper was
   read, the check is incomplete: the caller blocks new buys (fail closed).
 * clean_doc() (audit 9 Dec 2026, CODE-04 / CODE-05): the red-flag document is made public-safe and
@@ -105,6 +109,198 @@ def build(cfg: dict, *, now: dt.datetime, universe_csv, facts_docs: list[dict], 
                # the filings-facts checkout this run read (None = none): the per-stock news layer reads the same one
                "filings_root": filings_root}
     return doc, summary
+
+
+# ---------------------------------------------------------------- NR-2 (G019): news vs NSE filings, evidence only
+NEWS_KINDS = ("newspaper", "headline")
+_ORDER = {"MATCH": 0, "RELATED": 1, "NONE": 2}
+
+
+def _news_dates(row: dict) -> list[str]:
+    """The dates of a red-flag row's news evidence (newspaper edition date, headline publish date), newest first."""
+    out = set()
+    for e in row.get("evidence") or []:
+        if isinstance(e, dict) and e.get("source_kind") in NEWS_KINDS:
+            d = e.get("edition_date") if e.get("source_kind") == "newspaper" else None
+            d = d or (str(e.get("published_ist"))[:10] if e.get("published_ist") else None)
+            if d:
+                out.add(d)
+    return sorted(out, reverse=True)
+
+
+def _has_news(row: dict) -> bool:
+    return any(isinstance(e, dict) and e.get("source_kind") in NEWS_KINDS for e in row.get("evidence") or [])
+
+
+def attach_filing_match(rows: list[dict], filing_items: list[dict] | None, *,
+                        filings_latest: str | None = None) -> list[dict]:
+    """latest.json red_flags[] -> copies; every row with news evidence (newspaper, headline) gets filing_match /
+    filing_ref / filing_match_reason (engine/news/link_filings.py) over its news dates - the best result wins (MATCH,
+    then RELATED). A row built from a filing or an official source alone is the official record itself: unchanged.
+    Evidence only (D20): the level, reasons and effect are never touched. A fault -> NONE / LINKER_FAILED."""
+    from news import link_filings as lf
+    out = []
+    for r in rows:
+        r = dict(r)
+        if _has_news(r):
+            try:
+                got = [lf.link_one({"symbol": r.get("symbol"), "type": r.get("type"), "date": d}, filing_items,
+                                   filings_latest=filings_latest) for d in _news_dates(r)] \
+                    or [lf.none("NO_NEWS_DATE" if filing_items is not None else "FILINGS_MISSING")]
+                best = sorted(enumerate(got), key=lambda x: (_ORDER[x[1]["filing_match"]], x[0]))[0][1]
+            except Exception:  # noqa: BLE001 - display only: never stops the run, never changes a level
+                best = lf.none("LINKER_FAILED")
+            r.update(best)
+        out.append(r)
+    return out
+
+
+def attach_to_stock_news(section: dict | None, filing_items: list[dict] | None, *,
+                         filings_latest: str | None = None) -> dict | None:
+    """stock_news section -> a copy whose company_news items carry the three fields (G019). Company news has no
+    red-flag type, so the best is RELATED. A fault -> every item NONE / LINKER_FAILED (never a crash)."""
+    from news import link_filings as lf
+    if not isinstance(section, dict):
+        return section
+    out = {**section, "symbols": {}}
+    for sym, s in (section.get("symbols") or {}).items():
+        if not isinstance(s, dict):
+            out["symbols"][sym] = s
+            continue
+        items = []
+        for n in s.get("company_news") or []:
+            n = dict(n)
+            try:
+                n.update(lf.link_one({"symbol": sym, "type": None, "date": n.get("date")}, filing_items,
+                                     filings_latest=filings_latest))
+            except Exception:  # noqa: BLE001
+                n.update(lf.none("LINKER_FAILED"))
+            items.append(n)
+        out["symbols"][sym] = {**s, "company_news": items} if "company_news" in s else dict(s)
+    return out
+
+
+# ---------------------------------------------------------------- NR-2 (G173): dated board-meeting events
+def events_route(mode: str) -> tuple[str, str]:
+    """(sub-folder, label) of branch filings-facts the dated events are read from. Proof mode (RU-2 until gate P4)
+    -> the runner's own files under runner/ (only their `events`, never their red-flag `items`); source mode (RU-3)
+    -> the top-level edition the runner then writes (NR-2 design choice, records note NR-2)."""
+    return ("runner", "runner/") if mode != "source" else ("", "top-level")
+
+
+def load_events(root, now: dt.datetime, *, mode: str, holidays: dict | None, lookback_days: float = 30,
+                cover_days: int | None = None) -> tuple[dict | None, dict]:
+    """Dated results / board-meeting events for the case against's check 2 -> (events by symbol or None, info).
+
+    events {symbol: [{kind, date, source, link, feed_date}]} - a notice whose text gave no meeting date is listed
+    with date None and its reason (check 2 then names it, never guesses); unresolved notices are left out (no
+    symbol). info {status ok | disabled, route, files, events, undated, bad, cover_from, cover_to, complete, note}:
+    complete = every NSE session of the last `cover_days` (case_against SETTINGS events_cover_days) up to the latest
+    session has a valid file whose Board Meetings feed was read; otherwise note says what is missing, and a stock
+    with no notice is skipped with that note (a notice is filed days before the meeting). Display only (D111)."""
+    from decision import calendar as cal
+    from decision import case_against
+    from news import filings_build as fb
+    cover_days = int(cover_days if cover_days is not None else case_against.SETTINGS["events_cover_days"])
+    sub, label = events_route(mode)
+    info = {"status": "disabled", "route": label, "files": 0, "events": 0, "undated": 0, "bad": [],
+            "cover_from": None, "cover_to": None, "complete": False, "note": None}
+    base = (Path(root) / sub if sub else Path(root)) if root is not None else None
+    if base is None or not base.is_dir():
+        info["note"] = (f"no NSE board-meeting record in this run (branch filings-facts {label} not available), so "
+                        "results or a board meeting soon cannot be ruled out")
+        return None, info
+    today = now.astimezone(IST).date()
+    lo = today - dt.timedelta(days=lookback_days)
+    docs = {}
+    for p in sorted(base.iterdir()):
+        if not (p.is_dir() and len(p.name) == 10 and p.name[4] == "-" and p.name[7] == "-"):
+            continue
+        try:
+            day = dt.date.fromisoformat(p.name)
+        except ValueError:
+            continue
+        f = rf_filings.file_path(base, p.name)
+        if not (lo < day <= today) or not f.exists():
+            continue
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            info["bad"].append(f"{p.name}: unreadable ({type(e).__name__})")
+            continue
+        errs = rf_filings.check_doc(doc) + fb.check_events(doc)
+        if errs or doc.get("date") != p.name:
+            info["bad"].append(f"{p.name}: " + ("; ".join(errs[:2]) if errs else "date differs from its folder"))
+            continue
+        docs[day] = doc
+    if not docs:
+        info["note"] = (f"no NSE board-meeting record ({label}) in the last {int(lookback_days)} days, so results "
+                        "or a board meeting soon cannot be ruled out")
+        return None, info
+    by: dict = {}
+    seen = set()
+    for day in sorted(docs):
+        for e in docs[day].get("events") or []:
+            k = (e["symbol"], e["kind"], e["meeting_date"])
+            if k in seen:
+                continue
+            seen.add(k)
+            by.setdefault(e["symbol"], []).append(
+                {"kind": e["kind"], "date": e["meeting_date"], "link": e["link"], "feed_date": e["feed_date"][:10],
+                 "source": f"{fb.EVENT_SOURCE}, notice of {e['feed_date'][:10]}"})
+            info["events"] += 1
+        for s in docs[day].get("events_skipped") or []:
+            if not s.get("symbol") or s.get("reason") == "UNRESOLVED":
+                continue
+            k = (s["symbol"], s.get("link"), "undated")
+            if k in seen:
+                continue
+            seen.add(k)
+            by.setdefault(s["symbol"], []).append(
+                {"kind": "BOARD_MEETING", "date": None, "reason": s["reason"],
+                 "feed_date": str(s.get("feed_date") or "")[:10] or None, "link": s.get("link"),
+                 "source": fb.EVENT_SOURCE})
+            info["undated"] += 1
+    info["files"] = len(docs)
+
+    def covered(d):
+        doc = docs.get(d)
+        return doc is not None and doc.get("status") != "FAILED" and \
+            (doc.get("feeds") or {}).get(fb.EVENT_FEED) not in (None, "failed")
+    last = today if cal.is_session(today, holidays) else None
+    if last is None:
+        last = today - dt.timedelta(days=1)
+        while not cal.is_session(last, holidays):
+            last -= dt.timedelta(days=1)
+    need_from = today - dt.timedelta(days=cover_days)
+    d, first = last, None
+    while d > need_from and covered(d):
+        first = d
+        d -= dt.timedelta(days=1)
+        while not cal.is_session(d, holidays) and d > need_from:
+            d -= dt.timedelta(days=1)
+    info.update(status="ok", cover_to=last.isoformat() if first else None,
+                cover_from=first.isoformat() if first else None, complete=first is not None and d <= need_from)
+    if first is None:
+        info["note"] = (f"no NSE board-meeting record for {last.isoformat()} ({label}: the file is missing or its Board "
+                        "Meetings feed failed), so results or a board meeting soon cannot be ruled out")
+    elif not info["complete"]:
+        info["note"] = (f"the NSE board-meeting record ({label}) runs without a gap only from {first.isoformat()} to "
+                        f"{last.isoformat()} (needs {cover_days} days), so an earlier notice could be missing")
+    return by, info
+
+
+def filings_link_status(filing_items: list[dict] | None, fstate: str | None, linked_rows: list[dict]) -> dict:
+    """pipeline_status.sources.filings_link (G019)."""
+    counts = {k: 0 for k in _ORDER}
+    for r in linked_rows:
+        if r.get("filing_match") in counts:
+            counts[r["filing_match"]] += 1
+    if filing_items is None:
+        return {"status": "disabled", "error": f"FILINGS_MISSING: no NSE filings facts in this run ({fstate or 'MISSING'})",
+                "asof": None, "red_flags": counts}
+    return {"status": "ok", "error": None, "asof": None, "red_flags": counts,
+            "source": "branch filings-facts, top-level edition (window 3 days before to 1 day after the news)"}
 
 
 def write(doc: dict, path) -> None:

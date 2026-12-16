@@ -456,3 +456,100 @@ def test_claude_md_rule_3_names_the_runner_fetch():
     text = " ".join((REPO / "CLAUDE.md").read_text(encoding="utf-8").split())
     rule3 = text.split("3. Allowed data sources")[1].split(" 4. ")[0]
     assert "nsearchives.nseindia.com" in rule3 and "RU-2" in rule3 and "D82" in rule3
+
+
+# ---------------------------------------------------------------- NR-2 / G173: dated board-meeting events
+# SYNTHETIC wording. NSE's real Board Meetings <description> text has NOT been read yet (the runner keeps no raw feed
+# text, the probe records keep titles only, and this session could not reach nsearchives): these items test the
+# parser's rules - a date tied to the word "meeting" is the meeting date, a period-end / letter date never is, and a
+# text without such a date is skipped with its reason. The first live runner files show how the real text parses.
+def bm(company, desc, pub, n):
+    return (company, desc, pub, f"https://nsearchives.nseindia.in/corporate/SYN_{n}_16122026_bm.pdf")
+
+
+BM_RESULTS = bm("Synthbeta Limited", "Synthbeta Limited has informed the Exchange about Board Meeting to be held on "
+                "22-Dec-2026 to consider the financial results for the quarter ended 30-Sep-2026", "16-Dec-2026 17:20:00", 1)
+BM_PLAIN = bm("Synthdelta Limited", "Board meeting scheduled on December 21, 2026 to consider a bonus issue",
+              "16-Dec-2026 18:00:00", 2)
+BM_NODATE = bm("Synthgamma Limited", "Prior intimation of board meeting under Regulation 29", "16-Dec-2026 18:10:00", 3)
+BM_LETTER = bm("Synthalpha Industries Limited", "Board meeting intimation dated 16-Dec-2026 under Regulation 29",
+               "16-Dec-2026 18:20:00", 4)
+BM_TWO = bm("Synthbeta Limited", "Board meeting on 21/12/2026 or on 23/12/2026 as the chair decides",
+            "16-Dec-2026 18:30:00", 5)
+BM_UNKNOWN = bm("Unlistedco Private Limited", "Board meeting to be held on 22-Dec-2026", "16-Dec-2026 18:40:00", 6)
+
+
+def raw_board(*items):
+    b = bodies((AUD,))
+    b[URL["Board Meetings"]] = rss(*items)
+    return ff.run("2026-12-17", SINCE, dict(CFG, retries=0), opener=opener_for(b), sleep=lambda s: None, prev=None,
+                  now=EVENING)
+
+
+def test_meeting_date_rules():
+    md = fb.meeting_date
+    assert md("Board Meeting to be held on 22-Dec-2026 for results of the quarter ended 30-Sep-2026")[:2] == \
+        ("2026-12-22", None)
+    assert md("BOARD MEETING DATE: 05/01/2027|PURPOSE: Financial Results")[:2] == ("2027-01-05", None)   # day first
+    assert md("meeting scheduled on Monday, December 21, 2026")[:2] == ("2026-12-21", None)
+    assert md("Board meeting on 21st December 2026")[:2] == ("2026-12-21", None)
+    assert md("Prior intimation of board meeting")[:2] == (None, "NO_DATE_IN_TEXT")
+    assert md("Board meeting intimation dated 16-Dec-2026")[:2] == (None, "DATE_NOT_TIED_TO_MEETING")
+    assert md("Results for the quarter ended 30-Sep-2026")[:2] == (None, "DATE_NOT_TIED_TO_MEETING")
+    assert md("Board meeting on 21/12/2026 or on 23/12/2026")[:2] == (None, "AMBIGUOUS_MEETING_DATE")
+    assert md("Board meeting on 31-02-2026")[:2] == (None, "NO_DATE_IN_TEXT")             # not a calendar date
+    assert md("")[:2] == (None, "NO_DESCRIPTION")
+
+
+def test_board_meeting_events_are_separate_from_red_flags():
+    raw = raw_board(BM_RESULTS, BM_PLAIN, BM_NODATE, BM_LETTER, BM_TWO, BM_UNKNOWN)
+    doc, rep = fb.build(raw, "2026-12-17", resolve=resolve, names=NAMES, now=EVENING)
+    assert rf_filings.check_doc(doc) == [] and fb.check_events(doc) == []
+    # never a red flag on its own: the items stay the red-flag facts (the auditor resignation only)
+    assert [(i["symbol"], i["type"]) for i in doc["items"]] == [("SYNALPHA", "auditor_resignation")]
+    ev = {(e["symbol"], e["kind"], e["meeting_date"]) for e in doc["events"]}
+    assert ev == {("SYNBETA", "RESULTS", "2026-12-22"), ("SYNDELTA", "BOARD_MEETING", "2026-12-21")}
+    e = next(e for e in doc["events"] if e["symbol"] == "SYNBETA")
+    assert e["link"] == BM_RESULTS[3] and e["feed_date"] == "2026-12-16T17:20:00+05:30"
+    assert e["source"] == "NSE-RSS Board Meetings" and e["date_text"] == "22-Dec-2026"
+    assert len(e["summary"].split()) <= 40 and "SYNTHETIC" not in e["summary"]
+    # a meeting date the text does not give is skipped with its reason, never guessed
+    sk = {(s["company"], s["reason"]) for s in doc["events_skipped"]}
+    assert sk == {("Synthgamma Limited", "NO_DATE_IN_TEXT"), ("Synthalpha Industries Limited", "DATE_NOT_TIED_TO_MEETING"),
+                  ("Synthbeta Limited", "AMBIGUOUS_MEETING_DATE"), ("Unlistedco Private Limited", "UNRESOLVED")}
+    assert next(s for s in doc["events_skipped"] if s["reason"] == "UNRESOLVED")["symbol"] is None
+    assert next(s for s in doc["events_skipped"] if s["reason"] == "NO_DATE_IN_TEXT")["symbol"] == "SYNGAMMA"
+    assert rep["events"] == 2 and rep["events_skipped"] == 4
+    # no NSE description text beyond the date words is published
+    blob = json.dumps(doc)
+    assert "has informed the Exchange" not in blob and "Regulation 29" not in blob
+
+
+def test_events_are_kept_across_fetches(remote):
+    rem, clone = remote
+    b = bodies((AUD,))
+    b[URL["Board Meetings"]] = rss(BM_RESULTS)
+    assert run_slot(clone, "evening", EVENING, b)[0] == 0
+    # morning: NSE's feed no longer shows the item; the event published by the evening fetch stays
+    code, rep = run_slot(clone, "morning", MORNING, bodies(()))
+    assert code == 0
+    doc = json.loads(show(rem, "runner/2026-12-17/filings_2026-12-17.json"))
+    assert [(e["symbol"], e["meeting_date"]) for e in doc["events"]] == [("SYNBETA", "2026-12-22")]
+    recs = [json.loads(x) for x in show(rem, "runner/proof.log").splitlines()]
+    assert [(r["events"], r["events_skipped"]) for r in recs] == [(1, 0), (1, 0)]
+
+
+def test_check_events_refuses_bad_rows():
+    raw = raw_board(BM_RESULTS)
+    doc, _ = fb.build(raw, "2026-12-17", resolve=resolve, names=NAMES, now=EVENING)
+    assert fb.check_events(doc) == []
+    for k, v in (("meeting_date", "22-12-2026"), ("kind", "AGM"), ("link", "http://example.invalid/x"),
+                 ("symbol", "bad sym"), ("source", "BSE")):
+        bad = json.loads(json.dumps(doc))
+        bad["events"][0][k] = v
+        assert fb.check_events(bad), k
+    bad = json.loads(json.dumps(doc))
+    bad["events_skipped"] = [{"company": "X", "reason": "GUESSED"}]
+    assert fb.check_events(bad)
+    # the Claude edition has no events at all: valid
+    assert fb.check_events({k: v for k, v in doc.items() if k not in ("events", "events_skipped")}) == []
