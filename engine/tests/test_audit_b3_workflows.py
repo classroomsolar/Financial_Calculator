@@ -103,7 +103,8 @@ def test_no_workflow_pushes_a_data_branch_outside_the_known_steps():
     # gemini_import.yml 0: GR-2 pushes news-facts from engine/news/gemini_import.py publish (marker via nodeploy)
     # reader_compare.yml 0: GR-3 writes probe-results only through push_log.sh (marker inside the script)
     # benchmarks_weekly.yml 1: B4-9 weekly append-only push of engine/config/benchmarks/ to main (HEAD:main)
-    assert counts == {"benchmarks_probe.yml": 1, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_headline_probe.yml": 0,
+    # filings_fetch.yml 0: RU-2 pushes filings-facts from engine/news/filings_build.py (marker via nodeploy)
+    assert counts == {"benchmarks_probe.yml": 1, "benchmarks_weekly.yml": 1, "ci.yml": 0, "daily_run.yml": 5, "filings_fetch.yml": 0, "filings_headline_probe.yml": 0,
                       "fundamentals_probe.yml": 1, "gemini_import.yml": 0, "health_check.yml": 1, "intraday_probe.yml": 0, "algo_stats.yml": 1, "market_data.yml": 2, "news_reader.yml": 0, "past_members.yml": 2,
                       "probe_sources.yml": 0, "reader_compare.yml": 0, "redflag_probe.yml": 1}
 
@@ -155,7 +156,7 @@ def test_no_deploy_branch_list_covers_every_branch_a_workflow_or_publisher_write
     written |= {"market-data-log", "news-facts", "filings-facts"}       # push.sh "$2"; the two Python publishers
     written -= {"main"}
     assert written and written <= set(nodeploy.NO_DEPLOY_BRANCHES), sorted(written - set(nodeploy.NO_DEPLOY_BRANCHES))
-    for src in ("news/session_mode.py", "news/filings_mode.py"):
+    for src in ("news/session_mode.py", "news/filings_mode.py", "news/filings_build.py"):
         code = (ENGINE / src).read_text(encoding="utf-8")
         assert "nodeploy.write(wt)" in code and "nodeploy.VERCEL_PATH}" in code
         assert code.index("nodeploy.write(wt)") < code.index('_git(["add", "-A"], wt, runner)')

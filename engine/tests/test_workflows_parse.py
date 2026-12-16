@@ -26,3 +26,17 @@ def test_workflow_is_valid_yaml_with_triggers_and_jobs(path):
         for trig, cfg in on.items():
             assert cfg is None or isinstance(cfg, (dict, list)), f"{path.name}: trigger {trig} malformed"
     assert doc.get("jobs"), f"{path.name}: no jobs"
+
+
+def test_filings_fetch_workflow_parses_as_the_light_late_fetch():
+    """RU-2 (G013, step 12): the ~23:40 fetch is its own light workflow - ubuntu-slim, 5 minutes, fetch + build +
+    publish to filings-facts only, the 23:43 IST cron plus workflow_dispatch; the job alone may write."""
+    doc = yaml.safe_load((WF / "filings_fetch.yml").read_text())
+    on = doc.get(True, doc.get("on"))
+    assert [c["cron"] for c in on["schedule"]] == ["13 18 * * 1-5"] and "workflow_dispatch" in on
+    assert doc["permissions"] == {"contents": "read"}
+    (job,) = doc["jobs"].values()
+    assert job["runs-on"] == "ubuntu-slim" and job["timeout-minutes"] == 5
+    assert job["permissions"] == {"contents": "write"}
+    runs = [s.get("run", "") for s in job["steps"]]
+    assert any("filings_build.py run --slot late --publish" in r for r in runs)

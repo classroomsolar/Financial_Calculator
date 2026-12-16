@@ -236,6 +236,18 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           python engine/run_daily.py --dry-run --out /tmp/dry_run_latest.json 2>&1 | tee -a pytest.txt | tail -1
           test "${PIPESTATUS[0]}" -eq 0
+      # RU-2 (G013, G119; register D82 #1 (a), R.1b): the runner fetches the six NSE filings RSS feeds itself
+      # (engine/news/filings_build.py; the ~23:43 IST fetch is filings_fetch.yml) and publishes the facts to branch
+      # filings-facts BEFORE the data branches are checked out, so this run's checkout holds them. Proof mode
+      # (nse_filings_feeds.json runner_route.mode "proof", until gate P4 passes): runner/ only, the engine still reads
+      # the Claude filings step's edition; a fault is a warning (continue-on-error), never a red run.
+      - name: NSE filings on the runner (RU-2; evening and morning fetch)
+        if: env.MODE != 'weekly'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          timeout 120 python engine/universe/symbol_master.py install --git || echo "symbol master not installed: outside-Nifty-500 names stay unresolved"
+          python engine/news/filings_build.py run --slot "$MODE" --publish --run-id "$GITHUB_RUN_ID" 2>&1 | tee filings_runner.txt
       - name: Check out data branches into .data/ (market-data, news-facts, filings-facts, paper-ledger, news-feeds, redflag-archive)
         id: branches
         env:
@@ -424,5 +436,6 @@ jobs:
           { echo "daily-run ${{ job.status }} | mode ${MODE:-?} | event ${{ github.event_name }} | commit $GITHUB_SHA | run $GITHUB_RUN_ID | $(date -u +%FT%TZ)"
             echo "--- pytest"; tail -3 pytest.txt 2>/dev/null
             echo "--- news feeds"; head -3 feeds.txt 2>/dev/null
+            echo "--- NSE filings runner (RU-2)"; grep -E "^(filings-runner|::warning)" filings_runner.txt 2>/dev/null | head -8
             echo "--- run_daily"; cat run.txt 2>/dev/null; } > /tmp/daily_log.txt
           bash .github/scripts/push_log.sh daily-log /tmp/daily_log.txt daily_log.txt
