@@ -1102,3 +1102,25 @@ def test_reviewed_exclude_row_is_excluded_and_labelled_not_pending(tmp_path):
     rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
     assert "SERIES_REVIEW_EXCLUDED:1" in rep["flags"]
     assert not [f for f in rep["flags"] if f.startswith("SERIES_REVIEW_PENDING")]
+
+
+# ------------------------------------------------------------------ AR-D31 (Check 2): cumulative trials in the report
+def test_report_records_trial_inventory_with_and_without_history(tmp_path):
+    from research import backtest_evidence as be
+    eng, _ = make_engine(tmp_path, name="tr", n_sessions=420)
+    rep0, p0 = bt.run(eng.d.root, tmp_path / "out0", grid="default", engine=eng, log=lambda *a: None)
+    ti0 = rep0["trial_inventory"]
+    assert "TRIAL_HISTORY_NOT_GIVEN" in rep0["flags"] and ti0["history"]["given"] is False
+    assert ti0["n_trials"] == ti0["runs_in_this_report"] + be.STEP4_FLOOR + 17 and "runs" not in ti0
+    hist = tmp_path / "hist"
+    hist.mkdir()
+    (hist / p0.name).write_bytes(p0.read_bytes())           # an earlier report with the very same runs
+    rep1, _ = bt.run(eng.d.root, tmp_path / "out1", grid="default", engine=eng, log=lambda *a: None,
+                     trial_history=hist)
+    ti1 = rep1["trial_inventory"]
+    assert "TRIAL_HISTORY_NOT_GIVEN" not in rep1["flags"] and ti1["history"]["given"] is True
+    import hashlib
+    assert ti1["history"]["files"] == [{"name": p0.name, "sha256": hashlib.sha256(p0.read_bytes()).hexdigest(),
+                                        "runs": ti1["history"]["files"][0]["runs"], "new_distinct_runs": 0}]
+    assert ti1["n_trials"] == ti0["n_trials"]                 # identical series count once
+    assert rep1["verdict"] == rep0["verdict"]                 # the inventory never changes the verdict

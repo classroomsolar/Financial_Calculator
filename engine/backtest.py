@@ -2394,7 +2394,7 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
 
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
         history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
-        families: bool = False) -> tuple[dict, Path]:
+        families: bool = False, trial_history: Path | None = None) -> tuple[dict, Path]:
     """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
     families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
     6.12 circuit-hit list (report key research_rn2)."""
@@ -2890,6 +2890,15 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if families:
         log("RN-2 walk-forward, grade replay, circuit-hit list")
         report["research_rn2"] = research_extras(eng, S, start, end, d_post["trades"])
+    # AR-D31 (Check 2, D44 'every trial'): the cumulative trial inventory - this report's distinct runs + every earlier
+    # report in --trial-history (identical monthly series once) + the Step 4 floor (only without its file) + the 17
+    # algo strategies. Information for the deflated Sharpe; it never changes the verdict above.
+    from research import backtest_evidence as be
+    hist = be.load_trial_history(trial_history) if trial_history else None
+    ti = be.trial_inventory(json.loads(json.dumps(report)), history=hist)
+    report["trial_inventory"] = {k: v for k, v in ti.items() if k != "runs"}
+    if ti["history"]["flag"]:
+        report["flags"] = sorted(set(report["flags"]) | {ti["history"]["flag"]})
     report["report_sha256"] = hashlib.sha256(canon_json(report).encode()).hexdigest()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2906,14 +2915,19 @@ def main(argv=None) -> int:
     ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
     ap.add_argument("--end", help="last session to use (default: the store's last session)")
     ap.add_argument("--families", action="store_true", help="RN-2: D44 families, walk-forward, grade replay, 6.12 list")
+    ap.add_argument("--trial-history", help="AR-D31: folder of every earlier report (branch backtest-log); their "
+                                            "distinct runs count in the report's trial_inventory (D44 'every trial')")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
     rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
-                    families=a.families)
+                    families=a.families, trial_history=Path(a.trial_history) if a.trial_history else None)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")
     print(f"default_50q_50m post-tax CAGR {d0['post_tax']['cagr']}  max DD {d0['post_tax']['max_drawdown']}")
+    ti = rep["trial_inventory"]
+    print(f"trials {ti['n_trials']} (this report {ti['runs_in_this_report']}, history {ti['runs_from_history']} from "
+          f"{len(ti['history']['files'])} files, Step 4 floor {'used' if ti['earlier'][0]['floor_used'] else 'not used'})")
     print(f"VERDICT {rep['verdict']['result']} failed {rep['verdict']['failed_criteria']} "
           f"{rep['verdict']['failed_because']}  flags {len(rep['flags'])}  ({(dt.datetime.now() - t0).seconds}s)")
     return 0

@@ -229,9 +229,9 @@ def test_trial_variance_uses_monthly_excess_sharpe_of_every_trial_with_a_series(
     obs = ev.sharpe([x for _, x in be.excess_series(rep["variants"]["default_50q_50m"]["equity_curve_post_tax"],
                                                     rep["benchmarks"][be.N50]["equity_curve"])])
     assert by_hand[0] == pytest.approx(obs)
-    # trials without a series: counted in N, not in the variance (1 old row + 54 step-4 floor + 17 algo)
-    assert t["runs_in_this_report"] == 6 and t["n_trials"] == 6 + 54 + 17
-    assert t["runs_without_monthly_series"] == 1 + 54 + 17
+    # trials without a series: counted in N, not in the variance (1 old row + 111 step-4 floor (AR-D31) + 17 algo)
+    assert t["runs_in_this_report"] == 6 and t["n_trials"] == 6 + 111 + 17
+    assert t["runs_without_monthly_series"] == 1 + 111 + 17
     # the absolute annual Sharpe numbers no longer move the variance (the old mixed basis)
     for g in rep["studies"]["verdict_config"]["robustness"]:
         g["post_tax"]["sharpe"] *= 0.01
