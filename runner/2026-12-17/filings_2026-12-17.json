@@ -1,0 +1,37 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-17",
+ "generated_at_ist": "2026-12-16T19:21:18+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "OK",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "feed_notes": {
+  "Corporate Actions": "newest item 2026-12-16T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Reason For Encumbrance": "20 item(s) without pubDate: no previous fetch (--prev), so all 20 treated as new, dated by the fetch time"
+ },
+ "items": [
+  {
+   "symbol": "VEDL",
+   "company": "Vedanta Limited",
+   "type": "pledge_increase",
+   "title": "Vedanta Limited - Reason For Encumbrance: NAME OF THE PROMOTER(S) / PACS WHOSE SHARES HAVE BEEN ENCUMBERED : FINSIDER INTERNATIONAL COMPANY LIMITED",
+   "link": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "published_ist": "2026-12-16T19:21:18+05:30",
+   "summary": "Built by code from NSE's Reason For Encumbrance feed: a promoter encumbrance disclosure. The feed gives no date, size or link of its own, so it may be an older filing. Verify on NSE.",
+   "source": "NSE-RSS Reason For Encumbrance",
+   "link_kind": "feed",
+   "date_kind": "fetched"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
