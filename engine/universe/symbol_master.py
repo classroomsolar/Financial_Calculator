@@ -376,8 +376,11 @@ def main(argv=None, call=None) -> int:
     if a.cmd == "refresh":
         st = refresh(a.dir, call or _client_call(), names=load_names(a.names, a.names_dir))
         print(f"SYMBOL_MASTER {st['status']} rows={st.get('rows')} fetched={st.get('fetched')} "
-              f"expected={st.get('expected_equity_count')} calls={st.get('calls')} names={st.get('names_filled')}"
-              + (f" | {st['detail']} | {st.get('note')}" if st["status"] != "OK" else ""))
+              f"expected={st.get('expected_equity_count')} leaf_rows={st.get('leaf_rows')} calls={st.get('calls')} "
+              f"names={st.get('names_filled')}"
+              + (f" | {st['detail']} | {st.get('note')}" if st["status"] != "OK" else
+                 f" | {st.get('count_check')} | duplicates {st.get('duplicate_rows')} | two series "
+                 f"{st.get('extra_series')}"))
         return 0 if st["status"] == "OK" else 2
     if a.git:
         ok, msg = install_from_git(REPO, Path(a.dest), branch=a.branch)

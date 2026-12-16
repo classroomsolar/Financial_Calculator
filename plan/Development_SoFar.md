@@ -891,13 +891,13 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G011 | B8-1 | 8 | open |
 | G012 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G013 | B7-2 | 8 (after Sir's yes) | open |
-| G016 | B3-3, B4-3 (rendering) | 8 | open |
-| G017 | B3-3 | 8 | open |
-| G018 | B3-2, B3-3 | 8 | NF-2 part built 16 Dec 2026 (D102); open - symbol master (NF-3) |
+| G016 | B3-3, B4-3 (rendering) | 8 | NF-3 part built 16 Dec 2026 (D103, `expert_called[]`); open - rendering (SW-3) and the recall count (G011) |
+| G017 | B3-3 | 8 | NF-3 built 16 Dec 2026 (D103; industry 143 -> 195 measured); open - committed Nifty 500 snapshot refresh after the first market-data publish run |
+| G018 | B3-2, B3-3 | 8 | NF-2 part built 16 Dec 2026 (D102); NF-3 symbol master built 16 Dec 2026 (D103); open - live proof: first market-data publish run |
 | G020 | B0b, B3 (ops) | 8 | open |
 | G021 | B7-3 | 8 | open |
 | G022 | B7-3 | 8 (probe) / 9-10 (series rule) | open |
-| G023 | B3-3 | 8 | open |
+| G023 | B3-3 | 8 | done (NF-3 PR #108, 16 Dec 2026; probe run 49745143629) |
 | G024 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G025 | B7-3 | 8 | open |
 | G026 | B7-3 | 8 | open |

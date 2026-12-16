@@ -5,7 +5,7 @@ This is the plan of record: the build order and names for everything still to bu
 Sir's additions S1-S17 (`plan/Future_development.md` section 13, register D85). Old batch names (B0-B8, A1-A4, F1-F4,
 A5-A6, "step 13", "step 14") appear only in the mapping column below. The two old files stay the **detailed
 specs**: the files, functions and test-first lines for each gap ID. Gap IDs never change, so every item below points
-to its spec through its gap IDs. Open gap rows: 130 after NF-1 on 16 Dec 2026 (`plan/Gaps_list.md` section 17).
+to its spec through its gap IDs. Open gap rows: 129 after NF-3 on 16 Dec 2026 (`plan/Gaps_list.md` section 17).
 
 **Rules for every item (unchanged, each a decided rule):** one item at a time; test written first; a fresh clone passes
 `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS, schema 2.1) and the GitHub checks are
@@ -30,6 +30,7 @@ reports in a short table and waits for Sir's "go".
 | GR-2 Gemini facts into the engine (plan item 4) | - | BUILT 16 Dec 2026 (register D100; G169 open until the first live import on `news-facts` `gemini/<date>/`) |
 | GR-3 Two readers side by side (plan item 5) | - | BUILT 16 Dec 2026 (register D101; G170 open until 5 weekdays with both readers are compared) |
 | NF-2 Reader proof and name resolver (plan item 7) | B3-2 | DONE 16 Dec 2026 (register D102; G003 / G007 rest = RU-1, G010 prompt = RU-3, G018 symbol master = NF-3; dead by D93 and skipped: G007 section count, G018 MCP_LOOKUP) |
+| NF-3 Universe, feeds, expert rows (plan item 8) | B3-3 | BUILT 16 Dec 2026 (PR #108, register D103): NSE equity symbol master (G018; live with the first market-data publish run), industry lists 143 -> 195 of 500 (G017; committed snapshot refresh after that run), Moneycontrol via Google News (G023), `expert_called[]` rows (G016; rendering SW-3). Nothing of NF-3 dead by D93 |
 | latest.json size after the dividend factor flags (G158) | first item of this plan | DONE 14 Dec 2026 - see 2.1 |
 
 ## 2. The plan, in build order
@@ -43,7 +44,7 @@ reports in a short table and waits for Sir's "go".
 | 5 | **GR-3 Two readers side by side** | Until GR-4 the Claude reader and the Gemini reader read the same papers; a daily comparison (facts, stock calls, red flags found by one and not the other) shows how far Gemini can be trusted; 5 weekdays | G170 | new | built 16 Dec 2026 (`engine/research/reader_compare.py`, workflow `reader-compare`: after every `gemini-import` run and weekdays 12:47 IST; report on `probe-results` `reader_compare_latest.json`; register D101); then 5 weekdays of runs alongside the next items |
 | 6 | **GR-4 Switch to the Gemini reader** | Gemini becomes the newspaper reader; the Claude task stops reading PDFs (keeps the filings scan and checks only until RU-2 and 6 Jan); health check and `news_reader.json` expect the Gemini run; Gemini red flags stay SUSPECTED until the NSE filing confirms them | G171 | new | GR-3 result; Sir's yes |
 | 7 | **NF-2 Reader proof and name resolver** | Every newspaper page proven read or PAGES_MISSING; outside names checked against the NSE equity list | G003 (marker), G007 (interim), G010, G018 (resolver) | B3-2 | done 16 Dec 2026 (D102) |
-| 8 | **NF-3 Universe, feeds, expert rows** | Industries / themes from official lists; stale feeds dropped; a row for every expert-called stock | G017, G018 (symbol master), G023, G016 | B3-3 | - |
+| 8 | **NF-3 Universe, feeds, expert rows** | Industries / themes from official lists; stale feeds dropped; a row for every expert-called stock | G017, G018 (symbol master), G023, G016 | B3-3 | built 16 Dec 2026 (PR #108, register D103); live proof: the first market-data publish run (symbol master on branch market-data), then the committed Nifty 500 snapshot refresh |
 | 9 | **RU-1 Splitter and OCR (reduced, D93)** | Gemini (GR-1) now reads images and scanned pages; left here: the Claude-route splitter / OCR only if GR-3 shows Gemini misses pages, and scanned pages phase 2 for the Claude route until 6 Jan | G004, G003 (sidecar), G007 (PDF route), G002 (phase 2), G005 | B7-1 | Sir approves the splitter once (task #7) |
 | 10 | **RU-2 Filings on the runner** | NSE filings RSS fetched by GitHub, evening + 23:40 | G013, G119 (evening run) | B7-2 | - |
 | 11 | **RU-3 Reader prompt (one paste)** | The single reader-prompt change; connectors; the Claude task also checks the Gemini JSON files (GR-3) and, after GR-4, only scans filings and runs checks | G021, G025, G026, G009 (prompt), G010 (prompt), G022 (probe entry), G113 if answered, G093 (the 6 skill cards; a light refresh was proposed on 14 Dec 2026, the full update here, re-checked at Check 4) | B7-3 | Sir pastes once (task #8); needs Claude (D84) |
