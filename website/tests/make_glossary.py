@@ -2058,9 +2058,52 @@ t("stats_stale", "STATS_STALE", "algo", "learn-algo",
   "Old statistics must not look current.")
 t("paper_clock", "Paper clock", "performance", P,
   "The forward test: from a fixed start day, the model's paper ledger and the free index lines are marked every session and compared.",
-  "Batch B4 (L.1, D39 test 2): from its start session (the first session closed after the B4 merge, recorded once and never moved) the clock marks the MODEL paper ledger's value (pre-tax, after costs) and the official NIFTY 50, Momentum 30 and Quality 30 TRI levels, the 50/50 blend and the index-fund tax shadows. The page shows returns since the start; a level the committed files do not hold is MISSING, never filled in. The 12-month mark is the early-warning line and the 24-month mark decides switch-on test 2 (after simulated tax). Research variants: none.",
-  "Illustration: after 3 months the model is up 2% and the NIFTY 50 TRI up 3% -> the model trails by 1 point so far, far too early to judge.",
+  "Batch B4 (L.1, D39 test 2) with MB-3 (D112): from its start session (the first session closed after the B4 merge, recorded once and never moved) the clock marks the MODEL paper ledger's value two ways - pre-tax after costs (with NSE dividends and idle-cash T-bill interest), and after investor tax as if everything were sold at that close - next to the official NIFTY 50, Momentum 30 and Quality 30 TRI levels, the 50/50 blend, the index-fund tax shadows and the Momentum 30 + Quality 30 shadow pair that switch-on test 2 compares with. The Basis column says which line is before tax, after tax or a bare index level. A level the committed files do not hold is MISSING, never filled in. The 12-month mark is the early-warning line and the 24-month mark decides switch-on test 2 (after simulated tax) and the sunset rule.",
+  "Illustration: after 3 months the model is up 2% before tax and 1.6% after tax, the shadow pair up 2.4% -> the model trails by about 1 point so far, far too early to judge.",
   "Only results on days after the rules were frozen can show real skill.")
+# ---------------- MB-4: Performance page (G048, G049, G057, G047 page part, G051 page line) ----------------
+t("your_execution", "Your execution (T+1 VWAP)", "performance", P,
+  "The same backtest with every order filled at the next session's average price - closest to how you order during the day from the ~10:40 list.",
+  "G048 (D76): the published verdict fills each order at the next session's open (B8, D24). You read the list at about 10:40 and order during market hours, so the backtest also fills the same orders at the next session's VWAP (traded value / volume of the raw bar), with the same costs, tax, stops and sell rules. It is shown beside the verdict for information; the verdict basis stays the next open. Copied from the report's execution_variants block; missing = MISSING.",
+  "Illustration: next-open fills give 11.0% a year and average-price fills 10.4% - your real fills could cost about half a point a year.",
+  "The fill you can actually get is the one that matters for your money.",
+  formula="VWAP = traded value / traded volume of the session")
+t("sortino", "Sharpe and Sortino ratios", "performance", P,
+  "Return per unit of risk. Sharpe counts every up and down day as risk; Sortino counts only the down days.",
+  "G057 (MB-2): both from the model's daily returns after tax, against the in-force 91-day T-bill rate, scaled to a year with the square root of 252 sessions (backtest.curve_metrics). Sortino = (average daily return x 252 - T-bill rate) / (square root of the average of the squared negative daily returns x square root of 252); it is left blank when no day was negative. A report written before MB-2 has no Sortino, so the page says so instead of working one out.",
+  "Illustration: Sharpe 0.37 and Sortino 0.49 - the falls were a smaller share of the swings than the rises.",
+  "A return that needs deep falls to earn is worth less than the same return earned smoothly.",
+  formula="Sortino = (mean daily return x 252 - rf) / (sqrt(mean of min(r, 0)^2) x sqrt(252))")
+t("per_year_returns", "Year-by-year table", "performance", P,
+  "The backtest split into calendar years: the model after costs and tax, the NIFTY 50 TRI and the 50/50 blend, and the model's lead or lag in each year.",
+  "G049 (B2-10): each year runs from the last close of the year before (the window's first close for the first year) to the year's last close, so the years of one line multiply back to the whole-window return (the page says if that check fails). The first and last year are PARTIAL when the data starts after 7 January or ends before 25 December (AUD-A-10); partial years are shown but are not counted as years won or lost. Excess = model minus NIFTY 50 TRI in percentage points of that year.",
+  "Illustration: +22 points in one year and -24 points the next - one good year can hide a bad one in a 4-year average.",
+  "An average over 4 years hides which years carried the result.")
+t("last_12_months_in_sample", "Last 12 months (in-sample)", "performance", P,
+  "The backtest's last 12 months shown apart - but they are NOT unseen data: the rules were chosen with them in view.",
+  "BA-3 (G056): the backtest reports the window before its last 12 months and the last 12 months separately. Both parts were seen while the model and its rules were chosen, so neither is an out-of-sample test. Only the paper clock (forward tracking from a fixed start) is a real test. Older reports call the same split in_sample_vs_oos; the page reads either name and labels both halves in-sample.",
+  "Illustration: 13% a year before and 4% in the last 12 months - a warning sign worth reading, not proof either way.",
+  "A test on data the rules were built on can only flatter them.")
+t("long_history_tri", "Long-history TRI lines", "performance", P,
+  "How the NIFTY 50, Momentum 30 and Quality 30 total return indices and their 50/50 blend did over the longest history the official files give.",
+  "G051: the backtest window is about 4 years; the index files from niftyindices.com can go back further. The backtest reads every TRI file of an index (overlaps must agree) and reports each index and the blend over the longest file history, for information only - the verdict still compares over the backtest window. The long files are fetched by the benchmarks-probe job and committed with their source, date and sha256 in engine/config/benchmarks/manifest.json; until they are, this line says MISSING or WAITING.",
+  "Illustration: Momentum 30 at 16% a year over 15 years but 12% over the last 4 - the short window may not be typical.",
+  "Four years can be a lucky or an unlucky stretch for a factor.")
+t("latest_rerun", "Newer re-run (not audited yet)", "performance", P,
+  "A newer run of the same backtest whose report is not on the backtest-log branch and has not been checked by the independent auditor yet.",
+  "MB-4: the evidence table above comes from the last audited report. When a newer run exists (for example the MB-2 run of 16 Dec 2026 after the ranking was shared with the live engine, D110), its headline numbers are copied from the decision register row that recorded them and shown here, marked NOT AUDITED, with the report name and sha256. It replaces the table above only when its report is published, its evidence file is written and the india-backtest-auditor has checked it.",
+  "Illustration: the audited report says FAIL on criteria 1, 2 and 3; the newer, not-audited run says FAIL on criteria 1 and 2.",
+  "You should see the newest result at once, and also know it has not been checked yet.")
+t("ledger_fills", "Paper-ledger fill checks", "performance", P,
+  "Counts of model paper-ledger fills that needed a special rule: an out-of-date cost constant, or an exit valued across a corporate action the store has not adjusted.",
+  "G063 (AUD-B-08): an exit booked when a cost or tax constant was past its valid-until date is counted (the health check shows it as an amber note). G156: an exit of a holding with an unadjusted demerger after its entry is valued at the last close before the ex-date and marked as an estimate. Both counts come from the engine (latest.json performance.paper_clock.ledger_fills). The paper ledger is the MODEL portfolio only, never your holdings.",
+  "Illustration: 2 fills at an out-of-date cost constant, last on a Monday - the costs on those two days need the new dated constant.",
+  "A number worked out with an old rate should be visible, not hidden.")
+t("research_variants", "Research variants", "performance", P,
+  "Up to five other versions of the model, written down in advance, that are tracked for research only and never change the live list.",
+  "G053 (D67, approved by Jay in D82 #7): five variants V1 to V5 were registered on 16 Dec 2026 with their exact rules (NSE's exact momentum score; monthly rebalance with a 15/45 buffer; no fixed stop-loss; quality-list gate with a continuous score; alpha + low-volatility price-only). Each is to be marked from its own replay from its registration date; that replay is plan item RN-2, so until it exists every variant shows MISSING. Writing them down first stops picking the best one after the fact.",
+  "Illustration: variant V3 (no fixed stop-loss) shows MISSING - its own replay has not been built yet.",
+  "A variant chosen after seeing the results proves nothing.")
 
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
