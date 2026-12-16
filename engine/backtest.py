@@ -1300,7 +1300,8 @@ class Engine:
                     pending.append({"kind": "sell", "symbol": sym, "signal": day, "reason": why,
                                     "waited": 0, "bucket": _bucket(((rows or {}).get("liq") or {}).get(sym, {}).get("rank")),
                                     "rank": ((rows or {}).get("rank") or {}).get(sym)})
-                    dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"], "reason": why})
+                    dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"],
+                                      **({"reason": why} if why != "demerger_window_exit" else {})})
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
                               today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
