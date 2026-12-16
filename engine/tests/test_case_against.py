@@ -282,3 +282,23 @@ def test_today_row_renders_the_case_against_with_its_help_entry_and_the_sample_s
     sample = json.loads((site / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
     buy = sample["todays_list"]["buy"]
     assert buy and all(1 <= len(r["case_against"]) <= 2 for r in buy)
+
+
+def test_a_fault_in_case_against_never_stops_the_list(base, monkeypatch, capsys):
+    """Lead review (DH-1): the case against is display only - an exception inside it publishes the row without the
+    optional field and a warning, never a failed list."""
+    t = base["todays_list"]
+    themes = {r["symbol"]: [] for r in t["buy"] + t["watch"]}
+    kw = dict(mode="morning", finished_ist=t["published_ist"], stock_news=base.get("stock_news"),
+              themes_by_symbol=themes, news=t["news_status"], verdict=tl.load_verdict())
+    plain = tl.build(base, **kw)
+
+    def boom(*a, **k):
+        raise RuntimeError("bad input")
+    monkeypatch.setattr(tl.case_against, "case_against_detail", boom)
+    broken = tl.build(base, **kw)
+    assert [r["symbol"] for r in broken["buy"]] == [r["symbol"] for r in plain["buy"]]
+    assert all("case_against" not in r for r in broken["buy"])
+    assert "case_against failed" in capsys.readouterr().out
+    monkeypatch.setattr(tl.case_against, "context", boom)
+    assert [r["symbol"] for r in tl.build(base, **kw)["buy"]] == [r["symbol"] for r in plain["buy"]]

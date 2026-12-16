@@ -1160,10 +1160,19 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         r["position"] = i
     watch.sort(key=rank_key)
     # DH-1 (G145): the case against each BUY, after the list is decided (display only)
-    cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
-                                events=case_events, next_sessions=case_sessions)
-    for r in buy:
-        d = case_against.case_against_detail(r, cctx)
+    # A fault in this display-only step must never stop the list: the row is published without the optional field.
+    try:
+        cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
+                                    events=case_events, next_sessions=case_sessions)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
+        cctx = None
+    for r in buy if cctx is not None else []:
+        try:
+            d = case_against.case_against_detail(r, cctx)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::case_against failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+            continue
         r["case_against"] = d["lines"]
         if d["skipped"]:
             r["case_against_skipped"] = d["skipped"]
