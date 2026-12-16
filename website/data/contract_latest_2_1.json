@@ -4171,6 +4171,102 @@
        "real_trading_authorized": {
         "const": false
        },
+       "case_against": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL line of a row without a close.",
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "RED_FLAG",
+            "EXPERT_SELL",
+            "RESULTS_SOON",
+            "STRETCHED",
+            "HIGH_VOLATILITY",
+            "REGIME_NEAR",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
+            "NEGATIVE_NEWS",
+            "MARKET_FALL"
+           ]
+          },
+          "check": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 8,
+           "description": "The check's place in the fixed order (1-8); 0 = the MARKET_FALL fallback line."
+          },
+          "text": {
+           "type": "string"
+          },
+          "number": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "source": {
+           "type": "string"
+          },
+          "asof": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         },
+         "required": [
+          "code",
+          "check",
+          "text",
+          "number",
+          "source",
+          "asof"
+         ]
+        },
+        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of eight checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
+        "minItems": 1,
+        "maxItems": 2
+       },
+       "case_against_skipped": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "A check that could not run for missing data, and why (never guessed).",
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "RED_FLAG",
+            "EXPERT_SELL",
+            "RESULTS_SOON",
+            "STRETCHED",
+            "HIGH_VOLATILITY",
+            "REGIME_NEAR",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
+            "NEGATIVE_NEWS",
+            "MARKET_FALL"
+           ]
+          },
+          "check": {
+           "type": "integer"
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "code",
+          "check",
+          "reason"
+         ]
+        },
+        "description": "Optional (G145): the checks skipped for missing data, with their reasons. Absent when every check could run."
+       },
        "label": {
         "const": "BUY"
        },
@@ -4579,6 +4675,102 @@
        "real_trading_authorized": {
         "const": false
        },
+       "case_against": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL line of a row without a close.",
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "RED_FLAG",
+            "EXPERT_SELL",
+            "RESULTS_SOON",
+            "STRETCHED",
+            "HIGH_VOLATILITY",
+            "REGIME_NEAR",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
+            "NEGATIVE_NEWS",
+            "MARKET_FALL"
+           ]
+          },
+          "check": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 8,
+           "description": "The check's place in the fixed order (1-8); 0 = the MARKET_FALL fallback line."
+          },
+          "text": {
+           "type": "string"
+          },
+          "number": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "source": {
+           "type": "string"
+          },
+          "asof": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+         },
+         "required": [
+          "code",
+          "check",
+          "text",
+          "number",
+          "source",
+          "asof"
+         ]
+        },
+        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of eight checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
+        "minItems": 1,
+        "maxItems": 2
+       },
+       "case_against_skipped": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "description": "A check that could not run for missing data, and why (never guessed).",
+         "properties": {
+          "code": {
+           "type": "string",
+           "enum": [
+            "RED_FLAG",
+            "EXPERT_SELL",
+            "RESULTS_SOON",
+            "STRETCHED",
+            "HIGH_VOLATILITY",
+            "REGIME_NEAR",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
+            "NEGATIVE_NEWS",
+            "MARKET_FALL"
+           ]
+          },
+          "check": {
+           "type": "integer"
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "code",
+          "check",
+          "reason"
+         ]
+        },
+        "description": "Optional (G145): the checks skipped for missing data, with their reasons. Absent when every check could run."
+       },
        "label": {
         "const": "WATCH"
        },
@@ -4750,6 +4942,9 @@
        "type": "string"
       },
       "expert_called": {
+       "type": "string"
+      },
+      "case_against": {
        "type": "string"
       }
      },

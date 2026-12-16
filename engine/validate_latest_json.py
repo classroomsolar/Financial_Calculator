@@ -765,6 +765,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
         errors.append("FAIL todays_list.counts.watch_price_moved does not match the WATCH rows")
     errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
+    errors += _check_case_against(doc, t, buy, watch, rows)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
     return errors
@@ -828,6 +829,82 @@ def _check_expert_called(doc, t, rows, top_n, seen, ns) -> list[str]:
                       "rank-model candidates")
     elif len(want) <= tl.LIMITS["experts"] and set(got) != want:
         errors.append(f"FAIL todays_list.expert_called: rows {sorted(set(got) ^ want)[:5]} missing or extra")
+    return errors
+
+
+def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
+    """DH-1 (G145): todays_list.buy[].case_against is optional; when present it is checked. 1 or 2 lines, known codes
+    in the fixed check order, text / number / source / date on each; MARKET_FALL only alone, its number = the row's
+    stop_reference (null only when that is null); the numbers that can be re-derived from the raw sections must
+    match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = quality score 0,
+    SECTOR_CROWDED = BUY candidates in the sector); a skipped check is never also a line. Only BUY candidates carry
+    it (a WATCH row moved by the live-price guard keeps its lines). rules.case_against present -> every BUY row has
+    it. Display only: nothing here can change a label (the other checks of the list already re-derive them)."""
+    from decision import case_against as ca
+    from decision import todays_list as tl
+    errors = []
+    moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    cands = list(buy) + moved
+    if (t.get("rules") or {}).get("case_against"):
+        for r in buy:
+            if "case_against" not in r:
+                errors.append(f"FAIL todays_list.buy {r.get('symbol')}: no case_against while rules.case_against "
+                              "is set (G145: every BUY row carries it)")
+    for r in watch:
+        if r not in moved and ("case_against" in r or "case_against_skipped" in r):
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: case_against only on BUY candidates (G145)")
+    sectors: dict = {}
+    for r in cands:
+        if r.get("sector"):
+            sectors[r["sector"]] = sectors.get(r["sector"], 0) + 1
+    reg = doc.get("regime") or {}
+    rc, re_ = _num(reg.get("close")), _num(reg.get("ema200"))
+    for r in cands:
+        if "case_against" not in r:
+            continue
+        sym, lines = r.get("symbol"), r.get("case_against")
+        p = f"todays_list row {sym}: case_against"
+        if not isinstance(lines, list) or not 1 <= len(lines) <= 2:
+            errors.append(f"FAIL {p} must hold 1 or 2 lines")
+            continue
+        checks = []
+        for x in lines:
+            if not isinstance(x, dict) or x.get("code") not in ca.CODES or x.get("check") != ca.CHECK_OF.get(x.get("code")):
+                errors.append(f"FAIL {p}: unknown code or check number {x.get('code') if isinstance(x, dict) else x!r}")
+                break
+            code, num = x["code"], x.get("number")
+            if not x.get("text") or not x.get("source") or not x.get("asof"):
+                errors.append(f"FAIL {p} {code}: every line needs text, source and date")
+            if code == "MARKET_FALL":
+                if len(lines) != 1:
+                    errors.append(f"FAIL {p}: MARKET_FALL is the fallback line and comes alone")
+                if num != _num(r.get("stop_reference")):
+                    errors.append(f"FAIL {p}: MARKET_FALL number {num} != stop_reference {r.get('stop_reference')}")
+                continue
+            if _num(num) is None:
+                errors.append(f"FAIL {p} {code}: number missing")
+                continue
+            checks.append(x["check"])
+            if code == "REGIME_NEAR":
+                want = round((rc / re_ - 1.0) * 100.0, 2) if rc is not None and re_ else None
+                if want is None or num != want or abs(want) > ca.SETTINGS["regime_near_pct"]:
+                    errors.append(f"FAIL {p} REGIME_NEAR {num} != the regime's distance {want} (within 2%)")
+            elif code == "MOMENTUM_ONLY":
+                q = _num(((rows.get(sym) or {}).get("components") or {}).get("quality_score"))
+                if q != 0 or num != 0:
+                    errors.append(f"FAIL {p} MOMENTUM_ONLY on a stock with quality score {q}")
+            elif code == "SECTOR_CROWDED":
+                n = sectors.get(r.get("sector"), 0)
+                if num != n or n < ca.SETTINGS["sector_min_picks"]:
+                    errors.append(f"FAIL {p} SECTOR_CROWDED {num} != {n} BUY row(s) in {r.get('sector')}")
+        if checks != sorted(checks) or len(set(checks)) != len(checks):
+            errors.append(f"FAIL {p}: lines out of the fixed check order {checks}")
+        sk = r.get("case_against_skipped") or []
+        if not isinstance(sk, list) or any(not isinstance(k, dict) or k.get("code") not in ca.CODES or not k.get("reason")
+                                           for k in sk):
+            errors.append(f"FAIL {p}_skipped: each entry needs a known code and its reason")
+        elif {k["code"] for k in sk} & {x.get("code") for x in lines if isinstance(x, dict)}:
+            errors.append(f"FAIL {p}: a check is both skipped and shown")
     return errors
 
 
