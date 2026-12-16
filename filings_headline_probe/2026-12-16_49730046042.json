@@ -1,0 +1,2926 @@
+{
+ "schema_version": "filings-headline-probe-1.0",
+ "kind": "filings_headline_probe",
+ "research_only": true,
+ "note": "Research probe (Batch R.3). Headlines and links only; no article text. Not a daily source.",
+ "run_time_ist": "2026-12-16T11:23:00+05:30",
+ "date_ist": "2026-12-16",
+ "config": "engine/config/filings_headline_probe.json",
+ "google_news": [
+  {
+   "id": "site_nseindia",
+   "query": "site:nseindia.com",
+   "url": "https://news.google.com/rss/search?q=site%3Anseindia.com+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 9208,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 8,
+   "items": [
+    {
+     "title": "Shweta Girotra - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxQTlVGUWM2ejY2a2ROcHprbXFxTXI0Z1lUMEFuN2RDQ0k3OEFlSEVRYUVwaHp6MUQ4cWplLU9vVXNQLURfY21SV3lWbjYyRVJUUkxIQnVWQlFnTndqcVBwd2twak5IYkZ3N1ZzLVFvaFpCNEx3RWxqMlJEV2RVTDhNRl9IYjBFRzVsTGtDNFp2bVpxc0RlcnExeXZJVQ?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-15T08:50:34+05:30"
+    },
+    {
+     "title": "National Stock Exchange of India Ltd - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNU1Q0X1RyM01fbmlLYlRISGlBdmdzd2JCMkFXa25lVjQ4Tmd1OWpNdU00eUM1VUgtdkpLRTA0c1hRQ2dsdXF5NTRENmJWMnFBNlp6Qk9lekQ1Vm1pR2JyaFRCNHZuYlpjbEREdGJza0I2ZmJjZEJOSzhMZ3NMU0h3eA?oc=5",
+     "source": "NSE India",
+     "pub_date": "2020-01-04T08:53:15+05:30"
+    },
+    {
+     "title": "Market Capitalization - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMia0FVX3lxTE5vdW55N0NsaFcwaTFYcld6SkVJX3Q0V1JlVUVTM0F3ZjlyOUk3ZU1LYXFaVkptX0k3UnBKdmV1MVFSYWxKajI3NXZUX0sxbWhFNFdKTkg1S1N6ZFdYNG1XQkxhaVc4OEpEVzVB?oc=5",
+     "source": "NSE India",
+     "pub_date": "2025-05-05T12:41:03+05:30"
+    },
+    {
+     "title": "National Stock Exchange of India Limited Circular - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMickFVX3lxTFBCaHQwdS03WnJiZVJuclVQeURnQzUzZFpkWmRkLVoxbXRYcEFtaWIxaV81UUJNM1ZRS19reVlOWnVsRDFjWVYzZ3V5b1VXTnk4SFN5eVNTOUdzS2dmUmhndmdVNkNuRWVXTGE1TGw5VUFqQQ?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-15T04:04:40+05:30"
+    },
+    {
+     "title": "National Stock Exchange of India - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9xdFd2T19kcTEtRTNjRlFacTRIWjJyY09BakhiRjBiLVV0Nk1fZUhuV0JJMXlod1ZsTjlDMndyaHl1dXdIY0YwbWV6YmVMUllVVVlDY29TQ0U0WnJ5TmJ5aDVMTTBTSGg1LURaaGJMcUg?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-15T03:27:05+05:30"
+    },
+    {
+     "title": "Circular - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE95NlVYYnVXZDFiQksxSGhDR3ZONmtnRkRxekwySV9rUF9iUWY2VEhNWHcxUERzdnZMX2lvNVZtbkRROTFLaHdNSUx1U3dqZ1Y1dHYtczVxMEJDRWI5QmFMQ1pQTGFhbkc5VWhhOEVTSWM?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-14T17:29:19+05:30"
+    },
+    {
+     "title": "No. RITES/SECY/NSE दनांक: 14 दसंबर, 2026 To लि टंग वभाग, नेशनल टॉक - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOSy1hY252T3JZUVVteGN3SFpNUTJDV1pubzZBWjNPeC03d200V0dablFMSi1fQ2FlbW1oSU82UjNtQTRNZFA3WEc3SHZWTkhFYl8xNHZMaW8tYzFXUzhUc1hKeTVYZS05MzFvLVVRdVBJSUVLbWVZQXdjVGY2bGRubnNnbEF2cUNNNkZ0VA?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-14T15:26:21+05:30"
+    },
+    {
+     "title": "National Stock Exchange of India - NSE India",
+     "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBXaVRZVFdHWFFDSFd0dUFVU2RNM21BNkhoTnREYlFaakZCcEo5Z18yMGc1UTN2bmtWTEJ0WFdVTlJKeEpTanljUUl4a1lkZUFsOVNLTEs1dXNaN0RPQUN4ZUhBQ05NS1NjWVBVOXVPM0g?oc=5",
+     "source": "NSE India",
+     "pub_date": "2026-12-15T01:28:44+05:30"
+    }
+   ]
+  },
+  {
+   "id": "auditor_resignation",
+   "query": "auditor resignation NSE",
+   "url": "https://news.google.com/rss/search?q=auditor+resignation+NSE+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 16306,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 10,
+   "items": [
+    {
+     "title": "Leading Leasing Finance accepts secretarial auditor resignation - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQZFdFbms4d1lJTGgzbHBSbEdHbjF3dTlTSmhna0hKMDdsR0ZZQUtzZXlyU09lcHpURm05a0JIdVBYcEgtWVdMWG5qS0hRbi05X19fa0tkY0F4alNLaDBhMnRSUVBCajlwREZhMksyZWJnOWlrS3pkZURxOWFibU12M0ZmREdjTTZwVm16OFUxREhXenM0LThxQnlTSHB5Szd1LVJPd2htODlNWjVCUDhTYUNTdXBOZlZYa2VEdQ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T16:57:31+05:30"
+    },
+    {
+     "title": "SEBI to investigate resignation ‌of ‌auditors ⁠at ⁠SpiceJet; not to challenge ⁠court order in Jane Street case - BusinessLine",
+     "link": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNRGNUa00yNUhMVmMzdzBMZEt3U1gtNFlvUE92YzdnUjlLcHJHakVkVV9tb3pHUGtBT01FNDM5cG1PTGdqUzJQRWZ5c3FnN2RheFpHeXkydENnNkUxODcweDAyTlJqRXFYcXFfNTBIeDB0b0kwZEZZUVlZSG5xRkJzdHV2ZzlaY0RpSGZfLWhpN2ZXWjZQUDBCcmRCd1ByUldxTlAxYkRCZDMzMnhaa1NGeDhYYVFfWXhMU3FaWWNlQzhBX3VGcnJRYkZ3el9DQ251TTNXaV9ZYkYwVVo0Vkc4cmNKbGdrZVA5SDZyWk0waGY2RVRJenMzc3FQU3J5UdIBhAJBVV95cUxQbmhyRmxVTkFUY0FjSzJsZ1Zpd3NJQ1hlNHJ6UWF4dUg1UXp1S0JzV1FBcDVodUtMaVZMM2hyVjlyZmk5Y1htUHdqY25YNDVCR0F0VU1fdUtIQnZOZGVUckF5Z0FsYmZfSXRxZ3AxMEtnZ1BlaUY1cjFaWVMwSDFhYmthOWNNV2lMMjZheEt0UVkyWDJRUE9UeFJRaFZPcHdqMWVHTHZoSlZKRHBOc3FoYnU1b2diWmt3aTNiZnJXQjVkdWxLUTZSc0dDRExGNkR4SUFOVnc4YlZWQ2l1VHZWb3lBaHJxQmwwaGREcGxhTTJNbkNWc2NPVkVUOUpHRHh5UjNKMQ?oc=5",
+     "source": "BusinessLine",
+     "pub_date": "2026-12-14T14:36:12+05:30"
+    },
+    {
+     "title": "Sebi looking into SpiceJet auditor's resignation - ETLegalWorld",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPMGZVSzA4aVhmWFNxc2dHczNkSkdCc1JrdWVIVV91ckpuSFRqZkY0eVpyN2g3UGlheFBpQXctWDZUcmJuY3YtWkRUcDhTaVhnMnBUR1M2MWhOYXRiZ0JaZlM0cll4ZXV4a01DSGFlNDdmM1BSN3hNQXN0OEVIcW02RlgxLVZCUWRxbDZhYzlnRnNsenp1aURBVXVEemh3YTRvdERFVnoxUURxMmFOdXVhbm9UX1N3elo1QTF6ZtIBvAFBVV95cUxPMGZVSzA4aVhmWFNxc2dHczNkSkdCc1JrdWVIVV91ckpuSFRqZkY0eVpyN2g3UGlheFBpQXctWDZUcmJuY3YtWkRUcDhTaVhnMnBUR1M2MWhOYXRiZ0JaZlM0cll4ZXV4a01DSGFlNDdmM1BSN3hNQXN0OEVIcW02RlgxLVZCUWRxbDZhYzlnRnNsenp1aURBVXVEemh3YTRvdERFVnoxUURxMmFOdXVhbm9UX1N3elo1QTF6Zg?oc=5",
+     "source": "ETLegalWorld",
+     "pub_date": "2026-12-14T14:26:27+05:30"
+    },
+    {
+     "title": "NMEDT recruits Assistant, Accountant and five other posts - Elets BFSI",
+     "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQRVFLcTFCUW9McXhqMHFGNER3RzQ5YzV5NW5zS2VidkotUHZQZjhFcU9FUks5WHo3bUpmb1p3V3dvS0dVWWp1TzFUY3ZlRmN1ZEdDSF9nR3h3RG1tdUszS2p0MzQtNkY1aDhoSFdQZUllLWgwZmRodTlCT1Yzdkw1RHFabnpCZUU4ai16TmtBNA?oc=5",
+     "source": "Elets BFSI",
+     "pub_date": "2026-12-15T17:03:59+05:30"
+    },
+    {
+     "title": "AF Enterprises cites CIRP for delay in auditor resignation disclosures - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxPX2RBWmRVNHRhcmRfNVBFR1pLYVF4N3N3dU80TDZGaEdLaWRFZXh1SEdlM2ZZeUlCQ2E4ZUxFbXJMZHVrcXktSjdSeWZma1RTenROak1TckRBdEJVcnJLNGNVVGdrVDh5QUhiNm91d290dU0zbjN2MndabHZ2UGlQTkxrTUpOaFowZ1FSNDgyRkRkdVFGV1hLQnZ5Wno0bk13SkJBaWJQMzRETFZiUmFEVUxDd3BhdUNia3lsaA?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T17:17:40+05:30"
+    },
+    {
+     "title": "SpiceJet Shares Frozen by BSE: Tribunal Rejects Airline’s Plea, Rs 2,000 Crore Fundraising at Risk - NiftyTrader",
+     "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9MMlAwZDNKT2l1SXVlTmJ2U2l2eTNBRmhCM1k1enJVdWNrNGtnODNpdUJoWml2aFpfSnViQjZsOWpxM01pOUtpVDhXU2RhU1U2dU9xSGtJbm02MmY2WXkybXhZbWw3SENXbktiaV9mSGFhbXZaQ1dreGlsSWI2TWM?oc=5",
+     "source": "NiftyTrader",
+     "pub_date": "2026-12-15T14:56:15+05:30"
+    },
+    {
+     "title": "Vinod Texworld Ltd. Share Price Today - Vinod Texworld Ltd. Stock Price Live NSE/BSE - CNBC TV18",
+     "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOQW1fRmxXbEM0QklqUWhRa0I3Yjg5QksxNjI1c1RxcXZJNE5RcnNDTmhHX2t4MDhaTHRhRFRkNGxPYWxTeUFkcVVDcm9fOU1FMWRWaFVrRURZeHhlbGVqM3JPTU9SYnR4NkczZDAyTkhmbTlDdnpqbHJlNk9ucWhUM09PTQ?oc=5",
+     "source": "CNBC TV18",
+     "pub_date": "2026-12-14T13:56:00+05:30"
+    },
+    {
+     "title": "Shayona Engineering Limited (BSE:544686) Addresses BSE on H1 FY27 Results Delay, Explains Auditor Transition Impact - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxNMm5fbENrSjZUaFVsRmZxNlMxV24zZnBFazB1c0MzZHRsbVpMald4OE1LMzRFOXNjSk1RYjc3VHZyS3FfSk8waDVIVGtzcWJEUC1vN2JSRFZEbjBmdzJrSGhHUXZsMlMtV0hNQ2p4WmpnMFl3TFVHSERhSXJQOUxmRVNtTC1ELUl0YUpSdHo0QXQ5M1ctc1l0N19ZRy1SZ3p3TDZpMExQYjVXX3R1RGNLYUdlWGJ5QzVZZ3BvZEZXemhnMUFCVWpHcXc1N3lJZHREWTdXZ2tJQjd5RHpiZHJOakFnbXIwT3Z1cHR3T2lDVQ?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T15:46:00+05:30"
+    },
+    {
+     "title": "Eco Hotels and Resorts internal auditor resigns citing commitments - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPaTF1QW5yR0c3eHNqa1k2NGhhay1PV0VJYXU1M2Q1QUZCeXZObmlrbjFfUmNmUTI0Q1JpMVAtM0NZSGtYVWZQSDJzVm5BRWlES0NFeVBIeHZ3WEp2R3JQMTZrRmR6RmVJeFBLbWRWR3R3UzZoYmlHZ1lEbTFIZ001d2NUSXBTQ2N1SEk0WnFNOEkzTmZlUHNmdUh2emN0bXZ1cHA0MVRSYUlycGFmVUFnN1VLa3FvaUNGUV9r?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T20:10:44+05:30"
+    },
+    {
+     "title": "SVA India reports ₹1,234.57 lakh Q2FY27 loss, auditor resigns - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNRWxad2lYTzExT2FGeE5YSHl2a09WdXdfVUpfUGpTcWF4NTh6YjhjVFFVR253b205Q3JoMVNQMXR4cl9Ob0VQRmdCUWRxTF9CdnM1OEhwVHZ2MzNROEo1S0FlUEVHQXhMYUZxMWdkTVo4VFhvVDduNnI1aVJTcjVvZTg0UVJsdk5pMHJDZlV2TThqeUMtUWRCQ1plODdUMXNfMzNsWS1OZkVSd3NXSnl2MllDcGU5Q0U?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T14:54:01+05:30"
+    }
+   ]
+  },
+  {
+   "id": "promoter_pledge",
+   "query": "pledge creation promoter NSE",
+   "url": "https://news.google.com/rss/search?q=pledge+creation+promoter+NSE+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 21329,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 15,
+   "items": [
+    {
+     "title": "Magellanic Cloud promoters pledge shares for margin trading funding - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQQWRuSjQ0Q3VyeUcxZ2RuT0tnWDdiOXZWb0M2a3FTc1c2SmMtcHhCOEYwVWNVWDlLNV9iUGxtSmo2Q25XbXo3Uk5DUTZxR2dkVkJZM2VsaWRGNkVZblk4b0JhMkdhNUpFdWFibXU3Q2hrZ0dtNEEyMVhGb3FFai0zLXlsdkFWS2EwOV9HNkRjcTBRUHBEd2VuVTUwUlNxeDNYTlI5WVFhTmxVZE1KbDcyQkVYMURqM3BTcUVvRg?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T16:20:00+05:30"
+    },
+    {
+     "title": "BLB Limited BLBLIMITED Promoter Pledge 20 Lakh Shares Dec 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOTktsTHRWX1VXY2ZuNzBjcDNvOXM2ZGNfa2Q5MTNUQk9QdXRmTzVwVk5IdHNwUGg2NFV3anE1cDAwUldOdGVCSk9mZDJ4VE1XMGQ3WVhtUUs2NUx4TzNPdWtJal9MeFZleFFFTjRBcWxqMUllaHY5b3QxV1k5UDhQSWFHaUxXUVBqeXZxQUpXOHhjOGpzaTZNeEgxdzVzOVVfTEg0dkRQTG52TTdHSHRmZm5zMG9KNGZfSVBqdkJrOGNJb3BhZnNDcA?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T17:49:00+05:30"
+    },
+    {
+     "title": "Centrum Capital Ltd discloses 17 lakh-share pledge on Dec 9, 2026 - Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQTmxxT2dOTTg2eGRQMWFWbUpXOGlpWXFKZ2VoOE11bFlVTkVEV3QxOThLM0tPOC1NODJ6Q2dxWmpiYlNiRFF4NklZT1FfY0FDWTdfMWZZX0ZseU1sZ0F3Yk9oQXkyZ3pPdExZS0FDbW9KU19vbXRRNkZ3YlFqNi1sa3hWbDA3b1pGWVc3Y1FWbGI3RUE?oc=5",
+     "source": "Multibagg AI",
+     "pub_date": "2026-12-14T15:20:00+05:30"
+    },
+    {
+     "title": "BlackBuck promoter pledges 6,00,000 shares for personal borrowing - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOWnpnTng0aVVSZ2ZFUjJpNjdKYnE5UmR5VENodzdVbXdabXdWQnZNeUdVOHRaZmdYeDBYRm1qX1ptbGo3aFhPeUVNbk0yRVFvaUtFajFJMUVKcGVtcUdad1NMX1U3MWljVlFuT2ZzMVM1anFrLTlseW5QN2ZWZ09veVJncF9OcXRuaWxFNnlZYnhBdFp5Nk1IX096aGdWUWpsMmMxdDRENHNuYmZIN25pcHRGMEZoM3dDdlE?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T16:15:00+05:30"
+    },
+    {
+     "title": "BLB Ltd promoter pledges 20 lakh shares for margin with BRSB Securities - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQS0FxdnE2LVJNX1BqMTdJSlpFTGlpWXd2MWpjZ3ZpakZnd0ZmQ2Y0WThoYjNEWGFzYktpV3ptcTZraWpmNUpPUC1FYmZhZXZLMGpzMDJpcExhNWpOTFVHbVVpb3BCY19yZVpHNEFiZk5NZ0M1a21RdUR0dzVWUV9tWklaTGw2M1FEM0ZKa1c4dUVmZWV4UnBlOEUwSEFyUjJSUlFrb3M3SmUyTFNvYUY2OElESmlCTU5OdlVqWW13?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T17:52:35+05:30"
+    },
+    {
+     "title": "T. T. Limited NSE:TTL Promoter Group Share Purchase December 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOc0pLWXV4bnNiRnZ3cHBIRHVHbllPZFJlTV9KaS1mOHBiTnluZ2pHT0c0LTBsbWhEaFA1U1lCSGY3T1hCVEtsWFlOQWk3Z3lmZzIyTXk3cEw1LVMyOHNMc093MzIwYVJvQ05HMzZZMkppSEp1eFRSd0M1UlUwNkMtaGh0V3FRZFV1YlY3MmpBQlBwTlhDLUxsNElacXNBcjRsSjJUcmd6SXFzQ1NlMGhYSWpKVENvMXc2b3MyT253?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T15:07:00+05:30"
+    },
+    {
+     "title": "India Finsec promoters pledge shares for intra-day margin facilities - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQVE9Qb1ZGdHdTbW1ya2I3MktuWU5pMkRTNjJyOG00Q2xza3dlcjBGMi11al9ueWstNGZkWlJsMkpJZUxQQ0Q1eVkyYVNTU0hDa2VHX284YlR3NTlxVm5URGtQaHk1am9tT2kzNlRTR0s2bDJYTTZXcGNoSFBtcjNod3RTM0xObjFEYVZJOG1jUVMzRnNHeFV5R3hUajlRODZnUGQ2ZFRCUlZOV0syZ2RxbTRhTFhVQmh0?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T13:37:25+05:30"
+    },
+    {
+     "title": "Vedanta Iron & Steel promoter shares encumbered for US$2.25B facility - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNSWtVWlk4T0VrSXhEbnVPTU51SUp5WHRPT085aUluRmp5am5hUElkZ0tta2RZeUtBS3FTMVYzZ1A2TjhyMDN4VHRHeEZZQVhDUnBTNDgzZk5qaFlhbGx3NWxxNlh6TExuRkFRQ2UyNUlUWmRoWlB2WHQ3OGRwWDhRMlM5aUVVT05LQTQ1Y3BNSDJsbGNJdEppeDVkYXJyN0lxLWk2VlhlbGUycjJXV1NlSE96Qm9xZW1WRExMMnJQLTJqUQ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T08:34:58+05:30"
+    },
+    {
+     "title": "Sensex, Nifty Pre-Market Update: All You Need To Know Going Into Trade On May 10 - NDTV Profit",
+     "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPSjlzYURaRUJVLW9Bb0RKVVZYekEweHRFZWtwSmdKcENJS3dfYm9VRGZpazdZZWtnM0NSN2V6N293SHdPeDJCUV8zSUhNRDVSMkFkMXp5ZGw0eGRoWWJOWGtYSWl3NHU1dC02QlpCYmFqTXFieUpZSTBDWmxJeDFUeWNVVVRLUGxpWTRudmRJY0dPXzhxMjF0Tg?oc=5",
+     "source": "NDTV Profit",
+     "pub_date": "2026-12-15T12:11:22+05:30"
+    },
+    {
+     "title": "RateGain Discloses Encumbrance From Facility Conditions on Promoter Holding - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMirgJBVV95cUxNSmZ3REU1TnByTHc4d0paeGFkTF9rTDQwbnNyOGhCdl95SDJaekh5d1czeHZWOXF0ZU1CdHJha3AzM2FlZHV2VFo3RFc0bDBoOU1ldmlnNTY2c0Q0TDcxQnMzRmlQNDVYYXBsZFJtR0t1eUhSeVZ5azR3dzlfamR5VUs5ajdJYlBwd2N3RmxqNGc1MWxWRjdqdkRUSFkzVUxBX25CUFFZNTEyakVTU2pRaGl2dm82bnJfU0tPaHpLX3FubkhvQndSUFR6MlM5Rzh5WkgwMFRCeDBoa0FQLURwTzMtZ1Fna01wQUV2a2hxUXhPcHkyN2NLOGRyZ3FhREpibllxYThVZmd6dXdxT0NQWnNqVWhQeXF2emYtMmJ2bzF6SVlqcXdRVFBnVEVZQQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T13:25:00+05:30"
+    },
+    {
+     "title": "Business Match pledges 17 lakh Centrum Capital shares amid market fluctuation - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxOdVh1cjd3UmNzZzAwNkdpN0VrR0RDUHIwNHZza29BWEY3MXpNWmZXc1ViTnl3YWNJUG16SGtOczd4ZkZUWXpqNDg5RGNRN2t0S0t0aDBaOW1Ub0ozQ3R0NDdnaExkX181SkY5QmZRdEpfWlVRY3pacHFBUU5SazNzREZ6NnJNUG1nZkRwRDR0bE5PRUEyRkNkMGxCeHR2cmVTWEF0UEdocXBRQnFHT2pHQlNoZDhtcmxJ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T15:44:10+05:30"
+    },
+    {
+     "title": "Onix Renewable pledges 50 lakh Onix Solar shares for working capital - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOMG9DUDZyMFpvUDM0b2JKM2kyQk5FaW5qVks0cW04ay15ZGlHRXR3TU52NkhBNnZISzk2eUpJeWtNS0JPeDNKZ1FzQjFHS0VwODIzeUQ2XzQ3TTZDRFRxN2UyeUtuWFlIY2VOaWdPZzNGV25WNWg3ZC1nV3ZkVV95ZkRXQWt2bC1RUzJiS09SdEpoTzl6OW9iSkFkVjlpbTlSQVptaEJ6M3hBa3Bsd3pSejhKQnlfLVNXaHY5UlZn?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T20:12:39+05:30"
+    },
+    {
+     "title": "Smiti Holding pledges 4.03 Cr Asian Paints shares to Bajaj Finance - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPT0JoTVVIZ0dCOHVWRzVQSnhTOXRyczNLdExiSlRVTHN0ci1UQXNnUUdVZndDbEJmMloyTUxrQWV6VWwtMVhZLU5GeDRFSlFSMXdSbWF6TUI0ZkxiZVpSb1JheEhNWU01M3RsanFBMUVqOVU0N1V5OGRzYmFuQ2YtWm5xYnpxV3A5c0FZVHJZb09sTks2UWtjMkxkZmhRZ3o2ZkJlTzRTckdaNXhUZGpLMTduUVBSdzI4VnBwaVdyYms?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:57:15+05:30"
+    },
+    {
+     "title": "Tembo Global Industries opens UAE branch, adds mining to MOA, swaps auditors - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNl9ESjNFY1U1STJQYTJJdFl6bThGS0Z2dThGSXVydllYbEp0b1ptNWR2SFFGb19yRUZDZ1Z2dWNYY3h3b1VVSm9RVEd0aFBQMlQ1VW9PUTQyVnp5czItQWlGeGIyVUVLbzFjcVhIWm1rV3BrWkE5TU9vUnBEY2dlbElzTFNwc05YM1djUjN6TWRQd2JKZnVmeTl6bFlQQzhILVVDazdzeEU0M0ZIbmJnOEVsdw?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T16:10:21+05:30"
+    },
+    {
+     "title": "MTAR Technologies promoters confirm no share encumbrance in FY26 - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQNzlrVU9OTHlsQnJjdTFfWDhGMmttYzk0SWlFYVA4amxwMXhfRjdmTHlTdFdDNkl0dGpjWUhRRGwzMi13V2dyczlXZW5uM1pBOGprWEluRV9sYzVMVklva2pvZnlrTXNlNXFoWEw3VWRVOTdGUkVEX3Vma0ZQb0FhaG1ncHpTRGpRSk5jTDI5blEtbWJGWFlBT1dJSkRvT2c5TDJjeUJZcHZIVVRsck0yVG5XRVVLMXhYRjFzalVB?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:56:22+05:30"
+    }
+   ]
+  },
+  {
+   "id": "sebi_order",
+   "query": "SEBI order company",
+   "url": "https://news.google.com/rss/search?q=SEBI+order+company+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 82509,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 48,
+   "items": [
+    {
+     "title": "Hittco Tools open offer acquirers disclose SEBI order against them - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPQU5YYUMyR211bkFmVFYyM05QSFJETnIzYkQtd2NVQnk0NG4wd3RQTElCWmh1dzlQYlFRMlY5aXI1SmhzNVE4dGIwdURIbDIybzZSNHpXaVU2OVN4TzVCa0NBVE93M0pPbWMxUGVTT29zXzNYa1NJcURUZEZPNExvc19EN0pSQkhXbEZ5dmZtcVhScUY2eDl2V1Q4THkxQU51RDRlSHpHV09ZNllXbzZ2YkFYU0E0dHZJ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-16T05:01:43+05:30"
+    },
+    {
+     "title": "Sebi not to challenge SAT order on document disclosure in Jane Street case - Business Standard",
+     "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxPVG9FWHNQc0hMdnR1Q3BSaERhVXVrNlA4WllwOUo0TXpNLUt6cElIY1Q1dHQ5bHFxUUxGMW14X18tMW41aW0yLTNsSXRhbTZaeGI1d1U5M2MxS21NUnVfd2JEMTktZktiemRpNWYySDduLXpzc3lsUzg1OTBZcDhibkx5MWJSNmVWbGZoMGRFS3UybXlJV0tCc1hQN2QzdnNUM0NWd2RhazFuUUxoY0dGbFJVNHFlRmVCX2JtR1VPc05xdDBNZE1iRjR6eEEzSndGTWZydVU5cUvSAd4BQVVfeXFMUHRjTE1QRUhjWUkzZzRUak9HclE0enZhTjNLMkp0emZKRFpOZXRMVUVPazNWcy02SjRHUk9JNURqcDNfWHptUm0yQU92QkxpNmJ1Vkhqa1RWTHUweUx5d0xONHFfVHNNVV9YX2JwbkdqXzNveGl2QVo1VzBxUnpFVDhOUjdtZkpHZk9udjBqeDJreW04V2JwREIzRGhOemI0QzQtaE05U1RlTkg3Z3R6UHRTa0gxX1pvUlJvOElCZGs5dWNmYVpOUjNtM3N4YVFISzZWckNaOU1OV1p3Y3BB?oc=5",
+     "source": "Business Standard",
+     "pub_date": "2026-12-14T14:03:11+05:30"
+    },
+    {
+     "title": "PL Capital Markets Settles SEBI Proceedings for ₹13 Lakh over Alleged Merchant Banking Violations - Moneylife",
+     "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQekJsdVMyamw4WUkzTklEejNlbnRJbWpJTDNRNkt3MUpJZGNibzEzX01iMHBzNHI0MXRXM0pfLUtOWk9fVVVWWXVTY08zTEdtVmdOVm42YnJ3VVozdExjMzJqTDNXOVRUcDdXR2EyVFlWemZVVl8tRlNzRDRQTnJGeFAtYTl2dGF5dU9tY3VMSktQVjVITGFIV0FHSWpobEFlVExhNnBKaGJCZC0xZVctbFVzMmx1X2g0cFpjMXM2TXMyTm9hQlFtQVNxLW5Ddm5FRFNTUkFyTQ?oc=5",
+     "source": "Moneylife",
+     "pub_date": "2026-12-15T11:56:09+05:30"
+    },
+    {
+     "title": "Sebi not to challenge SAT order in Jane Street case - ETCFO.com",
+     "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPWC11WUxrTnczc2VQMW5QekM3VTRkUGVOd211RmU5NWgwZndWRkdEU1B5cU9KZE5RUHdTR002RGR4ajZFVGlVTkMxZmVIT1pDb3BVenBNLVFQY2hUOFdGOG1VWTk4MDdjNktacnhDU2t1aEFnNndxcGVjUWVnS3NsZWVSc0pWNTJnWkxIbkgxaHBmU0diZTRCVDdRSHdfZ25kRVpBM0dwQ0tFM3MwQWRXSHJVWUVkXzU0QmNqS0tOd1RHUDBJcnhNQlFCa1VieVJtVGlNaNIB1AFBVV95cUxPWC11WUxrTnczc2VQMW5QekM3VTRkUGVOd211RmU5NWgwZndWRkdEU1B5cU9KZE5RUHdTR002RGR4ajZFVGlVTkMxZmVIT1pDb3BVenBNLVFQY2hUOFdGOG1VWTk4MDdjNktacnhDU2t1aEFnNndxcGVjUWVnS3NsZWVSc0pWNTJnWkxIbkgxaHBmU0diZTRCVDdRSHdfZ25kRVpBM0dwQ0tFM3MwQWRXSHJVWUVkXzU0QmNqS0tOd1RHUDBJcnhNQlFCa1VieVJtVGlNaA?oc=5",
+     "source": "ETCFO.com",
+     "pub_date": "2026-12-14T15:03:46+05:30"
+    },
+    {
+     "title": "SEBI Approves Settlement Order in the Matter of Axis Securities Limited - Legal Wires",
+     "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5YQXFPQ1k5Nm9vM2pMVW16WU9ydjdmQjNnWHFpNTV2c3V0dTAtRUgtaWlLZUNSN0xyb3lUZ0Z5a0lhMWN1cFp3XzFtbllMWEh3SDlQalhWNEZvN2xPNHZPWUUtcUlJZHB1WHYxbkQ1Y1JMR19wV2c?oc=5",
+     "source": "Legal Wires",
+     "pub_date": "2026-12-15T10:33:21+05:30"
+    },
+    {
+     "title": "SEBI to investigate resignation ‌of ‌auditors ⁠at ⁠SpiceJet; not to challenge ⁠court order in Jane Street case - BusinessLine",
+     "link": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxNRGNUa00yNUhMVmMzdzBMZEt3U1gtNFlvUE92YzdnUjlLcHJHakVkVV9tb3pHUGtBT01FNDM5cG1PTGdqUzJQRWZ5c3FnN2RheFpHeXkydENnNkUxODcweDAyTlJqRXFYcXFfNTBIeDB0b0kwZEZZUVlZSG5xRkJzdHV2ZzlaY0RpSGZfLWhpN2ZXWjZQUDBCcmRCd1ByUldxTlAxYkRCZDMzMnhaa1NGeDhYYVFfWXhMU3FaWWNlQzhBX3VGcnJRYkZ3el9DQ251TTNXaV9ZYkYwVVo0Vkc4cmNKbGdrZVA5SDZyWk0waGY2RVRJenMzc3FQU3J5UdIBhAJBVV95cUxQbmhyRmxVTkFUY0FjSzJsZ1Zpd3NJQ1hlNHJ6UWF4dUg1UXp1S0JzV1FBcDVodUtMaVZMM2hyVjlyZmk5Y1htUHdqY25YNDVCR0F0VU1fdUtIQnZOZGVUckF5Z0FsYmZfSXRxZ3AxMEtnZ1BlaUY1cjFaWVMwSDFhYmthOWNNV2lMMjZheEt0UVkyWDJRUE9UeFJRaFZPcHdqMWVHTHZoSlZKRHBOc3FoYnU1b2diWmt3aTNiZnJXQjVkdWxLUTZSc0dDRExGNkR4SUFOVnc4YlZWQ2l1VHZWb3lBaHJxQmwwaGREcGxhTTJNbkNWc2NPVkVUOUpHRHh5UjNKMQ?oc=5",
+     "source": "BusinessLine",
+     "pub_date": "2026-12-14T14:36:12+05:30"
+    },
+    {
+     "title": "SEBI to examine SpiceJet auditor resignation - Moneycontrol.com",
+     "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOdDdpWEFVX21pSmJ1dkRlcmlpMnpRSExVbkhneUR2dmc3ZENmdWt2a2I4aHllUnZldkJTMWpybU9EbWVhU3RSTEdURG9scDJ4dWoySjdEeDNhQ0F3UGhDeU5rN1BWd29CVkNtMjBZSi1NR0MxdUY1Q2U2d2pweW00aGplbHBuNkxnclNHaGR5c0MxbmJMdFZ3TnhxZHg0OUIyNzZLLdIBqgFBVV95cUxOZEVTdUlEMjFrSnJRcTZfWFBkYWhTVDVpU2Q5UDNqLW1rMWxMbGFIMW9ocDVPZ1Z6X0k5MHJDRWVaQUFnWDY4VElVdC05UEVKRkpJQlR1cFJjR1ljd3EyS1Qyd3ctWHVTU29YWTBrYnFpWWdINDVIc3pRM0hmamVzQ3dQUEJRQklzSWo0ZVA5bUJERnJwNXVaYmFXWHVyVDU5UkMyTVdLWUhxUQ?oc=5",
+     "source": "Moneycontrol.com",
+     "pub_date": "2026-12-14T19:05:58+05:30"
+    },
+    {
+     "title": "Sebi not to challenge SAT order in Jane Street case, say sources - MillenniumPost",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQanNlRzhyZU1PRUdvRVdpZXJHX2dwdElPNmhWOVNURm5LV0lTMG9MZkZBOFRLV1RITWdLWFhYd1JjQmE0UGVzR0Z0WkFaUVhnTDE3X0p4OFpabm1zSnctRk9mWU1tczl6LWlERndzQThlTVJTYjhfMW1tUHpKU0s1bHpXOGJMRG9ieXFmODU2SGxtbWtCbGtFYTRqaTBSM3hRWUNEd2VTSFVNQ0hJeTRrZkpTRdIBswFBVV95cUxQanNlRzhyZU1PRUdvRVdpZXJHX2dwdElPNmhWOVNURm5LV0lTMG9MZkZBOFRLV1RITWdLWFhYd1JjQmE0UGVzR0Z0WkFaUVhnTDE3X0p4OFpabm1zSnctRk9mWU1tczl6LWlERndzQThlTVJTYjhfMW1tUHpKU0s1bHpXOGJMRG9ieXFmODU2SGxtbWtCbGtFYTRqaTBSM3hRWUNEd2VTSFVNQ0hJeTRrZkpTRQ?oc=5",
+     "source": "MillenniumPost",
+     "pub_date": "2026-12-14T23:13:51+05:30"
+    },
+    {
+     "title": "Twamev Constructions (NSE:TICL): What Does the SEBI Newspaper Publication Filing Mean? - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQQzJfelhjYkdzeGpPQUU0R3Q3bUdLUGVWSW9PaTFhbEdBY1o1cGlPb1dnTWU3TlVhaWNRY29md3JZSFl2b0xwZmpkZXhsNlVvOGpzcjFvQ0RBTjgxUmxYWFFGOERnNkJrb2d5bHFmX0J0V3B0S0czNktXN19CaVhXYW9BMFJMR2tpSDJ4LVp6QWRac2ZUU3lZSXVNMXdxcF9Id0pMak92RW1HRTNjLXZIMkZLSDJvRmlNSWhzQXZGY2x0V3ZKUGlzaw?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T13:36:00+05:30"
+    },
+    {
+     "title": "SEBI Censures Oro Financial Consultants for Multiple Violations on Online Bond Platform - Moneylife",
+     "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPNEZ6Rk9mYThkNmRERXN2VkFCYTRlSnNvSlJQTnFhdlVmLURrZnhtdHZCNFhSalpRTl90WFc0T0ZzX1IyeF8zX0drZWZSc2tYVGdSVlh2NkpZU0NQUUdsX3NOQ1JIT09PSzdYSkFlMi1ROW9UNV9FbTBLSUg0QUtqVU1lZ0lFdWdEYTNRcG0xX1ZlN290UjNHVEl4LXBfcTR3WG9kNGhpZGE3WU5LQmJDZDJxeXhOWTFUX3c3MlZQc0d5dE1xYjRXN2hQSQ?oc=5",
+     "source": "Moneylife",
+     "pub_date": "2026-12-14T14:39:56+05:30"
+    },
+    {
+     "title": "Sebi to drop additional disclosure rules for foreign investors next week: Report - ETCFO.com",
+     "link": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNdmhqSW5xNWwxYTZRMkp2TVNIcHVuOTg5OFY4ZkliRnZjZHRZTlRlYVN1MDR2VEVxd1NaRHJVczBPTjV5RGZPMFVCenFoUm9pS0h3ZmZPd2Q1NS14YU9ON0xwckRocmZfaldiYXZvQ3dZTk1oR3lrRWh0WHZFakc4RmRPUEx5SnByU0xJTUFUakZIQkRwNTNpMkFUWnBXSzViLVVYU25jRllocnNNY000Y3V6Wm0tLWlpQU9IcmEzb1ptOHljLVd2ZFRoWi1YNDN0RC1xVGVhbTRSU055VEpvWjdkUE8tMXUzeEp3cEpxUm9FcW9M0gH6AUFVX3lxTE5YbF81M0ZfMjNTRXdweTRYLTlSemJreExCdHBndk1rOWtZY2t2NHZPUFp5ejBXeGRlYUxwaGNuQnI1M2xOZkJtQV94dzRTRGRUUEt0RDNENnpaRzdPUEFoN01ET1lNZkZPSlU0OEtqSXQxUlcybnVHXzE2U216NUgtR0RwSWlsakhzQjV5V1ptR21tNW4xVHBaMkFZME90NVJvbWI5MEY5M05RMHdRUTIzT2hUc3hOS3NDZ3NmZ0pXNllNNHJXUVRrMDhCV3UtUnY0ckJwWlQxVDQ3cnRTY2ZYaDVKLXl0NkVQbzZYVEt0eFJXTGh2U2ZEUlE?oc=5",
+     "source": "ETCFO.com",
+     "pub_date": "2026-12-14T16:18:05+05:30"
+    },
+    {
+     "title": "Hiliks Technologies appoints Sanagaram Sankaranand as independent director - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOcUQyQnJwZGk0dC1VS05CaE0tcUgxTXhIRWY3TTNpT2NQcXUxamV4Uk5YLTJqRmhPZTU4NFptRFFDN1JJeU9KVnFqN2plRlE2cGxydXhNVHUxTElncnZKaW9WbDFpbS01TldnLXhxQl95ZEhsWnJ0SDRYdnZ3d0JiRHpmNUhESnFmTzVIV2d1ZUFBRjZYLU91S1Nhd2RINlNfQVlFLVgxak9qSlgxUXNqeTdBZjBqcjNyX0hj?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T18:01:03+05:30"
+    },
+    {
+     "title": "SecureKloud Technologies (NSE:SECURKLOUD) Update on Sale of Promoter Shares in SEBI Recovery - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOWmkzbnRxSnhYaGJRVDNHUHNnXy1pSTdieUU4WmU2NjZXSDZVOHhTd0lRZm9XcFB4VlJTN3J0eHYyeUt1VU5xQTJlTkNqajVCNFNMWVBlczJPRUFFdTBzRjZRX3dhMjhPZWtQRlVUU3JTMWdCbzBfTUlYYXZiWTE2SllSaFdMX3Z4NEVBODB3TkcyX0FCVXlJOElJT28wVTZwX3RwNmVpZ1JqOFJ5SnljYlJnSEhOVDd1QXR0NGxnSElrYkhRWjc5VG11S3JiX280c1pPWWNvZWlNTmlyQnZOcVlhZnVFTFliUXRqREpIX09KbHc?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T11:46:00+05:30"
+    },
+    {
+     "title": "Sebi examines SpiceJet auditor's exit over lack of supporting documents - Business Standard",
+     "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxQSDhTaGEzSExEZ0lpaXBRQlp4NDNWM09XQ3ltdUpXM3hxdGRmTkNWdFdzcHVOdWk2elRrUFJXVnBhMTZhWUZ2bG0yS3NGZ0xZQzk5VXFHRUhYQ0I2VlFheXNXUHVMZnMyLThCN1B6VnhiNVlUYVVTbXdLZnJYeVhDZzZHVExQSk1QWklVWFRnY1RmWUxBdEZmYi1EaFh0OGM5cWI3X243eWZ4TlJ6Sy1KOGF2bmg1bms4Q2FoQzcxNDJja1ZwNUZ0bTJNVkZESkRmTkJlY9IB2gFBVV95cUxOM0MyMG9hcUZiN09QeU1sVkdfdVNQazZjd3lPbkFZbkVtYkVDVUtsMUpVMEdVRlJxSXRBRmNvOU16bDhNd3UtTE5uT0lQdTJfR255NkJxUHk3bENQZUF6WFZrU1RfQWZEUjBlaDVQWWhDSjNJNW9ITG1oOGRpYl9COGh6UmhPTTk2LVFPS3FJTF9LbFZZV3Utd2NWZVpGMkY1bGFnU0lnaW9ySXZQcTNnMmpUanBsQWo3dTJ1c016Uzh2ZjhabkZfTTZzX0hqV0lWeWltLVUzVGhfUQ?oc=5",
+     "source": "Business Standard",
+     "pub_date": "2026-12-14T14:31:04+05:30"
+    },
+    {
+     "title": "SecureKloud Technologies promoter shares sold by SEBI for penalty recovery - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNZWFSMVBOQW5teF9mbnoxazlPVjgtOWtPdE45dzUwNmxJdVhVUngxWDZYMDNuamR2MzhmNm45QnpoVWtYZnZLdGNWTzQwc1JkaW00Z092N3VVb0IzWHFpZzFsZm16ckVFVFBiWjBPYjJNQm9XaXZuVHVyb1ppWGgxSER6anc5R3U2c2lwTEZUXzJiRWV2VUFUYWVXZHhMUnZXay1YaTA5MmpjQ0JXd2N4VkdmS0dlWXR2SXZCS0t3YUFkdw?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T19:41:31+05:30"
+    },
+    {
+     "title": "Panth Infinity appoints Meenu Balani as CS and Vohra as independent director - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOQlhvc3VWZ3E3Z2hEMDFWNkdzV0ZiNF9OcndlNWF1Z0VUQmpjTV85UkYzRmxLX1VCOS1SdjhQYWMxV1Z1VlQ5RW5laEp5U3J4emgwTzZnUnRlTmxZLUNIbVdaNUV6REJtUmFLckx2bzZnRW45elZaNEJZX1hIaUUyN2luNEwzMk1sMEhaMW1ETTBTZURNV2MtZE5YRHV1WmFsendlNjNKc3RLemFEN1AwaG5mLWw3NWZYcWN3V3NCTDY?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T11:19:22+05:30"
+    },
+    {
+     "title": "Indian Hotels Company Re-appoints Anupam Narayan as Independent Director for Second Term - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOZXZfWC0yMlJvcENGcVp2QW5uLXc2elBlLVQ0TWF4aV9vcUp3T2F3MTF3Y1F1c3RoajhsYWpQd0dxRzVpNEN3dWxoUHJnbkk2TU9JSGVJblYzOU9sM0pCblBFZllTWDhDRHpZZmRHQk96OGNDamwyM29BazFWQklFSkg4WkMtaEZmYkxOenZvc2JNUDRoc1FSOC14NkNHZVN5VGU3U25tQ2hmNUhqMTdiaVJ4TlRrdXhESzlLSkxPYUY2NXZCNG9vLW9hVnhGcUU3N0tHYzFHc2JxblptUXc?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T04:00:50+05:30"
+    },
+    {
+     "title": "Torrent Pharma removes Patel, Jaiswal, Nadkarni from SMP panel - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQcEh1ekNkdHFLZmNFNXRqRmRCN29JZ1dKLUxxUXZUMlMzRVgwUzNlUFlmX2lXTzBUUnkwWFdOdmVhZWd0MGl2ZVRpV2lQbzFvdktZRWVFUDQ5NENZM2s0enFRSkJhV1VyZHlZR2VfY0RXR01QdUZUYlVRTTBZMUF1NmhnYmMzOUhXbEROMXh6TTM2V2ZPc0M3RTl4eDFrbHJRNmtnYUktM01jWEJVR3Vta3FESTJGSm93cFdmclJHcWZxOVE?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:49:02+05:30"
+    },
+    {
+     "title": "Mazagon Dock Q4 Results: Net Profit Surges 39% to ₹460 Cr, Revenue Up 16% - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQa1FiT2lYeU5ZeVdTcEh6YkYySENVeUh2V1htdDc1VkJmTzBpSGptd3hCcFFPRXVrNDJVYWNEWi1ZQWZVY2FFY25PWnQtalNmUFNmRkQ4cktlMklLZ1ZqVTlRYWMzZXNLb1FWdUc5cHN1SmZ6Y1JhQ1c0X3E5cjYxMG5zOTJ0cDNiZXdXUnRDWF9aUVFRNWtjenlyVXhPdUIyYndVNE54YU1VZ0FxWGF0QmNrUlIyaE5JY0ZrNVRZZlVISnVsUTB5WQ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T04:25:14+05:30"
+    },
+    {
+     "title": "Axis Securities settles Sebi proceedings over compliance lapses for Rs 2.51 cr - ETCFO.com",
+     "link": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxPTFdWQWhOQXpWNkxJZkJtTDAyVFBqWkJpSklBZkhuczJOQmdLR28xZjdzU3ZMUk5CTDBPMjVmcTNISEc0QV9EYkNUcDNlNU9rU2plWUlGdDJoeF9hQ1dtYUVLb2hTUGF1RmZ3NUR6dzFhX2p5VGV0OFdCbnU4Um1GbWZpSnp5TGZORHVwdnh0a0QxWGVWZGJHQ0h1LUpoTDdCV2FkR25BNElyYzlVQmo4VjlQYzhDUWRSRFdBZktySE5PS0ZmWko4eEIyNm9zZnI2dTloMmIxeHc3MWFmTUZRNFRRTnZjUl9sMmhwRUxDS1N5aVnSAfgBQVVfeXFMT2ZoQnNqV1pKRU9oLUVNY2NmYzFXUFBVTmQ4STA3WkJocno3by11SlB0MzQ3MFJLMzdhWDlRWFJoUmt3bkNvZTdocTJDdFZ3Nk5BemxYb0dEb1BIc3liQW8zZVZsYkhEZHRyVDFzT2tLZ01kNi03TmtTWS1Ra2I5U0ZDR1F0SVhOUXgxNS0tYlRTUXdVNTVIM1lfTkJRRTdZZUJSUllvV0xsamVydmJMU2VpbXFhREdBc2xMazNSSjl4YUhvNFkxTEVHb2xNQ09lZlZWb190UHhpR3pJMUxXTGlKLUJjbjRRSU1ZSHlsVlJVVk9nTHh0dVo?oc=5",
+     "source": "ETCFO.com",
+     "pub_date": "2026-12-15T13:56:15+05:30"
+    },
+    {
+     "title": "SEBI Overhauls Periodic Reporting Framework for Credit Rating Agencies - Legal Wires",
+     "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPUjMzSlJ1b21ESEppSDIyZ2d3S2lWUDBNbXYwSDFMSVpESEdaWi1PT3Z4MGtlUkgtZTFEc0dybWxvXzZ5SGRnTm4wNGxpYnhyamVZb2JkX0VqS1hiVXJFbkp3YzQ5Wm53QnhabE5HeDBuT1F2R193NC1mLV9qU08zU0Jn?oc=5",
+     "source": "Legal Wires",
+     "pub_date": "2026-12-16T10:36:59+05:30"
+    },
+    {
+     "title": "Sebi Won't Challenge SAT Order in Jane Street Case - Rediff MoneyWiz",
+     "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQTGFlc2pyYlNtX2pwcUxFaGVPTWtXcV8wVVhlZktHS3ViWVFrcWZ4bFFfVXJZTkl6YkJyVDdPZl9WdjE1RklTN0ZRcnF6aVk5QWFITTl0dEdNdVlRVWxMM2VGaDl5bEtIY1ZSOGJ2aXVIRDB3akdpbWs0anNHRlhnSHM1TFJMWHJHU2gtV0RuZkJlWVBSd0dpSWFxVXJLUWRadEI4aNIBqgFBVV95cUxNMktVR1JtVUk5bWVGeW9udlNPQlFvRVpLdzQtRGJxZFJZWGFibmNQRGY3RkFxQ0FNTVJWYi1YSjMtU0pPYlptel83TFppcWlmWmdhTlNneUc1YzBZX0dTaTdpT0c5S1lQRUYxVFN3Vi1jLXlHNXFHdHpIa2JDSHRXSGI3TnhBNkNxcnJRcl9yaFlMTWpZVTk2VjhGTEJYY1dZZE9ZMlRVY1NhQQ?oc=5",
+     "source": "Rediff MoneyWiz",
+     "pub_date": "2026-12-14T13:57:25+05:30"
+    },
+    {
+     "title": "Axis Securities Pays ₹2.51 Crore to Settle SEBI Proceedings over Multiple Regulatory Violations - Moneylife",
+     "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPQzlTMU0zV3I4bUhBQWhGMlhsM2ZCSzdYRmZzLTlFOHFsUnNpVkZaRk5ld0w0YnBOWE1OVnZmSHgyRUZwRmZGQlF0ZUhmd2ZaQU1IcTViTnphOVNHTU41bHktcDVvbjRoc3pqb085aTBlRUh2TXR0a2F1ejlHTzRDbzVRdG5iOFFHc0FLcG0yRE5iWEdKd3E5NER6ZHAwU0dmTTFxVDduWkFpb1FWSXNmaVYyUVNaSndGckNZNHFNZ2NWampXMzlMMW5YUzFLRTNIejN3?oc=5",
+     "source": "Moneylife",
+     "pub_date": "2026-12-15T11:45:20+05:30"
+    },
+    {
+     "title": "SAT dismisses SpiceJet plea against BSE over trading suspension - The Federal",
+     "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQNTFVbXBuRGI0WFBDNUkyNWxDZ1VxdC04enNGb2xjUWRHVUVjMW11M1lPdEhqMGIzVEhxX0poeDNESmMxU0dIaTd3MG9vX3ZkcGZhQ01CaVN2OFoxNjdiU19lNlFNcUJub0VuWVB0QUxlZThXVHNrbnpPY1poWkszUG1ReHBVVXY0TzhyUVVYMXh4c1gtcDlCUU5WTGpMUFNha0cyNUNxRE5KdldLRWVveg?oc=5",
+     "source": "The Federal",
+     "pub_date": "2026-12-15T13:45:53+05:30"
+    },
+    {
+     "title": "‘Resignation of SpiceJet auditor serious issue’, Sebi examining it - The Times of India",
+     "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQbmdEeGlSTWlqVmxIXy1FS3ZvWHFDVGZTSVEzNlBUeU8xaWtNRE12VUFfREVBWGtVd2RBaEVSb0piVnFHcENXN1JoS1RzNU1CNUllVVRWT1Q2cEZNMnAxVE5rTldqVFMyS0lhbkc2TndHMFZwQ3RTUFE5YTJraEJyMDFTTEFhY2xaaEYwbkdXVHVKbEpjNm9OSDJhSW1JWmh6LWJQLWRwT0hjOUU2NlFxSnE1RGx4QnV6Rk42a190MVRDdzFIdUxQVG5OaGxoOG1LaC0yUVBWbW9reEZhYUplUnRhVdIB6AFBVV95cUxPS1J1YWFNZ19Ya0YtcmFLQXNvbXJOZzdwZFVjZkhhcmNRQ1RHZWtQdmk3TUZHODRRNkpWTnk3UF96VUVzRFZ4X1AxRE85bjdQeVlmbU5kUkM4cjYtY3UzUXp5c1ZmVEdzX0dGalpMMWdsbU9QaDlHZk1sX1puNS0xYUNvTmxMRTVCaXFYd0M4YnpiclRUZndxRlZvbXFjclQ2Ni1vS2JfLXJSR3RscHVydW1URzl0Q2cxbENtNmVHZ1puRElTV2dSeDMtOXo4U3dkckVzMzBqSnVjNVh6eU9HRGhaSFUwTk1D?oc=5",
+     "source": "The Times of India",
+     "pub_date": "2026-12-15T06:10:00+05:30"
+    },
+    {
+     "title": "Sebi explores pre-IPO trading framework to safeguard public listings - Business Standard",
+     "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPcWJvN2RIWXNCTnRQelVGS3lpLWNHU0NlWkwyZnJlQmdzSlY5OUNjbUpnbzRleHpQdF90Mk1FdzdJLW1mV2syQWlVN2tzeVh4WXZGLVp3TzN2aVJhdGFreGFpTXc2YjNGZ0I3N09MZVRVemhMbnVNdXdjejB1SWZqQ3B6YXh6OXQyUnVEYmUyX1VmUWdIU0ZCbTFlbVJrdy0xTlktTVdOa2lWbmtXSFhoRnF2RGdVRjZZUE1zd2lnVHh4dGMxWk9jaTF2SGdoVXZV0gHWAUFVX3lxTFBpb184ajRSTjU2eDJadEhMWDFkNTlsTmRxZjFRcjhtTzV2SjhBclZCemdTeFBPZ0tmWGVZZXMxTlJmSWFjWG9kTDFTMHpLX1RCN0pic2h3dUx4TjRpcmZfSXoyaFdTdnlhaV9FX0Frd0hZWVdYVmRnYkxHdUVVakNfN1RKQ1dyd0NNcDZwYlB5emM5a19vNGZ4VzAyOGJXbTJ3bXJNcFB6bzJJSklDdGJPbzhGYXNJRzdGR1pWdktWTU1yNUJfZkZpVDJRZTJweGlMSkZvX1E?oc=5",
+     "source": "Business Standard",
+     "pub_date": "2026-12-14T15:57:04+05:30"
+    },
+    {
+     "title": "Kirloskar Brothers pays ₹1,01,480 BSE fine for NRC non-compliance - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxPdm9Tay1fSmtQbHpsM1ppbmdlUjA0c3pSc3pIQmVjeW9HT2V4eTN0NUptZHNZeW1sajV6MEYtOERmSU5aLUpudFZiWjdBQVFOVVVDWXlSdVh4Z05CQ1dnb1h3eHlYWmpPY01lNjVNUFpiUWFldU9KYXpOV2liQkRrVHlnWEw0Z2pySEdpLXMxUWN5ZjYwMkJ5WUViRU0wLXoydF95WUpBUDFzQndxMFNQZzJwS2szQzN6?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T19:38:35+05:30"
+    },
+    {
+     "title": "Indo SMC Ltd accepts resignation of Company Secretary Avani Patel - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQV3dnX3NYTGFER2s0MTR4T3I4aUxqUDhCQkF0NTkyQjhBM1J1WEozd2pXanZtYjJzWTVFOUJFNklHU2JyalBRU3M4Z2E5MlVmVlE0SUk3dFp2NlVsaFJJVFVfTUQ2QVU2Z056US1UdmJtQlcwLU8wNnFCaTFFa2tma1c3aUduUDYtLWY5ZGFFVEczMXE1YzZpaS1DM2hUbllRVkRWdV9ESUkzcWhmUG9ITC1BMWQxcmc5MDRJ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T16:37:32+05:30"
+    },
+    {
+     "title": "Hittco Tools Limited acquirers disclose SEBI SIIL funding case - Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxOU3kxWHA0SEZTcFlNcnh0aFdTcHhvNDNrUEtINnROY0tPMzltRlhtaFVHOFhZMVEzdUpsUlYxTG5sSDk5QVVRNzdhSlVoU2l4bDVVVXdBRUJVTVdqUm10VTUwUkxEOVBzYXFrOFh3b0NxUVhDQW9ZWXd5VlhuMUxETVNoNUdHal9nY1dWblMyQkpNdw?oc=5",
+     "source": "Multibagg AI",
+     "pub_date": "2026-12-14T11:53:36+05:30"
+    },
+    {
+     "title": "Pernod Ricard India Effects ‘Operational Restructuring’, ‘Slashes 200 Jobs’ In 2 Yrs: Reports - Industry Odisha",
+     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPVENOWVNqck80TzlxS29pREpNQ05iRExNZFhUa09IaGtSRVdEdEo1bHJZRFhuRHNkTW9ocFVOME9pbkE2UEozQmdZX3ZxNlIweTlGTGltTnJvQUc2NWYzMW5rRUdxR0g4SVc4RGJXTFcxMDdPcXJZR0psQzd2aTNUR1lNbk54dHBmS0xKaXYwZXI0bWV1Nzd5TDNSTGlfQXl0ZWdpcnN4ZzNJUWQxUGoxbTZNSUpnVVlwamZ3bDQ1VU1aQ2xnMXc?oc=5",
+     "source": "Industry Odisha",
+     "pub_date": "2026-12-15T05:30:05+05:30"
+    },
+    {
+     "title": "BGR Energy Systems passes WTD appointment and capital hike resolutions - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQcDItcVFiZW9QNWUwaGVGbmlndkk0STBDU0V0a05ZYTZfTmFtakNZYnpxaE11S19od0dJS2J6V2ZGNnNJa1BibVAyV0FSUTE2aVkzMnA1VkJ0RjVyclJRbU04RndiOUF1MkhkVmhhUzNYV0FpaWl0NEpKVU9sZWpPaHZkZW11T2NZUmowOHhvUjdKZjVBTV9qakNvUkloa01OZEYxSFdaekJBN3Qxdk9UelEwRERubmtQS1dIeHFialA?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T23:43:39+05:30"
+    },
+    {
+     "title": "Panafic Investment and Finance CFO Aarushi Gupta resigns effective Dec 14 - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPRXBUdlhsc29nWTd5V2FEMWFRN0lMRVZTS0dXbEtvTlVDVlQ0UzdlSHljUHN1RVJmV2U3X040SlBtbGw5TVpLdVJyY0NrNk5LZTNxa2lQRm4zZ2Z6M05sa0o1RlBLT2JXVzFVSG02bWJRQmJRalhwMGFPTHAzaW9MMnNqZTF5ZURBcVpCbEN4N3BLUTlHdDRjdlJncE05WlJwUmV6MFJvNktxRUV4MnRmekppVmEyWTRnQzZLM3VsNDBzZDda?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T20:17:47+05:30"
+    },
+    {
+     "title": "SecureKloud Technologies SEBI Forced Promoter Share Sale Dec 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPZmtldE54enI3SFZiUWRfS1MxaDNvQl9jblBneFZKRFpGMmNvdmRydmlUQTdIV1lvRjBjVkdQVTZvell1bjRpc003MjFZN0xwNC1pYldDVFVia2l3dlJTbV92M01Ral8xamtITjJXNXJmVnBSNmFvU0o1RXZxRk0yV1VJaV8wOUhtcURHbU5RUGEza0hSZDFoRXRGSFNhWWRlUDBCc2VLM29vMDZyTzZlX08yOXRPUEpmWVl3U3RodjZXdXBWQXZoZlhTc3lReGRPTmhoQQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T19:35:00+05:30"
+    },
+    {
+     "title": "Orient Green Power Faces Rs 3.21 Lakh Penalty from Stock Exchanges for Regulatory Non-Compliance - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQdFVsS25GeFVkRTlNV0VRRzBYcWlVdUFtd3BvODdmUkctb0FnOHYxbGlnc2JKWUh1SkxhVWtrcEV3UG05dVkwSW84Yk1QQkl1eFREU0tncEpJcF9PYU9fVHVYQ1NQNW14MUcwTFNXWmdGQ21hMXk5aUlVT2I3UWpJZmJEODFhSWVkcTdJZmJuQ1BJNWMzSENqSlQ1OEdFNlNLZVMtMy1DY1hGb0VDT0lKTHc5WTRzMkxZVVNRU05Ba2FQSkZiQkIzeTNQOVcweXBSYjZ6MVAycF84VWxzTDdiTm4zTm5rRmhJ?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T10:26:44+05:30"
+    },
+    {
+     "title": "Genus Prime Infra Files SEBI Disclosure Following Share Allotment Under Scheme - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPVTViTkJheXh4a0QzYTl4MWg2ZGpmVWh5N1FXUG4wSWhuMHpybEt2VVcxajVabHJvZHgyT3pvN1FkUkM2MGItelVpMEYwektXS1VUMUNhLWxUODNFRnlMb2RGbFZTaktmT0h2MFJaYk5LLXdxbzJsUVBuc2RkNEhzY05veURtcmliTWxIUndEQXlybEZidUh3SXh1Y0JzUzl2bVBRNlVlcHVsTm80ZVp0MXhnTUotYmtKVDlYaEIxbkdUN2xWa3BYVHkxQWVDaHh5VjBDVDlIaThVQXVxTWE0?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T08:05:23+05:30"
+    },
+    {
+     "title": "Sampark India Logistics appoints Kumar Rishi as Company Secretary - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNb0VVQVhQNGxoLXFSZmxpNVJ6QW1PRmZ6MlN0YXRIT2R6VXFpa0h4dWFBdFMzSkFva0N2NW1BcDlMOExMTkdmMDRla0R2N2RJV0tlSk1qM3dhMEV2NzdOTVVnS2oxdlZMMW1KOFlPMzFSbHY1WG15ZHoyT0UzeXlFX0VlNzNLZEJnQmM0VjJNbUpUTm92Q1JTRnNpX1YtS3JSRU1wdlMyX2Q2LXVaSGJsRk0zdGhjY294dXBz?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T17:52:32+05:30"
+    },
+    {
+     "title": "India may scrap corporate bond taxes to woo foreign investors - Industry Odisha",
+     "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNZmVXQWJFUk5CNDIyUjdYZVo0YzhMMUFmckRSOWdSOEhpeW95UXg0SGhGb2dOVjFmZmM2d2hoc1prTFQ0aHdiYUtOcVQ0VDBBVGliWEs1UFNqOVJwR29OMFdaazBCNm94RVJDUzJQQkllNUxxR0s3V1doZVo4ejVlLW15NzBFQ25iY2RxVThzTHZaUjJqbjN5Y2JEWG94c2llNk8w?oc=5",
+     "source": "Industry Odisha",
+     "pub_date": "2026-12-15T05:30:05+05:30"
+    },
+    {
+     "title": "Ducon Infratechnologies rights issue shares listed on exchanges - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxONUFoNTJRNzBrVUU2VzlaTFVaeFB0MW4wZHFHSXFmVUFQNjJhTTdvVVV3a09vZTJteno0SHZHYkJLcnZkb1E0M0V4bXRzVlNBZTQ3STY2Y2VPUXpYLWZtNjRpVjcycDV1QjR1aHJIRUpGRE5IVm5yLXVYVFR4T21BcEpYOU5ZY3c2NG1FVm1WczZ3eGlCMnZZQjV3ek1Da0lNeVV1eEtGNzB2Zlg3YVdYRERRMktfamxXTWc?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T10:34:22+05:30"
+    },
+    {
+     "title": "Onix Renewable pledges 50 lakh Onix Solar shares for working capital - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOMG9DUDZyMFpvUDM0b2JKM2kyQk5FaW5qVks0cW04ay15ZGlHRXR3TU52NkhBNnZISzk2eUpJeWtNS0JPeDNKZ1FzQjFHS0VwODIzeUQ2XzQ3TTZDRFRxN2UyeUtuWFlIY2VOaWdPZzNGV25WNWg3ZC1nV3ZkVV95ZkRXQWt2bC1RUzJiS09SdEpoTzl6OW9iSkFkVjlpbTlSQVptaEJ6M3hBa3Bsd3pSejhKQnlfLVNXaHY5UlZn?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-14T20:12:39+05:30"
+    },
+    {
+     "title": "Rajoo Engineers Q1FY27 net profit rises 15.5% on 44.7% revenue surge - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPNk92NlhpcjFTZUR5VXczZkNNbU0xUFctUTF4dEhEMDFpa1Y4SXZtSklla25XRFpqdF80eTdGWFJoU0RnZ0RYVUs3SE9XOUJxMHRNendGMnFja0ptU0Qxam1QX1Y1cDRCNUVURV9Cc3N4ZE5FNWJLVm9iR3FPSHVtc3hKcUEtMWQwcDBSb2pEbGtxek1PUk9rTDNveHdEUkRReWVYUF9IQzhQSk5hTVZDN3RLelFvTTYtTlE?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T10:20:04+05:30"
+    },
+    {
+     "title": "Filatex Fashions Completes EGM Notice Publication Following Board Approvals - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOTFIwLUI4UHRfaXVRSkgwblcxYTNtSjVJeU1PUlpjYnB3TXFIVVY3QkVXb2ZkZ3dzN1NyLTZCd2dBRDdnRWhYR2ZpbTU2X0ZURjl1bkhzMGQtU0tYajRtS1loN3YzOGk0TUNzcjhrRldoQ2tyenppWFUwZC10U24yOS1iRzNNNEZvUzVqOG8xZ0VUSk1RMFRINGphaF9ma1VYZ3V0aktkVnp1azJjZ2hMUG9oWG42dGlpYlotYlRDZHZfWkNHbGRYMTIzVHRrbGc0ZERERjhzc2g2ckE?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:41:19+05:30"
+    },
+    {
+     "title": "Dr. Reddy's Laboratories (NSE:DRREDDY): What Is the GST Demand Order Received in December 2026? - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQYXp6MHhQSUVZeGcwN19UTlZFTlBTeGtjcWtDeGdKbF85Z3cycVJ0eWg2bXh0cmdZeWc2SXVmeEJ3d201VFhDR1o3WVR4WDFWTXVRQlF0SDdDY2c5am8zMUFjaWtJOGdzVmFvQ2FFV3haV2dYaVExRnZWUTEweW1ZUTcxSmFoTXN2SU9nVkhCT2h2ZEg2NHJfTjBUTzRDMWozX09KRXBzRFppcFhuLTlqNjFoMUxFTGZBcERxeHF1RHZXeFpkcUVkazIzWGdndXNZaGc?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T16:29:00+05:30"
+    },
+    {
+     "title": "Nureca NSE:NURECA GST Demand Dropped FY23 Tax Order - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNZFhjeFg5bmJPS2hORC1GUGltYzBGTW83LXBLeHJ2aG1RelRzUk0xUUYtRWlSRXhoS1ppQUphWnd0RVZ4MGw4N0Fac21YTVEtSlBrMC1TVTZZVUZkRUdoZjN4X2VhVjdjQTE2TV9oalh4eWZ3eFpFT1hHc202R0FTd3FVVE05dUtXRzV0UmJJRlY1VUFTT2lhUEdOQ1dDY1J0bEdzUnNEcDRhY0EtTFE?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T15:46:00+05:30"
+    },
+    {
+     "title": "Sebi not to challenge SAT order in Jane Street case, says this - Business Today",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPRjdpdVdwTUtwYTdMTVRqSmxBVzZ6ZUt2dHV2a1draG1LMGt1NDhPOTFOQk84UlR5TngtQVR3SzlmdEVZcFpTRkczUURzY3VnY01GY3VvMGtubm9HR3U1V0U1WE1vSzktOUJjaEFxVEtOTlMtNkt1enhDOG5UUXI1T1FTZGVQa0VRLVBmWC05OS03Nkt1eUN4REtJVExtS0J1N2xIX1pDWGU0bUJDa09GOWE2U19CTS1COXBEREhTSkF4cFRiNnFlMdIBzgFBVV95cUxQdGluaERtWVlrZ3h4Z2o2X0llMGxjNnNOemJibkFXYWtJSWFldF9hVDBEbGxrSFRXeGUtbzQycFNndFEwYV9MZ19QRHZPbXpnYTBSUDVCX0FJRDlwMi1zRElTZ2VzU044VS1KdUpLbFF1MGdKWHhDaFYzNTVrM2MxZ3V4S1Fzcm9tSkw1U1diSk5wY183Mi1xRTgwYjMwOHJxa1JZMFI5akJjMVp0LVE0VzFqOVpqNVN1WFJ0bmJtQS1uUEhVSVViakFMMmk0dw?oc=5",
+     "source": "Business Today",
+     "pub_date": "2026-12-14T14:40:21+05:30"
+    },
+    {
+     "title": "Sebi to not challenge SAT relief to Jane Street in market manipulation case - Livemint",
+     "link": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNM25leUNRMEhWZmRlV1VCQ2VMZEdPbjVrX0xGMy10RlpSVXN2N08zbDJ2QVdjOTU2ZV9NZFhwVzBwaktSRS15UXVzYjV6N0F4YVhLcUtLQlNBb0w1M2x3c2hTRUFrYlo1Ym85b1hqeE0xMVptMmZjNVBTYnd3MWxWcWx5Vy1ZUXY5MzdMdU1nVE9qNklTblRzVDYyVGlkQ1pPNVViZHFoTlJfU09mck5CRk5hN3VYMENzUHJMWjc2QXBJeF81b0pRcXRVVjVNb3lO0gHWAUFVX3lxTE1yRkZZYUhqc3piMTMwZzVoRjdQb2NZYktkQVRVNjM5Y2F6RTRqb1JvdU4xaEdQOWxSUU5JTEpUdWpMa2FRUVVmcVh3ZzN3WXJaUXhBTVREV1N3LWhvRHItZFBXWVdsbTJmN0pLdi1FTFFUU0w2Z0hZYmxVYURVeGJlakh5bV9ZSVktRk45UDgwY05LQkdTNHRFVWRsMkpZMldjQXgtSlpIV3RkZUlYYUh0emRUNGxKQTh4YlJCXzE0WlhCRFJzZUFJVXE0enJiZV92LWpTRkE?oc=5",
+     "source": "Livemint",
+     "pub_date": "2026-12-14T18:23:02+05:30"
+    },
+    {
+     "title": "SpiceJet reiterates commitment to regulatory compliance and business revival following SAT Order - The Tribune",
+     "link": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxOWGlaZ1I2MDdMQVpfMUhKRVFoQ3lTTzBmczZFdl9IRUNwV3Q0WkZNNGpqRFVGMUVQWnFkeHlDYlRHa21kTEs0eFZNWm11MW9mWVl2MUxycTZpWEM4aXplX1BzWVVIUHFWWEpydF9NTzJHczVseWpxS3p5OGpKQk9kcW5tUHlIdEszcHQ3clNVRzhFNWI3aUo5OTlaTngzUzNXN19Cdi04d0RMVnFFeGR3Q2NEcXFmNTNFSkczUHE5M3J2U0JjenNjc2o2enV2aWItU2JGYnkxNWhWd2d4WWk0LWc2aUZQVkZLTXo5bDlOUlgxUl84X0Mw0gH3AUFVX3lxTE5YaVpnUjYwN0xBWl8xSEpFUWhDeVNPMGZzNkV2X0hFQ3BXdDRaRk00ampEVUYxRVBacWR4eUNiVEdrbWRMSzR4Vk1abXUxb2ZZWXYxTHJxNmlYQzhpemVfUHNZVUhQcVZYSnJ0X01PMkdzNWx5anFLenk4akpCT2Rxbm1QeUh0SzNwdDdyU1VHOEU1YjdpSjk5OVpOeDNTM1c3X0J2LTh3RExWcUV4ZHdDY0RxcWY1M0VKRzNQcTkzcnZTQmN6c2NzajZ6dXZpYi1TYkZieTE1aFZ3Z3hZaTQtZzZpRlBWRktNejlsOU5SWDFSXzhfQzA?oc=5",
+     "source": "The Tribune",
+     "pub_date": "2026-12-15T15:12:26+05:30"
+    },
+    {
+     "title": "Sebi demands Rs 10.3 cr from Avadhut Sathe, academy over unregistered advisory services - The Economic Times",
+     "link": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxQNFlmOXNmUy1Fa0htOUQ1bWo0YVN5NlUzZmIyMU5mQk5vcS1SZGpudXRaX2p4UmRGNTF6bVdKaDF6SWdBN0ZkdGZ6aEtCcXVCRU1GT3U2WDdtR2I0VHM0WWVTdTA1ZHVDTTNPUmVXbUNna3hrS1R6dlVWaFk4RmhDTE55d1hSSEJRS0xRRHotTkxnbkxvN2ZkT3loNllQeUdXM1RuaW1qaDhKV3Z5N2lHZktLRXQ0QUt4TUhKODRtNHhkOTBkcDV4eUh4VEdjamd5OFV5SHI3bDVEWXVXaWxKN2hrY1ZuUjlGSkhnS2JzaWNfQdIB9wFBVV95cUxQeV9JYUpWa0dzaGVibWpXUC1HRE1lajhHOGVXRzBrQzJ1aDM4V2NDRkVQSWFnUWQwQU9tU3pFeEpIeGJxMmZIbmxTZlJIa1JQQlhPU0tGN0l5d1R2TExLMTAwUHBOY3N5X3lrWDA5RllBS0N1ZG1PejF6YlNqSXhOTVp0ek01WWhtbFdTVm9OY19Cejh0QzVlNDNmWWdMTFFiYjBtelFFUTRTNi0xUWdIeC1KOXFHbTNIbnBYRXR5RUVtTmhZNUJvbEVoVUdwR1JBdXVNZENnNnI4S2MyVkFEMTM2MU9EVU5SU0FTa09NLUtXdWJGS0JF?oc=5",
+     "source": "The Economic Times",
+     "pub_date": "2026-12-15T20:21:50+05:30"
+    },
+    {
+     "title": "Stocks to watch today, December 15: Petronet LNG, UltraTech Cement, Mphasis, Apollo Hospitals, and others - ET Now",
+     "link": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQWWg3cm5yTzZSWEFqaFdqN2V1bEVPOWRYSC1xVEtfdGdKQmxtMFZ1RktWNy1OMGl2YndDU0dKcWc3T0JQQ2kxam1hdkNzNnJ3NnVSdjk4c1lFM2IwcFBhVnZvX1RJcHhGMFFmT0t4aHpKTTlGOWw1Zk95N2RsQTVVVDN2ZHN4MTQzajdVbW9RdURLRl82cC1pb05IUkJjSml2OXRpUXRVMW9SN0FhaDNNak5ybVc0eUNWanQzalJiUEdHSnFVeDJkRFpYRDNKd3Q2NE1FaVNrVFlIUEtTOEhOTDFMMW45Z9IB6wFBVV95cUxQLWNGODNiVmxyYTFTUFNzVjhsT2NZYTA4MlFJT0FnMjVEY2JDdTFhb1prS18tSURfS3lFUGdBWmtEX2Q1YkdYSDdLY1FRaUZ2T1V6bFZsUDVZMUxpOWtidURVZkRMa3hCeWo1OFlqRGduYjFfQno1akxROVlQV043UjN2LTFFS0JQYlFfSVFDT205TG5VYWlqUTdvUXA0Skp3UVRNbzRDaVc3eHUtNk5KRnVmV1B1djVXT1R3VkhDQmJQeFNUWFBJeWVzR0JadUlRcC1mcTBFNUVPbG5WYk5paGsxcnZFYWhQaW9v?oc=5",
+     "source": "ET Now",
+     "pub_date": "2026-12-15T06:07:19+05:30"
+    }
+   ]
+  },
+  {
+   "id": "nclt_insolvency",
+   "query": "NCLT insolvency listed company",
+   "url": "https://news.google.com/rss/search?q=NCLT+insolvency+listed+company+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 32294,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 19,
+   "items": [
+    {
+     "title": "IBBI releases rules for insolvency professional panels - Law.asia",
+     "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9qcVZIbkgxZUZ0MkMwQmdrWUtkUDM3eVJSZEVaMkZWcWlUcThGOFZtRW1kZkNZcnZhY1J0bDBuUWpnNkRGVzhIWHFkVURfa2VGbjFiVVBzS3NjcExWeHRtR2RPd2psdF9mTTFmNE1OaElQdjgzTURWSA?oc=5",
+     "source": "Law.asia",
+     "pub_date": "2026-12-14T15:21:42+05:30"
+    },
+    {
+     "title": "Why NCLT ruled against a landowner seeking to end a property development agreement during insolvency - Moneycontrol.com",
+     "link": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxNWkJ6Wm02R2RkWlFoczJLTVRJQkx1ZEF2UGdQc04tajNONElfTTMtZTBDQU5kZy1ocldkeDdpY2lhczVaSlNQMWF5WWZCcGdxTmNqSWJaOUx3YTBzUXNxNW0wdVlsOGNEYzJwQWdEX291T2N3ZDFKY1V6QllLc0xTSTgxbkxjbndfbGVqTFhCZ0VScDZ4VFZOeloyenhmWjd4WERhVDV3VzJNdHczZGtUaUhuYTVWY29uWUl5dzhISGR5djFTbldRNmV4d0FPX1BQVmJuczdrelJSRW9lUk9ESndic0dOb19WM291dkFB0gHzAUFVX3lxTE8wWldPd3hkRFRsck5aVXU4N2xRWFFuWThrSDdXVmtWMEhJeTAyeUhSMEFxSkJVN2R3SmkwVi1FTUdZWWJwclNST2RtREZmMkRaYm9Ba2NaQUtVM1E3MXp5dnFTZ285dUFxdjMwdkk5RXpnMkxqZjQwS3FiSXpCQTlINVRkN1FfeWNDZE1Zc2EtRGdrZndDeU95Z0FxLUxwT2l0WlNuYWJQNjBWZGNYWEdHSmp1N0xPdTBISTF5d3hlbUstYTRWdUNOYkRMdmQ1eEM5OHVGeFVJTmpIdkRxTVljSWM4Z2lIandIMlpQNEtaU3l3bw?oc=5",
+     "source": "Moneycontrol.com",
+     "pub_date": "2026-12-15T21:35:17+05:30"
+    },
+    {
+     "title": "Director Can't Admit Company's Liability In Insolvency Proceedings Without Board Approval: NCLT Jaipur - LiveLawBiz",
+     "link": "https://news.google.com/rss/articles/CBMi8gFBVV95cUxNY2ZkZm5EUFVEMGs3VW1xX096WXVFWlV4U054d2pOMGpsM0ktQzk2TWZFcGtvTGx6OXJjbFNPbDRUMjdVSi1HcTQ3UUFkRHZ4UzEwRGthdHpUeWJ0WFJ0Q3dqSjl5OHVWb1N3M0N4QlU1WE1Ha1hiUjFvYUpXTWFRbi1SYkd0dkJRSHJKZDFRdnRFcnZhSlZGVjBKd3FSRVpIdWlXRzR2dGFjREE5RlpFVDdLc1ZMRGdlbWV3SEtqalZsUVlNaVYzUm01MUI3Um9la0hoVFk4aFJjX05mYkpBRTlNMlM0VlRtMVhuQmF0ZHBsUdIB9wFBVV95cUxOUklId1RQOGo1MTBVaWU5R3ctRzdEMndGMlJxUHkwc2NrZm5kX0ZfbWxEZUdYZFhGSzc3YVgwZ2NfVFNxcVRWRTJEYUF0VnlGeWc0UlB2QTVJMWhneVRDalVac1dvckwxWlI0TDM4clZYZUVsczljQXFFV1VUNTZ5TVY5TEdvNWVqWm5oU1NDT1VqVU5lRGdEQU9IWTFISkNuVDYxaVNUSndndmJoSTZheHRyZTREV005eXRVYVdSRWRjM0VCcVhRQU5TNUUwUVF1bE4tRlJ4bTRtcl9XT0VCVE9zMkNMNmg4TU56a0tBUzhtbm5Ca3BB?oc=5",
+     "source": "LiveLawBiz",
+     "pub_date": "2026-12-14T15:40:40+05:30"
+    },
+    {
+     "title": "SpiceJet Settles ₹60 Crore Aviator ML Dispute as NCLT Defers 8 Cases - https://safariindia.com/",
+     "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQeXpiaW81Y0NsVFN2ZEQwWjJVVFRsUWlFQVJla2Q2TUxLdWhUOVF4eE5Ienp0NHBHSnRrOElRLUppajI1ZFdBcWVvOWhhX2cydktEbUkxUEpmZmY0ZUE4OXZtY0FDVFJoTVhQR3FzV0ZFUWl2SXowTDFLc21MZXd5aENZNjk?oc=5",
+     "source": "https://safariindia.com/",
+     "pub_date": "2026-12-14T14:13:54+05:30"
+    },
+    {
+     "title": "Vikas WSP Limited Reports CIRP Plan Implementation Failure - Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNem5Tby1hc2lpSUFLaEEzNURYaVdTMzA1VWlMWUtacHlwdEd1c1d5Q3JmbFFqR0Y5VVV3dXVkeGd1UUN0ZmJUb0RveWRyeUJ1UE94dk9FTkpXbi1reHVrV2ZfdUl2WHdTQ1dhWXZDa3hHcnZxMUw4RXZIdjRUOU1nZ184Q2k1aTRUSXRSVQ?oc=5",
+     "source": "Multibagg AI",
+     "pub_date": "2026-12-14T16:52:21+05:30"
+    },
+    {
+     "title": "A-One Steels Q1FY27 Results: Net profit up 60% YoY to ₹44.06 crore - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOZ3JpaHRZTWRsUUhOZW9JYzhvbEdIcnR3Tzlkc0p5cllia3BUYkpMR2gtdmlvYWFqVGdmUEVPOXNfak1TTm1Pd05mYTFfVF9JNnhhQ25LTE1tOGczLVVKNGFlOENlZk9JVmlFMnNZNWwwaVczcXlJSEUxMmZEZGlFdEI2QVF6Z0plMTUyeWVJN0p2c1U1ZnU4X3VOcDJRTnJ6TDJ5Q0lWRGkxdFhZN01WR3prS0k?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:06:51+05:30"
+    },
+    {
+     "title": "LiveLawBiz IBC Weekly Digest: December 7 - December 13, 2026 - LiveLawBiz",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOYldYSFBsdi1PTWpTQWQzNWVkZXY2S3JwUFBvclU1S0Z1SG9SMzNFX2V2SkQzTVI4N1VyaDd5RU4wdGJWazdaaEhabzc5UjFkYlFhd1ozeGdSNVRrX1VLNEdPczBYUHN6RXhxWWRyUWJHbUN3UDNEd3dBbjVpNmJtT3lEa3dFNmRYYXN5NV84Yl9fZHktZmFXRVBRM0hGSjhOMXhWY01xZDhZRG9lSmVQNm94d9IBuAFBVV95cUxQVzhNak1QUkxQSTlhay0wSWw0cnpkc21iSG5GSnk2SzVjbnFrcHdHWG9JWFg4d1BnWlZRZklSN1BYZ0RWZkJXSF9pVjZPeDNHRURFejRUT3FuQmtUZ0Z6RkV1alRaRmJCN19QZFM0TlNZeVQ0ZGU2VVZLd2lLLWYweVhjQlFxeEpUVFBPNHRkalJlRkpTOEVWb1JVQkwzZWhZNlQ5dWNDMWtIVTgwVUlSdDl4REdSS29r?oc=5",
+     "source": "LiveLawBiz",
+     "pub_date": "2026-12-14T19:45:07+05:30"
+    },
+    {
+     "title": "National Company Law Appellate Tribunal Upholds Order in Insolvency Appeal — Claim Admission Dispute Resolved. - Lawtext",
+     "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9mNFp3VkgzLTdQbXhKb3JvV1VEaDdmRTdvSjdHRlJ2c25lY0lFMFoyQnc0c1pETjlUdzM5UXM4dW1oTHNzME9LbnBnS2FLcUtaRFFRdHpsT0diLXF6UURZczlUTERqZw?oc=5",
+     "source": "Lawtext",
+     "pub_date": "2026-12-14T12:09:35+05:30"
+    },
+    {
+     "title": "Future Consumer confirms no encumbrance on shares in FY26 - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOaEdjb3pWZ0phOURGRmxVaUZOWVpPMzNQbUNBd0dDLUhsSks5TG9MaEpTcGlBRjBrdkVPRUlENVBTZGp3azNYRGxZbXBXbUdLZ2lBMWVFNWJXamtWdElhNXhhSDZzLTA4UXl1dW5WYTBpcEIxWEpEN0h6NVNxcFJsRWtRXzZwNHBzRnljNHVnMnpnVnhma1VxamJWTHE5SmFzdVEyZDdWREZFc3M0RkNlOUItdjU?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T09:55:30+05:30"
+    },
+    {
+     "title": "NCLT Rejects Shop Buyer’s ₹1.93 Crore Cash Payment Claim, Upholds RP’s Decision Under IBC - IndiaLaw LLP",
+     "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQbTB4cDB6R2xhZ3p3YzlrN2dTeVJDWjBsdUZvYXJDd1lKX0ZzQ0o5eTRpdWJKSWQ4WW8yTzVZN1lhYWVfU1JsdDFhWHNNNmUxMUpOM3RQbmV6U3U0dUNfZ3VESXJ1Uzh4bXBoQ0pVbHBOQnZqcm04M3B4RDNlSnNmeExLQW1UcWRjVERLZVVISHpZaXVFRmF1XzJxTDh6UmpGYnIw?oc=5",
+     "source": "IndiaLaw LLP",
+     "pub_date": "2026-12-16T10:02:22+05:30"
+    },
+    {
+     "title": "Project-wise insolvency: The contest moves from admission to exclusion - Bar and Bench",
+     "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOdXluUGRlN1JJMHdHYXNIdXFZV0xBTUFKYUJsMF8xenhIV3JBaUlPMVQ5cUN4cnkzUEw4c29HQ2dBWDJZOW1BUFUtaXB5N2h6blhpMGJmMU9mMVpzUlRJQkdCM2VfVWlWNVlXYm03TlhpMmYtaTUxZzhCRDRrYkRHSUNpZ1VOQko3YlJxRllBNVUxV2FTaTJYYkg2TzNzWXFYWGhyeGFTOFc5TW05WTladlE2c0ItX1VmMmfSAccBQVVfeXFMT3BReFk0T1FYXzREWllSd0RwaU9nempONUVpOUxOd1pkRlhQQm8tZmFWS18yblB1YkxycnItX3lxaVlBdEl0WG9BOG1KNUVkY3E2SWFKQWVJVEYzcUlfSXAtYTItS0VyYmFNR3FUVDVqTVZjeDNubFNNRWdnRlgxbkItSVpQbG9yZ2xiWHpmUnZ1X2x2S0FwaE9kNXhFbDM2OEM2TzZ6MGZnZkVPbFZuckxDUHZpS0p5ZGU5Nmp4cUJCQWkxOHhDOA?oc=5",
+     "source": "Bar and Bench",
+     "pub_date": "2026-12-14T12:07:43+05:30"
+    },
+    {
+     "title": "How does an indemnity to a third-party pledgor qualify as financial debt under IBC? NCLT explains - Moneycontrol.com",
+     "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxQaVU3WVdJUXRLMTZSQi0yd1RXYlFVeVZQV2VJSU5FX0FzTUd3QjlEeGxTSlJMNFRRTG9ZVWgyczRuczN0SFNNRlB2Qm14UnVINm95NUd2WkxXU3hzYWNNMV9nUXdXdi0td3ZBekFuSnRkWkIzSU1TVy1LLWQ4VXZBdjNrc3hzQTdMcDg1cUNPZmFTdXdhX2IyaEdnSVMzRHVHc0E4U2tjMDMyMDJzSEx6UktZek5OZUNkYXR6dWdsMW96cEZZcjlyZEM2ejRQcmp1amZWMjlnOGVsci1BdUgzbFo2QmZabVc20gHuAUFVX3lxTE9RaXFJM2MtVUxVclY5VGgxdnNybEM5MXN4YjctWEhyazZjYVhTbVFSaHhTaUxNcFliZmxwenZLU1ZOWWpERG9LSzhaNEpfZXZsS24tdlhtWkNRdnc2UDE5MXhnT0l0TURnbHYyUmI0X05XaEcxc3NaWGZ1OGp6VC1Jc0tfbTBjQ1pEUTdNSVBIcnBZS3RORkIySm15LThoV1dOU1RHM0RlYThCWFFKQ0tXcFBTVjlfME1jb084UDR0U2RuRUtGcjlQS2ZYRWptdUpjN0ZoNy1RR0l1T093TEhOZTcxYmF6UnZ1c2Y0SkE?oc=5",
+     "source": "Moneycontrol.com",
+     "pub_date": "2026-12-15T14:46:17+05:30"
+    },
+    {
+     "title": "Gloster Limited gets NCLT approval for two-subsidiary merger - Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQRFJ3cldBZXhqcmw2cjVLNVRqQ1h3SHR0aTN6U0ZzTUhUdGVzZHhkc0E4UXo4NWR6U2NzZm9ZaVNveTZiYjFDSXVWQVpLVURseTY1WlNvLU9tM1p3RTV0bExjbUhqVFhXREQzbFZTb3JWSlh0X204emdhM2Z4QkdxTFI3UVllM2MzRDB4aDRqU2prSlVSMXZaVDUzRzg?oc=5",
+     "source": "Multibagg AI",
+     "pub_date": "2026-12-14T19:04:35+05:30"
+    },
+    {
+     "title": "Bloom Dekor exits insolvency process, approves board changes at AGM - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQVmFveGpSMk0yeUNFY1dFYm5vUklKR2VHUkFtLWJrUDBNMzBRMTFMSUM2a29pYlA4RmQzekE0b0R0T0dBZm1WWHJGaXRQU3dma2xiX3Q3Nnk5WER3ajUyd1FPUmtwQllDWWhIUnl6ZVdDM25lY1ltTGZXR2U4eFFDQ2JEREc1b1JZUUJYanFrYlR2X1M4LUR1LXFPZ3AzNndPVTkxc2c0SVptZ2E1ZjFPcVpVUjlwX2tQUjB2Qg?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T19:30:01+05:30"
+    },
+    {
+     "title": "NCLT orders Gensol suppliers to hand over solar module warranties despite unpaid dues - Moneycontrol.com",
+     "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPbGRRamdRR3dlT2hkX05HZ0ZZZWYyeTY3NDVVczlya1JBbGlTc1lFZFItald5VEp2ZlRWLWNEdnFmLTNFTWxqSmswNFRSd1RtVzM5R2YwYzl6eFo4VjdBUWNsOXQ2eHp4MWpCb1JWUXVTV1YyMGk3ZV9uOVRvTE16OTlTa1NGblF0ekRpRnZaQWNwaHpNVndqbXhBMXFRMmwtbEtIb1B1YW1wcEgyMDBoUlN4VzdtejhRZUpZNzNqWTc4aHBmcHdPR2k3WjhEYzZLZXZaTVBjTjE2UdIB3wFBVV95cUxQMk9YRUZLUXJHWTJFTm1zcG9MQ0VOV3FSTEQxc0k1YjkyejhqbGd0SjRrRVNNbG1SdW9zZmxuNm1COHg4VU01QTdxanRrRHhrd1hndVZZM25XQ1hXc2ExclN6THExSjFJQVB6LXJVempfZjdqa2tqQlhxaHF0bmx4bGJreTNheUZzLXh0SUY1U2s0cnhkRUpFbnQyY0d6ekFyb3BFZEN3NE5MUjRqMFhIT0pBY0VtRERaMzNnQjU3U3ViRmhYNWV2T0ptMTY4SXY0N0VTcy1EZWsyWWJJQ1A0?oc=5",
+     "source": "Moneycontrol.com",
+     "pub_date": "2026-12-15T21:42:56+05:30"
+    },
+    {
+     "title": "NCLT Mumbai Dismisses Insolvency Plea As Civil Court Decree Underlying Debt Claim Is Under Appeal - LiveLawBiz",
+     "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQUGxHVGo5cEx0SWJ0bWtYZ05xZm0xdDJXbzc2dmdKRkxpYjQ2WjQxSjU0Mmx2RmVySEdXbmpJTnFTWHRJaVc5SXprVDZHTGRjUUhRcU96VXFUb1RCMExOZHAwRmQ5a2xzN0JUWVNXLUlFcFBGSTBmdDZkYldVZkpNd0hxaHNpVWJuSnc2TF9NYkI3bk5LR1BOUjgxWjRTaWoxclBsN3hINTMxMHh4QXVnMjhpMWFzRXI5NTRaZEtDS2ZtazFXRkxBZmVtNGNGVDRrVmfSAdcBQVVfeXFMUGR2S05iWGtPV2J4Sld4TXhQRDQ5SWw4MDRpalRtNEhmZi1Sbm4xakwyYlRReFo0V3ZBUU53SFlpTUN6LWNDaERGaTN6ODdCYlVBeHZRZzU5WGZYNEVfaEo5UzBOdVBfQlhTRnVyenpkN3Y1ekxVRWtXQVE2MXRvWVFPYUMwSzNKajhKNlhYYmhvWXc4M3VZLWt4cjhJT2pmeTFvai1CT3k1SDdDZmVwdmtHSmpFcTFiZjBlWDN6Y1NTLUlsVVpZbldUaW8tWUhkV0lUaFpab0U?oc=5",
+     "source": "LiveLawBiz",
+     "pub_date": "2026-12-14T19:14:22+05:30"
+    },
+    {
+     "title": "Ashiana Ispat Files Q1 FY27 Results as Auditors Disclaim Conclusion - Multibagg AI",
+     "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxOZzd6Q1FSSHV0UHNUcHVPeFhKYlFZOFp6UGZ0eXRGUjc5SDd5UFozam1idmQwS3I1MWNVSmk3UjB2b3l5MHA2LXRBX09pYktLOWNiaDM3Q3lzcTJvRzZvQWlUeTI0ck5LX0s3MjZCZnFnX0R2UmVLanhYOHpSTDFvTWVMWXFNVjY1UlE?oc=5",
+     "source": "Multibagg AI",
+     "pub_date": "2026-12-15T17:07:13+05:30"
+    },
+    {
+     "title": "NCLAT Dismisses Appeal of Operational Creditor Seeking Performance Pay Under IBC — Claim for Performance Pay Not an 'Operational Debt' Under Section 5(21) of IBC, 2016 as It Is Discretionary and Not …",
+     "link": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9QUzFwbU0tU2FyTkU2cFlYX3lJSW9GR1laMWtyaW05MEQxbVp1d3d5QlBWc29WV3J3bllmME1DUjdJY05IOGtFZWRhN212UmsyWFJtOHZVZXp0czN2UXBhRVo3Y3BCZw?oc=5",
+     "source": "Lawtext",
+     "pub_date": "2026-12-14T13:08:16+05:30"
+    },
+    {
+     "title": "Ashiana Ispat Q1FY27 Results: Net loss widens to ₹696.08 lakh - scanx.trade",
+     "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOazFybWVYRzVJNGFJZW9PRnFMMGVpaHR0MlVRc0ZFeVVpQldfbW83NkYyZzZXYXJlTDBYWEd1dnZ5dUVoWDZTVUtONWdZVFRPTFliSnFxbnZFbE5sNll1TlJkZFFBLXpPMW92VkFMQU9GU3htd3ItSmpydXM4M0g3Mi0wdXJpRFlHYTFWSmxES3NwQnVwdVlLWlhXcU5PMDlSdjhMUHJfQTlvVE4xazZ1MHdEbw?oc=5",
+     "source": "scanx.trade",
+     "pub_date": "2026-12-15T17:15:01+05:30"
+    }
+   ]
+  },
+  {
+   "id": "rating_downgrade",
+   "query": "credit rating downgrade NSE",
+   "url": "https://news.google.com/rss/search?q=credit+rating+downgrade+NSE+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 10447,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 6,
+   "items": [
+    {
+     "title": "GAIL shares plunge 6.5% as JPMorgan downgrades stock to Neutral; ICICI Securities retains Buy - Moneycontrol.com",
+     "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNTlgzQWdPcUhvRlJ6RW0wZnVYbTdpNldXRkFZZEJUQjU4WEY5MV9zbnVSTll2THExT1k2YUhqM3ItNGdJMi1lckF4cG5WV2VtWmZCRENiWmJxWl8tejBjLTZleERmMnJBcGZvTnU1ZWpUT3g4Tm9WZjhJNjRyTTNpM1FsS2ZjTWNRcmprb1VTblRZRDFtbzNuVU5xRWVKZjZ4akZUMVdxNnlLNjNRamkyeW1UbjVKSXhaaUxHRXpUUnJmTWk4RGczLU9kdXRrZGpoSDNOWk01U2c4TzZoTk5tVENNcmlKR2tRTXV1V9IB8gFBVV95cUxNWlhELUQydk5wcVdJSE8zSlBwbFhGV0NiSWJ0cHc4bC0xay1odDFFb0pXYXFCNU1SdGlfelZ2Sk1tRXhVbTJGOEtzRWRhXzNyd24tY0dQTnhLVGpRYmU5bEQyLUJpRmMzbmRMZlVLMS1EZkpVNlJ3bEhYeklWbG1HOFVDQ2pROWdIa2hNN0Jabkk2UGhONm9YR0ptSTJEb05sVDNHUXVEcll2c3RrRjdIdG1ka0dVbU0xMVdicE1OZ3hqS2N1WENOSjdyRUZKOFhoY3ZWZlRHYzhaWUhpVGd5blkxQml3YUNnN1NZLVJMTzdCUQ?oc=5",
+     "source": "Moneycontrol.com",
+     "pub_date": "2026-12-15T13:54:28+05:30"
+    },
+    {
+     "title": "Sun Pharma BBB+ S&P Rating After Organon Acquisition - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxOYzNQOVZISmJPR1drUnZtNGloY3hwWkZIaE1EbUU3WXRMWXVSTFR6SlIxeU5CMXQwSWxZV2Zzb2EydDlDZ2N3a3h5anFObGNiMlZpVmlvckdMWmtEdVJoUDlFR3JhRUF0NVF4d3Zaa1kxT3NGNnhST3NOdjRuYUp6c2FLbXZxaEtlVDc1Z014RWV6VlU2eTJUQmMzLVdDeXhpcGxxOFRBNXNEaEpDaHdfQ1BiWThFZ2xmOWZhWDdwLUI?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T17:56:00+05:30"
+    },
+    {
+     "title": "Sun Pharma Secures BBB+ Stable Rating from S&P Post $11.5B Organon Acquisition - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNQjc3cGZNRlEtVFc2ZmJXZEo2M2xSSjg2RmdMdGN3eWZrS1EtU2hiWUppMU1CZlZVMVk5WEQwLWNCLUNqakJXTmhaRkx6MDllZGtIaDRtRTF1X3RmdjVLa19WSXE0THF4cERMZXVRSlN0M21pVDdOUmVkNkpTX2pzWGUwXzV3NVNYTG4yNXJabjhEX2RlWElzMGZuRW8tY0J1eHNINlVvSktBaUhaV0lKVmh1bmN1WUpYZWJ3R1Vn?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T17:56:00+05:30"
+    },
+    {
+     "title": "IIFL Finance IIFL: IVR A1+ Rating Reaffirmed for Home Finance - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxPT296UmFMdFNlOURWWW43RU9FdFhLLTljbzBMRXd1TnptaXVHWlk0dE1iWVF0US1fRjhSazBod0pIaHZRaG1rNFg2WnNvVjJ4a2djTk82aWV0Y1k1VFNrcmdZWUdvMTB0aUczeE8zYmxUa1RiWXFNbjlmNjdKNkVRM25QbVJJLTdjb2U2WnVXMS03bXBSS3d0cHRGMFd3NmNYNXk5QTBMcFEtdVJtc1p2RWI2SlNFeHU2d09IM2d5Zkk1RjZvMGhTdjlwTWI2QQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T17:41:00+05:30"
+    },
+    {
+     "title": "Bodal Chemicals BODALCHEM Credit Rating by Infomerics Dec 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPb2ZrNWZBSVRXV1Q3ZlhrTWd1UnVKZWRVSUlVSHN3bC1Mc3hVN212OEdwUXpwQlZvX29ka2twaXhqaFpXWU1xOS1qSXIxc0VNYlU4TXcyMW5ZV0NIRUFRU21VbDZRenlyMy1McHlLM1ZpX1c0YUpiV0FmNnJESWhuQkkxMGxzY3NFVFU2dnpMYWwxdUpmOUZyTXp2bUZGdnRwd1duT3pUWmc3a19nY1ZheDRwYjNBR0ZiQy1R?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T19:30:00+05:30"
+    },
+    {
+     "title": "Kalyani Steels KSL CARE AA Stable Rating Reaffirmed 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPRWRGbm5nblRxM2hqWWozdHJpQjRISFFHNzdXQlhoa25XN2twa2RmOXJTbU1US1lwMkJQZ2pZUEs2bUF0U0FpVldZbkp2WkRYcXVVUVJKZWRzeUNwdE80UC1KMWIyckNyeUxFMzJUU09NX1lENko0c3R4OEpoYldDSjkxZzZhaHBEWFFManFFTUhTcUtPYldfQWVSUW9MZEJuVkw1emswdHpOdDBFZU90MGdxQzEzUQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T12:52:00+05:30"
+    }
+   ]
+  },
+  {
+   "id": "exchange_filing",
+   "query": "\"exchange filing\" NSE",
+   "url": "https://news.google.com/rss/search?q=%22exchange+filing%22+NSE+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 32731,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 22,
+   "items": [
+    {
+     "title": "Texmaco Rail (NSE:TEXRAIL) to Engage Analysts in Kolkata Meeting This December - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxNWVY3THJFbnBMRWNaUkhSQV9MdTc5TzI3MFN5LUdJekVmdDVWSFNFbkVVS19RU2JSNUFGZkZpRmp0ak1YVUp0N0h4Wko0ajBwUkx5RnhpVTlxai0wRUNxOWRyRHkzOUFPOVVzemphV3Jxd0lNQ2FTSDRKLWktSlFkVnJBTzdlUmZIdFdnNFd5MWo5SFJoM2lUeVphQkNTRUZ0ZFFkd0ZRUUhYaVNqVXFDTDloV0V3cS1WUlBHdWtnZw?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-16T10:31:00+05:30"
+    },
+    {
+     "title": "Twamev Constructions (NSE:TICL): What Does the SEBI Newspaper Publication Filing Mean? - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQQzJfelhjYkdzeGpPQUU0R3Q3bUdLUGVWSW9PaTFhbEdBY1o1cGlPb1dnTWU3TlVhaWNRY29md3JZSFl2b0xwZmpkZXhsNlVvOGpzcjFvQ0RBTjgxUmxYWFFGOERnNkJrb2d5bHFmX0J0V3B0S0czNktXN19CaVhXYW9BMFJMR2tpSDJ4LVp6QWRac2ZUU3lZSXVNMXdxcF9Id0pMak92RW1HRTNjLXZIMkZLSDJvRmlNSWhzQXZGY2x0V3ZKUGlzaw?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T13:36:00+05:30"
+    },
+    {
+     "title": "Sona BLW Precision Forgings (NSE:SONACOMS) Announces Trading Window Closure Ahead of Q3 FY27 Results - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxNWWNFRWxLVXJ5OUhtNGJYNG9wb2RTbmtBSjM4QUJjUXBxQ2xHbkpySEh5enZNcHRURTNwTy1tazExSEVuT2ZTOVVlcERxdlVIV0E4SEhtY0xTSHp6R3U4RWJ3SGlfUzJmUG03RHVWWURETnZ3UzEzQVpUX01qX3l2Y2xqaTlhSXY0aVNvYVpYbi1WQ2dsdDJLWjZqRlZuQkF6bXFqZnE4ODVtNHhMTENfX1JEN1RJR3plS0JCeXdvYW8tMzNwWFVsNy1fVzJyVk5MalNfNXdGTEs0Tkhs?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-16T09:40:00+05:30"
+    },
+    {
+     "title": "Sky Gold and Diamonds (NSE:SKYGOLD): Why Did It Invest Up to Rs 153 Crore in Subsidiary? - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQQldHZGxIZjR6dlFXNVRISjc2WDJscWRaNmJGR0lLWmhURkpYVy1fRHZqemFyUnJLR0hoSmMxbHVFZWVqdDdoUFZMRHRIaHNLcGdmZTVyNkFBdERYWklONUQtcWtCVlMtVnNpWVQwekZCSnk0dXNUYnBFcm5MeU9mV2FSbGphNU5jMUR1TGFYanVNMks4d2x3ZDMyNVVjcW55RVhTZlh0OXRtelBiSjUyVnkwc3d5TmZ6WFNWa1p4anBBZUlCNXRndTNfdw?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T16:09:00+05:30"
+    },
+    {
+     "title": "Ganesh Housing NSE:GANESHHOU Corrigendum December 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxQOVdrdWxBaDk4WkdUTllYTXFzNnR4N0NHSnpJQzdEZjVtdkNxUUhHNjgweWJ2dXUyTmtyUlVyaUw5WU9wRXZqOTNsYndsbkRNZ3Y2NS1BYng2Y1gxZXI0MUYxalh3aVl3TGlrVUVPMWdJWHZEQ09oczkwdWRRWDJYS2lUTWQxUERjY2czTkJMWk1XN18xTTFWNDVfcXdGMng0ZXV2bFA2blBQSnJzS05ITk9lQ1ZHUm0xNEZYdU5XUzdEczBkTnhUTDROVWxkZ1VlMzlIZGxR?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T14:40:00+05:30"
+    },
+    {
+     "title": "Wipro (NSE:WIPRO) Voluntarily De-Registers Netherlands Subsidiary to Streamline Group Structure - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOdWFEcmlRLTJVUlV1bnNTWTFaR19nUjYzekw2dGhyVnAzOXpKWUNUWGtmbFhUdzQybXJVT09Ea0NWQ19GLVljZFlXYVJzaXA1T2puTGNwUW5oOTQ0LVhEZTE4VWpLV25BSURYY2hSTUdjS0c2aE9VQWpnN0ZFLW5yT3VmNE5UVF9wNlZJMUhJYXN5bG9adVI0X0V6SmZRREJWLU1PM2dUV280by0wV3JOV1NJVU96RGFkd3B5UHRuUkQ4NHI2cmtreXRHWGlNTEZRWk9RZFBR?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T17:45:00+05:30"
+    },
+    {
+     "title": "Dynemic Products NSE:DYNPRO Appoints New CFO Hiren Oza - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOaGhHSjFkcUE2eXkxRzZzUk9xQzQtempjdEluQlFhMnpVQWpCenJLLUVjZG54NmhaOWNPTm5DcV8zako5MmpNN2xyVG9YTjVuOXB1TktnOEhpWWpXdkpReDlwMHl3VFozcWhYV29HWGhkTzVtVTVsdXNqT2VQdFktZ29NUHZIZ2p0X0J5T3ZPeVNLdjVhMkpGUEV1VFNjQlB2cmNlMWJYNGFheXJE?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T14:11:00+05:30"
+    },
+    {
+     "title": "Religare Enterprises (NSE:RELIGARE) Issues Postal Ballot Notice via Newspaper Publication: Key Details - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxPeDRLMU4yRjlPNUVKQWNRcF85X2ttbTVqR1JXektONE9jUGJzSUxSVFhKcVoxM3VLTWNESWVBcl85eDI1YmM5cmpOdkctYnVJczQ0d1pLclhBU3J0b3pPaGU5b2ZlWXdmOFByWklWYVpOeU5zRFRZdVJreWNvWTlpM2VLVFg4X2NoOE1nNlhWQW5BN2k4V19lMlNSZ09PMm9mNV8xMUVKQkVXV2hQUmRRX3BzN0FFM25hYzFfSG13Q1dXdzFLRVZFMlF4M1JzZHk3cXY1S2VKY1pES0ljVkE?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T16:57:00+05:30"
+    },
+    {
+     "title": "Sanofi India (NSE:SANOFI) Appoints Interim CFO Kashyap Shah - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOSnQ5SmlhajVmQVpNbkZBQ1dtQ196alRncnd6MUlzS1U3SE9INjB2RGFmNF93TVM5OEZ3ZnpSUTdkNms4cHhGNDlTZnNNZzRza2ItdUxLNGRlUFl3dF9UM2lEYzdwczAxMkNsZDdZS051cU5GdWdNRzhzU245THlFUm1zODE0U0sxdHo0UjZwYXpKUkliWnpJbVlLaHEzQmRMdWNJVUxHbVhsNEt1?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T13:34:00+05:30"
+    },
+    {
+     "title": "Jindal Steel (NSE:JINDALSTEL) Board Appoints Rajiv Kumar as Wholetime Director Amid Leadership Change - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOams0RDJBTUlVb2wyNWdNU3RWeXRyNXZ0QjVCNGhsakk1TVNkNXlfVHZMbzdFd3pwNnNBUkd2Y2p2QkFNLVNFQlMzSmR6Tkl6SkVuUENRVmRTR0tCTEZhN3R2Nlh4OFp6Z29WWmtfN1hiZmh2MlRqR29zVjJlVU9yX2dqaTkzaXVWNHpVd3VhZ25KZzVva1M2OTh5WTYwTVJnUmJfNkxKQm9SMk9RRFFXSzZJSUhXYVBHS1lrOEZIWTJIRGF2YWd6YVViWGM4eVJFTmlab2VZVDN4aDVuaGc?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T17:21:00+05:30"
+    },
+    {
+     "title": "Cholamandalam Investment (NSE:CHOLAFIN) Approves Allotment of 68,760 Equity Shares to Employees - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPR1hGY0VXYWlscTlMOThTSURTR0JFMVViTm9MbjB1NTh1UzFwQXh5TGNYVW5kNmJ4c3hUcHZsUnN0VjdNSnZNOEZWTWhPa0xpNlljbEdLRXd4ay0wZXJiZEQ5TFhFVjdrb0hHOHFFb05pV25lX1lNdnJaSTdEd3czODVXSl9sQnF1Z2VtdDVHYW81SUUyREpsNGdPT2Rnc3BXMkl0dnlud1lJcVlHTjdYS05oNENLVEYyQ3gyb2pPcGxJX3pBc2RlVnA4UDhWeDYxajVYVg?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T13:35:00+05:30"
+    },
+    {
+     "title": "Sasken Technologies (NSE:SASKEN): What Is the Income Tax Penalty Order Received in December 2026? - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNZUpkZk0tVFJEeWJickxOQlZoRzZsZEh4QXd2WWVzdERtNm4waFNNVEowYnNBRWJIWldFdlpiRnVXdENsSmFUWXNrRkl3Q3hjWmFhNmxaZkJHUzhhR2ZCS1Rydy1rRHg3cXRFQ1pDaXc3ajFvSUJ5VlZqdjNuX0FUWmpfVi1RcE9hQ2ptZVpDRXlJZFVES1BPakJDa0xPTjVuSFdsUTBmNmFaYm50TWM4UzZHTTU5cWMwaU0xcmEtYXFhMTJNREpydVlKcWE4eTFuRllOMVdSRQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T22:49:00+05:30"
+    },
+    {
+     "title": "RateGain AirGain Wins World's Best Airline Tech 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNN1kyeWJyZGFtbThubnltUUVHWE9pVmlLbnl5bUcyTUxhdkcyNERQLUdRRVBuUWNPckJQNnBMQzR6Rm5LblRZT19lUVJZWFg2cjZPRXlCWU83WmFJWFM0SnRpaWVXakxFaFMwX0ZzbjUzajNnTHpBVEVSazVnM2dJZ3h4c3dpNlVrTGR5WVk1M09Hck04Wm91QWVENU9CUUk3NVBjV2dsZVhaNDZxZG9oQmt4Uk1jdw?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T10:33:00+05:30"
+    },
+    {
+     "title": "JTEKT India Announces Special Physical Share Transfer Window Effective December 2026 - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNa2UxOWRlLVlGMnZBNy02clpFWS15Ml95MFhFdEgtTjF4MU9fYmQ0Rk9pLUYyajNMTnI0emRDNl9kWXIwNDlqOXpHRXByUVd6Z1NidnlTeTUyRzhMd3hPTEJKM2ZBUzZDM3hlV1JscGFXUGdzclE1OXNLN3VHTnFUbVU3U01seEhGZGVWSnlsMkZxU29Dc1dOTlc2WkFKcVBiWDZlNW1TNWVXMUxpbUpobWQ4X1ZmY0RhRkJTUFRoaUYzdUV2Vk43Yjd5NA?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-16T09:18:00+05:30"
+    },
+    {
+     "title": "Brand Concepts NSE:BCONCEPTS Opens Juicy Couture Ahmedabad - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxNQVVDWWplMV9zQ0M3cWhyMEMwbWtTZ3VKY3p2UFZMaE12c09McHctRnNYb0lSQTdLWGdYaVpYMC1oblE3Z1ZNaU9mSzRuWG13UElHSVhnTHpSOVFXZDE1TURzMHZ4Q0hmZWFLT2E2QS1pR1NkNWZWMkcyZUxIVnBoSXJHYzdpVUVPdG55X0p6aFRPeEZrNnRhQi1HVWJLQVBkQnFLUE5QVi1oMHJGMHBxMFN3aU4tSXQ5WlE2X2ZLTkIteW9DSkxzWDgyaTByQQ?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T11:10:00+05:30"
+    },
+    {
+     "title": "Dixon Technologies (NSE:DIXON) Clarifies No Price-Sensitive Information Shared in Philip Capital Virtual Meeting - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi7AFBVV95cUxNb095a2hRWUtyRVlTOU9YNDdMMlRJQnhJT3JvWTdjeWpLTzBPU0Q5c3dMR21KMmpSNDl3SnNnbERWM0NYZmphc2lNMndiVV93UFktR3o2cXNPNXlUc0s4Snl0QllWMkJDOE41aTRaQ2ktV1FTcWFsUTFfa1BpeWN1LXZ4djROczNxa3lQbkJob0VrallONm1MYUhiQ2FUZ1RPa3B1MXdUS1JTQUI0bWZ6WHdMZm9GdXd4S25LZ2lmd1RLb1VaQlhhMGo2YlBQSHhiZVdiaEE5ZDQxMllFTzIwQnppYVRVWVY2NzZXXw?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T16:16:00+05:30"
+    },
+    {
+     "title": "GP Petroleums GULFPETRO OCD Issue and ESOP 2027 Board Decisions - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNQzJUR2NMXzgyNzZUamxHZFlERC1ubEhyQWNod3k5UzlLQWxJd1FaZjd0a2tqbTBYX1dBNE9YRkxHaVNjWDl6cnZsdjJTSmhocDQwVVk0X1hhdVB0NmtBT1l4eGxpYjdsTTlvVTdSLThGQTNFSkVISS1vcGV1Nk5DQ1lhODVsQjJheU8zbFl5UVpzME5fWHdsMHU5bFJfYnJNZUQ4TXpLcG95UlJBb3pXYXQ1Y2hNRWExNFZGMEdaMng?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T20:36:00+05:30"
+    },
+    {
+     "title": "Jindal Stainless (NSE:JSL) Announces Investor Non-Deal Roadshow in Mumbai on 17-18 December 2026 - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxQeGktUjFQX0NFZWVZa2hiRHRLc2xkcWlBWkFzcFpGVlp0bHNFM3pEekNuSC1kVlhTdXBlZFZIQkp2QUJNUFllYXloejNpcjczRWVqUGFSZmw1UDluRW43UGVGcDVtR2xldHdkR050QmpVVHBEUGFiWkJ4RTJXSDVQUzhEZ2VTQlBIMTBIbU52eXlZYlRPYXRzMzJUcGdQVmF5RWNNaGQzVWJqRjVRRTVYdlFrUENkZzFzZEEyZkJqVWo4MGttU2NfX2ZlNTlHekNITGdzYUJMbw?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-14T17:30:00+05:30"
+    },
+    {
+     "title": "Shah Metacorp SHAH Share Consolidation: Board Approval Details - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNNkk0M1ZYNVFxTXA0NTVtQXFVaFNqUXhMUHp6anM2ekNoVVJzcDNyRWd1c0ZMVkFlV2dHZWk2UWVFRnFtZTVlRW5xUzg2dUk1enVzQmxXWW83Z3ZxOTRkSjFBTmF1QnlhSFN6RHhVY2g2VGh1YURxbjlzMzRRZkkwanlKTFA0aGlxMm8xNUh1ZlNYVVN0TzhPRUlWX1Q0ellocHJZcHZMRXdDWU1yTnpVYzBIaldxcUQwS3NnNHdwM0E0bHJQMXc?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-14T18:40:00+05:30"
+    },
+    {
+     "title": "OneSource Specialty Pharma CSA Score 94th Percentile 2026 - Kalkine India",
+     "link": "https://news.google.com/rss/articles/CBMizgFBVV95cUxOTnJIQzQySXI5ODN2bldWY0kzc3pyeVh4TjdfZjdEbDFZeFg1RWhOYkNHMzBIaUVTS1MtZXo3Y2RBdmJZcVJ5c0xxWnBqUDFySHJEb2NNbzgxQjhkb295MHR5WExmOXhlcXlfRmExLWRXV0dRS085bURXaGNaX1JEXzZOR21uV0ZoX3ZEMHk3SDAydzZMaHgzb3VmNndEWXVPYXNqckYtbU1EcVBwYjhIRkdoLXhMV2RNa0hENVB0cG9SRjk0T2lIZUNRWlctdw?oc=5",
+     "source": "Kalkine India",
+     "pub_date": "2026-12-15T08:57:00+05:30"
+    },
+    {
+     "title": "Kothari Sugars (NSE:KOTARISUG) NCLT Amalgamation Hearing Scheduled for January 2027 - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPc2dvSGg2Wm0tTzA4TUQ0M3otQ1VSN0NqNTJLR3dhN3RFSHJrS2lGTk9OU1FxRVRheWtsYjQzRHNzSmM4Sm82VElxSXoyZGZTS3ktdldQd2hWWkhMcTZkTnhuUTJhUGt1M3RVenU5QTl0UnQ0M1FBS05lYmZNcUY4dk9sN3BNS3Bfem4wb1VmTjB3U0pMN043WEVNbDhmRmdfNmdKMERhVkx6aVBqMzFSYmo0OXFGMC1qNzY4U1hFX0FzRlBaRkE?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-14T18:08:00+05:30"
+    },
+    {
+     "title": "Star Cement (NSE:STARCEMENT) Seeks Shareholder Approval for Independent Director Re-Appointment via Postal Ballot - Kalkine Media",
+     "link": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPVG5HWFBhVTFObG9uLXFaUFBtb3BSbzZQTGdnZDl0UHhJLURJR2ZIUkdTdkI3akpIVVlGdUJlZlNkUXg5RzZrU3BnYkVSRHRUUnBsU2oxaV9mWTJoeHd4dkk4VUtiM2VpUl9sS2QwUmVza2NJU2lHaHlyRzUtbG1naG41cHozQy1xY1NKenBuQlhFZE9VZUpuTGlibGxaeWVUaDdkWW9DTXBGTzBXMjVGN1E0Q1Q0LTFyX282aDBvdW5mekU3c0l4MW14QVVSYXlqbUF2Wjdja0xCQTloSXhzS21MaFFwTmxsNkIzbFdR?oc=5",
+     "source": "Kalkine Media",
+     "pub_date": "2026-12-15T18:18:00+05:30"
+    }
+   ]
+  },
+  {
+   "id": "fraud_forensic",
+   "query": "forensic audit fraud NSE listed",
+   "url": "https://news.google.com/rss/search?q=forensic+audit+fraud+NSE+listed+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en",
+   "http_status": 200,
+   "bytes": 1173,
+   "attempts": 1,
+   "state": "empty",
+   "error": null,
+   "item_count": 0,
+   "items": []
+  }
+ ],
+ "nse_feeds": [
+  {
+   "name": "Announcements",
+   "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
+   "http_status": 200,
+   "bytes": 176214,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 444,
+   "items": [
+    {
+     "title": "ICICI Lombard General Insurance Company Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/ICICIGI_16122026111944_SE_Intimation_West_Bengal_FY2022-23.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:22:06+05:30"
+    },
+    {
+     "title": "Waaree Energies Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_20023_WebXMLFile_20261216_112157429.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:21:58+05:30"
+    },
+    {
+     "title": "Nitin Fire Protection Industries Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/NITINFIRE_16122026112101_NFPIL_Disclosure_-_Data_Cent_Order.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:21:35+05:30"
+    },
+    {
+     "title": "Bharat Forge Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/ANILSHINDE_16122026111859_SEIntimation-_IEPF_newspaper_publicationSD.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:20:48+05:30"
+    },
+    {
+     "title": "Inventurus Knowledge Solutions Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/IKS2006_16122026112005_MergerSEDisclosure16Dec026SEUpload.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:20:24+05:30"
+    },
+    {
+     "title": "Avana Electrosystems Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/AVANAELECTROSYSTEMS_16122026111853_Avana_-_NSE_Intimation_-_Newspaper_Ad-_Signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:20:01+05:30"
+    },
+    {
+     "title": "Sustainable Energy Infra Trust",
+     "link": "https://nsearchives.nseindia.in/corporate/SEITINVIT_16122026111817_SEITcreditratingIndiaratingsd.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:19:09+05:30"
+    },
+    {
+     "title": "Intellect Design Arena Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/INTELLECT_16122026111500_Intimation.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:15:17+05:30"
+    },
+    {
+     "title": "Piramal Finance Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PiramalFin_16122026111037_SE_Allotment_Intimation_sd.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:14:43+05:30"
+    },
+    {
+     "title": "Intellect Design Arena Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/ALTERATION_OF_CAPITAL_AND_FUND_RAISING_11206_WebXMLFile_20261216_111439761.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:14:40+05:30"
+    },
+    {
+     "title": "Popular Vehicles and Services Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/SAIIM_19896_WebXMLFile_20261216_111222422.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:12:24+05:30"
+    },
+    {
+     "title": "Jai Balaji Industries Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/JAIBALAJI_16122026111106_Intimation-signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:11:27+05:30"
+    },
+    {
+     "title": "Intellect Design Arena Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/SAIIM_11206_WebXMLFile_20261216_111045663.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:10:47+05:30"
+    },
+    {
+     "title": "Sunrest Lifescience Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/SUNRESTLIFESCIENCE_15122026165717_Sunrest.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:10:00+05:30"
+    },
+    {
+     "title": "Shukra Medtech Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/PRIOR_INTIMATION_28577_WebXMLFile_20261216_110926562.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:09:27+05:30"
+    },
+    {
+     "title": "Zydus Lifesciences Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/Cadilahc_15122026175047_Clarificationletter.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:09:18+05:30"
+    },
+    {
+     "title": "Nitin Spinners Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/SAIIM_2354_WebXMLFile_20261216_110852713.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:08:54+05:30"
+    },
+    {
+     "title": "Popular Vehicles and Services Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/9072530155_16122026110717_Intimation_Analyst_Meet_Jefferies_22Dec2026_Sd.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:08:45+05:30"
+    },
+    {
+     "title": "Coforge Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/COFORGE_16122026110523_IntimationofPressReleasellDecember162026signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:05:32+05:30"
+    },
+    {
+     "title": "Hyderabad Metropolitan Development Authority",
+     "link": "https://nsearchives.nseindia.in/content/debt/WDM/HMDA_16122026110359_HMDA_NSE_Intimation_16122026.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:04:58+05:30"
+    },
+    {
+     "title": "Oracle Financial Services Software Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/ALTERATION_OF_CAPITAL_AND_FUND_RAISING_2021_WebXMLFile_20261216_110348837.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:03:49+05:30"
+    },
+    {
+     "title": "MAS Financial Services Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/MASFIN_16122026110148_Final.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:03:33+05:30"
+    },
+    {
+     "title": "Capillary Technologies India Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/CAPILLARY12_16122026110101_Newpaper_publication_intimation.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:19+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty Midcap 150 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty 1D Rate Liquid ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha BSE Top 10 Banks ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty Next 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty Smallcap 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Nifty 8-13 Yr G-Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "Zerodha Fund House - Zerodha Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T11:02:00+05:30"
+    },
+    {
+     "title": "NELCO Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/NELCO_16122026110116_TradingWindow.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:01:26+05:30"
+    },
+    {
+     "title": "One Mobikwik Systems Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/MOBIKWIK_16122026110043_Press_Release_16122026.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T11:01:17+05:30"
+    },
+    {
+     "title": "Mercury Ev-Tech Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/MERCURYEV_15122026151300_Clarification.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:59:20+05:30"
+    },
+    {
+     "title": "Oracle Financial Services Software Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/OFSS_16122026105857_InitimationofESOPAllotmentDecember162026-Signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:59:12+05:30"
+    },
+    {
+     "title": "Vinyl Chemicals (India) Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/VINYLINDIA_16122026105749_NSE_response-signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:58:31+05:30"
+    },
+    {
+     "title": "MAS Financial Services Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/ALTERATION_OF_CAPITAL_AND_FUND_RAISING_15537_WebXMLFile_20261216_105751171.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:57:52+05:30"
+    },
+    {
+     "title": "NELCO Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/CLOSURE_TRADING_WINDOW_146_WebXMLFile_20261216_105643306.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:56:44+05:30"
+    },
+    {
+     "title": "Kalyani Forge Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/KALYANIFRG_16122026104938_Clarification_to_NSE_Movement_in_Price_-_Signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:52:04+05:30"
+    },
+    {
+     "title": "STEEL EXCHANGE INDIA LIMITED",
+     "link": "https://nsearchives.nseindia.in/corporate/STEELXIND_14122026191058_NSE_Clarification_Letter_on_Financial_Results_09122026.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:51:26+05:30"
+    },
+    {
+     "title": "Pace Digitek Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_25773_WebXMLFile_20261216_105107310.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:51:08+05:30"
+    },
+    {
+     "title": "Pace Digitek Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_25773_WebXMLFile_20261216_104959779.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:50:00+05:30"
+    },
+    {
+     "title": "Aspire & Innovative Advertising Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/ASPIRE_16122026104728_intimation_to_nse.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:47:41+05:30"
+    },
+    {
+     "title": "Pace Digitek Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PACE_16122026104712_Order_Intimation-U_Solar.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:47:19+05:30"
+    },
+    {
+     "title": "Prudential Sugar Corporation Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:45:33+05:30"
+    },
+    {
+     "title": "Pilani Investment and Industries Corporation Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PILANIINVS_16122026104515_Pilani_Newspaperpublication_16122026.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:45:25+05:30"
+    },
+    {
+     "title": "RITES Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/RITES_16122026104453_Intimation_161226.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:45:07+05:30"
+    },
+    {
+     "title": "Mos Utility Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:44:47+05:30"
+    },
+    {
+     "title": "Himalayan Solar Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:44:01+05:30"
+    },
+    {
+     "title": "Shivashrit Foods Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:43:15+05:30"
+    },
+    {
+     "title": "Mayasheel Ventures Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:42:10+05:30"
+    },
+    {
+     "title": "Aspire & Innovative Advertising Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/ASPIRE_16122026104037_intimation_to_nse.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:40:52+05:30"
+    },
+    {
+     "title": "One Mobikwik Systems Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/CLOSURE_TRADING_WINDOW_19759_WebXMLFile_20261216_103634674.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:36:35+05:30"
+    },
+    {
+     "title": "Krishna Defence and Allied Industries Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/KRISHNA_16122026103523_Reg_30_Intimation_for_Newspaper_Advertisement_SIGNED.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:35:49+05:30"
+    },
+    {
+     "title": "Dhoot Transmission Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/SAIIM_27798_WebXMLFile_20261216_103303783.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:33:05+05:30"
+    },
+    {
+     "title": "The State Trading Corporation of India Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/STCINDIA_16122026103246_Disclosure_of_fine_regulation33.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:33:01+05:30"
+    },
+    {
+     "title": "Texmaco Rail & Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/TEXRAIL_16122026103103_TexRailInvestorMeet19122026Signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:31:30+05:30"
+    },
+    {
+     "title": "One Mobikwik Systems Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/MOBIKWIK_16122026102922_Intimation_regarding_the_Trading_Window_closure.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:29:47+05:30"
+    },
+    {
+     "title": "Shriram Finance Limited",
+     "link": "https://nsearchives.nseindia.in/content/debt/WDM/Mathew_16122026102831_NSE_IntimationALM_Nov2026s.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:29:14+05:30"
+    },
+    {
+     "title": "Parth Electricals & Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_25771_WebXMLFile_20261216_102844370.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:28:45+05:30"
+    },
+    {
+     "title": "Parth Electricals & Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_25771_WebXMLFile_20261216_102758238.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:27:59+05:30"
+    },
+    {
+     "title": "Parth Electricals & Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/REG30_PARA_B_25771_WebXMLFile_20261216_102711878.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:27:12+05:30"
+    },
+    {
+     "title": "Parth Electricals & Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PARTH_16122026102451_Cover_letter_Intimation_of_new_order_signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:25:42+05:30"
+    },
+    {
+     "title": "APL Apollo Tubes Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/APLAPOLLO_16122026101913_GST_Order_Intimation.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:21:02+05:30"
+    },
+    {
+     "title": "Angel One Mutual Fund - Angel One Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Angel One Mutual Fund - Angel One Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Angel One Mutual Fund - Angel One Nifty 1D Rate Liquid ETF - Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Angel One Mutual Fund - Angel One Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Angel One Mutual Fund - Angel One Nifty Total Market ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Angel One MF - Angel One Nifty Total Market Momentum Quality 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Gold Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI BSE Sensex Next 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Nifty Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI BSE Sensex ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI NIfty Next 50 Exchange Traded Fund - UTI NIFTY N",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty 10 yr Benchmark G-Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI BSE India Sector Leaders Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty 500 Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty Midcap 150 Exchange Traded Fund (ETF)",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Silver Exchange Traded Fund (UTI Silver ETF)",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty IT ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty 1D Rate Liquid ETF - Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI Nifty 5 yr Benchmark G-Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI FTIF - Sr XXXVI - I (1574 D) - DP-IDCWPO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI FTIF - Sr XXXVI - I (1574 D) - RP-IDCWPO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI FTIF - Sr XXXVI - I (1574 D) - DP-GO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Mutual Fund - UTI FTIF - Sr XXXVI - I (1574 D) - RP-GO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "UTI Annual Interval Fund - I",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC MF Gold EXCHANGE TRADED FUND",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC MF - LIC MF G-sec LT ETF - GO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC MF - LIC MF ETF - Nifty 100",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC Mutual Fund - LIC MF EXCHANGE TRADED FUND - SENSEX",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC MF - LIC MF EXCHANGE TRADED FUND - NIFTY 50",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "LIC Mutual Fund - LIC MF Nifty Midcap 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T10:17:00+05:30"
+    },
+    {
+     "title": "Ajax Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/AJAX123_16122026100915_Board_Meeting_outcome_-16122026_sd.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:09:56+05:30"
+    },
+    {
+     "title": "M & B Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/SAIIM_24557_WebXMLFile_20261216_100948712.xml",
+     "source": "",
+     "pub_date": "2026-12-16T10:09:50+05:30"
+    },
+    {
+     "title": "Indogulf Cropsciences Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/INDOGULF_16122026100831_Covering_letter_Signed.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:08:52+05:30"
+    },
+    {
+     "title": "Kalyani Investment Company Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/KICL_16122026100345_Special_Trading_Window_16122026-KICL.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:05:15+05:30"
+    },
+    {
+     "title": "Ajax Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/AJAX123_16122026100237_Board_Meeting_outcome_-16122026_sd.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:03:42+05:30"
+    },
+    {
+     "title": "M & B Engineering Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/MBENG_16122026100029_initmation.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:01:27+05:30"
+    },
+    {
+     "title": "Generic Engineering Construction and Projects Limited",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:59:09+05:30"
+    },
+    {
+     "title": "Park Medi World Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PARKMEDIWORLD2025_16122026095741_presentation1612.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:57:53+05:30"
+    },
+    {
+     "title": "Easy Trip Planners Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/EASEMYTRIP_16122026095544_pr__.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:56:08+05:30"
+    },
+    {
+     "title": "Premier Energies Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/PEL2024_16122026095051_SE_Intimation.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:51:18+05:30"
+    },
+    {
+     "title": "Kalyani Steels Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/KSL_16122026095040_Reminder-V-NP_Publ_Spl_Trading_Window_Phy_Trf-16122026-KSL_.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:51:05+05:30"
+    },
+    {
+     "title": "HSBC Mutual Fund - HSBC Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal Nifty Midcap 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal NASDAQ 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty REITs & Realty ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal Nifty 10yr Benchmark G-Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nasdaq Q 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Capital Market ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Smallcap 250 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund-Motilal Oswal Nifty India Manufacturing ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty 500 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty500 Growth 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty India Tourism ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty PSU Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal Nifty 5 yr Benchmark G Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Next 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Realty ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Private Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty 200 Momentum 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal BSE Low Volatility ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal BSE Healthcare ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal BSE Enhanced Value ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund Motilal Oswal BSE Quality ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty 500 Momentum 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty India Defence ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal BSE India Infrastructure ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty 50 Equal Weight ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty PSE ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Midcap150 Momentum 50",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Alpha 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Energy ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal BSE Select IPO ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Services Sector ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty MNC ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal BSE Top 10 Banks ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Oil & Gas ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Motilal Oswal Mutual Fund - Motilal Oswal Nifty Metal ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "HSBC MF - RedHex Hybrid Long-Short Fund - Regular Growth Option",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "HSBC MF - RedHex Hybrid Long-Short Fund - Direct Growth Option",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "HSBC MF - RedHex Hybrid Long-Short Fund - Direct IDCW Reinvest Option",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Bajaj Finserv Nifty 1D Rate Liquid ETF-Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "BAJAJ FINSERV MUTUAL FUND - Bajaj Finserv BSE Top 10 Banks ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Bajaj Finserv Mutual Fund - Bajaj Finserv Nifty Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Bajaj Finserv Mutual Fund - Bajaj Finserv Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:47:00+05:30"
+    },
+    {
+     "title": "Sona BLW Precision Forgings Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/CLOSURE_TRADING_WINDOW_19200_WebXMLFile_20261216_094505617.xml",
+     "source": "",
+     "pub_date": "2026-12-16T09:45:06+05:30"
+    },
+    {
+     "title": "Sona BLW Precision Forgings Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/SONACOMS_16122026093955_intimation_for_closure_of_trading_window.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:40:05+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund -Arudha Hybrid Long-Short Fund - Regular Plan - G",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund -Arudha Hybrid Long-Short Fund-Regular Plan-M-IDCW",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund -Arudha Hybrid Long-Short Fund - Direct Plan - G",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund -Arudha Hybrid Long-Short Fund-Direct Plan-HY-IDCW",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan MF-Arudha Hybrid Long-Short Fund Plan Direct Plan-A IDCW",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund - Bandhan Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Bandhan Mutual Fund - Bandhan Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty India Manufacturing ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset NYSE FANG+ ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Hang Seng TECH ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Smallcap 250 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 100 Low Volatility 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty IT ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "MIRAE ASSET MUTUAL FUND - Mirae Asset Nifty 100 ESG Sector Leaders ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset BSE 500 Dividend Leaders 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 500 Healthcare ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset BSE Select IPO ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset MF - Mirae Asset Nifty EV and New Age Automotive ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 1D Rate Liquid ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset MF- Mirae Asset Nifty India New Age Consumption ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset BSE 200 Equal Weight ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Top 20 Equal Weight ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "MiraeAssetMF-Mirae Asset Nifty MidSmallcap400 Momentum Quality 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty India Internet ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset MF-Mirae Asset Nifty Smallcap 250 Momentum Quality 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Financial Services ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - MIRAE ASSET NIFTY NEXT 50 ETF (MANXT50) - Mi",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 500 Multicap 50:25:25 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Midcap 150 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset S&P BSE Sensex ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 200 Alpha 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty PSU Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset S&P 500 Top 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Energy ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty Metal ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 1D Rate Liquid ETF-Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty50 Equal Weight ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 8-13 yr G-Sec ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset MF-Mirae Asset Nifty India Infrastructure & Logistics ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset BSE India Defence ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset Nifty 500 Value 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset Mutual Fund - Mirae Asset BSE midcap 150 momentum 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae MF-Mirae Asset Nifty200 Momentum 30Plus 8-13 yr G-Sec 50:50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Mirae Asset BSE LargeMid (60:40) Stable Dividend 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:32:00+05:30"
+    },
+    {
+     "title": "Jtekt India Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/JTEKTINDIA_16122026091820_Newspaper_Publication.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T09:18:34+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty Infrastructure BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty 50 BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty Next 50 Junior BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty 1D Rate Liquid BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty Bank BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "NIPPON INDIA ETF GOLD BEES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty PSU Bank BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty 50 Shariah BeES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "NIPPON INDIA ETF HANG SENG BEES",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "NIPPON INDIA ETF NIFTY 100",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty India Consumption",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty 50 Value 20",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty Dividend Opportunities 50",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India ETF Nifty 8-13 yr G-Sec Long Term Gilt",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "CPSE ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "NIPPON INDIA ETF NIFTY MIDCAP 150",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India Nifty Auto ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "NIPPON INDIA ETF NIFTY 5 YR BENCHMARK GSEC",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India Nifty Pharma ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India ETF Nifty IT",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India BSE Sensex Next 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India Nifty India Manufacturing ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund-Nippon India Nifty 1D Rate Liquid ETF-Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Nippon India Mutual Fund - Nippon India CRISIL-IBX FAR Gilt ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T09:02:00+05:30"
+    },
+    {
+     "title": "Invesco MFSummit Active Asset Allocator Long-Short Fund DP-IDCW Payout",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T08:46:00+05:30"
+    },
+    {
+     "title": "Invesco MFSummit Active Asset Allocator Long-Short Fund RP-IDCW Payout",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T08:46:00+05:30"
+    },
+    {
+     "title": "Invesco MF-Summit Active Asset Allocator Long-Short Fund-RegularGrowth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T08:46:00+05:30"
+    },
+    {
+     "title": "Invesco MF-Summit Active Asset Allocator Long-Short Fund-Direct Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T08:46:00+05:30"
+    },
+    {
+     "title": "Vinyas Innovative Technologies Limited",
+     "link": "https://nsearchives.nseindia.in/corporate/xbrl/NOTICE_OF_SHAREHOLDERS_MEETINGS_22447_WebXMLFile_20261216_081932018.xml",
+     "source": "",
+     "pub_date": "2026-12-16T08:19:33+05:30"
+    },
+    {
+     "title": "Shriram Mutual Fund -SHRIRAM NIFTY 1D RATE LIQUID ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:46:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund- qsif Hybrid Long-Short Fund - DP - GO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund- qsif Hybrid Long-Short Fund - RP - GO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Hybrid Long-Short Fund - RP - IDCW PO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Hybrid Long-Short Fund - RP - IDCW RO",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Active Asset Allocator Long-Short Fund DG",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Active Asset Allocator Long-Short Fund DP",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Active Asset Allocator Long-Short Fund RG",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "quant Mutual Fund - qsif Active Asset Allocator Long-Short Fund RR",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:31:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund -Edelweiss Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss MF - Edelweiss Nifty500 Multicap Momentum Quality 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss BSE Top 10 Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss BSE Capital Markets & Insurance ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss BSE Sensex ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Nifty LargeMidcap 250 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Nifty Metal ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Nifty Next 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Nifty Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss MF - Edelweiss BSE LargeMid (60:40) Stable Dividend 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - Edelweiss Nifty 1D Rate Liquid ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - BHARAT Bond ETF-April 2033",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - BHARAT Bond ETF - April 2032 - Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - BHARAT Bond ETF - April 2030",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Edelweiss Mutual Fund - BHARAT Bond ETF - April 2031",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY100 Quality 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY Midcap 150 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Nifty 1D Rate Liquid ETF - Growth",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY NEXT 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC Silver ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY100 Low Volatility 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY Smallcap 250 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY 100 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY200 Momentum 30 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund -HDFC NIFTY PSU BANK ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY IT ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC FTSE India Equity ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY Private Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC BSE 500 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY Growth Sectors 15 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC NIFTY50 Value 20 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - HDFC Nifty Metal ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC NIFTY Bank ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC NIFTY 50 ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC BSE SENSEX ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Gold ETF",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Tata Mutual Fund Tata Gold Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Tata Mutual Fund - Tata Nifty India Digital Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Tata Mutual Fund Tata Silver Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Tata Nifty 50 Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "Tata Nifty Private Bank Exchange Traded Fund",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Charity Fund for Cancer Cure(Feb2030)Regular75%IDCWDonationOption",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Charity Fund for Cancer Cure (Feb2030)Direct75%IDCWDonationOption",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Charity Fund for Cancer Cure(Feb2030)Regular50%IDCWDonationOption",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Charity Fund for Cancer Cure(Feb2030)Direct50%IDCWDonationOptIon",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    },
+    {
+     "title": "HDFC Mutual Fund - H-SIF Hybrid Long-Short Fund Regular IDCW Option",
+     "link": "",
+     "source": "",
+     "pub_date": "2026-12-16T07:00:00+05:30"
+    }
+   ]
+  },
+  {
+   "name": "Financial Results",
+   "url": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml",
+   "http_status": 200,
+   "bytes": 2084,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 3,
+   "items": [
+    {
+     "title": "Gammon India Limited",
+     "link": "https://www.nseindia.com/companies-listing/corporate-filings-financial-results",
+     "source": "",
+     "pub_date": "2026-11-03T10:29:23+05:30"
+    },
+    {
+     "title": "Gammon India Limited",
+     "link": "https://www.nseindia.com/companies-listing/corporate-filings-financial-results",
+     "source": "",
+     "pub_date": "2026-11-03T10:00:35+05:30"
+    },
+    {
+     "title": "Gammon India Limited",
+     "link": "https://www.nseindia.com/companies-listing/corporate-filings-financial-results",
+     "source": "",
+     "pub_date": "2026-11-03T09:55:26+05:30"
+    }
+   ]
+  },
+  {
+   "name": "Corporate Actions",
+   "url": "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml",
+   "http_status": 200,
+   "bytes": 1450,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 2,
+   "items": [
+    {
+     "title": "Choice International Limited - Ex-Date: 18-Dec-2026",
+     "link": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
+     "source": "",
+     "pub_date": "2026-12-16T10:12:16+05:30"
+    },
+    {
+     "title": "Bosch Limited - Ex-Date: 23-Dec-2026",
+     "link": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
+     "source": "",
+     "pub_date": "2026-12-16T10:12:16+05:30"
+    }
+   ]
+  },
+  {
+   "name": "Board Meetings",
+   "url": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml",
+   "http_status": 200,
+   "bytes": 1363,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 2,
+   "items": [
+    {
+     "title": "Shukra Medtech Limited",
+     "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_28577_WebXMLFile_20261216_110926562.xml",
+     "source": "",
+     "pub_date": "2026-12-16T11:09:28+05:30"
+    },
+    {
+     "title": "Shukra Medtech Limited",
+     "link": "https://nsearchives.nseindia.com/corporate/SHUKRA_16122026103136_BM_Notice_Bonus_Shukra.pdf",
+     "source": "",
+     "pub_date": "2026-12-16T10:31:48+05:30"
+    }
+   ]
+  },
+  {
+   "name": "Reason For Encumbrance",
+   "url": "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml",
+   "http_status": 200,
+   "bytes": 4690,
+   "attempts": 1,
+   "state": "ok",
+   "error": null,
+   "item_count": 20,
+   "items": [
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Vedanta Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Future Consumer Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Future Consumer Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Future Enterprises Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Future Consumer Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Future Consumer Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    },
+    {
+     "title": "Omaxe Limited",
+     "link": "",
+     "source": "",
+     "pub_date": null
+    }
+   ]
+  },
+  {
+   "name": "Insider Trading",
+   "url": "https://nsearchives.nseindia.com/content/RSS/InsiderTrading.xml",
+   "http_status": 200,
+   "bytes": 808,
+   "attempts": 1,
+   "state": "empty",
+   "error": null,
+   "item_count": 0,
+   "items": []
+  }
+ ],
+ "summary": {
+  "google_news_ok": 7,
+  "google_news_failed": 0,
+  "google_news_empty": 1,
+  "google_news_items": 128,
+  "nse_feeds_ok": 5,
+  "nse_feeds_failed": 0,
+  "nse_feeds_empty": 1
+ }
+}
