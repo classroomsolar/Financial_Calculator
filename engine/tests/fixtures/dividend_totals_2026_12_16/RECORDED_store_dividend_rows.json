@@ -1,0 +1,202 @@
+{
+ "_note": "RECORDED rows of the real store (branch market-data, commit ca2eb870f48f1f6aa6a24947458fdda6849ad9d9, store manifest target 2026-12-15). manifest_entry = the store's own manifest.json entry for the symbol, dividend_events cut to ex-dates in calendar 2024-2025 (the rows as NSE's official MCP get_corporate_actions gave them), other keys unchanged; adj_factor_on = adj/<SYM>.csv.gz adj_factor on each such ex-date, the session before it, and (HDFCBANK) the two sessions around the 1:1 bonus. Used by engine/tests/test_b6c_money.py::test_dividend_rows_equal_company_totals (MB-6, G064). Recorded 16 Dec 2026 IST.",
+ "source_branch": "market-data",
+ "store_commit": "ca2eb870f48f1f6aa6a24947458fdda6849ad9d9",
+ "manifest_sha256": "c83661af74c90fc558247e72727f0ce9d7a713efbf086b968794fa1a8a2a1826",
+ "symbols": {
+  "ITC": {
+   "manifest_entry": {
+    "ca_checked_through": "2026-12-15",
+    "flags": [
+     "DEMERGER_UNADJUSTED 2025-01-06"
+    ],
+    "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_stock_history",
+    "status": "ok",
+    "corporate_actions": {
+     "status": "ok",
+     "dividend_lookup": {
+      "status": "ok",
+      "target": "2026-12-15"
+     },
+     "dividend_events": [
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2024-02-08",
+       "purpose": "Interim Dividend - Rs 6.25 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2024-06-04",
+       "purpose": "Dividend - Rs 7.50 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-02-12",
+       "purpose": "Interim Dividend - Rs 6.50 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-05-28",
+       "purpose": "Dividend - Rs 7.85 Per Share"
+      }
+     ],
+     "split_bonus_events": [],
+     "applied": [],
+     "other_events": [
+      {
+       "actionType": "OTHER",
+       "exDate": "2025-01-06",
+       "purpose": "Demerger"
+      }
+     ],
+     "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_corporate_actions",
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-15"
+    }
+   },
+   "adj_factor_on": {
+    "2024-02-07": 1.0,
+    "2024-02-08": 1.0,
+    "2024-06-03": 1.0,
+    "2024-06-04": 1.0,
+    "2025-02-11": 1.0,
+    "2025-02-12": 1.0,
+    "2025-05-27": 1.0,
+    "2025-05-28": 1.0
+   },
+   "adj_file_sha256": "16f8e11bf8e96922a4a786c46ec093669701e9e548993ab540da1724d5d7b601"
+  },
+  "INFY": {
+   "manifest_entry": {
+    "ca_checked_through": "2026-12-15",
+    "flags": [
+     "SOURCE_SERIES_COLLISION: 2 session(s) have no normal-series row in NSE's MCP (another series stored instead); left as gaps"
+    ],
+    "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_stock_history",
+    "status": "ok",
+    "corporate_actions": {
+     "status": "ok",
+     "dividend_lookup": {
+      "status": "ok",
+      "target": "2026-12-15"
+     },
+     "dividend_events": [
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2024-05-31",
+       "purpose": "Annual General Meeting/Special Dividend - Rs 8 Per Share /Dividend - Rs 20 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2024-10-29",
+       "purpose": "Interim Dividend - Rs 21 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-05-30",
+       "purpose": "Dividend - Rs 22 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-10-27",
+       "purpose": "Interim Dividend - Rs 23 Per Share"
+      }
+     ],
+     "split_bonus_events": [],
+     "applied": [],
+     "other_events": [
+      {
+       "actionType": "OTHER",
+       "exDate": "2025-11-14",
+       "purpose": "Buy Back"
+      }
+     ],
+     "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_corporate_actions",
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-15"
+    }
+   },
+   "adj_factor_on": {
+    "2024-05-30": 1.0,
+    "2024-05-31": 1.0,
+    "2024-10-28": 1.0,
+    "2024-10-29": 1.0,
+    "2025-05-29": 1.0,
+    "2025-05-30": 1.0,
+    "2025-10-24": 1.0,
+    "2025-10-27": 1.0
+   },
+   "adj_file_sha256": "148f906b7efa8ddcdfa80c2fbdb2ac51ee5bf0711c262dcb9fff9e8033b99e00"
+  },
+  "HDFCBANK": {
+   "manifest_entry": {
+    "ca_checked_through": "2026-12-15",
+    "flags": [
+     "SOURCE_SERIES_COLLISION: 20 session(s) have no normal-series row in NSE's MCP (another series stored instead); left as gaps"
+    ],
+    "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_stock_history",
+    "status": "ok",
+    "corporate_actions": {
+     "status": "ok",
+     "dividend_lookup": {
+      "status": "ok",
+      "target": "2026-12-15"
+     },
+     "dividend_events": [
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2024-05-10",
+       "purpose": "Dividend - Rs 19.50 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-06-27",
+       "purpose": "Dividend - Rs 22 Per Share"
+      },
+      {
+       "actionType": "DIVIDEND",
+       "exDate": "2025-07-25",
+       "purpose": "Special Dividend - Rs 5 Per Share"
+      }
+     ],
+     "split_bonus_events": [
+      {
+       "actionType": "BONUS",
+       "adjustmentFactor": 0.5,
+       "exDate": "2025-08-26",
+       "purpose": "Bonus 1:1"
+      }
+     ],
+     "applied": [
+      {
+       "actionType": "BONUS",
+       "combined_factor": 0.5,
+       "exDate": "2025-08-26",
+       "factor": 0.5,
+       "from": "2025-08-25",
+       "price_check": "confirmed",
+       "purpose": "Bonus 1:1",
+       "raw_move": 0.4956,
+       "to": "2025-08-26"
+      }
+     ],
+     "other_events": [],
+     "source": "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp tool get_corporate_actions",
+     "checked_from": "2021-12-07",
+     "checked_to": "2026-12-15"
+    }
+   },
+   "adj_factor_on": {
+    "2024-05-09": 0.5,
+    "2024-05-10": 0.5,
+    "2025-06-26": 0.5,
+    "2025-06-27": 0.5,
+    "2025-07-24": 0.5,
+    "2025-07-25": 0.5,
+    "2025-08-25": 0.5,
+    "2025-08-26": 1.0
+   },
+   "adj_file_sha256": "08fa0f112cb7bb0db68fd7ef125cf9d5c1822e42a087f584c0797f57e02637f8"
+  }
+ }
+}
