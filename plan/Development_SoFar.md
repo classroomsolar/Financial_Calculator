@@ -925,7 +925,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G048 | B5-2 | 8 | done (MB-4 #122, 16 Dec 2026, D114) |
 | G049 | B5-2 | 8 | done (MB-4 #122, 16 Dec 2026, D114) |
 | G050 | B5-1 | 8 | open |
-| G051 | B5-4 | 8 | MB-2 reading (#115), MB-4 page line (#122), MB-4b long-fetch code (#125, D117) built 16 Dec 2026; open - the long files on main (one reviewed PR) |
+| G051 | B5-4 | 8 | MB-2 reading (#115), MB-4 page line (#122), MB-4b long-fetch code (#125) and the long files (#127, D117) on main 16 Dec 2026; open - the MQVLv 50 file (MB-1) |
 | G052 | B0a | 8 (dated: by 31 Dec) | open |
 | G053 | B5-3 | 8 (register) / 9-10 (variant engines) | MB-3 registration (#118) and RN-2 replays (#124, D116) built 16 Dec 2026; open - the live marks |
 | G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); families, walk-forward, 6.12 list built (RN-2 #124, D116); open - the independent audit of the report (Check 2), then R3 / R4 / R8 |
