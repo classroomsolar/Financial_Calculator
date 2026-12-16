@@ -299,9 +299,12 @@ def test_guard_against_the_committed_files(tmp_path):
     st, fe = tmp_path / "stored", tmp_path / "fetched"
     st.mkdir(); fe.mkdir()
     man = json.loads((src / "manifest.json").read_text())
+    long_names = sorted(n for n, e in man["files"].items() if e.get("history") == "long")
     for n in man["files"]:
         data = (src / n).read_bytes()
         (st / n).write_bytes(data)
+        if n in long_names:                  # MB-4b: the weekly fetch is the 5-year one; long files are not in it
+            continue
         last = data.decode().splitlines()[-1].split(",")
         nxt = (dt.date.fromisoformat(last[0]) + dt.timedelta(days=1))
         while nxt.weekday() >= 5:
@@ -309,12 +312,19 @@ def test_guard_against_the_committed_files(tmp_path):
         (fe / n).write_bytes(data + (",".join([nxt.isoformat()] + last[1:]) + "\n").encode())
     (st / "manifest.json").write_bytes((src / "manifest.json").read_bytes())
     fman = json.loads(json.dumps(man))
+    for n in long_names:
+        del fman["files"][n]
     (fe / "manifest.json").write_text(json.dumps(fman))
     p = br.plan(st, fe, man.get("validation") or VALID, nxt + dt.timedelta(days=3), HOL)
     for n, data in p["files"].items():
         assert data.startswith((src / n).read_bytes())
         assert p["manifest"]["files"][n]["sha256"] == sha(data)
-    assert p["manifest"]["review_by"] == (nxt + dt.timedelta(days=35)).isoformat()
+    assert p["manifest"]["review_by"] == (nxt + dt.timedelta(days=35)).isoformat()   # the 5-year files' rule
+    for n in long_names:                     # carried over: never rewritten, manifest entry unchanged
+        assert n not in p["files"] and p["manifest"]["files"][n] == man["files"][n]
+    assert p["manifest"]["refresh"]["long_history_kept"] == long_names
+    if long_names:
+        assert p["manifest"]["long_history"] == man["long_history"]
 
 
 # ---------------------------------------------------------------- the workflow text

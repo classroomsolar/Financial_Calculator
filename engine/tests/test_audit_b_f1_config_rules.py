@@ -94,10 +94,18 @@ def holiday_rule_errors(doc: dict) -> list[str]:
 def benchmark_rule_errors(folder: Path) -> list[str]:
     """The manifest's review_by follows its own basis: a weekly refresh (B4-9) = the OLDEST last_date + 35 days; a
     hand-run probe = after the newest last_date. The files load with no problem and keep the history committed on
-    9 Dec 2026 (1246 TRI rows to 2026-12-08, 2021-12-01 first; append-only)."""
+    9 Dec 2026 (1246 TRI rows to 2026-12-08, 2021-12-01 first; append-only).
+    MB-4b: long-history files (history "long", <key>_long.csv, merged by `benchmarks.py merge-long`) are never
+    refreshed weekly, so review_by counts the 5-year files only, and the 9 Dec 2026 history is checked on each 5-year
+    file itself; each long file must match its own sha256, be listed in long_history.files and start before
+    2021-12-01."""
+    import csv
+    import hashlib
     errs = []
     man = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    lasts = [e["last_date"] for e in man["files"].values()]
+    five = {n: e for n, e in man["files"].items() if e.get("history") != "long"}
+    longs = {n: e for n, e in man["files"].items() if e.get("history") == "long"}
+    lasts = [e["last_date"] for e in five.values()]
     rb = man.get("review_by")
     if not rb:
         errs.append("manifest has no review_by")
@@ -111,9 +119,24 @@ def benchmark_rule_errors(folder: Path) -> list[str]:
     if res["problems"]:
         errs.append(f"load problems: {res['problems'][:3]}")
     for idx in ("NIFTY 50", "NIFTY200 MOMENTUM 30", "NIFTY200 QUALITY 30"):
-        pts = (res["TRI"].get(idx) or {}).get("points") or {}
+        own = [n for n, e in five.items() if str(e.get("index_name", "")).upper() == idx
+               and "total return" in str(e.get("kind", "")).lower()]
+        pts = {}
+        if len(own) == 1:
+            with open(folder / own[0], encoding="utf-8", newline="") as fh:
+                pts = {r["date"]: r["tri"] for r in csv.DictReader(fh)}
         if min(pts, default="") != "2021-12-01" or len([d for d in pts if d <= "2026-12-08"]) != 1246:
             errs.append(f"{idx}: the history committed on 9 Dec 2026 is not intact")
+    listed = set((man.get("long_history") or {}).get("files") or [])
+    for n, e in longs.items():
+        if not (folder / n).exists() or hashlib.sha256((folder / n).read_bytes()).hexdigest() != e.get("sha256"):
+            errs.append(f"{n}: missing or does not match its own sha256")
+        if n not in listed:
+            errs.append(f"{n}: not listed in long_history.files")
+        if not n.endswith("_long.csv") or str(e.get("first_date") or "9") >= "2021-12-01":
+            errs.append(f"{n}: not a long-history file that starts before 2021-12-01")
+    if listed - set(longs):
+        errs.append(f"long_history lists files that the manifest does not: {sorted(listed - set(longs))}")
     return errs
 
 
@@ -262,3 +285,27 @@ def test_a_weekly_benchmark_refresh_keeps_the_suite_rules_green(tmp_path):
     assert benchmark_rule_errors(stored) == []
     from algo.data import load_benchmark_dir
     assert load_benchmark_dir(stored)["problems"] == []
+
+
+def test_benchmark_rules_still_catch_an_edited_long_file_and_a_cut_five_year_file(tmp_path):
+    """MB-4b: counting long files apart does not weaken the rules - a long file that no longer matches its own sha256
+    is caught, and the 9 Dec 2026 history is still required of the 5-year file itself (a long file cannot stand in)."""
+    d = tmp_path / "bm"
+    shutil.copytree(LIVE / "benchmarks", d)
+    man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+    longs = [n for n, e in man["files"].items() if e.get("history") == "long"]
+    if not longs:
+        pytest.skip("no long-history files committed")
+    p = d / longs[0]
+    p.write_text(p.read_text(encoding="utf-8") + "2099-01-01,1\n", encoding="utf-8")     # PLACEHOLDER edit
+    assert any(longs[0] in e and "sha256" in e for e in benchmark_rule_errors(d))
+    d2 = tmp_path / "bm2"
+    shutil.copytree(LIVE / "benchmarks", d2)
+    f = d2 / "nifty50_tri.csv"
+    lines = f.read_text(encoding="utf-8").splitlines()
+    f.write_text("\n".join([lines[0]] + lines[2:]) + "\n", encoding="utf-8")            # first row (2021-12-01) cut
+    m2 = json.loads((d2 / "manifest.json").read_text(encoding="utf-8"))
+    import hashlib
+    m2["files"]["nifty50_tri.csv"]["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()  # even with a matching sha
+    (d2 / "manifest.json").write_text(json.dumps(m2), encoding="utf-8")
+    assert "NIFTY 50: the history committed on 9 Dec 2026 is not intact" in benchmark_rule_errors(d2)
