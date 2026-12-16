@@ -293,20 +293,22 @@ def load_trial_history(folder) -> list[dict]:
     return out
 
 
-def _trial_key(rep: dict, r: dict):
-    """AR-D31: one distinct trial = one monthly post-tax return series (identical series count once, in any report);
-    a run without a series (older reports) is keyed by its report window + post-tax CAGR + Sharpe."""
+def _trial_keys(rep: dict, r: dict) -> list:
+    """AR-D31: one distinct trial = one monthly post-tax return series (identical series count once, in any report).
+    The same run also appears without its series (a variant repeated as a grid row, older reports), so a run is a
+    duplicate when EITHER key was seen: its series, or its report window + post-tax CAGR (8 d.p.) + Sharpe (6 d.p.)."""
+    cfg = rep.get("config") or {}
+    keys = [("cagr_sharpe", cfg.get("start"), cfg.get("end"), round(r["cagr"], 8), round(r["sharpe_annual"], 6))]
     m = r.get("monthly")
     if isinstance(m, dict) and m:
-        return ("monthly", tuple((k, round(float(v), 10)) for k, v in sorted(m.items())))
-    cfg = rep.get("config") or {}
-    return ("no_series", cfg.get("start"), cfg.get("end"), round(r["cagr"], 8), round(r["sharpe_annual"], 6))
+        keys.append(("monthly", tuple((k, round(float(v), 10)) for k, v in sorted(m.items()))))
+    return keys
 
 
 def trial_inventory(report: dict, earlier_report: dict | None = None, history: list[dict] | None = None) -> dict:
     """Every distinct run of the report + every distinct run of the earlier reports (AR-D31: `history`, the reports on
     backtest-log from load_trial_history; or the Step 4 report alone as `earlier_report`) + the 17 algo strategies.
-    A run counts once: identical monthly return series are one trial wherever they appear (_trial_key). Without the
+    A run counts once: identical monthly return series are one trial wherever they appear (_trial_keys). Without the
     Step 4 file its floor (STEP4_FLOOR) is added; without any history the inventory is flagged TRIAL_HISTORY_NOT_GIVEN.
 
     Audit A (AUD-A-06): the variance of trial Sharpe ratios is taken on the observed statistic's own basis - the
@@ -330,10 +332,11 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
         found = new = 0
         for r in _runs_in({k: v for k, v in rep.items() if k in ("variants", "studies", "execution_variants")}):
             found += 1
-            key = _trial_key(rep, r)
-            if key in seen:
+            keys = _trial_keys(rep, r)
+            dup = any(k in seen for k in keys)
+            seen.update(keys)
+            if dup:
                 continue
-            seen.add(key)
             new += 1
             sr = excess_sharpe_per_month(r.pop("monthly"), bm)
             rows.append({"source": src, **({"file": name} if name else {}), **r, "sharpe_excess_per_month": sr})
@@ -355,8 +358,8 @@ def trial_inventory(report: dict, earlier_report: dict | None = None, history: l
             "runs_from_history": len(rows) - n_report, "earlier": extra,
             "history": {"given": given, "files": files,
                         "flag": None if given else TRIAL_HISTORY_NOT_GIVEN,
-                        "rule": "D44 'every trial' (AR-D31): every report on backtest-log counts; identical monthly "
-                                "return series count once; a run without a series is keyed by window + post-tax CAGR "
+                        "rule": "D44 'every trial' (AR-D31): every report on backtest-log counts; a run counts once - "
+                                "a duplicate is an identical monthly return series or the same window + post-tax CAGR "
                                 "+ Sharpe; the Step 4 floor applies only when its file is not given"},
             "var_trial_sharpe_per_month": var,
             "runs_in_variance": len(srs), "runs_without_monthly_series": without_total,

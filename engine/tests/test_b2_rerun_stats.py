@@ -599,3 +599,13 @@ def test_evidence_uses_the_trial_inventory_recorded_in_the_report():
                                          rep["benchmarks"][be.N50]["equity_curve"])]
     assert doc["deflated_sharpe"]["dsr"] == pytest.approx(
         ev_.deflated_sharpe(xs, rec["n_trials"], rec["var_trial_sharpe_per_month"])["dsr"])
+
+
+def test_same_run_with_and_without_its_series_counts_once():
+    """AR-D31: a variant (series from its curve) repeated as a grid row without a series (same window, post-tax CAGR
+    and Sharpe) is one trial, not two (found on the real 4 Dec report: 114 would have been counted for its 111)."""
+    rep = _series_report([1, 2])
+    v = rep["variants"]["default_50q_50m"]["metrics"]["post_tax"]
+    rep["studies"]["verdict_config"]["robustness"].append({"label": "dup", "post_tax": {"cagr": v["cagr"],
+                                                                                          "sharpe": v["sharpe"]}})
+    assert be.trial_inventory(rep)["runs_in_this_report"] == 3
