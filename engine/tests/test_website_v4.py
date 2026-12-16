@@ -1345,3 +1345,17 @@ def test_stock_detail_monthly_view_from_the_published_year(tmp_path):
     assert "10-month average" in h and "5-year high" in h and "not available" in h
     h = _today_html("monthlyChart", {"symbol": "NONE"}, {"history": hist}, tmp_path)
     assert "not in the data" in h and "<svg" not in h
+
+
+def test_a_fault_in_the_order_helpers_never_breaks_the_list(tmp_path):
+    """Lead review rule: the DH-2 helpers are display only - a malformed row or context gives a note in the cell,
+    never an exception that would stop the Today list from rendering."""
+    h = _today_html("buyHelpers", None, None, tmp_path)
+    assert "could not be shown" in h
+    h = _today_html("sizeHelper", None, {"rules": None, "sizing": {"capital": "x"}}, tmp_path)
+    assert "could not be shown" in h or "No quantity" in h
+    h = _today_html("buyHelpers", {"symbol": 7, "close": "n/a"}, {"rules": {}, "prev_close": None, "tc": {"values": 3}}, tmp_path)
+    assert "GTT numbers not available" in h and "undefined" not in h
+    assert "Not enough monthly closes to draw (INVALID_SERIES)" in _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": 5, "closes": {"X": [1]}}}, tmp_path)
+    h = _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": ["2026-12-01"], "closes": {"X": [1, 2]}}}, tmp_path)
+    assert "Not enough monthly closes" in h
