@@ -1682,6 +1682,22 @@ from a primary source.
 * Tests: 17 new in `test_backtest.py` (the identity test with 8 cases), 2 in `test_audit_b_f3_money.py`, 1 in `test_b2_rerun_stats.py`.
 * Not done here: the independent india-backtest-auditor check and the push of the report to `backtest-log`; the PC_BACKFILL review row (MB-5); the Performance-page line and the TRI files (MB-4).
 
+### 3A.18 Case against each BUY (plan item DH-1, 16 Dec 2026, #117 `2a4564e` + wiring #119; register D111)
+
+* `engine/decision/case_against.py`: one or two display-only lines on every BUY row of Today's list (`todays_list.buy[].case_against`), from 8 checks in a fixed order with settings registered before use (D85): red flag or expert SELL call, results soon, stretched above the 50-day average, high volatility, NIFTY 50 near its 200-day EMA, sector crowding, momentum only, negative company news; else the fallback "Main risk: a broad market fall; stop-loss at Rs X". Each line carries its number, source and date; a check without data is listed in `case_against_skipped` with its reason, never guessed. The lines never block, size or change a BUY.
+* Wiring (#119): `pipeline._case_stats` passes the store's price statistics to the list, so checks 3-4 run live; status `pipeline_status.sources.case_against_stats`; a fault there or anywhere in the case against never stops the list (the row is published without the optional field).
+* Contract + validator (optional field, re-derived numbers), the Today BUY row and glossary term `case_against`; SAMPLE regenerated.
+* Tests: 13 in `engine/tests/test_case_against.py`, 1 in the new `engine/tests/test_validate_latest.py`, plus #119's pipeline test.
+* Not yet live: check 2 (results / board meeting within 5 sessions) has no dated source - gap G173, in NR-2; check 6's same-driver half waits for DH-5.
+
+### 3A.19 Ledger and paper clock (plan item MB-3, 16 Dec 2026, #118 `10f415b`; register D112)
+
+* Income in the replay (G041): `ledger.replay` derives NSE dividends per raw share held (shared helper `engine/universe/dividends.py`, the backtest's rule) and idle-cash interest at the in-force 91-day T-bill yield; never written to the ledger; missing data is flagged (`DIVIDENDS_NOT_INCLUDED`, `CASH_YIELD_NOT_SOURCED`); a fault never stops the daily run (INCOME_ERROR). Real ledger on 15 Dec 2026: income 0 so far (cash about Rs 0, no ex-date since the fills).
+* Model after-tax value and switch-on tests (G047): sell charges at the mark, FY capital-gains tax with carry-forward, slab tax on dividends and interest from the dated ASSUMPTION entries `costs_tax.json` `investor_income_tax_assumption` (30%, surcharge 0); test 2 against the Momentum 30 + Quality 30 index-fund pair shadow, test 3 from a reviewed critical-bug list, the 12-month line and the 24-month sunset. The clock's shadows now start at the model's start value (they were on 100).
+* Five research variants V1..V5 registered in `paper_clock.json` (G053; replays RN-2); out-of-date fills counted with a health AMBER note (G063); a SELL fill across an unadjusted demerger valued at the last pre-ex close, ESTIMATED_DEMERGER (G156).
+* Tests: 13 new in `test_b4_paper_clock.py` (1 renamed), 2 in `test_audit_b3_ledger.py`, 1 in `test_b3_health_report.py`.
+* Not yet live: test 2 on real data stays NOT_COMPUTED until G050 (MB-1) fills the shadow TER / exit load; page lines MB-4; the dividend totals check G064 is item MB-6.
+
 ## 3B. What is built - news engine, the 09:30 newspaper reader, NSE filings, headline feeds, red flags, expert calls and themes, skills
 
 All times are IST. "Evidence" names the file, branch, commit, run or tool result each fact comes from.

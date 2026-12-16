@@ -915,19 +915,19 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G038 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G039 | B5-2 | 8 | open - moved to SW-3 (16 Dec 2026, D105 re-plan check; no plan item had it) |
 | G040 | B4-2 | 8 | open |
-| G041 | B5-2, B5-3 | 8 | open |
+| G041 | B5-2, B5-3 | 8 | done (MB-3 #118, 16 Dec 2026) |
 | G042 | B5-5 | 8 | open |
 | G043 | B5 (ops) | 8 | open |
 | G044 | B2-3 | 8 | merged 14 Dec 2026 (#95, D86); open - no store run has applied the rows yet; TMPV not stitched |
 | G045 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G046 | B5-2 | 8 | MB-2 built 16 Dec 2026 (#115, D110); open - PC_BACKFILL batch row (MB-5) |
-| G047 | B5-3 | 8 | open |
+| G047 | B5-3 | 8 | MB-3 built 16 Dec 2026 (#118, D112); open - real test 2 waits for G050 (MB-1), page lines (MB-4) |
 | G048 | B5-2 | 8 | open |
 | G049 | B5-2 | 8 | open |
 | G050 | B5-1 | 8 | open |
 | G051 | B5-4 | 8 | MB-2 reading built 16 Dec 2026 (#115, D110); open - TRI files and page (MB-4) |
 | G052 | B0a | 8 (dated: by 31 Dec) | open |
-| G053 | B5-3 | 8 (register) / 9-10 (variant engines) | open |
+| G053 | B5-3 | 8 (register) / 9-10 (variant engines) | MB-3 registration built 16 Dec 2026 (#118, D112); open - replays (RN-2) |
 | G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); open - the rest of the row |
 | G055 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G056 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
@@ -937,8 +937,8 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G060 | B5-1 | 8 | open |
 | G061 | B5-1 | 8 | open |
 | G062 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
-| G063 | B5-3 | 8 | open |
-| G064 | B5-3 | 8 | open |
+| G063 | B5-3 | 8 | done (MB-3 #118, 16 Dec 2026; page count with MB-4) |
+| G064 | B5-3 | 8 | open - new item MB-6 (16 Dec 2026): six company-declared totals read from primary disclosures first |
 | G065 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G066 | B0b, B6 (closed) | 8 | closed (nothing to build) |
 | G067 | B6-5 | 8 | open |
@@ -1002,7 +1002,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G140 | B2-3 / B5 | 8 (added in step 12) | merged 14 Dec 2026 (#95, D86); open - AR-E17 / G158; factor rows B5 |
 | G141 | B2-3 | 8 (added in step 12) | done (#95, closed in audit A1 14 Dec 2026) |
 | G142 | B5-1 | 8 (added in step 12) | open |
-| G156 | B5 | 8 (added in step 13 B2) | open |
+| G156 | B5 | 8 (added in step 13 B2) | done (MB-3 #118, 16 Dec 2026) |
 | G157 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
 | G158 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
 | G159 | A1 fixes (D86 step 2) | 8 (added in audit A1) | done (#100, 14 Dec 2026) |
