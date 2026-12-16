@@ -64,6 +64,12 @@ PRE_SWITCH_DIR = "gemini"
 QUOTE_RE = re.compile(r"\"([^\"]+)\"|“([^”]+)”|‘([^’]+)’|«([^»]+)»")
 SHORT_REQUIRED = ("market_text", "subject_text", "company_text", "action_text", "name", "value_text")
 NO_TEXT_NOTE = "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+# AR-N43 (Check 2, D100 (3)): limits for the day manifest. GS_MAX_PAGES = `var MAX_PAGES` in
+# tools/apps_script/gemini_reader.gs (a test reads the script and keeps the two equal); a file's total_pages above
+# twice that (an over-50 MB PDF split in two halves of at most MAX_PAGES each) is not believed.
+GS_MAX_PAGES = 1000
+MAX_TOTAL_PAGES = 2 * GS_MAX_PAGES
+MAX_FILE_INDEX = 99
 
 
 class GeminiImportError(Exception):
@@ -194,6 +200,39 @@ def _ranges(nums) -> str:
     return ", ".join(out)
 
 
+def _is_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _entry_problem(e: dict) -> str | None:
+    """AR-N43: one manifest paper entry's types and keys (as dayManifest_ writes them). -> reason or None."""
+    fi = e.get("file_index")
+    if not _is_int(fi) or not 1 <= fi <= MAX_FILE_INDEX:
+        return f"file_index {str(fi)[:20]!r} is not a whole number from 1 to {MAX_FILE_INDEX}"
+    for k in ("file_name", "status", "error", "facts_file_id"):
+        if e.get(k) is not None and not isinstance(e.get(k), str):
+            return f"{k} is not text"
+    tp = e.get("total_pages")
+    if tp is not None and (not _is_int(tp) or not 0 <= tp <= MAX_TOTAL_PAGES):
+        return f"total_pages {str(tp)[:20]} is not a whole number from 0 to {MAX_TOTAL_PAGES}"
+    return None
+
+
+def _block_problem(b: dict) -> str | None:
+    """AR-N43: one unread block (listUnread_: first and last both null for a whole file, else both page numbers)."""
+    f, last = b.get("first"), b.get("last")
+    for k in ("file", "reason"):
+        if b.get(k) is not None and not isinstance(b.get(k), str):
+            return f"unread block {k} is not text"
+    if f is None and last is None:
+        return None
+    if not (_is_int(f) and _is_int(last)):
+        return f"unread block first/last {str(f)[:12]}/{str(last)[:12]} are not both page numbers"
+    if not 1 <= f <= last <= MAX_TOTAL_PAGES:
+        return f"unread block pages {f}-{last} are not within 1-{MAX_TOTAL_PAGES}"
+    return None
+
+
 def _doc_problem(doc: dict, entry: dict, date: str) -> str | None:
     if doc.get("kind") != "gemini_paper_facts" or doc.get("source") != READER:
         return "not a Gemini facts file"
@@ -203,6 +242,9 @@ def _doc_problem(doc: dict, entry: dict, date: str) -> str | None:
         return f"facts file is for {doc.get('paper_code')} #{doc.get('file_index')}, not {entry.get('code')} #{entry.get('file_index')}"
     if not isinstance(doc.get("chunk"), dict):
         return "facts file has no chunk"
+    n = doc.get("total_pages")
+    if _is_int(n) and n > MAX_TOTAL_PAGES:            # AR-N43: never range() over an unbounded page count
+        return f"facts file total_pages {n} is over {MAX_TOTAL_PAGES}"
     return None
 
 
@@ -253,7 +295,7 @@ def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unrea
             continue
         n = doc.get("total_pages")
         n = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else None
-        kept, dr, pages = facts.check_chunk(_shift(doc["chunk"], offset), offset + 1, offset + (n or 2000))
+        kept, dr, pages = facts.check_chunk(_shift(doc["chunk"], offset), offset + 1, offset + (n or MAX_TOTAL_PAGES))
         drops += [f"{code} {d}" for d in dr]
         for k in facts.LISTS:
             kept_all[k] += kept[k]
@@ -336,7 +378,22 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["reader"] = READER
     report["gemini_state"] = man.get("state")
     report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
-    report["unread_blocks"] = [b for b in (man.get("unread_blocks") or []) if isinstance(b, dict)][:200]
+    # AR-N43: every unread block is checked; a bad one makes its paper FAILED (below), one with no paper code is
+    # dropped and named - never a crash.
+    raw_blocks = man.get("unread_blocks") or []
+    if not isinstance(raw_blocks, list):
+        report["errors"].append("the manifest's unread_blocks is not a list: ignored")
+        raw_blocks = []
+    report["unread_blocks"], bad_blocks = [], {}
+    for b in raw_blocks:
+        if not isinstance(b, dict) or not isinstance(b.get("code"), str):
+            report["errors"].append(f"unread block without a paper code dropped: {str(b)[:60]}")
+            continue
+        why = _block_problem(b)
+        if why:
+            bad_blocks.setdefault(b["code"], []).append(why)
+        elif len(report["unread_blocks"]) < 200:
+            report["unread_blocks"].append(b)
     items = output.empty_items()
     papers = {p: output.paper_rec(p, "MISSING", note="no PDF of this paper in the Drive folder today") for p in PAPERS}
     if resolver is None:
@@ -357,8 +414,22 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
     report["pdfs_deleted"] = True                     # nothing to delete: no PDF ever reached this run
     report["temp_dir_removed"] = True
     counters: dict = {}
+    for b_code in [c for c in bad_blocks if c not in groups]:
+        report["errors"].append(f"unread block of {b_code[:12]!r}, a paper not in the manifest, dropped: "
+                                + "; ".join(bad_blocks[b_code])[:120])
     for code in sorted(groups, key=lambda c: (paperlib.is_extra_code(c), PAPERS.index(c) if c in PAPERS else int(c[3:]))):
-        files = sorted(groups[code], key=lambda e: e.get("file_index") or 0)
+        probs = [f"#{str(e.get('file_index'))[:12]}: {w}" for e in groups[code] if (w := _entry_problem(e))]
+        probs += bad_blocks.get(code, [])
+        if probs:                                     # AR-N43: that paper FAILED with its reason; others go on
+            why = "manifest entry rejected: " + "; ".join(probs)
+            report["errors"].append(f"{code}: {why}"[:300])
+            name = next((e.get("file_name") for e in groups[code] if isinstance(e.get("file_name"), str)), None)
+            papers[code] = output.paper_rec(code, "FAILED", None, 0, [], why, name=name, pages_unreadable=0,
+                                            verify=None, partial_reasons=[], uploaded_at_ist=None, unit="pages")
+            if paperlib.is_extra_code(code):
+                papers[code]["name"] = _extra_name(name, code)
+            continue
+        files = sorted(groups[code], key=lambda e: e["file_index"])
         rec, kept, drops = _paper_from_files(code, files, docs, date, report["unread_blocks"], report, fail_share)
         if paperlib.is_extra_code(code):
             rec["name"] = _extra_name(files[0].get("file_name"), code)

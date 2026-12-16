@@ -446,3 +446,120 @@ def test_engine_does_not_read_gemini_facts_before_the_switch(tmp_path, repo):
     assert newsfeed.available_days(co) == []                 # only top-level date folders are editions
     doc, _, err = newsfeed.load_day(co, DATE)
     assert doc is None and "no facts file" in err
+
+
+# ---------------------------------------------------------------- AR-N43 (Check 2, D100 (3)): a malformed manifest
+# A bad manifest entry makes THAT paper FAILED with its reason; the other papers go on; nothing crashes.
+def _et_good():
+    et = paper_doc("ET", ch=chunk(page_notes=notes(1, 12), stock_calls=[call(3, "SBI")]))
+    return et, FID["ET"]
+
+
+def _status(facts_or_report, code):
+    return next(p for p in facts_or_report["papers"] if p["paper"] == code)
+
+
+def test_ar_n43_huge_total_pages_fails_that_paper_fast():
+    import time
+    bs = bs_sample()
+    bs["total_pages"] = 300_000_000                     # the auditor's fuzz value (killed the process before)
+    et, et_id = _et_good()
+    t = time.monotonic()
+    code, report, facts = convert({FID["BS"]: bs, et_id: et}, manifest([(bs, FID["BS"]), (et, et_id)]))
+    assert time.monotonic() - t < 10
+    assert code == 0 and facts is not None
+    b = _status(facts, "BS")
+    assert b["status"] == "FAILED" and "total_pages" in b["note"] and b["pages_unconfirmed"] == []
+    assert _status(facts, "ET")["status"] == "READ"
+    assert any("BS" in e and "total_pages" in e for e in report["errors"])
+
+
+def test_ar_n43_huge_total_pages_in_the_facts_file_only_fails_that_paper():
+    bs = bs_sample()
+    man = manifest([(bs, FID["BS"])])                  # the manifest entry says 12 pages
+    bs = copy.deepcopy(bs)
+    bs["total_pages"] = 300_000_000                     # the facts file says otherwise
+    et, et_id = _et_good()
+    man["papers"].append(manifest([(et, et_id)])["papers"][0])
+    code, report, facts = convert({FID["BS"]: bs, et_id: et}, man)
+    assert code == 0
+    b = _status(facts, "BS")
+    assert b["status"] == "FAILED" and "total_pages" in b["note"]
+    assert _status(facts, "ET")["status"] == "READ"
+
+
+def test_ar_n43_string_file_index_fails_that_paper():
+    one = paper_doc("BS", total=12)
+    two = paper_doc("BS", file_index=2, total=4, name="BS Wealth SYNTHETIC 16-12-2026.pdf",
+                    ch=chunk(page_notes=notes(1, 4)))
+    et, et_id = _et_good()
+    man = manifest([(one, FID["BS"]), (two, FID["BS2"]), (et, et_id)])
+    man["papers"][0]["file_index"] = "1"                # a string: sorting it with 2 raised TypeError before
+    code, report, facts = convert({FID["BS"]: one, FID["BS2"]: two, et_id: et}, man)
+    assert code == 0 and facts is not None
+    b = _status(facts, "BS")
+    assert b["status"] == "FAILED" and "file_index" in b["note"]
+    assert _status(facts, "ET")["status"] == "READ"
+    assert all(it["source"]["paper"] != "BS" for it in item_list(facts, "stock_calls"))
+
+
+def test_ar_n43_unread_block_without_last_fails_that_paper():
+    bs = bs_sample()
+    et, et_id = _et_good()
+    man = manifest([(bs, FID["BS"]), (et, et_id)],
+                   unread_blocks=[{"code": "BS", "file": bs["file_name"], "first": 13, "reason": "BUDGET_USED"}])
+    code, report, facts = convert({FID["BS"]: bs, et_id: et}, man)
+    assert code == 0 and facts is not None
+    b = _status(facts, "BS")
+    assert b["status"] == "FAILED" and "unread block" in b["note"]
+    assert _status(facts, "ET")["status"] == "READ"
+    assert all("last" in u for u in report["unread_blocks"] if u.get("first") is not None)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("file_index", True), ("file_index", 0), ("file_index", None), ("facts_file_id", ["x"]),
+    ("facts_file_id", {"id": 1}), ("file_name", 7), ("status", ["READ"]), ("error", {"e": 1}),
+    ("total_pages", -3), ("total_pages", "12"), ("total_pages", 10 ** 12)])
+def test_ar_n43_bad_entry_types_fail_that_paper(field, value):
+    bs = bs_sample()
+    et, et_id = _et_good()
+    man = manifest([(bs, FID["BS"]), (et, et_id)])
+    man["papers"][0][field] = value
+    code, report, facts = convert({FID["BS"]: bs, et_id: et}, man)
+    assert code == 0 and facts is not None, report["errors"]
+    assert validate.validate_def(facts, "facts_file") == []
+    b = _status(facts, "BS")
+    assert b["status"] == "FAILED" and field in b["note"]
+    assert _status(facts, "ET")["status"] == "READ"
+
+
+@pytest.mark.parametrize("block", [
+    {"code": "BS", "first": "13", "last": 24}, {"code": "BS", "first": 13, "last": 5},
+    {"code": "BS", "first": 13, "last": 10 ** 12}, {"code": "BS", "first": 13, "last": 24, "reason": ["x"]}])
+def test_ar_n43_bad_unread_blocks_fail_that_paper(block):
+    bs = bs_sample()
+    et, et_id = _et_good()
+    man = manifest([(bs, FID["BS"]), (et, et_id)], unread_blocks=[block])
+    code, report, facts = convert({FID["BS"]: bs, et_id: et}, man)
+    assert code == 0 and _status(facts, "BS")["status"] == "FAILED"
+    assert _status(facts, "ET")["status"] == "READ"
+
+
+def test_ar_n43_unread_block_of_no_known_paper_is_dropped_and_named():
+    et, et_id = _et_good()
+    man = manifest([(et, et_id)], unread_blocks=[{"code": ["BS"], "first": 1, "last": 2}, "junk",
+                                                 {"code": "FE", "first": 1}])
+    man["unread_blocks"] = list(man["unread_blocks"])
+    code, report, facts = convert({et_id: et}, man)
+    assert code == 0 and _status(facts, "ET")["status"] == "READ"
+    assert report["unread_blocks"] == []
+    assert sum("unread block" in e for e in report["errors"]) == 3
+
+
+def test_ar_n43_page_cap_is_twice_the_script_max_pages():
+    gs = (REPO / "tools" / "apps_script" / "gemini_reader.gs").read_text(encoding="utf-8")
+    import re
+    m = re.search(r"^var MAX_PAGES = (\d+);", gs, re.M)
+    assert m, "MAX_PAGES not found in gemini_reader.gs"
+    assert gi.GS_MAX_PAGES == int(m.group(1))
+    assert gi.MAX_TOTAL_PAGES == 2 * int(m.group(1))
