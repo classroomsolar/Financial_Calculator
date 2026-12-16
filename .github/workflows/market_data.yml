@@ -281,12 +281,20 @@ jobs:
           vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || vrc=$?
           lrc=0; python engine/universe/liquidity.py --store store --universe "$UNIVERSE" --out-json store/liquidity_screen.json > liquidity.txt 2>&1 || lrc=$?
           crc=0
-          if [ -f /tmp/lists/ind_nifty500list.csv ]; then
-            python engine/universe/classify.py build --nifty500 /tmp/lists/ind_nifty500list.csv --lists-dir /tmp/lists \
+          # NF-3 (G017): coverage is measured every run - with tonight's Nifty 500 list, or, when that fetch failed, with
+          # the committed raw snapshot (nifty500_manifest.json "file") and tonight's classification lists. Log only.
+          NF=/tmp/lists/ind_nifty500list.csv; NOTE=""
+          if [ ! -f "$NF" ]; then
+            NF="engine/config/universe/$(python -c "import json; print(json.load(open('engine/config/universe/nifty500_manifest.json'))['file'])")"
+            NOTE="no fresh Nifty 500 list this run: committed snapshot $NF with this run's classification lists"
+          fi
+          if [ -f "$NF" ]; then
+            [ -z "$NOTE" ] || echo "$NOTE" > classify.txt
+            python engine/universe/classify.py build --nifty500 "$NF" --lists-dir /tmp/lists \
               --asof "$(TZ=Asia/Kolkata date +%F)" --out logdir/nifty500_classified.csv --coverage logdir/classification_coverage.json \
-              > classify.txt 2>&1 || crc=$?
+              >> classify.txt 2>&1 || crc=$?
           else
-            echo "skipped: no fresh niftyindices list this run (committed snapshot in use)" > classify.txt
+            echo "skipped: no Nifty 500 list at all (fresh or committed)" > classify.txt
           fi
           # Universe status (audit 9 Dec 2026, DATA-06): is the committed universe file still tonight's Nifty 500 list
           # on niftyindices.com? ok / changed (+n -m) / stale (no fresh list; last fetch date kept) goes into the store

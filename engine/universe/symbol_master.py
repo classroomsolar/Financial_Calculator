@@ -156,10 +156,21 @@ def segment_count(call) -> tuple[int | None, str | None]:
 # ---------------------------------------------------------------- names (official lists only)
 def load_names(files=(), dirs=()) -> dict:
     """{symbol: company name} from niftyindices lists: the committed contract file (header symbol,company_name...)
-    or raw constituent CSVs (Company Name,Industry,Symbol,...). The first file that names a symbol wins."""
+    or raw constituent CSVs (Company Name,Industry,Symbol,...). The first file that names a symbol wins. In a folder
+    with the job's fetch_log.json only lists whose checks passed (status ok) are read."""
     from universe import constituents
     out: dict[str, str] = {}
-    paths = [Path(f) for f in files] + [p for d in dirs if Path(d).is_dir() for p in sorted(Path(d).glob("*.csv"))]
+    paths = [Path(f) for f in files]
+    for d in dirs:
+        if not Path(d).is_dir():
+            continue
+        ok = None                                  # fetch_log.json of the market-data job: only lists that passed
+        try:
+            log = json.loads((Path(d) / "fetch_log.json").read_text(encoding="utf-8"))
+            ok = {e.get("file") for e in (log.get("lists") or {}).values() if e.get("status") == "ok"}
+        except (OSError, ValueError, AttributeError):
+            pass
+        paths += [p for p in sorted(Path(d).glob("*.csv")) if ok is None or p.name in ok]
     for p in paths:
         if not p.exists():
             continue
