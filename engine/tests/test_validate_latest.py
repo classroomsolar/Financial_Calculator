@@ -136,3 +136,39 @@ def test_sector_trend_optional_field(base):
                                                t["buy"][0].pop("sector_trend", None)))
     assert "SECTOR_AGAINST" in errs(lambda t: (t["buy"][0].__setitem__("sector_trend", _trend(date=asof)),
                                                t["buy"][0].__setitem__("case_against", [dict(sa, number=-5.0)])))
+
+
+# ---------------------------------------------------------------- DH-3b: the validator follows the new fixed order
+def test_case_against_new_fixed_order_6_to_9(base):
+    """DH-3b (16 Dec 2026): 6 NEGATIVE_NEWS, 7 SECTOR_AGAINST, 8 SECTOR_CROWDED, 9 MOMENTUM_ONLY. A row in the new order
+    passes; the order of main before DH-3b (SECTOR_CROWDED before NEGATIVE_NEWS) and the old check numbers fail."""
+    asof = base["data_asof"]
+    sa = dict(_line("SECTOR_AGAINST", -9.82), asof=asof)
+
+    def new_order(t):
+        r = t["buy"][0]
+        r["sector_trend"] = _trend(date=asof)
+        r["case_against"] = [_line("NEGATIVE_NEWS", 1), sa]
+        r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or []
+                                     if k["code"] not in ("SECTOR_AGAINST", "NEGATIVE_NEWS")]
+    assert [x["check"] for x in [_line("NEGATIVE_NEWS", 1), sa]] == [6, 7]
+    assert _tamper(base, new_order) == []
+
+    def errs(fn):
+        e = _tamper(base, fn)
+        assert e, "the validator let an out-of-order case_against through"
+        return " ".join(e)
+
+    def crowded_first(t):
+        r = t["buy"][0]
+        n = sum(1 for x in t["buy"] if x.get("sector") == r.get("sector"))
+        r["case_against"] = [_line("SECTOR_CROWDED", n), _line("NEGATIVE_NEWS", 1)]
+        r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or []
+                                     if k["code"] not in ("SECTOR_CROWDED", "NEGATIVE_NEWS")]
+    assert "fixed check order" in errs(crowded_first)
+
+    def old_numbers(t):
+        r = t["buy"][0]
+        r["case_against"] = [dict(_line("NEGATIVE_NEWS", 1), check=8)]
+        r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "NEGATIVE_NEWS"]
+    assert "check number" in errs(old_numbers)

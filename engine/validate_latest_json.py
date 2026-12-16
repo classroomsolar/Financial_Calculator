@@ -1051,7 +1051,9 @@ def _date_ok(x) -> bool:
 
 def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
     """DH-1 (G145): todays_list.buy[].case_against is optional; when present it is checked. 1 or 2 lines, known codes
-    in the fixed check order, text / number / source / date on each; MARKET_FALL only alone, its number = the row's
+    in the fixed check order of case_against.CHECK_OF (DH-3b, 16 Dec 2026: 1 RED_FLAG / EXPERT_SELL, 2 RESULTS_SOON,
+    3 STRETCHED, 4 HIGH_VOLATILITY, 5 REGIME_NEAR, 6 NEGATIVE_NEWS, 7 SECTOR_AGAINST, 8 SECTOR_CROWDED, 9 MOMENTUM_ONLY;
+    every line's check number must be its code's number), text / number / source / date on each; MARKET_FALL only alone, its number = the row's
     stop_reference (null only when that is null); the numbers that can be re-derived from the raw sections must
     match (REGIME_NEAR = NIFTY 50's % distance to its 200-day EMA within 2%, MOMENTUM_ONLY = quality score 0,
     SECTOR_CROWDED = BUY candidates in the sector); a skipped check is never also a line. Only BUY candidates carry

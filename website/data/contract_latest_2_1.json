@@ -4237,10 +4237,10 @@
             "STRETCHED",
             "HIGH_VOLATILITY",
             "REGIME_NEAR",
-            "SECTOR_CROWDED",
-            "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
             "SECTOR_AGAINST",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
             "MARKET_FALL"
            ]
           },
@@ -4248,7 +4248,7 @@
            "type": "integer",
            "minimum": 0,
            "maximum": 9,
-           "description": "The check's place in the fixed order (1-9; 9 = SECTOR_AGAINST, DH-3); 0 = the MARKET_FALL fallback line."
+           "description": "The check's place in the fixed order (1-9: 1 = RED_FLAG / EXPERT_SELL, 2 = RESULTS_SOON, 3 = STRETCHED, 4 = HIGH_VOLATILITY, 5 = REGIME_NEAR, 6 = NEGATIVE_NEWS, 7 = SECTOR_AGAINST, 8 = SECTOR_CROWDED, 9 = MOMENTUM_ONLY; DH-3b order: stock and sector facts before the concentration / model notes); 0 = the MARKET_FALL fallback line."
           },
           "text": {
            "type": "string"
@@ -4399,10 +4399,10 @@
             "STRETCHED",
             "HIGH_VOLATILITY",
             "REGIME_NEAR",
-            "SECTOR_CROWDED",
-            "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
             "SECTOR_AGAINST",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
             "MARKET_FALL"
            ]
           },
@@ -4844,10 +4844,10 @@
             "STRETCHED",
             "HIGH_VOLATILITY",
             "REGIME_NEAR",
-            "SECTOR_CROWDED",
-            "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
             "SECTOR_AGAINST",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
             "MARKET_FALL"
            ]
           },
@@ -4855,7 +4855,7 @@
            "type": "integer",
            "minimum": 0,
            "maximum": 9,
-           "description": "The check's place in the fixed order (1-9; 9 = SECTOR_AGAINST, DH-3); 0 = the MARKET_FALL fallback line."
+           "description": "The check's place in the fixed order (1-9: 1 = RED_FLAG / EXPERT_SELL, 2 = RESULTS_SOON, 3 = STRETCHED, 4 = HIGH_VOLATILITY, 5 = REGIME_NEAR, 6 = NEGATIVE_NEWS, 7 = SECTOR_AGAINST, 8 = SECTOR_CROWDED, 9 = MOMENTUM_ONLY; DH-3b order: stock and sector facts before the concentration / model notes); 0 = the MARKET_FALL fallback line."
           },
           "text": {
            "type": "string"
@@ -5006,10 +5006,10 @@
             "STRETCHED",
             "HIGH_VOLATILITY",
             "REGIME_NEAR",
-            "SECTOR_CROWDED",
-            "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
             "SECTOR_AGAINST",
+            "SECTOR_CROWDED",
+            "MOMENTUM_ONLY",
             "MARKET_FALL"
            ]
           },
