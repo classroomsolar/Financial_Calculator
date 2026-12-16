@@ -366,3 +366,168 @@ def test_evidence_carries_sharpe_and_sortino_of_the_model():
                                           "basis": "post-tax daily returns, backtest.curve_metrics (G057)"}
     del rep["variants"]["default_50q_50m"]["metrics"]["post_tax"]["sortino"]
     assert be.build(rep, None)["model_risk_adjusted"]["sortino"] is None
+
+
+# ------------------------------------------------------------------ MB-4: Performance page evidence (G048, G049, G057)
+def _vwap_block(rep, open_cagr, vwap_cagr):
+    rep["execution_variants"] = {
+        "basis": "next_open",
+        "t1_vwap": {"verdict_information_only": {"result": "FAIL"}},
+        "default_50q_50m_post_tax": {
+            "next_open": {"cagr": open_cagr, "max_drawdown": -0.25, "sharpe": 0.36, "costs_inr": 58000.0,
+                          "trade_win_rate": 0.37, "buys": 204},
+            "t1_vwap": {"cagr": vwap_cagr, "max_drawdown": -0.24, "sharpe": 0.33, "costs_inr": 57000.0,
+                        "trade_win_rate": 0.38, "buys": 204},
+            "vwap_minus_open_cagr": round(vwap_cagr - open_cagr, 6)}}
+    return rep
+
+
+def test_verdict_has_your_execution_block():
+    """G048 (D76, PLAN-4 BT-05): the T+1 VWAP result is copied as `your_execution` into the evidence doc, the
+    Performance page file and the verdict file, labelled as the fill closest to how Jay orders from the ~10:40 list;
+    the verdict basis stays next open (B8). A report without the variant gives MISSING, never a stand-in."""
+    rep = _vwap_block(_report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3)), 0.1097, 0.1042)
+    doc = be.build(rep, None, report_name="SYN.json")
+    ye = doc["your_execution"]
+    assert ye["status"] == "ok" and ye["basis"] == "t1_vwap" and ye["cagr"] == 0.1042
+    assert ye["max_drawdown"] == -0.24 and ye["sharpe"] == 0.33 and ye["costs_inr"] == 57000.0
+    assert ye["next_open"]["cagr"] == 0.1097 and ye["vwap_minus_open_cagr"] == round(0.1042 - 0.1097, 6)
+    assert ye["verdict_information_only"] == "FAIL" and "next open" in ye["verdict_basis"]
+    assert "average price" in ye["label"] and "10:40" in ye["label"]
+    assert ye["source"] == "report execution_variants.default_50q_50m_post_tax.t1_vwap"
+    site = be.site_json(doc, "loc")
+    assert site["your_execution"]["cagr"] == 0.1042 and site["your_execution"]["next_open"]["cagr"] == 0.1097
+    v = be.verdict_file(rep, doc, "SYN.json", "loc")["rank_model"]
+    assert v["your_execution"]["return_pct_per_year_after_tax"] == 10.42
+    assert v["your_execution"]["verdict_information_only"] == "FAIL" and v["verdict"] == "FAIL"
+    del rep["execution_variants"]
+    doc = be.build(rep, None)
+    assert doc["your_execution"]["status"] == "MISSING" and doc["your_execution"].get("cagr") is None
+    assert be.verdict_file(rep, doc, "SYN.json", "loc")["rank_model"]["your_execution"]["status"] == "MISSING"
+
+
+def test_per_year_rows_compound_to_total():
+    """G049 (B2-10, AUD-A-10): one row per calendar year - model after costs and tax, NIFTY 50 TRI, the 50/50 blend,
+    the excess in points - first and last year marked PARTIAL with their dates; each line's years multiply back to
+    its whole-window return."""
+    m = [["2022-12-16", 100.0], ["2022-12-30", 101.0], ["2023-06-30", 110.0], ["2023-12-29", 121.2],
+         ["2024-12-31", 115.0], ["2025-12-31", 130.0], ["2026-12-08", 140.0]]
+    n = [[d, v * 0.98 if i else v] for i, (d, v) in enumerate(m)]
+    b = [[d, 100.0 + 5 * i] for i, (d, _) in enumerate(m)]
+    t = be.year_rows(m, n, b)
+    ys = t["rows"]
+    assert [r["year"] for r in ys] == [2022, 2023, 2024, 2025, 2026]
+    assert [r["partial"] for r in ys] == [True, False, False, False, True]
+    assert ys[0]["from"] == "2022-12-16" and ys[0]["to"] == "2022-12-30" and ys[1]["from"] == "2022-12-30"
+    assert ys[-1]["to"] == "2026-12-08"
+    assert ys[1]["model_post_tax"] == pytest.approx(121.2 / 101.0 - 1)
+    for k, c in (("model_post_tax", m), ("nifty50_tri", n), ("blend", b)):
+        prod = 1.0
+        for r in ys:
+            prod *= 1 + r[k]
+        assert prod - 1 == pytest.approx(c[-1][1] / c[0][1] - 1, abs=1e-12)
+        assert t["total"][k] == pytest.approx(c[-1][1] / c[0][1] - 1)
+    assert all(r["excess_vs_nifty50_points"] == pytest.approx(r["model_post_tax"] - r["nifty50_tri"]) for r in ys)
+    assert t["compounds_to_total"] is True
+    # a line missing a year is null for that year (never filled in) and the check names it
+    t2 = be.year_rows(m, n[:3], b)
+    assert t2["rows"][2]["nifty50_tri"] is None and t2["total"]["nifty50_tri"] is None
+    assert t2["rows"][2]["excess_vs_nifty50_points"] is None
+
+
+def test_site_json_labels_pre_and_after_tax_the_verdict_and_the_in_sample_window():
+    """Honest page: the pre-tax model line is labelled apart from the after-tax one; the verdict and its failed
+    criteria are copied as they are; the last 12 months are labelled IN-SAMPLE (BA-3, both report key names);
+    Sharpe and Sortino of the model (G057); the long-history TRI block or MISSING (G051)."""
+    rep = _vwap_block(_report(lambda i: 0.012, lambda i: 0.008 + 0.001 * (i % 3)), 0.11, 0.10)
+    rep["verdict"] = {"result": "FAIL", "failed_criteria": [1, 2]}
+    rep["config"]["oos_start"] = "2025-01-28"
+    mt = rep["variants"]["default_50q_50m"]["metrics"]
+    mt["pre_tax"].update(max_drawdown=-0.2)
+    mt["post_tax"]["sortino"] = 0.49
+    rep["variants"]["default_50q_50m"]["in_sample_vs_oos"] = {
+        "post_tax": {"in_sample": {"cagr": 0.13}, "out_of_sample": {"cagr": 0.04}},
+        "pre_tax": {"in_sample": {"cagr": 0.14}, "out_of_sample": {"cagr": 0.05}}}
+    site = be.site_json(be.build(rep, None, report_name="SYN.json"), "loc")
+    names = [r["name"] for r in site["rows"]]
+    assert names[:2] == ["Model (after costs and tax)", "Model (after costs, before tax)"]
+    assert site["rows"][1]["cagr"] == 0.1 and site["rows"][1]["max_drawdown"] == -0.2
+    assert site["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"], "basis": "next_open",
+                               "basis_note": "the published verdict fills at the next open (B8, D24)"}
+    l12 = site["last_12_months_in_sample"]
+    assert "not unseen data" in l12["caveat"] and l12["last_12_months_from"] == "2025-01-28"
+    assert l12["post_tax"] == {"before_last_12_months": 0.13, "last_12_months": 0.04}
+    assert l12["pre_tax"] == {"before_last_12_months": 0.14, "last_12_months": 0.05}
+    assert site["model_risk_adjusted"]["sharpe"] == 0.5 and site["model_risk_adjusted"]["sortino"] == 0.49
+    assert [r["year"] for r in site["per_year_returns"]["rows"]][0] == 2021
+    assert site["long_history"]["status"] == "MISSING" and "G051" in site["long_history"]["reason"]
+    rep["benchmarks_long_history"] = {"note": "x", be.N50: {"status": "ok", "first_date": "2005-04-01",
+                                                            "last_date": "2026-12-11", "years": 21.7, "cagr": 0.12,
+                                                            "max_drawdown": -0.55, "sessions": 5000, "files": ["a"]}}
+    del rep["variants"]["default_50q_50m"]["in_sample_vs_oos"]
+    rep["variants"]["default_50q_50m"]["last_12_months_in_sample"] = {
+        "caveat": backtest.LAST_12M_CAVEAT, "last_12_months_from": "2025-01-28",
+        "post_tax": {"before_last_12_months": {"cagr": 0.12}, "last_12_months": {"cagr": 0.03}},
+        "pre_tax": {"before_last_12_months": {"cagr": 0.125}, "last_12_months": {"cagr": 0.035}}}
+    site = be.site_json(be.build(rep, None, report_name="SYN.json"), "loc")
+    assert site["long_history"]["status"] == "ok" and site["long_history"]["lines"][be.N50]["first_date"] == "2005-04-01"
+    assert site["last_12_months_in_sample"]["post_tax"] == {"before_last_12_months": 0.12, "last_12_months": 0.03}
+
+
+def test_regenerating_keeps_the_audit_lines_and_the_hand_entered_rerun(tmp_path):
+    """The audit result is written by a person after the india-backtest-auditor; a re-run of this tool on the SAME
+    report keeps it (verdict file and page file). The hand-entered `latest_rerun` block (a newer, not yet audited
+    run, from the register) is kept for another report and dropped once its own report is the one written."""
+    noise = lambda i: 0.03 * ((i * 7919) % 13 - 6) / 6  # noqa: E731
+    rp = tmp_path / "SYN.json"
+    rp.write_text(json.dumps(_report(lambda i: 0.012 + noise(i), lambda i: 0.008 + noise(i))))
+    vp, sp = tmp_path / "verdict.json", tmp_path / "site.json"
+    args = ["--report", str(rp), "--placebos", "0", "--out", str(tmp_path), "--verdict-out", str(vp),
+            "--site-json", str(sp)]
+    assert be.main(args) == 0
+    v, s = json.loads(vp.read_text()), json.loads(sp.read_text())
+    v["rank_model"].update(audit="AUDIT_CONFIRMED", audit_source="auditor 11 Dec", reviewed_on="2026-12-11")
+    v["reviewed_on"] = "2026-12-11"
+    s["step5_audit"] = "this re-run: AUDIT_CONFIRMED (11 Dec 2026)"
+    s["latest_rerun"] = {"report": "OTHER.json", "status": "NOT_AUDITED"}
+    vp.write_text(json.dumps(v)), sp.write_text(json.dumps(s))
+    assert be.main(args) == 0
+    v, s = json.loads(vp.read_text()), json.loads(sp.read_text())
+    assert v["rank_model"]["audit"] == "AUDIT_CONFIRMED" and v["rank_model"]["audit_source"] == "auditor 11 Dec"
+    assert v["reviewed_on"] == "2026-12-11"
+    assert s["step5_audit"] == "this re-run: AUDIT_CONFIRMED (11 Dec 2026)" and s["latest_rerun"]["report"] == "OTHER.json"
+    s["latest_rerun"]["report"] = "SYN.json"
+    sp.write_text(json.dumps(s))
+    assert be.main(args) == 0
+    assert "latest_rerun" not in json.loads(sp.read_text())
+    # another report: the audit lines are NOT carried over (a new report starts PENDING)
+    rp2 = tmp_path / "SYN2.json"
+    rp2.write_text(rp.read_text())
+    assert be.main(["--report", str(rp2)] + args[2:]) == 0
+    assert json.loads(vp.read_text())["rank_model"]["audit"] == "PENDING (backtest audit)"
+    assert "PENDING" in json.loads(sp.read_text())["step5_audit"]
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_committed_performance_evidence_is_honest():
+    """The committed page file: the audited B2 report's numbers (FAIL C1-C3) with your_execution, per-year rows,
+    pre/after-tax labels and the in-sample label; the newer MB-2 re-run (D110) shown as it is - FAIL [criteria 1, 2],
+    NOT AUDITED, report not yet on backtest-log - with its source named."""
+    d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
+    assert d["schema"] == "performance-evidence-1.0"
+    assert d["report"] == "backtest_2026-12-08_8000129623_8356ac04.json"
+    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1", "C2", "C3"]
+    assert d["your_execution"]["status"] == "ok" and d["your_execution"]["basis"] == "t1_vwap"
+    assert "AUDIT_CONFIRMED (11 Dec 2026)" in d["step5_audit"]
+    yr = d["per_year_returns"]
+    assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
+    assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
+    lr = d["latest_rerun"]
+    assert lr["status"] == "NOT_AUDITED" and lr["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"]}
+    assert lr["report"] == "backtest_2026-12-11_7fd263b893_879e0ee4.json" and "D110" in lr["source"]
+    assert lr["model_post_tax"]["cagr"] == 0.111 and lr["model_post_tax"]["sortino"] == 0.491
+    v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
+    assert v["audit"] == "AUDIT_CONFIRMED" and v["failed_criteria"] == ["C1", "C2", "C3"]
+    assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)

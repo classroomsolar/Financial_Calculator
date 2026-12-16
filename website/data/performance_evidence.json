@@ -16,6 +16,13 @@
    "reason": null
   },
   {
+   "name": "Model (after costs, before tax)",
+   "cagr": 0.1145,
+   "max_drawdown": -0.257,
+   "status": "ok",
+   "reason": null
+  },
+  {
    "name": "NIFTY 50 TRI",
    "cagr": 0.1045,
    "max_drawdown": -0.1543,
@@ -88,5 +95,158 @@
  "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (11 Dec 2026)",
  "flags_dividends": [
   "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
- ]
+ ],
+ "verdict": {
+  "result": "FAIL",
+  "failed_criteria": [
+   "C1",
+   "C2",
+   "C3"
+  ],
+  "basis": "next_open",
+  "basis_note": "the published verdict fills at the next open (B8, D24)"
+ },
+ "your_execution": {
+  "status": "ok",
+  "basis": "t1_vwap",
+  "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
+  "cagr": 0.1042,
+  "max_drawdown": -0.2599,
+  "sharpe": 0.3319,
+  "costs_inr": 57451.47,
+  "buys": 204,
+  "trade_win_rate": 0.3804,
+  "next_open": {
+   "cagr": 0.1097,
+   "max_drawdown": -0.2636,
+   "sharpe": 0.3667,
+   "costs_inr": 58391.12,
+   "buys": 204,
+   "trade_win_rate": 0.3696
+  },
+  "vwap_minus_open_cagr": -0.0055,
+  "verdict_information_only": "FAIL",
+  "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
+  "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"
+ },
+ "model_risk_adjusted": {
+  "sharpe": 0.3667,
+  "sortino": null,
+  "basis": "post-tax daily returns, backtest.curve_metrics (G057)"
+ },
+ "per_year_returns": {
+  "rows": [
+   {
+    "year": 2022,
+    "from": "2022-12-16",
+    "to": "2022-12-30",
+    "partial": true,
+    "model_post_tax": -0.021317,
+    "nifty50_tri": -0.008963,
+    "blend": -0.01542,
+    "excess_vs_nifty50_points": -0.012354
+   },
+   {
+    "year": 2023,
+    "from": "2022-12-30",
+    "to": "2023-12-29",
+    "partial": false,
+    "model_post_tax": 0.436873,
+    "nifty50_tri": 0.213002,
+    "blend": 0.367237,
+    "excess_vs_nifty50_points": 0.223871
+   },
+   {
+    "year": 2024,
+    "from": "2023-12-29",
+    "to": "2024-12-31",
+    "partial": false,
+    "model_post_tax": 0.187333,
+    "nifty50_tri": 0.100891,
+    "blend": 0.17969,
+    "excess_vs_nifty50_points": 0.086442
+   },
+   {
+    "year": 2025,
+    "from": "2024-12-31",
+    "to": "2025-12-31",
+    "partial": false,
+    "model_post_tax": -0.11776,
+    "nifty50_tri": 0.118836,
+    "blend": 0.000995,
+    "excess_vs_nifty50_points": -0.236596
+   },
+   {
+    "year": 2026,
+    "from": "2025-12-31",
+    "to": "2026-12-08",
+    "partial": true,
+    "model_post_tax": 0.027039,
+    "nifty50_tri": 0.002729,
+    "blend": -0.01385,
+    "excess_vs_nifty50_points": 0.02431
+   }
+  ],
+  "total": {
+   "model_post_tax": 0.512887,
+   "nifty50_tri": 0.484725,
+   "blend": 0.567607
+  },
+  "compounds_to_total": true,
+  "basis": "calendar years; each year from the last close of the year before (the window's first close for the first year); model after costs and tax, indices total return (no costs, no tax); excess = model minus NIFTY 50 TRI, in percentage points of that year",
+  "partial_rule": "first / last year PARTIAL when the data starts after 7 Jan / ends before 25 Dec (AUD-A-10)"
+ },
+ "last_12_months_in_sample": {
+  "caveat": "not unseen data (BA-3): the whole window, its last 12 months included, was seen while the model and its rules were chosen; the paper clock is the real test",
+  "last_12_months_from": "2025-12-08",
+  "post_tax": {
+   "before_last_12_months": 0.1327,
+   "last_12_months": 0.0439
+  },
+  "pre_tax": {
+   "before_last_12_months": 0.1392,
+   "last_12_months": 0.0441
+  },
+  "source": "report variants.default_50q_50m.in_sample_vs_oos (older name of the same split; both halves in-sample)"
+ },
+ "long_history": {
+  "status": "MISSING",
+  "reason": "this report has no long-history benchmark block (backtest.py writes it from MB-2 on); the long TRI files are not fetched yet (G051)"
+ },
+ "latest_rerun": {
+  "status": "NOT_AUDITED",
+  "written_by": "hand (plan item MB-4, 16 Dec 2026) from the register row - not computed by backtest_evidence.py",
+  "source": "plan/Decision_Register.md D110 (MB-2, 16 Dec 2026): numbers as recorded there from the run's report",
+  "report": "backtest_2026-12-11_7fd263b893_879e0ee4.json",
+  "report_sha256": "8bf1e3fce1b4db93d25b5fccd1e822fb90844446838bc1c28f82a4537472700e",
+  "inputs_sha256": "7fd263b893b74a29d5c58e98345ca2dcc938fab113655e96f41c41c737547156",
+  "report_location": "not yet on branch backtest-log (run in the Claude session of 16 Dec 2026 on market-data ca2eb870, store to 2026-12-15, --end 2026-12-11)",
+  "window": {
+   "from": "2022-12-16",
+   "to": "2026-12-11",
+   "years": 4.0
+  },
+  "basis": "post-tax default_50q_50m, next-open fills, in-sample (the whole window was seen while the rules were chosen)",
+  "verdict": {
+   "result": "FAIL",
+   "failed_criteria": [
+    "C1",
+    "C2"
+   ]
+  },
+  "model_post_tax": {
+   "cagr": 0.111,
+   "max_drawdown": -0.2461,
+   "sharpe": 0.373,
+   "sortino": 0.491,
+   "annual_turnover": 2.2
+  },
+  "benchmarks_cagr": {
+   "NIFTY 50 TRI": 0.1041,
+   "NIFTY200 MOMENTUM 30 TRI": 0.1214,
+   "NIFTY200 QUALITY 30 TRI": 0.1084,
+   "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": 0.1165
+  },
+  "note": "Criterion 2 missed by 0.04 points. Not yet checked by the independent india-backtest-auditor. The evidence above (bootstrap, per-year rows, your execution) is still the audited 8 Dec report; this run replaces it once its report is on backtest-log, backtest_evidence.py has written its evidence and the audit is done."
+ }
 }
