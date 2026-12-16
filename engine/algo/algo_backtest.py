@@ -125,6 +125,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
     cf_st = cf_lt = 0.0
     nav_prev = capital
     interest = 0.0
+    rate_flags: set[str] = set()          # G062 (MB-2): EXPIRED_RATE flags of the tax / cost constants used
 
     def bucket(sym, day):
         return d.liquidity_bucket(sym, day)
@@ -140,6 +141,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
         if not rows and not cf_st and not cf_lt:
             return
         res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+        rate_flags.update(f for f in res["flags"] if f.startswith("EXPIRED_RATE:"))
         cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
         tax_by_fy[fy] = round(res["tax_inr"], 2)
         if pay_tax and res["tax_inr"] > 0:
@@ -168,6 +170,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             value = p["qty"] * px
             cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=bucket(sym, ex["signal_date"]),
                                       constants=costs)
+            rate_flags.update(f for f in cs["flags"] if f.startswith("EXPIRED_RATE:"))
             c = cs["total_inr"]
             cash += value - c
             gain = value - c - p["basis"]                       # net P&L of the trade (cash, STT included)
@@ -206,6 +209,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             if value <= 1000:                     # less than Rs 1,000 free: no position (cash exhausted)
                 cancelled["no_cash"] += 1
                 continue
+            rate_flags.update(f for f in (cb or {}).get("flags") or [] if f.startswith("EXPIRED_RATE:"))
             cash -= value + c
             pos[sym] = {"qty": value / px, "entry_price": px, "entry_date": day, "basis": value + c,
                         "tax_basis": value + cb["tax_deductible_inr"],
@@ -258,7 +262,7 @@ def simulate(eng: SignalEngine, strat: dict, days: list[str], signals: dict, *, 
             entries.append({"symbol": s["symbol"], "stop": s["stop"], "target": s["target"], "signal_date": day})
             slots -= 1
     return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy, "open_at_end": len(pos),
-            "cash_interest_inr": round(interest, 2),
+            "cash_interest_inr": round(interest, 2), "rate_flags": sorted(rate_flags),
             "exposure": statistics.fmean(exposure) if exposure else 0.0, "cancelled": cancelled}
 
 
@@ -551,6 +555,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
     max_wait = int(bcfg.get("max_fill_wait_sessions", 5))
     rule = cfg["activation"]
     out_s = {}
+    expired: set[str] = set()                   # G062 (MB-2): EXPIRED_RATE flags of every run, kept in labels
     for st in buy:
         rec = {"name": st["name"], "family": st["family"], "side": st["side"],
                "signals_in_window": sum(len(v) for v in sigs[st["id"]].values())}
@@ -559,6 +564,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                       regime=regime if use_regime else None, cash_rate=cash_fn)
             pre = simulate(eng, st, days, sigs[st["id"]], pay_tax=False, **kw)
             post = simulate(eng, st, days, sigs[st["id"]], pay_tax=True, **kw)
+            expired.update(pre["rate_flags"] + post["rate_flags"])
             rec[var] = variant_stats(pre, post, data, start, stop_day)
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "BUY")
         out_s[st["id"]] = rec
@@ -570,6 +576,7 @@ def run(store_dir, *, out_path=None, bench_dir=None, end: str | None = None, cfg
                                    variant=var, end=stop_day, min_events=int(rule["exit_min_events"]))
         rec["status"], rec["status_reasons"] = activation(rec["next_open"], rule, "EXIT")
         out_s[st["id"]] = rec
+    labels += sorted(expired)                     # res["flags"] of fy_tax / trade_cost: never dropped (AUD-B-09)
     stats_hash = hashlib.sha256(bt.canon_json(out_s).encode()).hexdigest()
     doc = {
         "schema": "algo-stats-1.0",

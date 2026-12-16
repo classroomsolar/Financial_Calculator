@@ -374,6 +374,9 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "evidence_bar": {"tests": res["tests"], "label": res["label"], "bar": res["bar"]},
         "provisional_tier": tier,
         "comparison": rows, "index_fund_shadow": shadows,
+        "model_risk_adjusted": {"sharpe": var["metrics"]["post_tax"].get("sharpe"),
+                                "sortino": var["metrics"]["post_tax"].get("sortino"),
+                                "basis": "post-tax daily returns, backtest.curve_metrics (G057)"},
         "switch_on_test1": sw,
         "no_decay_multiplier": "none applied or printed (D38 / 6A.6)",
     }

@@ -3,8 +3,10 @@
 Layout of a store directory:
   raw/<SYM>.csv.gz      unadjusted daily bars exactly as NSE's MCP returned them
   adj/<SYM>.csv.gz      split/bonus back-adjusted with NSE's adjustmentFactor (decision D15).
-                        "daily-use adjusted, not backtest-approved": backtest history needs the
-                        human-reviewed corporate-action file (PROJECT_MASTER section 5).
+                        "daily-use adjusted, not backtest-approved": the store alone is not approved
+                        for backtests; engine/backtest.py approves history by review-by-exception
+                        (D15, ST7-7, G046): every flagged symbol-date is cleared by a reviewed row in
+                        engine/config/series_review.json or excluded from the run.
                         Absent when the corporate-action lookup failed or a SPLIT/BONUS had no
                         usable factor (CORPORATE_ACTIONS_UNVERIFIED).
   index/<slug>.csv.gz   index levels (NIFTY 50, NIFTY 500, NIFTY200 MOMENTUM 30, NIFTY200 QUALITY 30)
@@ -31,7 +33,7 @@ from pathlib import Path
 RAW_COLUMNS = ["date", "series", "open", "high", "low", "close", "prev_close", "volume", "traded_value"]
 ADJ_COLUMNS = RAW_COLUMNS + ["adj_factor"]
 INDEX_COLUMNS = ["date", "open", "high", "low", "close", "volume", "turnover_cr"]
-ADJUSTED_STATUS = "daily-use adjusted, not backtest-approved"
+ADJUSTED_STATUS = "daily-use adjusted, not backtest-approved"   # backtest approval: series_review.json (G046)
 SOURCE = "NSE official MCP endpoint https://mcp.nseindia.in/bhavcopy/cm/mcp"
 JUMP_LIMIT = 0.40
 # Normal-market series kept in the daily store. NSE also reports other series for the same stock

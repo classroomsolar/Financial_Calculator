@@ -148,3 +148,29 @@ def test_term_carries_the_flag_and_the_ltcg_delay_is_not_applied_on_it():
     assert rules._term("2026-01-02", "2026-12-10", COSTS)["out_of_date"] == []
     src = (frozen.FROZEN.parents[2] / "decision" / "rules.py").read_text(encoding="utf-8")
     assert 'not term["out_of_date"]' in src
+
+
+# ---------------------------------------------------------------- G062 (MB-2): every backtest caller carries the flag
+def test_backtest_carries_expired_tax_flag(tmp_path):
+    """Frozen constants whose STCG rate ends 2026-03-31 and a sale on 2026-06-01: the backtest report (and the algo
+    backtest) list EXPIRED_RATE:stcg_rate:2026-03-31 instead of dropping the tax helper's flag."""
+    import backtest as bt
+    from tests import backtest_fixtures as fx
+    from tests.test_backtest import make_engine, settings
+    c = ended(CG, "stcg_rate", "2026-03-31", "2026-06-01")
+    eng, info = make_engine(tmp_path, n_syms=12, start="2025-01-01", n_sessions=420)
+    eng.costs = fx.costs_without_tbill_history(c)
+    eng.set_window(eng.weekly_days[55], info["sessions"][-1])
+    res = eng.simulate(settings(regime="off"), pay_tax=True)
+    assert any(t["trade_date"] > "2026-03-31" for t in res["trades"] if t["side"] == "sell")
+    assert "EXPIRED_RATE:stcg_rate:2026-03-31" in res["rate_flags"]
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "EXPIRED_RATE:stcg_rate:2026-03-31" in rep["flags"]
+    fresh, _ = make_engine(tmp_path, name="fresh", n_syms=12, start="2025-01-01", n_sessions=420)
+    fresh.set_window(fresh.weekly_days[55], info["sessions"][-1])
+    assert not [f for f in fresh.simulate(settings(regime="off"))["rate_flags"] if f.startswith("EXPIRED_RATE:stcg")]
+
+
+def test_algo_backtest_carries_expired_tax_flag():
+    src = (frozen.FROZEN.parents[2] / "algo" / "algo_backtest.py").read_text(encoding="utf-8")
+    assert 'res["flags"]' in src and "EXPIRED_RATE" in src

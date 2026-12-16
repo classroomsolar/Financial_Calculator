@@ -1,0 +1,22 @@
+{
+ "schema": "series-review-1.0",
+ "about": "D15 'human-reviewed for backtest history', met by review-by-exception (ST7-7, gap G046, plan item MB-2). engine/backtest.py reads this file on every run. A store flag that needs its own reviewed row (today: CA_RESIDUAL_ABOVE_12PCT <date> - the adjusted series still jumps by more than 12% at a corporate action) is EXCLUDED unless a row below with decision CLEARED names the same symbol, date and flag: the date gets the unadjusted-demerger treatment (backtest.json demerger_window sessions before / after: not ranked, not bought, a held stock sold at the window's first open; unranked while the date is in the 253-session lookback; reasons SERIES_REVIEW_WINDOW_EXCLUDED / SERIES_REVIEW_PENDING; report flag SERIES_REVIEW_PENDING:<n>). Flags cleared by their own existing rule (listed in the report's data_review.series_review): DEMERGER_UNADJUSTED (excluded, W3.4 / G001), DEMERGER_ADJUSTED (reviewed factor row in corporate_action_overrides.json), CORPORATE_ACTIONS_UNVERIFIED (never ranked), SOURCE_SERIES_COLLISION (the date is a gap, not a wrong price; W3.1d and the S4 gate). Bars rebuilt from Sir's PC (G042, plan item MB-5) are cleared by ONE batch row naming the G042 verify report and the store manifest sha256 (Step 12). Unflagged series pass automatically. Never add a row without looking at the bars and the NSE corporate-action record: the row says who reviewed, when and on what evidence.",
+ "row_fields": {
+  "symbol": "NSE symbol as in the market-data manifest",
+  "date": "the flagged date (YYYY-MM-DD)",
+  "flag": "the flag name, e.g. CA_RESIDUAL_ABOVE_12PCT",
+  "decision": "CLEARED (the series is right across the date) or EXCLUDE (kept out, same as no row)",
+  "reviewed_by": "who looked",
+  "reviewed_on": "YYYY-MM-DD",
+  "evidence": "what was compared (bars, NSE corporate-action row, press release), in own words"
+ },
+ "batch_fields": {
+  "kind": "PC_BACKFILL",
+  "verify_report": "path or name of the engine/universe/backfill.py --verify report",
+  "store_manifest_sha256": "sha256 of the market-data manifest.json the batch was verified against",
+  "reviewed_by": "who looked",
+  "reviewed_on": "YYYY-MM-DD"
+ },
+ "rows": [],
+ "batches": []
+}
