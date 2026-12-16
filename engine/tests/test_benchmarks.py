@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import gzip
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -188,7 +189,12 @@ def test_tri_vs_price_and_mcp_checks():
 def test_committed_files_match_their_manifest_and_pass_checks():
     man = json.loads((COMMITTED / "manifest.json").read_text(encoding="utf-8"))
     assert not man.get("failures"), man.get("failures")
-    assert set(man["files"]) == {f"{k}.csv" for k in bm.SERIES}
+    # MB-4b: the 5-year set is exact; any other file is a long-history file merged by `merge-long`
+    five = {n for n in man["files"] if not n.endswith(bm.LONG_SUFFIX + ".csv")}
+    assert five == {f"{k}.csv" for k in bm.SERIES}
+    for n in set(man["files"]) - five:
+        assert n in {bm.long_name(k) for k in bm.long_series()} and man["files"][n]["history"] == "long", n
+        assert n in man["long_history"]["files"], n
     for name, e in man["files"].items():
         data = (COMMITTED / name).read_bytes()
         assert bm.sha256(data) == e["sha256"], name
@@ -222,3 +228,239 @@ def test_manifest_sha_matches():
         assert e["source_url"].startswith("https://www.niftyindices.com/"), name
         assert dt.datetime.fromisoformat(e["retrieved_at_ist"]).utcoffset() == dt.timedelta(hours=5, minutes=30), name
         assert e["first_date"] <= e["last_date"] and e["rows"] > 0, name
+
+
+# ---------------------------------------------------------------- MB-4b (G051 files): opt-in long-history TRI fetch
+# Replies below are SYNTHETIC test values (labelled), shaped like the recorded replies above; never index levels.
+UT = "https://www.niftyindices.com/BackPage/getTotalReturnIndexString"
+UP = "https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString"
+DISC = {"picked": {"tri": [UT], "price": [UP]}, "mapping_urls": []}
+TRI_KEYS = [k for k, v in bm.SERIES.items() if v[1] == "tri"]
+
+
+def _ni(d):
+    return dt.date.fromisoformat(d).strftime("%d-%b-%Y")
+
+
+class WindowHttp(bm.Http):
+    """SYNTHETIC: one row list per (index name, kind); every request gets the rows inside its startDate..endDate."""
+
+    def __init__(self, rows_by_name):
+        super().__init__(sleep=lambda s: None)
+        self.rows = rows_by_name
+
+    def request(self, url, data=None, headers=None, note=""):
+        cinfo = json.loads(data)["cinfo"] if data else ""
+        if not cinfo:
+            return 200, b"<html></html>"
+        name = cinfo.split("'name':'")[1].split("'")[0]
+        a = dt.datetime.strptime(cinfo.split("'startDate':'")[1][:11], "%d-%b-%Y").date()
+        z = dt.datetime.strptime(cinfo.split("'endDate':'")[1][:11], "%d-%b-%Y").date()
+        self.log.append({"url": url, "note": note, "body": cinfo})
+        rows = self.rows.get((name, "tri" if url == UT else "price"), [])
+        return 200, body([{k: v for k, v in r.items() if k != "_d"} for r in rows if a <= r["_d"] <= z])
+
+
+def _rows(name, kind, dates, scale=1.0):
+    out = []
+    for i, d in enumerate(dates):
+        if kind == "tri":
+            out.append({"_d": d, "Index Name": name, "Date": d.strftime("%d %b %Y"),
+                        "TotalReturnsIndex": f"{1000.0 * (1 + 0.0001 * i) * scale:.2f}"})
+        else:
+            out.append({"_d": d, "INDEX_NAME": name, "HistoricalDate": d.strftime("%d %b %Y"), "OPEN": "100",
+                        "HIGH": "102", "LOW": "99", "CLOSE": "101"})
+    return out
+
+
+def synthetic_rows(first_year=2019, scale=1.0):
+    """SYNTHETIC: every TRI series has a row on every weekday from 1 Jan `first_year` to 31 Dec 2021 (slowly rising
+    test values); `scale` changes every TRI value (an overlap that disagrees); NIFTY 50 price has one row on
+    2021-01-01. Both the 5-year and the long fetch read these rows, so their common dates agree unless scaled."""
+    d, tri_dates = dt.date(first_year, 1, 1), []
+    while d <= dt.date(2021, 12, 31):
+        if d.weekday() < 5:
+            tri_dates.append(d)
+        d += dt.timedelta(days=1)
+    out = {}
+    for _key, (name, kind, _start) in {**bm.SERIES, **bm.OPTIONAL_SERIES}.items():
+        out[(name.upper(), kind)] = (_rows(name, "tri", tri_dates, scale) if kind == "tri"
+                                     else _rows(name, "price", [dt.date(2021, 1, 1)]))
+    return out
+
+
+def make_five_year_dir(tmp_path):
+    d = tmp_path / "stored"
+    man = bm.cmd_fetch(d, DISC, "2022-01-31", http=WindowHttp(synthetic_rows()), sleep=lambda s: None)
+    man["validation"] = {"ok": True}
+    (d / "manifest.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
+    return d
+
+
+def make_long_dir(tmp_path, start="2019-01-01", **kw):
+    d = tmp_path / "fetched"
+    man = bm.cmd_fetch(d, DISC, "2022-01-31", http=WindowHttp(synthetic_rows(**kw)), sleep=lambda s: None, start=start)
+    return d, man
+
+
+def test_default_fetch_is_unchanged_by_the_long_option(tmp_path):
+    """Without a start the fetch asks every series from its fixed start and writes only the 5-year names."""
+    http = WindowHttp(synthetic_rows())
+    man = bm.cmd_fetch(tmp_path / "o", DISC, "2022-01-31", http=http, sleep=lambda s: None)
+    assert set(man["files"]) == {f"{k}.csv" for k in bm.SERIES} | {"nifty_alpha_lowvol30_tri.csv"}
+    assert "long_history" not in man and not any("_long" in f for f in man["files"])
+    firsts = {e["requested_from"] for e in man["files"].values()}
+    assert firsts == {"2021-12-01", "2021-01-01"}
+
+
+def test_long_fetch_writes_new_long_files_for_the_tri_series_only(tmp_path):
+    d, man = make_long_dir(tmp_path)
+    assert set(man["files"]) == {f"{k}_long.csv" for k in TRI_KEYS} | {"nifty_alpha_lowvol30_tri_long.csv"}
+    assert not any((d / f"{k}.csv").exists() for k in bm.SERIES)                 # never a 5-year name
+    for name, e in man["files"].items():
+        assert e["history"] == "long" and e["requested_from"] == "2019-01-01", name
+        assert e["chunks"][0]["from"] == "2019-01-01" and e["chunks"][-1]["to"] == "2022-01-31"
+        assert e["first_date"] < "2021-12-01" and e["published_from"] == e["first_date"]
+        assert bm.sha256((d / name).read_bytes()) == e["sha256"]
+    assert man["long_history"]["requested_from"] == "2019-01-01"
+    assert not man["failures"]
+
+
+def test_long_fetch_reports_a_later_first_date_as_the_published_start(tmp_path):
+    """Asked from 2015, the site has rows only from 2019: the file is kept and published_from says 2019 - the
+    real start of the published history, not an error (validate agrees)."""
+    d, man = make_long_dir(tmp_path, start="2015-01-01", first_year=2019)
+    e = man["files"]["nifty50_tri_long.csv"]
+    assert e["requested_from"] == "2015-01-01" and e["published_from"].startswith("2019-")
+    res = bm.validate_dir(d, long_from="2015-01-01")
+    assert res["ok"], json.dumps(res)[:600]
+    assert res["nifty50_tri_long"]["published_from"].startswith("2019-")
+    assert "published history starts" in res["nifty50_tri_long"]["note"]
+
+
+def test_long_check_series_rules():
+    # a first date later than requested is not a problem; one that is not before the 5-year start is
+    ok = [{"date": "2019-01-01", "tri": 1.0}, {"date": "2019-01-08", "tri": 1.01}]
+    assert bm.check_series(ok, "tri", "2021-12-01", long_from="2005-04-01")[0] == []
+    late = [{"date": "2021-12-01", "tri": 1.0}, {"date": "2021-12-02", "tri": 1.01}]
+    assert any("adds no history" in x for x in bm.check_series(late, "tri", "2021-12-01", long_from="2005-04-01")[0])
+    # a hole inside the history (e.g. a lost yearly chunk) is a problem
+    hole = [{"date": "2019-01-01", "tri": 1.0}, {"date": "2020-01-02", "tri": 1.01}]
+    assert any("gap of" in x for x in bm.check_series(hole, "tri", "2021-12-01", long_from="2005-04-01")[0])
+    # the default rule is unchanged: a first date more than a week after start is a problem
+    assert any("more than a week" in x for x in bm.check_series(ok, "tri", "2018-01-01")[0])
+
+
+def test_long_validate_reads_only_long_files_and_fails_on_a_missing_required_one(tmp_path):
+    d, _ = make_long_dir(tmp_path)
+    (d / "nifty200_quality30_tri_long.csv").unlink()
+    res = bm.validate_dir(d, long_from="2019-01-01")
+    assert not res["ok"] and res["nifty200_quality30_tri_long"]["problems"] == ["file missing"]
+    assert "nifty50_tri" not in res and "tri_vs_price" not in res
+
+
+def test_long_start_must_be_a_date_before_the_five_year_start(tmp_path):
+    import argparse
+    assert bm.long_start("1995-01-01") == "1995-01-01" and bm.long_start("2021-11-30") == "2021-11-30"
+    (tmp_path / "d.json").write_text(json.dumps(DISC))
+    for bad in ("2021-12-01", "2023-01-01", "1999-13-01", "yesterday"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            bm.long_start(bad)
+        with pytest.raises(SystemExit):
+            bm.main(["fetch", "--out", str(tmp_path / "o"), "--discovery", str(tmp_path / "d.json"), "--start", bad])
+        with pytest.raises(SystemExit):
+            bm.main(["validate", "--dir", str(tmp_path / "o"), "--start", bad])
+
+
+def test_merge_long_adds_new_files_and_keeps_the_committed_ones(tmp_path):
+    stored = make_five_year_dir(tmp_path)
+    before = json.loads((stored / "manifest.json").read_text(encoding="utf-8"))
+    before_bytes = {p.name: p.read_bytes() for p in stored.glob("*.csv")}
+    fetched, _ = make_long_dir(tmp_path)
+    man = bm.merge_long(stored, fetched, validation={"ok": True}, run_id="123")
+    after = json.loads((stored / "manifest.json").read_text(encoding="utf-8"))
+    assert after == man
+    for k, v in before.items():                                                 # every committed field kept
+        if k != "files":
+            assert after[k] == v, k
+    for name, e in before["files"].items():
+        assert after["files"][name] == e and (stored / name).read_bytes() == before_bytes[name]
+    new = set(after["files"]) - set(before["files"])
+    assert new == {f"{k}_long.csv" for k in TRI_KEYS} | {"nifty_alpha_lowvol30_tri_long.csv"}
+    for name in new:
+        assert bm.sha256((stored / name).read_bytes()) == after["files"][name]["sha256"]
+    assert after["long_history"]["github_run_id"] == "123" and after["long_history"]["validation"] == {"ok": True}
+    # MB-2's reader joins the two files of one index (D110 (9)) without a problem
+    from algo.data import load_benchmark_dir
+    res = load_benchmark_dir(stored)
+    assert res["problems"] == []
+    book = res["TRI"]["NIFTY 50"]
+    assert [f["file"] for f in book["files"]] == ["nifty50_tri.csv", "nifty50_tri_long.csv"]
+    assert min(book["points"]) < "2021-12-01" and max(book["points"]) == "2021-12-31"
+
+
+def test_long_file_names_sort_after_the_five_year_files(tmp_path):
+    """latest21, paper_clock and mf_tracking take the FIRST sorted manifest match for an index: the 5-year file
+    (the one the weekly refresh extends) must stay first, so the long file only adds history through MB-2's merge."""
+    for k in TRI_KEYS + ["nifty_alpha_lowvol30_tri"]:
+        assert sorted([f"{k}_long.csv", f"{k}.csv"])[0] == f"{k}.csv"
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    bm.merge_long(stored, fetched, validation={"ok": True})
+    from decision import latest21
+    assert latest21.benchmark_tri(stored)["file"].endswith("/nifty50_tri.csv")
+
+
+def test_merge_long_never_overwrites(tmp_path):
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    bm.merge_long(stored, fetched, validation={"ok": True})
+    snap = {p.name: p.read_bytes() for p in stored.iterdir()}
+    with pytest.raises(bm.BenchmarkError, match="never overwritten"):
+        bm.merge_long(stored, fetched, validation={"ok": True})
+    assert {p.name: p.read_bytes() for p in stored.iterdir()} == snap
+
+
+def test_merge_long_refuses_an_overlap_that_disagrees(tmp_path):
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path, scale=1.0002)                       # 0.02% off on the common dates
+    snap = {p.name: p.read_bytes() for p in stored.iterdir()}
+    with pytest.raises(bm.BenchmarkError, match="disagrees"):
+        bm.merge_long(stored, fetched, validation={"ok": True})
+    assert {p.name: p.read_bytes() for p in stored.iterdir()} == snap
+
+
+def test_merge_long_refuses_bad_inputs(tmp_path):
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    with pytest.raises(bm.BenchmarkError, match="validate"):
+        bm.merge_long(stored, fetched, validation={"ok": False})
+    (fetched / "nifty50_tri_long.csv").write_bytes(b"date,tri\n2019-01-01,1\n")
+    with pytest.raises(bm.BenchmarkError, match="sha256"):
+        bm.merge_long(stored, fetched, validation={"ok": True})
+    with pytest.raises(bm.BenchmarkError, match="long-history fetch"):
+        bm.merge_long(stored, stored, validation={"ok": True})               # a 5-year fetch is not merged here
+
+
+def test_merge_long_cli_exit_codes(tmp_path):
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    (tmp_path / "v.json").write_text(json.dumps({"ok": True}))
+    args = ["merge-long", "--stored", str(stored), "--fetched", str(fetched), "--validation", str(tmp_path / "v.json")]
+    assert bm.main(args) == 0
+    assert bm.main(args) == 5                                                # second time: refused, nothing written
+
+
+WF_PROBE = (Path(bm.__file__).resolve().parents[1] / ".github" / "workflows" / "benchmarks_probe.yml").read_text(encoding="utf-8")
+
+
+def test_probe_workflow_has_an_opt_in_start_input():
+    assert re.search(r"\n      start:\n(?:        .*\n)*?        default: \"\"\n", WF_PROBE)
+    assert "START: ${{ inputs.start }}" in WF_PROBE
+    code = "\n".join(ln for ln in WF_PROBE.split("\njobs:")[1].splitlines() if not ln.lstrip().startswith("#"))
+    assert "${{ inputs.start }}" not in code.replace("START: ${{ inputs.start }}", "")   # reaches the shell as env only
+    assert '--start "$START"' in code and "merge-long" in code
+    # empty start = today's route: the 5-year fetch, validate and copy are still there
+    assert "python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json" in code
+    assert "cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/" in code
+    assert "schedule:" not in WF_PROBE
