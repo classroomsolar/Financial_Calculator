@@ -40,6 +40,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Install the NSE equity symbol master (NF-3, G018; same list as the Claude reader's prepare)
+        continue-on-error: true
+        run: python engine/universe/symbol_master.py install --git
       - name: Download, convert and publish (engine/news/gemini_import.py)
         id: imp
         env:

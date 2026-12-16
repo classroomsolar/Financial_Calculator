@@ -169,6 +169,28 @@ def build(universe_rows: list[dict], lists: dict[str, dict], structure: dict, *,
                     basic = basics.pop()
                 src.append("financial_type: member of " + ", ".join(lists[k]["file"] for k in pos))
 
+        # ---- industry from scope-fixed sectoral lists (NF-3, G017, D103) ----
+        ind_keys = [k for k in member_of if lists[k]["spec"].get("role") == "industry"]
+        fit = []
+        for k in ind_keys:
+            spec = lists[k]["spec"]
+            if sector != spec.get("sector"):
+                conflicts.append({"symbol": sym, "issue": f"in {k} (scope: {spec.get('industry')} under "
+                                                          f"{spec.get('sector')!r}) but sector is {sector!r}; list ignored"})
+            else:
+                fit.append(k)
+        fit_inds = {lists[k]["spec"]["industry"] for k in fit}
+        if len(fit_inds) > 1:
+            conflicts.append({"symbol": sym, "issue": f"in industry lists {fit} naming different industries; "
+                                                      "industry left as it was"})
+        elif fit_inds and industry is None:
+            industry = fit_inds.pop()
+            basics = {lists[k]["spec"].get("basic_industry") for k in fit if lists[k]["spec"].get("basic_industry")}
+            if len(basics) == 1 and basic is None:
+                basic = basics.pop()
+            src.append("industry: member of " + ", ".join(lists[k]["file"] for k in fit)
+                       + " (index scope fixes the industry; sources.json)")
+
         # ---- single-child rule from the guideline ----
         if sector and industry is None and len(industries[sector]) == 1:
             industry = next(iter(industries[sector]))
@@ -222,7 +244,8 @@ def build(universe_rows: list[dict], lists: dict[str, dict], structure: dict, *,
         "lists_used": {k: {"file": L["file"], "members": len(L["symbols"])} for k, L in lists.items()},
         "why_levels_missing": "NSE's MCP endpoint (bhavcopy and cm-market) returns no industry fields; the "
                               "niftyindices CSV gives only the sector. Industry/basic industry are filled only "
-                              "where an official index list or the guideline's single-child rule fixes them.",
+                              "where an official index list (financial lists; NF-3 industry lists, scope-fixed) "
+                              "or the guideline's single-child rule fixes them.",
     }
     return out, coverage
 
@@ -230,7 +253,7 @@ def build(universe_rows: list[dict], lists: dict[str, dict], structure: dict, *,
 def load_lists(lists_dir: Path, sources: dict) -> tuple[dict, list[str]]:
     lists, missing = {}, []
     for key, spec in sources["lists"].items():
-        if spec.get("role") not in ("classification", "classification_negative"):
+        if spec.get("role") not in ("classification", "classification_negative", "industry"):
             continue
         name = spec["url"].rsplit("/", 1)[-1]
         p = Path(lists_dir) / name

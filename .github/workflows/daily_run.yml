@@ -258,6 +258,16 @@ jobs:
             git -C ".data/$b" config user.name "daily-run-bot"
             git -C ".data/$b" config user.email "daily-run-bot@users.noreply.github.com"
           done
+      # NF-3 (G018, register D103): the NSE equity symbol master from market-data into the resolver's path (never
+      # committed; .gitignore). Morning runs refresh it for this run only when the stored list is missing or more than
+      # 30 hours old (cm-market proven from GitHub in market hours). Failure = routes stay off, never a red run.
+      - name: Install the NSE equity symbol master (NF-3)
+        if: env.MODE != 'weekly'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          if [ "$MODE" = morning ]; then REFRESH="--refresh-if-older-hours 30 --names engine/config/universe/nifty500.csv"; else REFRESH=""; fi
+          python engine/universe/symbol_master.py install --from .data/market-data $REFRESH 2>&1 | tee symbol_master.txt
       # Daily headline feeds (Sir, 9 Dec 2026; engine/config/news_feeds.json, proven by probe run 48233071849):
       # ET, Mint, CNBC-TV18, Moneycontrol, BusinessLine, FT direct; BS and FE only via Google News site search.
       # Headlines + links only, never article text. A failed fetch never fails the run (continue-on-error): the
