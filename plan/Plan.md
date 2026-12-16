@@ -16,7 +16,7 @@ item is re-checked against it (reason, waits-for, order, scope) and this file is
 
 **Rules for every item (each a decided rule):** test written first; a fresh clone passes `python -m pytest -q` and
 `python engine/run_daily.py --dry-run` (validator PASS, schema 2.1) and the GitHub checks are green before a merge
-(AD16, D59); an independent audit after about every two stages (D46); no build work 09:15-11:15 IST on weekdays (D74);
+(AD16, D59); an independent audit after about every two stages (D46); no build work 09:15-11:15 IST on weekdays until the weekday after GR-4 (planned: the last window is Wed 23 Dec 2026; from Thu 24 Dec 2026 build runs at any hour, D74);
 Rs 0 spending (D37, D81); no order execution, ever (AD8); paper first for every new rule (D85). Every item starts by
 sorting its parts into dead work / waiting / buildable now (D105). The newspapers are read by the Gemini reader from
 GR-4 on (D93). Before a wave starts Claude checks every item's files in its spec: two items that share a file run one

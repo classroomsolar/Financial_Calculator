@@ -33,7 +33,7 @@ rows (G022, G053, G071, G104, G110), and the new rows found since (G127; G128 an
   PDFs (rule 5, ST7-2).
 * One Claude scheduled task only (the 09:30 reader); Claude creates no other scheduled task (rule 7, D53). The reader
   prompt is changed ONCE, at the end (D53, batch B7).
-* Weekday quiet window 09:15-11:15 IST: no build session, no PR merge and no workflow dispatch in it (D74 says "no heavy build work"; this plan reads it more strictly; the one exception, G091's planted failure, is choice #17).
+* Weekday quiet window 09:15-11:15 IST (until the weekday after GR-4, D74 as amended 16 Dec 2026): no build session, no PR merge and no workflow dispatch in it (D74 says "no heavy build work"; this plan reads it more strictly; the one exception, G091's planted failure, is choice #17).
 * Build process (AD16, rule 9, D58): one coding session at a time; one sub-agent per branch, parallel only on separate
   files; Claude reviews every diff; the failing test is written and run FIRST (superpowers:test-driven-development);
   merge only when a FRESH clone passes `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS
