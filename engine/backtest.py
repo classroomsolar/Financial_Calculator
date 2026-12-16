@@ -66,7 +66,7 @@ import index_history  # noqa: E402
 import scoring  # noqa: E402
 from decision.prices import SURVEILLANCE_SERIES, GapCounter  # noqa: E402  (batch B2: gap rule, BT-07)
 from market_engine import ema  # noqa: E402
-from universe import membership_check, store  # noqa: E402
+from universe import dividends, membership_check, store  # noqa: E402
 from universe.backfill import months_back  # noqa: E402
 
 ROOT = ENGINE.parent
@@ -116,39 +116,12 @@ def _r(x, n=6):
 
 
 # =====================================================================================  dividends (batch 6C, 6.5)
-DIVIDEND_LABEL = "dividends credited before the investor's slab tax"
-# Audit A (AUD-A-09) dividend text rule; moved to universe/store.py in B2-3 (G140) so the daily engine reads
-# dividends with the same rule - re-exported here unchanged.
-_DIV_AMOUNT = store.DIV_AMOUNT_RE
-dividend_amount = store.dividend_amount
-
-
-def dividend_events(entry: dict) -> dict:
-    """The dividend rows of one market-data manifest entry, as the store fetched them from the NSE MCP
-    get_corporate_actions (actionType DIVIDEND, kept by universe/backfill.py in
-    entry["corporate_actions"]["dividend_events"] = [{exDate, actionType, purpose}, ...]).
-
-    -> {"status": OK | MISSING, "through": last date the lookup covered (ca_checked_through) or None,
-        "events": [(exDate, rupees per share, purpose)], "unparsed": [{exDate, purpose}]}
-    MISSING when the store holds no dividend list for the symbol (older store, failed lookup): the backtest then
-    flags DIVIDENDS_NOT_INCLUDED for every session the model holds it - never a silent zero."""
-    ca = entry.get("corporate_actions") or {}
-    rows = ca.get("dividend_events")
-    lookup_ok = ca.get("status") == "ok" or (ca.get("dividend_lookup") or {}).get("status") == "ok"
-    if not isinstance(rows, list) or not lookup_ok:
-        return {"status": "MISSING", "through": None, "events": [], "unparsed": []}
-    events, unparsed = [], []
-    for a in rows:
-        if (a.get("actionType") or "DIVIDEND") != "DIVIDEND" or not a.get("exDate"):
-            continue
-        amt = dividend_amount(a.get("purpose"))
-        if amt is None or amt <= 0:
-            unparsed.append({"exDate": a["exDate"], "purpose": a.get("purpose")})
-            continue
-        events.append((str(a["exDate"])[:10], amt, a.get("purpose")))
-    return {"status": "OK", "through": entry.get("ca_checked_through") or (ca.get("dividend_lookup") or {}).get("target"),
-            "events": sorted(events),
-            "unparsed": unparsed}
+# G041 (MB-3): the dividend reading lives in universe/dividends.py (one rule for the backtest and the paper-ledger
+# replay); re-exported here unchanged.
+DIVIDEND_LABEL = dividends.DIVIDEND_LABEL
+_DIV_AMOUNT = dividends.DIV_AMOUNT_RE
+dividend_amount = dividends.dividend_amount
+dividend_events = dividends.dividend_events
 
 
 def dividend_gap_check(stock_years: list[dict], index_gap: dict, *, band: float = 4.0) -> dict:
@@ -362,16 +335,9 @@ class Data:
 
     def factor_on(self, s: str, day: str) -> float:
         """adj_factor (adjusted price / raw price) of the share basis on `day`: the day's bar, else the first bar
-        after it (the post-ex basis), else the last bar before it, else 1.0. Raw shares = adjusted shares x factor."""
-        fac = self.adj_factor.get(s) or {}
-        if day in fac:
-            return float(fac[day])
-        ds = self.adj_dates.get(s) or []
-        k = bisect.bisect_left(ds, day)
-        for d in ((ds[k],) if k < len(ds) else ()) + ((ds[k - 1],) if k else ()):
-            if d in fac:
-                return float(fac[d])
-        return 1.0
+        after it (the post-ex basis), else the last bar before it, else 1.0. Raw shares = adjusted shares x factor
+        (rule shared with the paper-ledger replay: universe/dividends.factor_on, G041)."""
+        return dividends.factor_on(self.adj_factor.get(s) or {}, self.adj_dates.get(s) or [], day)
 
     def gaps_in_lookback(self, s: str, day: str, n: int = 253) -> int:
         """S4 gap count on `day` (batch B2): sessions without a bar in the last n sessions, minus the sessions proven

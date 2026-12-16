@@ -3,12 +3,105 @@
   "_about": "Batch B4, step L.1 (D39 test 2, PROJECT_MASTER section 10.18 B4-3..B4-6): the forward paper clock. It marks, for every NSE session from its start, the MODEL paper ledger's value and the official niftyindices TRI levels of NIFTY 50, NIFTY200 Momentum 30 and NIFTY200 Quality 30 (committed files in engine/config/benchmarks/, manifest + sha256), the 50/50 blend (backtest.blend_curve, rule B2-4) and the index-fund tax shadow of each TRI (backtest.index_fund_shadow, rule 6A-8). A level the files do not hold is MISSING, never filled in. Engine code: engine/decision/paper_clock.py; marks are written to branch paper-ledger as paper_clock.json; latest.json performance.paper_clock carries returns since the start only (no index levels).",
   "start_not_before": "2026-12-14",
   "start_rule": "The clock starts on the close of the first persisted engine run (evening, morning or weekly) whose data date is on or after start_not_before - in practice the first session closed after the batch B4 merge. The start is written once to paper_clock.json on branch paper-ledger and is never moved; changing start_not_before later changes nothing once a start is recorded.",
-  "marks_months": [12, 24],
+  "marks_months": [
+    12,
+    24
+  ],
   "lines": {
-    "NIFTY 50 TRI": {"manifest_index_name": "NIFTY 50", "label": "NIFTY 50 TRI", "glossary": "nifty50_tri"},
-    "NIFTY200 MOMENTUM 30 TRI": {"manifest_index_name": "NIFTY200 MOMENTUM 30", "label": "NIFTY200 Momentum 30 TRI", "glossary": "momentum30_tri"},
-    "NIFTY200 QUALITY 30 TRI": {"manifest_index_name": "NIFTY200 QUALITY 30", "label": "NIFTY200 Quality 30 TRI", "glossary": "quality30_tri"}
+    "NIFTY 50 TRI": {
+      "manifest_index_name": "NIFTY 50",
+      "label": "NIFTY 50 TRI",
+      "glossary": "nifty50_tri"
+    },
+    "NIFTY200 MOMENTUM 30 TRI": {
+      "manifest_index_name": "NIFTY200 MOMENTUM 30",
+      "label": "NIFTY200 Momentum 30 TRI",
+      "glossary": "momentum30_tri"
+    },
+    "NIFTY200 QUALITY 30 TRI": {
+      "manifest_index_name": "NIFTY200 QUALITY 30",
+      "label": "NIFTY200 Quality 30 TRI",
+      "glossary": "quality30_tri"
+    }
   },
-  "research_variants": [],
-  "research_variants_note": "None: the 6E research variants are after launch (plan v3, section 7.2.5); D43 allows at most 2 and Sir picks them."
+  "switch_on": {
+    "_about": "MB-3 (G047; D39 tests 2 and 3, sunset rule, 12-month early-warning line; PROJECT_MASTER D39 text). Test 2 compares the MODEL's after-tax value (paper_clock.default_after_tax_at: pre-tax NAV with dividends and idle-cash interest, less the charges of redeeming the open lots at the mark, capital-gains tax by financial year with loss carry-forward (costs_tax.fy_tax) and slab tax on dividends and interest (costs_tax.json investor_income_tax_assumption)) with the index-fund tax shadow of the 50/50 Momentum 30 + Quality 30 pair: half of the model's start value in each fund (backtest.index_fund_shadow: TRI less the expense ratio), held, redeemed once at the mark with one fy_tax on both gains. PASS = excess of at least excess_pct_per_year_min a year (after-tax CAGR minus the shadow's, points) AND ahead in at least ahead_quarters_min of the quarters (after-tax value change of each 3-month step from the start). Any input missing -> NOT_COMPUTED with the reason, never a guess.",
+    "test2": {
+      "comparator": [
+        "NIFTY200 MOMENTUM 30 TRI",
+        "NIFTY200 QUALITY 30 TRI"
+      ],
+      "weights": [
+        0.5,
+        0.5
+      ],
+      "at_months": 24,
+      "excess_pct_per_year_min": 1.5,
+      "quarters": 8,
+      "ahead_quarters_min": 5
+    },
+    "early_warning_months": 12,
+    "sunset_months": 24,
+    "redemption_slippage_bucket": "rank_101_200",
+    "redemption_slippage_bucket_note": "The paper ledger does not keep each holding's liquidity rank at the mark; the hypothetical redemption uses the higher-slippage bucket of costs_tax.json (conservative).",
+    "test3": {
+      "_about": "D39 test 3: no critical bug open or fixed in the trailing trailing_days before the mark session. critical_bugs = [{id, opened, fixed (null = still open), source}] from plan/Audit_report.md severity critical. reviewed_on = the date the list was last checked against the audit report; a list not reviewed on or after the mark session gives NOT_COMPUTED (fail closed, never a silent PASS).",
+      "trailing_days": 90,
+      "critical_bugs": [],
+      "reviewed_on": null
+    }
+  },
+  "research_variants": [
+    {
+      "id": "V1_NSE_EXACT_MOMENTUM",
+      "family": 1,
+      "name": "NSE's exact momentum score",
+      "rule": "Momentum half scored exactly as the NSE momentum index method (6.10a, D44 family 1 / R3) in place of the model's own-window volatility-adjusted 6M and 12M returns; everything else as the model.",
+      "registered_on": "2026-12-16",
+      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "status": "REGISTERED",
+      "comparator": "model"
+    },
+    {
+      "id": "V2_MONTHLY_15_45",
+      "family": 2,
+      "name": "Monthly rebalance with a 15 / 45 buffer",
+      "rule": "Rank check once a month (last session); buy into the top 15, sell when the rank is worse than 45 (D44 family 2 / R4), in place of the weekly 20 / 40 check; turnover, STCG / LTCG shown.",
+      "registered_on": "2026-12-16",
+      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "status": "REGISTERED",
+      "comparator": "model"
+    },
+    {
+      "id": "V3_NO_FIXED_STOP",
+      "family": 3,
+      "name": "No fixed stop-loss",
+      "rule": "The model without the D22b 18% / 20% stop-loss; rank exits, red-flag exits and trims unchanged (D44 family 3).",
+      "registered_on": "2026-12-16",
+      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "status": "REGISTERED",
+      "comparator": "model"
+    },
+    {
+      "id": "V4_QUALITY_GATE_CONTINUOUS",
+      "family": 4,
+      "name": "Quality-list gate + continuous score",
+      "rule": "Quality-list membership as a gate (member of at least one applicable list), then a continuous score of momentum + low volatility + 52-week-high nearness (D44 family 4).",
+      "registered_on": "2026-12-16",
+      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "status": "REGISTERED",
+      "comparator": "model"
+    },
+    {
+      "id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
+      "family": 5,
+      "name": "Alpha + Low-Volatility price-only score",
+      "rule": "Price-only score of alpha + low volatility (D44 family 5), compared with the Nifty Alpha Low-Volatility 30 TRI as well as the model.",
+      "registered_on": "2026-12-16",
+      "approved": "D82 #7 (Sir, 13 Dec 2026)",
+      "status": "REGISTERED",
+      "comparator": "model and NIFTY ALPHA LOW-VOLATILITY 30 TRI"
+    }
+  ],
+  "research_variants_note": "Five pre-registered research variants (D67: 3 to 5; approved D82 #7). Research only: no ledger orders, never a change to the live rules until Jay decides. Each is marked from its own replay from registered_on; that engine is plan item RN-2 (F2-2), so until it exists the clock lists every variant with mark MISSING."
 }

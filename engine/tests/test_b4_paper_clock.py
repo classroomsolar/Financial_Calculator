@@ -46,9 +46,8 @@ def write_side(tmp_path, res):
     (tmp_path / pc.FILE).write_text(json.dumps(res["side"]), encoding="utf-8")
 
 
-def test_config_start_and_no_research_variants():
+def test_config_start_and_lines():
     assert CFG["start_not_before"] == "2026-12-14"
-    assert CFG["research_variants"] == []
     assert set(CFG["lines"]) == {N50, MOM, QUAL}
 
 
@@ -143,7 +142,8 @@ def test_marks_due_dates_and_reached_mark(tmp_path):
                    nav_at=lambda d: 1_000_000.0, config=CFG, levels=lv, level_notes={})
     m12 = res["public"]["marks"][0]
     assert m12["state"] == "REACHED" and m12["session"] == "2027-12-15"     # first session on or after the due date
-    assert m12["test2"]["status"] == "NOT_COMPUTED"
+    assert m12["test2"]["status"] == "TOO_EARLY"          # MB-3: judged at the 24-month mark (main: NOT_COMPUTED)
+    assert m12["test2"]["interim"]["status"] == "NOT_COMPUTED"      # no after-tax value given here
     assert res["public"]["marks"][1]["state"] == "NOT_REACHED"
 
 
@@ -252,3 +252,302 @@ def test_nav_with_a_reviewed_factor_row_values_the_adjusted_series_exactly():
     rules, ps, state = _dem_case("DEMERGER_ADJUSTED")
     total, marks = rules.nav(state, ps, "2026-12-14")
     assert "estimated" not in marks["AAA"] and marks["AAA"]["value"] == pytest.approx(40_000.0)
+
+
+# ---------------- MB-3 (B5-3): ledger income (G041), after-tax value and test 2 (G047), variants (G053) ----------------
+INC_CAL = ["2026-12-15", "2026-12-22"]
+RATE = 0.061449                       # costs_tax.json tbill_91d_cutoff_yield in force from 2026-12-09 (RBI, VERIFIED)
+
+
+class _IncStore:
+    """SYNTHETIC store with manifest entries: {sym: [(date, open, close, adj_factor)]}, dividends {sym: [(ex, Rs)]}."""
+
+    def __init__(self, series, dividends=None, through="2026-12-22", lists=None, flags=None):
+        self.s = {k: [{"date": d, "open": o, "close": c, "adj_factor": f} for d, o, c, f in v] for k, v in series.items()}
+        self.div = dividends or {}
+        self.through = through
+        self.lists = set(series) if lists is None else set(lists)   # symbols whose dividend list was fetched
+        self.flags = flags or {}
+
+    def adj(self, sym):
+        return self.s.get(sym, [])
+
+    def raw(self, sym):
+        return [{**b, "open": b["open"] / b["adj_factor"], "close": b["close"] / b["adj_factor"]} for b in self.s.get(sym, [])]
+
+    def entry(self, sym):
+        e = {"status": "ok", "flags": list(self.flags.get(sym, [])), "ca_checked_through": self.through}
+        if sym in self.lists:
+            e["corporate_actions"] = {"status": "ok", "dividend_lookup": {"status": "ok", "target": self.through},
+                                      "dividend_events": [{"actionType": "DIVIDEND", "exDate": ex,
+                                                           "purpose": f"Dividend - Rs {amt} Per Share"}
+                                                          for ex, amt in self.div.get(sym, [])]}
+        return e
+
+
+def _fill(sym, side, date, value, open_=100.0, cost=0.0, fraction=1.0, seq=0, **kw):
+    return {"event": "FILL", "order_id": f"{date}:{side}:{sym}", "symbol": sym, "side": side, "date": date,
+            "value_inr": value, "cost_inr": cost, "fraction": fraction, "adj_open": open_, "raw_open": open_,
+            "seq": seq, **kw}
+
+
+def _income_case():
+    """A: 100 shares, Rs 10 ex 2026-12-20. B: bought before a 1:1 bonus (adj factor 0.5 at the fill, 1.0 after),
+    10,000 at adj 100 = 50 raw shares -> 100 raw shares on the ex-date, Rs 10 ex 2026-12-20. C: sold at the 2026-12-22
+    open, its Rs 5 ex-date (credited: held at the record date). D: bought at the 2026-12-22 open, its ex-date
+    (bought ex-dividend: nothing). Cash after the buys 1,00,000 for 7 calendar days."""
+    from decision import ledger as led, rules
+    bars = {s: [("2026-12-15", 100.0, 100.0, 1.0), ("2026-12-22", 100.0, 100.0, 1.0)] for s in ("A", "C", "D")}
+    bars["B"] = [("2026-12-15", 100.0, 100.0, 0.5), ("2026-12-22", 100.0, 100.0, 1.0)]
+    ps = _IncStore(bars, {"A": [("2026-12-20", 10)], "B": [("2026-12-20", 10)], "C": [("2026-12-22", 5)],
+                          "D": [("2026-12-22", 7)]})
+    events = [_fill("A", "BUY", "2026-12-15", 10_000.0, seq=1), _fill("B", "BUY", "2026-12-15", 10_000.0, seq=2),
+              _fill("C", "BUY", "2026-12-15", 10_000.0, seq=3), _fill("C", "SELL", "2026-12-22", 10_000.0, seq=4),
+              _fill("D", "BUY", "2026-12-22", 10_000.0, seq=5)]
+    return led, rules, ps, events
+
+
+def test_nav_includes_dividend_and_cash_yield():
+    """G041 (with the Step 12 rule): every DIVIDEND row with buy fill < ex-date <= exit fill (or the as-of date) is
+    credited per raw share x the split / bonus factor between entry and ex-date; positive idle cash earns the in-force
+    91-day T-bill yield for the calendar days from the previous session (backtest W3.5 / 6C-M5). Main: no income."""
+    led, rules, ps, events = _income_case()
+    inc = rules.store_income(ps, INC_CAL, COSTS, "2026-12-22")
+    state = led.replay(events, 130_000.0, income=inc)
+    plain = led.replay(events, 130_000.0)
+    interest = 100_000.0 * RATE * 7 / 365
+    assert interest == pytest.approx(117.85, abs=0.005)
+    i = state["income"]
+    assert i["interest_inr"] == pytest.approx(interest, abs=1e-6)
+    assert i["dividends_inr"] == pytest.approx(1_000.0 + 1_000.0 + 500.0)       # A, B (2x raw shares), C; not D
+    assert {(c["symbol"], c["ex_date"]) for c in i["credits"]} == {("A", "2026-12-20"), ("B", "2026-12-20"),
+                                                                    ("C", "2026-12-22")}
+    b = next(c for c in i["credits"] if c["symbol"] == "B")
+    assert b["raw_shares"] == pytest.approx(100.0)                              # 50 at the fill x the 1:1 bonus
+    assert state["cash"] - plain["cash"] == pytest.approx(2_500.0 + interest, abs=1e-6)
+    total, _ = rules.nav(state, ps, "2026-12-22")
+    total0, _ = rules.nav(plain, ps, "2026-12-22")
+    assert total - total0 == pytest.approx(2_617.85, abs=0.01)
+    # the paper clock gets the same value
+    nav_at = pc.default_nav_at(events, ps, 130_000.0, calendar=INC_CAL, costs=COSTS)
+    assert nav_at("2026-12-22") == pytest.approx(total)
+    assert nav_at("2026-12-15") == pytest.approx(rules.nav(led.replay(events[:3], 130_000.0), ps, "2026-12-15")[0])
+
+
+def test_income_without_data_is_flagged_never_guessed():
+    """A held stock with no dividend list (or a list that ends before the session) -> DIVIDENDS_NOT_INCLUDED, no
+    credit; no sourced T-bill yield on a day -> CASH_YIELD_NOT_SOURCED, no interest (missing, never a guess)."""
+    led, rules, ps, events = _income_case()
+    ps.lists = {"B", "C", "D"}                                                  # A: no dividend list in the store
+    costs = json.loads(json.dumps(COSTS))
+    costs["risk_free_and_cash_yield"]["tbill_91d_cutoff_yield"] = []
+    costs["risk_free_and_cash_yield"]["_history_file"] = None
+    inc = rules.store_income(ps, INC_CAL, costs, "2026-12-22")
+    i = led.replay(events, 130_000.0, income=inc)["income"]
+    assert i["interest_inr"] == 0.0
+    assert i["dividends_inr"] == pytest.approx(1_500.0)
+    assert "DIVIDENDS_NOT_INCLUDED:A" in i["flags"] and "CASH_YIELD_NOT_SOURCED" in i["flags"]
+    assert i["dividends_missing"]["A"]["reason"] == "no dividend rows in the store"
+    ps.lists, ps.through = {"A", "B", "C", "D"}, "2026-12-15"                  # the lookup ends before the session
+    i2 = led.replay(events, 130_000.0, income=rules.store_income(ps, INC_CAL, COSTS, "2026-12-22"))["income"]
+    assert i2["dividends_inr"] == 0.0 and "DIVIDENDS_NOT_INCLUDED:A" in i2["flags"]
+
+
+def test_replay_without_income_is_unchanged():
+    led, rules, ps, events = _income_case()
+    st = led.replay(events, 130_000.0)
+    assert "income" not in st and st["cash"] == pytest.approx(100_000.0 + 10_000.0 - 10_000.0)
+
+
+def test_dividend_helpers_live_in_one_shared_module():
+    """G041: the dividend reading (6C-M1) and the share-basis factor rule are one shared module, used by the backtest
+    and the ledger replay."""
+    from universe import dividends
+    import backtest
+    assert backtest.dividend_events is dividends.dividend_events
+    assert backtest.dividend_amount is dividends.dividend_amount
+    fac = {"2026-12-15": 0.5, "2026-12-22": 1.0}
+    ds = sorted(fac)
+    assert dividends.factor_on(fac, ds, "2026-12-15") == 0.5          # the day's bar
+    assert dividends.factor_on(fac, ds, "2026-12-20") == 1.0          # else the first bar after (post-ex basis)
+    assert dividends.factor_on(fac, ds, "2026-12-30") == 1.0          # else the last bar before
+    assert dividends.factor_on(fac, ds, "2026-12-01") == 0.5
+    assert dividends.factor_on({}, [], "2026-12-01") == 1.0
+
+
+def _tc(side, value, day, bucket="top_100"):
+    import costs_tax
+    return costs_tax.trade_cost(side, value, day, liquidity_bucket=bucket, constants=COSTS)
+
+
+def test_after_tax_value_known_answer():
+    """G047 / ST7-9 / BA-1: model after-tax value = pre-tax NAV - sell charges of redeeming the open lots at the mark
+    (conservative slippage bucket rank_101_200) - capital-gains tax (costs_tax.fy_tax) - slab tax on dividends and
+    idle-cash interest (slab + surcharge, + cess). Default slab 30%, surcharge 0, cess 4% (costs_tax.json)."""
+    from decision import ledger as led, rules
+    bars = {"A": [("2026-12-15", 100.0, 100.0, 1.0), ("2026-12-22", 110.0, 110.0, 1.0)]}
+    ps = _IncStore(bars, {"A": [("2026-12-20", 10)]})
+    buy = _tc("buy", 100_000.0, "2026-12-15")
+    events = [_fill("A", "BUY", "2026-12-15", 100_000.0, cost=round(buy["total_inr"], 2), seq=1)]
+    start = 200_000.0
+    at = pc.default_after_tax_at(events, ps, start, calendar=INC_CAL, costs=COSTS)
+    res = at("2026-12-22")
+    cash = start - 100_000.0 - round(buy["total_inr"], 2)
+    interest = cash * RATE * 7 / 365
+    # 1,00,000 at Rs 100 = 1,000 shares -> Rs 10 x 1,000 = Rs 10,000 of dividends
+    nav = cash + interest + 10_000.0 + 110_000.0
+    sell = _tc("sell", 110_000.0, "2026-12-22", "rank_101_200")
+    gain = 110_000.0 - (sell["total_inr"] - sell["stt_inr"]) - (100_000.0 + round(buy["total_inr"], 2) - buy["stt_inr"])
+    cg_tax = gain * 0.20 * 1.04                                # short-term (held 7 days), 20% from 23 Jul 2024, cess 4%
+    income_tax = (10_000.0 + interest) * 0.30 * 1.04
+    assert res["status"] == "ok"
+    assert res["pre_tax_nav_inr"] == pytest.approx(nav, abs=0.01)
+    assert res["redemption_charges_inr"] == pytest.approx(sell["total_inr"], abs=0.01)
+    assert res["capital_gains_tax_inr"] == pytest.approx(cg_tax, abs=0.01)
+    assert res["income_tax_inr"] == pytest.approx(income_tax, abs=0.01)
+    assert res["value_inr"] == pytest.approx(nav - sell["total_inr"] - cg_tax - income_tax, abs=0.02)
+
+
+def test_after_tax_value_carries_losses_forward_to_the_redemption():
+    """G047 Step 12: FY taxes chained with carry-forward (fy_tax carried_stcl / carried_ltcl) through the redemption
+    at the mark. A short-term loss realised in FY 2026-27 lowers the tax on redeeming an open lot in FY 2027-28."""
+    from decision import ledger as led, rules
+    cal = ["2026-12-15", "2027-01-15", "2027-05-03"]
+    bars = {"L": [("2026-12-15", 100.0, 100.0, 1.0), ("2027-01-15", 80.0, 80.0, 1.0), ("2027-05-03", 80.0, 80.0, 1.0)],
+            "W": [("2026-12-15", 100.0, 100.0, 1.0), ("2027-01-15", 100.0, 100.0, 1.0), ("2027-05-03", 150.0, 150.0, 1.0)]}
+    ps = _IncStore(bars, {}, through="2027-05-03")
+    events = [_fill("L", "BUY", "2026-12-15", 100_000.0, seq=1), _fill("W", "BUY", "2026-12-15", 100_000.0, seq=2),
+              _fill("L", "SELL", "2027-01-15", 80_000.0, open_=80.0, seq=3)]
+    costs = json.loads(json.dumps(COSTS))
+    for k in ("tbill_91d_cutoff_yield",):
+        costs["risk_free_and_cash_yield"][k] = []
+    costs["risk_free_and_cash_yield"]["_history_file"] = None
+    at = pc.default_after_tax_at(events, ps, 300_000.0, calendar=cal, costs=costs)
+    res = at("2027-05-03")
+    import costs_tax
+    s1 = costs_tax.trade_cost("sell", 80_000.0, "2027-01-15", constants=costs)
+    b = costs_tax.trade_cost("buy", 100_000.0, "2026-12-15", constants=costs)
+    loss = 80_000.0 - (0.0 - s1["stt_inr"]) - (100_000.0 + 0.0 - b["stt_inr"])     # fills booked with cost 0 here
+    s2 = costs_tax.trade_cost("sell", 150_000.0, "2027-05-03", liquidity_bucket="rank_101_200", constants=costs)
+    gain = 150_000.0 - (s2["total_inr"] - s2["stt_inr"]) - (100_000.0 + 0.0 - b["stt_inr"])
+    assert loss < 0
+    # FY 2027-28 rates: the 2027-03-31 entries are past their date -> flagged, still the last value in force
+    assert res["capital_gains_tax_inr"] == pytest.approx((gain + loss) * 0.20 * 1.04, abs=0.01)
+    assert any(f.startswith("EXPIRED_RATE:") for f in res["flags"])
+    assert res["fy"]["FY2026-27"]["carry_forward_stcl"] == pytest.approx(-loss, abs=0.01)
+
+
+# ---- D39 test 2, test 3, 12-month warning, 24-month sunset (G047) ----
+def _months(start, n):
+    return [pc.add_months(dt.date.fromisoformat(start), i).isoformat() for i in range(n + 1)]
+
+
+LONG_CAL = _months("2026-12-14", 24)
+
+
+def _filled_costs():
+    costs = copy.deepcopy(COSTS)
+    for f in costs["index_fund_tax_shadow"]["funds"].values():
+        f["expense_ratio_pct"]["value"] = 0.3
+        f["exit_load_pct"]["value"] = 0.0
+        f["exit_load_within_days"]["value"] = 0
+    return costs
+
+
+def _long_levels(growth_mom=0.01, growth_qual=0.01):
+    out = {N50: {}, MOM: {}, QUAL: {}}
+    for i, d in enumerate(LONG_CAL):
+        out[N50][d] = 20000.0 * (1.008 ** i)
+        out[MOM][d] = 30000.0 * ((1 + growth_mom) ** i)
+        out[QUAL][d] = 25000.0 * ((1 + growth_qual) ** i)
+    return out
+
+
+def _long_run(tmp_path, at_growth, costs=None, asof=None, crit=None, reviewed=None):
+    cfg = copy.deepcopy(CFG)
+    if crit is not None:
+        cfg["switch_on"]["test3"]["critical_bugs"] = crit
+    cfg["switch_on"]["test3"]["reviewed_on"] = reviewed
+    navf = lambda d: 1_000_000.0 * (1.012 ** LONG_CAL.index(d)) if d in LONG_CAL else None
+    atf = lambda d: {"status": "ok", "value_inr": 1_000_000.0 * ((1 + at_growth) ** LONG_CAL.index(d)), "flags": []} \
+        if d in LONG_CAL else None
+    (tmp_path / pc.FILE).write_text(json.dumps({"start_session": LONG_CAL[0], "start_recorded_ist": "x"}),
+                                    encoding="utf-8")
+    return pc.build(ledger_dir=tmp_path, calendar=LONG_CAL, asof=asof or LONG_CAL[-1], persist=False,
+                    costs=costs or _filled_costs(), bench_dir=None, nav_at=navf, after_tax_at=atf, config=cfg,
+                    levels=_long_levels(), level_notes={})["public"]
+
+
+def test_test2_computed_with_after_tax_value(tmp_path):
+    """G047: D39 test 2 at the 24-month mark compares the model's after-tax value with the 50/50 Momentum 30 +
+    Quality 30 index-fund tax shadow (bought at the model's start value, held, redeemed once): PASS needs an excess
+    of at least +1.5% a year AND ahead in at least 5 of 8 quarters (main: status NOT_COMPUTED)."""
+    pub = _long_run(tmp_path, at_growth=0.02)                       # ~26.8%/yr after tax vs the shadow's ~12%
+    m24 = next(m for m in pub["marks"] if m["months"] == 24)
+    t2 = m24["test2"]
+    assert t2["status"] == "PASS", t2
+    assert t2["excess_pct_per_year"] >= 1.5 and t2["quarters_ahead"] == 8 and len(t2["quarters"]) == 8
+    assert m24["sunset"]["status"] == "NOT_TRIGGERED"
+    weak = _long_run(tmp_path, at_growth=0.005)                     # trails the shadow
+    w24 = next(m for m in weak["marks"] if m["months"] == 24)
+    assert w24["test2"]["status"] == "FAIL" and w24["test2"]["quarters_ahead"] == 0
+    assert w24["sunset"]["status"] == "RETIRE_RECOMMENDED"
+    m12 = next(m for m in weak["marks"] if m["months"] == 12)
+    assert m12["early_warning"]["state"] == "BEHIND" and m12["early_warning"]["gap_pct_points"] < 0
+    assert m12["test2"]["status"] == "TOO_EARLY"
+
+
+def test_test2_not_computed_while_the_shadow_inputs_are_null(tmp_path):
+    pub = _long_run(tmp_path, at_growth=0.02, costs=COSTS)
+    t2 = next(m for m in pub["marks"] if m["months"] == 24)["test2"]
+    assert t2["status"] == "NOT_COMPUTED" and "expense_ratio_pct" in t2["reason"]
+
+
+def test_test3_needs_a_reviewed_critical_bug_list(tmp_path):
+    """D39 test 3: no critical bug open or fixed in the trailing 90 days, from the dated list in paper_clock.json;
+    a list not reviewed on or after the mark session gives NOT_COMPUTED (fail closed, never a silent pass)."""
+    pub = _long_run(tmp_path, at_growth=0.02)
+    assert next(m for m in pub["marks"] if m["months"] == 24)["test3"]["status"] == "NOT_COMPUTED"
+    ok = _long_run(tmp_path, at_growth=0.02, crit=[], reviewed=LONG_CAL[-1])
+    assert next(m for m in ok["marks"] if m["months"] == 24)["test3"]["status"] == "PASS"
+    bad = _long_run(tmp_path, at_growth=0.02, reviewed=LONG_CAL[-1],
+                    crit=[{"id": "G999", "opened": "2028-09-01", "fixed": "2028-10-01", "source": "test"}])
+    t3 = next(m for m in bad["marks"] if m["months"] == 24)["test3"]
+    assert t3["status"] == "FAIL" and t3["within_90_days"] == ["G999"]
+
+
+def test_after_tax_lines_in_the_public_block(tmp_path):
+    """The public block gets the model's after-tax return and the 50/50 shadow's (percent only, no rupees)."""
+    pub = _long_run(tmp_path, at_growth=0.02, asof=LONG_CAL[3])
+    keys = {x["key"]: x for x in pub["lines"]}
+    assert keys[pc.MODEL_AFTER_TAX_KEY]["return_since_start_pct"] == pytest.approx(100 * (1.02 ** 3 - 1), abs=1e-3)
+    assert keys[pc.SHADOW_PAIR_KEY]["status"] == "ok"
+    assert "value_inr" not in json.dumps(pub) and "nav_inr" not in json.dumps(pub)
+
+
+def test_shadow_lines_are_valued_at_the_model_start_value(tmp_path):
+    """The index-fund shadow is worked out on the model's own start value (about Rs 10 lakh), so the yearly LTCG
+    exemption has its real weight (on a start of 100 it swallowed every long-term gain)."""
+    pub = _long_run(tmp_path, at_growth=0.02)
+    keys = {x["key"]: x for x in pub["lines"]}
+    tri = keys[MOM]["return_since_start_pct"]
+    sh = keys["SHADOW " + MOM]["return_since_start_pct"]
+    assert sh < tri - 1.0          # fund cost + LTCG above the exemption at the Rs 10 lakh scale
+
+
+def test_variants_registered_and_marked(tmp_path):
+    """G053 (D67, D82 #7): the five approved research variants are registered in paper_clock.json with their
+    registration date; the clock lists each one and marks it MISSING until its own replay exists (RN-2)."""
+    vs = CFG["research_variants"]
+    assert 3 <= len(vs) <= 5
+    assert [v["family"] for v in vs] == [1, 2, 3, 4, 5]
+    for v in vs:
+        assert v["registered_on"] == "2026-12-16" and v["approved"].startswith("D82 #7")
+        assert v["id"] and v["rule"] and v["status"] == "REGISTERED"
+    assert "at most 2" not in json.dumps(CFG)
+    write_side(tmp_path, run(tmp_path, "2026-12-14"))
+    pub = run(tmp_path, "2026-12-18")["public"]
+    marks = {v["id"]: v for v in pub["research_variants"]}
+    assert set(marks) == {v["id"] for v in vs}
+    for v in marks.values():
+        assert v["mark_status"] == "MISSING" and "RN-2" in v["reason"]

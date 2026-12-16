@@ -290,6 +290,28 @@
       }
     ]
   },
+  "investor_income_tax_assumption": {
+    "_about": "MB-3 (G047, register ST7-9 and BA-1, 16 Dec 2026): the investor's own income-tax assumption used ONLY by the paper clock's model after-tax value (engine/decision/paper_clock.py) for the model's dividends and idle-cash interest (income taxed at the slab rate: slab x (1 + surcharge) x (1 + health_education_cess)); capital gains use capital_gains_listed_equity_and_equity_mf above through costs_tax.fy_tax with this surcharge_rate (capped there by surcharge_cap_on_these_gains). These are Jay's settings, not market or statutory numbers: change them by adding a new dated entry. The dividend surcharge cap (register ST7-9: at most 15% on dividend income) is not entered until it is read from a primary page; while surcharge_rate is above 0 the full rate is applied to dividends (conservative: never less tax) and the result carries DIVIDEND_SURCHARGE_CAP_NOT_SOURCED.",
+    "_added_on": "2026-12-16",
+    "slab_rate": [
+      {
+        "value": 0.3,
+        "effective_from": "2018-04-01",
+        "status": "ASSUMPTION",
+        "source": "Jay's own setting; default 30% = the highest slab (register ST7-9 default, BA-1)",
+        "note": "Rate at which the model's dividends and idle-cash interest are taxed (income from other sources at the slab rate). Editable by adding a dated entry."
+      }
+    ],
+    "surcharge_rate": [
+      {
+        "value": 0.0,
+        "effective_from": "2018-04-01",
+        "status": "ASSUMPTION",
+        "source": "Jay's own setting; default 0 (register ST7-9: income below the first surcharge threshold)",
+        "note": "Surcharge on the slab tax of dividends and interest and on capital-gains tax (the capital-gains part is capped by surcharge_cap_on_these_gains in fy_tax)."
+      }
+    ]
+  },
   "index_fund_tax_shadow": {
     "_about": "Batch 6A.8 (review C1 #8, D38/D39): the index-fund tax shadow benchmark = the matching factor TRI less the fund's expense ratio (daily accrual), with investor tax only on redemption at the end (STCG/LTCG by holding period and the rates of capital_gains_listed_equity_and_equity_mf above; no tax on the fund's internal rebalancing). Every value below is null until step 6.9 fills it from the AMC factsheet with its source and date; engine/backtest.py index_fund_shadow() then reports the shadow as NOT_COMPUTED (missing, never zero).",
     "_added_on": "2026-12-10",
