@@ -1740,6 +1740,15 @@ from a primary source.
 * Tests: 28 new (`test_b4_paper_clock.py`, `test_backtest.py`, `test_circuit_hits.py`, `test_trend_filter.py`).
 * Not done here: the independent india-backtest-auditor pass (Check 2); Jay's S11 / S14 decisions; the live grade (DH-4) and the info line (DH-2).
 
+### 3A.24 Sector trend (plan item DH-3, 16 Dec 2026, #129 `6818a05`; register D120)
+
+* Store: `engine/universe/backfill.py` `update_sector_indices()` fetches the 17 sectoral indices named in `engine/config/sector_index_map.json` from NSE MCP `get_index_history` in the evening market-data job - a one-time back-fill (about 85 calls) at the first run, then one call per index per evening; a failure keeps yesterday's bars, logs `SECTOR_INDEX_FAILED` (a `::warning::`) and never changes the run.
+* Map: 20 Nifty 500 industries, 17 with an index (Construction Materials -> Nifty Cement as the closest), 3 PROXY (median return of the member stocks); banks under Financial Services; names read from NSE's own MCP on 16 Dec 2026 (niftyindices blocked from the build sandbox).
+* `engine/decision/sector_trend.py`: FALLING = close below a falling 50-session average (20-session slope), UP / FLAT otherwise, SHORT_HISTORY under 70 closes, NO_DATA without a value on the signal close; settings registered before use.
+* Today's list: `todays_list.buy[].sector_trend` (tag 'against' when FALLING) on every BUY row and case-against check 9 SECTOR_AGAINST (last in the fixed order), display only; status `pipeline_status.sources.sector_trend`; validator + contract; SAMPLE rows show the tag. Recorded NSE replies in `engine/tests/fixtures/recorded_2026_12_16_sector/`.
+* Tests: 16 new (`test_sector_trend.py`, `test_case_against.py`, `test_nse_mcp.py`, `test_validate_latest.py`).
+* Not yet live: the back-fill (gate P8, Thu 17 Dec 2026 19:05 IST market-data run); until then each BUY row's tag is NO_DATA and check 9 is under 'Not checked today'. The family 8 sector replay and the grade use (DH-4); the chip and glossary (SW-3).
+
 ## 3B. What is built - news engine, the 09:30 newspaper reader, NSE filings, headline feeds, red flags, expert calls and themes, skills
 
 All times are IST. "Evidence" names the file, branch, commit, run or tool result each fact comes from.
