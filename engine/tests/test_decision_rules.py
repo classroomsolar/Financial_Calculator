@@ -64,7 +64,7 @@ def ctx(**kw):
     base = {"asof": ASOF, "execute_at": EX, "weekly": True, "paused": False, "no_new_buys": False, "rows": {},
             "flags": {}, "state": {"cash": 500_000.0, "positions": {}, "pending": []}, "ps": FakeStore({}),
             "sell_rules": SR, "start_value": 1_000_000.0, "costs": COSTS, "label": "SYNTHETIC_TEST_ONLY",
-            "sector_views": [], "calls": {}}
+            "sector_views": [], "calls": {}, "profit_review": MODEL["profit_review"]}
     base.update(kw)
     return base
 
@@ -337,37 +337,107 @@ def test_trim_fill_keeps_the_rest_of_the_position():
     assert st["positions"]["AAA"]["fraction"] == 0.5
 
 
-# ---------------- scorecard D18 ----------------
-IDX = [{"date": d, "open": 1000.0, "close": 1000.0} for d in S[-60:]]
+# ---------------- scorecard D18 (pricing Dec10 / ST7-3, G030; hit-rate gate R9, G031; tilt step ST7-4, G037) --------
+IDX = [{"date": d, "open": 1000.0, "high": 1000.0, "low": 1000.0, "close": 1000.0} for d in S[-60:]]
 
 
-def call(direction=1, day=None, target=None, stop=None, sid="x--y", sym="AAA"):
-    return {"id": "FE-p1-call-1", "edition_date": day or S[-40], "paper": "FE", "symbol": sym, "direction": direction,
-            "action": "BUY" if direction > 0 else "SELL", "source_id": sid, "expert": "X", "firm": "Y",
-            "target": target, "stop_loss": stop}
+def call(direction=1, day=None, target=None, stop=None, sid="x--y", sym="AAA", published=None):
+    c = {"id": "FE-p1-call-1", "edition_date": day or S[-40], "paper": "FE", "symbol": sym, "direction": direction,
+         "action": "BUY" if direction > 0 else "SELL", "source_id": sid, "expert": "X", "firm": "Y",
+         "target": target, "stop_loss": stop}
+    if published is not None:
+        c["published_ist"] = published
+    return c
 
 
 def bars(path):
-    return [{"date": d, "open": path(i), "close": path(i), "adj_factor": 1.0} for i, d in enumerate(S[-60:])]
+    """open = high = low = close = path(i); traded value / volume = path(i) (session VWAP = the price)."""
+    return [{"date": d, "open": path(i), "high": path(i), "low": path(i), "close": path(i), "volume": 1000.0,
+             "traded_value": 1000.0 * path(i), "adj_factor": 1.0} for i, d in enumerate(S[-60:])]
 
 
-def test_call_priced_from_next_open_and_resolved_at_expiry():
+def test_call_priced_from_next_session_vwap_and_resolved_at_expiry():
     b = bars(lambda i: 100.0 + i)                                            # +1 a session
     r = scorecard.price_call(call(), b, IDX, S, ASOF, 30)
-    i0 = S[-60:].index(S[-40])
-    assert r["state"] == "RESOLVED" and r["entry_date"] == S[-40] and r["exit_date"] == S[-60:][i0 + 29]
+    i0 = S[-60:].index(S[-40]) + 1                                           # no publication time -> next session
+    assert r["state"] == "RESOLVED" and r["entry_date"] == S[-60:][i0] and r["exit_date"] == S[-60:][i0 + 29]
+    assert r["entry_basis"] == "VWAP"
     assert r["raw_excess_pct"] == pytest.approx(100 * ((100 + i0 + 29) / (100 + i0) - 1))
 
 
 def test_target_and_stop_resolve_early_and_sell_calls_invert():
     b = bars(lambda i: 100.0 + i)
-    i0 = S[-60:].index(S[-40])
+    i0 = S[-60:].index(S[-40]) + 1
     r = scorecard.price_call(call(target=100 + i0 + 5), b, IDX, S, ASOF, 30)
     assert r["exit_date"] == S[-60:][i0 + 5]
     r = scorecard.price_call(call(direction=-1, stop=100 + i0 + 3), b, IDX, S, ASOF, 30)
     assert r["exit_date"] == S[-60:][i0 + 3] and r["raw_excess_pct"] < 0     # sell call against a rising stock
     assert scorecard.price_call(call(day=S[-5]), b, IDX, S, ASOF, 30)["state"] == "OPEN"
     assert scorecard.price_call(call(), [], IDX, S, ASOF, 30)["state"] == "UNPRICED"
+
+
+def _t(day, hhmm):
+    return f"{day}T{hhmm}:00+05:30"
+
+
+def test_scorecard_entry_is_vwap_after_publication():
+    """G030 (Dec10): bar open 100, traded value / volume 103, facts published 10:03 on the edition day -> entry 103
+    on T+1 (the first session that STARTS after publication), not the edition day's open."""
+    day = S[-40]
+    b = bars(lambda i: 100.0)
+    nxt = S[S.index(day) + 1]
+    for x in b:
+        if x["date"] == nxt:
+            x.update(open=100.0, traded_value=103_000.0, volume=1000.0, high=104.0, low=99.0, close=101.0)
+    r = scorecard.price_call(call(day=day, published=_t(day, "10:03")), b, IDX, S, ASOF, 30)
+    assert r["entry_date"] == nxt and r["entry_price"] == pytest.approx(103.0) and r["entry_basis"] == "VWAP"
+    # published before the 09:15 open: the edition day's own session is after publication
+    r = scorecard.price_call(call(day=day, published=_t(day, "08:40")), b, IDX, S, ASOF, 30)
+    assert r["entry_date"] == day
+    # published on a later day (a late paper): the first session after that time
+    r = scorecard.price_call(call(day=day, published=_t(nxt, "11:00")), b, IDX, S, ASOF, 30)
+    assert r["entry_date"] == S[S.index(day) + 2]
+    # no publication time -> the next session after the edition date
+    assert scorecard.price_call(call(day=day), b, IDX, S, ASOF, 30)["entry_date"] == nxt
+
+
+def test_scorecard_vwap_uses_adj_factor():
+    """ST7-3 (Step 12): VWAP = traded value / RAW volume x the bar's adj_factor, so it stays right when a reviewed
+    demerger factor (G044) scales the prices but not the volume."""
+    day = S[-40]
+    nxt = S[S.index(day) + 1]
+    adj, raw = bars(lambda i: 50.0), bars(lambda i: 100.0)
+    for x in adj:
+        if x["date"] == nxt:                    # adjusted bar: prices x 0.5, volume NOT scaled (G044 demerger path)
+            x.update(adj_factor=0.5, volume=1000.0, traded_value=206_000.0)
+    for x in raw:
+        if x["date"] == nxt:
+            x.update(volume=1000.0, traded_value=206_000.0)
+    r = scorecard.price_call(call(day=day), adj, IDX, S, ASOF, 30, bars_raw=raw)
+    assert r["entry_price"] == pytest.approx(103.0)                        # 206 x 0.5, not 206_000 / 1000 = 206
+
+
+def test_scorecard_vwap_zero_volume():
+    day = S[-40]
+    nxt = S[S.index(day) + 1]
+    b = bars(lambda i: 100.0)
+    for x in b:
+        if x["date"] == nxt:
+            x.update(volume=0.0, traded_value=0.0, high=110.0, low=95.0, close=105.0)
+    r = scorecard.price_call(call(day=day), b, IDX, S, ASOF, 30)
+    assert r["entry_price"] == pytest.approx((110 + 95 + 105) / 3) and r["entry_basis"] == "TYPICAL_PRICE"
+    assert "volume" in r["entry_note"]
+
+
+def test_index_leg_uses_the_typical_price_of_the_entry_session():
+    day = S[-40]
+    nxt = S[S.index(day) + 1]
+    idx = [dict(x) for x in IDX]
+    for x in idx:
+        if x["date"] == nxt:
+            x.update(open=900.0, high=1030.0, low=970.0, close=1000.0)    # typical 1000, open 900
+    r = scorecard.price_call(call(day=day), bars(lambda i: 100.0), idx, S, ASOF, 30)
+    assert r["index_entry"] == pytest.approx(1000.0) and r["index_return_pct"] == pytest.approx(0.0)
 
 
 def test_shrunk_hit_rate_gate_and_repeat_calls_counted_once():
@@ -388,12 +458,48 @@ def test_shrunk_hit_rate_gate_and_repeat_calls_counted_once():
     assert scf["rows"][0]["avg_excess_return_pct"] == pytest.approx(-0.22) and not scf["rows"][0]["eligible_for_weight"]
 
 
+def test_hit_rate_hidden_below_20_resolved():
+    """R9 (G031): both hit rates are null with a note while fewer than 20 calls are resolved; from 20 on, numbers."""
+    cfg = MODEL["scorecard"]
+    assert cfg["min_calls_to_show"] == 20
+    up = bars(lambda i: 100.0 + i)
+    calls = [call(sym=f"S{k}", day=S[-60]) for k in range(20)]
+    r19 = scorecard.build(calls[:19], bars_adj=lambda s: up, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)["rows"][0]
+    assert r19["calls_resolved"] == 19
+    assert r19["hit_rate_raw_pct"] is None and r19["hit_rate_shrunk_pct"] is None
+    assert r19["hit_rate_note"] == "too few calls (19 of 20)"
+    sc20 = scorecard.build(calls, bars_adj=lambda s: up, index_bars=IDX, calendar=S, asof=ASOF, cfg=cfg)
+    r20 = sc20["rows"][0]
+    assert r20["hit_rate_raw_pct"] == 100.0 and r20["hit_rate_shrunk_pct"] == pytest.approx(100 * 30 / 40)
+    assert r20.get("hit_rate_note") is None
+    assert sc20["rules"]["min_calls_to_show"] == 20
+
+
 def test_rank_tilt_only_for_eligible_sources_inside_the_band():
-    sc = {"rows": [{"source_id": "good", "eligible_for_weight": True}, {"source_id": "new", "eligible_for_weight": False}],
+    sc = {"rows": [{"source_id": "good", "eligible_for_weight": True, "hit_rate_shrunk_pct": 70.0},
+                   {"source_id": "new", "eligible_for_weight": False, "hit_rate_shrunk_pct": None}],
           "active": [{"source_id": "good", "symbol": "A", "direction": 1}, {"source_id": "good", "symbol": "B", "direction": -1},
                      {"source_id": "good", "symbol": "C", "direction": 1}, {"source_id": "new", "symbol": "D", "direction": 1}]}
     t = scorecard.rank_tilts(sc, {"A": 30, "B": 10, "C": 61, "D": 5}, MODEL["scorecard"])
     assert t == {"A": 5, "B": -5}                                             # C outside 1-60, D not eligible
+
+
+def test_tilt_scales_with_evidence():
+    """ST7-4 (G037): step = direction x round(5 x min(1, (shrunk - 50) / 10)), summed over sources, capped +/-5."""
+    def sc(sources, direction=1):
+        return {"rows": [{"source_id": s, "eligible_for_weight": True, "hit_rate_shrunk_pct": h} for s, h in sources],
+                "active": [{"source_id": s, "symbol": "A", "direction": direction} for s, _ in sources]}
+    cfg = MODEL["scorecard"]
+    assert scorecard.rank_tilts(sc([("p", 56.0)]), {"A": 10}, cfg) == {"A": 3}
+    assert scorecard.rank_tilts(sc([("p", 60.0), ("q", 60.0)]), {"A": 10}, cfg) == {"A": 5}       # 10 -> cap 5
+    assert scorecard.rank_tilts(sc([("p", 56.0)], -1), {"A": 10}, cfg) == {"A": -3}               # SELL call: down
+    assert scorecard.rank_tilts(sc([("p", 60.0), ("q", 60.0)], -1), {"A": 10}, cfg) == {"A": -5}
+    assert scorecard.rank_tilts(sc([("p", 55.0)]), {"A": 10}, cfg) == {"A": 3}                    # 2.5 rounds half up
+    assert scorecard.rank_tilts(sc([("p", 50.4)]), {"A": 10}, cfg) == {}                          # step 0: no move
+    mixed = {"rows": [{"source_id": "p", "eligible_for_weight": True, "hit_rate_shrunk_pct": 60.0},
+                      {"source_id": "q", "eligible_for_weight": True, "hit_rate_shrunk_pct": 57.0}],
+             "active": [{"source_id": "p", "symbol": "A", "direction": 1}, {"source_id": "q", "symbol": "A", "direction": -1}]}
+    assert scorecard.rank_tilts(mixed, {"A": 10}, cfg) == {"A": 1}                                # +5 (60%) - 4 (57%: 3.5 up)
 
 
 # ---------------- G032 (B2-3): a holding the engine cannot value ----------------
@@ -690,3 +796,119 @@ def test_universe_removed_reads_the_store_status_and_fails_closed_on_a_short_lis
     assert prices.universe_removed(dict(ch, status="stale")) == {}
     assert prices.universe_removed(None) == {}
     assert prices.universe_removed(dict(ch, removed_count=30)) == {"AAA": "2026-12-03", None: "2026-12-03"}
+
+
+# ---------------- D22e profit sell-review (ST7-8, G035): WATCH only, weekly check only, never an order ----------------
+def _gain_series(n_back, last):
+    return flat(n_back, lambda i, n: 100.0 if i < n - 1 else last)
+
+
+def _gain_one(last, weekly, cash=950_000.0):
+    """One model holding of Rs 50,000 bought 60 sessions ago, the rest cash (weight about 6%: no trim)."""
+    acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": _gain_series(60, last)}), rows={"AAA": row("AAA", 5)},
+                                    state={"cash": cash, "positions": {"AAA": pos(60)}, "pending": []}, weekly=weekly))
+    return {a["symbol"]: a for a in acts}.get("AAA"), orders
+
+
+def test_profit_review_watch_row():
+    """A model holding +30% after about 60 sessions beats Sir's compound 0.033%/day goal after costs and tax ->
+    WATCH D22e 'review this profit', no order (D22e: no forced sale)."""
+    a, orders = _gain_one(130.0, True)
+    assert (a["action"], a["rule"]) == ("WATCH", "D22e")
+    assert orders == []
+    assert "no forced sale" in a["reason"].lower()
+    rule_ev = [e["text"] for e in a["evidence"] if e["kind"] == "RULE"]
+    assert rule_ev and "0.033%" in rule_ev[0]
+    money = [e["text"] for e in a["evidence"] if e["kind"] == "PRICE"]
+    assert money and "tax" in money[0] and "sell costs" in money[0]
+    assert a["real_trading_authorized"] is False and a["blocked_by"] == []
+
+
+def test_profit_review_only_at_the_weekly_check():
+    a, _ = _gain_one(130.0, False)
+    assert a is None                                     # no D22e row on a non-weekly day
+
+
+def test_profit_review_not_when_the_goal_is_not_met():
+    # +0.5% before costs and tax after about 60 sessions: below the compound goal once costs and tax are taken off
+    a, _ = _gain_one(100.5, True)
+    assert a is None
+
+
+def test_profit_review_the_numbers():
+    a, _ = _gain_one(130.0, True)
+    assert a["rule"] == "D22e"
+    import costs_tax
+    entry, value, cost = S[-60], 65_000.0, 50_000.0
+    # no liquidity rank in the context -> the rank_101_200 slippage bucket (the conservative one, rules.liquidity_bucket)
+    buy = costs_tax.trade_cost("buy", cost, entry, liquidity_bucket="rank_101_200", constants=COSTS)["total_inr"]
+    sell = costs_tax.trade_cost("sell", value, EX, liquidity_bucket="rank_101_200", constants=COSTS)["total_inr"]
+    rate = costs_tax.rate_on(COSTS["capital_gains_listed_equity_and_equity_mf"]["stcg_rate"], EX)[0]
+    cess = costs_tax.rate_on(COSTS["capital_gains_listed_equity_and_equity_mf"]["health_education_cess"], EX)[0]
+    net = 15_000.0 - buy - sell - 15_000.0 * rate * (1 + cess)
+    days = (dt.date.fromisoformat(ASOF) - dt.date.fromisoformat(entry)).days
+    goal = 100 * ((1 + 0.033 / 100) ** days - 1)
+    assert f"{100 * net / cost:.2f}%" in a["reason"] and f"{goal:.2f}%" in a["reason"]
+
+
+def test_profit_review_never_with_a_sell_or_trim():
+    # +200% -> the position is above 10% of the model: TRIM D22d comes first and no D22e row is added
+    acts, _ = rules.decide(ctx(ps=FakeStore({"AAA": _gain_series(60, 300.0)}), rows={"AAA": row("AAA", 5)},
+                               state={"cash": 850_000.0, "positions": {"AAA": pos(60)}, "pending": []}, weekly=True))
+    assert [(x["action"], x["rule"]) for x in acts] == [("TRIM", "D22d")]
+
+
+# ---------------- validator / contract: rule D22e, hit_rate_note, mf_navs[].tracks (SW-1) ----------------
+def _sample():
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[2] / "website" / "data" / "sample_latest_2_1.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _d22e_action():
+    return {"symbol": "SMPL_A", "name": None, "action": "WATCH", "rule": "D22e", "reason": "Profit review.",
+            "evidence": [{"kind": "RULE", "text": "D22e", "source": "x", "asof": None}], "rank": 3,
+            "signal_at": "close 2026-12-04", "execute_at": "next open 2026-12-07", "blocked_by": [],
+            "real_trading_authorized": False}
+
+
+def test_validator_accepts_a_d22e_watch_row_at_the_weekly_check():
+    import validate_latest_json as V
+    doc = _sample()
+    doc["actions"].append(_d22e_action())
+    assert V.validate(doc, "2.1") == []
+
+
+def test_validator_refuses_d22e_as_an_order_or_on_a_non_weekly_day():
+    import validate_latest_json as V
+    doc = _sample()
+    doc["actions"].append(dict(_d22e_action(), action="SELL"))
+    assert any("D22e" in e and "only a WATCH" in e for e in V.validate(doc, "2.1"))
+    doc = _sample()
+    doc["actions"].append(_d22e_action())
+    doc["pipeline_status"]["sources"]["engine_mode"]["weekly_check"] = False
+    assert any("D22e" in e and "weekly check" in e for e in V.validate(doc, "2.1"))
+
+
+def test_validator_refuses_a_hit_rate_below_the_gate_once_the_engine_writes_it():
+    import validate_latest_json as V
+    doc = _sample()
+    doc["scorecard_rules"]["min_calls_to_show"] = 20
+    errs = V.validate(doc, "2.1")
+    assert any("hit rate" in e and "20" in e for e in errs)
+    for r in doc["scorecard"]:
+        if r["calls_resolved"] < 20:
+            r.update(hit_rate_raw_pct=None, hit_rate_shrunk_pct=None,
+                     hit_rate_note=f"too few calls ({r['calls_resolved']} of 20)")
+    assert V.validate(doc, "2.1") == []
+
+
+def test_validator_rechecks_the_fund_name_against_tracks():
+    import validate_latest_json as V
+    doc = _sample()
+    doc["mf_navs"] = [{"scheme_code": "148703", "scheme_name": "UTI Nifty 200 Momentum 30 Index Fund - Direct Plan - "
+                       "Growth", "nav": 10.0, "nav_date": "2026-12-04", "source": "SYNTHETIC_TEST_ONLY amfi_navall",
+                       "tracks": "NIFTY200 Momentum 30"}]
+    assert V.validate(doc, "2.1") == []
+    doc["mf_navs"][0]["scheme_name"] = "UTI Nifty 50 Index Fund - Direct Plan - Growth"
+    assert any("NAME_MISMATCH" in e for e in V.validate(doc, "2.1"))

@@ -1,2 +1,15 @@
-scheme_code,label
-120716,UTI Nifty 50 Index Fund - Direct Plan - Growth (verified on MFapi.in 7 Dec 2026)
+scheme_code,label,tracks,expect,plan,option
+120716,UTI Nifty 50 Index Fund - Direct Plan - Growth (verified on MFapi.in 7 Dec 2026),NIFTY 50,Nifty 50 Index Fund,Direct Plan,Growth
+148703,UTI Nifty 200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+150591,Bandhan NIFTY200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+152931,Baroda BNP Paribas Nifty200 Momentum 30 Index Fund - Direct Plan - Growth Option (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+152430,HDFC NIFTY200 Momentum 30 Index Fund - Direct Plan - Growth Option (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+150452,ICICI Prudential Nifty 200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+151781,Kotak Nifty 200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+149800,Motilal Oswal Nifty 200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+153662,SBI Nifty200 Momentum 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Momentum 30,NIFTY200 Momentum 30 Index Fund,Direct Plan,Growth
+152859,UTI Nifty 200 Quality 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Quality 30,NIFTY200 Quality 30 Index Fund,Direct Plan,Growth
+153114,Bandhan Nifty 200 Quality 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Quality 30,NIFTY200 Quality 30 Index Fund,Direct Plan,Growth
+153546,ICICI Prudential Nifty200 Quality 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Quality 30,NIFTY200 Quality 30 Index Fund,Direct Plan,Growth
+153660,Kotak Nifty 200 Quality 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Quality 30,NIFTY200 Quality 30 Index Fund,Direct Plan,Growth
+153555,SBI Nifty200 Quality 30 Index Fund - Direct Plan - Growth (AMFI NAVAll 12 and 16 Dec 2026),NIFTY200 Quality 30,NIFTY200 Quality 30 Index Fund,Direct Plan,Growth

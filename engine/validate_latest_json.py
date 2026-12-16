@@ -37,6 +37,10 @@ performance.benchmark stale vs sessions_behind.
 Privacy (all versions): besides the exact FORBIDDEN_KEYS, a key is refused when one of its words is a private
 word (FORBIDDEN_KEY_TOKENS: my_portfolio, Holdings, net_worth_inr, bank_balance, owner ...), and a text is refused
 for a spaced Indian mobile number, a spaced 12-digit Aadhaar-style number or a PAN in any letter case.
+SW-1 (16 Dec 2026, _check_sw1): a D22e profit sell-review row is a WATCH only and only on a weekly-check file
+(ST7-8); once the engine writes scorecard_rules.min_calls_to_show, a source with fewer resolved calls has both hit
+rates null and a hit_rate_note (R9, G031); an mf_navs row with `tracks` must carry a scheme name that names that
+index fund (G123 re-check: NAME_MISMATCH).
 """
 from __future__ import annotations
 
@@ -244,6 +248,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_todays_list(doc, flagged, paused, nnb, state)
     errors += _check_batch3(doc)
     errors += _check_reader_quality(doc)
+    errors += _check_sw1(doc)
     codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -266,6 +271,43 @@ def validate_2_1(doc) -> list[str]:
 
 
 UNRESOLVED_FLAGS_MAX = 40
+
+
+def _norm(s) -> str:
+    """Lower case, letters and digits only ('NIFTY200 Momentum 30' == 'Nifty 200 Momentum 30')."""
+    return re.sub(r"[^a-z0-9]", "", str(s or "").lower())
+
+
+def _check_sw1(doc) -> list[str]:
+    """SW-1: D22e rows (ST7-8), the R9 hit-rate gate (G031), the mf_navs name re-check (G123)."""
+    errors = []
+    weekly = (((doc.get("pipeline_status") or {}).get("sources") or {}).get("engine_mode") or {}).get("weekly_check")
+    for i, a in enumerate(doc.get("actions") or []):
+        if a.get("rule") != "D22e":
+            continue
+        p = f"actions[{i}] {a.get('symbol')}"
+        if a.get("action") != "WATCH":
+            errors.append(f"FAIL {p}: rule D22e is a profit sell-review - only a WATCH row, never {a.get('action')} "
+                          "(no forced sale, D23)")
+        if weekly is not True:
+            errors.append(f"FAIL {p}: rule D22e only at the weekly check (engine_mode.weekly_check is {weekly!r})")
+    show = (doc.get("scorecard_rules") or {}).get("min_calls_to_show")
+    if isinstance(show, int) and not isinstance(show, bool):
+        for i, r in enumerate(doc.get("scorecard") or []):
+            n = r.get("calls_resolved")
+            if isinstance(n, int) and n < show:
+                if r.get("hit_rate_raw_pct") is not None or r.get("hit_rate_shrunk_pct") is not None:
+                    errors.append(f"FAIL scorecard[{i}] {r.get('source_id')}: hit rate shown with {n} resolved calls "
+                                  f"(shown only from {show}, R9)")
+                if not r.get("hit_rate_note"):
+                    errors.append(f"FAIL scorecard[{i}] {r.get('source_id')}: hit_rate_note missing below {show} "
+                                  "resolved calls (R9)")
+    for i, n in enumerate(doc.get("mf_navs") or []):
+        tr = n.get("tracks")
+        if tr and _norm(tr) + "index" not in _norm(n.get("scheme_name")):
+            errors.append(f"FAIL mf_navs[{i}] {n.get('scheme_code')}: NAME_MISMATCH - scheme name "
+                          f"{str(n.get('scheme_name'))[:80]!r} does not name a {tr} index fund (G123)")
+    return errors
 
 
 def _check_reader_quality(doc) -> list[str]:

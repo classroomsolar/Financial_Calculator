@@ -1,15 +1,25 @@
-"""Expert stock-call scorecard (D18, D24; TipRanks idea, AD17).
+"""Expert stock-call scorecard (D18, Dec10; TipRanks idea, AD17).
 
-Each resolved, directional call from the newspapers is priced at the OPEN of the first NSE session on or
-after its edition date (the paper is read before the 09:15 open, D24), using the split/bonus-adjusted
-store series. It resolves at the first close at or beyond its stated target or stop-loss, else at the
-close of the `expiry_trading_days`-th session (default 30). Benchmark: the Nifty 500 index from the same
-store (a PRICE index: dividends ignored, VERIFY).
+Pricing (Sir's decision 10, 10 Dec 2026; ST7-3, G030): each resolved, directional call from the newspapers is
+priced at the session VWAP of the FIRST NSE session that STARTS after the facts were published - the edition day
+itself only if they were published before its 09:15 open, otherwise the next session (the reader publishes about
+10:00, so in practice T+1, fully after publication). No publication time -> the session after the edition date.
+  VWAP = traded value / RAW volume x the bar's adj_factor (right also when a reviewed demerger factor scales the
+         prices but not the volume, G044); volume 0 or no traded value -> the typical price (high + low + close) / 3,
+         with a note
+  index leg: the Nifty 500 has no VWAP, so its entry level is the same session's typical price (high + low + close) / 3
+It resolves at the first close at or beyond its stated target or stop-loss, else at the close of the
+`expiry_trading_days`-th session (default 30). Benchmark: the Nifty 500 index from the same store (a PRICE index:
+dividends ignored, VERIFY).
 
   excess = direction x (stock return - Nifty 500 return) - cost_pct      (0.22%, D18)
   hit    = excess > 0
   shrunk hit rate = (hits + a) / (resolved + a + b)   with Beta(a, b) = Beta(10, 10)
   eligible for rank weight = resolved >= 30 AND mean excess > 0 AND shrunk hit rate > 50%
+  shown (R9, G031): both hit rates are null with hit_rate_note "too few calls (n of 20)" while fewer than
+  `min_calls_to_show` (20) calls are resolved - in the engine, so every reader of latest.json gets the gate
+  rank tilt (D18 "at most +/-5", ST7-4, G037): each eligible source's open call moves the stock by
+  direction x round_half_up(5 x min(1, (shrunk hit rate - 50) / 10)); summed over sources; capped at +/-5
 
 A repeat of the same source's same-direction call on a stock while an earlier one is still open is
 counted once. Calls on an unresolved company, or HOLD/OTHER calls, are shown but never scored.
@@ -17,25 +27,85 @@ Until a source is eligible its calls move no rank (D18); views never create a BU
 """
 from __future__ import annotations
 
+import datetime as dt
+import math
 import statistics
+
+OPEN_HHMM = (9, 15)                 # NSE equity session start (IST); a session "starts after" publication
 
 
 def _sessions_after(calendar: list[str], day: str) -> list[str]:
     return [d for d in calendar if d >= day]
 
 
+def first_session_after_publication(calendar: list[str], edition_date: str, published_ist: str | None) -> str | None:
+    """G030: the first session (>= edition date) whose 09:15 IST open is after the publication time; no
+    publication time -> the first session after the edition date."""
+    if not published_ist:
+        return next((d for d in calendar if d > edition_date), None)
+    try:
+        pub = dt.datetime.fromisoformat(str(published_ist))
+    except ValueError:
+        return next((d for d in calendar if d > edition_date), None)
+    ist = dt.timezone(dt.timedelta(hours=5, minutes=30))
+    pub = pub.astimezone(ist) if pub.tzinfo else pub.replace(tzinfo=ist)
+    for d in calendar:
+        if d < edition_date:
+            continue
+        start = dt.datetime.combine(dt.date.fromisoformat(d), dt.time(*OPEN_HHMM), tzinfo=ist)
+        if start > pub:
+            return d
+    return None
+
+
+def _pos(x) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
+def typical_price(bar: dict) -> float | None:
+    h, lo, c = _pos(bar.get("high")), _pos(bar.get("low")), _pos(bar.get("close"))
+    return (h + lo + c) / 3 if None not in (h, lo, c) else None
+
+
+def entry_vwap(adj_bar: dict, raw_bar: dict | None) -> tuple[float | None, str, str | None]:
+    """-> (adjusted entry price, basis VWAP | TYPICAL_PRICE, note). VWAP = traded value / RAW volume x adj_factor."""
+    raw = raw_bar if raw_bar is not None else adj_bar
+    tv, vol = _pos(raw.get("traded_value")), _pos(raw.get("volume"))
+    f = _pos(adj_bar.get("adj_factor")) or 1.0
+    if tv is not None and vol is not None:
+        return tv / vol * f, "VWAP", None
+    tp = typical_price(adj_bar)
+    return tp, "TYPICAL_PRICE", ("volume 0 or no traded value on the entry session: typical price "
+                                 "(high + low + close) / 3 used")
+
+
 def price_call(call: dict, bars_adj: list[dict], index_bars: list[dict], calendar: list[str], asof: str,
-               expiry: int) -> dict:
-    """-> {"state": OPEN|RESOLVED|UNPRICED, entry/exit dates, excess_pct (RESOLVED), reason}."""
+               expiry: int, bars_raw: list[dict] | None = None) -> dict:
+    """-> {"state": OPEN|RESOLVED|UNPRICED, entry/exit dates, entry_price, entry_basis, excess_pct (RESOLVED), reason}.
+    bars_raw: the RAW bars of the same stock (traded value and raw volume for the VWAP); None = bars_adj."""
     by = {b["date"]: b for b in bars_adj if b["date"] <= asof}
+    rb = {b["date"]: b for b in bars_raw if b["date"] <= asof} if bars_raw is not None else None
     ib = {b["date"]: b for b in index_bars if b["date"] <= asof}
-    sess = [d for d in _sessions_after(calendar, call["edition_date"]) if d <= asof]
+    first = first_session_after_publication(calendar, call["edition_date"], call.get("published_ist"))
+    sess = [d for d in _sessions_after(calendar, first) if d <= asof] if first else []
     if not sess:
-        return {"state": "OPEN", "reason": "next open not reached yet"}
-    entry_day = next((d for d in sess if by.get(d) and by[d].get("open")), None)
-    if entry_day is None or not (ib.get(entry_day) and ib[entry_day].get("open")):
-        return {"state": "UNPRICED", "reason": "no open price for the stock or the Nifty 500 on the entry day"}
-    e, ie = by[entry_day]["open"], ib[entry_day]["open"]
+        return {"state": "OPEN", "reason": "first session after publication not reached yet"}
+    entry_day = e = ie = None
+    basis, note = None, None
+    for d in sess:                       # the first such session with a stock bar and an index bar (a suspension skips)
+        if by.get(d) and ib.get(d):
+            e, basis, note = entry_vwap(by[d], (rb or {}).get(d) if rb is not None else None)
+            ie = typical_price(ib[d])
+            if e is not None and ie is not None:
+                entry_day = d
+                break
+    if entry_day is None:
+        return {"state": "UNPRICED",
+                "reason": "no VWAP / typical price for the stock or the Nifty 500 on a session after publication"}
     after = [d for d in sess if d >= entry_day]
     sign = call["direction"]
     # printed target / stop are rupees at the time of the call: scale them like the entry bar (split/bonus later)
@@ -54,31 +124,37 @@ def price_call(call: dict, bars_adj: list[dict], index_bars: list[dict], calenda
             exit_day = d
         if exit_day:
             break
+    base = {"entry_date": entry_day, "entry_price": round(e, 6), "entry_basis": basis, "index_entry": round(ie, 6)}
+    if note:
+        base["entry_note"] = note
     if exit_day is None:
-        return {"state": "OPEN", "entry_date": entry_day, "reason": f"{len(after)} of {expiry} sessions"}
+        return {"state": "OPEN", **base, "reason": f"{len(after)} of {expiry} sessions"}
     xd = exit_day
     while xd and not ((by.get(xd) or {}).get("close") and (ib.get(xd) or {}).get("close")):
         prev = [d for d in after if d < xd]
         xd = prev[-1] if prev else None
     if not xd:
-        return {"state": "UNPRICED", "reason": "no close for the stock or the Nifty 500 on the exit day"}
+        return {"state": "UNPRICED", **base, "reason": "no close for the stock or the Nifty 500 on the exit day"}
     r = by[xd]["close"] / e - 1.0
     ri = ib[xd]["close"] / ie - 1.0
-    return {"state": "RESOLVED", "entry_date": entry_day, "exit_date": xd, "stock_return_pct": 100 * r,
+    return {"state": "RESOLVED", **base, "exit_date": xd, "stock_return_pct": 100 * r,
             "index_return_pct": 100 * ri, "raw_excess_pct": 100 * sign * (r - ri)}
 
 
-def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list[str], asof: str, cfg: dict) -> dict:
-    """calls: newsfeed.calls_from(...). bars_adj(symbol) -> adjusted bars. -> {"rows", "active", "rules"}."""
+def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list[str], asof: str, cfg: dict,
+          bars_raw=None) -> dict:
+    """calls: newsfeed.calls_from(...) (+ published_ist from the pipeline). bars_adj(symbol) -> adjusted bars;
+    bars_raw(symbol) -> raw bars (VWAP volume; None = the adjusted bars). -> {"rows", "active", "rules", "shrunk"}."""
     expiry = int(cfg.get("expiry_trading_days", 30))
     cost = float(cfg.get("cost_pct", 0.22))
     a, b = float(cfg.get("prior_alpha", 10)), float(cfg.get("prior_beta", 10))
     need = int(cfg.get("min_resolved_calls", 30))
+    show = int(cfg.get("min_calls_to_show", 20))
     per, active, open_key = {}, [], {}
     for c in sorted(calls, key=lambda c: (c["edition_date"], c["id"])):
         s = per.setdefault(c["source_id"], {"source_id": c["source_id"], "expert": c.get("expert"),
                                             "firm": c.get("firm"), "calls_total": 0, "excess": [], "hits": 0,
-                                            "first": c["edition_date"], "unscored": 0})
+                                            "first": c["edition_date"], "unscored": 0, "typical": 0})
         s["calls_total"] += 1
         if not c.get("symbol") or not c.get("direction"):
             s["unscored"] += 1
@@ -88,19 +164,23 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
         if prev and (prev["state"] == "OPEN" or (prev.get("exit_date") and prev["exit_date"] >= c["edition_date"])):
             s["calls_total"] -= 1                        # repeat of a call still open: counted once
             continue
-        res = price_call(c, bars_adj(c["symbol"]), index_bars, calendar, asof, expiry)
+        res = price_call(c, bars_adj(c["symbol"]), index_bars, calendar, asof, expiry,
+                         bars_raw=bars_raw(c["symbol"]) if bars_raw else None)
         open_key[key] = res
+        if res.get("entry_basis") == "TYPICAL_PRICE" and res["state"] in ("RESOLVED", "OPEN"):
+            s["typical"] += 1
         if res["state"] == "RESOLVED":
             ex = res["raw_excess_pct"] - cost
             s["excess"].append(ex)
             s["hits"] += 1 if ex > 0 else 0
         elif res["state"] == "OPEN":
             active.append({**c, "entry_date": res.get("entry_date")})
-    rows = []
+    rows, shrunk_of = [], {}
     for s in per.values():
         n = len(s["excess"])
         raw = round(100 * s["hits"] / n, 2) if n else None
         shrunk = round(100 * (s["hits"] + a) / (n + a + b), 2)
+        shrunk_of[s["source_id"]] = shrunk
         avg = round(statistics.fmean(s["excess"]), 3) if n else None
         reasons = []
         if n < need:
@@ -110,34 +190,58 @@ def build(calls: list[dict], *, bars_adj, index_bars: list[dict], calendar: list
         if shrunk <= 50:
             reasons.append("shrunk hit rate not above 50%")
         eligible = not reasons
-        rows.append({"source_id": s["source_id"], "expert": s["expert"], "firm": s["firm"],
-                     "calls_total": s["calls_total"], "calls_resolved": n, "hits": s["hits"],
-                     "hit_rate_raw_pct": raw, "hit_rate_shrunk_pct": shrunk, "avg_excess_return_pct": avg,
-                     "eligible_for_weight": eligible,
-                     "reason": ("eligible: 30+ resolved, positive excess after costs, shrunk hit rate above 50%"
-                                if eligible else "no rank weight: " + "; ".join(reasons)),
-                     "window": f"calls since {s['first']}"})
+        hidden = n < show                                # R9 (G031): no hit rate is shown below 20 resolved calls
+        row = {"source_id": s["source_id"], "expert": s["expert"], "firm": s["firm"],
+               "calls_total": s["calls_total"], "calls_resolved": n, "hits": s["hits"],
+               "hit_rate_raw_pct": None if hidden else raw, "hit_rate_shrunk_pct": None if hidden else shrunk,
+               "avg_excess_return_pct": avg, "eligible_for_weight": eligible,
+               "reason": ("eligible: 30+ resolved, positive excess after costs, shrunk hit rate above 50%"
+                          if eligible else "no rank weight: " + "; ".join(reasons)),
+               "window": f"calls since {s['first']}"}
+        if hidden:
+            row["hit_rate_note"] = f"too few calls ({n} of {show})"
+        if s["typical"]:
+            row["typical_price_entries"] = s["typical"]
+        rows.append(row)
     rows.sort(key=lambda r: (not r["eligible_for_weight"], -r["calls_resolved"], r["source_id"]))
-    rules = {"min_resolved_calls": need, "cost_pct": cost, "prior": cfg.get("prior", "Beta(10,10)"),
+    rules = {"min_resolved_calls": need, "min_calls_to_show": show, "cost_pct": cost,
+             "prior": cfg.get("prior", "Beta(10,10)"),
              "max_rank_move": int(cfg.get("max_rank_move", 5)), "eligible_rank_band": list(cfg.get("eligible_rank_band", [1, 60])),
              "expiry_trading_days": expiry, "benchmark": cfg.get("benchmark_index", "Nifty 500"),
-             "pricing": "open of the first NSE session on/after the edition date (D24)"}
-    return {"rows": rows, "active": active, "rules": rules}
+             "pricing": ("session VWAP (traded value / raw volume x adj_factor) of the first NSE session that starts "
+                         "after the facts were published (in practice the next session); volume 0 -> typical price "
+                         "(H+L+C)/3; Nifty 500 leg = that session's typical price (Dec10, G030)"),
+             "step_rule": cfg.get("step_rule", "direction x round_half_up(5 x min(1, (shrunk hit rate - 50) / 10)), "
+                                               "summed over sources, capped at +/-5")}
+    return {"rows": rows, "active": active, "rules": rules, "shrunk": shrunk_of}
+
+
+def tilt_step(shrunk_pct: float | None, cap: int = 5) -> int:
+    """ST7-4 (G037): places one eligible source's call moves a rank: round_half_up(cap x min(1, (shrunk - 50) / 10)),
+    never below 0 (a source at or under 50% is not eligible anyway)."""
+    if shrunk_pct is None:
+        return 0
+    x = cap * min(1.0, max(0.0, (float(shrunk_pct) - 50.0) / 10.0))
+    return int(math.floor(x + 0.5 + 1e-9))
 
 
 def rank_tilts(scorecard: dict, ranks: dict[str, int | None], cfg: dict) -> dict[str, int]:
-    """D18: {symbol: places moved up (+) or down (-)} from OPEN calls of ELIGIBLE sources, only for stocks
-    ranked inside the band, capped at +/- max_rank_move. Empty until a source qualifies."""
-    eligible = {r["source_id"] for r in scorecard["rows"] if r["eligible_for_weight"]}
+    """D18 / ST7-4: {symbol: places moved up (+) or down (-)} from OPEN calls of ELIGIBLE sources, only for stocks
+    ranked inside the band. Each call moves the stock by direction x tilt_step(its source's shrunk hit rate); the
+    moves are summed and the total capped at +/- max_rank_move. Empty until a source qualifies."""
+    rows = {r["source_id"]: r for r in scorecard["rows"] if r["eligible_for_weight"]}
+    shrunk = scorecard.get("shrunk") or {}
     lo, hi = cfg.get("eligible_rank_band", [1, 60])
     cap = int(cfg.get("max_rank_move", 5))
     net = {}
     for c in scorecard["active"]:
-        if c["source_id"] in eligible and c.get("symbol"):
-            net[c["symbol"]] = net.get(c["symbol"], 0) + c["direction"]
+        r = rows.get(c["source_id"])
+        if r is not None and c.get("symbol"):
+            h = shrunk.get(c["source_id"], r.get("hit_rate_shrunk_pct"))
+            net[c["symbol"]] = net.get(c["symbol"], 0) + c["direction"] * tilt_step(h, cap)
     out = {}
     for sym, v in net.items():
-        r = ranks.get(sym)
-        if r is not None and lo <= r <= hi and v:
-            out[sym] = cap if v > 0 else -cap
+        rk = ranks.get(sym)
+        if rk is not None and lo <= rk <= hi and v:
+            out[sym] = max(-cap, min(cap, v))
     return out

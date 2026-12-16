@@ -59,10 +59,11 @@ sys.path.insert(0, str(ENGINE))
 import build_latest  # noqa: E402
 import costs_tax  # noqa: E402
 import validate_latest_json  # noqa: E402
-from build_latest import load_holidays, load_mf_codes, load_model, session_dates  # noqa: E402
+from build_latest import load_holidays, load_model, session_dates  # noqa: E402
 from decision import ledger as led  # noqa: E402
 from decision import pipeline, prices, redfeed  # noqa: E402
 from news import feeds as news_feeds  # noqa: E402
+from sources import mf_nav  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)
 
 REPO = ENGINE.parent
@@ -217,7 +218,7 @@ def main(argv=None) -> int:
                   ledger_dir=Path(a.ledger) if a.ledger else DATA / "paper-ledger",
                   fundamentals_files=[ENGINE / "inputs" / "fundamentals.csv",
                                       ENGINE / "inputs" / "fundamentals_financials.csv"],
-                  mf_codes=load_mf_codes(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
+                  mf_codes=mf_nav.load_watchlist(ENGINE / "config" / "mf_watchlist.csv"), nav_get=None,
                   synthetic=False, persist=a.persist, news_feeds_dir=nfd if nfd.exists() else None)
         arch = Path(a.redflag_archive) if a.redflag_archive else DATA / "redflag-archive"
         kw["redflag_archive_dir"] = arch if (a.redflag_archive or arch.exists()) else None
