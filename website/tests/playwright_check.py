@@ -6,6 +6,8 @@ Usage (from the repo root):
     python website/tests/playwright_check.py [--chrome /usr/bin/google-chrome] [--shots /tmp/shots]
         [--latest engine/reports/latest_dry_run.json] [--pad-history 500]
 
+SW-2: data/price_history.json is served too (the committed file, or one built from the served latest.json) and
+checked with validate_latest_json.validate_price_history.
 --latest serves that file as data/latest.json (e.g. the engine's dry-run 2.1 output) instead of the
 committed one; --pad-history N adds SYNTHETIC copies to its price_history until it holds N symbols
 (about 1.5 MB at 500), to prove the page loads a full-size file without blocking. With a 2.1 file that
@@ -64,7 +66,10 @@ import sys
 import threading
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:                     # the helpers (serve, check_price_history) are unit-tested without Playwright
+    sync_playwright = None
 
 SITE = Path(__file__).resolve().parents[1]
 PAGES = ["today", "portfolio", "planner", "rankings", "algo", "stock", "experts", "performance", "learn"]
@@ -231,18 +236,53 @@ def padded(doc: dict, n: int) -> dict:
     return doc
 
 
-def serve(latest: bytes | None = None, host: str = "127.0.0.1") -> tuple[http.server.ThreadingHTTPServer, str]:
+def price_history_bytes(latest_doc: dict, served_latest: bool) -> tuple[bytes, str]:
+    """SW-2 (G082 part 2): the data/price_history.json to serve with the served latest.json. A served (dry-run or
+    padded) file gets its own copy, built exactly as engine/run_daily.py builds it; the committed site serves the
+    committed website/data/price_history.json, or - while the daily job does not commit it yet - one built from the
+    committed latest.json (said so)."""
+    sys.path.insert(0, str(SITE.parent / "engine"))
+    from decision import latest21
+    disk = SITE / "data" / "price_history.json"
+    if not served_latest and disk.exists():
+        return disk.read_bytes(), "website/data/price_history.json"
+    how = "built from the served latest.json" if served_latest else "built from website/data/latest.json (file not committed yet)"
+    return json.dumps(latest21.price_history_doc(latest_doc)).encode("utf-8"), how
+
+
+def check_price_history(base: str, latest_doc: dict, problems: list) -> str:
+    """GET data/price_history.json from the test server and validate it against the served latest.json."""
+    import urllib.request
+    sys.path.insert(0, str(SITE.parent / "engine"))
+    import validate_latest_json
+    try:
+        with urllib.request.urlopen(f"{base}/data/price_history.json", timeout=10) as r:
+            ph = json.loads(r.read().decode("utf-8"))
+        errs = validate_latest_json.validate_price_history(ph, latest=latest_doc)
+    except Exception as e:                                   # noqa: BLE001 - reported as a problem
+        errs = [f"not served ({type(e).__name__}: {e})"]
+    if errs:
+        problems.append(f"price_history.json: {errs[:3]}")
+    n = len(((ph if not errs else {}).get("price_history") or {}).get("closes") or {}) if not errs else 0
+    return f"data/price_history.json served and valid against latest.json ({n} symbols): {'OK' if not errs else 'FAIL'}"
+
+
+def serve(latest: bytes | None = None, host: str = "127.0.0.1",
+          price_history: bytes | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
 
         def do_GET(self):
-            if latest is not None and self.path.split("?")[0] == "/data/latest.json":
+            route = self.path.split("?")[0]
+            body = latest if route == "/data/latest.json" else (
+                price_history if route == "/data/price_history.json" else None)
+            if body is not None:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(latest)))
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(latest)
+                self.wfile.write(body)
                 return
             super().do_GET()
 
@@ -681,7 +721,8 @@ def main() -> int:
           f"{len(latest_bytes) if latest_bytes else (SITE / 'data' / 'latest.json').stat().st_size} bytes, "
           f"price_history symbols {len((latest_doc.get('price_history') or {}).get('closes') or {})}, full 2.1: {full_21}, "
           f"todays_list: {'yes' if has_list else 'not in this file'}")
-    srv, base = serve(latest_bytes)
+    ph_bytes, ph_how = price_history_bytes(latest_doc, latest_bytes is not None)
+    srv, base = serve(latest_bytes, price_history=ph_bytes)
     shots = Path(args.shots) if args.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
@@ -792,6 +833,7 @@ def main() -> int:
             print(f"  requests: {local}")
             ctx.close()
         scenario_lines = extra_scenarios(browser, latest_doc, problems)
+        scenario_lines.append(check_price_history(base, latest_doc, problems) + f" [{ph_how}]")
         browser.close()
     srv.shutdown()
     for r in results:

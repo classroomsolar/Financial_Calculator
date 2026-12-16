@@ -216,7 +216,7 @@ TEXT_LIMITS = {"summary": 320, "reason": 240, "note": 300}
 
 # ---------------------------------------------------------------- SW-2 (B4-2): published blocks
 # G073: peak_staircase. Size cap (judgement, 16 Dec 2026): the real store gave about 14,900 points for 500 symbols
-# (about 190 kB in this compact form); the cap leaves room for a longer store and is enforced by the validator.
+# (about 230 kB (measured 16 Dec 2026, before dividend factors) in this compact form); the cap leaves room for a longer store and is enforced by the validator.
 # Over the cap the engine leaves the block out (status failed) - the run never stops for it.
 PEAK_STAIRCASE_MAX_BYTES = 450_000
 PEAK_STAIRCASE_RULE = ("Highest close since a buy date (D22b trailing stop) = the value of the first point dated on or "

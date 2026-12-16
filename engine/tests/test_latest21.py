@@ -305,3 +305,27 @@ def test_contract_names_the_new_blocks():
     assert "switch_on" in CONTRACT["x-website-reads"]["Planner"]
     assert "x-price-history-file" in CONTRACT
     assert jsonschema_lite.check({"schema": "nope"}, CONTRACT["x-price-history-file"])
+
+
+def test_playwright_check_serves_and_checks_price_history(tmp_path):
+    """website/tests/playwright_check.py serves data/price_history.json next to the served latest.json and
+    validates it (the page fetch itself is SW-3)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pwc", H.ENGINE.parent / "website" / "tests" / "playwright_check.py")
+    pwc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pwc)
+    out = tmp_path / "latest.json"
+    assert run_daily.main(["--dry-run", "--now", H.NOW.isoformat(), "--out", str(out)]) == 0
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    ph, how = pwc.price_history_bytes(doc, True)
+    assert "served latest.json" in how
+    srv, base = pwc.serve(json.dumps(doc).encode(), price_history=ph)
+    try:
+        problems = []
+        line = pwc.check_price_history(base, doc, problems)
+        assert problems == [] and line.endswith("OK")
+        other = copy.deepcopy(doc)
+        other["data_asof"] = "2026-11-30"
+        assert pwc.check_price_history(base, other, problems).endswith("FAIL") and problems
+    finally:
+        srv.shutdown()
