@@ -30,7 +30,7 @@ ITEM (these fields, plus the two optional ones):
                  published_ist is the fetch time
   A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
-  "claude_digest", synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
+  "claude_digest" (the reader task's filings step) | "runner_rss" (the GitHub runner, RU-2), synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
   status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
   Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today"). Since NF-1 a quiet,
   undated or stale_source feed is not a failure (G006), so PARTIAL means a real fault.
@@ -53,6 +53,11 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 SCHEMA_VERSION = "filings-facts-1.0"
 KIND = "nse_filing_facts"
 MODE = "claude_digest"
+# RU-2 (G013, D82 #1 a): the GitHub runner's own fetch + deterministic builder (engine/news/filings_build.py) publishes
+# the same schema with mode "runner_rss". Until gate P4 passes it writes only under runner/ on the branch (proof mode,
+# nse_filings_feeds.json runner_route), which load_window never reads.
+RUNNER_MODE = "runner_rss"
+MODES = (MODE, RUNNER_MODE)
 BRANCH = "filings-facts"
 ITEM_FIELDS = ("symbol", "company", "type", "title", "link", "published_ist", "summary", "source")
 # NSE hosts a filing link may point to. NSE now serves filing PDFs from nsearchives.nseindia.in and redirects
@@ -75,6 +80,9 @@ SOURCE_RE = re.compile(r"^NSE-RSS [A-Za-z][A-Za-z0-9 _/&\-]{0,40}$")
 NOTE = ("NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task. A GitHub "
         "runner got HTTP 200 on all six NSE feeds on 11 and 12 Dec 2026; the runner route is plan item RU-2. "
         "Own-words summaries; verify every item on its NSE link. Research only; no orders.")
+RUNNER_NOTE = ("NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and "
+               "built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level "
+               "by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders.")
 
 
 def check_item(it, date: str) -> list[str]:
@@ -236,14 +244,16 @@ def run_status(feeds: dict | None, items: list) -> str:
 
 
 def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime,
-              feed_notes: dict | None = None) -> dict:
+              feed_notes: dict | None = None, mode: str = MODE) -> dict:
+    if mode not in MODES:
+        raise ValueError(f"mode {mode!r} is not one of {list(MODES)}")
     items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"], x["title"]))
     doc = {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
-           "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": MODE, "synthetic": False,
+           "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": mode, "synthetic": False,
            "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items()))}
     if feed_notes:                     # G006: the reason per feed is published, not thrown away
         doc["feed_notes"] = dict(sorted(feed_notes.items()))
-    doc.update(items=items, note=NOTE)
+    doc.update(items=items, note=RUNNER_NOTE if mode == RUNNER_MODE else NOTE)
     return doc
 
 
@@ -251,8 +261,9 @@ def check_doc(doc) -> list[str]:
     """A published filings_<D>.json (what the engine reads)."""
     if not isinstance(doc, dict) or doc.get("kind") != KIND or doc.get("schema_version") != SCHEMA_VERSION:
         return [f"not a {SCHEMA_VERSION} {KIND} file"]
-    if doc.get("synthetic") is not False or doc.get("mode") != MODE:
-        return ["not real reader-task output (mode 'claude_digest' = the filings step of the 09:30 reader task)"]
+    if doc.get("synthetic") is not False or doc.get("mode") not in MODES:
+        return ["not real filings output (mode 'claude_digest' = the filings step of the 09:30 reader task, "
+                "'runner_rss' = the GitHub runner's own fetch, RU-2)"]
     try:
         dt.date.fromisoformat(str(doc.get("date")))
     except ValueError:
