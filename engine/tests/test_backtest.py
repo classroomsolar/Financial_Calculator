@@ -1189,3 +1189,28 @@ def test_long_history_and_regime_detail_clipped_to_end(tmp_path):
     assert rd["last_close"] == end and rd["closes"] == len([d for d in eng.regime_dates if d <= end])
     for v in rep["benchmarks_long_history"].values():
         assert not isinstance(v, dict) or v.get("last_date") is None or v["last_date"] <= end
+
+
+# ------------------------------------------------------------------ AR-D38 (Check 2): real-engine walk-forward
+def test_walk_forward_real_engine_never_uses_bars_after_train_end(tmp_path):
+    """AR-D38: the real simulate() inside walk_forward. Changing every bar AFTER fold 1's train_end (prices x 0.6)
+    and planting an unreviewed CA_RESIDUAL_ABOVE_12PCT date 5 sessions after it on every stock leaves fold 1's
+    training scores and choice unchanged (fails before AR-D30: the series-review window reached 20 sessions back
+    into the training window); the fold's test result does change (the poison is real)."""
+    kw = dict(n_syms=20, n_sessions=800, seed=11)
+    probe, info = make_engine(tmp_path, name="wf_probe", **kw)
+    cal = info["sessions"]
+    start = cal[253]
+    cands = {"model": settings(), "monthly": settings(**bt.FAMILIES["f2_monthly_15_45"]["settings"])}
+    wf_a = bt.walk_forward(probe, cands, start, cal[-1])
+    f0 = wf_a["folds"][0]
+    train_end = f0["train"][1]
+    T = cal[cal.index(train_end) + 5]
+    flags = {s: [f"CA_RESIDUAL_ABOVE_12PCT {T}"] for s in info["symbols"]}
+    poisoned, _ = make_engine(tmp_path, name="wf_poison", change_after=train_end, change_factor=0.6, flags=flags,
+                              overrides={"series_review": {"rows": []}}, **kw)
+    wf_b = bt.walk_forward(poisoned, cands, start, cal[-1])
+    g0 = wf_b["folds"][0]
+    assert len(wf_a["folds"]) >= 2 and g0["train"] == f0["train"]
+    assert g0["train_post_tax_cagr"] == f0["train_post_tax_cagr"] and g0["chosen"] == f0["chosen"]
+    assert g0["test_return"] != f0["test_return"]
