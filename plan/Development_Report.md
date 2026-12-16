@@ -1749,6 +1749,15 @@ from a primary source.
 * Tests: 16 new (`test_sector_trend.py`, `test_case_against.py`, `test_nse_mcp.py`, `test_validate_latest.py`).
 * Not yet live: the back-fill (gate P8, Thu 17 Dec 2026 19:05 IST market-data run); until then each BUY row's tag is NO_DATA and check 9 is under 'Not checked today'. The family 8 sector replay and the grade use (DH-4); the chip and glossary (SW-3).
 
+### 3A.25 Case-against order and bank sub-map (plan item DH-3b, 16 Dec 2026, #131 `40436a2`; register D121)
+
+* Both choices delegated by Jay to the lead (16 Dec 2026, about 21:41 IST). Display only: no label, block, size, row order or count changes.
+* `engine/decision/case_against.py`: checks 6-9 in a new fixed order - 6 NEGATIVE_NEWS, 7 SECTOR_AGAINST, 8 SECTOR_CROWDED, 9 MOMENTUM_ONLY (1-5 and the fallback unchanged), so stock and sector facts come first under the two-line cap; the validator takes the numbers from `CHECK_OF`; contract, SAMPLE and glossary ('nine checks') regenerated.
+* Bank sub-map (G181): `bank_sub_map` in `engine/config/sector_index_map.json`, keyed by the NSE basic industry in `nifty500.csv` - Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, other banks -> Nifty Bank; a bank with no sub-class (5 of 26 on 7 Dec 2026) keeps Financial Services with its reason. Index names read from NSE's own MCP on 16 Dec 2026.
+* `sector_trend.build(..., banks=)` and `row_view(..., symbol=)`; `pipeline._sector_trends` reads the sub-classes from the run's own universe file and each bank index in its own try; a bank index with no value on the signal close, or one not read, keeps the Financial Services view with its reason; status gains `banks` and `bank_error`. The three indices join the sector back-fill.
+* Tests: 15 new (`test_case_against.py`, `test_sector_trend.py`, `test_validate_latest.py`); fresh clone `2729 passed, 2 skipped`, dry run PASS schema 2.1.
+* Not yet live: the bank indices reach the store at gate P8 (Thu 17 Dec 2026 19:05 IST, 20 indices in all); until then banks show the Financial Services view with the reason.
+
 ## 3B. What is built - news engine, the 09:30 newspaper reader, NSE filings, headline feeds, red flags, expert calls and themes, skills
 
 All times are IST. "Evidence" names the file, branch, commit, run or tool result each fact comes from.
@@ -2485,7 +2494,7 @@ PASS). Sir's holdings verdicts, triage and tickets are computed in the browser o
 
 ### 3C.11 Order helpers (plan item DH-2, 16 Dec 2026, #128 `42b1e5e`; register D119)
 
-* Display only, never an order (AD8). `website/assets/wealth_core.js` + `app.js`: a chart link and an NSE quote link (`https://www.nseindia.com/get-quotes/equity?symbol=...`, format from the spec, not checked on the build day; opened by Jay, never fetched) on every BUY row and on Stock detail; Stock detail daily / monthly switch (month-end closes of the published year, 10-month average).
+* Display only, never an order (AD8). `website/assets/wealth_core.js` + `app.js`: a chart link and an NSE quote link (`https://www.nseindia.com/get-quotes/equity?symbol=...`, format from the spec, not checked on the build day - checked the same evening: NSE redirects it to the same path on its .in host and Jay saw the quote page, D119 (9); opened by Jay, never fetched) on every BUY row and on Stock detail; Stock detail daily / monthly switch (month-end closes of the published year, 10-month average).
 * `gttNumbers`: buy limit rounded down, stop trigger rounded up; paise until a sourced NSE tick table exists ('tick size not loaded').
 * `riskQuantity` (S15): shares = floor(capital x risk % / 100 / (limit - GTT stop)), risk % from the profile or `algo.json` (1%), capped by `caps.max_stock_pct` and the D22d 10%; the same arithmetic as `algoQuantity`; the BUY row's column is now 'Size by risk (yours)'.
 * `chartStopInfo` (S6): an information line beside the D22b stop, 'not available' until latest.json publishes daily lows and ATR. Research-variant marks show RUNNING numbers labelled research only (lead fix). Every helper cell is fault-guarded.
