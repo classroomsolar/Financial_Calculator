@@ -1,6 +1,9 @@
 # B4-9 (runbook 5.2 part C "Benchmark TRI files"): automatic weekly refresh of the niftyindices.com benchmark files
 # (NIFTY 50 TRI, NIFTY200 MOMENTUM 30 TRI, NIFTY200 QUALITY 30 TRI, NIFTY 50 price) in engine/config/benchmarks/,
 # committed to main, so the paper clock (engine/decision/paper_clock.py) gets fresh official index levels every week.
+# SW-1 (G071): after the guard, the commit job also works out the 1-year tracking difference of the factor index funds
+# (engine/sources/mf_tracking.py: MFapi.in NAV history, one call per tracked fund in engine/config/mf_watchlist.csv)
+# into engine/config/benchmarks/mf_tracking.json, committed with the TRI files; the daily run only reads it.
 #   job fetch  (contents: read):  the SAME engine/benchmarks.py discover / fetch / validate as benchmarks-probe, into
 #                                 /tmp/bm (nothing in the repo is changed); the result goes to a 7-day artifact.
 #   job commit (contents: write): only when discover, fetch and validate all ended with exit 0; runs the append-only
@@ -115,6 +118,13 @@ jobs:
           grc=0; python engine/ops/benchmarks_refresh.py --stored engine/config/benchmarks --fetched /tmp/bm/out --validation /tmp/bm/validate.json || grc=$?
           echo "GUARD_RC=$grc" >> "$GITHUB_ENV"
           [ "$grc" = 0 ] || { echo "::error::guard refused (exit $grc): nothing committed"; exit 1; }
+      - name: MF tracking difference (G071; MFapi.in NAV history, one call per tracked fund)
+        # SW-1: fund NAV return - its index's TRI return over about one year, for every mf_watchlist.csv row with
+        # `tracks`, read from the TRI files the guard just checked; written to engine/config/benchmarks/mf_tracking.json
+        # (committed with the TRI files below). A failure never stops the TRI commit: the file says what failed.
+        run: |
+          trc=0; python engine/sources/mf_tracking.py --watchlist engine/config/mf_watchlist.csv --benchmarks engine/config/benchmarks --out engine/config/benchmarks/mf_tracking.json || trc=$?
+          [ "$trc" = 0 ] || echo "::warning::mf_tracking exit $trc: the tracking file was not refreshed (the TRI commit goes on)"
       - name: Commit engine/config/benchmarks/ to main (those files only)
         run: |
           for v in DISCOVER_RC FETCH_RC VALIDATE_RC GUARD_RC; do
