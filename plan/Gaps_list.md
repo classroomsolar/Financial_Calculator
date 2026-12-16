@@ -1260,3 +1260,23 @@ Sir replaced the Claude reading of the papers with a Gemini reader in his own Ap
 | G171 | The engine, health check and reader task still expect the Claude reader. | `engine/config/news_reader.json` (mode `gemini_script`, expected run), `engine/ops/health_report.py` (Gemini run expected by 10:30 IST), reader task prompt trimmed to the filings scan and checks (RU-3), `CLAUDE.md` rule 7. | `engine/tests/test_b3_health_report.py::test_gemini_reader_expected_after_switch`. | S | GR-4 |
 | G172 | **BUILT 16 Dec 2026 (GR-1, register D99), open until the first live file over 50 MB:** split in two with pdf-lib 1.17.1 (SHA-256 checked), TOO_BIG on any failure or over 100 MB; proven offline only (27-page PDF -> 14 + 13). A PDF over 50 MB cannot go to Gemini in one file (ET Wealth was 63 MB on 14 Dec 2026). | Same script: split in two inside Apps Script (pdf-lib loaded at run time) and read both halves; if memory fails, mark TOO_BIG and name it in the summary. | Live test on the next file over 50 MB; the summary names it either READ or TOO_BIG. | S | GR-1 |
 
+## 21. Re-plan of 16 Dec 2026 (register D104-D106)
+
+The first re-plan check (D105) of every remaining plan item against D93 (the Gemini reader). No gap row is closed here:
+each is closed, with evidence, by the item named below. Counts (section 17) unchanged.
+
+| Gap | Was planned in | Now (D106) | Closed by |
+|---|---|---|---|
+| G004 | RU-1 (Claude-route splitter) | Dead work: after 6 Jan 2027 only the Gemini reader reads the papers, and the Claude route ends at GR-4 (5 Jan at the latest) | GR-4 report (closed as dead with this reason) |
+| G003 (sidecar part) | RU-1 | Dead work, same reason; the Drive-marker check built in NF-2 stays | GR-4 report |
+| G007 (PDF route part) | RU-1 | Dead work, same reason; GR-3 compares page by page and GR-1 lists every unread block | GR-4 report |
+| G002 (scanned pages phase 2) | RU-1 | Dead work for the Claude route; Gemini reads scanned pages as images and every Gemini red flag stays SUSPECTED until the NSE filing confirms it (D96) | GR-4 report |
+| G005 (code part) | RU-1 (in the splitter script) | Still needed: the 09:15 IST missing-paper e-mail moves into the Gemini reader script (RU-1, 24 Dec 2026); the 5-weekday proof stays in PF-3 | RU-1 / PF-3 |
+| G113 | MG-3 / RU-3 prompt | Printed page numbers read by Gemini from the page headers, in the RU-1 script update; MG-3 closes there | RU-1 |
+| G021, G009, G010 | RU-3 | Dead with the Claude reading at GR-4 (the 09:30 task stops reading papers) | RU-3 report |
+| G026, G025 | RU-3 | G026: connectors cut to what the reviewer task uses (RU-3); G025: the code part rides GR-4 (gemini-import starts the morning run with trigger reader), the prompt part RU-3 | GR-4 / RU-3 |
+| G022 (probe part) | RU-3 | Has nothing to do with the reader: moves to NR-3 | NR-3 |
+| G014 | NR-4 | Record only (D93 replaces D82 #2): done in wave 1 | NR-4 |
+| G011 | PF-1 | The Z.1 spot-check checks the Gemini facts against the PDFs (24 Dec 2026, after 11:15 IST) | PF-1 |
+| G013, G119 (evening run) | RU-2 | R.1b was decided on 13 Dec 2026 (D82 #1 a), not open: built in wave 1 (17 Dec 2026), G133 feed terms read first | RU-2 / P4 |
+

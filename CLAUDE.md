@@ -5,7 +5,7 @@
 follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
 MG, DH, Check 2-6), old batch names only in its mapping. One item at a time: Claude builds it, reports to Sir in a
 short table and waits for his "go" before the next. `plan/Development_SoFar.md` and `plan/Future_development.md`
-are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Sir's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them.
+are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Sir's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them. **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is now dated waves plus gates (outside events with a fixed date and a rule decided in advance); no daily cap on items; items with nothing to wait for are built at once, in parallel when their files are separate; one report per wave, then Sir's "go".
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes), `Gaps_list.md`
@@ -69,5 +69,11 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
     routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
     deploys). Data and log branches never deploy (section 12.3).
+12. Re-plan check (D105): whenever a decision is added or changed, re-check EVERY remaining item of `plan/Plan.md`
+    against it - why the item exists, what it waits for, its place in the order, its scope - and update `plan/Plan.md`
+    and the gap rows in the same PR as the decision (or the very next one) before any build continues. Every item
+    starts by sorting its parts into dead work / waiting / buildable now; every report ends with one line
+    "re-plan check: N items changed" (or "none"). An item that waits for an outside event gets a gate in `plan/Plan.md`
+    section 2 (date + pass rule + fail rule), never an open "waits".
 
 The real daily run happens only on GitHub (branch `daily-log` holds its log).
