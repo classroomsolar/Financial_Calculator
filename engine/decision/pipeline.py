@@ -37,6 +37,7 @@ from decision import todays_list as tl
 from ops import expiry
 from news import feeds as news_feeds
 from scoring import rank_universe
+from sources import mf_tracking
 from sources.nse_mcp import IST, check_session
 
 SCHEMA_VERSION = "2.1"
@@ -454,7 +455,11 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 5. scorecard (D18) + tilt ----------
     all_days = [(d, doc) for d in newsfeed.available_days(news_dir) if d <= edition
                 for doc in [newsfeed.load_day(news_dir, d)[0]] if doc is not None]
-    sc = scorecard.build(newsfeed.calls_from(all_days), bars_adj=ps.adj,
+    # G030 (Dec10, ST7-3): each call is priced from the first session that starts after its facts file was published
+    # (the file's generated_at_ist); the VWAP takes the raw volume (ps.raw) and the adjusted bar's adj_factor
+    published = {d: doc.get("generated_at_ist") for d, doc in all_days}
+    sc_calls = [{**c, "published_ist": published.get(c["edition_date"])} for c in newsfeed.calls_from(all_days)]
+    sc = scorecard.build(sc_calls, bars_adj=ps.adj, bars_raw=ps.raw,
                          index_bars=ps.index(prices.BENCHMARK_INDEX_FILE), calendar=calendar, asof=asof,
                          cfg=model["scorecard"])
     tilts = scorecard.rank_tilts(sc, {r["symbol"]: r["rank"] for r in ranked}, model["scorecard"])
@@ -592,6 +597,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
             "cash_event_unread_watch_sessions": model.get("cash_event_unread_watch_sessions"),   # G158
             "price_history_sessions": model.get("price_history_sessions"),                       # G159 review M1
             "universe_removed": removed,                                                      # G141
+            "profit_review": model.get("profit_review"), "liq_rank": liq_rank,                # D22e (G035)
             "data_gap_weeks": data_gap_weeks(ledger_dir, asof), "data_gaps": data_gaps})
         if persist and mode in ("evening", "morning"):
             # fills of earlier orders are observed opens (date <= asof): either run may record them, once
@@ -724,6 +730,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # ---------- 9. assemble ----------
     navs, nav_status = bl.fetch_navs(list(mf_codes), get=nav_get, today=now.date()) if mf_codes else ([], {})
     status.update(nav_status)
+    if benchmarks_dir is not None and any(n.get("tracks") for n in navs):
+        # G071: the weekly 1-year tracking difference (benchmarks-weekly -> engine/config/benchmarks/mf_tracking.json)
+        mf_tracking.attach(navs, mf_tracking.load(Path(benchmarks_dir) / mf_tracking.FILE), today=now.date())
     if synthetic:
         for n in navs:
             n["source"] = "SYNTHETIC_TEST_ONLY " + n["source"]

@@ -459,11 +459,12 @@
        "D22b",
        "D22c",
        "D22d",
+       "D22e",
        "D22f",
        "D20",
        "DATA"
       ],
-      "description": "Decision id (engine/decision/rules.py): D21 buy (or WATCH when the sector cap blocks it), D22a rank exit, D22b stop-loss, D22c confirmed red flag, D22d trim, D22f LTCG delay (WATCH), D20 red flag that blocks new buys (WATCH), DATA = a held model stock whose stop-loss, trim or weekly rank exit could not be checked (WATCH): no close on the data date, an unadjusted demerger, a corporate-action residual, a large dividend / rights ex-date, or a data gap at the weekly check (G001, G033, G034, G140). D21 WATCH also marks a stock NSE removed from its fresh Nifty 500 list (G141)."
+      "description": "Decision id (engine/decision/rules.py): D21 buy (or WATCH when the sector cap blocks it), D22a rank exit, D22b stop-loss, D22c confirmed red flag, D22d trim, D22e profit sell-review (WATCH only, at the weekly check only, never an order: a model holding at or above Sir's compound 0.033%/day goal after costs and tax, ST7-8 / G035), D22f LTCG delay (WATCH), D20 red flag that blocks new buys (WATCH), DATA = a held model stock whose stop-loss, trim or weekly rank exit could not be checked (WATCH): no close on the data date, an unadjusted demerger, a corporate-action residual, a large dividend / rights ex-date, or a data gap at the weekly check (G001, G033, G034, G140). D21 WATCH also marks a stock NSE removed from its fresh Nifty 500 list (G141)."
      },
      "reason": {
       "type": "string",
@@ -1679,6 +1680,17 @@
        "string",
        "null"
       ]
+     },
+     "hit_rate_note": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "R9 (G031): 'too few calls (n of 20)' while fewer than scorecard_rules.min_calls_to_show calls are resolved; both hit rates are null then. Absent from 20 resolved calls on."
+     },
+     "typical_price_entries": {
+      "type": "integer",
+      "description": "Calls of this source whose entry session had volume 0 or no traded value: priced at the typical price (high + low + close) / 3 instead of the VWAP (ST7-3). Absent when 0."
      }
     },
     "required": [
@@ -1690,7 +1702,7 @@
      "reason"
     ]
    },
-   "description": "D18: priced from the next open; weight only with 30+ resolved calls, positive excess vs Nifty 500 after 0.22% costs, shrunk hit rate (Beta(10,10)) above 50%."
+   "description": "D18 + Dec10 (ST7-3): each call priced at the session VWAP (traded value / raw volume x adj_factor) of the first NSE session that starts after the facts were published (in practice the next session), the Nifty 500 leg at that session's typical price; weight only with 30+ resolved calls, positive excess vs Nifty 500 after 0.22% costs, shrunk hit rate (Beta(10,10)) above 50%, the move scaled to the evidence and capped at +/-5 (ST7-4). R9 (G031): hit rates null with hit_rate_note below 20 resolved calls (written by the engine from scorecard_rules.min_calls_to_show; engine/validate_latest_json.py re-checks it)."
   },
   "scorecard_rules": {
    "type": "object"
@@ -3360,6 +3372,101 @@
      },
      "stale": {
       "type": "boolean"
+     },
+     "tracks": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The index the fund tracks, from engine/config/mf_watchlist.csv (G071), e.g. 'NIFTY200 Momentum 30'. The run publishes a NAV only when the AMFI / MFapi scheme name, plan and option match that file's expect / plan / option (G123); a mismatch is left out and named in pipeline_status.sources.nav_mismatch (NAME_MISMATCH). The validator re-checks the name against tracks."
+     },
+     "tracking_diff_1y": {
+      "type": "object",
+      "description": "G071: 1-year tracking difference = the fund's NAV return - its index's TRI return over the same dates (percentage points; negative = the fund lagged its index, mostly expense ratio and costs). Worked out once a week by benchmarks-weekly (MFapi.in NAV history + the niftyindices TRI files in engine/config/benchmarks, sha256-checked) and cached in engine/config/benchmarks/mf_tracking.json; a fund with less than a year of NAVs shows NEW_FUND_LT_1Y, never a number. Only on rows with tracks.",
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "OK",
+         "NEW_FUND_LT_1Y",
+         "NOT_COMPUTED",
+         "FETCH_FAILED",
+         "NO_TRI",
+         "NO_COMMON_DATE",
+         "NAME_MISMATCH"
+        ]
+       },
+       "pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "fund_return_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "tri_return_pct": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "tri_file": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "computed_on": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "stale": {
+        "type": "boolean"
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "note": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "source": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "status",
+       "pct"
+      ]
      }
     },
     "required": [
