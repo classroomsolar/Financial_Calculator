@@ -660,6 +660,14 @@ def filing_evidence(item: dict, resolve) -> tuple[list[dict], list[dict], list[d
            else "neither the filing title nor the summary shows the stated event type")
     minor = bool(_any(MINOR, text)) and not _any(STRONG, text)
     person = bool(re.search(PERSON_LEVEL, text, _I))
+    # NF-1 G120: an item with no filing link of its own (the feed URL or a listing page is cited) or with no date in
+    # the feed (the fetch time is used) cannot be checked on the filing itself: SUSPECTED only, never a forced sale.
+    if item.get("link_kind") == "feed" or item.get("date_kind") == "fetched":
+        unverified = True
+        why = "; ".join(x for x in (why, "no filing link of its own (only the NSE feed or a listing page is cited)"
+                                    if item.get("link_kind") == "feed" else None,
+                                    "the NSE feed gives no date (the fetch time is used)"
+                                    if item.get("date_kind") == "fetched" else None) if x)
     hard = is_hard(typ, title) and not unverified
     strong = bool(_any(STRONG, title)) and not unverified
     return [{**base, "symbol": s, "type": typ,

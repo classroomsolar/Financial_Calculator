@@ -49,7 +49,8 @@ def health(now, ce):
              "data_asof": S.isoformat()} for m in ("evening", "morning")]
     runs = [{"date": now.date().isoformat(), "status": "READ", "kind": "claude_session", "at": "x"}]
     return H.build(now, expected=S, holidays=set(), logs=logs, runs=runs, manifest=MAN, md_subject=SUBJ,
-                   latest=latest, run_status={"status": "NONE"}, tags={f"ledger-{S}"}, trigger="test")
+                   latest=latest, run_status={"status": "NONE"}, tags={f"ledger-{S}"}, trigger="test",
+                   filings=[{"date": now.date().isoformat(), "status": "OK", "failed": []}])   # filed (NF-1 G012)
 
 
 def test_2026_12_11_with_the_2026_list_is_ok():

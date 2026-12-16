@@ -164,3 +164,109 @@ def test_run_cli_without_universe_resolves_nothing(tmp_path):
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert rc == 0 and doc["items"] == [] and doc["universe"]["status"] == "missing"
     assert doc["sources"]["rbi_press_releases"]["status"] == "failed"
+
+
+# ---------------------------------------------------------------- NF-1 (G006, G120, G027): NSE filings facts
+import re  # noqa: E402
+
+from redflags import filings as rf_filings  # noqa: E402
+
+FDATE = "2026-12-12"
+ENC_FEED = "https://nsearchives.nseindia.com/content/RSS/Sast_ReasonForEncumbrance.xml"
+
+
+def _filing(**over):
+    it = {"symbol": "SYNX", "company": "Synthetic Xylo Limited", "type": "auditor_resignation",
+          "title": "Synthetic Xylo Limited - Resignation of Statutory Auditor",
+          "link": "https://nsearchives.nseindia.in/corporate/SYNX_12122026_auditor.pdf",
+          "published_ist": "2026-12-12T09:05:00+05:30", "summary": "SYNTHETIC: the statutory auditor resigned.",
+          "source": "NSE-RSS Announcements"}
+    it.update(over)
+    return it
+
+
+def _resolve(**kw):
+    return {"status": "resolved", "symbols": ["SYNX"], "how": "symbol"}
+
+
+def test_quiet_feed_status_ok():
+    """G006: quiet (no new filing), undated (Encumbrance) and stale_source (frozen Financial Results) feeds are not
+    failures: the file is OK, and only a really failed feed makes it PARTIAL."""
+    feeds = {"Announcements": "ok", "Financial Results": "stale_source", "Corporate Actions": "quiet",
+             "Board Meetings": "quiet", "Reason For Encumbrance": "undated", "Insider Trading": "quiet"}
+    probs, items = rf_filings.check_input({"date": FDATE, "items": [], "feeds": feeds}, FDATE)
+    assert probs == [] and rf_filings.run_status(feeds, items) == "OK"
+    assert rf_filings.run_status({**feeds, "Insider Trading": "failed"}, []) == "PARTIAL"
+    assert rf_filings.run_status({k: "failed" for k in feeds}, []) == "FAILED"
+    assert rf_filings.run_status({"Announcements": "ok", "Board Meetings": "empty"}, []) == "OK"   # old files
+
+
+def test_feed_reasons_are_published():
+    """G006: the reason per feed (quiet since..., frozen feed, truncated, cut body) reaches the published file;
+    before, filings.check_input refused any extra key, so the reasons were thrown away."""
+    notes = {"Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed)"}
+    doc_in = {"date": FDATE, "items": [], "feeds": {"Financial Results": "stale_source"}, "feed_notes": notes}
+    probs, items = rf_filings.check_input(doc_in, FDATE)
+    assert probs == []
+    doc = rf_filings.build_doc(FDATE, items, doc_in["feeds"], NOW, feed_notes=notes)
+    assert doc["feed_notes"] == notes and rf_filings.check_doc(doc) == []
+    bad = rf_filings.check_input({**doc_in, "feed_notes": {"Financial Results": 5}}, FDATE)[0]
+    assert any("feed_notes" in p for p in bad)
+
+
+def test_undated_feed_item_is_suspected_not_rejected():
+    """G120: a Reason For Encumbrance item has no link and no pubDate (20 of 20 on 12 Dec). It is accepted with the
+    feed URL (link_kind feed) and the fetch time (date_kind fetched) and can only be SUSPECTED (blocks new buys,
+    never a forced sale) - even for a hard event type."""
+    it = _filing(type="pledge_increase", title="Synthetic Xylo Limited - creation of pledge (encumbrance)",
+                 link=ENC_FEED, link_kind="feed", date_kind="fetched", published_ist="2026-12-12T09:35:00+05:30",
+                 summary="SYNTHETIC: promoter pledge created on shares.", source="NSE-RSS Reason For Encumbrance")
+    assert rf_filings.check_item(it, FDATE) == []
+    probs, items = rf_filings.check_input({"date": FDATE, "items": [it],
+                                           "feeds": {"Reason For Encumbrance": "undated"}}, FDATE)
+    assert probs == [] and items[0]["link_kind"] == "feed" and items[0]["date_kind"] == "fetched"
+    doc = rf_filings.build_doc(FDATE, items, {"Reason For Encumbrance": "undated"}, NOW)
+    assert rf_filings.check_doc(doc) == [] and doc["status"] == "OK"
+    hard = _filing(link=ENC_FEED, link_kind="feed")                       # auditor resignation is a hard event
+    ev, _, _ = rules.filing_evidence(hard, _resolve)
+    assert ev and ev[0]["unverified"] and not ev[0]["hard"] and "feed" in ev[0]["unverified_why"]
+    assert rules.level_for(ev)[0] == "SUSPECTED"
+    dated = rules.filing_evidence(_filing(date_kind="fetched"), _resolve)[0]
+    assert dated[0]["unverified"] and rules.level_for(dated)[0] == "SUSPECTED"
+    own = rules.filing_evidence(_filing(), _resolve)[0]                   # the filing's own link: unchanged
+    assert rules.level_for(own)[0] == "CONFIRMED"
+    for k, v in (("link_kind", "pdf"), ("date_kind", "guessed")):
+        assert any(k in e for e in rf_filings.check_item(_filing(**{k: v}), FDATE))
+
+
+def test_listing_page_link_is_not_a_filing_link():
+    """G120: Financial Results / Corporate Actions items link to an NSE listing page, not to the filing. Such a link
+    (or the RSS feed itself) must be declared link_kind feed, so it can never back a CONFIRMED flag."""
+    listing = "https://www.nseindia.com/companies-listing/corporate-filings-financial-results"
+    errs = rf_filings.check_item(_filing(link=listing), FDATE)
+    assert any("link_kind" in e for e in errs)
+    assert any("link_kind" in e for e in rf_filings.check_item(_filing(link=ENC_FEED), FDATE))
+    assert rf_filings.check_item(_filing(link=listing, link_kind="feed"), FDATE) == []
+    assert rf_filings.check_item(_filing(link="https://example.invalid/x.pdf", link_kind="feed"), FDATE)
+
+
+def test_two_feed_link_items_are_not_merged():
+    """Two different pledge filings of one company share the feed URL; the title keeps them apart."""
+    a = _filing(type="pledge_increase", link=ENC_FEED, link_kind="feed", title="Synthetic Xylo Limited - pledge A")
+    b = dict(a, title="Synthetic Xylo Limited - pledge B")
+    probs, items = rf_filings.check_input({"date": FDATE, "items": [a, b, dict(a)]}, FDATE)
+    assert probs == [] and len(items) == 2
+
+
+def test_no_false_nse_blocks_text():
+    """G027: a GitHub runner got HTTP 200 on all six NSE filing feeds on 11 and 12 Dec 2026, and the reader reached
+    nsearchives on 10-12 Dec: no file may still say NSE blocks GitHub (the NOTE is copied into every filings file)."""
+    files = ["engine/redflags/filings.py", "engine/news/filings_mode.py", "engine/news/filings_fetch.py",
+             "engine/config/nse_filings_feeds.json", "engine/ops/health_report.py"]
+    bad = ("blocks github", "blocked from github", "blocks nse's sites", "blocked by nse", "nse blocks")
+    for f in files:
+        text = " ".join((ENGINE.parent / f).read_text(encoding="utf-8").lower().split())
+        hits = [b for b in bad if b in text]
+        assert not hits, f"{f}: {hits}"
+    assert "HTTP 200" in rf_filings.NOTE and "RU-2" in rf_filings.NOTE
+    assert re.search(r"blocked", rf_filings.NOTE, re.I) is None

@@ -5,7 +5,7 @@ This is the plan of record: the build order and names for everything still to bu
 Sir's additions S1-S17 (`plan/Future_development.md` section 13, register D85). Old batch names (B0-B8, A1-A4, F1-F4,
 A5-A6, "step 13", "step 14") appear only in the mapping column below. The two old files stay the **detailed
 specs**: the files, functions and test-first lines for each gap ID. Gap IDs never change, so every item below points
-to its spec through its gap IDs. Open gap rows on `main` `7abd25a`: 135 (`plan/Gaps_list.md` section 17).
+to its spec through its gap IDs. Open gap rows: 130 after NF-1 on 16 Dec 2026 (`plan/Gaps_list.md` section 17).
 
 **Rules for every item (unchanged, each a decided rule):** one item at a time; test written first; a fresh clone passes
 `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS, schema 2.1) and the GitHub checks are
@@ -25,6 +25,7 @@ reports in a short table and waits for Sir's "go".
 | Independent audit of B1 + B2 and its fixes | A1 | DONE (#98, #100; G157-G162 closed) |
 | Repo public, Actions minutes free | D87 | DONE (#99) |
 | Sir's additions S1-S17 as plan items, reviewed | PR #89 | DONE (#89; Sir's choices in D85) |
+| NF-1 Filings correct (plan item 2) | B3-1 | DONE (#103, 16 Dec 2026; register D98) |
 | latest.json size after the dividend factor flags (G158) | first item of this plan | DONE 14 Dec 2026 - see 2.1 |
 
 ## 2. The plan, in build order
@@ -32,7 +33,7 @@ reports in a short table and waits for Sir's "go".
 | # | Item (new name) | What it does (plain words) | Gap IDs (spec) | Old name | Waits for |
 |---|---|---|---|---|---|
 | 1 | **Size check** | Measure how much `latest.json` grew from the dividend factor flags | G158 follow-up | - | done (2.1) |
-| 2 | **NF-1 Filings correct** | Quiet vs failed feeds; undated / link-less filings kept as SUSPECTED; frozen feed = stale; feed-cap note | G006, G119 (merge), G120, G121, G012, G027, G138 | B3-1 | - (G012 wording after 6 Jan per D82 #2) |
+| 2 | **NF-1 Filings correct** | Quiet vs failed feeds; undated / link-less filings kept as SUSPECTED; frozen feed = stale; feed-cap note | G006, G119 (merge), G120, G121, G012, G027, G138 | B3-1 | done 16 Dec 2026 (#103; G119 evening fetch = RU-2, G138 pill WARN = SW-3) |
 | 3 | **GR-1 Gemini reader script** | Apps Script in Sir's Google account reads each day's PDFs with Gemini: whole file uploaded once (up to 50 MB; a bigger file is split in two inside the script, else TOO_BIG), read in blocks of about 12 pages, start 09:40 IST, a 5-minute timer, at most 2 blocks a run, a daily request budget under the free limit; one facts JSON per paper in the Drive folder; the timer stops itself. Script kept in the repo without any key | G168, G172 | new | Sir's one-time setup at his PC (key and model name in Script Properties) |
 | 4 | **GR-2 Gemini facts into the engine** | The script shares each facts JSON view-only and dispatches a new `gemini-import` workflow (existing `GH_TOKEN`, Actions: write); the runner downloads, converts to the news-facts schema (source `gemini`), resolves names to NSE symbols, runs the copy check, publishes to `news-facts`, then the morning run starts | G169 | new | after GR-1 |
 | 5 | **GR-3 Two readers side by side** | Until GR-4 the Claude reader and the Gemini reader read the same papers; a daily comparison (facts, stock calls, red flags found by one and not the other) shows how far Gemini can be trusted; 5 weekdays | G170 | new | runs alongside the next items; 5 weekdays of runs |

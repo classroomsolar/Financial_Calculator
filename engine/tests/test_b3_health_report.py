@@ -204,3 +204,73 @@ def test_held_stock_demerger_flag_amber_after_4_weekly_checks():
     assert not any("demerger" in n.lower() for n in rec["notes"])
     rec = build(at(11, 11, 30), latest=_with_demerger("2026-11-05", held=False))
     assert rec["checks"]["demerger_flags"] == {"state": "OK", "held": []}
+
+
+# ---------------------------------------------------------------- NF-1 G012: filings route switch (dated)
+ROUTE = {"ok": True, "routes": [{"name": "claude_filings_step", "first_day": dt.date(2026, 12, 17),
+                                 "last_expected_day": dt.date(2027, 1, 5)}], "note": None}
+
+
+def fbuild(now, filings, route=ROUTE):
+    return build(now, filings=filings, filings_route=route)
+
+
+def test_filings_partial_is_operational_when_expected():
+    """G012: while the Claude filings step is expected (17 Dec 2026 - 5 Jan 2027), a PARTIAL, FAILED or MISSING
+    filings day is OPERATIONAL (red). With G006 a quiet feed is no longer 'failed', so red means a real fault."""
+    day = dt.datetime(2026, 12, 18, 11, 30, tzinfo=IST)
+    for status in ("PARTIAL", "FAILED"):
+        rec = fbuild(day, [{"date": "2026-12-18", "status": status, "failed": ["Announcements"]}])
+        p = [x for x in rec["problems"] if x["check"] == "nse_filings"]
+        assert [x["class"] for x in p] == ["OPERATIONAL"], status
+        assert "pending" not in p[0]["text"] and rec["checks"]["nse_filings"]["route_expected"] is True
+    miss = fbuild(day, [])
+    assert [x["class"] for x in miss["problems"] if x["check"] == "nse_filings"] == ["OPERATIONAL"]
+    ok = fbuild(day, [{"date": "2026-12-18", "status": "OK", "failed": []}])
+    assert not [x for x in ok["problems"] if x["check"] == "nse_filings"]
+
+
+def test_filings_dev_gap_outside_every_route():
+    """Before the first expected day and after the last one (no runner route yet: RU-2 adds its start date) a
+    filings fault is only a DEV_GAP note."""
+    for day in (dt.datetime(2026, 12, 16, 11, 30, tzinfo=IST), dt.datetime(2027, 1, 6, 11, 30, tzinfo=IST)):
+        rec = fbuild(day, [])
+        p = [x for x in rec["problems"] if x["check"] == "nse_filings"]
+        assert [x["class"] for x in p] == ["DEV_GAP"] and rec["checks"]["nse_filings"]["route_expected"] is False
+        assert "no filings route is expected" in p[0]["text"]
+
+
+def test_filings_route_file_unreadable_fails_safe(tmp_path):
+    """A missing or broken route block never hides a fault: filings stay expected (OPERATIONAL) and a note says so."""
+    bad = tmp_path / "feeds.json"
+    bad.write_text('{"feeds": []}')
+    sw = H.load_filings_route(bad)
+    assert sw["ok"] is False and "failing safe" in sw["note"]
+    rec = fbuild(dt.datetime(2027, 3, 1, 11, 30, tzinfo=IST), [], route=sw)
+    assert [x["class"] for x in rec["problems"] if x["check"] == "nse_filings"] == ["OPERATIONAL"]
+    assert any("failing safe" in n for n in rec["notes"])
+
+
+def test_repo_route_block_matches_the_plan():
+    """The repo's block: the Claude filings step from 17 Dec 2026 (first reader run on the NF-1 feed states) to
+    5 Jan 2027 (same last day as news_reader.json reader_expected); the runner route has no start date until RU-2."""
+    sw = H.load_filings_route()
+    assert sw["ok"] and sw["note"] is None
+    by = {r["name"]: r for r in sw["routes"]}
+    assert by["claude_filings_step"]["first_day"] == dt.date(2026, 12, 17)
+    assert by["claude_filings_step"]["last_expected_day"] == H.load_reader_switch()["last_expected_day"]
+    assert by["github_runner"]["first_day"] is None
+
+
+def test_filings_missing_on_an_unconfirmed_weekday_is_a_note():
+    """AUD-B-05 applies to filings too: on a weekday of a year the VERIFIED holiday list does not cover (25 Dec 2026
+    with the 2026 list missing), a missing filings day may be an unlisted holiday - a note, never OPERATIONAL. A
+    published PARTIAL is still a real fault."""
+    day = dt.datetime(2026, 12, 25, 11, 41, tzinfo=IST)
+    rec = build(day, filings=[], filings_route=ROUTE, list_years={2027})
+    assert not [x for x in rec["problems"] if x["check"] == "nse_filings"]
+    assert rec["checks"]["nse_filings"]["state"] == "UNCONFIRMED_SESSION"
+    assert any("NSE filings facts of 2026-12-25 not published" in n for n in rec["notes"])
+    part = build(day, filings=[{"date": "2026-12-25", "status": "PARTIAL", "failed": ["Announcements"]}],
+                 filings_route=ROUTE, list_years={2027})
+    assert [x["class"] for x in part["problems"] if x["check"] == "nse_filings"] == ["OPERATIONAL"]

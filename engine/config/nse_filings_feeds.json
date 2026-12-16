@@ -1,5 +1,5 @@
 {
-  "_note": "The six NSE exchange-filing RSS feeds the reader task's filings step reads (engine/news/filings_fetch.py). URLs read from NSE's own RSS page https://www.nseindia.in/static/rss-feed (www.nseindia.com/static/rss-feed redirects there) on 10 Dec 2026 in Sir's browser. The reader's cloud environment 'MarketMind reader (NSE)' reached nsearchives.nseindia.com on 10 Dec 2026 (HTTP 200 for Online_announcements.xml and Sast_ReasonForEncumbrance.xml). GitHub Actions is still blocked by NSE: this file is for the Claude reader task only, never for CI or the daily job.",
+  "_note": "The six NSE exchange-filing RSS feeds the reader task's filings step reads (engine/news/filings_fetch.py). URLs read from NSE's own RSS page https://www.nseindia.in/static/rss-feed (www.nseindia.com/static/rss-feed redirects there) on 10 Dec 2026 in Sir's browser. The reader's cloud environment 'MarketMind reader (NSE)' reached nsearchives.nseindia.com on 10-12 Dec 2026, and a GitHub runner got HTTP 200 on all six feeds on 11 and 12 Dec 2026 (probe runs 48830738108, 48938092591). The runner route (Sir's choice #1 (a), D82) is built in plan item RU-2; until then only the reader task uses this file.",
   "schema_version": "nse-filings-feeds-1.0",
   "checked_on": "2026-12-10",
   "source": "https://www.nseindia.in/static/rss-feed",
@@ -8,6 +8,11 @@
   "retries": 1,
   "retry_sleep_s": 5,
   "max_items_per_feed": 2000,
+  "route_expected": {
+    "claude_filings_step": {"first_day": "2026-12-17", "last_expected_day": "2027-01-05"},
+    "github_runner": {"first_day": null, "last_expected_day": null},
+    "why": "Read only by engine/ops/health_report.py (NF-1 G012). On a session day inside a route's dates the NSE filings facts are expected by 10:45 IST: PARTIAL, FAILED or MISSING = OPERATIONAL (red). Outside every route a filings fault is only a DEV_GAP note. claude_filings_step starts on 2026-12-17, the first reader run on the NF-1 feed states (before them a quiet or undated feed was counted 'failed', so red would not mean a real fault), and ends with the paid Claude plan on 2027-01-05 (same day as news_reader.json reader_expected). github_runner gets its first_day in plan item RU-2 (Sir's choice #1 (a), D82); last_expected_day null = no end. A missing or unreadable block fails safe: filings stay expected and a note says so."
+  },
   "feeds": [
     {"name": "Announcements", "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"},
     {"name": "Financial Results", "url": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"},

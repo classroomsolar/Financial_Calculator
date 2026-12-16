@@ -883,13 +883,13 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G003 | B3-2, B7-1 | 8 | open |
 | G004 | B7-1 | 8 | open |
 | G005 | B7-1 (reminder) / B8 (5-weekday proof) | 8 | open |
-| G006 | B3-1 | 8 | open |
+| G006 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G007 | B3-2, B7-1 | 8 | open |
 | G008 | B6-2 | 8 | open |
 | G009 | B2-4, B7-3 | 8 | merged 14 Dec 2026 (#96, D86); open - prompt part rides B7-3 |
 | G010 | B3-2, B7-3 | 8 | open |
 | G011 | B8-1 | 8 | open |
-| G012 | B3-1 | 8 | open |
+| G012 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G013 | B7-2 | 8 (after Sir's yes) | open |
 | G016 | B3-3, B4-3 (rendering) | 8 | open |
 | G017 | B3-3 | 8 | open |
@@ -901,7 +901,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G024 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G025 | B7-3 | 8 | open |
 | G026 | B7-3 | 8 | open |
-| G027 | B3-1 | 8 | open |
+| G027 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G028 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G029 | B2-2 | 8 | merged 14 Dec 2026 (#94, D86); open - needs a real weekend (D62) |
 | G030 | B4-1 | 8 | open |
@@ -982,9 +982,9 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G116 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G117 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G118 | B6-2 | 8 | open |
-| G119 | B3-1, B7-2 | 8 | open |
-| G120 | B3-1 | 8 | open |
-| G121 | B3-1 | 8 | open |
+| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103: seen-set + `--prev` merge); open - evening / 23:40 fetch (RU-2) |
+| G120 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
+| G121 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G122 | B6 (closed) | 8 | closed (nothing to build) |
 | G123 | B4-1 | 8 | open |
 | G124 | B3-1 | 8 | done (D80) |
@@ -998,7 +998,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G135 | B6-2 | 8 (added in step 12) | open |
 | G136 | B8-3 | 8 (added in step 12) | open |
 | G137 | B8-3 | 8 (added in step 12) | open |
-| G138 | B3-1 | 8 (added in step 12) | open |
+| G138 | B3-1 | 8 (added in step 12) | fetcher part done (NF-1 #103: note + WARN, `feed_notes`); open - filings pill WARN (SW-3) |
 | G140 | B2-3 / B5 | 8 (added in step 12) | merged 14 Dec 2026 (#95, D86); open - AR-E17 / G158; factor rows B5 |
 | G141 | B2-3 | 8 (added in step 12) | done (#95, closed in audit A1 14 Dec 2026) |
 | G142 | B5-1 | 8 (added in step 12) | open |

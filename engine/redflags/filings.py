@@ -1,27 +1,39 @@
 """NSE exchange-filing facts (branch `filings-facts`, W6, Sir's decision 9 Dec 2026). Stdlib only.
 
-Why: NSE filings RSS is blocked from GitHub Actions (probe 7 Dec 2026). The filings step of the Claude 09:30 reader task (D30; the 10:30 market digest task is retired)
-web-fetches the NSE filings RSS feeds, and from W6 publishes its filing red flags as FACTS to the no-deploy
-branch `filings-facts` with engine/news/filings_mode.py (same pattern as the newspaper reader). The engine's
-red-flag loader (engine/decision/redfeed.py) reads them here when the branch is checked out (.data/filings-facts)
-and keeps working without them (status MISSING): the engine never needs Claude (W9).
+Why: the filings step of the Claude 09:30 reader task (D30; the 10:30 market digest task is retired) reads the six
+NSE filings RSS feeds (engine/news/filings_fetch.py) and publishes its filing red flags as FACTS to the no-deploy
+branch `filings-facts` with engine/news/filings_mode.py (same pattern as the newspaper reader). A GitHub runner got
+HTTP 200 on all six feeds on 11 and 12 Dec 2026; the runner route (Sir's choice #1 (a), D82) is built in plan item
+RU-2. The engine's red-flag loader (engine/decision/redfeed.py) reads the facts here when the branch is checked out
+(.data/filings-facts) and keeps working without them (status MISSING): the engine never needs Claude (W9).
 
 Branch layout:  <D>/filings_<D>.json  (+ runs.log)
-Input the digest writes (filings_mode check / publish --in FILE):
-  {"date": "YYYY-MM-DD", "items": [ITEM, ...], "feeds": {"<feed>": "ok" | "failed" | "empty", ...} (optional)}
-ITEM (exactly these fields):
+Input the filings step writes (filings_mode check / publish --in FILE):
+  {"date": "YYYY-MM-DD", "items": [ITEM, ...], "feeds": {"<feed>": STATE, ...} (optional),
+   "feed_notes": {"<feed>": "reason", ...} (optional; copied from filings_fetch.py, NF-1 G006)}
+  STATE: "ok" | "quiet" | "undated" | "stale_source" | "failed" (filings_fetch.py, NF-1) or "empty" (older files).
+ITEM (these fields, plus the two optional ones):
   symbol         NSE symbol as printed by NSE (e.g. "M&M", "BAJAJ-AUTO")
   company        company name as in the filing
   type           one of scoring.ADVERSE_EVENT_TYPES (the digest's red-flag type)
   title          the filing title, shortened (200 characters or fewer)
-  link           https link on nsearchives.nseindia.com or www.nseindia.com (the filing itself)
+  link           https link on an NSE host. With link_kind "filing" (the default) it is the filing's own file on an
+                 NSE archive host (nsearchives.nseindia.com / .in); an NSE listing page or the RSS feed itself needs
+                 link_kind "feed"
   published_ist  "YYYY-MM-DDTHH:MM[:SS]+05:30"
   summary        own words, 40 words or fewer (never pasted filing text)
   source         "NSE-RSS <feed>" (e.g. "NSE-RSS Announcements")
+  link_kind      optional, "filing" | "feed" (NF-1 G120): "feed" = the item has no link of its own (Reason For
+                 Encumbrance: 20 of 20 items on 12 Dec 2026) or only a listing page; the feed URL is cited and the
+                 company + title identify the filing
+  date_kind      optional, "published" | "fetched" (NF-1 G120): "fetched" = the feed gives no date, so
+                 published_ist is the fetch time
+  A "feed" link or a "fetched" date can only give a SUSPECTED flag (rules.filing_evidence).
 Published file (filings-facts-1.0): {schema_version, kind "nse_filing_facts", date, generated_at_ist, mode
-  "claude_digest", synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, items[], note}.
+  "claude_digest", synthetic false, status "OK" | "PARTIAL" | "FAILED", feeds, feed_notes?, items[], note}.
   status PARTIAL = at least one listed feed failed (AUD-A-01): the items of the feeds that were read are used, and
-  Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today").
+  Today's list says "NSE filings partly checked: <failed feeds> failed" (never "checked today"). Since NF-1 a quiet,
+  undated or stale_source feed is not a failure (G006), so PARTIAL means a real fault.
   status FAILED = every listed feed failed (Step 0, 10 Dec 2026): published so the engine shows "NSE filings: not
   checked", never a false quiet day; a FAILED file carries no items. At least one feed must be listed then.
 Levels are decided by engine/redflags/rules.filing_evidence (D20): CONFIRMED only for a hard event or a
@@ -48,15 +60,21 @@ ITEM_FIELDS = ("symbol", "company", "type", "title", "link", "published_ist", "s
 # the same NSE source on its new .in hosts, so both are allowed (CLAUDE.md rule 3 / AD13 note).
 ALLOWED_HOSTS = {"nsearchives.nseindia.com", "www.nseindia.com", "nseindia.com", "archives.nseindia.com",
                  "nsearchives.nseindia.in", "www.nseindia.in"}
-FEED_STATES = {"ok", "failed", "empty"}
+# NF-1 (G006, G121): quiet / undated / stale_source are not failures; "empty" stays valid for files before NF-1.
+FEED_STATES = {"ok", "failed", "empty", "quiet", "undated", "stale_source"}
+OPTIONAL_ITEM_FIELDS = {"link_kind": ("filing", "feed"), "date_kind": ("published", "fetched")}
+# Hosts that serve the filing files themselves (a link_kind "filing" must point here, not to a listing page).
+ARCHIVE_HOSTS = {"nsearchives.nseindia.com", "nsearchives.nseindia.in", "archives.nseindia.com"}
+MAX_NOTE_CHARS = 300
 STATUSES = ("OK", "PARTIAL", "FAILED")
 MAX_ITEMS = 500
 MAX_AGE_DAYS = 10          # an item published more than 10 days before the file date is refused (window error)
 SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9&\-]{0,19}$")
 IST_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?\+05:30$")
 SOURCE_RE = re.compile(r"^NSE-RSS [A-Za-z][A-Za-z0-9 _/&\-]{0,40}$")
-NOTE = ("NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task (the NSE filings RSS "
-        "is blocked from GitHub). Own-words summaries; verify every item on its NSE link. Research only; no orders.")
+NOTE = ("NSE exchange-filing red flags as facts, published by the filings step of the Claude 09:30 reader task. A GitHub "
+        "runner got HTTP 200 on all six NSE feeds on 11 and 12 Dec 2026; the runner route is plan item RU-2. "
+        "Own-words summaries; verify every item on its NSE link. Research only; no orders.")
 
 
 def check_item(it, date: str) -> list[str]:
@@ -64,12 +82,15 @@ def check_item(it, date: str) -> list[str]:
     if not isinstance(it, dict):
         return ["not an object"]
     errs = []
-    extra = sorted(set(it) - set(ITEM_FIELDS))
+    extra = sorted(set(it) - set(ITEM_FIELDS) - set(OPTIONAL_ITEM_FIELDS))
     if extra:
         errs.append(f"unexpected field(s) {extra}")
     for k in ITEM_FIELDS:
         if not isinstance(it.get(k), str) or not it.get(k).strip():
             errs.append(f"{k} missing or empty")
+    for k, allowed in OPTIONAL_ITEM_FIELDS.items():
+        if k in it and it[k] not in allowed:
+            errs.append(f"{k} {str(it[k])[:20]!r} is not one of {list(allowed)}")
     if errs:
         return errs
     if not SYMBOL_RE.match(it["symbol"]):
@@ -81,8 +102,13 @@ def check_item(it, date: str) -> list[str]:
     if len(it["title"]) > 200:
         errs.append("title longer than 200 characters (shorten it)")
     u = urlparse(it["link"])
-    if u.scheme != "https" or (u.hostname or "").lower() not in ALLOWED_HOSTS:
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or host not in ALLOWED_HOSTS:
         errs.append("link must be https on an NSE host (nsearchives.nseindia.com / .in, www.nseindia.com / .in)")
+    elif it.get("link_kind", "filing") == "filing" and (host not in ARCHIVE_HOSTS
+                                                         or u.path.lower().startswith("/content/rss/")):
+        errs.append("link is an NSE listing page or the RSS feed, not the filing itself: set link_kind 'feed' "
+                    "(the flag then stays SUSPECTED) or give the filing's own link (NF-1 G120)")
     if not IST_RE.match(it["published_ist"]):
         errs.append("published_ist must look like 2026-12-09T10:05:00+05:30")
     else:
@@ -147,8 +173,8 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     names (SYMBOL -> listed company name) switches the name check on (filings_mode check / publish pass it)."""
     problems, items, seen = [], [], set()
     if not isinstance(doc, dict):
-        return ["input is not a JSON object {date, items, feeds?}"], []
-    extra = sorted(set(doc) - {"date", "items", "feeds"})
+        return ["input is not a JSON object {date, items, feeds?, feed_notes?}"], []
+    extra = sorted(set(doc) - {"date", "items", "feeds", "feed_notes"})
     if extra:
         problems.append(f"unexpected top-level field(s) {extra}")
     if doc.get("date") != date:
@@ -160,6 +186,9 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
     feeds = doc.get("feeds", {})
     if not isinstance(feeds, dict) or any(not isinstance(k, str) or v not in FEED_STATES for k, v in feeds.items()):
         problems.append(f"feeds must map a feed name to one of {sorted(FEED_STATES)}")
+    notes_err = check_feed_notes(doc.get("feed_notes"))
+    if notes_err:
+        problems.append(notes_err)
     if isinstance(feeds, dict) and feeds and all(v == "failed" for v in feeds.values()) and doc["items"]:
         problems.append("every feed is 'failed' but items are listed - a FAILED run carries no items")
     for i, it in enumerate(doc["items"]):
@@ -172,12 +201,24 @@ def check_input(doc, date: str, *, names: dict | None = None, resolve=None) -> t
             problems.extend(f"items[{i}] ({str((it or {}).get('symbol') if isinstance(it, dict) else '?')[:20]}): {e}"
                             for e in errs)
             continue
-        key = (it["symbol"], it["type"], it["link"])
+        # a feed-level link is shared by every item of the feed: the title tells two filings apart (G120)
+        key = (it["symbol"], it["type"], it["link"], it["title"] if it.get("link_kind") == "feed" else "")
         if key in seen:
             continue                       # the same filing listed twice: kept once
         seen.add(key)
-        items.append({k: it[k].strip() for k in ITEM_FIELDS})
+        items.append({**{k: it[k].strip() for k in ITEM_FIELDS},
+                      **{k: it[k] for k in OPTIONAL_ITEM_FIELDS if k in it}})
     return problems, items
+
+
+def check_feed_notes(notes) -> str | None:
+    """The optional per-feed reasons (G006): {feed name: text of 300 characters or fewer}; None = valid."""
+    if notes is None:
+        return None
+    if not isinstance(notes, dict) or any(not isinstance(k, str) or not isinstance(v, str) or len(v) > MAX_NOTE_CHARS
+                                          for k, v in notes.items()):
+        return f"feed_notes must map a feed name to a text of {MAX_NOTE_CHARS} characters or fewer"
+    return None
 
 
 def failed_feeds(feeds: dict | None) -> list[str]:
@@ -194,12 +235,16 @@ def run_status(feeds: dict | None, items: list) -> str:
     return "PARTIAL" if failed_feeds(feeds) else "OK"
 
 
-def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime) -> dict:
-    items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"]))
-    return {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
-            "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": MODE, "synthetic": False,
-            "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items())), "items": items,
-            "note": NOTE}
+def build_doc(date: str, items: list[dict], feeds: dict | None, now: dt.datetime,
+              feed_notes: dict | None = None) -> dict:
+    items = sorted(items, key=lambda x: (x["published_ist"], x["symbol"], x["type"], x["link"], x["title"]))
+    doc = {"schema_version": SCHEMA_VERSION, "kind": KIND, "date": date,
+           "generated_at_ist": now.astimezone(IST).isoformat(timespec="seconds"), "mode": MODE, "synthetic": False,
+           "status": run_status(feeds, items), "feeds": dict(sorted((feeds or {}).items()))}
+    if feed_notes:                     # G006: the reason per feed is published, not thrown away
+        doc["feed_notes"] = dict(sorted(feed_notes.items()))
+    doc.update(items=items, note=NOTE)
+    return doc
 
 
 def check_doc(doc) -> list[str]:
@@ -220,6 +265,9 @@ def check_doc(doc) -> list[str]:
         return ["a FAILED file carries no items"]
     if doc.get("status") == "PARTIAL" and not failed_feeds(doc.get("feeds")):
         return ["a PARTIAL file must name at least one failed feed in feeds"]
+    notes_err = check_feed_notes(doc.get("feed_notes"))
+    if notes_err:
+        return [notes_err]
     probs = []
     for i, it in enumerate(doc["items"]):
         probs.extend(f"items[{i}]: {e}" for e in check_item(it, doc["date"]))
