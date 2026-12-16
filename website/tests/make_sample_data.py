@@ -495,7 +495,8 @@ def news_sections(doc: dict) -> dict:
     status = tl.news_status(doc["newspapers"], {}, {"state": "MISSING"}, src.get("red_flags_official"))
     todays = tl.build({**doc, "stock_news": stock_news, "experts_themes": experts_themes}, mode="morning",
                       finished_ist=GENERATED, stock_news=stock_news,
-                      themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict())
+                      themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict(),
+                      sector_trends=sample_sector_trends(doc))
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
     from decision import live_quotes
@@ -503,6 +504,30 @@ def news_sections(doc: dict) -> dict:
                               checked_ist=GENERATED, fetch=None)
     todays["note"] = SAMPLE_LABEL + ". " + todays["note"]
     return {"stock_news": stock_news, "experts_themes": experts_themes, "todays_list": todays}
+
+
+def sample_sector_trends(doc) -> dict:
+    """DH-3 (G166): SAMPLE sector trends for the layout - made-up index levels, labelled SAMPLE, run through the
+    engine's own sector_trend.build so the shape is exactly what the engine writes. Sectors in name order take turns:
+    FALLING (tag 'against'), UP, SHORT_HISTORY."""
+    from decision import sector_trend as st_
+    asof = doc["data_asof"]
+    secs = sorted({w["sector"] for w in doc.get("watchlist") or [] if w.get("sector")})
+    d0, days_ = dt.date.fromisoformat(asof), []
+    while len(days_) < 70:
+        if d0.weekday() < 5:
+            days_.append(d0.isoformat())
+        d0 -= dt.timedelta(days=1)
+    days_ = days_[::-1]
+    shapes = ([120.0] * 20 + [100.0] * 49 + [90.0], [80.0] * 20 + [100.0] * 49 + [110.0], [100.0] * 30)
+    idx, rows = {}, {}
+    for i, sec in enumerate(secs):
+        name = f"SAMPLE {sec} index"
+        closes = shapes[i % 3]
+        idx[name] = [{"date": d, "close": c} for d, c in zip(days_[-len(closes):], closes)]
+        rows[sec] = {"index": name, "basis": SAMPLE_LABEL}
+    return st_.build(idx, {sec: [] for sec in secs}, {}, asof, {"map": rows},
+                     source=SAMPLE_LABEL + " (made-up index levels)")
 
 
 def algo_sample() -> dict:

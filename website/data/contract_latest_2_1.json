@@ -3551,7 +3551,7 @@
     },
     "sources": {
      "type": "object",
-     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>). Additive (batch O, 10 Dec 2026): sources.session_check = {status, state ok|mismatch|unchecked, blocking, asof, mcp_session, checked_from, mismatches[{date, kind, text}], special_sessions_seen, unchecked_years} (engine/decision/calendar.py session_check); sources.constants_expiry = {status ok|stale, expired[{family, key, since, kind}], next_end, without_end_date} (engine/ops/expiry.py). Additive (B4-7): constants_expiry.holiday_list_missing = HOLIDAY_LIST_MISSING_<current year> or null; a past year's holiday list is history and never appears in expired. Additive (SW-2): sources.peak_staircase {status ok|failed, error, symbols, skipped, bytes}; sources.live_prices {status ok|stale|failed|disabled, error, asked, priced, calls}; sources.quality_lists.pending_review {snapshot, effective_from, fingerprint} when a newer store snapshot waits for Claude's copy PR (G040 / ST8-4: the engine keeps the reviewed engine/config snapshot) and sources.quality_lists.unreviewed true when the reviewed one went stale and the newer store snapshot is used flagged UNREVIEWED (ST7-10)."
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>). Additive (batch O, 10 Dec 2026): sources.session_check = {status, state ok|mismatch|unchecked, blocking, asof, mcp_session, checked_from, mismatches[{date, kind, text}], special_sessions_seen, unchecked_years} (engine/decision/calendar.py session_check); sources.constants_expiry = {status ok|stale, expired[{family, key, since, kind}], next_end, without_end_date} (engine/ops/expiry.py). Additive (B4-7): constants_expiry.holiday_list_missing = HOLIDAY_LIST_MISSING_<current year> or null; a past year's holiday list is history and never appears in expired. Additive (SW-2): sources.peak_staircase {status ok|failed, error, symbols, skipped, bytes}; sources.live_prices {status ok|stale|failed|disabled, error, asked, priced, calls}; sources.quality_lists.pending_review {snapshot, effective_from, fingerprint} when a newer store snapshot waits for Claude's copy PR (G040 / ST8-4: the engine keeps the reviewed engine/config snapshot) and sources.quality_lists.unreviewed true when the reviewed one went stale and the newer store snapshot is used flagged UNREVIEWED (ST7-10). Additive (DH-3, G166): sources.sector_trend {status ok|stale|failed, error, asof, sectors, falling, short_history, no_data, indices, proxy, source} - stale while a mapped NSE sectoral index has no value on the signal close (for example before the evening job's one-time back-fill); failed = the trends were not worked out (the list then carries no sector_trend field)."
     }
    },
    "required": [
@@ -4240,14 +4240,15 @@
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
+            "SECTOR_AGAINST",
             "MARKET_FALL"
            ]
           },
           "check": {
            "type": "integer",
            "minimum": 0,
-           "maximum": 8,
-           "description": "The check's place in the fixed order (1-8); 0 = the MARKET_FALL fallback line."
+           "maximum": 9,
+           "description": "The check's place in the fixed order (1-9; 9 = SECTOR_AGAINST, DH-3); 0 = the MARKET_FALL fallback line."
           },
           "text": {
            "type": "string"
@@ -4278,9 +4279,110 @@
           "asof"
          ]
         },
-        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of eight checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
+        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of nine checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
         "minItems": 1,
         "maxItems": 2
+       },
+       "sector_trend": {
+        "type": "object",
+        "description": "Optional (DH-3, G166, Jay's addition S16, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history); PROXY = the chained median daily return of the industry's member stocks (no index for it; index null, members = how many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the quantity effect comes only through S17's grade, DH-4). Re-checked by the validator.",
+        "properties": {
+         "state": {
+          "type": "string",
+          "enum": [
+           "UP",
+           "FLAT",
+           "FALLING",
+           "SHORT_HISTORY",
+           "NO_DATA"
+          ]
+         },
+         "tag": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "enum": [
+           "against",
+           null
+          ],
+          "description": "'against' exactly when state is FALLING (Jay's addition S16); null otherwise."
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "INDEX",
+           "PROXY"
+          ]
+         },
+         "index": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "basis": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "members": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "close": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "average": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "average_prev": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "sessions": {
+          "type": "integer"
+         },
+         "date": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "source": {
+          "type": "string"
+         },
+         "reason": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "state",
+         "tag",
+         "kind",
+         "index",
+         "close",
+         "average",
+         "average_prev",
+         "date",
+         "source",
+         "reason"
+        ]
        },
        "case_against_skipped": {
         "type": "array",
@@ -4300,6 +4402,7 @@
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
+            "SECTOR_AGAINST",
             "MARKET_FALL"
            ]
           },
@@ -4744,14 +4847,15 @@
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
+            "SECTOR_AGAINST",
             "MARKET_FALL"
            ]
           },
           "check": {
            "type": "integer",
            "minimum": 0,
-           "maximum": 8,
-           "description": "The check's place in the fixed order (1-8); 0 = the MARKET_FALL fallback line."
+           "maximum": 9,
+           "description": "The check's place in the fixed order (1-9; 9 = SECTOR_AGAINST, DH-3); 0 = the MARKET_FALL fallback line."
           },
           "text": {
            "type": "string"
@@ -4782,9 +4886,110 @@
           "asof"
          ]
         },
-        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of eight checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
+        "description": "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - one or two lines on why the pick could go wrong, the first two that apply of nine checks in a fixed order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.",
         "minItems": 1,
         "maxItems": 2
+       },
+       "sector_trend": {
+        "type": "object",
+        "description": "Optional (DH-3, G166, Jay's addition S16, D85): BUY rows only (a row the live-price guard moved to WATCH keeps it) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history); PROXY = the chained median daily return of the industry's member stocks (no index for it; index null, members = how many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the quantity effect comes only through S17's grade, DH-4). Re-checked by the validator.",
+        "properties": {
+         "state": {
+          "type": "string",
+          "enum": [
+           "UP",
+           "FLAT",
+           "FALLING",
+           "SHORT_HISTORY",
+           "NO_DATA"
+          ]
+         },
+         "tag": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "enum": [
+           "against",
+           null
+          ],
+          "description": "'against' exactly when state is FALLING (Jay's addition S16); null otherwise."
+         },
+         "kind": {
+          "type": "string",
+          "enum": [
+           "INDEX",
+           "PROXY"
+          ]
+         },
+         "index": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "basis": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "members": {
+          "type": [
+           "integer",
+           "null"
+          ]
+         },
+         "close": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "average": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "average_prev": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "sessions": {
+          "type": "integer"
+         },
+         "date": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "source": {
+          "type": "string"
+         },
+         "reason": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "state",
+         "tag",
+         "kind",
+         "index",
+         "close",
+         "average",
+         "average_prev",
+         "date",
+         "source",
+         "reason"
+        ]
        },
        "case_against_skipped": {
         "type": "array",
@@ -4804,6 +5009,7 @@
             "SECTOR_CROWDED",
             "MOMENTUM_ONLY",
             "NEGATIVE_NEWS",
+            "SECTOR_AGAINST",
             "MARKET_FALL"
            ]
           },
@@ -4996,6 +5202,9 @@
        "type": "string"
       },
       "case_against": {
+       "type": "string"
+      },
+      "sector_trend": {
        "type": "string"
       }
      },

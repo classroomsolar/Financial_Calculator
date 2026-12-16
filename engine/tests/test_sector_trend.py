@@ -1,0 +1,315 @@
+"""DH-3 (plan item 6; gap G166, Jay's addition S16, register D85): sector trend - the NSE sectoral price indices in the
+store, the industry -> index map, and the "sector against" tag on a BUY whose sector is FALLING. Display only: the tag
+never blocks, sizes or reorders a BUY (the quantity effect comes only through S17's grade, DH-4). SYNTHETIC numbers
+only, except the recorded NSE MCP replies named in each test.
+"""
+from __future__ import annotations
+
+import copy
+import csv
+import datetime as dt
+import json
+from pathlib import Path
+
+import pytest
+
+import decision_helpers as H
+import validate_latest_json as V
+from decision import sector_trend as st
+from decision import todays_list as tl
+from universe import backfill, store
+
+ENGINE = H.ENGINE
+MAP_FILE = ENGINE / "config" / "sector_index_map.json"
+ASOF = "2026-12-04"
+
+FALLING = [120.0] * 20 + [100.0] * 49 + [90.0]   # avg now (49x100+90)/50 = 99.8; 20 sessions earlier (20x120+30x100)/50 = 108
+UP = [80.0] * 20 + [100.0] * 49 + [110.0]        # avg now 100.2; 20 sessions earlier 92
+DIP_IN_RISING = [80.0] * 20 + [100.0] * 49 + [90.0]   # close below a RISING average -> FLAT, never "against"
+
+
+def days(n, end=ASOF):
+    out, d = [], dt.date.fromisoformat(end)
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d -= dt.timedelta(days=1)
+    return out[::-1]
+
+
+def bars(closes, end=ASOF):
+    return [{"date": d, "open": None, "high": None, "low": None, "close": c} for d, c in zip(days(len(closes), end), closes)]
+
+
+# ---------------------------------------------------------------- the spec's three tests (G166)
+def test_falling_known_answer():
+    assert st.sector_trend(FALLING) == "FALLING"
+    d = st.trend_detail(FALLING)
+    assert d["close"] == 90.0 and d["average"] == 99.8 and d["average_prev"] == 108.0 and d["sessions"] == 70
+    assert st.sector_trend(UP) == "UP"
+    assert st.sector_trend(DIP_IN_RISING) == "FLAT"
+    assert st.sector_trend([100.0] * 70) == "FLAT"
+    # the settings are the registered ones (D85: registered before any use, never tuned)
+    assert st.SETTINGS["ma"] == 50 and st.SETTINGS["slope_sessions"] == 20
+
+
+def test_short_history_never_guessed():
+    assert st.sector_trend(FALLING[1:]) == "SHORT_HISTORY"             # 69 closes: 50 + 20 needed
+    assert st.sector_trend([]) == "SHORT_HISTORY"
+    m = {"map": {"Automobile and Auto Components": {"index": "Nifty Auto", "basis": "x"}}}
+    # an index series that stops before the data date (a failed evening fetch keeps yesterday's bars) is no data
+    stale = bars(FALLING, end="2026-12-03")
+    t = st.build({"Nifty Auto": stale}, {"Automobile and Auto Components": []}, {}, ASOF, m)
+    v = t["sectors"]["Automobile and Auto Components"]
+    assert v["state"] == "NO_DATA" and "2026-12-03" in v["reason"] and v["close"] is None
+    short = st.build({"Nifty Auto": bars(FALLING[5:])}, {"Automobile and Auto Components": []}, {}, ASOF, m)
+    s = short["sectors"]["Automobile and Auto Components"]
+    assert s["state"] == "SHORT_HISTORY" and "65" in s["reason"] and s["average"] is None
+    none = st.build({}, {"Automobile and Auto Components": []}, {}, ASOF, m)
+    assert none["sectors"]["Automobile and Auto Components"]["state"] == "NO_DATA"
+    # no tag on any of them
+    for tr in (t, short, none):
+        assert st.row_view("Automobile and Auto Components", tr)["tag"] is None
+
+
+def test_unmapped_industry_uses_labelled_proxy():
+    m = {"map": {"Textiles": {"index": None, "basis": "no NSE sectoral index for this industry"}}}
+    members = {f"T{i}": bars([120.0] * 20 + [100.0] * 49 + [90.0]) for i in range(3)}
+    t = st.build({}, {"Textiles": list(members), "Brand New Industry": list(members)}, members, ASOF, m)
+    v = t["sectors"]["Textiles"]
+    assert v["kind"] == "PROXY" and v["index"] is None and "PROXY" in v["source"] and v["members"] == 3
+    assert v["state"] == "FALLING"                    # every member falls the same way: the median level does too
+    assert v["date"] == ASOF and v["close"] < v["average"] < v["average_prev"]
+    # an industry missing from the map is a PROXY too, and says so
+    u = t["sectors"]["Brand New Industry"]
+    assert u["kind"] == "PROXY" and "not in engine/config/sector_index_map.json" in u["basis"]
+    # fewer members than the registered minimum -> no data, never a two-stock "sector"
+    few = st.build({}, {"Textiles": ["T0", "T1"]}, members, ASOF, m)
+    assert few["sectors"]["Textiles"]["state"] == "NO_DATA" and "2 member" in few["sectors"]["Textiles"]["reason"]
+
+
+def test_proxy_median_return_known_answer():
+    # three members, two sessions: returns +10%, 0%, -50% -> median 0% -> the level stays 100
+    a = [{"date": "2026-12-03", "close": 100.0}, {"date": "2026-12-04", "close": 110.0}]
+    b = [{"date": "2026-12-03", "close": 50.0}, {"date": "2026-12-04", "close": 50.0}]
+    c = [{"date": "2026-12-03", "close": 10.0}, {"date": "2026-12-04", "close": 5.0}]
+    lv = st.proxy_levels({"A": a, "B": b, "C": c}, ASOF, min_members=3)
+    assert lv == [("2026-12-03", 100.0), ("2026-12-04", 100.0)]
+
+
+# ---------------------------------------------------------------- the map (reviewed like theme_map.json)
+def test_map_covers_every_universe_industry_with_a_basis_line():
+    m = st.load_map()
+    assert m["schema"] == "sector-index-map-1.0"
+    with open(ENGINE / "config" / "universe" / "nifty500.csv", encoding="utf-8", newline="") as fh:
+        sectors = {r["sector"] for r in csv.DictReader(fh) if r.get("sector")}
+    assert sectors <= set(m["map"]), sorted(sectors - set(m["map"]))
+    for k, v in m["map"].items():
+        assert v.get("basis"), k
+        assert v.get("index") is None or isinstance(v["index"], str)
+    names = st.index_names(m)
+    assert len(names) == len(set(names)) and "Nifty Auto" in names and "Nifty IT" in names
+    assert not set(names) & set(backfill.INDICES)        # never fetched twice under two lists
+
+
+# ---------------------------------------------------------------- store: back-fill and one call per evening
+class Mcp:
+    """SYNTHETIC stand-in for NSE's MCP (reply shapes of the recorded get_index_history replies of 16 Dec 2026)."""
+
+    def __init__(self, last=dt.date(2026, 12, 4), fail=()):
+        self.last, self.fail, self.log = last, set(fail), []
+
+    def call(self, tool, a):
+        self.log.append((tool, dict(a)))
+        if tool == "get_index_snapshot":
+            return {"date": self.last.isoformat(), "indices": [{"indexName": "Nifty 50"}]}
+        if tool in ("get_index_history", "get_stock_history"):
+            name = a.get("indexName") or a.get("symbol")
+            if name in self.fail:
+                from sources.nse_mcp import McpError
+                raise McpError("HTTP 503")
+            end = self.last if a["endDate"] == "today" else min(dt.date.fromisoformat(a["endDate"]), self.last)
+            start = backfill.months_back(end, a["months"])
+            rows, d = [], start + dt.timedelta(days=1)
+            while d <= end:
+                if d.weekday() < 5:
+                    rows.append({"indexName": name, "close": 1000.0 + d.toordinal() % 97, "date": d.isoformat()})
+                d += dt.timedelta(days=1)
+            return {"data": rows, "next_end_date": start.isoformat()}
+        raise AssertionError(tool)
+
+
+def F(m):
+    return backfill.Fetcher(m, pause=0)
+
+
+def test_backfill_fetches_the_sector_indices_then_one_call_each_evening(tmp_path):
+    names = ["Nifty Auto", "Nifty Capital Goods"]
+    mcp = Mcp()
+    backfill.run(tmp_path, [], F(mcp), sector_indices=names, log=lambda *_: None)
+    man = json.loads((tmp_path / "manifest.json").read_text())
+    for n in names:
+        e = man["indices"][n]
+        assert e["status"] == "ok" and e["kind_group"] == "sectoral" and e["first_date"] <= "2021-12-07"
+        assert store.read_bars(store.index_path(tmp_path, n))[-1]["date"] == "2026-12-04"
+    # the next evening: one history call per sector index (incremental), none on a second pass of the same evening
+    nxt = Mcp(last=dt.date(2026, 12, 7))
+    backfill.run(tmp_path, [], F(nxt), sector_indices=names, log=lambda *_: None)
+    calls = [a["indexName"] for t, a in nxt.log if t == "get_index_history" and a["indexName"] in names]
+    assert sorted(calls) == sorted(names)
+    again = Mcp(last=dt.date(2026, 12, 7))
+    backfill.run(tmp_path, [], F(again), sector_indices=names, log=lambda *_: None)
+    assert not [a for t, a in again.log if t == "get_index_history" and a["indexName"] in names]
+
+
+def test_a_failed_sector_index_keeps_yesterdays_bars_and_never_fails_the_run(tmp_path):
+    names = ["Nifty Auto"]
+    backfill.run(tmp_path, [], F(Mcp()), sector_indices=names, log=lambda *_: None)
+    before = store.read_bars(store.index_path(tmp_path, "Nifty Auto"))
+    logs = []
+    bad = Mcp(last=dt.date(2026, 12, 7), fail={"Nifty Auto"})
+    rc = backfill.run(tmp_path, [], F(bad), sector_indices=names, log=logs.append)
+    assert rc == 0                                                    # the run's own result is untouched
+    assert store.read_bars(store.index_path(tmp_path, "Nifty Auto")) == before
+    man = json.loads((tmp_path / "manifest.json").read_text())
+    e = man["indices"]["Nifty Auto"]
+    assert e["status"] == "failed" and e["last_date"] == "2026-12-04" and e["attempted_target"] == "2026-12-07"
+    assert any(x.startswith("SECTOR_INDEX_FAILED Nifty Auto") for x in logs)
+    # a second pass of the same evening does not call it again (one call per index per evening)
+    again = Mcp(last=dt.date(2026, 12, 7), fail={"Nifty Auto"})
+    backfill.run(tmp_path, [], F(again), sector_indices=names, log=lambda *_: None)
+    assert not [a for t, a in again.log if t == "get_index_history"]
+    # a damaged stored file of a sector index is a warning too, never a crash of the market-data job
+    store.index_path(tmp_path, "Nifty Auto").write_bytes(b"not a gzip")
+    rc = backfill.run(tmp_path, [], F(Mcp(last=dt.date(2026, 12, 8))), sector_indices=names, log=lambda *_: None)
+    assert rc == 0
+
+
+def test_backfill_cli_reads_the_sector_indices_from_the_map(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_run(st_, syms, f, **kw):
+        seen.update(kw)
+        return 0
+    monkeypatch.setattr(backfill, "run", fake_run)
+    monkeypatch.setattr(backfill, "NseMcpClient", lambda: None)
+    u = tmp_path / "u.csv"
+    u.write_text("symbol,company_name\nAAA,a\n", encoding="utf-8")
+    assert backfill.main(["run", "--store", str(tmp_path / "st"), "--universe", str(u)]) == 0
+    assert seen["sector_indices"] == st.index_names(st.load_map())
+    # a broken map never stops the store run: no sector indices, a warning
+    monkeypatch.setattr(backfill, "SECTOR_MAP", tmp_path / "missing.json")
+    assert backfill.main(["run", "--store", str(tmp_path / "st"), "--universe", str(u)]) == 0
+    assert seen["sector_indices"] == []
+
+
+def test_market_data_job_warns_on_a_failed_sector_index_and_runs_on_a_map_change():
+    y = (ENGINE.parent / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    lines = [ln for ln in y.splitlines() if "SECTOR_INDEX_FAILED" in ln and not ln.strip().startswith("#")]
+    assert any("::warning::" in ln for ln in lines)
+    assert '"engine/config/sector_index_map.json"' in y
+
+
+# ---------------------------------------------------------------- Today's list: the tag (display only)
+@pytest.fixture(scope="module")
+def base(tmp_path_factory):
+    now = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+    e = H.env(tmp_path_factory.mktemp("dh3_env"), now=now)
+    doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    assert doc["todays_list"]["buy"], "the fixture needs BUY rows"
+    return doc
+
+
+def trends_for(doc, state_closes=FALLING):
+    """SYNTHETIC trends: every sector of the list's rows gets an index series ending on the signal close."""
+    asof = doc["data_asof"]
+    secs = {r["sector"] for r in doc["todays_list"]["buy"] + doc["todays_list"]["watch"] if r.get("sector")}
+    m = {"map": {s: {"index": f"SYNTHETIC {s} index", "basis": "test"} for s in secs}}
+    return st.build({f"SYNTHETIC {s} index": bars(state_closes, end=asof) for s in secs},
+                    {s: [] for s in secs}, {}, asof, m, source="SYNTHETIC store index/")
+
+
+def kw(doc):
+    t = doc["todays_list"]
+    return dict(mode="morning", finished_ist=t["published_ist"], stock_news=doc.get("stock_news"),
+                themes_by_symbol={r["symbol"]: [] for r in t["buy"] + t["watch"]}, news=t["news_status"],
+                verdict=tl.load_verdict())
+
+
+def test_buy_in_a_falling_sector_gets_the_against_tag_and_nothing_else_changes(base):
+    plain = tl.build(base, **kw(base))
+    tagged = tl.build(base, sector_trends=trends_for(base), **kw(base))
+
+    def view(x):
+        return [(r["symbol"], r["label"], r["blocked_by"], r.get("position"), r["reason"]) for r in x["buy"] + x["watch"]]
+    assert view(plain) == view(tagged) and plain["counts"] == tagged["counts"]
+    for r in tagged["buy"]:
+        s = r["sector_trend"]
+        assert s["tag"] == "against" and s["state"] == "FALLING"
+        assert s["close"] == 90.0 and s["average"] == 99.8 and s["average_prev"] == 108.0
+        assert s["date"] == base["data_asof"] and s["index"] and s["source"]
+    for r in tagged["watch"]:
+        assert "sector_trend" not in r
+    d = copy.deepcopy(base)
+    d["todays_list"] = tagged
+    d["todays_list"]["list_hash"] = tl.recompute_hash(tagged)
+    assert V.validate(d, "2.1") == []
+    up = tl.build(base, sector_trends=trends_for(base, UP), **kw(base))
+    assert all(r["sector_trend"]["tag"] is None and r["sector_trend"]["state"] == "UP" for r in up["buy"])
+    assert all(not any(x["code"] == "SECTOR_AGAINST" for x in r["case_against"]) for r in up["buy"])
+
+
+def test_a_fault_in_sector_trend_never_stops_the_list(base, monkeypatch, capsys):
+    plain = tl.build(base, **kw(base))
+
+    def boom(*a, **k):
+        raise RuntimeError("bad trend input")
+    monkeypatch.setattr(tl.sector_trend, "row_view", boom)
+    broken = tl.build(base, sector_trends=trends_for(base), **kw(base))
+    assert [r["symbol"] for r in broken["buy"]] == [r["symbol"] for r in plain["buy"]]
+    assert all("sector_trend" not in r for r in broken["buy"])
+    assert "sector_trend failed" in capsys.readouterr().out
+
+
+def test_pipeline_sector_trend_status_and_a_fault_is_a_status_never_a_crash(tmp_path, monkeypatch):
+    from decision import pipeline
+    doc = H.run(H.env(tmp_path))["doc"]
+    s = doc["pipeline_status"]["sources"]["sector_trend"]
+    assert s["status"] in ("ok", "stale") and s["sectors"] >= 1
+    assert V.validate(doc, require_version="2.1") == []
+    # until the back-fill lands every mapped index is NO_DATA: BUY rows show it as "not checked", never a tag
+    for r in (doc.get("todays_list") or {}).get("buy") or []:
+        assert r.get("sector_trend", {}).get("tag") is None
+
+    class PS:
+        def index(self, name):
+            raise OSError("store unreadable")
+
+        def adj(self, sym):
+            raise OSError("store unreadable")
+    status = {}
+    assert pipeline._sector_trends(PS(), {"AAA": {"sector": "Information Technology"}}, "2026-12-04", status) is None
+    assert status["sector_trend"]["status"] == "failed" and status["sector_trend"]["error"]
+
+
+def test_pipeline_tags_a_buy_when_the_store_holds_a_falling_sector_index(tmp_path):
+    """End to end on the SYNTHETIC store: write a FALLING series for every mapped index of the BUY rows' sectors
+    into index/ (as the evening job's back-fill will), run the pipeline, see the tag and the case-against line."""
+    now = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+    e = H.env(tmp_path, now=now)
+    first = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    m = st.load_map()
+    secs = {r["sector"] for r in first["todays_list"]["buy"]}
+    mapped = {s: m["map"][s]["index"] for s in secs if (m["map"].get(s) or {}).get("index")}
+    assert mapped, "the fixture needs a BUY row in a mapped sector"
+    for name in set(mapped.values()):
+        data = store.to_csv_bytes(bars(FALLING, end=first["data_asof"]), store.INDEX_COLUMNS)
+        store.write_gz(store.index_path(Path(e["store"]), name), data)
+    doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    assert V.validate(doc, require_version="2.1") == []
+    rows = [r for r in doc["todays_list"]["buy"] if r["sector"] in mapped]
+    assert rows
+    for r in rows:
+        assert r["sector_trend"]["tag"] == "against" and r["sector_trend"]["index"] == mapped[r["sector"]]
+        has_line = any(x["code"] == "SECTOR_AGAINST" for x in r["case_against"])
+        assert has_line or len(r["case_against"]) == 2          # the line can only be cut by the two-line cap

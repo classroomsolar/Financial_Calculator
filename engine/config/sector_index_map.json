@@ -1,0 +1,31 @@
+{
+ "schema": "sector-index-map-1.0",
+ "asof": "2026-12-16",
+ "item": "DH-3 (gap G166, Jay's addition S16, register D85)",
+ "key": "The Nifty 500 list's Industry column as the engine reads it (engine/config/universe/nifty500.csv column 'sector', commas restored per csv_sector_aliases) - the same value as todays_list rows' 'sector'.",
+ "index_names_source": "NSE MCP get_index_snapshot (date 'today' = 2026-12-16, 153 index names) and cm_get_live_indices group 'sectoral' (21 names), read 16 Dec 2026 about 20:20 IST; names here use the get_index_snapshot spelling, which get_index_history accepts (case-insensitive). niftyindices.com was not reachable from the build sandbox.",
+ "proxy_rule": "index null = no NSE sectoral price index for the industry: the trend is taken from the median daily return of the industry's member stocks in the store (split/bonus adjusted), labelled PROXY. An industry missing from this file is treated the same way and says so.",
+ "review": "Reviewed in the DH-3 PR like engine/config/theme_map.json; a change of a row is a new reviewed PR, never a tuning step.",
+ "map": {
+  "Automobile and Auto Components": {"index": "Nifty Auto", "basis": "Nifty Auto is NSE's automobile sector index (automobiles and auto components); same industry name in NSE's classification."},
+  "Capital Goods": {"index": "Nifty Capital Goods", "basis": "Nifty Capital Goods is named after the same NSE industry. NSE MCP history of this index starts in mid-2026 (no data for Jan 2022 or Jun 2025 on 16 Dec 2026), so it needs at least 70 sessions before it gives a trend."},
+  "Chemicals": {"index": "Nifty Chemicals", "basis": "Nifty Chemicals (listed in NSE's sectoral group) is named after the same NSE industry."},
+  "Construction": {"index": "Nifty Construction", "basis": "Nifty Construction is named after the same NSE industry (close-only values in the MCP snapshot)."},
+  "Construction Materials": {"index": "Nifty Cement", "basis": "Nifty Cement (NSE sectoral group): NSE's Construction Materials industry in the Nifty 500 is mostly cement makers (the 11 names of 7 Dec 2026); no index carries the industry's own name. Basis: the closest official index, not an exact match."},
+  "Consumer Durables": {"index": "Nifty Consumer Durables", "basis": "Nifty Consumer Durables (NSE sectoral group) is named after the same NSE industry."},
+  "Consumer Services": {"index": "Nifty Consumer Services", "basis": "Nifty Consumer Services is named after the same NSE industry (close-only values in the MCP snapshot)."},
+  "Diversified": {"index": null, "basis": "No NSE sectoral index for 'Diversified' (one Nifty 500 stock on 7 Dec 2026): PROXY from member stocks, which gives NO_DATA below the 3-member minimum."},
+  "Fast Moving Consumer Goods": {"index": "Nifty FMCG", "basis": "Nifty FMCG (NSE sectoral group) is NSE's fast moving consumer goods sector index."},
+  "Financial Services": {"index": "Nifty Financial Services", "basis": "Nifty Financial Services is NSE's financial services sector index; same industry name."},
+  "Healthcare": {"index": "Nifty Healthcare Index", "basis": "Nifty Healthcare Index (NSE sectoral group, live name NIFTY HEALTHCARE) is NSE's healthcare sector index, the same name as the NSE industry."},
+  "Information Technology": {"index": "Nifty IT", "basis": "Nifty IT (NSE sectoral group) is NSE's information technology sector index."},
+  "Media, Entertainment & Publication": {"index": "Nifty Media", "basis": "Nifty Media (NSE sectoral group) is NSE's media and entertainment sector index."},
+  "Metals & Mining": {"index": "Nifty Metal", "basis": "Nifty Metal (NSE sectoral group) is NSE's metals and mining sector index."},
+  "Oil, Gas & Consumable Fuels": {"index": "Nifty Oil & Gas", "basis": "Nifty Oil & Gas (NSE sectoral group, live name NIFTY OIL AND GAS) is NSE's oil and gas sector index; its constituents were not read in this build (niftyindices not reachable), so coal names of the industry may sit outside it."},
+  "Power": {"index": "Nifty Power", "basis": "Nifty Power is named after the same NSE industry (close-only values in the MCP snapshot)."},
+  "Realty": {"index": "Nifty Realty", "basis": "Nifty Realty (NSE sectoral group) is NSE's real estate sector index."},
+  "Services": {"index": null, "basis": "NSE's 'Services' industry (logistics, transport, trading services) has no index of its own; Nifty Services Sector is a broad index led by banks and IT, so it would not show this industry's trend: PROXY from member stocks."},
+  "Telecommunication": {"index": "Nifty Telecommunications", "basis": "Nifty Telecommunications is named after the same NSE industry (close-only values in the MCP snapshot)."},
+  "Textiles": {"index": null, "basis": "No NSE sectoral index for textiles: PROXY from member stocks."}
+ }
+}

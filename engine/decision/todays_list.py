@@ -59,6 +59,7 @@ import re
 from pathlib import Path
 
 from decision import case_against  # noqa: E402  (DH-1, G145)
+from decision import sector_trend  # noqa: E402  (DH-3, G166)
 
 ENGINE = Path(__file__).resolve().parents[1]
 VERDICT_FILE = ENGINE / "config" / "backtest_verdict.json"
@@ -1123,7 +1124,7 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
-          case_events_note: str | None = None) -> dict:
+          case_events_note: str | None = None, sector_trends: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1131,7 +1132,10 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     DH-1 (G145): every BUY row gets case_against (engine/decision/case_against.py) AFTER the list is decided - display
     only, it changes no label, block, order or count. case_stats = case_against.price_stats of the store (checks 3
     and 4), case_events / case_sessions = dated results / board-meeting events and the next NSE sessions (check 2);
-    each None -> those checks are skipped with their reason (case_against_skipped), never guessed."""
+    each None -> those checks are skipped with their reason (case_against_skipped), never guessed.
+    DH-3 (G166): sector_trends = sector_trend.build of the run; every BUY row gets sector_trend (tag 'against' when its
+    sector is FALLING) and case-against check 9 - display only, after the list is decided; None -> no field, check 9
+    skipped with its reason."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1204,11 +1208,21 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     for i, r in enumerate(buy, start=1):
         r["position"] = i
     watch.sort(key=rank_key)
+    # DH-3 (G166): the sector trend of each BUY, after the list is decided (display only; a fault never stops the list)
+    for r in buy if sector_trends is not None else []:
+        try:
+            v = sector_trend.row_view(r.get("sector"), sector_trends)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::sector_trend failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+            continue
+        if v is not None:
+            r["sector_trend"] = v
     # DH-1 (G145): the case against each BUY, after the list is decided (display only)
     # A fault in this display-only step must never stop the list: the row is published without the optional field.
     try:
         cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
-                                    events=case_events, next_sessions=case_sessions, events_note=case_events_note)
+                                    events=case_events, next_sessions=case_sessions, events_note=case_events_note,
+                                    sector_trends=sector_trends)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
         cctx = None
@@ -1293,6 +1307,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
     rules["expert_called"] = EXPERT_CALLED_RULE
     rules["case_against"] = case_against.RULE
+    if sector_trends is not None:
+        rules["sector_trend"] = sector_trend.RULE
     ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
                                            news_syms=news_syms, themes_by_symbol=themes_by_symbol, overall=overall,
                                            edition=edition, doc_news=doc_news, news=news)

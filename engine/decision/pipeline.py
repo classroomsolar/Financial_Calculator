@@ -888,7 +888,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  verdict=tl.load_verdict(verdict_file) if verdict_file else tl.load_verdict(),
                  case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status),
                  case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
-                 case_sessions=_case_sessions(asof, holidays))
+                 case_sessions=_case_sessions(asof, holidays),
+                 sector_trends=_sector_trends(ps, meta, asof, status))
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
@@ -933,6 +934,44 @@ def _case_stats(ps, watch, asof, status):
         return st
     except Exception as e:  # noqa: BLE001
         status["case_against_stats"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200], "asof": None}
+        return None
+
+
+def _sector_trends(ps, meta, asof, status):
+    """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
+    store's index/ folder, or the PROXY median of the industry's member stocks (engine/decision/sector_trend.py).
+    Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
+    (case-against check 9 skipped with its reason)."""
+    from decision import sector_trend as st_
+    try:
+        m = st_.load_map()
+        rows = m.get("map") or {}
+        members: dict = {}
+        for sym, x in (meta or {}).items():
+            if (x or {}).get("sector"):
+                members.setdefault(x["sector"], []).append(sym)
+        names = sorted({(rows.get(sec) or {}).get("index") for sec in members} - {None})
+        idx = {n: ps.index(n) for n in names}
+        proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
+        mb = {sym: ps.adj(sym) for sec in proxy for sym in members[sec]}
+        tr = st_.build(idx, members, mb, asof, m)
+        secs = tr["sectors"]
+        no_data = sorted(k for k, v in secs.items() if v["state"] == "NO_DATA")
+        short = sorted(k for k, v in secs.items() if v["state"] == "SHORT_HISTORY")
+        falling = sorted(k for k, v in secs.items() if v["state"] == "FALLING")
+        err = None
+        if no_data:
+            first = secs[no_data[0]]
+            err = (f"{len(no_data)} of {len(secs)} sector(s) without a value on {asof} (first: {no_data[0]} - "
+                   f"{first.get('reason')})")[:300]
+        status["sector_trend"] = {"status": "stale" if no_data else "ok", "error": err, "asof": asof,
+                                  "sectors": len(secs), "falling": falling, "short_history": short,
+                                  "no_data": no_data, "indices": len(names), "proxy": sorted(proxy),
+                                  "source": "market-data store index/ (NSE official MCP get_index_history) + "
+                                            "engine/config/sector_index_map.json"}
+        return tr
+    except Exception as e:  # noqa: BLE001 - display only
+        status["sector_trend"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200], "asof": None}
         return None
 
 
@@ -995,7 +1034,7 @@ def _filing_items_for_link(rf_summary: dict, now, lookback) -> tuple[list[dict] 
 
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
                  filings_root, lookback, status, verdict, case_stats=None, link_items=None, link_latest=None,
-                 linker_failed=False, case_events=(None, None), case_sessions=None) -> None:
+                 linker_failed=False, case_events=(None, None), case_sessions=None, sector_trends=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -1053,7 +1092,8 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
         built = latest21.sanitize(tl.build(doc, mode=mode, finished_ist=finished.isoformat(timespec="seconds"),
                                            stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
                                            case_stats=case_stats, case_events=case_events[0],
-                                           case_events_note=case_events[1], case_sessions=case_sessions))
+                                           case_events_note=case_events[1], case_sessions=case_sessions,
+                                           sector_trends=sector_trends))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],

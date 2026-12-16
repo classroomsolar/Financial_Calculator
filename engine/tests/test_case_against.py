@@ -494,3 +494,36 @@ def test_pipeline_events_fault_is_a_status_never_a_crash(tmp_path, monkeypatch):
     assert st["status"] == "failed" and "OSError" in st["error"]
     for r in doc["todays_list"]["buy"]:
         assert "RESULTS_SOON" in [x["code"] for x in r.get("case_against_skipped") or []]
+
+
+# ---------------------------------------------------------------- DH-3 / G166: the "sector against" line (check 9)
+def _trends(state="FALLING", sector="Capital Goods"):
+    from decision import sector_trend as st_
+    d = {"FALLING": (90.0, 99.8, 108.0), "UP": (110.0, 100.2, 92.0)}.get(state)
+    v = {"state": state, "kind": "INDEX", "index": "Nifty Capital Goods", "basis": "b", "members": None,
+         "close": d[0] if d else None, "average": d[1] if d else None, "average_prev": d[2] if d else None,
+         "sessions": 70 if d else 12, "date": ASOF, "source": "market-data store index/ (NSE MCP get_index_history)",
+         "reason": None if d else "short history (12 of 70 sessions)"}
+    return {"asof": ASOF, "settings": dict(st_.SETTINGS), "sectors": {sector: v}}
+
+
+def test_sector_against_line():
+    lines = ca.case_against(row(), ctx(sector_trends=_trends()))
+    assert codes(lines) == ["SECTOR_AGAINST"]
+    x = lines[0]
+    assert x["check"] == 9 and x["number"] == -9.82                     # (90 / 99.8 - 1) x 100
+    assert x["text"].startswith("Sector against: Nifty Capital Goods below a falling 50-day average")
+    assert "99.80" in x["text"] and "108.00" in x["text"] and x["asof"] == ASOF and x["source"]
+    # it is the LAST check of the fixed order: two earlier lines leave it out (the row's sector_trend tag still shows it)
+    two = ca.case_against(row(), ctx(sector_trends=_trends(), watchlist=wl(q=0.0),
+                                     stock_news={"SYNA": news_row(news=[NEG_NEWS])}))
+    assert codes(two) == ["MOMENTUM_ONLY", "NEGATIVE_NEWS"]
+    # an UP sector gives no line; short history / no trends -> skipped with the reason, never "clear"
+    assert codes(ca.case_against(row(), ctx(sector_trends=_trends("UP")))) == ["MARKET_FALL"]
+    d = ca.case_against_detail(row(), ctx(sector_trends=_trends("SHORT_HISTORY")))
+    sk = {k["code"]: k for k in d["skipped"]}
+    assert "short history" in sk["SECTOR_AGAINST"]["reason"] and sk["SECTOR_AGAINST"]["check"] == 9
+    d2 = ca.case_against_detail(row(), ctx())
+    assert any(k["code"] == "SECTOR_AGAINST" and k["reason"] for k in d2["skipped"])
+    d3 = ca.case_against_detail(row(sector="Unknown"), ctx(sector_trends=_trends()))
+    assert any(k["code"] == "SECTOR_AGAINST" and "Unknown" in k["reason"] for k in d3["skipped"])
