@@ -1237,9 +1237,82 @@
   }
 
   /* ---------- PERFORMANCE ---------- */
-  // Batch B2 (6D.4): ONE simple table from data/performance_evidence.json (written by
-  // engine/research/backtest_evidence.py from the published backtest report): model vs the TRIs, the 50/50 blend and
-  // the index-fund shadow, the 90% bootstrap range, the audit result and switch-on test 1. No chart. Missing = said so.
+  // Batch B2 (6D.4) + MB-4 (G048, G049, G057, BA-3, G051 page line): the backtest evidence from
+  // data/performance_evidence.json (written by engine/research/backtest_evidence.py from the published, audited
+  // backtest report): the verdict as it is, model vs the TRIs, the 50/50 blend and the index-fund shadow (pre-tax and
+  // after-tax lines labelled apart), the your-execution line (T+1 VWAP), Sharpe and Sortino, the per-year table, the
+  // in-sample last 12 months, the 90% bootstrap range, the audit result, switch-on test 1, the long-history TRI line
+  // and a newer re-run that is not audited yet (entered from the register, labelled so). No chart. Missing = said so.
+  function pct1(x) { return isNum(x) ? pc(x * 100) : 'n/a'; }
+  function pill(t, bad) { return '<span class="pill' + (bad ? ' badpill' : '') + '">' + esc(String(t == null ? 'MISSING' : t).replace(/_/g, ' ')) + '</span>'; }
+  function critText(v) {
+    var c = ((v && v.failed_criteria) || []).map(function (x) { return String(x).replace(/^C/, ''); });
+    return esc(String((v && v.result) || 'n/a')) + (c.length ? ' [criteri' + (c.length > 1 ? 'a ' : 'on ') + esc(c.join(', ')) + ']' : '');
+  }
+  function perfEvidenceHtml0(d) {
+    if (!d) return empty('Loading the backtest evidence...');
+    if (d.missing || d.schema !== 'performance-evidence-1.0') return empty('The backtest evidence file is not published yet. No number is shown until it is.');
+    var rows = (d.rows || []).map(function (r) {
+      var val = r.status === 'ok' ? pct1(r.cagr) : pill(r.status) + (r.reason ? '<br><small>' + esc(r.reason) + '</small>' : '');
+      return '<tr>' + td(esc(r.name), 'post_tax_return', 'wrap') + td(val, 'post_tax_return', 'num') + td(isNum(r.max_drawdown) ? pct1(r.max_drawdown) : '-', 'max_drawdown', 'num') + '</tr>';
+    });
+    var b = d.bootstrap_range_yearly_excess || {}, sw = d.switch_on_test1 || {}, w = d.window || {};
+    var parts = Object.keys(sw.parts || {}).map(function (k) { return esc(k.replace(/_/g, ' ')) + ': ' + (sw.parts[k] === true ? 'met' : sw.parts[k] === false ? 'not met' : 'not evaluated'); }).join('; ');
+    var out = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc(w.from || '?') + ' to ' + esc(w.to || '?') + ', ' + esc(w.years || '?') + ' years. Yearly growth; the model lines are after costs (one before tax, one after tax), the indices are total return with no costs or tax. A backtest is history the rules were chosen on, not a promise.</p>';
+    out += d.verdict ? '<p><b' + tm('backtest_verdict_line') + '>Backtest verdict: ' + critText(d.verdict) + '</b> <small>- ' + esc(d.verdict.basis_note || 'basis: next open') + '</small></p>' : '<p>' + pill('MISSING') + ' The verdict is not in this file.</p>';
+    out += table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows);
+    var ye = d.your_execution;
+    out += '<p><b' + tm('your_execution') + '>Your execution</b>: ' + (ye && ye.status === 'ok' ?
+      esc(ye.label || '') + ': ' + pct1(ye.cagr) + ' a year after costs and tax, max drawdown ' + pct1(ye.max_drawdown) + ', Sharpe ' + f2(ye.sharpe) +
+        '. The verdict above uses the next open: ' + pct1((ye.next_open || {}).cagr) + ' a year. Information only (its own verdict: ' + esc(ye.verdict_information_only || 'n/a') + '). <small>' + esc(ye.source || '') + '</small>' :
+      pill('MISSING') + ' ' + esc((ye && ye.reason) || 'not in this file')) + '</p>';
+    var ra = d.model_risk_adjusted || {};
+    out += '<p><b' + tm('sortino') + '>Risk-adjusted (model, after tax)</b>: Sharpe ' + f2(ra.sharpe) + ', Sortino ' + (isNum(ra.sortino) ? f2(ra.sortino) : 'not in this report (the backtest computes it from the MB-2 run on)') + '. <small>' + esc(ra.basis || '') + '</small></p>';
+    var py = d.per_year_returns || {};
+    if ((py.rows || []).length) {
+      var yrows = py.rows.map(function (r) {
+        return '<tr>' + td('<b>' + esc(r.year) + '</b>' + (r.partial ? ' <span class="pill">PARTIAL</span>' : ''), 'per_year_returns', 'wrap') + td(esc(r.from) + ' to ' + esc(r.to), 'per_year_returns', 'wrap') +
+          td(pct1(r.model_post_tax), 'post_tax_return', 'num') + td(pct1(r.nifty50_tri), 'nifty50_tri', 'num') + td(pct1(r.blend), 'blend_50_50_tri', 'num') +
+          td(isNum(r.excess_vs_nifty50_points) ? nf(r.excess_vs_nifty50_points * 100) + ' points' : 'n/a', 'per_year_returns', 'num') + '</tr>';
+      });
+      var t = py.total || {};
+      yrows.push('<tr>' + td('<b>Whole window</b>', 'per_year_returns', 'wrap') + td(esc(w.from || '?') + ' to ' + esc(w.to || '?'), 'per_year_returns', 'wrap') + td(pct1(t.model_post_tax), 'post_tax_return', 'num') + td(pct1(t.nifty50_tri), 'nifty50_tri', 'num') + td(pct1(t.blend), 'blend_50_50_tri', 'num') + td('-', 'per_year_returns', 'num') + '</tr>');
+      out += '<h3 class="grouphead"><span' + tm('per_year_returns') + '>Year by year</span></h3>' +
+        table([['Year', 'per_year_returns'], ['Dates', 'per_year_returns'], ['Model after costs and tax', 'post_tax_return', 'num'], ['NIFTY 50 TRI', 'nifty50_tri', 'num'], ['50/50 blend', 'blend_50_50_tri', 'num'], ['Excess vs NIFTY 50 TRI', 'per_year_returns', 'num']], yrows) +
+        '<p class="tiny">' + esc(py.basis || '') + '. ' + esc(py.partial_rule || '') + '. ' + (py.compounds_to_total ? 'The years of each line multiply back to its whole-window return.' : 'Check failed: the years do not multiply back to the whole window.') + '</p>';
+    } else out += '<p>' + pill('MISSING') + ' No per-year rows in this file.</p>';
+    var l12 = d.last_12_months_in_sample;
+    if (l12) {
+      var ps = l12.post_tax || {}, pr = l12.pre_tax || {};
+      out += '<p><b' + tm('last_12_months_in_sample') + '>Last 12 months (from ' + esc(l12.last_12_months_from || '?') + ') - in-sample</b>: after tax ' + pct1(ps.last_12_months) + ' a year vs ' + pct1(ps.before_last_12_months) + ' before; before tax ' + pct1(pr.last_12_months) + ' vs ' + pct1(pr.before_last_12_months) + '. <small>' + esc(l12.caveat || '') + '</small></p>';
+    }
+    out += '<p><b' + tm('bootstrap_range') + '>Realistic range of the yearly excess over the Nifty 50 TRI (' + esc(Math.round((b.level || 0.9) * 100)) + '% block bootstrap)</b>: ' + pct1(b.lo) + ' to ' + pct1(b.hi) +
+      '. t-statistic ' + f2(d.t_stat) + ', <span' + tm('placebo_percentile') + '>placebo percentile</span> ' + (isNum(d.placebo_percentile) ? nf(d.placebo_percentile, 1) : 'n/a') + ', <span' + tm('deflated_sharpe') + '>deflated Sharpe</span> ' + f2(d.deflated_sharpe) + ' (' + esc(d.n_trials) + ' trials counted). Evidence label: ' + esc(d.evidence_label || 'n/a') + '; <span' + tm('provisional_tier') + '>tier</span> ' + esc(d.tier || 'n/a') + '.</p>' +
+      '<p><b' + tm('step5_audit') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
+      '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
+      ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
+    var lh = d.long_history || {};
+    out += '<p><b' + tm('long_history_tri') + '>Long-history TRI lines</b>: ' + (lh.status === 'ok' ? Object.keys(lh.lines || {}).map(function (k) {
+      var x = lh.lines[k] || {};
+      return esc(k) + ' ' + (x.status === 'ok' ? pct1(x.cagr) + ' a year, ' + esc(x.first_date) + ' to ' + esc(x.last_date) : pill(x.status));
+    }).join('; ') + '. <small>' + esc(lh.note || '') + '</small>' : pill(lh.status || 'MISSING') + ' ' + esc(lh.reason || 'not in this file')) + '</p>';
+    var lr = d.latest_rerun;
+    if (lr) {
+      var mp = lr.model_post_tax || {}, bc = lr.benchmarks_cagr || {}, lw = lr.window || {};
+      out += '<div class="verdict na" role="note"><b' + tm('latest_rerun') + '>Newer re-run, ' + pill(lr.status, true) + ': ' + critText(lr.verdict) + '</b>' +
+        '<p>' + esc(lw.from || '?') + ' to ' + esc(lw.to || '?') + ' (' + esc(lw.years || '?') + ' years), ' + esc(lr.basis || '') + '. Model after costs and tax ' + pct1(mp.cagr) + ' a year, max drawdown ' + pct1(mp.max_drawdown) + ', Sharpe ' + f2(mp.sharpe) + ', Sortino ' + f2(mp.sortino) + '; ' +
+        Object.keys(bc).map(function (k) { return esc(k) + ' ' + pct1(bc[k]); }).join(', ') + '.</p>' +
+        '<p class="tiny">' + esc(lr.note || '') + ' Report ' + esc(lr.report || '?') + ' (' + esc(lr.report_location || '') + '). Source: ' + esc(lr.source || '') + '.</p></div>';
+    }
+    return out;
+  }
+  // A malformed file says so; it never stops the rest of the Performance page (lead review rule, MB-4).
+  function safeHtml(fn, what) {
+    return function (x) {
+      try { return fn(x); } catch (e) { return '<p class="empty"><b>' + esc(what) + ' could not be shown</b>: the file has an unexpected shape (' + esc(e && e.message ? e.message : e) + '). No number is shown from it.</p>'; }
+    };
+  }
+  var perfEvidenceHtml = safeHtml(perfEvidenceHtml0, 'The backtest evidence');
   function renderPerfEvidence() {
     var box = el('perfEvidence');
     if (!box) return;
@@ -1248,47 +1321,70 @@
       getJson('data/performance_evidence.json').then(function (d) { S.perfEvidence = d; renderPerfEvidence(); })
         .catch(function () { S.perfEvidence = { missing: true }; renderPerfEvidence(); });
     }
-    var d = S.perfEvidence;
-    if (!d) { box.innerHTML = empty('Loading the backtest evidence...'); return; }
-    if (d.missing || d.schema !== 'performance-evidence-1.0') { box.innerHTML = empty('The backtest evidence file is not published yet. No number is shown until it is.'); return; }
-    var rows = (d.rows || []).map(function (r) {
-      var val = r.status === 'ok' ? pc(isNum(r.cagr) ? r.cagr * 100 : null) : '<span class="pill">' + esc(r.status || 'missing') + '</span>' + (r.reason ? '<br><small>' + esc(r.reason) + '</small>' : '');
-      return '<tr>' + td(esc(r.name), 'post_tax_return', 'wrap') + td(val, 'post_tax_return', 'num') + td(isNum(r.max_drawdown) ? pc(r.max_drawdown * 100) : '-', 'max_drawdown', 'num') + '</tr>';
-    });
-    var b = d.bootstrap_range_yearly_excess || {}, sw = d.switch_on_test1 || {};
-    var parts = Object.keys(sw.parts || {}).map(function (k) { return esc(k.replace(/_/g, ' ')) + ': ' + (sw.parts[k] === true ? 'met' : sw.parts[k] === false ? 'not met' : 'not evaluated'); }).join('; ');
-    box.innerHTML = '<p class="hint">' + esc(d.report || '') + ' (' + esc(d.report_location || '') + '), ' + esc((d.window || {}).from || '?') + ' to ' + esc((d.window || {}).to || '?') + ', ' + esc((d.window || {}).years || '?') + ' years. Yearly growth; the model is after costs and tax, the indices are total return.</p>' +
-      table([['Line', 'post_tax_return'], ['Per year', 'post_tax_return', 'num'], ['Max drawdown', 'max_drawdown', 'num']], rows) +
-      '<p><b' + tm('bootstrap_range') + '>Realistic range of the yearly excess over the Nifty 50 TRI (' + esc(Math.round((b.level || 0.9) * 100)) + '% block bootstrap)</b>: ' + pc(isNum(b.lo) ? b.lo * 100 : null) + ' to ' + pc(isNum(b.hi) ? b.hi * 100 : null) +
-      '. t-statistic ' + f2(d.t_stat) + ', <span' + tm('placebo_percentile') + '>placebo percentile</span> ' + (isNum(d.placebo_percentile) ? nf(d.placebo_percentile, 1) : 'n/a') + ', <span' + tm('deflated_sharpe') + '>deflated Sharpe</span> ' + f2(d.deflated_sharpe) + ' (' + esc(d.n_trials) + ' trials counted). Evidence label: ' + esc(d.evidence_label || 'n/a') + '; <span' + tm('provisional_tier') + '>tier</span> ' + esc(d.tier || 'n/a') + '.</p>' +
-      '<p><b' + tm('step5_audit') + '>Independent audit</b>: ' + esc(d.step5_audit || 'n/a') + '</p>' +
-      '<p><b' + tm('switch_on_rule') + '>Switch-on test 1: ' + esc(String(sw.status || 'n/a').replace(/_/g, ' ')) + '</b> (' + parts + ').' +
-      ((d.flags_dividends || []).length ? ' <span class="pill">' + esc(d.flags_dividends.join(', ')) + '</span>' : '') + '</p>';
+    box.innerHTML = perfEvidenceHtml(S.perfEvidence);
   }
-  // Batch B4 (L.1, 10.18): latest.json performance.paper_clock - returns since the clock's start session for the
-  // MODEL paper ledger, the three TRIs, the 50/50 blend and the index-fund tax shadows, plus the 12/24-month marks.
+  // Batch B4 (L.1, 10.18) + MB-3 / MB-4 (G047, G053, G063): latest.json performance.paper_clock - returns since the
+  // clock's start session for the MODEL paper ledger (pre-tax, and after investor tax if redeemed at the close), the
+  // three TRIs, the 50/50 blend, the index-fund tax shadows and the Momentum 30 + Quality 30 shadow pair (D39 test 2
+  // comparator), the 12/24-month marks, the paper-ledger fill counts and the registered research variants.
   // Missing = said so; no index level or rupee value is ever shown here.
+  function clockBasis(k) {
+    k = String(k || '');
+    if (k === 'MODEL PAPER LEDGER') return 'pre-tax, after costs';
+    if (k === 'MODEL PAPER LEDGER AFTER TAX') return 'after costs and investor tax';
+    if (k.indexOf('SHADOW') === 0) return 'after fund costs and investor tax';
+    return 'index level, no costs or tax';
+  }
+  function clockFillsHtml(f) {
+    if (!f || typeof f !== 'object') return '<p><b' + tm('ledger_fills') + '>Paper-ledger fills</b>: not in this file (the engine adds the counts from MB-3 on).</p>';
+    var o = f.out_of_date_cost || {}, e = f.estimated_demerger || {};
+    return '<p><b' + tm('ledger_fills') + '>Paper-ledger fills</b>: booked at an out-of-date cost constant: ' + esc(isNum(o.count) ? o.count : 'n/a') + (o.last_date ? ' (last ' + esc(o.last_date) + ')' : '') +
+      '; exits valued at the last close before an unadjusted demerger: ' + esc(isNum(e.count) ? e.count : 'n/a') + (e.last_date ? ' (last ' + esc(e.last_date) + ')' : '') +
+      ((e.symbols || []).length ? ' - ' + esc(e.symbols.join(', ')) : '') + '. Model portfolio only.</p>';
+  }
+  function clockVariantsHtml(c) {
+    var vs = c.research_variants || [];
+    var note = c.research_variants_note ? '<p class="tiny">' + esc(c.research_variants_note) + '</p>' : '';
+    if (!vs.length) return '<p><b' + tm('research_variants') + '>Research variants</b>: none registered.</p>' + note;
+    var rows = vs.map(function (v) {
+      if (!v || typeof v !== 'object') return '<tr>' + td(esc(v), 'research_variants', 'wrap') + td('-', 'research_variants') + td('-', 'research_variants') + td('-', 'research_variants', 'wrap') + '</tr>';
+      var mark = v.mark_status === 'ok' && isNum(v.return_since_start_pct) ? pc(v.return_since_start_pct) : pill(v.mark_status || 'MISSING') + (v.reason ? '<br><small>' + esc(v.reason) + '</small>' : '');
+      return '<tr>' + td('<b>' + esc(v.id || '?') + '</b> ' + esc(v.name || ''), 'research_variants', 'wrap') + td(esc(v.registered_on || '?'), 'research_variants') + td(esc(String(v.status || '').replace(/_/g, ' ')), 'research_variants') + td(mark, 'research_variants', 'wrap') + '</tr>';
+    });
+    return '<h3 class="grouphead"><span' + tm('research_variants') + '>Research variants (research only, never a live rule)</span></h3>' +
+      table([['Variant', 'research_variants'], ['Registered', 'research_variants'], ['Status', 'research_variants'], ['Mark since registration', 'research_variants']], rows) + note;
+  }
+  function clockMarkHtml(m) {
+    var t2 = m.test2, t3 = m.test3, ew = m.early_warning, sn = m.sunset;
+    return esc(m.months) + '-month mark (on or after ' + esc(m.due_on_or_after) + '): ' + esc(String(m.state || '').replace(/_/g, ' ')) +
+      (t2 ? ' - switch-on test 2 ' + esc(String(t2.status || '').replace(/_/g, ' ')) + (t2.reason ? ' (' + esc(t2.reason) + ')' : '') : '') +
+      (t3 ? ' - test 3 ' + esc(String(t3.status || '').replace(/_/g, ' ')) : '') +
+      (ew ? ' - 12-month line ' + esc(ew.state || '') + (isNum(ew.gap_pct_points) ? ' (' + nf(ew.gap_pct_points) + ' points after tax)' : '') : '') +
+      (sn ? ' - sunset ' + esc(String(sn.status || '').replace(/_/g, ' ')) : '');
+  }
+  function paperClockHtml0(c) {
+    if (!c || typeof c !== 'object') return empty('The paper clock is not in this file yet.');
+    var tail = clockFillsHtml(c.ledger_fills) + clockVariantsHtml(c);
+    if (c.status !== 'RUNNING') {
+      return '<p>' + pill(c.status || 'n/a') + ' ' + esc(c.reason || '') + '</p>' +
+        '<p class="hint"' + tm('paper_clock') + '>' + esc(c.start_rule || '') + '</p>' + tail;
+    }
+    var rows = (c.lines || []).map(function (l) {
+      var val = l.status === 'ok' ? pc(l.return_since_start_pct) : pill(l.status) + (l.reason ? '<br><small>' + esc(l.reason) + '</small>' : '');
+      var fl = (l.flags || []).length ? '<br><small>' + esc(l.flags.join(', ')) + '</small>' : '';
+      return '<tr>' + td('<span' + tm(l.glossary || 'paper_clock') + '>' + esc(l.label || l.key) + '</span>' + fl, l.glossary || 'paper_clock', 'wrap') + td(esc(clockBasis(l.key)), 'paper_clock', 'wrap') + td(val, 'paper_clock', 'num') + '</tr>';
+    });
+    var marks = (c.marks || []).map(clockMarkHtml).join('; ');
+    return '<p class="hint">Start ' + esc(c.start_session) + ', last session ' + esc(c.last_session) + ' (' + esc(c.sessions) + ' sessions). ' + esc(c.note || '') + '</p>' +
+      table([['Line', 'paper_clock'], ['Basis', 'paper_clock'], ['Since start', 'paper_clock', 'num']], rows) +
+      '<p><b' + tm('switch_on_rule') + '>Marks</b>: ' + (marks || 'none') + '.</p>' + tail;
+  }
+  var paperClockHtml = safeHtml(paperClockHtml0, 'The paper clock');
   function renderPaperClock() {
     var box = el('perfClock');
     if (!box) return;
-    var pf = sec('performance'), c = pf.v && pf.v.paper_clock;
-    if (!c) { box.innerHTML = empty('The paper clock is not in this file yet.'); return; }
-    if (c.status !== 'RUNNING') {
-      box.innerHTML = '<p><span class="pill">' + esc(String(c.status || 'n/a').replace(/_/g, ' ')) + '</span> ' + esc(c.reason || '') + '</p>' +
-        '<p class="hint"' + tm('paper_clock') + '>' + esc(c.start_rule || '') + '</p>';
-      return;
-    }
-    var rows = (c.lines || []).map(function (l) {
-      var val = l.status === 'ok' ? pc(l.return_since_start_pct) : '<span class="pill">' + esc(l.status || 'MISSING') + '</span>' + (l.reason ? '<br><small>' + esc(l.reason) + '</small>' : '');
-      return '<tr>' + td('<span' + tm(l.glossary || 'paper_clock') + '>' + esc(l.label || l.key) + '</span>', l.glossary || 'paper_clock', 'wrap') + td(val, 'paper_clock', 'num') + '</tr>';
-    });
-    var marks = (c.marks || []).map(function (m) {
-      return esc(m.months) + '-month mark (on or after ' + esc(m.due_on_or_after) + '): ' + esc(String(m.state || '').replace(/_/g, ' ')) +
-        (m.test2 ? ' - switch-on test 2 ' + esc(String(m.test2.status || '').replace(/_/g, ' ')) : '');
-    }).join('; ');
-    box.innerHTML = '<p class="hint">Start ' + esc(c.start_session) + ', last session ' + esc(c.last_session) + ' (' + esc(c.sessions) + ' sessions). ' + esc(c.note || '') + '</p>' +
-      table([['Line', 'paper_clock'], ['Since start', 'paper_clock', 'num']], rows) +
-      '<p><b' + tm('switch_on_rule') + '>Marks</b>: ' + marks + '. Research variants: ' + ((c.research_variants || []).length ? esc(c.research_variants.join(', ')) : 'none') + '.</p>';
+    var pf = sec('performance');
+    box.innerHTML = paperClockHtml(pf.v && pf.v.paper_clock);
   }
   function renderPerformance() {
     renderPerfEvidence();
@@ -1304,7 +1400,8 @@
       el('perfVerdict').innerHTML = '<div class="verdict na" role="status"><b' + tm('nifty50_tri') + '>' + (bm ? 'Not available yet: the after-tax comparison is not built yet' : 'Not available yet: needs the official Nifty 50 TRI file') + '</b>' +
         '<p>' + esc(pf.v && pf.v.reason ? pf.v.reason : 'The engine has not published a model vs Nifty 50 index fund comparison.') + ' No comparison is shown until real numbers exist.</p>' +
         (bm ? '<p class="hint"><span' + tm('benchmark_file') + '>Benchmark file</span>: ' + esc(bm.index || 'NIFTY 50 TRI') + ', ' + esc(bm.first_date || '?') + ' to ' + esc(bm.last_date || '?') +
-          (isNum(bm.sessions_behind) ? ' (' + esc(bm.sessions_behind) + ' session(s) behind the data date)' : '') + (bm.stale ? ' <span class="pill badpill">out of date</span>' : '') + '</p>' : '') + '</div>';
+          (isNum(bm.sessions_behind) ? ' (' + esc(bm.sessions_behind) + ' session(s) behind the data date)' : '') + (bm.stale ? ' <span class="pill badpill">out of date</span>' : '') + '</p>' : '') +
+        (pf.v && pf.v.paper_clock ? '<p class="hint">The forward test - the model before and after investor tax next to the index lines and the Momentum 30 + Quality 30 shadow pair - is in the paper clock below; the backtest evidence is above it.</p>' : '') + '</div>';
       el('perfTable').innerHTML = empty('The comparison table appears when the engine publishes real numbers.'); el('perfChart').innerHTML = empty('The chart appears when the engine publishes real numbers.'); return;
     }
     var v = pf.v, m = v.model_portfolio, f = v.index_fund;
@@ -1696,6 +1793,7 @@
   }
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
-  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio };
+  window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
+    perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

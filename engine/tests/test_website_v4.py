@@ -1119,3 +1119,117 @@ def test_ci_runs_the_website_safety_net():
     for group in ("algo_sizing", "cost_convention", "freshness", "portfolio_totals", "ltcg_exemption", "algo_exposure", "dates"):
         assert f"V.{group}" in PW_CHECK, group
         assert group in V, group
+
+
+# ---------------- MB-4: the Performance page (G048, G049, G057, G047 page part, G051 page lines) ----------------
+# app.js runs in a node vm with a stub DOM (document still "loading", so the page never starts) and its read-only
+# test hook window.MM.perf renders the two Performance blocks from data, as the page does.
+_PERF_HARNESS = r"""
+const vm = require('vm'), fs = require('fs');
+const ctx = { window: { WealthCore: {}, MMHelp: {} }, document: { readyState: 'loading', addEventListener() {} },
+  location: { protocol: 'https:', hostname: 'site.invalid', search: '' }, console };
+vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const arg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+process.stdout.write(ctx.window.MM.perf[arg.fn](arg.data));
+"""
+
+
+def _perf_html(fn, data, tmp_path):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        import pytest
+        pytest.skip("node not available")
+    arg = tmp_path / f"{fn}.json"
+    arg.write_text(json.dumps({"fn": fn, "data": data}), encoding="utf-8")
+    r = subprocess.run([node, "-e", _PERF_HARNESS, str(SITE / "assets" / "app.js"), str(arg)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def test_performance_table_renders_years(tmp_path):
+    """G049 + G048 + G057 + BA-3 on the committed performance_evidence.json: the per-year table (first and last
+    year PARTIAL with their dates), the your-execution line beside the next-open verdict, Sharpe and Sortino, the
+    in-sample label of the last 12 months, the verdict as it is, and the newer not-audited re-run (D110)."""
+    d = _load("performance_evidence.json")
+    h = _perf_html("evidenceHtml", d, tmp_path)
+    for r in d["per_year_returns"]["rows"]:
+        assert f">{r['year']}<" in h
+        assert r["from"] in h and r["to"] in h
+    assert h.count(">PARTIAL<") == sum(1 for r in d["per_year_returns"]["rows"] if r["partial"])
+    assert "Your execution" in h and "average price" in h and "next open" in h
+    assert "Sortino" in h and "Sharpe" in h
+    assert "not unseen data" in h and "in-sample" in h
+    assert "FAIL [criteria 1, 2, 3]" in h and "FAIL [criteria 1, 2]" in h and "NOT AUDITED" in h
+    assert "after costs and tax" in h and "after costs, before tax" in h
+    assert "D110" in h and d["latest_rerun"]["report"] in h
+    assert "long-history" in h.lower()
+    # nothing missing turns into a number or into 'undefined'
+    assert "undefined" not in h and "NaN" not in h and "[object Object]" not in h
+
+
+_CLOCK_SYNTHETIC = {   # SYNTHETIC block in the shape engine/decision/paper_clock.py publishes (MB-3); not real data
+    "schema": "paper-clock-1", "status": "RUNNING", "start_session": "2026-12-14", "asof": "2026-12-16",
+    "start_rule": "rule text", "sessions": 3, "last_session": "2026-12-16", "note": "note text",
+    "research_variants": [{"id": f"V{i}_X", "family": i, "name": f"Variant {i}", "registered_on": "2026-12-16",
+                           "status": "REGISTERED", "mark_status": "MISSING", "return_since_start_pct": None,
+                           "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"}
+                          for i in range(1, 6)],
+    "research_variants_note": "Five pre-registered research variants.",
+    "ledger_fills": {"out_of_date_cost": {"count": 2, "last_date": "2026-12-15"},
+                     "estimated_demerger": {"count": 1, "last_date": "2026-12-16", "symbols": ["SYNTHA"]}},
+    "lines": [
+        {"key": "MODEL PAPER LEDGER", "label": "Model paper ledger (pre-tax, after costs)", "glossary": "paper_clock",
+         "return_since_start_pct": 1.25, "status": "ok", "reason": None},
+        {"key": "NIFTY 50 TRI", "label": "NIFTY 50 TRI", "glossary": "nifty50_tri", "return_since_start_pct": None,
+         "status": "MISSING", "reason": "official level missing"},
+        {"key": "MODEL PAPER LEDGER AFTER TAX", "glossary": "paper_clock",
+         "label": "Model paper ledger after investor tax (if redeemed at this close)",
+         "return_since_start_pct": 0.75, "status": "ok", "reason": None, "flags": ["DIVIDEND_SURCHARGE_CAP_NOT_SOURCED"]},
+        {"key": "SHADOW 50/50 MOMENTUM 30 + QUALITY 30 TRI", "glossary": "index_fund_shadow",
+         "label": "Index-fund tax shadow, 50/50 Momentum 30 + Quality 30 funds (D39 test 2 comparator)",
+         "return_since_start_pct": None, "status": "NOT_COMPUTED", "reason": "fund costs not filled (G050)"}],
+    "marks": [{"months": 12, "due_on_or_after": "2027-12-14", "session": None, "state": "NOT_REACHED"},
+              {"months": 24, "due_on_or_after": "2028-12-14", "session": None, "state": "NOT_REACHED"}],
+    "reason": None}
+
+
+def test_performance_page_shows_the_after_tax_line_the_pair_fills_and_variants(tmp_path):
+    """G047 page part + G063 page part + G053: the clock block shows each line with its tax basis, the model
+    after-tax line and its flags, the Momentum 30 + Quality 30 pair shadow line (NOT COMPUTED with its reason),
+    the ledger_fills counts and every registered variant with mark MISSING and RN-2. The fields read are the ones
+    paper_clock.py writes."""
+    src = (ROOT / "engine" / "decision" / "paper_clock.py").read_text(encoding="utf-8")
+    for k in ("ledger_fills", "out_of_date_cost", "estimated_demerger", "mark_status", "registered_on",
+              "MODEL PAPER LEDGER AFTER TAX", "SHADOW 50/50 MOMENTUM 30 + QUALITY 30 TRI"):
+        assert k in src, k
+    h = _perf_html("clockHtml", _CLOCK_SYNTHETIC, tmp_path)
+    assert "after investor tax" in h and "DIVIDEND_SURCHARGE_CAP_NOT_SOURCED" in h
+    assert "Momentum 30 + Quality 30 funds" in h and "NOT COMPUTED" in h and "fund costs not filled (G050)" in h
+    assert "pre-tax, after costs" in h and "after costs and investor tax" in h and "index level" in h
+    assert "out-of-date cost constant: 2" in h and "2026-12-15" in h and "SYNTHA" in h
+    for i in range(1, 6):
+        assert f"V{i}_X" in h and f"Variant {i}" in h
+    assert h.count(">MISSING<") >= 6 and "RN-2" in h
+    assert "[object Object]" not in h and "undefined" not in h
+    # a clock that has not started still shows the variants and the fill counts; odd shapes never break the page
+    ns = dict(_CLOCK_SYNTHETIC, status="NOT_STARTED", reason="not started yet", lines=None, marks=None)
+    h = _perf_html("clockHtml", ns, tmp_path)
+    assert "NOT STARTED" in h and "not started yet" in h and "V5_X" in h and "out-of-date cost constant: 2" in h
+    old = dict(_CLOCK_SYNTHETIC, research_variants=["V1 old text"], ledger_fills=None)
+    h = _perf_html("clockHtml", old, tmp_path)
+    assert "V1 old text" in h and "not in this file" in h and "[object Object]" not in h
+    assert _perf_html("clockHtml", None, tmp_path).count("not in this file") == 1
+    assert "not published" in _perf_html("evidenceHtml", {"missing": True}, tmp_path)
+
+
+def test_a_broken_performance_file_never_breaks_the_page(tmp_path):
+    """Lead review rule: a display-only block that meets a malformed file says so and the rest of the page still
+    renders (the builders never throw)."""
+    bad = {"schema": "performance-evidence-1.0", "rows": 5, "per_year_returns": {"rows": "x"}, "latest_rerun": 7}
+    h = _perf_html("evidenceHtml", bad, tmp_path)
+    assert "could not be shown" in h
+    h = _perf_html("clockHtml", {"status": "RUNNING", "lines": 3, "marks": "x", "research_variants": 9}, tmp_path)
+    assert "could not be shown" in h

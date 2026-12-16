@@ -22,7 +22,18 @@
   "audit": "AUDIT_CONFIRMED",
   "audit_source": "independent audit of 11 Dec 2026 (india-backtest-auditor script + manual checks M1-M13; exact re-run; PROJECT_MASTER section 10.19)",
   "reading": "Evidence: t-statistic 0.13; 90% range of the yearly excess -7.6% to 11.4%; switch-on test 1 NOT MET.",
-  "use": "A quality score to read, not a lock on your own decisions (D13)."
+  "use": "A quality score to read, not a lock on your own decisions (D13).",
+  "your_execution": {
+   "status": "ok",
+   "basis": "t1_vwap",
+   "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
+   "return_pct_per_year_after_tax": 10.42,
+   "max_drawdown_pct": -25.99,
+   "next_open_return_pct_per_year_after_tax": 10.97,
+   "verdict_information_only": "FAIL",
+   "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
+   "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"
+  }
  },
  "algo": {
   "source": "audit of 9 Dec 2026, finding BT-02 (PROJECT_MASTER section 7.1); activation rule: engine/config/algo.json (design choice 9 Dec 2026, W5)",

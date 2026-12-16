@@ -206,3 +206,19 @@ def test_read_gz_csv_roundtrip(tmp_path):
         fh.write("date,open,high,low,close,volume,turnover_cr\n2024-10-07,1,2,0.5,1.5,,\n")
     assert bm.read_gz_csv(p) == [{"date": "2024-10-07", "open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5,
                                   "volume": None, "turnover_cr": None}]
+
+
+@pytest.mark.skipif(not (COMMITTED / "manifest.json").exists(), reason="benchmarks not committed yet")
+def test_manifest_sha_matches():
+    """G051 (MB-4, lock-in): every file in engine/config/benchmarks/ (the long-history TRI files too, when they
+    come) is listed in manifest.json with its niftyindices source URL, its retrieval date and a sha256 equal to the
+    file's bytes; every listed file exists. A file dropped in without its manifest row fails here."""
+    man = json.loads((COMMITTED / "manifest.json").read_text(encoding="utf-8"))
+    on_disk = {p.name for p in COMMITTED.iterdir() if p.suffix == ".csv"}
+    assert on_disk == set(man["files"]), (on_disk ^ set(man["files"]))
+    assert man["source"].startswith("niftyindices.com")
+    for name, e in man["files"].items():
+        assert bm.sha256((COMMITTED / name).read_bytes()) == e["sha256"], name
+        assert e["source_url"].startswith("https://www.niftyindices.com/"), name
+        assert dt.datetime.fromisoformat(e["retrieved_at_ist"]).utcoffset() == dt.timedelta(hours=5, minutes=30), name
+        assert e["first_date"] <= e["last_date"] and e["rows"] > 0, name

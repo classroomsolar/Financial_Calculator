@@ -122,6 +122,111 @@ def legs(curve: list) -> dict:
             "largest_fall": {"pct": round(worst_dn[0], 6), "from": worst_dn[1], "to": worst_dn[2]}}
 
 
+# ------------------------------------------------------------------ MB-4: Performance page blocks (G048, G049)
+YOUR_EXECUTION_LABEL = ("fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list")
+
+
+def your_execution(report: dict) -> dict:
+    """G048 (D76): the T+1 VWAP run of the verdict variant, copied from the report - information only; the verdict
+    basis stays the next open (B8). Missing in the report -> MISSING with the reason, never a stand-in."""
+    ev_ = (report.get("execution_variants") or {})
+    blk = ev_.get("default_50q_50m_post_tax") or {}
+    v, o = blk.get("t1_vwap") or {}, blk.get("next_open") or {}
+    if not isinstance(v.get("cagr"), (int, float)):
+        return {"status": "MISSING", "basis": "t1_vwap", "label": YOUR_EXECUTION_LABEL,
+                "reason": "the report has no T+1 VWAP execution variant (execution_variants.default_50q_50m_post_tax)"}
+    keep = ("cagr", "max_drawdown", "sharpe", "costs_inr", "buys", "trade_win_rate")
+    return {"status": "ok", "basis": "t1_vwap", "label": YOUR_EXECUTION_LABEL,
+            **{k: v.get(k) for k in keep},
+            "next_open": {k: o.get(k) for k in keep},
+            "vwap_minus_open_cagr": blk.get("vwap_minus_open_cagr"),
+            "verdict_information_only": ((ev_.get("t1_vwap") or {}).get("verdict_information_only") or {}).get("result"),
+            "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
+            "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"}
+
+
+def year_rows(model_curve: list, n50_curve: list, blend_curve: list) -> dict:
+    """G049 (B2-10, AUD-A-10): calendar-year returns of the model (after costs and tax), the NIFTY 50 TRI and the
+    50/50 blend. Each year runs from the last point of the year before (the curve's first point for the first year)
+    to the year's last point, so the years of one line multiply back to its whole-window return. First / last year
+    PARTIAL by the evidence bar's own rule (data starts after 7 Jan / ends before 25 Dec). A line without a point
+    in a year (or at the start) gives null for that year and for its total - never filled in."""
+    edge = getattr(ev, "YEAR_EDGE_DAYS", 7)
+
+    def ends(curve):
+        out = {}
+        for d, v in curve:
+            out[int(str(d)[:4])] = (str(d)[:10], float(v))
+        return out
+    lines = {"model_post_tax": model_curve, "nifty50_tri": n50_curve, "blend": blend_curve}
+    e = {k: ends(c) for k, c in lines.items()}
+    first, last = model_curve[0][0][:10], model_curve[-1][0][:10]
+    years = sorted(e["model_post_tax"])
+    rows, base = [], {k: (c[0][0][:10], float(c[0][1])) if c else None for k, c in lines.items()}
+    for y in years:
+        frm, to = base["model_post_tax"][0], e["model_post_tax"][y][0]
+        row = {"year": y, "from": frm, "to": to}
+        row["partial"] = bool((int(first[:4]) == y and first > f"{y}-01-{edge:02d}")
+                              or (int(last[:4]) == y and last < f"{y}-12-{31 - edge + 1:02d}"))
+        for k in lines:
+            b, end = base[k], e[k].get(y)
+            ok = b is not None and end is not None and b[1] > 0 and b[0] == frm and end[0] == to
+            row[k] = end[1] / b[1] - 1.0 if ok else None
+            base[k] = end if ok else None
+        row["excess_vs_nifty50_points"] = (row["model_post_tax"] - row["nifty50_tri"]
+                                           if row["nifty50_tri"] is not None else None)
+        rows.append(row)
+    total, check = {}, True
+    for k, c in lines.items():
+        if c and all(r[k] is not None for r in rows):
+            tot = float(c[-1][1]) / float(c[0][1]) - 1.0
+            prod = 1.0
+            for r in rows:
+                prod *= 1.0 + r[k]
+            check = check and abs(prod - 1.0 - tot) < 1e-9
+            total[k] = tot
+        else:
+            total[k] = None
+    return {"rows": rows, "total": total, "compounds_to_total": check,
+            "basis": "calendar years; each year from the last close of the year before (the window's first close "
+                     "for the first year); model after costs and tax, indices total return (no costs, no tax); "
+                     "excess = model minus NIFTY 50 TRI, in percentage points of that year",
+            "partial_rule": f"first / last year PARTIAL when the data starts after {edge} Jan / ends before "
+                            f"{31 - edge + 1} Dec (AUD-A-10)"}
+
+
+def last_12_months(report: dict) -> dict:
+    """BA-3 (G056): the last 12 months of the window are IN-SAMPLE (seen while the rules were chosen). Reads the
+    report's `last_12_months_in_sample` (MB-2) or the older key `in_sample_vs_oos` (same numbers, old name)."""
+    import backtest
+    var = report["variants"][MODEL_KEY]
+    new, old = var.get("last_12_months_in_sample"), var.get("in_sample_vs_oos")
+    out = {"caveat": backtest.LAST_12M_CAVEAT,
+           "last_12_months_from": (new or {}).get("last_12_months_from") or (report.get("config") or {}).get("oos_start")}
+    for side in ("post_tax", "pre_tax"):
+        if new:
+            s = new.get(side) or {}
+            a, b = (s.get("before_last_12_months") or {}).get("cagr"), (s.get("last_12_months") or {}).get("cagr")
+        else:
+            s = (old or {}).get(side) or {}
+            a, b = (s.get("in_sample") or {}).get("cagr"), (s.get("out_of_sample") or {}).get("cagr")
+        out[side] = {"before_last_12_months": a, "last_12_months": b}
+    out["source"] = ("report variants.default_50q_50m.last_12_months_in_sample" if new else
+                     "report variants.default_50q_50m.in_sample_vs_oos (older name of the same split; both halves "
+                     "in-sample)" if old else "not in the report")
+    return out
+
+
+def long_history(report: dict) -> dict:
+    """G051 page line: the report's benchmarks_long_history (MB-2) or MISSING with the reason."""
+    lh = report.get("benchmarks_long_history")
+    if not isinstance(lh, dict):
+        return {"status": "MISSING", "reason": "this report has no long-history benchmark block (backtest.py writes it "
+                                               "from MB-2 on); the long TRI files are not fetched yet (G051)"}
+    lines = {k: v for k, v in lh.items() if isinstance(v, dict)}
+    return {"status": "ok", "note": lh.get("note"), "lines": lines}
+
+
 # ------------------------------------------------------------------ trials (deflated Sharpe)
 def _runs_in(obj, path="", out=None, parent=None):
     """Every run in a report: a dict with post_tax {cagr, sharpe} (variants' metrics, grid rows, studies), with its
@@ -341,7 +446,10 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
     years = (dt.date.fromisoformat(mcurve[-1][0]) - dt.date.fromisoformat(mcurve[0][0])).days / 365.25
     tier = tier_check(years, n50c, res["tests"])
     model = {"cagr": var["metrics"]["post_tax"]["cagr"], "max_drawdown": var["metrics"]["post_tax"]["max_drawdown"]}
-    rows = {"model_after_costs_and_tax": {**model, "status": "ok"}}
+    pre = var["metrics"].get("pre_tax") or {}
+    rows = {"model_after_costs_and_tax": {**model, "status": "ok"},
+            "model_after_costs_before_tax": {"cagr": pre.get("cagr"), "max_drawdown": pre.get("max_drawdown"),
+                                             "status": "ok" if pre.get("cagr") is not None else "MISSING"}}
     for k in (N50, MOM, QUAL, BLEND):
         b = bench.get(k) or {}
         rows[k] = {"cagr": b.get("cagr"), "max_drawdown": b.get("max_drawdown"), "status": b.get("status", "MISSING")}
@@ -379,6 +487,13 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
                                 "basis": "post-tax daily returns, backtest.curve_metrics (G057)"},
         "switch_on_test1": sw,
         "no_decay_multiplier": "none applied or printed (D38 / 6A.6)",
+        "verdict": {"result": (report.get("verdict") or {}).get("result"),
+                    "failed_criteria": [f"C{c}" for c in (report.get("verdict") or {}).get("failed_criteria") or []],
+                    "basis": "next_open", "basis_note": "the published verdict fills at the next open (B8, D24)"},
+        "your_execution": your_execution(report),
+        "per_year_returns": year_rows(mcurve, n50c, (bench.get(BLEND) or {}).get("equity_curve") or []),
+        "last_12_months_in_sample": last_12_months(report),
+        "long_history": long_history(report),
     }
     if w4:
         doc["vs_w4"] = compare_w4(report, w4)
@@ -432,11 +547,29 @@ def verdict_file(report: dict, doc: dict, report_name: str, report_location: str
                         f"{100 * doc['bootstrap_range_yearly_excess']['lo']:.1f}% to "
                         f"{100 * doc['bootstrap_range_yearly_excess']['hi']:.1f}%; switch-on test 1 "
                         f"{doc['switch_on_test1']['status'].replace('_', ' ')}."),
-            "use": "A quality score to read, not a lock on your own decisions (D13)."},
+            "use": "A quality score to read, not a lock on your own decisions (D13).",
+            "your_execution": _verdict_your_execution(doc)},
     }
 
 
-SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and tax)"}
+def _verdict_your_execution(doc: dict) -> dict:
+    """G048: the T+1 VWAP line of the verdict file (percent a year, like the rest of the file); information only."""
+    ye = doc.get("your_execution") or {}
+    if ye.get("status") != "ok":
+        return {"status": "MISSING", "reason": ye.get("reason") or "not in the report"}
+    pct = (lambda x: None if x is None else round(100 * x, 2))
+    return {"status": "ok", "basis": "t1_vwap", "label": ye["label"],
+            "return_pct_per_year_after_tax": pct(ye.get("cagr")), "max_drawdown_pct": pct(ye.get("max_drawdown")),
+            "next_open_return_pct_per_year_after_tax": pct((ye.get("next_open") or {}).get("cagr")),
+            "verdict_information_only": ye.get("verdict_information_only"), "verdict_basis": ye["verdict_basis"],
+            "source": ye["source"]}
+
+
+# Blocks of the page file entered by hand (never computed here) that a re-run of this tool keeps: `latest_rerun` = a
+# newer backtest run whose report is not on backtest-log / not audited yet, copied from the register row (MB-4).
+HAND_BLOCKS = ("latest_rerun",)
+SITE_NAMES = {"model_after_costs_and_tax": "Model (after costs and tax)",
+              "model_after_costs_before_tax": "Model (after costs, before tax)"}
 
 
 def site_json(doc: dict, report_location: str) -> dict:
@@ -459,7 +592,25 @@ def site_json(doc: dict, report_location: str) -> dict:
             "switch_on_test1": {"status": sw["status"],
                                 "parts": {k: v["met"] for k, v in sw["parts"].items()}},
             "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: PENDING (backtest audit)",
-            "flags_dividends": [f for f in doc["flags"] if f.startswith("DIVIDEND")]}
+            "flags_dividends": [f for f in doc["flags"] if f.startswith("DIVIDEND")],
+            "verdict": doc.get("verdict"),
+            "your_execution": {k: (r(v) if isinstance(v, float) else
+                                   {a: r(b) if isinstance(b, float) else b for a, b in v.items()}
+                                   if isinstance(v, dict) else v)
+                               for k, v in (doc.get("your_execution") or {}).items()},
+            "model_risk_adjusted": {k: r(v) if isinstance(v, float) else v
+                                    for k, v in (doc.get("model_risk_adjusted") or {}).items()},
+            "per_year_returns": _round_years(doc.get("per_year_returns") or {}, r),
+            "last_12_months_in_sample": {k: ({a: r(b) for a, b in v.items()} if k in ("post_tax", "pre_tax") else v)
+                                         for k, v in (doc.get("last_12_months_in_sample") or {}).items()},
+            "long_history": doc.get("long_history") or {"status": "MISSING", "reason": "not in the evidence doc"}}
+
+
+def _round_years(t: dict, r) -> dict:
+    if not t:
+        return {}
+    rows = [{k: (r(v, 6) if isinstance(v, float) else v) for k, v in row.items()} for row in t.get("rows") or []]
+    return {**t, "rows": rows, "total": {k: r(v, 6) for k, v in (t.get("total") or {}).items()}}
 
 
 def _clean(o):
@@ -512,12 +663,29 @@ def main(argv=None) -> int:
     try:     # keep the blocks this tool does not write (e.g. "algo", BT-02) from the existing file
         old = json.loads(vp.read_text(encoding="utf-8"))
         vdoc.update({k: v for k, v in old.items() if k not in vdoc})
+        orm = old.get("rank_model") or {}
+        if orm.get("report") == rp.name:     # MB-4: the audit result is written by a person - same report keeps it
+            for k in ("audit", "audit_source"):
+                if k in orm:
+                    vdoc["rank_model"][k] = orm[k]
+            if old.get("reviewed_on"):
+                vdoc["reviewed_on"] = old["reviewed_on"]
     except (OSError, ValueError):
         pass
     vp.write_text(json.dumps(_clean(vdoc), indent=1) + "\n", encoding="utf-8")
     if a.site_json:
-        Path(a.site_json).write_text(json.dumps(_clean(site_json(doc, a.report_location)), indent=1) + "\n",
-                                     encoding="utf-8")
+        sdoc = site_json(doc, a.report_location)
+        try:     # MB-4: keep the hand-written audit line (same report) and the hand-entered blocks (latest_rerun)
+            old = json.loads(Path(a.site_json).read_text(encoding="utf-8"))
+            if old.get("report") == rp.name and old.get("step5_audit"):
+                sdoc["step5_audit"] = old["step5_audit"]
+            for k in HAND_BLOCKS:     # a hand block about THIS report is superseded by the tool's own numbers
+                v = old.get(k)
+                if isinstance(v, dict) and v.get("report") != rp.name:
+                    sdoc[k] = v
+        except (OSError, ValueError):
+            pass
+        Path(a.site_json).write_text(json.dumps(_clean(sdoc), indent=1) + "\n", encoding="utf-8")
     sw = doc["switch_on_test1"]
     dsr = doc['deflated_sharpe']['dsr']
     print(f"evidence {ep.name}: t {doc['t_stat']:.3f}  DSR {'NOT_COMPUTED' if dsr is None else f'{dsr:.4f}'} (trials "
