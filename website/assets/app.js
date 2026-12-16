@@ -1249,7 +1249,7 @@
     var c = ((v && v.failed_criteria) || []).map(function (x) { return String(x).replace(/^C/, ''); });
     return esc(String((v && v.result) || 'n/a')) + (c.length ? ' [criteri' + (c.length > 1 ? 'a ' : 'on ') + esc(c.join(', ')) + ']' : '');
   }
-  function perfEvidenceHtml(d) {
+  function perfEvidenceHtml0(d) {
     if (!d) return empty('Loading the backtest evidence...');
     if (d.missing || d.schema !== 'performance-evidence-1.0') return empty('The backtest evidence file is not published yet. No number is shown until it is.');
     var rows = (d.rows || []).map(function (r) {
@@ -1306,6 +1306,13 @@
     }
     return out;
   }
+  // A malformed file says so; it never stops the rest of the Performance page (lead review rule, MB-4).
+  function safeHtml(fn, what) {
+    return function (x) {
+      try { return fn(x); } catch (e) { return '<p class="empty"><b>' + esc(what) + ' could not be shown</b>: the file has an unexpected shape (' + esc(e && e.message ? e.message : e) + '). No number is shown from it.</p>'; }
+    };
+  }
+  var perfEvidenceHtml = safeHtml(perfEvidenceHtml0, 'The backtest evidence');
   function renderPerfEvidence() {
     var box = el('perfEvidence');
     if (!box) return;
@@ -1355,7 +1362,7 @@
       (ew ? ' - 12-month line ' + esc(ew.state || '') + (isNum(ew.gap_pct_points) ? ' (' + nf(ew.gap_pct_points) + ' points after tax)' : '') : '') +
       (sn ? ' - sunset ' + esc(String(sn.status || '').replace(/_/g, ' ')) : '');
   }
-  function paperClockHtml(c) {
+  function paperClockHtml0(c) {
     if (!c || typeof c !== 'object') return empty('The paper clock is not in this file yet.');
     var tail = clockFillsHtml(c.ledger_fills) + clockVariantsHtml(c);
     if (c.status !== 'RUNNING') {
@@ -1372,6 +1379,7 @@
       table([['Line', 'paper_clock'], ['Basis', 'paper_clock'], ['Since start', 'paper_clock', 'num']], rows) +
       '<p><b' + tm('switch_on_rule') + '>Marks</b>: ' + (marks || 'none') + '.</p>' + tail;
   }
+  var paperClockHtml = safeHtml(paperClockHtml0, 'The paper clock');
   function renderPaperClock() {
     var box = el('perfClock');
     if (!box) return;

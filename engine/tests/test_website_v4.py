@@ -1223,3 +1223,13 @@ def test_performance_page_shows_the_after_tax_line_the_pair_fills_and_variants(t
     assert "V1 old text" in h and "not in this file" in h and "[object Object]" not in h
     assert _perf_html("clockHtml", None, tmp_path).count("not in this file") == 1
     assert "not published" in _perf_html("evidenceHtml", {"missing": True}, tmp_path)
+
+
+def test_a_broken_performance_file_never_breaks_the_page(tmp_path):
+    """Lead review rule: a display-only block that meets a malformed file says so and the rest of the page still
+    renders (the builders never throw)."""
+    bad = {"schema": "performance-evidence-1.0", "rows": 5, "per_year_returns": {"rows": "x"}, "latest_rerun": 7}
+    h = _perf_html("evidenceHtml", bad, tmp_path)
+    assert "could not be shown" in h
+    h = _perf_html("clockHtml", {"status": "RUNNING", "lines": 3, "marks": "x", "research_variants": 9}, tmp_path)
+    assert "could not be shown" in h
