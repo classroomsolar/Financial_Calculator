@@ -1185,7 +1185,7 @@ def test_performance_table_renders_years(tmp_path):
     assert "Your execution" in h and "average price" in h and "next open" in h
     assert "Sortino" in h and "Sharpe" in h
     assert "not unseen data" in h and "in-sample" in h
-    assert "FAIL [criteria 1, 2, 3]" in h and "FAIL [criteria 1, 2]" in h and "NOT AUDITED" in h
+    assert "FAIL [criteria 1, 2, 3]" in h and "FAIL [criterion 1]" in h and "AUDIT CONFIRMED" in h   # Check 2 re-run
     assert "after costs and tax" in h and "after costs, before tax" in h
     assert "D110" in h and d["latest_rerun"]["report"] in h
     assert "long-history" in h.lower()

@@ -4490,12 +4490,12 @@
    "learn": "learn-performance"
   },
   "latest_rerun": {
-   "title": "Newer re-run (not audited yet)",
+   "title": "Newer re-run",
    "category": "performance",
-   "plain": "A newer run of the same backtest whose report is not on the backtest-log branch and has not been checked by the independent auditor yet.",
-   "definition": "MB-4: the evidence table above comes from the last audited report. When a newer run exists (for example the MB-2 run of 16 Dec 2026 after the ranking was shared with the live engine, D110), its headline numbers are copied from the decision register row that recorded them and shown here, marked NOT AUDITED, with the report name and sha256. It replaces the table above only when its report is published, its evidence file is written and the india-backtest-auditor has checked it.",
+   "plain": "A newer run of the same backtest, shown with its audit state: NOT AUDITED until the independent auditor has checked it, AUDIT CONFIRMED after.",
+   "definition": "MB-4: the evidence table above comes from the report whose evidence file was written. When a newer run exists, its headline numbers are copied from the decision register row that recorded them and shown here with the report name, where it is kept and its audit state. Check 2 fix batch (17 Dec 2026, D122): the re-run after the look-ahead fix (AR-D30) is on the backtest-log branch and the independent india-backtest-auditor confirmed it (AUDIT CONFIRMED); it replaces the table above once backtest_evidence.py writes its evidence file.",
    "formula": null,
-   "example": "Illustration: the audited report says FAIL on criteria 1, 2 and 3; the newer, not-audited run says FAIL on criteria 1 and 2.",
+   "example": "Illustration: the older table says FAIL on criteria 1, 2 and 3; the newer, audited re-run says FAIL on criterion 1 only.",
    "why": "You should see the newest result at once, and also know it has not been checked yet.",
    "india": null,
    "learn": "learn-performance"
