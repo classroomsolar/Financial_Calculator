@@ -2,16 +2,16 @@
 
 This is the plan of record: everything still to build, in the order real dependencies allow. It combines what is left of
 `plan/Development_SoFar.md` (the correction plan), `plan/Future_development.md` (the future plan, sections 1-12) and
-Sir's additions S1-S17 (`plan/Future_development.md` section 13, register D85). The two old files stay the **detailed
+Jay's additions S1-S17 (`plan/Future_development.md` section 13, register D85). The two old files stay the **detailed
 specs** (files, functions and test-first lines per gap ID); gap IDs never change, so every item points to its spec
 through its gap IDs. Old batch names (B0-B8, A1-A4, F1-F4, A5-A6, "step 13", "step 14") appear only in section 5.
 Open gap rows: 129 after NF-3 on 16 Dec 2026 (`plan/Gaps_list.md` section 17). All times IST.
 
-**How the order works (D104, 16 Dec 2026; Sir: "it should be driven by me, not by a date").** No dates on build items
-and no daily cap. Section 3 is a **queue**: Sir drives the pace - the next build session takes the next ready items, as
+**How the order works (D104, 16 Dec 2026; Jay: "it should be driven by me, not by a date").** No dates on build items
+and no daily cap. Section 3 is a **queue**: Jay drives the pace - the next build session takes the next ready items, as
 many as he runs that day; when one batch is done, the next starts at once. An item waits only for a real reason: another
 item it builds on, or an outside event that happens on its own day (a live run, a 5-weekday proof, a published list,
-Sir's PC or paste). Those outside events are the **gates** in section 2 - the only dated things in this plan, each with a
+Jay's PC or paste). Those outside events are the **gates** in section 2 - the only dated things in this plan, each with a
 rule decided in advance. Items in one batch touch separate files and run in parallel (one sub-agent per branch, Claude
 reviews every diff) and merge one after another. **Re-plan check (D105):** whenever a decision is added or changed,
 every remaining item is re-checked against it (reason, waits-for, order, scope) and this file is updated before any
@@ -23,7 +23,7 @@ further build.
 Rs 0 spending (D37, D81); no order execution, ever (AD8); paper first for every new rule (D85). Every item starts by
 sorting its parts into dead work / waiting / buildable now (D105). The newspapers are read by the Gemini reader from
 GR-4 on (D93). Before a batch starts Claude checks every item's files in its spec: two items that share a file run one
-after the other, never in parallel. After each batch Claude reports in a short table and waits for Sir's "go" (Project
+after the other, never in parallel. After each batch Claude reports in a short table and waits for Jay's "go" (Project
 rule); the next batch is ready to start at once, the same day.
 
 ## 1. Done so far
@@ -36,7 +36,7 @@ rule); the next batch is ready to start at once, the same day.
 | Daily chain and sell-rule correctness, CI minutes cut | B2 | DONE (#90, #94-#96) |
 | Independent audit of B1 + B2 and its fixes | A1 | DONE (#98, #100; G157-G162 closed) |
 | Repo public, Actions minutes free | D87 | DONE (#99) |
-| Sir's additions S1-S17 as plan items, reviewed | PR #89 | DONE (#89; Sir's choices in D85) |
+| Jay's additions S1-S17 as plan items, reviewed | PR #89 | DONE (#89; Jay's choices in D85) |
 | NF-1 Filings correct (plan item 2) | B3-1 | DONE (#103, 16 Dec 2026; register D98) |
 | GR-1 Gemini reader script (plan item 3) | - | BUILT 16 Dec 2026 (register D99; G168, G172 stay open until the 3-weekday live test and the first file over 50 MB) |
 | GR-2 Gemini facts into the engine (plan item 4) | - | BUILT 16 Dec 2026 (register D100; G169 open until the first live import on `news-facts` `gemini/<date>/`) |
@@ -50,17 +50,17 @@ rule); the next batch is ready to start at once, the same day.
 | Gate | When (IST) | What it proves | Rule if it passes | Rule if it fails |
 |---|---|---|---|---|
 | **P1** NF-3 live | Wed 16 Dec, market-data run 19:05 (fallback 19:27 / 22:27) | Symbol master on branch `market-data` (G018) | NF-3 follow-ups the same evening after 20:00: snapshot refresh (G017), D103 -> DONE | The next morning run refreshes it (fallback built in NF-3); follow-ups after it |
-| **P2** Gemini live, day 1 of 3 | Thu 17 Dec 09:40-10:20, import right after | GR-1 reader and GR-2 import run for real (G168, G169) | Days 2 and 3 on 18 and 21 Dec; G168 / G169 closed on 21 Dec | Cause found and fixed the same afternoon (script fix = Sir re-pastes once); the 3 days restart |
-| **P3** GR-3 comparison | 5 weekdays with papers: 17, 18, 21, 22, 23 Dec at the earliest (a day with no upload does not count, so the result moves); result about 12:47 on day 5 | How far Gemini can be trusted (G170) | Pass mark of D106 (3): red flags missed by Gemini 0; stock calls found >= 90%, numbers agree >= 95%; every paper fully read on >= 4 of 5 days -> Sir's one-word yes -> GR-4 the same afternoon | Fix goes into RU-1 (24 Dec), 3 more weekdays (24, 28, 29 Dec), switch then; the Claude reader keeps reading until then (5 Jan at the latest) |
+| **P2** Gemini live, day 1 of 3 | Thu 17 Dec 09:40-10:20, import right after | GR-1 reader and GR-2 import run for real (G168, G169) | Days 2 and 3 on 18 and 21 Dec; G168 / G169 closed on 21 Dec | Cause found and fixed the same afternoon (script fix = Jay re-pastes once); the 3 days restart |
+| **P3** GR-3 comparison | 5 weekdays with papers: 17, 18, 21, 22, 23 Dec at the earliest (a day with no upload does not count, so the result moves); result about 12:47 on day 5 | How far Gemini can be trusted (G170) | Pass mark of D106 (3): red flags missed by Gemini 0; stock calls found >= 90%, numbers agree >= 95%; every paper fully read on >= 4 of 5 days -> Jay's one-word yes -> GR-4 the same afternoon | Fix goes into RU-1 (24 Dec), 3 more weekdays (24, 28, 29 Dec), switch then; the Claude reader keeps reading until then (5 Jan at the latest) |
 | **P4** RU-2 filings proof | 5 weekdays from the first evening run after RU-2 merges (merged today = done by Tue 22 Dec) - so RU-2 goes first | GitHub fetches the NSE filings itself (G013, R.1b) | Runner route is the filings source; the Claude filings scan becomes a cross-check (RU-3) | Feed-level cause fixed; proof restarts; the Claude scan stays the source until it passes (5 Jan at the latest) |
 | **P5** PF-3 proof | 5 NSE weekdays, starting the weekday after the last daily-chain change merges (GR-4, RU-1, RU-3 and every engine item). Earliest: Thu 24 Dec, 28, 29, 30, 31 Dec (25 Dec is an NSE holiday) | The full daily chain, every day, before 10:40 (G005 proof, G084, G090, G107-G111) | PF-3 records, Check 6 | Cause fixed, the 5 weekdays restart. During P5 only website / display changes merge, else it restarts; D-1 (data only) is the one exception |
 | **D-1** dated | Branch by Thu 31 Dec; merge Fri 1 Jan before 09:15 | 2027 NSE holidays and Jan-Mar PPF rate from official sources (G052) | Merged | Not yet published: stays open, re-checked daily; nothing guessed |
-| **6 Jan 2027** | Wed 6 Jan | Sir's paid Claude plan ends (D84) | Everything that needs Claude is done by 5 Jan; the core runs at Rs 0 on Gemini + GitHub + Vercel | Any item left open is listed with its spec in the handover prompt (5 Jan) |
+| **6 Jan 2027** | Wed 6 Jan | Jay's paid Claude plan ends (D84) | Everything that needs Claude is done by 5 Jan; the core runs at Rs 0 on Gemini + GitHub + Vercel | Any item left open is listed with its spec in the handover prompt (5 Jan) |
 
-## 3. The queue (Sir sets the pace)
+## 3. The queue (Jay sets the pace)
 
 **3a. Ready now - nothing to wait for.** Take them in this order (RU-2 first: its 5-weekday proof starts only when it is
-live; then items that unlock others), as many per session as Sir runs. Same-file items go one after another.
+live; then items that unlock others), as many per session as Jay runs. Same-file items go one after another.
 
 | Order | Item | What it does (plain words) | Gap IDs (spec) | Old name | Unlocks |
 |---|---|---|---|---|---|
@@ -72,9 +72,9 @@ live; then items that unlock others), as many per session as Sir runs. Same-file
 | 6 | **DH-2 Order helpers** | Chart link and monthly view (S3), exact GTT numbers (S7), risk-sized quantity on the ticket's own stop (S15), swing-ATR info line (S6) | G146, G150, G151, G149 (info line) | F4-2 | DH-4, DH-5 |
 | 7 | **RN-5 MF review page** | Fund review; adds S12 rolling returns and fall capture | G071 (page), G132, G155 | F2-5 | DH-5 |
 | 8 | **NR-1 Web articles** | Optional last-resort backup (D93): article bodies only where robots.txt and terms allow; the G148 probe rides its dispatch | G015, G130, G131 | F1-1 | DH-6 |
-| 9 | **PF-1 Rehearsal tools** | Z.1 rehearsal, read times, lender list; built early so the rehearsal is done before P5 | G091, G011, G103 | B8-1 | rehearsal (Sir's 09:20 press) |
+| 9 | **PF-1 Rehearsal tools** | Z.1 rehearsal, read times, lender list; built early so the rehearsal is done before P5 | G091, G011, G103 | B8-1 | rehearsal (Jay's 09:20 press) |
 | 10 | **MB-1 Costs and config** | Cost constants, TER from AMFI | G061, G059, G060, G058, G050 | B5-1 | - |
-| 11 | **OH-1 CI hygiene** | Pinned actions, install line (Sir ticks the SHA-pin setting after merge) | G102, G097, G076 (install) | B6-1 | - |
+| 11 | **OH-1 CI hygiene** | Pinned actions, install line (Jay ticks the SHA-pin setting after merge) | G102, G097, G076 (install) | B6-1 | - |
 | 12 | **OH-2 Timers and health** | Timer and health-report fixes | G108, G118, G085, G008, G089 | B6-2 | - |
 | 13 | **OH-3 Legacy builder** | Old builder retired; watchlist.csv | G098 | B6-3 | - |
 | 14 | **OH-4 Contract size and accessibility** | latest.json size budget in the contract; accessibility pass | G082, G100, G076 (axe) | B6-4 | - |
@@ -87,8 +87,8 @@ live; then items that unlock others), as many per session as Sir runs. Same-file
 | 21 | **MG-1 Morning guide and history** | Learn-page guide; dated latest.json history | G081 | F3-1 | - |
 | 22 | **MG-2 Market context** | Index P/E and market mood, display only (D82 #12); its MCP tools probe needs market hours (a weekday 11:15-15:30 until the quiet window ends, then 09:15-15:30) | G114 | F3-2 | - |
 | 23 | **MG-4 Features considered** | V028 / V029 desk study (section 14 of the future spec); V022 cut | G104 (builds) | F3-4 | - |
-| 24 | **PF-2 Groww import** | Sir's Groww export read in his browser (code with a sample; Sir checks with his own export) | G080 | B8-2 | - |
-| 25 | **MB-5 PC backfill script** | One-time history backfill from Sir's PC: the script any time, the run whenever Sir is at his PC (task #10) | G042 | B5-5 | - |
+| 24 | **PF-2 Groww import** | Jay's Groww export read in his browser (code with a sample; Jay checks with his own export) | G080 | B8-2 | - |
+| 25 | **MB-5 PC backfill script** | One-time history backfill from Jay's PC: the script any time, the run whenever Jay is at his PC (task #10) | G042 | B5-5 | - |
 | - | **NF-3 follow-ups** | D103 close: market-data proof, G017 snapshot refresh | G017, G018 | B3-3 | needs gate P1 (tonight's 19:05 run) - any time after 20:00 |
 
 **3b. Unlocked by another item** - start the moment the item(s) named are merged.
@@ -103,7 +103,7 @@ live; then items that unlock others), as many per session as Sir runs. Same-file
 | **NR-2 News vs filings** | Each news item checked against the NSE filing | G019 | F1-2 | RU-2 |
 | **DH-3 Sector trend** | Sectoral indices in the store; "sector against" tag (S16) | G166 | F4-5 | DH-1 |
 | **DH-4 Setup grade** | A+ / B / WATCH grade, INCOMPLETE on a data outage; scorecard split (S17; D85 choices) | G167 | F4-6 | DH-3, DH-2 |
-| **DH-5 Portfolio check** | Sir's caps, same-driver warning, Momentum 30 / Quality 30 overlap (S9) | G152 | F4-3 | RN-5, DH-2 |
+| **DH-5 Portfolio check** | Jay's caps, same-driver warning, Momentum 30 / Quality 30 overlap (S9) | G152 | F4-3 | RN-5, DH-2 |
 | **DH-6 Sector measures** | Bank GNPA / NNPA etc. (S5) - built only if the G148 probe passes, else closed with the probe record | G148 | F4-4 | NR-1 (G148 probe) |
 | **Check 2** | Independent audit (D46) of everything merged since A1: NF-1..3, GR-1..3, RU-2, SW-1..3, MB-1..4, OH-1..3; fixes straight after | - | A2 | those items merged |
 | **Check 3** | Independent audit (D46) of OH-4, OH-5, MB-5, RN-1..6, NR-1..4, DH-1..6, MG-1, MG-2, MG-4, PF-1, PF-2; fixes straight after | - | A3 | those items merged |
@@ -112,24 +112,24 @@ live; then items that unlock others), as many per session as Sir runs. Same-file
 
 | Item | What it does (plain words) | Gap IDs (spec) | Old name | Starts after |
 |---|---|---|---|---|
-| **PF-1 rehearsal (Sir)** | Sir presses "Run workflow" at about 09:20 on a weekday (planted failure, D82 #17 b); the Gemini facts of that day spot-checked against the PDFs after 11:15 (G011) | G091, G011 | B8-1 | PF-1 merged; any weekday **before** P5 starts (a planted failure must not land inside the proof) |
-| **GR-4 Switch to the Gemini reader** | Gemini becomes the newspaper reader; the Claude task stops reading PDFs; health check and `news_reader.json` expect the Gemini run; gemini-import publishes the edition and starts the morning run with trigger reader (G025 code); Gemini red flags SUSPECTED until the NSE filing confirms them | G171, G025 (code) | - | gate P3 passes + Sir's one-word yes (earliest Wed 23 Dec afternoon) |
-| **RU-1 Gemini script update (re-scoped, D106)** | Dead whatever GR-3 shows: Claude-route splitter, sidecar, PDF route, scanned pages phase 2. Built: one update of `tools/apps_script/gemini_reader.gs` - 09:15 missing-paper e-mail (G005 code), printed page numbers (G113), any fix GR-3 showed; Sir pastes once | G005 (code), G113; dead: G004, G003 (sidecar), G007 (PDF route), G002 (phase 2) | B7-1 | P3 result (same day as GR-4 if Sir has time) |
+| **PF-1 rehearsal (Jay)** | Jay presses "Run workflow" at about 09:20 on a weekday (planted failure, D82 #17 b); the Gemini facts of that day spot-checked against the PDFs after 11:15 (G011) | G091, G011 | B8-1 | PF-1 merged; any weekday **before** P5 starts (a planted failure must not land inside the proof) |
+| **GR-4 Switch to the Gemini reader** | Gemini becomes the newspaper reader; the Claude task stops reading PDFs; health check and `news_reader.json` expect the Gemini run; gemini-import publishes the edition and starts the morning run with trigger reader (G025 code); Gemini red flags SUSPECTED until the NSE filing confirms them | G171, G025 (code) | - | gate P3 passes + Jay's one-word yes (earliest Wed 23 Dec afternoon) |
+| **RU-1 Gemini script update (re-scoped, D106)** | Dead whatever GR-3 shows: Claude-route splitter, sidecar, PDF route, scanned pages phase 2. Built: one update of `tools/apps_script/gemini_reader.gs` - 09:15 missing-paper e-mail (G005 code), printed page numbers (G113), any fix GR-3 showed; Jay pastes once | G005 (code), G113; dead: G004, G003 (sidecar), G007 (PDF route), G002 (phase 2) | B7-1 | P3 result (same day as GR-4 if Jay has time) |
 | **MG-3 Printed page numbers** | Done inside RU-1 | G113 | F3-3 | closed with RU-1 |
 | **RU-3 Reader prompt (one paste; reviewer only, D106)** | The 09:30 task stops reading papers; becomes a reviewer until 5 Jan: filings cross-check against the runner route, a sanity check of the day's Gemini files, connectors cut to what it uses; the 6 skill cards delivered | G026, G093; G009 / G010 / G021 closed as dead | B7-3 | GR-4 and gate P4 |
 | **Check 4** | Independent audit (D46) of GR-4, RU-1, RU-3 and the Check 3 fixes; fixes straight after | - | A4 | RU-3 |
 | **PF-3 Records** | Proof records over the 5 weekdays | G107, G109, G111, G115, G104 (CSV), G106, G090, G136, G137, G005 (proof), G110 | B8-3 | gate P5 |
 | **Check 5** | Independent audit (D46) of everything merged after Check 3, against live runs, while P5 runs; a fix that touches the daily chain waits for the end of P5 (or restarts it) | - | A5 | P5 started |
-| **MG-5 PC fallback runner** | Plan only until D46 "operational" and Sir's go (D70) | G112 | F3-5 | P5 started (plan only) |
+| **MG-5 PC fallback runner** | Plan only until D46 "operational" and Jay's go (D70) | G112 | F3-5 | P5 started (plan only) |
 | **D-1 Dated item** | 2027 NSE holiday list and Jan-Mar 2027 PPF rate from official sources (G052, D82 #15) | G052 | - | gate D-1: branch by 31 Dec, merge 1 Jan before 09:15 |
 | **Check 6** | Final independent audit; coverage re-run (G110); skill cards refreshed | G110 | A6 | P5 passed |
 | **Handover** | Fixes from Check 6; Rs 0 runbook re-read; handover prompt for after 6 Jan | - | - | Check 6; before 6 Jan |
 
-Every remaining item of the 14 Dec plan is in 3a, 3b or 3c (items 1-5, 7, 8 are done or built - section 1). If Sir is
+Every remaining item of the 14 Dec plan is in 3a, 3b or 3c (items 1-5, 7, 8 are done or built - section 1). If Jay is
 fast, everything in 3a and 3b is merged before gate P3, so P5 can start the weekday after RU-3 (earliest Thu 24 Dec).
 If P3 fails, GR-4, RU-1, RU-3 and P5 move back by the 3 extra weekdays; nothing else moves.
 
-## 4. Sir's own tasks (only Sir can do them)
+## 4. Jay's own tasks (only Jay can do them)
 
 | When (IST) | Task | Time | Gap |
 |---|---|---|---|
@@ -164,4 +164,4 @@ into OH-4 (G082, contract size). No change made.
 B3-1/2/3 -> NF-1/2/3; B4-1/2/3 -> SW-1/2/3; A2 -> Check 2; B5-1..5 -> MB-1..5; B6-1 -> OH-1, B6-2 -> OH-2, B6-3 -> OH-3,
 B6-4 -> OH-4, B6-5 -> OH-5; A3 -> Check 3; B7-1/2/3 -> RU-1/2/3; B8-1/2/3 -> PF-1/2/3; A4 -> Check 4; F1-1..4 ->
 NR-1..4; F2-1..6 -> RN-1..6; A5 -> Check 5; F3-1..5 -> MG-1..5; F4-1 -> DH-1, F4-2 -> DH-2, F4-5 -> DH-3, F4-6 -> DH-4,
-F4-3 -> DH-5, F4-4 -> DH-6; A6 -> Check 6. "Step 13" = items 2-30 (GR-1..GR-4 added after NF-1 on 16 Dec 2026, D93; B7 moved before B4: RU before SW, Sir 14 Dec 2026, D92); "step 14" = items 31-53. Check 1 = the done A1. GR-1..GR-4 are new (no old name; specs in `plan/Gaps_list.md` section 20).
+F4-3 -> DH-5, F4-4 -> DH-6; A6 -> Check 6. "Step 13" = items 2-30 (GR-1..GR-4 added after NF-1 on 16 Dec 2026, D93; B7 moved before B4: RU before SW, Jay 14 Dec 2026, D92); "step 14" = items 31-53. Check 1 = the done A1. GR-1..GR-4 are new (no old name; specs in `plan/Gaps_list.md` section 20).

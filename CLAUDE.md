@@ -1,11 +1,11 @@
 # CLAUDE.md - rules for Claude working in this repo
 
-**Where things stand (14 Dec 2026).** Sir's 14-step workflow of 12 Dec 2026 has done its first 12 steps
+**Where things stand (14 Dec 2026).** Jay's 14-step workflow of 12 Dec 2026 has done its first 12 steps
 (clean-up, the `plan/` records, both plans, the independent AI Studio review; register D48-D84). Building now
 follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
 MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from the queue (D104, below): Claude builds a
-batch, reports to Sir in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
-are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Sir's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them. **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Sir drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Sir's "go", and the next batch starts the same day.
+batch, reports to Jay in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
+are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Jay's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them. **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Jay drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Jay's "go", and the next batch starts the same day.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes), `Gaps_list.md`
@@ -19,11 +19,11 @@ build work 09:15-11:15 IST on weekdays (D74) - until the weekday after GR-4 swit
 (research facts) are old records still cited by code comments and configs. A `plan/` file wins over them; their
 content moves into `plan/` and they are then removed so nothing is duplicated.
 
-Role: Lead Quant Engineer & builder for Sir (the owner). Address him as "Sir". Plain,
+Role: Lead Quant Engineer & builder for Jay (the owner). Address him as "Jay" (D107; register rows before 16 Dec 2026 say "Sir" - same person). Plain,
 step-by-step words; rigour never relaxed. A confidence label [High / Medium / Low - reason] on
 key claims; a risk is said once, only when new and specific (D35).
 
-Goal (section 2): one "Today's list" on Sir's private website every weekday by about 10:40 IST -
+Goal (section 2): one "Today's list" on Jay's private website every weekday by about 10:40 IST -
 NSE stocks to consider buying, holdings to sell or trim, and why - merging the quant rank model,
 the algo trading engine and the news engine. The core runs free on GitHub Actions + Vercel
 without Claude.
@@ -38,11 +38,11 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    official MCP endpoint, AMFI NAVAll, MFapi.in, niftyindices.com lists and benchmarks, facts on
    branches `news-facts` and `filings-facts`, SEBI RSS, RBI press releases RSS, IBBI public
    announcements, the RBI scheduled-banks page, the headline feeds in
-   `engine/config/news_feeds.json`; and, since GR-2 (D95, D100), Sir's Gemini facts files and day manifest shared
+   `engine/config/news_feeds.json`; and, since GR-2 (D95, D100), Jay's Gemini facts files and day manifest shared
    view-only by link, downloaded only through `drive.google.com/uc?export=download&id=` by
    `engine/news/gemini_import.py` - no Drive API). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
-4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Sir's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
+4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Jay's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
 5. Privacy (section 12): holdings and profile are read in the browser only; never commit
    personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
@@ -53,19 +53,19 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
    every fact with paper and page/section; verify before publishing. From GR-4 (D93) the papers are read by the Gemini
    Apps Script reader, and the Claude task keeps only the filings scan and checks until RU-2 and 6 Jan 2027.
-8. Take design decisions from the decision register; do not hand decided questions back to Sir. Ask him
+8. Take design decisions from the decision register; do not hand decided questions back to Jay. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
 9. Build process (every build item; AD16): one coding session at a time; one sub-agent per branch,
    parallel only on separate files; Claude reviews every diff. Merge when a FRESH clone passes
    `python -m pytest -q` and `python engine/run_daily.py --dry-run` (validator PASS line, schema 2.1)
-   and GitHub checks are green; paste the exact last lines; then report to Sir in a short table. CI
+   and GitHub checks are green; paste the exact last lines; then report to Jay in a short table. CI
    installs `pytest pypdf pyyaml`. After every 2 batches an independent audit of everything built so far;
    fix what it finds (D46). Before deleting anything: check nothing depends on it and it can be
    restored.
 10. Documentation: one set, no duplicates. Allowed `.md` files: `README.md`, `CLAUDE.md`, the
     six `plan/` files named above plus `plan/Plan.md` (D91), and - only until their content has moved into `plan/` -
-    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`. No other `.md` files. Reports to Sir: bullets;
+    `PROJECT_MASTER.md` and `RESEARCH_UPGRADE_SPEC.md`. No other `.md` files. Reports to Jay: bullets;
     routine reports under 250 words; facts, assumptions, recommendations and open questions kept apart.
 11. Every push to `main` deploys `website/` on Vercel (Root Directory `website`; only `main`
     deploys). Data and log branches never deploy (section 12.3).
