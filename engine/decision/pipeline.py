@@ -858,14 +858,29 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
                  universe_csv=universe_csv, scorecard_rows=sc["rows"], rf_rows=rf_rows, now=now,
                  filings_root=rf_summary.get("filings_root"), lookback=lookback, status=status,
-                 verdict=tl.load_verdict(verdict_file) if verdict_file else tl.load_verdict())
+                 verdict=tl.load_verdict(verdict_file) if verdict_file else tl.load_verdict(),
+                 case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status))
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
 
 
+def _case_stats(ps, watch, asof, status):
+    """DH-1 wiring (G145): the store's price statistics for the case against each BUY (checks 3 and 4: price stretched,
+    high volatility). Never stops the run: on any fault the two checks are skipped with their reason."""
+    from decision import case_against
+    try:
+        st = case_against.price_stats({w["symbol"]: ps.adj(w["symbol"]) for w in watch if w.get("symbol")}, asof,
+                                      source="NSE official MCP get_stock_history (market-data store, split/bonus adjusted)")
+        status["case_against_stats"] = {"status": "ok", "error": None, "asof": asof, "atr_n": st.get("atr_n")}
+        return st
+    except Exception as e:  # noqa: BLE001
+        status["case_against_stats"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200], "asof": None}
+        return None
+
+
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
-                 filings_root, lookback, status, verdict) -> None:
+                 filings_root, lookback, status, verdict, case_stats=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -914,7 +929,8 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
         news = {**news, "layer": "FAILED", "note": (news["note"] + " " + why)[:600]}
     try:
         built = latest21.sanitize(tl.build(doc, mode=mode, finished_ist=finished.isoformat(timespec="seconds"),
-                                           stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict))
+                                           stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
+                                           case_stats=case_stats))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],

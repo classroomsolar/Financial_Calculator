@@ -302,3 +302,25 @@ def test_a_fault_in_case_against_never_stops_the_list(base, monkeypatch, capsys)
     assert "case_against failed" in capsys.readouterr().out
     monkeypatch.setattr(tl.case_against, "context", boom)
     assert [r["symbol"] for r in tl.build(base, **kw)["buy"]] == [r["symbol"] for r in plain["buy"]]
+
+
+def test_pipeline_passes_the_store_price_statistics(tmp_path):
+    """DH-1 wiring (after MB-3): the pipeline hands the store's price statistics to the list - the status says ok and
+    no BUY row skips checks 3-4 for want of them. SYNTHETIC data only."""
+    doc = H.run(H.env(tmp_path))["doc"]
+    assert V.validate(doc, require_version="2.1") == []
+    st = doc["pipeline_status"]["sources"]["case_against_stats"]
+    assert st["status"] == "ok", st
+    for r in (doc.get("todays_list") or {}).get("buy") or []:
+        assert not any("were not passed" in k["reason"] for k in r.get("case_against_skipped") or []), r["symbol"]
+
+
+def test_pipeline_price_statistics_fault_is_a_status_never_a_crash():
+    from decision import pipeline
+
+    class PS:
+        def adj(self, sym):
+            raise OSError("store unreadable")
+    status = {}
+    assert pipeline._case_stats(PS(), [{"symbol": "AAA"}], "2026-12-15", status) is None
+    assert status["case_against_stats"]["status"] == "failed"
