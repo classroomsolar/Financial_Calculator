@@ -1,0 +1,258 @@
+{
+ "schema_version": "reader-compare-1.0",
+ "research_only": true,
+ "generated_at_ist": "2026-12-16T23:26:54+05:30",
+ "rules": {
+  "page_tolerance": 1,
+  "offset_min_pairs": 3,
+  "offset_share": 0.6,
+  "number_fields": {
+   "stock_calls": [
+    "entry_text",
+    "target_text",
+    "stop_loss_text"
+   ],
+   "macro_figures": [
+    "value_text"
+   ],
+   "market_views": [
+    "levels_text"
+   ]
+  }
+ },
+ "today": {
+  "date": "2026-12-16",
+  "state": "CLAUDE_ONLY"
+ },
+ "days_compared": 0,
+ "weekdays_compared": 0,
+ "weekdays_target": 5,
+ "ready_for_gr4_review": false,
+ "gr4_note": "0 of 5 weekdays compared. No pass mark is set here: Sir reads the counts and decides the switch (GR-4, D96).",
+ "total": {
+  "stock_calls": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  },
+  "red_flags": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  },
+  "company_news": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  },
+  "macro_figures": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  },
+  "views": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  },
+  "market_views": {
+   "claude": 0,
+   "gemini": 0,
+   "matched": 0,
+   "matched_by_name": 0,
+   "matched_page_unknown": 0,
+   "numbers_differ": 0,
+   "only_claude": 0,
+   "only_gemini": 0,
+   "not_comparable_claude": 0,
+   "not_comparable_gemini": 0,
+   "gemini_found_pct": null,
+   "claude_found_pct": null,
+   "number_agree_pct": null
+  }
+ },
+ "dates": [
+  {
+   "date": "2026-12-09",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "PARTIAL",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-09: not compared, not counted"
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "NO_PAPERS",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-10: not compared, not counted"
+   ]
+  },
+  {
+   "date": "2026-12-12",
+   "weekday": false,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "PARTIAL",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-12: not compared, not counted"
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "PARTIAL",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-14: not compared, not counted"
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "NO_PAPERS",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-15: not compared, not counted"
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "weekday": true,
+   "state": "CLAUDE_ONLY",
+   "claude_status": "PARTIAL",
+   "gemini_status": null,
+   "gemini_state": null,
+   "papers": [],
+   "page_offsets": {},
+   "kinds": {},
+   "unresolved": {
+    "claude": 0,
+    "gemini": 0
+   },
+   "only_claude": [],
+   "only_gemini": [],
+   "numbers_differ": [],
+   "gemini_on_papers_claude_did_not_read": [],
+   "notes": [
+    "only the Claude reader published for 2026-12-16: not compared, not counted"
+   ]
+  }
+ ]
+}
