@@ -243,6 +243,9 @@ class Data:
         self.symbols = sorted(self.entry)
         self.live_symbols = live
         self.adj_dates, self.adj_close, self.adj_open = {}, {}, {}
+        self.adj_high, self.adj_low = {}, {}
+        self._atr: dict[str, list] = {}                       # RN-2: ATR(14) series per symbol (lazy)
+        self._month_last: dict[str, dict[int, int]] = {}     # RN-2: month index -> last bar index (lazy)
         self.adj_by_date: dict[str, dict[str, tuple]] = {}
         self.raw_dates, self.raw_tv_prefix, self.raw_first, self.raw_open = {}, {}, {}, {}
         self.vwap: dict[str, dict[str, tuple]] = {}           # symbol -> {date: (raw VWAP, adjusted VWAP)}
@@ -257,6 +260,11 @@ class Data:
             self.adj_dates[s] = [b["date"] for b in adj]
             self.adj_close[s] = [float(b["close"]) for b in adj]
             self.adj_open[s] = [b.get("open") for b in adj]
+            # RN-2: high / low of the adjusted bars (ATR, swing low, 52-week-high nearness; close when absent)
+            self.adj_high[s] = [float(b["high"]) if isinstance(b.get("high"), (int, float)) else float(b["close"])
+                                for b in adj]
+            self.adj_low[s] = [float(b["low"]) if isinstance(b.get("low"), (int, float)) else float(b["close"])
+                               for b in adj]
             self.adj_by_date[s] = {b["date"]: (b.get("open"), float(b["close"])) for b in adj}
             raw = store.read_bars(rp)
             self.raw_dates[s] = [b["date"] for b in raw]
@@ -325,6 +333,73 @@ class Data:
         em = self._ema[s][e]
         return {"close": c[e], "ema200": em, "above_ema200": c[e] >= em, "mom_6m": m6, "mom_12m": m12,
                 "vol_12m": vol12}, None
+
+    # ---------- RN-2 research inputs (no look-ahead: bars dated on or before `day` only) ----------
+    def atr(self, s: str, day: str, n: int = 14) -> float | None:
+        """Wilder ATR(n) (engine/algo/indicators.atr) of the adjusted bars at the last bar on or before `day`."""
+        if s not in self._atr:
+            from algo import indicators as I
+            self._atr[s] = I.atr(self.adj_high[s], self.adj_low[s], self.adj_close[s], n)
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        return self._atr[s][k - 1] if k else None
+
+    def lows_upto(self, s: str, day: str) -> list[float]:
+        return self.adj_low[s][:bisect.bisect_right(self.adj_dates[s], day)]
+
+    def near_high(self, s: str, day: str, sessions: int = 252) -> float | None:
+        """close / highest high of the last `sessions` bars up to `day` (1.0 = at the high; nse_momentum rule)."""
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        if k < sessions:
+            return None
+        hi = max(self.adj_high[s][k - sessions:k])
+        return self.adj_close[s][k - 1] / hi if hi > 0 else None
+
+    def monthly_closes(self, s: str, day: str) -> list[float]:
+        from research import trend_filter
+        return trend_filter.monthly_closes(self.adj_dates[s], self.adj_close[s], day)
+
+    def nse_inputs(self, s: str, day: str, year: int, month: int, sessions: int = 252):
+        """research/nse_momentum.momentum_inputs on the closes up to `day` (same rule, O(1) with prefix sums):
+        12m / 6m returns to the last close of month M-1 from M-13 / M-7, sigma = annualised SAMPLE standard deviation
+        of the 252 log returns ending at the M-1 month-end. -> (dict, None) or (None, reason)."""
+        if s not in self._month_last:
+            ml = {}
+            for i, d in enumerate(self.adj_dates[s]):
+                ml[int(d[:4]) * 12 + int(d[5:7]) - 1] = i
+            self._month_last[s] = ml
+        k = bisect.bisect_right(self.adj_dates[s], day)
+        if not k:
+            return None, "MISSING_MONTH_END"
+        m = year * 12 + (month - 1)
+        cur = int(day[:4]) * 12 + int(day[5:7]) - 1
+        ml = self._month_last[s]
+
+        def last_idx(mi):
+            if mi > cur:
+                return None
+            if mi == cur:
+                i = k - 1
+                d = self.adj_dates[s][i]
+                return i if int(d[:4]) * 12 + int(d[5:7]) - 1 == mi else None
+            return ml.get(mi)
+
+        i1, i7, i13 = last_idx(m - 1), last_idx(m - 7), last_idx(m - 13)
+        if i1 is None or i7 is None or i13 is None:
+            return None, "MISSING_MONTH_END"
+        c = self.adj_close[s]
+        p1, p7, p13 = c[i1], c[i7], c[i13]
+        if p7 <= 0 or p13 <= 0 or p1 <= 0:
+            return None, "NON_POSITIVE_PRICE"
+        if i1 + 1 < sessions + 1:
+            return None, "SHORT_HISTORY"
+        w = sessions
+        a = self._s1[s][i1] - self._s1[s][i1 - w]
+        q = self._s2[s][i1] - self._s2[s][i1 - w]
+        var = (q - a * a / w) / (w - 1)
+        if var <= 0:
+            return None, "ZERO_VOLATILITY"
+        return {"r12": p1 / p13 - 1.0, "r6": p1 / p7 - 1.0, "sigma": math.sqrt(var) * math.sqrt(252),
+                "asof": self.adj_dates[s][i1]}, None
 
     def closes_upto(self, s: str, day: str) -> list[float]:
         return self.adj_close[s][:bisect.bisect_right(self.adj_dates[s], day)]
@@ -616,7 +691,175 @@ def default_settings(model: dict) -> Settings:
                     delay_days=int(sr["ltcg_delay_days"]), s4=True, variant="default_50q_50m",
                     method=model.get("rank_method", "percentile"), qmode="pit", qtransform="percentile",
                     min_universe=int(model.get("min_universe_for_buy", 100)), execution="next_open",
-                    past_members=True)
+                    past_members=True,
+                    # RN-2 research settings (D44 families, S4 / S6 / S11 / S14); these defaults ARE the model
+                    score="model", buy_top=None, stop_mode="fixed", atr_mult=3.0, trend="off", near_pct=0.10,
+                    trim_to=None, trim_check_only=False, winner="today")
+
+
+# =====================================================================================  RN-2: research families
+# Fixed settings registered 16 Dec 2026 before any run on the real store (D44 "every trial counted"; D85: registered
+# before the run, never tuned after). Research only: no family changes the live model or the paper ledger.
+# Settings not listed keep the model's values (weights, 20 positions, 5% each, 25% sector cap, weekly check, regime).
+FAMILIES = {
+    "f1_nse_exact": {
+        "family": 1, "settings": {"score": "nse_exact"}, "variant_id": "V1_NSE_EXACT_MOMENTUM",
+        "label": "family 1: NSE's exact momentum score as the momentum half",
+        "rule": "momentum half = percentile of NSE's Normalised Momentum Score (research/nse_momentum.py: 12m / 6m "
+                "returns to the last completed month-end, 1-year log-return sigma, Z 50/50); quality half unchanged"},
+    "f2_monthly_15_45": {
+        "family": 2, "settings": {"rank_check": "monthly", "buy_top": 15, "hold_rank": 45},
+        "variant_id": "V2_MONTHLY_15_45", "label": "family 2: monthly check, buy top 15, sell worse than 45",
+        "rule": "rank check on the last store session of each month; buys from the top 15; rank exit worse than 45"},
+    "f2_quarterly_15_45": {
+        "family": 2, "settings": {"rank_check": "quarterly", "buy_top": 15, "hold_rank": 45},
+        "label": "family 2: quarterly check (Mar / Jun / Sep / Dec), 15 / 45",
+        "rule": "rank check on the last session of March, June, September, December; 15 / 45 buffer"},
+    "f2_half_yearly_15_45": {
+        "family": 2, "settings": {"rank_check": "half_yearly", "buy_top": 15, "hold_rank": 45},
+        "label": "family 2: half-yearly check (Jun / Dec, NSE momentum months), 15 / 45",
+        "rule": "rank check on the last session of June and December; 15 / 45 buffer"},
+    "f3_no_stop": {
+        "family": 3, "settings": {"stop_mode": "none"}, "variant_id": "V3_NO_FIXED_STOP",
+        "label": "family 3: no fixed stop-loss", "rule": "no D22b stop; rank exits and trims unchanged"},
+    "f3_atr_trailing_3x": {
+        "family": 3, "settings": {"stop_mode": "atr_trailing", "atr_mult": 3.0},
+        "label": "family 3: ATR trailing stop (highest close - 3 x ATR14)",
+        "rule": "stop = highest close since entry - 3 x ATR(14) (the trailing rule of engine/config/algo.json "
+                "trend strategies, mult 3.0), at the close, sold at the next open; no 18% / 20% stop"},
+    "f3_catastrophe_25_30": {
+        "family": 3, "settings": {"stop_entry": 0.25, "stop_high": 0.30},
+        "label": "family 3: catastrophe stop 25% from entry / 30% from the high",
+        "rule": "the D22b mechanics with 25% / 30% in place of 18% / 20%"},
+    "f3_swing_atr": {
+        "family": 3, "settings": {"stop_mode": "swing_atr"},
+        "label": "family 3: swing-low stop (S6): lowest low of 10 sessions - 1 x ATR14",
+        "rule": "G149 / S6: stop = lowest low of the last 10 sessions before the buy signal minus 1 x ATR(14), never "
+                "closer than 1 x ATR below the entry; fixed from the fill; no 18% / 20% stop"},
+    "f4_quality_gate_continuous": {
+        "family": 4, "settings": {"score": "gate_continuous"}, "variant_id": "V4_QUALITY_GATE_CONTINUOUS",
+        "label": "family 4: quality-list gate + continuous score",
+        "rule": "only members of at least one applicable NSE quality list are ranked, by the mean of three "
+                "percentiles: momentum (the model's), low volatility, 52-week-high nearness (close / 252-session "
+                "high); a held non-member is sold at the next check"},
+    "f5_alpha_lowvol": {
+        "family": 5, "settings": {"score": "alpha_lowvol"}, "variant_id": "V5_ALPHA_LOWVOL_PRICE_ONLY",
+        "label": "family 5: Alpha + Low-Volatility price-only score",
+        "rule": "NSE Nifty Alpha Low-Volatility 30 method (whitepaper 2020, read 16 Dec 2026): Jensen's alpha over "
+                "1 year of daily returns vs the NIFTY 50 and the inverse of the 1-year daily log-return volatility, "
+                "Z-scored, 50 / 50; on the model's universe (not NSE's 150 stocks); rf = the 91-day T-bill yield in "
+                "costs_tax.json / 365 in place of 3-month MIBOR (not sourced); no quality half"},
+    "f6_skip_downtrend": {
+        "family": 6, "settings": {"trend": "skip_downtrend"},
+        "label": "family 6 (S4): no new BUY in a long downtrend (monthly close below a falling 10-month average)",
+        "rule": "research/trend_filter.trend_state on monthly closes; LONG_DOWNTREND -> no new BUY"},
+    "f6_prefer_near_high_10": {
+        "family": 6, "settings": {"trend": "prefer_near_high", "near_pct": 0.10},
+        "label": "family 6 (S4): skip long downtrends + prefer stocks within 10% of their 5-year monthly high",
+        "rule": "as f6_skip_downtrend; among the top-N candidates NEAR_HIGH ones are bought first (5-year high, store "
+                "limit, not all-time)"},
+    "f7_trim_to_10": {
+        "family": 7, "settings": {"trim_to": 0.10},
+        "label": "family 7 (S11) (1)+(2): trim above 10% back to 10% (not 5%)",
+        "rule": "G154 proposal (2): D22d trims back to 10%; proposal (1) changes only the D22e WATCH row, which "
+                "places no order, so in a simulation (1) alone equals today's rules (no separate run)"},
+    "f7_half_at_1r": {
+        "family": 7, "settings": {"winner": "half_at_1r"},
+        "label": "family 7 (S14) setting (4): sell half at 1R (18% of entry), trail the rest up-only",
+        "rule": "G165 model setting, paper only (the core rule 'no fixed take-profit' is unchanged until Jay "
+                "decides): close >= entry x 1.18 -> sell 50% at the next open; then stop = max(previous stop, entry, "
+                "highest close - 2 x ATR14), never lowered, in place of 18% / 20%"},
+    "s610f_cap_5pct": {
+        "family": "6.10f", "settings": {"trim_above": 0.05, "trim_check_only": True},
+        "label": "setting 6.10f: 5% single-stock cap at each rank check",
+        "rule": "at each rank check a holding above 5% of the book is trimmed back to 5%"},
+}
+RANK_CHECK_MONTHS = {"monthly": None, "quarterly": ("03", "06", "09", "12"), "half_yearly": ("06", "12")}
+
+
+def nse_rebalance_month(cal: list, day: str) -> tuple[int, int]:
+    """(year, month) of NSE's rebalance month M for a check on `day`: M - 1 = the latest COMPLETED month - the
+    day's own month when `day` is the last store session of its month, else the month before."""
+    i = bisect.bisect_right(cal, day) - 1
+    month_end = i >= 0 and i + 1 < len(cal) and cal[i + 1][:7] != day[:7]
+    y, m = int(day[:4]), int(day[5:7])
+    if month_end:
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return y, m
+
+
+def _pz(values: dict) -> dict:
+    """Population Z-scores (nse_momentum._z rule); zero spread -> 0."""
+    if not values:
+        return {}
+    mu = statistics.fmean(values.values())
+    sd = statistics.pstdev(values.values())
+    return {k: ((v - mu) / sd if sd > 0 else 0.0) for k, v in values.items()}
+
+
+def nse_exact_order(nse_score: dict, quality: dict) -> list:
+    """Family 1: composite = 0.5 x quality percentile + 0.5 x percentile of NSE's normalised momentum score; ties by
+    the momentum percentile, then symbol (the model's tie rule)."""
+    syms = sorted(nse_score)
+    qp = scoring.percentile_ranks({s: quality[s] for s in syms})
+    mp = scoring.percentile_ranks({s: nse_score[s] for s in syms})
+    comp = {s: 0.5 * qp[s] + 0.5 * mp[s] for s in syms}
+    return sorted(syms, key=lambda s: (-round(comp[s], 12), -mp[s], s))
+
+
+def gate_continuous_order(feats: dict, quality: dict, near: dict) -> tuple[list, dict]:
+    """Family 4: members of at least one applicable quality list (score > 0) with a nearness value, ranked by the
+    mean of the momentum percentile (scoring.composite_order, the model's momentum term), the low-volatility
+    percentile and the 52-week-high nearness percentile. -> (order, {symbol: score})."""
+    elig = {s: f for s, f in feats.items() if (quality.get(s) or 0) > 0 and near.get(s) is not None}
+    if not elig:
+        return [], {}
+    _, comp = scoring.composite_order(elig, {s: 1.0 for s in elig}, {"momentum": 1.0}, "percentile")
+    mp = {s: comp[s]["momentum_pct"] for s in elig}
+    lv = scoring.percentile_ranks({s: -elig[s]["vol_12m"] for s in elig})
+    nh = scoring.percentile_ranks({s: near[s] for s in elig})
+    sc = {s: (mp[s] + lv[s] + nh[s]) / 3.0 for s in elig}
+    return sorted(elig, key=lambda s: (-round(sc[s], 12), -mp[s], s)), sc
+
+
+def jensen_alpha(rs: list, rm: list, rf_daily: float) -> tuple[float | None, float | None]:
+    """Jensen's alpha (NSE Alpha Low-Vol 30 whitepaper): alpha = mean(rs) - [rf + beta x (mean(rm) - rf)],
+    beta = cov(rs, rm) / var(rm) (population). -> (alpha, beta); (None, None) when var(rm) = 0 or < 2 points."""
+    n = len(rs)
+    if n < 2 or n != len(rm):
+        return None, None
+    ms, mm = statistics.fmean(rs), statistics.fmean(rm)
+    var = sum((x - mm) ** 2 for x in rm) / n
+    if var <= 0:
+        return None, None
+    beta = sum((a - ms) * (b - mm) for a, b in zip(rs, rm)) / n / var
+    return ms - (rf_daily + beta * (mm - rf_daily)), beta
+
+
+def alpha_lowvol_order(alpha: dict, vol: dict) -> tuple[list, dict]:
+    """Family 5: score = 0.5 x Z(alpha) + 0.5 x Z(1 / volatility) (population Z); ties by symbol."""
+    syms = sorted(s for s in alpha if alpha[s] is not None and vol.get(s))
+    za = _pz({s: alpha[s] for s in syms})
+    zv = _pz({s: 1.0 / vol[s] for s in syms})
+    sc = {s: 0.5 * za[s] + 0.5 * zv[s] for s in syms}
+    return sorted(syms, key=lambda s: (-round(sc[s], 12), s)), sc
+
+
+def swing_atr_stop(lows: list, atr_value, entry: float, lookback: int = 10) -> float | None:
+    """G149 / S6: lowest low of the last `lookback` sessions minus 1 x ATR(14), and never closer than 1 x ATR below
+    the entry. None (no stop guessed) with fewer lows or no ATR."""
+    if atr_value is None or len(lows) < lookback or not entry:
+        return None
+    return round(min(min(lows[-lookback:]) - float(atr_value), float(entry) - float(atr_value)), 10)
+
+
+def scale_out_trail(prev, *, entry: float, high: float, atr) -> float:
+    """G165 / S14: after the half sale the stop = max(previous stop, entry, highest close - 2 x ATR(14)); never
+    lowered. Without an ATR the previous stop (or the entry) stays."""
+    cands = [float(entry)] + ([float(prev)] if prev is not None else [])
+    if atr is not None and high is not None:
+        cands.append(float(high) - 2.0 * float(atr))
+    return round(max(cands), 10)
 
 
 def fill_price(data: Data, s: str, day: str, execution: str = "next_open") -> tuple[float, float] | None:
@@ -655,7 +898,7 @@ def _bucket(rank):
 
 
 def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None,
-           excluded=None, cash=None, rate_flags=None) -> list:
+           excluded=None, cash=None, rate_flags=None, trend_of=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
     view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
@@ -667,8 +910,15 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     slot of N, sector cap floor(sector_cap x N) counting held-after-sells and pending buys.
     excluded(symbol, day) (backtest only, W3.4): True -> no buy (the fill day is inside a demerger window).
     cash (backtest only, G055): a negative balance after an FY tax bill -> no new buy until cash is back above 0.
-    rate_flags (set, G062): EXPIRED_RATE flags of the holding-period constant used by the tax-aware delay go here."""
+    rate_flags (set, G062): EXPIRED_RATE flags of the holding-period constant used by the tax-aware delay go here.
+    RN-2 research settings (defaults = the model, so the mirror of rules.decide is unchanged): buy_top (buy from the
+    top N, family 2), stop_mode none / atr_trailing (view atr) / swing_atr (view stop_px) (family 3), trim_to /
+    trim_check_only (family 7, 6.10f), winner half_at_1r (view scaled / trail, S14), trend skip_downtrend /
+    prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6)."""
     n_pos = int(st["positions"])
+    stop_mode = st.get("stop_mode", "fixed")
+    winner = st.get("winner", "today")
+    trim_to = st.get("trim_to")
     weight = 1.0 / n_pos
     hold = int(st["hold_rank"])
     band = (hold + 1, hold + 10)
@@ -688,12 +938,34 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         p = view[s]
         if not p["fresh"]:
             continue
-        e_stop = p["entry_open"] * (1 - st["stop_entry"])
-        t_stop = p["high"] * (1 - st["stop_high"])
-        if p["close"] <= e_stop + 1e-9 or p["close"] <= t_stop + 1e-9:
-            order("sell", s, "stop_loss" if p["close"] <= e_stop + 1e-9 else "trailing_stop")
-            selling.add(s)
-            continue
+        if winner == "half_at_1r" and p.get("scaled"):
+            # S14: after the half sale the up-only trail replaces the 18% / 20% stops
+            tr = p.get("trail")
+            if tr is not None and p["close"] <= tr + 1e-9:
+                order("sell", s, "scale_out_trailing_stop")
+                selling.add(s)
+                continue
+        elif stop_mode == "fixed":
+            e_stop = p["entry_open"] * (1 - st["stop_entry"])
+            t_stop = p["high"] * (1 - st["stop_high"])
+            if p["close"] <= e_stop + 1e-9 or p["close"] <= t_stop + 1e-9:
+                order("sell", s, "stop_loss" if p["close"] <= e_stop + 1e-9 else "trailing_stop")
+                selling.add(s)
+                continue
+        elif stop_mode == "atr_trailing":
+            a = p.get("atr")
+            if a is not None and p["close"] <= p["high"] - float(st.get("atr_mult", 3.0)) * a + 1e-9:
+                order("sell", s, "atr_trailing_stop")
+                selling.add(s)
+                continue
+        elif stop_mode == "swing_atr":
+            sp = p.get("stop_px")
+            if sp is not None and p["close"] <= sp + 1e-9:
+                order("sell", s, "swing_atr_stop")
+                selling.add(s)
+                continue
+        elif stop_mode != "none":
+            raise ValueError(f"unknown stop_mode {stop_mode!r}")
         if is_check:
             rk = rank.get(s)
             listed = rk is not None or s in rows["insuff"] or s in rows["avoid"]
@@ -709,8 +981,13 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                 order("sell", s, "rank_buffer")
                 selling.add(s)
                 continue
-        if total > 0 and p["value"] / total > st["trim_above"]:
-            order("trim", s, "trim", fraction=round(1 - weight / (p["value"] / total), 6))
+        if winner == "half_at_1r" and not p.get("scaled") and \
+                p["close"] >= p["entry_open"] * (1 + st["stop_entry"]) - 1e-9:
+            order("trim", s, "scale_out_1r", fraction=0.5)          # S14: 1R = entry x stop_entry (18%, D22b)
+            continue
+        if (is_check or not st.get("trim_check_only")) and total > 0 and p["value"] / total > st["trim_above"]:
+            keep_w = weight if trim_to is None else float(trim_to)
+            order("trim", s, "trim", fraction=round(1 - keep_w / (p["value"] / total), 6))
     if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
         pend_buys = [o for o in pending if o["kind"] == "buy"]
@@ -721,7 +998,14 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
         for o in pend_buys:
             sectors[o["sector"]] = sectors.get(o["sector"], 0) + 1
         value = round(total * weight, 2)
-        for s in rows["order"][:n_pos]:
+        cands = list(rows["order"][:int(st.get("buy_top") or n_pos)])
+        trend = st.get("trend", "off")
+        if trend != "off" and trend_of is not None:
+            states = {s: trend_of(s, day) for s in cands}
+            cands = [s for s in cands if states[s] != "LONG_DOWNTREND"]
+            if trend == "prefer_near_high":
+                cands.sort(key=lambda s: states[s] != "NEAR_HIGH")       # stable: rank order inside each group
+        for s in cands:
             if free <= 0:
                 break
             f = rows["feats"][s]
@@ -762,6 +1046,8 @@ class Engine:
             if int(d[5:7]) in months:
                 last_in_month[d[:7]] = d
         self.semi_days = sorted(last_in_month.values())
+        # RN-2 family 2: the last store session of each month (the store's last session counts as one)
+        self.month_end_days = [d for i, d in enumerate(self.cal) if i + 1 == len(self.cal) or self.cal[i + 1][:7] != d[:7]]
         self._rank_cache, self._base_cache = {}, {}
         self._regime_cache = {}
         self.weights = {**scoring.WEIGHT_VARIANTS, **(bcfg.get("control_weights") or {})}
@@ -1029,7 +1315,8 @@ class Engine:
 
     def rows(self, day: str, st: Settings) -> dict:
         past = st.get("past_members", True)
-        key = (day, st["variant"], st["method"], st["qmode"], st["qtransform"], st["s4"], past)
+        score = st.get("score", "model")
+        key = (day, st["variant"], st["method"], st["qmode"], st["qtransform"], st["s4"], past, score)
         if key in self._rank_cache:
             return self._rank_cache[key]
         b = self.base(day, st["s4"], past)
@@ -1039,16 +1326,77 @@ class Engine:
         for s in b["feats"]:
             if q.get(s) is None:
                 insuff[s] = "QUALITY_LISTS_MISSING"
-        order = rank_eligible(feats, q, self.weights[st["variant"]], st["method"], st["qtransform"]) if feats else []
+        extra = {}
+        if score == "model":
+            order = rank_eligible(feats, q, self.weights[st["variant"]], st["method"], st["qtransform"]) if feats else []
+        else:
+            order, extra = self._research_order(day, score, feats, q, insuff)
         rank = {s: i for i, s in enumerate(order, start=1)}
         out = {"rank": rank, "order": order, "feats": feats, "insuff": insuff, "avoid": b["avoid"], "q": q,
-               "qasof": qasof, "liq": b["liq"], "n_ranked": len(order)}
+               "qasof": qasof, "liq": b["liq"], "n_ranked": len(order), **extra}
         self._rank_cache[key] = out
         return out
 
+    def _research_order(self, day: str, score: str, feats: dict, q: dict, insuff: dict) -> tuple[list, dict]:
+        """RN-2 families 1, 4, 5: the order of the eligible stocks under a research score (the model's gates and
+        eligibility unchanged). A stock without the score's inputs is INSUFFICIENT (kept if held, never bought)."""
+        if score == "nse_exact":
+            from research import nse_momentum
+            y, m = nse_rebalance_month(self.cal, day)
+            inp = {}
+            for s in sorted(feats):
+                v, why = self.d.nse_inputs(s, day, y, m)
+                if v is None:
+                    insuff[s] = "NSE_MOMENTUM_" + why
+                else:
+                    inp[s] = v
+            if len(inp) < 2:
+                return [], {"nse_inputs": inp}
+            sc = nse_momentum.scores(inp)
+            return nse_exact_order({s: sc[s]["score"] for s in inp}, q), {"nse_inputs": inp, "rebalance_month": [y, m]}
+        if score == "gate_continuous":
+            near = {s: self.d.near_high(s, day) for s in feats}
+            for s, v in near.items():
+                if v is None:
+                    insuff[s] = "NEAR_HIGH_HISTORY_SHORT"
+            order, sc = gate_continuous_order(feats, q, near)
+            return order, {"research_score": sc}
+        if score == "alpha_lowvol":
+            k = bisect.bisect_right(self.regime_dates, day)
+            idx = dict(zip(self.regime_dates[max(0, k - 400):k], self.regime_close[max(0, k - 400):k]))
+            rf = self.rf_rate(day)
+            rf_daily = (float(rf) if rf is not None else 0.0) / 365.0
+            alpha = {}
+            for s in sorted(feats):
+                j = bisect.bisect_right(self.d.adj_dates[s], day)
+                ds, cs = self.d.adj_dates[s][max(0, j - 253):j], self.d.adj_close[s][max(0, j - 253):j]
+                rs, rm = [], []
+                for a in range(1, len(ds)):
+                    i0, i1 = idx.get(ds[a - 1]), idx.get(ds[a])
+                    if i0 and i1 and cs[a - 1] > 0:
+                        rs.append(cs[a] / cs[a - 1] - 1.0)
+                        rm.append(i1 / i0 - 1.0)
+                al, _ = jensen_alpha(rs, rm, rf_daily) if len(rs) >= 200 else (None, None)
+                if al is None:
+                    insuff[s] = "ALPHA_INPUTS_MISSING"
+                else:
+                    alpha[s] = al
+            order, sc = alpha_lowvol_order(alpha, {s: feats[s]["vol_12m"] for s in alpha})
+            return order, {"research_score": sc, "rf_sourced": rf is not None}
+        raise ValueError(f"unknown score {score!r}")
+
     # ---------- the day loop ----------
     def check_days(self, st) -> list[str]:
-        days = self.weekly_days if st["rank_check"] == "weekly" else self.semi_days
+        rc = st["rank_check"]
+        if rc == "weekly":
+            days = self.weekly_days
+        elif rc in RANK_CHECK_MONTHS:
+            months = RANK_CHECK_MONTHS[rc]
+            days = [d for d in self.month_end_days if months is None or d[5:7] in months]
+        elif rc == "semi-annual":
+            days = self.semi_days
+        else:
+            raise ValueError(f"unknown rank_check {rc!r}")
         return [d for d in days if self.start <= d <= self.end]
 
     def set_window(self, start: str, end: str):
@@ -1067,6 +1415,15 @@ class Engine:
         member_share, tax_shortfalls = [], []
         slip = float(st["slippage"])
         execution = st.get("execution", "next_open")
+        stop_mode, winner = st.get("stop_mode", "fixed"), st.get("winner", "today")
+        need_atr = stop_mode == "atr_trailing" or winner == "half_at_1r"
+        trend_of = None
+        if st.get("trend", "off") != "off":
+            from research import trend_filter
+            near_pct = float(st.get("near_pct", 0.10))
+
+            def trend_of(sym, d):
+                return trend_filter.trend_state(d_.monthly_closes(sym, d), near_pct)
         interest = overdraft_interest = 0.0
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
         dividends_inr, div_credits = 0.0, []
@@ -1179,6 +1536,8 @@ class Engine:
                     pos[s] = {"entry_date": day, "entry_open": aopen, "invested": invest, "fraction": 1.0,
                               "basis": invest + cb["tax_deductible_inr"], "high": None, "sector": o["sector"],
                               "qty": invest / raw_open, "raw_open": raw_open}
+                    if stop_mode == "swing_atr":            # RN-2 / S6: fixed from the fill, bars up to the signal
+                        pos[s]["stop_px"] = swing_atr_stop(d_.lows_upto(s, o["signal"]), d_.atr(s, o["signal"]), aopen)
                     if record_trades:
                         trades.append({"symbol": s, "side": "buy", "signal_date": o["signal"], "trade_date": day,
                                        "price": round(raw_open, 4), "quantity": round(invest / raw_open, 6),
@@ -1208,6 +1567,8 @@ class Engine:
                                        "buy_date": p["entry_date"], "realised_gain_inr": round(gain, 2),
                                        "exit_reason": o["reason"], "rank": o.get("rank")})
                     p["fraction"] = p["fraction"] * (1 - frac)
+                    if o["reason"] == "scale_out_1r":
+                        p["scaled"] = True                   # RN-2 / S14: the up-only trail starts at this close
                     if o["kind"] == "sell" or p["fraction"] <= 1e-9:
                         del pos[s]
             pending = keep
@@ -1247,7 +1608,14 @@ class Engine:
             view = {}
             for sym in pos:
                 val, close, fresh = mark(sym, day)
-                view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh}
+                if need_atr:
+                    a = d_.atr(sym, day)
+                    if pos[sym].get("scaled") and pos[sym]["high"] is not None:
+                        pos[sym]["trail"] = scale_out_trail(pos[sym].get("trail"), entry=pos[sym]["entry_open"],
+                                                            high=pos[sym]["high"], atr=a)
+                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh, "atr": a}
+                else:
+                    view[sym] = {**pos[sym], "value": val, "close": close, "fresh": fresh}
             buy_day = is_check or (st["refill"] == "on_day" and rows is not None)
             regime_ok = buy_day and rows is not None and self.regime(day, st["regime"]) == "RISK_ON"
 
@@ -1271,9 +1639,17 @@ class Engine:
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
                               today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
-                              cash=cash, rate_flags=rate_flags)
+                              cash=cash, rate_flags=rate_flags, trend_of=trend_of)
         held_gaps += list(gap_open.values())
+        st_g = lt_g = 0.0                                   # RN-2 family 2: STCG / LTCG of the realised sales
+        for r in realised:
+            lt, _ = costs_tax.is_long_term_info(r["buy_date"], r["sell_date"], costs)
+            if lt:
+                lt_g += r["gain_inr"]
+            else:
+                st_g += r["gain_inr"]
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
+                "gains_split": {"short_term_gain_inr": round(st_g, 2), "long_term_gain_inr": round(lt_g, 2)},
                 "cash_interest_inr": round(interest, 2), "overdraft_interest_inr": round(overdraft_interest, 2),
                 "rate_flags": sorted(rate_flags),
                 "held_across_gaps": held_gaps,
@@ -1885,10 +2261,132 @@ def quality_modes_study(eng: "Engine", S, regime: str, pit_row: dict, summarize)
                     "harm, decided on method first, never on the best CAGR (Step 12, D82 #3)"}
 
 
+def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> dict:
+    """RN-2 (G053 engines, G054; D44 families 1-5, S4 family 6, S11 / S14 family 7, 6.10f): every registered
+    setting of FAMILIES run on the same window, costs, PIT lists and regime as the verdict basis; each run is a trial
+    in the deflated Sharpe (its monthly returns are kept). Research only: the verdict basis and the live model are
+    unchanged; the model itself is family 2 'weekly 20 / 40' and family 3 '18% / 20%'."""
+    runs, table = {}, {}
+    base = pit_row["post_tax"]
+    for key, f in FAMILIES.items():
+        r = summarize(f["label"], S(**{**f["settings"], "regime": regime}),
+                      extra={"family": f["family"], "family_key": key, "rule": f["rule"]})
+        runs[key] = r
+        pt = r["post_tax"]
+        table[key] = {"family": f["family"], "label": f["label"], "post_tax_cagr": pt["cagr"],
+                      "post_tax_cagr_minus_model": _r(pt["cagr"] - base["cagr"], 6)
+                      if pt["cagr"] is not None and base["cagr"] is not None else None,
+                      "post_tax_max_drawdown": pt["max_drawdown"], "post_tax_sharpe": pt["sharpe"],
+                      "annual_turnover": r["annual_turnover"], "costs_inr": r["costs_inr"],
+                      "tax_paid_inr": r["tax_paid_inr"], "gains_split": r.get("gains_split"),
+                      "buys": r["buys"], "sells": r["sells"], "exit_reasons": r["exit_reasons"]}
+    table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = {
+        "status": "MISSING", "reason": "the NIFTY Alpha Low-Volatility 30 TRI file is not in "
+                                       "engine/config/benchmarks/manifest.json (AR-D14); compared with the model only"}
+    return {"rule": "D44 families 1-5 + family 6 (S4 trend filter) + family 7 (S11 / S14 winner handling) + 6.10f "
+                    "(5% cap); 6.10d regime on / off = the two study sections",
+            "runs": runs, "table": table, "trials": len(runs),
+            "model_row": {"label": pit_row["label"], "post_tax_cagr": base["cagr"],
+                          "post_tax_max_drawdown": base["max_drawdown"], "post_tax_sharpe": base["sharpe"],
+                          "annual_turnover": pit_row["annual_turnover"], "gains_split": pit_row.get("gains_split")},
+            "not_run": {"f7_profit_review_silent_only": "G154 proposal (1) changes only the D22e WATCH row (no order): "
+                                                        "in a simulation it equals today's rules"},
+            "note": "research only - every run counted in the deflated Sharpe (research/backtest_evidence."
+                    "trial_inventory); no setting is adopted without Jay's decision (D44, R3, R4, D85)"}
+
+
+def _cagr_of(curve: list) -> float | None:
+    yrs = _years(curve)
+    if yrs <= 0 or not curve or curve[0][1] <= 0:
+        return None
+    return (curve[-1][1] / curve[0][1]) ** (1.0 / yrs) - 1.0
+
+
+def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 1) -> dict:
+    """O034 / deliverable D-03: expanding-window walk-forward. For each test fold (step_years long, from start +
+    step_years), the candidate with the best post-tax CAGR on [start, last session before the fold] is chosen - only
+    data up to that session is used - and its result over the fold is the segment of its own continuous post-tax curve
+    (start .. fold end) between the session before the fold and the fold's last session. Only the variant CHOICE is
+    re-made each year; no parameter is fitted. candidates: {name: Settings}. Research only."""
+    cal = [d for d in eng.cal if start <= d <= end]
+    bounds = []
+    k = 1
+    while True:
+        due = costs_tax.add_months(dt.date.fromisoformat(start), 12 * step_years * k).isoformat()
+        b = next((d for d in cal if d >= due), None)
+        if b is None:
+            break
+        bounds.append(b)
+        k += 1
+    old = (getattr(eng, "start", None), getattr(eng, "end", None))
+    folds, chain, chain_model = [], 1.0, 1.0
+    names = sorted(candidates)
+    model_name = "model" if "model" in candidates else names[0]
+    for i, b in enumerate(bounds):
+        train_end = cal[cal.index(b) - 1]
+        test_end = cal[cal.index(bounds[i + 1]) - 1] if i + 1 < len(bounds) else cal[-1]
+        scores = {}
+        for n in names:
+            eng.set_window(start, train_end)
+            scores[n] = _cagr_of(eng.simulate(candidates[n], pay_tax=True, record_trades=False)["curve"])
+        ok = [n for n in names if scores[n] is not None]
+        chosen = sorted(ok, key=lambda n: (-scores[n], n))[0] if ok else None     # ties: name order
+
+        def seg(n):
+            eng.set_window(start, test_end)
+            pts = dict(map(tuple, eng.simulate(candidates[n], pay_tax=True, record_trades=False)["curve"]))
+            return pts[test_end] / pts[train_end] - 1.0 if pts.get(train_end) else None
+
+        r = seg(chosen) if chosen else None
+        rm = seg(model_name)
+        if r is not None:
+            chain *= 1 + r
+        if rm is not None:
+            chain_model *= 1 + rm
+        folds.append({"train": [start, train_end], "test": [b, test_end],
+                      "train_post_tax_cagr": {n: _r(v, 6) for n, v in scores.items()}, "chosen": chosen,
+                      "test_return": _r(r, 6), "model_test_return": _r(rm, 6)})
+    if old[0] is not None:
+        eng.set_window(*old)
+    yrs = (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days / 365.25
+    return {"rule": "expanding window; the best post-tax CAGR on all data before each fold picks the variant for the "
+                    "fold (O034, D-03); only the choice is re-made, nothing is fitted",
+            "label": ("under 5 years - low power, information only" if yrs < 5 else "information only"),
+            "window_years": round(yrs, 4), "step_years": step_years, "candidates": names, "folds": folds,
+            "chained_test_return": _r(chain - 1.0, 6) if folds else None,
+            "model_chained_test_return": _r(chain_model - 1.0, 6) if folds else None}
+
+
+def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list) -> dict:
+    """RN-2 report block: walk-forward over the model + every family (regime on), the family 8 grade replay of the
+    verdict run's buys, and the 6.12 circuit-hit list on the end date (PROXY unless a band source exists)."""
+    from research import circuit_hits, grade_replay
+    cands = {"model": S()}
+    cands.update({k: S(**f["settings"]) for k, f in FAMILIES.items()})
+    wf = walk_forward(eng, cands, start, end)
+    st = S()
+    grades = grade_replay.replay(eng, st, verdict_trades)
+    sp = grade_replay.split(verdict_trades, grades)
+    raw = {}
+    for s_ in eng.d.live_symbols:
+        bars = store.read_bars(store.raw_path(eng.d.root, s_))
+        raw[s_] = [b for b in bars if b.get("date") and b["date"] <= end][-(circuit_hits.SESSIONS_6M + 5):]
+    return {"walk_forward": wf,
+            "grade_replay": {"label": grade_replay.LABEL, "not_replayed": grade_replay.NOT_REPLAYED,
+                             "graded_buys": len(grades),
+                             "grade_counts": {g: sum(1 for v in grades.values() if v["grade"] == g)
+                                              for g in ("A+", "B", "WATCH")},
+                             "split": sp, "min_trades_per_grade": 30},
+            "circuit_hits": circuit_hits.hit_list(raw, end),
+            "research_only": True}
+
+
 def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path | None = None,
-        history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None
-        ) -> tuple[dict, Path]:
-    """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs."""
+        history_path: Path | None = None, log=print, end: str | None = None, engine: "Engine | None" = None,
+        families: bool = False) -> tuple[dict, Path]:
+    """engine: a pre-built Engine (tests: SYNTHETIC store, fixed membership); default = the real inputs.
+    families (RN-2): also run the D44 families (both regime sections), the walk-forward, the grade replay and the
+    6.12 circuit-hit list (report key research_rn2)."""
     eng = engine or build_engine(store_dir, bench_dir, history_path=history_path)
     bcfg, model = eng.bcfg, eng.model
     rf = eng.rf_rate                       # point-in-time callable (W3.5); Sharpe uses its window average
@@ -1985,6 +2483,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         # Audit A (AUD-A-06): every run keeps its calendar-month post-tax returns, so the deflated Sharpe ratio can put
         # every trial on the observed basis (monthly excess vs the NIFTY 50 TRI; research/backtest_evidence.py)
         row["monthly_return_post_tax"] = monthly_returns_of(res["post"]["curve"])
+        row["gains_split"] = res["post"].get("gains_split")                 # RN-2: STCG / LTCG shown
         rate_flags_all.update(res["post"].get("rate_flags") or [])          # G062
         row["_series"] = res["post"]["member_share_series"]
         return row
@@ -2012,6 +2511,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         q["look_ahead_bias_today_minus_pit"] = bias
         sec["quality_pit"] = q
         sec["quality_modes"] = quality_modes_study(eng, S, regime, q["pit"], summarize)
+        if families:
+            log(f"RN-2 families with regime={regime}")
+            sec["families"] = families_study(eng, S, regime, q["pit"], summarize)
         # non-member ceiling study
         def nonmembers_top20(st):
             vals = []
@@ -2371,6 +2873,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "inputs": inputs, "inputs_sha256": inputs_hash,
         "real_trading_authorized": False,
     }
+    if families:
+        log("RN-2 walk-forward, grade replay, circuit-hit list")
+        report["research_rn2"] = research_extras(eng, S, start, end, d_post["trades"])
     report["report_sha256"] = hashlib.sha256(canon_json(report).encode()).hexdigest()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -2386,9 +2891,11 @@ def main(argv=None) -> int:
     ap.add_argument("--grid", choices=("full", "default"), default="full")
     ap.add_argument("--benchmarks", default=str(ENGINE / "config" / "benchmarks"))
     ap.add_argument("--end", help="last session to use (default: the store's last session)")
+    ap.add_argument("--families", action="store_true", help="RN-2: D44 families, walk-forward, grade replay, 6.12 list")
     a = ap.parse_args(argv)
     t0 = dt.datetime.now()
-    rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end)
+    rep, path = run(Path(a.store), Path(a.out), grid=a.grid, bench_dir=Path(a.benchmarks), end=a.end,
+                    families=a.families)
     d0 = rep["variants"]["default_50q_50m"]["metrics"]
     print(f"report {path}")
     print(f"report_sha256 {rep['report_sha256']}  inputs_sha256 {rep['inputs_sha256']}")
