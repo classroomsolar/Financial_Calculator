@@ -137,9 +137,17 @@ def test_vercel_headers_send_the_same_csp():
     assert hdr.get("Referrer-Policy") == "no-referrer" and hdr.get("X-Content-Type-Options") == "nosniff"
 
 
+# DH-2 (G146): the one outside address allowed in the site's code - NSE's own quote page, built only by
+# WealthCore.nseQuoteUrl and used only as a link Jay opens himself (rel="noopener noreferrer"); never fetched.
+NSE_QUOTE_LINK = "https://www.nseindia.com/get-quotes/equity?symbol="
+
+
 def test_no_urls_to_outside_hosts_and_no_inline_code():
     for p in HTML_FILES + JS_FILES + CSS_FILES:
         text = p.read_text(encoding="utf-8")
+        if p.name == "wealth_core.js":
+            assert text.count(NSE_QUOTE_LINK) == 1 and "function nseQuoteUrl(" in text
+            text = text.replace("'" + NSE_QUOTE_LINK + "'", "''")
         urls = re.findall(r"(?:https?:)?//[a-z0-9.-]+\.[a-z]{2,}", text, re.I)
         assert not urls, f"{p.name}: outside URL(s) {urls[:3]}"
         assert "@import" not in text and "url(http" not in text
@@ -152,6 +160,21 @@ def test_no_urls_to_outside_hosts_and_no_inline_code():
         text = p.read_text(encoding="utf-8")
         assert not re.search(r'style="', text), f"{p.name}: inline style attribute in generated HTML"
         assert "eval(" not in text and "new Function" not in text
+
+
+def test_nse_quote_link_is_a_link_never_a_request():
+    """DH-2 (G146): the NSE quote page is only ever an <a href> Jay opens (rel="noopener noreferrer", new tab); every
+    fetch in the site stays a same-origin data/ path."""
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    links = re.findall(r"<a href=\"' \+ esc\(([^']*?)\) \+ '\" rel=\"noopener noreferrer\" target=\"_blank\"' \+ tm\('nse_quote_link'\)", app)
+    assert links == ["url", "W.nseQuoteUrl(w.symbol)"], links           # Today BUY rows, Stock detail
+    assert app.count("tm('nse_quote_link')") == 2
+    for p in JS_FILES:
+        text = p.read_text(encoding="utf-8")
+        for arg in re.findall(r"\bfetch\(([^,)]*)", text):
+            assert arg.strip() in ("u", "'data/glossary.json'"), f"{p.name}: fetch({arg})"
+    assert re.findall(r"getJson\('([^']*)'|getText\('([^']*)'", app) and all(
+        (a or b).startswith("data/") for a, b in re.findall(r"getJson\('([^']*)'|getText\('([^']*)'", app))
 
 
 def test_no_browser_storage_and_private_files_never_fetched():
@@ -1222,6 +1245,21 @@ def test_performance_page_shows_the_after_tax_line_the_pair_fills_and_variants(t
     h = _perf_html("clockHtml", old, tmp_path)
     assert "V1 old text" in h and "not in this file" in h and "[object Object]" not in h
     assert _perf_html("clockHtml", None, tmp_path).count("not in this file") == 1
+    # DH-2 (lead fix): RN-2 publishes a computed mark with mark_status RUNNING (never "ok"): the number is shown, labelled
+    # research only; NOT_STARTED / MISSING keep the pill and the reason.
+    run = dict(_CLOCK_SYNTHETIC, research_variants=[
+        {"id": "V1_RUN", "name": "Running variant", "registered_on": "2026-12-16", "status": "REGISTERED",
+         "mark_status": "RUNNING", "return_since_start_pct": 1.23, "reason": None},
+        {"id": "V2_NS", "name": "Not started", "registered_on": "2026-12-16", "status": "REGISTERED",
+         "mark_status": "NOT_STARTED", "return_since_start_pct": None, "reason": "clock not started"},
+        {"id": "V3_OLD", "name": "Old ok", "registered_on": "2026-12-16", "status": "REGISTERED",
+         "mark_status": "ok", "return_since_start_pct": -0.5, "reason": None},
+        {"id": "V4_BAD", "name": "Running without a number", "registered_on": "2026-12-16", "status": "REGISTERED",
+         "mark_status": "RUNNING", "return_since_start_pct": None, "reason": "no mark yet"}])
+    h = _perf_html("clockHtml", run, tmp_path)
+    assert "1.23%" in h and "-0.50%" in h and h.count("research only</small>") == 2
+    assert ">NOT STARTED<" in h and "clock not started" in h
+    assert ">RUNNING<" in h and "no mark yet" in h
     assert "not published" in _perf_html("evidenceHtml", {"missing": True}, tmp_path)
 
 
@@ -1233,3 +1271,91 @@ def test_a_broken_performance_file_never_breaks_the_page(tmp_path):
     assert "could not be shown" in h
     h = _perf_html("clockHtml", {"status": "RUNNING", "lines": 3, "marks": "x", "research_variants": 9}, tmp_path)
     assert "could not be shown" in h
+
+
+# ---------------- DH-2: order helpers on the Today BUY rows (G146, G149 info line, G150, G151 / S15) ----------------
+# The read-only hook window.MM.today.buyHelpers(row, ctx) returns the helper HTML the BUY row shows (display only).
+_TODAY_HARNESS = _PERF_HARNESS.replace("ctx.window.MM.perf[arg.fn](arg.data)", "ctx.window.MM.today[arg.fn](arg.data.row, arg.data.ctx)")
+
+
+def _today_html(fn, row, ctx, tmp_path):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        import pytest
+        pytest.skip("node not available")
+    arg = tmp_path / f"{fn}.json"
+    arg.write_text(json.dumps({"fn": fn, "data": {"row": row, "ctx": ctx}}), encoding="utf-8")
+    wc = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+    harness = _TODAY_HARNESS.replace("vm.createContext(ctx);", "vm.createContext(ctx); vm.runInContext(" + json.dumps(wc) + ", ctx);")
+    r = subprocess.run([node, "-e", harness, str(SITE / "assets" / "app.js"), str(arg)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+_RULES = {"stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20, "trim_above_weight_pct": 10}
+
+
+def test_buy_row_has_chart_link_nse_link_and_gtt_numbers(tmp_path):
+    """G146 + G150: every BUY row links to its Stock detail chart and to NSE's own quote page (symbol URL-encoded,
+    opened by Jay, never fetched); it shows the buy limit and the stop trigger with a copy button, marked 'check the
+    live price first' without a live price; the S6 chart stop is an information line that says 'not available' while
+    latest.json has no daily lows or ATR; no broker link, no order."""
+    row = {"symbol": "M&M", "close": 100.0, "close_asof": "2026-12-04"}
+    h = _today_html("buyHelpers", row, {"rules": _RULES, "live": None, "prev_close": 100.0, "tc": None, "sizing": None}, tmp_path)
+    assert 'href="#/stock/M%26M"' in h
+    assert 'href="https://www.nseindia.com/get-quotes/equity?symbol=M%26M"' in h and 'rel="noopener noreferrer"' in h
+    assert "102.50" in h and "84.05" in h and "check the live price first" in h
+    assert 'data-copy="' in h and "tick size not loaded" in h
+    assert "Chart stop" in h and "not available" in h and "the rule stop stays 18% / 20% (D22b)" in h
+    for bad in ("kite.", "zerodha.com/", "upstox", "groww", "login", "undefined", "NaN", "[object Object]"):
+        assert bad not in h.lower() if bad == "login" else bad not in h, bad
+
+
+def test_buy_row_shows_the_risk_sized_quantity_with_its_cap(tmp_path):
+    """G151 / S15: with a capital (the planner stock-model amount, browser only) the row shows the quantity, the rupee
+    risk, the % of capital and which limit bit; without one it says what is missing."""
+    row = {"symbol": "SYN_A", "close": 100.0, "close_asof": "2026-12-04"}
+    ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None,
+           "sizing": {"capital": 1000000, "risk_pct": 1, "max_stock_pct": None, "d22d_cap_pct": 10, "free_cash": None}}
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert ">547<" in h and "9,993.69" in h and "5.55%" in h and "risk" in h.lower()
+    ctx["sizing"]["max_stock_pct"] = 4
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert ">394<" in h and "your per-stock cap" in h
+    ctx["sizing"] = {"capital": None, "risk_pct": 1, "d22d_cap_pct": 10}
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert "no quantity" in h.lower() and "undefined" not in h
+
+
+def test_stock_detail_monthly_view_from_the_published_year(tmp_path):
+    """G146: the Stock detail chart gets a daily / monthly switch; the monthly view is built from the published
+    ~1 year of daily closes (last trading day of each month, the running month marked partial); the 5-year high and
+    5 years of monthly closes are 'not available' until latest.json publishes them (no engine field added here)."""
+    import datetime as _dt
+    d, dates = _dt.date(2025, 12, 1), []
+    while d <= _dt.date(2026, 12, 4):
+        if d.weekday() < 5:
+            dates.append(d.isoformat())
+        d += _dt.timedelta(days=1)
+    hist = {"dates": dates, "closes": {"SYN_A": [100 + i * 0.5 for i in range(len(dates))]}}
+    h = _today_html("monthlyChart", {"symbol": "SYN_A"}, {"history": hist}, tmp_path)
+    assert "<svg" in h and "2026-11" in h and "partial" in h
+    assert "10-month average" in h and "5-year high" in h and "not available" in h
+    h = _today_html("monthlyChart", {"symbol": "NONE"}, {"history": hist}, tmp_path)
+    assert "not in the data" in h and "<svg" not in h
+
+
+def test_a_fault_in_the_order_helpers_never_breaks_the_list(tmp_path):
+    """Lead review rule: the DH-2 helpers are display only - a malformed row or context gives a note in the cell,
+    never an exception that would stop the Today list from rendering."""
+    h = _today_html("buyHelpers", None, None, tmp_path)
+    assert "could not be shown" in h
+    h = _today_html("sizeHelper", None, {"rules": None, "sizing": {"capital": "x"}}, tmp_path)
+    assert "could not be shown" in h or "No quantity" in h
+    h = _today_html("buyHelpers", {"symbol": 7, "close": "n/a"}, {"rules": {}, "prev_close": None, "tc": {"values": 3}}, tmp_path)
+    assert "GTT numbers not available" in h and "undefined" not in h
+    assert "Not enough monthly closes to draw (INVALID_SERIES)" in _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": 5, "closes": {"X": [1]}}}, tmp_path)
+    h = _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": ["2026-12-01"], "closes": {"X": [1, 2]}}}, tmp_path)
+    assert "Not enough monthly closes" in h

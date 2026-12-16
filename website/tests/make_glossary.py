@@ -466,8 +466,8 @@ t("stock_detail", "Stock detail", "stock", "learn-ranks",
   "Illustration: open SMPL_GAMMA from the Rankings table.",
   "Lets you check a decision end to end.")
 t("price_chart", "Price chart", "stock", "learn-data",
-  "Closing prices for about a year, oldest on the left.",
-  "Drawn from latest.json price_history (split/bonus adjusted) when present.",
+  "Closing prices for about a year, oldest on the left. Each BUY row on Today links here ('chart').",
+  "Drawn from latest.json price_history (split/bonus adjusted) when present. Switch Daily / Monthly above the chart.",
   "Illustration: a line rising from 700 to 955 over 12 months.",
   "Shows the trend behind the momentum score.")
 t("triage_inputs", "Triage inputs", "stock", "learn-triage",
@@ -1752,10 +1752,10 @@ t("case_against", "Case against (why the pick could go wrong)", "today", TL,
   "The engine runs eight checks in a fixed order and shows the first two that apply: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) the price stretched far above its 50-day average compared with its own history in the store; (4) high day-to-day swings (ATR) compared with the other stocks, with the rupee distance to the D22b stop; (5) the NIFTY 50 within 2% of its 200-day EMA, where the no-new-buys rule may switch on; (6) three or more of the day's BUY rows in one sector; (7) a pick that is in no NSE quality list (momentum only); (8) negative news on the stock. When none applies the line says the main risk is a broad market fall, with the stop-loss. A check whose data is missing is listed under 'Not checked today' with the reason - it is never guessed.",
   "Illustration: 'Price stretched: the close is 14% above its 50-day average, in the top 5% of its own history' - you may wait for a pullback or take a smaller first position; the list itself is unchanged.",
   "A reason to buy is only half the picture. Seeing the main risk next to it helps you decide calmly and size the order with care.")
-t("position_size_hint", "Size hint (yours)", "today", TL,
-  "A rupee amount for one position, worked out in this tab from your own profile. A hint, not an order.",
-  "Rank model (D21): {rule:positions} positions at equal weight, {rule:position_weight_pct}% each. The site multiplies that weight by the stock-model amount the planner gives from your profile (already under the planner's cap) and shows about how many shares that is at the last close. An algo row is sized from algo.capital_inr in your profile by its risk per share. Without a profile only the rule is shown. Nothing about you is in the engine's file.",
-  "Illustration: a stock-model amount of Rs 60,000 -> about Rs 3,000 per position.",
+t("position_size_hint", "Size by risk (yours)", "today", TL,
+  "How many shares to buy so that a stop-loss hit costs about your chosen share of capital. Worked out in this tab from your own profile. Not an order.",
+  "DH-2 (Jay's S15, which replaced S8's method; D85): shares = floor(capital x risk % / 100 / (buy limit - stop trigger)). Capital = the stock-model amount the planner gives from your profile; risk % = algo.risk_per_trade_pct in your profile, else the default latest.json carries (engine/config/algo.json sizing); the stop is the SAME GTT stop trigger the row shows ({rule:stop_loss_from_entry_pct}% below the buy limit, D22b), so the rupee risk shown is the risk you really carry. Capped so shares x buy limit stays within capital x the smaller of your own caps.max_stock_pct and the D22d trim level ({rule:trim_above_weight_pct}%). The row says which limit bit. No profile: only the equal-weight rule (D21: {rule:positions} positions, {rule:position_weight_pct}% each) is shown. Missing input -> no quantity, never a guess. Real money in single stocks stays at 0% until the switch-on rule is met (D39).",
+  "Illustration: capital Rs 10,00,000, risk 1%, buy limit 101.50, stop trigger 83.23 -> floor(10,000 / 18.27) = 547 shares, risk about Rs 9,994, about 5.5% of capital.",
   "Keeps one stock from becoming too large a part of your money.",
   formula="size hint = position weight % x your stock-model amount")
 t("list_hash", "List fingerprint", "today", TL,
@@ -1933,8 +1933,8 @@ t("code_price_moved_too_far", "PRICE_MOVED_TOO_FAR", "today", TL,
   "It keeps a morning list from sending you after a price that has already run away.")
 t("order_ticket", "Order ticket (yours)", "today", TL,
   "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
-  "Batch B3 step L.3. BUY: whole shares from the planner's stock-model amount; SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
-  "Illustration: 'BUY SYN_A qty 492 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
+  "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+  "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
   "Less typing, fewer mistakes, and you still decide every order.")
 t("safe_limit", "Safe limit price", "today", TL,
   "The highest price to bid on a BUY, so a limit order does not chase the price; on a SELL, a limit just below the live price so the exit fills.",
@@ -2101,9 +2101,31 @@ t("ledger_fills", "Paper-ledger fill checks", "performance", P,
   "A number worked out with an old rate should be visible, not hidden.")
 t("research_variants", "Research variants", "performance", P,
   "Up to five other versions of the model, written down in advance, that are tracked for research only and never change the live list.",
-  "G053 (D67, approved by Jay in D82 #7): five variants V1 to V5 were registered on 16 Dec 2026 with their exact rules (NSE's exact momentum score; monthly rebalance with a 15/45 buffer; no fixed stop-loss; quality-list gate with a continuous score; alpha + low-volatility price-only). Each is to be marked from its own replay from its registration date; that replay is plan item RN-2, so until it exists every variant shows MISSING. Writing them down first stops picking the best one after the fact.",
-  "Illustration: variant V3 (no fixed stop-loss) shows MISSING - its own replay has not been built yet.",
+  "G053 (D67, approved by Jay in D82 #7): five variants V1 to V5 were registered on 16 Dec 2026 with their exact rules (NSE's exact momentum score; monthly rebalance with a 15/45 buffer; no fixed stop-loss; quality-list gate with a continuous score; alpha + low-volatility price-only). Each is marked from its own replay from its registration date (plan item RN-2): a running mark is shown as a number labelled 'research only'; NOT STARTED or MISSING shows the reason. Writing them down first stops picking the best one after the fact.",
+  "Illustration: variant V3 (no fixed stop-loss) shows 1.23% research only - its own replay since registration; it changes nothing in the live list.",
   "A variant chosen after seeing the results proves nothing.")
+
+# ---------------- DH-2 order helpers (G146, G149 info line, G150, G151 / S15), 16 Dec 2026 ----------------
+t("gtt_numbers", "GTT numbers", "today", TL,
+  "The exact buy limit and stop-loss trigger to type into a GTT order in your broker app for this BUY row. Display only.",
+  "DH-2 (Jay's S7, D85). Buy limit = the max safe limit (see 'Safe limit price'); stop trigger = buy limit x (1 - {rule:stop_loss_from_entry_pct}%) (D22b). With a sourced NSE tick table in the data (tax_constants nse_tick_size: value, source, date) the buy limit is rounded DOWN to the tick (never above the safe ceiling) and the trigger UP (never more than the rule below the buy limit); without one they are in paise and the row says 'tick size not loaded' - your broker app may ask for the tick. Without a live price the numbers come from the previous close: 'check the live price first'. A GTT does not trail: after the trailing stop ({rule:stop_loss_from_high_pct}% below the highest close) passes the entry stop, move it up yourself. 'Copy' copies the two numbers to your clipboard only; the site never places an order or links to a broker.",
+  "Illustration: previous close 100, no live price -> buy limit 102.50, stop trigger 84.05, 'check the live price first'.",
+  "Typing the same two numbers the list worked out avoids a slip that would change your real risk.")
+t("nse_quote_link", "NSE quote page", "today", TL,
+  "A link to NSE's own quote page for the stock, so you can check the live price and chart at the source.",
+  "DH-2 (Jay's S3, D85). The link is https://www.nseindia.com/get-quotes/equity?symbol=<symbol> (the symbol URL-encoded, so M&M works). It opens in a new tab when you press it; the site itself never fetches anything from NSE's website. The link format was taken from the plan spec and was not re-checked on the build day.",
+  "Illustration: M&M -> ...get-quotes/equity?symbol=M%26M.",
+  "Checking a signal on the exchange's own page is the quickest way to see whether the price has moved since the close.")
+t("chart_stop_info", "Chart stop (information only)", "today", TL,
+  "A stop below the recent swing low by one ATR, shown for comparison only. The rule stop stays {rule:stop_loss_from_entry_pct}% / {rule:stop_loss_from_high_pct}% (D22b).",
+  "DH-2 (Jay's S6, D85; the research setting swing_atr of RN-2 family 3). Chart stop = lowest low of the last 10 sessions minus 1 x ATR(14), and never closer than 1 x ATR below the entry. It is never used by the GTT numbers, the quantity or any rule; the ticket moves to it only if Jay adopts it after the family 3 research result. latest.json publishes daily closes only (no daily lows, no ATR), so today the line says 'not available' instead of a number.",
+  "Illustration: 10-day low 100, ATR 5 -> chart stop 95; the rule stop at 18% below a 120 entry is 98.40.",
+  "Shows where a chart-reader would put the stop, without letting an untested rule change your real risk.")
+t("monthly_view", "Monthly view", "stock", "learn-data",
+  "The chart as month-end closes instead of daily closes, with a 10-month average line when 10 complete months exist.",
+  "DH-2 (Jay's S3, D85). Each point is the close of the last trading day of a month, taken from the published daily closes (about one year); a missing close is skipped; the running month is marked partial. The 10-month average uses the last 10 complete months. The 5-year high and 5 years of monthly closes need a new latest.json block for the BUY rows, so they show 'not available' until the engine publishes it.",
+  "Illustration: 12 month-end closes and the running month (partial); 10-month average 245.30.",
+  "A monthly chart shows the long trend without the daily noise.")
 
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
