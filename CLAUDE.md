@@ -3,8 +3,8 @@
 **Where things stand (14 Dec 2026).** Sir's 14-step workflow of 12 Dec 2026 has done its first 12 steps
 (clean-up, the `plan/` records, both plans, the independent AI Studio review; register D48-D84). Building now
 follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
-MG, DH, Check 2-6), old batch names only in its mapping. One item at a time: Claude builds it, reports to Sir in a
-short table and waits for his "go" before the next. `plan/Development_SoFar.md` and `plan/Future_development.md`
+MG, DH, Check 2-6), old batch names only in its mapping. Build in batches from the queue (D104, below): Claude builds a
+batch, reports to Sir in a short table and waits for his "go"; the next batch starts at once. `plan/Development_SoFar.md` and `plan/Future_development.md`
 are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Sir's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them. **Re-planned 16 Dec 2026 (D104-D106):** `plan/Plan.md` is a queue that Sir drives (ready now / unlocked by another item / tied to a gate) plus gates - the only dated things: outside events with a fixed day and a pass / fail rule decided in advance; no daily cap and no dates on build items; take the next ready items, in parallel when their files are separate; one report per batch, then Sir's "go", and the next batch starts the same day.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
