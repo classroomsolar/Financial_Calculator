@@ -14,6 +14,13 @@
 # empty input = a probe that commits nothing. The commit happens ONLY when discover, fetch and validate all
 # ended with exit 0 (before: `if: always()` committed whatever a failed run had left).
 #
+# Long history (MB-4b, gap G051 files; opt-in): the input `start` (YYYY-MM-DD, before 2021-12-01) fetches ONLY the TRI
+# series (NIFTY 50, NIFTY200 MOMENTUM 30, NIFTY200 QUALITY 30 and the optional ALPHA LOW-VOLATILITY 30) from that
+# date, still one request per calendar year, into NEW files <key>_long.csv; `validate --start` reports the first date
+# niftyindices really serves as published_from; the commit step then runs `merge-long`, which ADDS the long files
+# to the committed manifest next to the 5-year files (never overwrites; common dates must agree within 0.01%,
+# D110 (9)). Empty `start` = exactly the 5-year route above.
+#
 # Triggers: by hand only. NO schedule (a refresh for the backtest and the Performance block is made by running it
 # by hand; the engine says when the TRI file is more than 7 sessions old, DATA-11).
 name: benchmarks-probe
@@ -22,6 +29,11 @@ on:
     inputs:
       commit_branch:
         description: "Branch to commit engine/config/benchmarks/ to (never main; empty = commit nothing)"
+        required: false
+        type: string
+        default: ""
+      start:
+        description: "Long TRI history from this date (YYYY-MM-DD, before 2021-12-01); empty = the 5-year files as always"
         required: false
         type: string
         default: ""
@@ -36,6 +48,7 @@ jobs:
     timeout-minutes: 30
     env:
       COMMIT_BRANCH: ${{ inputs.commit_branch }}
+      START: ${{ inputs.start }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -73,11 +86,19 @@ jobs:
             || echo "::warning::market-data not readable; the MCP cross-check is skipped"
       - name: Fetch and validate
         run: |
-          frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json > fetch.txt 2>&1 || frc=$?
+          if [ -n "$START" ]; then
+            frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json --start "$START" > fetch.txt 2>&1 || frc=$?
+          else
+            frc=0; python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json > fetch.txt 2>&1 || frc=$?
+          fi
           cat fetch.txt
           echo "--- every fetch request (URL, HTTP, bytes)"
           python -c "import json;[print(json.dumps({k:r.get(k) for k in ('method','url','note','http','bytes','error','head')})) for r in json.load(open('/tmp/bm/out/fetch_requests.json'))]" || true
-          vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index > validate.txt 2>&1 || vrc=$?
+          if [ -n "$START" ]; then
+            vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index --start "$START" > validate.txt 2>&1 || vrc=$?
+          else
+            vrc=0; python engine/benchmarks.py validate --dir /tmp/bm/out --mcp-index-dir /tmp/md/index > validate.txt 2>&1 || vrc=$?
+          fi
           cat validate.txt
           { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
       - name: Commit to the input branch (never main; only when discover, fetch and validate succeeded)
@@ -93,6 +114,8 @@ jobs:
           esac
           git check-ref-format --branch "$b" >/dev/null || { echo "::error::commit_branch '$b' is not a valid branch name"; exit 1; }
           [ -f /tmp/bm/out/manifest.json ] || { echo "::error::validate passed but there is no manifest"; exit 1; }
+          if [ -n "$START" ]; then LOG=probe_log_long.json; else LOG=probe_log.json; fi
+          export LOG
           python - <<'EOF'
           import json
           m = json.load(open("/tmp/bm/out/manifest.json"))
@@ -106,7 +129,7 @@ jobs:
           log = {"page": d.get("page"), "method_names": d.get("method_names"), "picked": d.get("picked"),
                  "scripts": d.get("scripts"), "discovery_requests": d.get("requests"),
                  "fetch_requests": json.load(open("/tmp/bm/out/fetch_requests.json"))}
-          json.dump(log, open("/tmp/bm/out/probe_log.json", "w"), indent=1)
+          json.dump(log, open("/tmp/bm/out/" + __import__("os").environ["LOG"], "w"), indent=1)
           EOF
           git config user.name "benchmarks-bot"; git config user.email "benchmarks-bot@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin "$b" >/dev/null 2>&1; then
@@ -115,7 +138,14 @@ jobs:
             git checkout -q -b "$b"
           fi
           mkdir -p engine/config/benchmarks
-          cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
+          if [ -n "$START" ]; then
+            # long history: ADD the <key>_long.csv files to the committed manifest (exit 5 = refused, nothing written)
+            python engine/benchmarks.py merge-long --stored engine/config/benchmarks --fetched /tmp/bm/out \
+              --validation validate.txt --run-id "$GITHUB_RUN_ID" || { echo "::error::merge-long refused"; exit 1; }
+            cp /tmp/bm/out/probe_log_long.json engine/config/benchmarks/
+          else
+            cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/
+          fi
           git add engine/config/benchmarks
           if [ -n "$(git diff --cached --name-only | grep -v '^engine/config/benchmarks/')" ]; then echo "::error::refused: files outside engine/config/benchmarks/ staged"; exit 1; fi
           git commit -qm "Benchmarks from niftyindices.com (run $GITHUB_RUN_ID; discover, fetch and validate exit 0)" || { echo "nothing changed"; exit 0; }

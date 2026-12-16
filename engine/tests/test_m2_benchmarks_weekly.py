@@ -127,6 +127,69 @@ def test_review_by_uses_the_oldest_last_date(tmp_path):
     assert p["manifest"]["refresh"]["appended_rows"]["nifty50_tri.csv"] == 0
 
 
+
+# ---------------------------------------------------------------- MB-4b: long-history files in the committed manifest
+LONG_ROWS = [("2019-01-01", "40.00"), ("2019-01-02", "40.10"), ("2026-12-03", "100.00")]   # SYNTHETIC; overlap agrees
+LONG_HISTORY = {"requested_from": "2019-01-01", "requested_to": "2026-12-09", "files": ["nifty50_tri_long.csv"],
+                "github_run_id": "1"}
+
+
+def add_long(st: Path) -> bytes:
+    """A merged long-history file (as engine/benchmarks.py merge-long leaves it) next to the 5-year files."""
+    data = tri_csv(LONG_ROWS)
+    (st / "nifty50_tri_long.csv").write_bytes(data)
+    man = json.loads((st / "manifest.json").read_text())
+    man["files"]["nifty50_tri_long.csv"] = {**entry("nifty50_tri.csv", data, "total return index (TRI)"), "history": "long",
+                                            "requested_from": "2019-01-01", "published_from": "2019-01-01"}
+    man["long_history"] = LONG_HISTORY
+    (st / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
+    return data
+
+
+def test_weekly_refresh_keeps_long_history_files_and_still_refreshes(tmp_path, capsys):
+    """Before MB-4b's fix every Saturday refresh was REFUSED ("nifty50_tri_long.csv: not in the fetch": the weekly
+    fetch is the 5-year one) and the rebuilt manifest would have dropped the long entries. Now the long entries are
+    carried over byte-for-byte, the 5-year files still get their new rows, and review_by ignores the long files."""
+    st, fe = tmp_path / "stored", tmp_path / "fetched"
+    make_dir(st, TRI_OLD, PRICE_OLD)
+    long_bytes = add_long(st)
+    long_entry = json.loads((st / "manifest.json").read_text())["files"]["nifty50_tri_long.csv"]
+    new_tri = TRI_OLD + [("2026-12-09", "103.10"), ("2026-12-10", "103.40")]
+    new_price = PRICE_OLD + [("2026-12-09", "72.00", "72.60", "71.90", "72.40"), ("2026-12-10", "72.40", "72.90", "72.20", "72.60")]
+    make_dir(fe, new_tri, new_price)
+    vp = tmp_path / "validate.json"
+    vp.write_text(json.dumps(VALID))
+    rc = br.main(["--stored", str(st), "--fetched", str(fe), "--validation", str(vp), "--today", TODAY.isoformat(),
+                  "--holidays", str(_hol(tmp_path))])
+    out = capsys.readouterr().out
+    assert rc == 0 and "UPDATED" in out and "REFUSED" not in out
+    man = json.loads((st / "manifest.json").read_text())
+    assert (st / "nifty50_tri_long.csv").read_bytes() == long_bytes                    # byte-for-byte
+    assert man["files"]["nifty50_tri_long.csv"] == long_entry and man["long_history"] == LONG_HISTORY
+    for n in TRI_FILES:
+        assert (st / n).read_bytes() == tri_csv(new_tri) and man["files"][n]["last_date"] == "2026-12-10"
+    assert man["review_by"] == "2027-01-14"                                   # 5-year oldest last_date + 35, not 2026-12-03
+    assert "nifty50_tri_long.csv" not in man["refresh"]["appended_rows"]
+    assert man["refresh"]["long_history_kept"] == ["nifty50_tri_long.csv"]
+    from algo import data as algo_data                                         # MB-2's reader joins the two files
+    loaded = algo_data.load_benchmark_dir(st)
+    assert loaded["problems"] == []
+    book = loaded["TRI"]["NIFTY50_TRI.CSV"]                                     # same index_name as the 5-year file
+    assert [f["file"] for f in book["files"]] == ["nifty50_tri.csv", "nifty50_tri_long.csv"]
+    assert book["points"]["2019-01-01"] == 40.0 and book["points"]["2026-12-10"] == 103.4
+
+
+def test_long_history_file_hand_edit_still_refused(tmp_path):
+    """Carried over unchanged does not mean unchecked: a long file that no longer matches its sha256 is refused."""
+    st, fe = tmp_path / "stored", tmp_path / "fetched"
+    make_dir(st, TRI_OLD, PRICE_OLD)
+    add_long(st)
+    (st / "nifty50_tri_long.csv").write_bytes(tri_csv(LONG_ROWS[:2]))
+    make_dir(fe, TRI_OLD + [("2026-12-09", "103.10")], PRICE_OLD)
+    with pytest.raises(br.Refused, match="nifty50_tri_long.csv"):
+        br.plan(st, fe, VALID, TODAY, HOL)
+
+
 # ---------------------------------------------------------------- nothing new
 def test_nothing_new_writes_nothing(tmp_path, capsys):
     rc, st, before = run(tmp_path, TRI_OLD, PRICE_OLD)
