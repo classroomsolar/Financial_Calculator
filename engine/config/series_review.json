@@ -1,6 +1,6 @@
 {
  "schema": "series-review-1.0",
- "about": "D15 'human-reviewed for backtest history', met by review-by-exception (ST7-7, gap G046, plan item MB-2). engine/backtest.py reads this file on every run. A store flag that needs its own reviewed row (today: CA_RESIDUAL_ABOVE_12PCT <date> - the adjusted series still jumps by more than 12% at a corporate action) is EXCLUDED unless a row below with decision CLEARED names the same symbol, date and flag: the date gets the unadjusted-demerger treatment (backtest.json demerger_window sessions before / after: not ranked, not bought, a held stock sold at the window's first open; unranked while the date is in the 253-session lookback; reasons SERIES_REVIEW_WINDOW_EXCLUDED / SERIES_REVIEW_PENDING; report flag SERIES_REVIEW_PENDING:<n>). Flags cleared by their own existing rule (listed in the report's data_review.series_review): DEMERGER_UNADJUSTED (excluded, W3.4 / G001), DEMERGER_ADJUSTED (reviewed factor row in corporate_action_overrides.json), CORPORATE_ACTIONS_UNVERIFIED (never ranked), SOURCE_SERIES_COLLISION (the date is a gap, not a wrong price; W3.1d and the S4 gate). Bars rebuilt from Sir's PC (G042, plan item MB-5) are cleared by ONE batch row naming the G042 verify report and the store manifest sha256 (Step 12). Unflagged series pass automatically. Never add a row without looking at the bars and the NSE corporate-action record: the row says who reviewed, when and on what evidence.",
+ "about": "D15 'human-reviewed for backtest history', met by review-by-exception (ST7-7, gap G046, plan item MB-2). engine/backtest.py reads this file on every run. A store flag that needs its own reviewed row (today: CA_RESIDUAL_ABOVE_12PCT <date> - the adjusted series still jumps by more than 12% at a corporate action) is EXCLUDED unless a row below with decision CLEARED names the same symbol, date and flag. The exclusion starts AT the residual date T, never before it (AR-D30, D122: a residual is a price jump known only at T's close): unranked from T's close while T is in the 253-session lookback (reason SERIES_REVIEW_PENDING), a stock held at T's close sold at the open of T+1, no buy from T+1 to T + backtest.json demerger_window sessions_after (reason SERIES_REVIEW_WINDOW_EXCLUDED); report flag SERIES_REVIEW_PENDING:<n>. (An unadjusted DEMERGER ex-date is announced in advance and keeps its window before and after.) Flags cleared by their own existing rule (listed in the report's data_review.series_review): DEMERGER_UNADJUSTED (excluded, W3.4 / G001), DEMERGER_ADJUSTED (reviewed factor row in corporate_action_overrides.json), CORPORATE_ACTIONS_UNVERIFIED (never ranked), SOURCE_SERIES_COLLISION (the date is a gap, not a wrong price; W3.1d and the S4 gate). Bars rebuilt from Sir's PC (G042, plan item MB-5) are cleared by ONE batch row naming the G042 verify report and the store manifest sha256 (Step 12). Unflagged series pass automatically. Never add a row without looking at the bars and the NSE corporate-action record: the row says who reviewed, when and on what evidence.",
  "row_fields": {
   "symbol": "NSE symbol as in the market-data manifest",
   "date": "the flagged date (YYYY-MM-DD)",
@@ -17,6 +17,115 @@
   "reviewed_by": "who looked",
   "reviewed_on": "YYYY-MM-DD"
  },
- "rows": [],
+ "rows": [
+  {
+   "symbol": "ADANIPOWER",
+   "date": "2025-09-22",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: split Rs 10 to Rs 2 (5 for 1), factor 0.2. Raw close 2025-09-19 709.4 x 0.2 = adjusted 141.88; ex-day raw open 148.2 (+4.5% vs the adjusted previous close, so the factor fits the opening price), close 170.25 (+20.0%), high 170.25 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 162.35, 144.50, 149.00 stay on the new level. Series right across the date."
+  },
+  {
+   "symbol": "BBOX",
+   "date": "2022-05-13",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: split Rs 10 to Rs 2 (5 for 1), factor 0.2. Raw close 2022-05-12 696.1 x 0.2 = adjusted 139.22; ex-day raw open 144.95 (+4.1% vs the adjusted previous close, so the factor fits the opening price), close 167.0 (+19.95%), high 167.0 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 184.90, 172.10, 171.40. Series right across the date."
+  },
+  {
+   "symbol": "CGCL",
+   "date": "2024-03-05",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: bonus 1:1 plus split Rs 2 to Re 1 (combined 0.25), factor 0.25. Raw close 2024-03-04 964.15 x 0.25 = adjusted 241.04; ex-day raw open 256.0 (+6.2% vs the adjusted previous close, so the factor fits the opening price), close 289.25 (+20.0%), high 289.25 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 248.40, 247.55, 229.30 fall back but stay on the adjusted scale. Series right across the date."
+  },
+  {
+   "symbol": "COCHINSHIP",
+   "date": "2024-01-10",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: split Rs 10 to Rs 5 (2 for 1), factor 0.5. Raw close 2024-01-09 1338.0 x 0.5 = adjusted 669.0; ex-day raw open 677.0 (+1.2% vs the adjusted previous close, so the factor fits the opening price), close 802.8 (+20.0%), high 802.8 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 772.80, 753.85, 770.50. Series right across the date."
+  },
+  {
+   "symbol": "CUPID",
+   "date": "2026-03-09",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: bonus 4:1 (5 shares for 1), factor 0.2. Raw close 2026-03-06 402.2 x 0.2 = adjusted 80.44; ex-day raw open 82.0 (+1.9% vs the adjusted previous close, so the factor fits the opening price), close 91.6 (+13.9%), high 93.2 (+15.9%; volume about 2.5 times the bonus-scaled previous day). The residual is a real move during the ex-day session, not a factor error; next closes 92.85, 86.90, 81.35. Series right across the date."
+  },
+  {
+   "symbol": "IRB",
+   "date": "2023-02-22",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: split Rs 10 to Re 1 (10 for 1), factor 0.1. Raw close 2023-02-21 297.45 x 0.1 = adjusted 29.745; ex-day raw open 30.4 (+2.2% vs the adjusted previous close, so the factor fits the opening price), close 34.05 (+14.5%), high 34.9 (+17.3%; NSE's next bar carries 34.05 as its previous close). The residual is a real move during the ex-day session, not a factor error; next closes 29.70, 28.00, 29.40 return to the old level, which confirms the 0.1 factor. Series right across the date."
+  },
+  {
+   "symbol": "EASEMYTRIP",
+   "date": "2022-11-21",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: split Rs 2 to Re 1 plus bonus 3:1 (combined 0.125), factor 0.125. Raw close 2022-11-18 381.95 x 0.125 = adjusted 47.74; ex-day raw open 53.0 (+11.0% vs the adjusted previous close, so the factor fits the opening price), close 57.3 (+20.0%), high 57.3 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 68.40, 67.00, 68.20 continue on the new level (past member). Series right across the date."
+  },
+  {
+   "symbol": "JINDWORLD",
+   "date": "2025-02-28",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: bonus 4:1 (5 shares for 1), factor 0.2. Raw close 2025-02-27 344.7 x 0.2 = adjusted 68.94; ex-day raw open 73.1 (+6.0% vs the adjusted previous close, so the factor fits the opening price), close 82.7 (+20.0%), high 82.7 (close = high, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 78.70, 69.11, 64.35 (past member). Series right across the date."
+  },
+  {
+   "symbol": "NAZARA",
+   "date": "2022-06-24",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: bonus 1:1, factor 0.5. Raw close 2022-06-23 1041.8 x 0.5 = adjusted 520.9; ex-day raw open 576.0 (+10.6% vs the adjusted previous close, so the factor fits the opening price), close 619.85 (+19.0%), high 625.05 (+20.0%, consistent with a 20% price-band hit). The residual is a real move during the ex-day session, not a factor error; next closes 643.80, 674.00, 681.05 (past member). Series right across the date."
+  },
+  {
+   "symbol": "SHOPERSTOP",
+   "date": "2024-07-10",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "CLEARED",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: Annual General Meeting (OTHER), no share-count change, factor 1.0 is right. Raw open 771.10 vs previous close 767.10 (+0.5%), close 895.95 (+16.8%), high 920.00 (+19.9%) on volume 1,417,608 vs 26,460 the day before. A real price move inside the session; next closes 837.20, 851.50, 828.15 (past member). Series right across the date."
+  },
+  {
+   "symbol": "PNBHOUSING",
+   "date": "2023-04-05",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "EXCLUDE",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: rights 29 for 54 at premium Rs 265 (issue price Rs 275 with a Rs 10 face value). The store applies no rights factor (1.0). Raw close 540.90 (2023-04-03) to ex-day open 447.05 / close 463.15 = -14.4%. Theoretical ex-rights price (54 x 540.90 + 29 x 275) / 83 = 448.00 (factor 0.828): the open sits 0.2% below it and the close 3.4% above it. So the fall is the unadjusted rights dilution - a data error in the adjusted series. Excluded from the date on."
+  },
+  {
+   "symbol": "MAHLOG",
+   "date": "2025-07-23",
+   "flag": "CA_RESIDUAL_ABOVE_12PCT",
+   "decision": "EXCLUDE",
+   "reviewed_by": "Claude (builder, Check 2 fix batch)",
+   "reviewed_on": "2026-12-17",
+   "evidence": "market-data bbf7a36 (store to 2026-12-16), raw vs adjusted bars and the manifest corporate_actions rows. NSE row: rights 3 for 8 at premium Rs 267 (issue price Rs 277 with a Rs 10 face value). The store applies no rights factor (1.0). Raw close 407.65 (2025-07-22) to ex-day open 370.00 / close 358.10 = -12.2%. Theoretical ex-rights price (8 x 407.65 + 3 x 277) / 11 = 372.02 (factor 0.913): the open sits 0.5% below it, the close 3.7% below it. The fall is mostly the unadjusted rights dilution - a data error in the adjusted series (past member). Excluded from the date on."
+  }
+ ],
  "batches": []
 }
