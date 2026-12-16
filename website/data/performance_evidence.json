@@ -214,13 +214,13 @@
   "reason": "this report has no long-history benchmark block (backtest.py writes it from MB-2 on); the long TRI files are not fetched yet (G051)"
  },
  "latest_rerun": {
-  "status": "NOT_AUDITED",
-  "written_by": "hand (plan item MB-4, 16 Dec 2026) from the register row - not computed by backtest_evidence.py",
-  "source": "plan/Decision_Register.md D110 (MB-2, 16 Dec 2026): numbers as recorded there from the run's report",
-  "report": "backtest_2026-12-11_7fd263b893_879e0ee4.json",
-  "report_sha256": "8bf1e3fce1b4db93d25b5fccd1e822fb90844446838bc1c28f82a4537472700e",
-  "inputs_sha256": "7fd263b893b74a29d5c58e98345ca2dcc938fab113655e96f41c41c737547156",
-  "report_location": "not yet on branch backtest-log (run in the Claude session of 16 Dec 2026 on market-data ca2eb870, store to 2026-12-15, --end 2026-12-11)",
+  "status": "AUDIT_CONFIRMED",
+  "written_by": "hand (Check 2 fix batch, 17 Dec 2026) from the re-run report and its independent audit - not computed by backtest_evidence.py",
+  "source": "plan/Decision_Register.md D110 / D122 (Check 2 fix batch, 17 Dec 2026): numbers from the report below; independent india-backtest-auditor pass 17 Dec 2026: AUDIT_CONFIRMED (re-run byte-identical)",
+  "report": "backtest_2026-12-11_758aced727_4f237304_mb2.json",
+  "report_sha256": "88b87a1c4d22e8e1e739f514ef408bb3a48adcc787040460d2ab198c899f45dd",
+  "inputs_sha256": "758aced7279261d5208b07642da4eb82e59bd10fe51acebea97520622a3e2ba3",
+  "report_location": "branch backtest-log commit 1d292a0 (engine main 4f23730, market-data bbf7a36, store to 2026-12-16, --end 2026-12-11); the RN-2 families report beside it: backtest_2026-12-11_758aced727_4f237304_rn2_families.json",
   "window": {
    "from": "2022-12-16",
    "to": "2026-12-11",
@@ -230,16 +230,15 @@
   "verdict": {
    "result": "FAIL",
    "failed_criteria": [
-    "C1",
-    "C2"
+    "C1"
    ]
   },
   "model_post_tax": {
-   "cagr": 0.111,
-   "max_drawdown": -0.2461,
-   "sharpe": 0.373,
-   "sortino": 0.491,
-   "annual_turnover": 2.2
+   "cagr": 0.1155,
+   "max_drawdown": -0.249,
+   "sharpe": 0.4,
+   "sortino": 0.529,
+   "annual_turnover": 2.17
   },
   "benchmarks_cagr": {
    "NIFTY 50 TRI": 0.1041,
@@ -247,6 +246,6 @@
    "NIFTY200 QUALITY 30 TRI": 0.1084,
    "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": 0.1165
   },
-  "note": "Criterion 2 missed by 0.04 points. Not yet checked by the independent india-backtest-auditor. The evidence above (bootstrap, per-year rows, your execution) is still the audited 8 Dec report; this run replaces it once its report is on backtest-log, backtest_evidence.py has written its evidence and the audit is done."
+  "note": "Criterion 1 needs 12.41% a year (NIFTY 50 TRI + 2 points) and misses by 0.86 points; criteria 2-5 pass. This re-run fixes the look-ahead found in Check 2 (AR-D30: the series-review exclusion now starts at the residual date, never before) and uses 12 reviewed series rows (10 cleared, PNBHOUSING and MAHLOG excluded). Deflated Sharpe 0.19 at 943 trials (an upper bound). One 4-year in-sample path: switch-on test 1 stays NOT MET. The evidence above (bootstrap, per-year rows, your execution) is still the audited 8 Dec report."
  }
 }

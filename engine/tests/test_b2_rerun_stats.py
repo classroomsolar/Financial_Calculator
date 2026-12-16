@@ -514,8 +514,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_committed_performance_evidence_is_honest():
     """The committed page file: the audited B2 report's numbers (FAIL C1-C3) with your_execution, per-year rows,
-    pre/after-tax labels and the in-sample label; the newer MB-2 re-run (D110) shown as it is - FAIL [criteria 1, 2],
-    NOT AUDITED, report not yet on backtest-log - with its source named."""
+    pre/after-tax labels and the in-sample label; the newer re-run of the Check 2 fix batch (D110, D122) shown as it is -
+    FAIL [criterion 1], AUDIT_CONFIRMED by the independent auditor, report on backtest-log - with its source named."""
     d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
     assert d["schema"] == "performance-evidence-1.0"
     assert d["report"] == "backtest_2026-12-08_8000129623_8356ac04.json"
@@ -526,9 +526,10 @@ def test_committed_performance_evidence_is_honest():
     assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
     assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
     lr = d["latest_rerun"]
-    assert lr["status"] == "NOT_AUDITED" and lr["verdict"] == {"result": "FAIL", "failed_criteria": ["C1", "C2"]}
-    assert lr["report"] == "backtest_2026-12-11_7fd263b893_879e0ee4.json" and "D110" in lr["source"]
-    assert lr["model_post_tax"]["cagr"] == 0.111 and lr["model_post_tax"]["sortino"] == 0.491
+    assert lr["status"] == "AUDIT_CONFIRMED" and lr["verdict"] == {"result": "FAIL", "failed_criteria": ["C1"]}
+    assert lr["report"] == "backtest_2026-12-11_758aced727_4f237304_mb2.json" and "D110" in lr["source"]
+    assert lr["report_sha256"].startswith("88b87a1c") and "backtest-log" in lr["report_location"]   # AR-D36 closed
+    assert lr["model_post_tax"]["cagr"] == 0.1155 and lr["model_post_tax"]["sortino"] == 0.529
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
     assert v["audit"] == "AUDIT_CONFIRMED" and v["failed_criteria"] == ["C1", "C2", "C3"]
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)

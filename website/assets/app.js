@@ -1393,7 +1393,7 @@
     var lr = d.latest_rerun;
     if (lr) {
       var mp = lr.model_post_tax || {}, bc = lr.benchmarks_cagr || {}, lw = lr.window || {};
-      out += '<div class="verdict na" role="note"><b' + tm('latest_rerun') + '>Newer re-run, ' + pill(lr.status, true) + ': ' + critText(lr.verdict) + '</b>' +
+      out += '<div class="verdict na" role="note"><b' + tm('latest_rerun') + '>Newer re-run, ' + pill(lr.status, lr.status !== 'AUDIT_CONFIRMED') + ': ' + critText(lr.verdict) + '</b>' +
         '<p>' + esc(lw.from || '?') + ' to ' + esc(lw.to || '?') + ' (' + esc(lw.years || '?') + ' years), ' + esc(lr.basis || '') + '. Model after costs and tax ' + pct1(mp.cagr) + ' a year, max drawdown ' + pct1(mp.max_drawdown) + ', Sharpe ' + f2(mp.sharpe) + ', Sortino ' + f2(mp.sortino) + '; ' +
         Object.keys(bc).map(function (k) { return esc(k) + ' ' + pct1(bc[k]); }).join(', ') + '.</p>' +
         '<p class="tiny">' + esc(lr.note || '') + ' Report ' + esc(lr.report || '?') + ' (' + esc(lr.report_location || '') + '). Source: ' + esc(lr.source || '') + '.</p></div>';
