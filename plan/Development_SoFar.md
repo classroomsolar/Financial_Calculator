@@ -890,7 +890,7 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G010 | B3-2, B7-3 | 8 | NF-2 part built 16 Dec 2026 (D102); open - prompt part (RU-3) |
 | G011 | B8-1 | 8 | open |
 | G012 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
-| G013 | B7-2 | 8 (after Sir's yes) | open |
+| G013 | B7-2 | 8 (after Sir's yes) | RU-2 built 16 Dec 2026 (#113, D108), proof mode; open - gate P4 live proof, switch to source (RU-3), optional `filingsLate` timer dispatch (OH-2) |
 | G016 | B3-3, B4-3 (rendering) | 8 | NF-3 part built 16 Dec 2026 (D103, `expert_called[]`); open - rendering (SW-3) and the recall count (G011) |
 | G017 | B3-3 | 8 | NF-3 built 16 Dec 2026 (D103; industry 143 -> 195 measured); open - committed Nifty 500 snapshot refresh after the first market-data publish run |
 | G018 | B3-2, B3-3 | 8 | NF-2 part built 16 Dec 2026 (D102); NF-3 symbol master built 16 Dec 2026 (D103); open - live proof: first market-data publish run |
@@ -904,46 +904,46 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G027 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G028 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
 | G029 | B2-2 | 8 | merged 14 Dec 2026 (#94, D86); open - needs a real weekend (D62) |
-| G030 | B4-1 | 8 | open |
-| G031 | B4-1 | 8 | open |
+| G030 | B4-1 | 8 | SW-1 built 16 Dec 2026 (#114, D109); open - glossary (SW-3) |
+| G031 | B4-1 | 8 | SW-1 engine part built 16 Dec 2026 (#114, D109); open - page note and SAMPLE rows (SW-3) |
 | G032 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
 | G033 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
 | G034 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
-| G035 | B4-1 | 8 | open |
-| G036 | B5-2 | 8 (run) / 12 (choice) | open |
-| G037 | B4-1 | 8 | open |
+| G035 | B4-1 | 8 | SW-1 engine part built 16 Dec 2026 (#114, D109); open - page prompt, node vector, glossary (SW-3) |
+| G036 | B5-2 | 8 (run) / 12 (choice) | done (comparison MB-2 #115, 16 Dec 2026; (b) not adopted by D82 #3, RN-1 closed as a record) |
+| G037 | B4-1 | 8 | done (SW-1 #114, 16 Dec 2026) |
 | G038 | B2-4 | 8 | done (#96, closed in audit A1 14 Dec 2026) |
-| G039 | B5-2 | 8 | open |
+| G039 | B5-2 | 8 | open - moved to SW-3 (16 Dec 2026, D105 re-plan check; no plan item had it) |
 | G040 | B4-2 | 8 | open |
 | G041 | B5-2, B5-3 | 8 | open |
 | G042 | B5-5 | 8 | open |
 | G043 | B5 (ops) | 8 | open |
 | G044 | B2-3 | 8 | merged 14 Dec 2026 (#95, D86); open - no store run has applied the rows yet; TMPV not stitched |
-| G045 | B5-2 | 8 | open |
-| G046 | B5-2 | 8 | open |
+| G045 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
+| G046 | B5-2 | 8 | MB-2 built 16 Dec 2026 (#115, D110); open - PC_BACKFILL batch row (MB-5) |
 | G047 | B5-3 | 8 | open |
 | G048 | B5-2 | 8 | open |
 | G049 | B5-2 | 8 | open |
 | G050 | B5-1 | 8 | open |
-| G051 | B5-4 | 8 | open |
+| G051 | B5-4 | 8 | MB-2 reading built 16 Dec 2026 (#115, D110); open - TRI files and page (MB-4) |
 | G052 | B0a | 8 (dated: by 31 Dec) | open |
 | G053 | B5-3 | 8 (register) / 9-10 (variant engines) | open |
 | G054 | B0a | 9-10 (IIMA download: before 6 Jan) | IIMA download done (#93 `8739e39`, D45 DONE); open - the rest of the row |
-| G055 | B5-2 | 8 | open |
-| G056 | B5-2 | 8 | open |
-| G057 | B5-2 | 8 | open |
+| G055 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
+| G056 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
+| G057 | B5-2 | 8 | MB-2 engine part built 16 Dec 2026 (#115, D110); open - Performance-page line (MB-4) |
 | G058 | B5-1 | 8 | open |
 | G059 | B5-1 | 8 | open |
 | G060 | B5-1 | 8 | open |
 | G061 | B5-1 | 8 | open |
-| G062 | B5-2 | 8 | open |
+| G062 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G063 | B5-3 | 8 | open |
 | G064 | B5-3 | 8 | open |
-| G065 | B5-2 | 8 | open |
+| G065 | B5-2 | 8 | done (MB-2 #115, 16 Dec 2026) |
 | G066 | B0b, B6 (closed) | 8 | closed (nothing to build) |
 | G067 | B6-5 | 8 | open |
 | G070 | B4-2, B4-3 | 8 | open |
-| G071 | B4-1 | 8 / 9-10 (review page) | open |
+| G071 | B4-1 | 8 / 9-10 (review page) | SW-1 NAV list built 16 Dec 2026 (#114, D109; live proof: first daily run, benchmarks-weekly 19 Dec); open - review page (RN-5), planner (SW-2 / SW-3) |
 | G072 | B4-3 | 8 | open |
 | G073 | B4-2, B4-3 | 8 | open |
 | G074 | B4-2, B4-3 | 8 | open |
@@ -982,18 +982,18 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 | G116 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G117 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G118 | B6-2 | 8 | open |
-| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103: seen-set + `--prev` merge); open - evening / 23:40 fetch (RU-2) |
+| G119 | B3-1, B7-2 | 8 | B3-1 part done (NF-1 #103); evening / ~23:43 / morning fetches built in RU-2 (#113, D108); open - live proof (gate P4) |
 | G120 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G121 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G122 | B6 (closed) | 8 | closed (nothing to build) |
-| G123 | B4-1 | 8 | open |
+| G123 | B4-1 | 8 | done (SW-1 #114, 16 Dec 2026) |
 | G124 | B3-1 | 8 | done (D80) |
 | G125 | B1-1 | 8 | done (#92, closed in audit A1 14 Dec 2026) |
 | G126 | B2-3 | 8 | done (#95, closed in audit A1 14 Dec 2026) |
 | G127 | B6-5 | 8 | open |
 | G128 | B2-1 | 8 | done (#90, closed in audit A1 14 Dec 2026) |
 | G129 | B6-5 | 8 | open |
-| G133 | B7-2 (precondition) | 8 (added in steps 9-10) | open |
+| G133 | B7-2 (precondition) | 8 (added in steps 9-10) | done (RU-2 #113, 16 Dec 2026; no feed terms, site ToS only) |
 | G134 | B2-3 | 8 (added in step 12) | merged 14 Dec 2026 (#95, D86); open - AR-W17 / G159 |
 | G135 | B6-2 | 8 (added in step 12) | open |
 | G136 | B8-3 | 8 (added in step 12) | open |
