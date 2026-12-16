@@ -84,10 +84,24 @@ def test_committed_benchmarks_load_cleanly():
     assert res["problems"] == []
     # AUD-B-02: benchmarks-weekly appends rows every Saturday (append-only guard, B4-9), so counts are lower bounds and
     # the files as committed on 9 Dec 2026 (1246 TRI rows to 2026-12-08, 7 weekend sessions) must still be inside
+    import csv
+    folder = bt.ENGINE / "config" / "benchmarks"
     for idx in ("NIFTY 50", "NIFTY200 MOMENTUM 30", "NIFTY200 QUALITY 30"):
-        pts = res["TRI"][idx]["points"]
-        assert min(pts) == "2021-12-01" and len(pts) >= 1246 and max(pts) >= "2026-12-08"
-        assert len([d for d in pts if d <= "2026-12-08"]) == 1246
+        book = res["TRI"][idx]
+        # MB-4b: the index may also have a long-history file (D110 (9): files of one index are merged), so the
+        # 9 Dec 2026 history is checked on the 5-year file ITSELF, and the merged series must equal that file on
+        # every one of its dates (the long file adds earlier dates, and dates after the 5-year file's last one until the
+        # next weekly refresh appends them there)
+        five = [f for f in book["files"] if not f["file"].endswith("_long.csv")]
+        assert len(five) == 1, book["files"]
+        with open(folder / five[0]["file"], encoding="utf-8", newline="") as fh:
+            own = {r["date"]: float(r["tri"]) for r in csv.DictReader(fh)}
+        assert min(own) == "2021-12-01" and len(own) >= 1246 and max(own) >= "2026-12-08"
+        assert len([d for d in own if d <= "2026-12-08"]) == 1246
+        pts = book["points"]
+        assert all(pts[d] == v for d, v in own.items())
+        assert [d for d in pts if "2021-12-01" <= d <= max(own) and d not in own] == []   # no extra date inside its span
+        assert min(pts) <= "2021-12-01" and max(pts) >= max(own)
     assert min(res["PRICE"]["NIFTY 50"]["points"]) == "2021-01-01"
     assert set(W3B_WEEKEND_SESSIONS) <= set(res["weekend_sessions"])
 

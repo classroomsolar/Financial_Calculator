@@ -75,7 +75,10 @@ def test_benchmark_tri_failures_are_statuses(tmp_path):
     d4 = tmp_path / "b4"
     shutil.copytree(BENCH, d4)
     m = json.loads((d4 / "manifest.json").read_text())
-    del m["files"]["nifty50_tri.csv"]
+    # MB-4b: NIFTY 50 can have two TRI files (5-year + nifty50_tri_long.csv); "no total-return file" = none of them
+    for n in [n for n, e in m["files"].items() if str(e.get("index_name", "")).upper() == "NIFTY 50"
+              and "total return" in str(e.get("kind", "")).lower()]:
+        del m["files"][n]
     (d4 / "manifest.json").write_text(json.dumps(m))
     b = latest21.benchmark_tri(d4)
     assert b["status"] == "missing" and "no total-return file for NIFTY 50" in b["error"]

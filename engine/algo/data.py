@@ -346,8 +346,11 @@ def load_benchmark_dir(folder) -> dict:
     out["source"] = man.get("page") or man.get("source")
     out["weekend_sessions"] = list(((man.get("validation") or {}).get("weekend_sessions_consistent") or {})
                                    .get("sessions") or [])
+    refused_primary = set()          # MB-4b: (kind, index) whose 5-year (non-long) file was refused
     for name, f in (files or {}).items():
         p = folder / name
+        f_kind = "TRI" if "TRI" in str((f or {}).get("kind", "")).upper() else "PRICE"
+        f_idx = str((f or {}).get("index_name", "")).upper()
         try:
             if not p.exists():
                 raise ValueError("file missing")
@@ -377,6 +380,14 @@ def load_benchmark_dir(folder) -> dict:
             book["files"].append({"file": name, "sha256": f.get("sha256")})
         except (ValueError, KeyError, OSError) as e:
             out["problems"].append(f"{name}: {e}")
+            if (f or {}).get("history") != "long":
+                refused_primary.add((f_kind, f_idx))
+    # MB-4b: a long-history file only ADDS history to its index's 5-year file (the one the weekly refresh extends);
+    # when that file is refused the index is not used at all - never on the long file alone (it stops where its probe
+    # run ended). A refused long file only drops itself (problem listed); the 5-year file stays in use.
+    for kind, idx in sorted(refused_primary):
+        if out[kind].pop(idx, None) is not None:
+            out["problems"].append(f"{idx}: its 5-year file was refused, so its long-history file is not used alone")
     return out
 
 

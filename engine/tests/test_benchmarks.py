@@ -464,3 +464,26 @@ def test_probe_workflow_has_an_opt_in_start_input():
     assert "python engine/benchmarks.py fetch --out /tmp/bm/out --discovery /tmp/bm/discovery.json" in code
     assert "cp /tmp/bm/out/*.csv /tmp/bm/out/manifest.json /tmp/bm/out/probe_log.json engine/config/benchmarks/" in code
     assert "schedule:" not in WF_PROBE
+
+
+def test_loader_refused_long_file_drops_itself_refused_five_year_file_drops_the_index(tmp_path):
+    """MB-4b (algo.data.load_benchmark_dir): a long file that fails its sha256 only drops itself (the 5-year file stays
+    in use); a 5-year file that fails drops its index - the long file never stands in for it alone."""
+    from algo.data import load_benchmark_dir
+    stored = make_five_year_dir(tmp_path)
+    fetched, _ = make_long_dir(tmp_path)
+    bm.merge_long(stored, fetched, validation={"ok": True})
+    clean = load_benchmark_dir(stored)
+    p = stored / "nifty50_tri_long.csv"
+    p.write_bytes(p.read_bytes() + b"2099-01-01,1\n")                       # SYNTHETIC edit
+    r = load_benchmark_dir(stored)
+    assert [f["file"] for f in r["TRI"]["NIFTY 50"]["files"]] == ["nifty50_tri.csv"]
+    assert any("nifty50_tri_long.csv" in x and "sha256" in x for x in r["problems"])
+    assert min(r["TRI"]["NIFTY 50"]["points"]) == "2021-12-01"
+    p.write_bytes(p.read_bytes()[: -len(b"2099-01-01,1\n")])                # restored
+    q = stored / "nifty200_quality30_tri.csv"
+    q.write_bytes(q.read_bytes() + b"2099-01-01,1\n")                       # SYNTHETIC edit of a 5-year file
+    r2 = load_benchmark_dir(stored)
+    assert "NIFTY200 QUALITY 30" not in r2["TRI"] and "NIFTY 50" in r2["TRI"]
+    assert any("NIFTY200 QUALITY 30: its 5-year file was refused" in x for x in r2["problems"])
+    assert clean["problems"] == []
