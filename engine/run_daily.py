@@ -61,7 +61,7 @@ import costs_tax  # noqa: E402
 import validate_latest_json  # noqa: E402
 from build_latest import load_holidays, load_model, session_dates  # noqa: E402
 from decision import ledger as led  # noqa: E402
-from decision import pipeline, prices, redfeed  # noqa: E402
+from decision import latest21, pipeline, prices, redfeed  # noqa: E402
 from news import feeds as news_feeds  # noqa: E402
 from sources import mf_nav  # noqa: E402
 from sources.nse_mcp import IST, NseMcpClient  # noqa: E402,F401  (NseMcpClient kept for callers/tests)
@@ -119,6 +119,31 @@ def _write_json(path: Path, obj, compact=False) -> None:
         json.dumps(obj, indent=1, ensure_ascii=True)
     tmp.write_text(text + "\n", encoding="utf-8")
     os.replace(tmp, path)
+
+
+def price_history_path(out: Path) -> Path:
+    """SW-2 (G082 part 2): where price_history.json goes - next to latest.json (website/data/price_history.json for
+    the public file), else <out stem>.price_history.json next to the other output file."""
+    out = Path(out)
+    return out.with_name("price_history.json") if out.name == "latest.json" else \
+        out.with_name(out.stem + ".price_history.json")
+
+
+def write_price_history(out: Path, doc: dict) -> str:
+    """Write the separate price_history.json for this latest.json (validated first). Never stops the run: any fault
+    is a WARNING line and the file is not written (latest.json still carries its own copy until SW-3)."""
+    path = price_history_path(out)
+    try:
+        ph = latest21.price_history_doc(doc)
+        errs = validate_latest_json.validate_price_history(ph, latest=doc)
+        if errs:
+            return f"WARNING price_history.json not written ({len(errs)} problem(s): {errs[0][:160]})"
+        _write_json(path, ph, compact=True)
+        h = ph.get("price_history") or {}
+        return (f"price_history.json written: {path} ({len(h.get('closes') or {})} symbols x "
+                f"{len(h.get('dates') or [])} sessions)")
+    except Exception as e:                           # noqa: BLE001 - a side file never stops the run
+        return f"WARNING price_history.json not written ({type(e).__name__}: {str(e)[:160]}); the run continues"
 
 
 DRY_RUN_FOLDER_FLAGS = (("--store", "store"), ("--news-facts", "news_facts"), ("--ledger", "ledger"),
@@ -297,6 +322,7 @@ def main(argv=None) -> int:
         print(f"paper ledger: {st_led.get('events')} event(s), head {st_led.get('head_sha') or 'none'}, "
               f"anchor {st_led.get('anchor')}")
     _write_json(out, doc, compact=True)
+    print(write_price_history(out, doc))
     print(f"mode {mode}")
     for n in res["notes"]:
         print("NOTE " + n)
