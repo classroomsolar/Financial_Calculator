@@ -1276,7 +1276,7 @@ each is closed, with evidence, by the item named below. Counts (section 17) unch
 | G021, G009, G010 | RU-3 | Dead with the Claude reading at GR-4 (the 09:30 task stops reading papers) | RU-3 report |
 | G026, G025 | RU-3 | G026: connectors cut to what the reviewer task uses (RU-3); G025: the code part rides GR-4 (gemini-import starts the morning run with trigger reader), the prompt part RU-3 | GR-4 / RU-3 |
 | G022 (probe part) | RU-3 | Has nothing to do with the reader: moves to NR-3 | NR-3 |
-| G014 | NR-4 | Record only (D93 replaces D82 #2): done in wave 1 | NR-4 |
+| G014 | NR-4 | Record only (D93 replaces D82 #2): in the ready-now queue | NR-4 |
 | G011 | PF-1 | The Z.1 spot-check checks the Gemini facts against the PDFs (24 Dec 2026, after 11:15 IST) | PF-1 |
-| G013, G119 (evening run) | RU-2 | R.1b was decided on 13 Dec 2026 (D82 #1 a), not open: built in wave 1 (17 Dec 2026), G133 feed terms read first | RU-2 / P4 |
+| G013, G119 (evening run) | RU-2 | R.1b was decided on 13 Dec 2026 (D82 #1 a), not open: first in the ready-now queue, G133 feed terms read first | RU-2 / P4 |
 
