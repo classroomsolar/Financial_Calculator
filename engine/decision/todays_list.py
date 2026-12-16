@@ -58,6 +58,8 @@ import json
 import re
 from pathlib import Path
 
+from decision import case_against  # noqa: E402  (DH-1, G145)
+
 ENGINE = Path(__file__).resolve().parents[1]
 VERDICT_FILE = ENGINE / "config" / "backtest_verdict.json"
 
@@ -1075,11 +1077,16 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
 
 
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
-          news: dict, verdict: dict | None = None) -> dict:
+          news: dict, verdict: dict | None = None, case_stats: dict | None = None,
+          case_events: dict | None = None, case_sessions: list | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
-    not part of the hash)."""
+    not part of the hash).
+    DH-1 (G145): every BUY row gets case_against (engine/decision/case_against.py) AFTER the list is decided - display
+    only, it changes no label, block, order or count. case_stats = case_against.price_stats of the store (checks 3
+    and 4), case_events / case_sessions = dated results / board-meeting events and the next NSE sessions (check 2);
+    each None -> those checks are skipped with their reason (case_against_skipped), never guessed."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1152,6 +1159,14 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     for i, r in enumerate(buy, start=1):
         r["position"] = i
     watch.sort(key=rank_key)
+    # DH-1 (G145): the case against each BUY, after the list is decided (display only)
+    cctx = case_against.context(doc, buy_rows=buy, stock_news=stock_news, news=news, case_stats=case_stats,
+                                events=case_events, next_sessions=case_sessions)
+    for r in buy:
+        d = case_against.case_against_detail(r, cctx)
+        r["case_against"] = d["lines"]
+        if d["skipped"]:
+            r["case_against_skipped"] = d["skipped"]
 
     v = doc.get("actions_valid_from") or {}
     status = "FINAL" if mode == "morning" else "PROVISIONAL"
@@ -1223,6 +1238,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         "checked per stock."),
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
     rules["expert_called"] = EXPERT_CALLED_RULE
+    rules["case_against"] = case_against.RULE
     ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
                                            news_syms=news_syms, themes_by_symbol=themes_by_symbol, overall=overall,
                                            edition=edition, doc_news=doc_news, news=news)
