@@ -199,19 +199,21 @@ def test_store_absent_is_todays_behaviour(env):
     assert _select(env, "2027-07-20", store=False)["status"] == "QUALITY_LISTS_STALE"
 
 
-def test_engine_picks_newest_valid_snapshot(env):
+def test_engine_picks_newest_reviewed_snapshot(env):
+    """SW-2 (G040, ST8-4): only a REVIEWED snapshot (engine/config, i.e. merged by a PR) is used; a newer store
+    snapshot waits as pending_review. Before SW-2 the newer store snapshot was adopted at once."""
     _refresh(env, "2026-12-09")
     _refresh(env, "2026-12-21", {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]})
     s = _select(env, "2026-12-22")
-    assert s["status"] == "ok" and s["location"] == "store" and s["manifest"]["effective_from"] == "2026-12-21"
-    assert "CCC" in s["lists"]["nifty500_quality50"] and s["verified_on"] == "2026-12-21"
-    sc = ql.score(["CCC"], s, env["cfg"])
-    assert sc["CCC"]["location"] == "store" and sc["CCC"]["verified_on"] == "2026-12-21"
-    # a tampered newest snapshot is skipped -> the next valid one (engine/config) is used and the skip is reported
+    assert s["status"] == "ok" and s["location"] == "config" and s["manifest"]["effective_from"] == "2026-12-08"
+    assert "CCC" not in s["lists"]["nifty500_quality50"] and s["unreviewed"] is False
+    assert s["pending_review"]["snapshot"] == "store/2026-12-21"
+    # a tampered newest snapshot is skipped -> nothing is pending and the skip is reported
     f = env["store"] / "2026-12-21" / "ind_nifty500Quality50_list.csv"
     f.write_bytes(f.read_bytes().replace(b"CCC", b"ZZZ"))
     s = _select(env, "2026-12-22")
     assert s["status"] == "ok" and s["location"] == "config" and s["skipped"] and "2026-12-21" in s["skipped"][0]
+    assert s["pending_review"] is None
 
 
 def test_staleness_from_verification_date(env):
@@ -259,3 +261,93 @@ def test_market_data_workflow_runs_the_weekly_refresh_safely():
     assert "QL_RC" in wf.split("- name: Fail the job")[1]
     assert "FETCH_FAILED) echo \"::warning::" in step                    # a failed fetch is a warning
     assert "refs/heads/main" not in step and "git push" not in step     # never writes to main; pushes via push.sh
+
+
+# ---------------------------------------------------------------- SW-2 (G040, ST8-4, ST7-10): the review gate
+CHANGED = {**SYN, "nifty500_quality50": ["AAA", "BBB", "CCC"]}          # SYNTHETIC reconstitution
+
+
+def test_store_snapshot_needs_review(env):
+    """A newer snapshot on market-data is NOT used: the reviewed engine/config snapshot stays selected (location
+    "config") and the result names the pending one (note NEW_QUALITY_SNAPSHOT_PENDING_REVIEW)."""
+    _refresh(env, "2026-12-09")
+    assert _refresh(env, "2026-12-21", CHANGED)["status"] == "NEW_SNAPSHOT"
+    s = _select(env, "2026-12-22")
+    assert s["location"] == "config" and s["status"] == "ok"
+    p = s["pending_review"]
+    assert p["snapshot"] == "store/2026-12-21" and p["effective_from"] == "2026-12-21" and p["fingerprint"]
+    assert p["changed_lists"] == ["nifty500_quality50"]
+    assert s["note"]["code"] == ql.PENDING_REVIEW_CODE == "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW"
+    assert "store/2026-12-21" in s["note"]["text"] and "copy PR" in s["note"]["text"]
+    sc = ql.score(["CCC", "AAA"], s, env["cfg"])
+    assert sc["CCC"]["members"] == [] and sc["AAA"]["location"] == "config"
+    assert sc["AAA"]["pending_review"]["snapshot"] == "store/2026-12-21" and sc["AAA"]["unreviewed"] is False
+
+
+def test_merging_the_copy_pr_is_the_review(env):
+    """Claude's session copies the store snapshot into engine/config/quality_lists/<date>/ (same bytes); once that
+    PR is merged the snapshot is reviewed and used, and nothing is pending."""
+    _refresh(env, "2026-12-09")
+    _refresh(env, "2026-12-21", CHANGED)
+    shutil.copytree(env["store"] / "2026-12-21", env["config_root"] / "2026-12-21")
+    s = _select(env, "2026-12-22")
+    assert s["location"] == "config" and s["manifest"]["effective_from"] == "2026-12-21"
+    assert "CCC" in s["lists"]["nifty500_quality50"] and s["pending_review"] is None and s["note"] is None
+    assert s["verified_on"] == "2026-12-21"                     # the store's verification counts for the same bytes
+
+
+def test_unreviewed_fallback_when_the_reviewed_one_goes_stale(env):
+    """ST7-10: the reviewed snapshot would be stale (S3, 7 months) while a newer store snapshot passes its checks ->
+    the store one is used flagged UNREVIEWED, not INSUFFICIENT_DATA for every stock."""
+    _refresh(env, "2027-06-21", CHANGED)                         # reconstitution seen; nobody reviewed it
+    s = _select(env, "2027-07-20")                               # config 2026-12-08 is 7.4 months old
+    assert s["status"] == "ok" and s["location"] == "store" and s["unreviewed"] is True
+    assert "CCC" in s["lists"]["nifty500_quality50"]
+    assert s["note"]["code"] == ql.UNREVIEWED_CODE == "QUALITY_SNAPSHOT_UNREVIEWED"
+    assert "stale" in s["reviewed_error"] or "months old" in s["reviewed_error"]
+    # no store snapshot at all -> stale, exactly as before (every stock INSUFFICIENT_DATA)
+    assert _select(env, "2027-07-20", store=False)["status"] == "QUALITY_LISTS_STALE"
+
+
+def test_pending_snapshot_shows_in_the_run_and_never_stops_it(tmp_path):
+    import decision_helpers as DH
+    import validate_latest_json as V
+    from decision import synthetic
+    e = DH.env(tmp_path)
+    qs = synthetic.quality_scores([r["symbol"] for r in synthetic.universe_rows()], DH.NOW.date())
+    pend = {"snapshot": "store/2026-12-21", "effective_from": "2026-12-21", "fingerprint": "f" * 64,
+            "changed_lists": ["nifty500_quality50"]}
+    for v in qs.values():
+        v.update(location="config", pending_review=pend, unreviewed=False,
+                 note={"code": ql.PENDING_REVIEW_CODE, "text": "SYNTHETIC pending note"})
+    doc = DH.run(e, quality_scores=qs)["doc"]
+    st = doc["pipeline_status"]["sources"]["quality_lists"]
+    assert st["status"] == "ok" and st["pending_review"] == pend and st["unreviewed"] is False
+    assert [n for n in doc["freshness"]["notes"] if n["code"] == ql.PENDING_REVIEW_CODE]
+    assert not doc["freshness"]["no_new_buys_reasons"] or "QUALITY" not in " ".join(doc["freshness"]["no_new_buys_reasons"])
+    assert V.validate(doc, "2.1") == []
+
+
+def test_health_check_is_amber_for_a_pending_snapshot():
+    from ops import health_report as HR
+    latest = {"pipeline_status": {"sources": {"quality_lists": {
+        "status": "ok", "location": "config",
+        "pending_review": {"snapshot": "store/2026-12-21", "effective_from": "2026-12-21"}}}}}
+    chk, notes = HR.quality_snapshot_check(latest)
+    assert chk["state"] == "AMBER" and chk["pending_review"] == "store/2026-12-21"
+    assert notes and "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW" in notes[0] and "copy PR" in notes[0]
+    un = {"pipeline_status": {"sources": {"quality_lists": {"status": "ok", "location": "store", "unreviewed": True}}}}
+    chk, notes = HR.quality_snapshot_check(un)
+    assert chk["state"] == "AMBER" and "QUALITY_SNAPSHOT_UNREVIEWED" in notes[0]
+    assert HR.quality_snapshot_check({"pipeline_status": {"sources": {"quality_lists": {"status": "ok"}}}})[0]["state"] == "OK"
+    assert HR.quality_snapshot_check(None)[0]["state"] == "OK"
+    src = (ENGINE / "ops" / "health_report.py").read_text(encoding="utf-8")
+    assert 'checks["quality_snapshot"]' in src                    # wired into build(), amber note only
+
+
+def test_market_data_job_opens_no_pr_and_says_pending_review():
+    wf = (ENGINE.parent / ".github" / "workflows" / "market_data.yml").read_text(encoding="utf-8")
+    step = wf.split("- name: Quality lists weekly refresh")[1].split("- name:")[0]
+    assert "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW" in step and "copy PR" in step
+    for bad in ("gh pr create", "pulls", "pull-requests: write", "create-pull-request"):
+        assert bad not in wf, bad

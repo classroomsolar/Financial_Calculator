@@ -90,10 +90,13 @@
    "red_flags",
    "model.hold_rank",
    "watchlist[].corporate_actions",
-   "pipeline_status.sources.engine_mode.weekly_check"
+   "pipeline_status.sources.engine_mode.weekly_check",
+   "peak_staircase",
+   "live_prices"
   ],
   "Planner": [
-   "tax_constants"
+   "tax_constants",
+   "switch_on"
   ],
   "Rankings": [
    "watchlist",
@@ -285,7 +288,7 @@
     },
     "notes": {
      "type": "array",
-     "description": "Additive (audit 9 Dec 2026, CODE-11): amber notes from the engine that block nothing. Codes: HOLIDAY_LIST_MISSING_<year> (the NSE holiday list for that year is not in engine/config/nse_holidays.json; shown from 45 days before the year starts). The website shows each note as an amber line; each code has a glossary entry. Batch O (10 Dec 2026): CONSTANT_OUT_OF_DATE_<KEY> (O.4: a hand-kept constant passed its valid_until or review_by; the numbers it feeds are blocked), SESSION_MISMATCH (O.3: the NSE MCP sessions and the holiday list disagree; logged) and SESSION_CHECK_UNCHECKED (O.3: the holiday list does not cover the year; sessions from the NSE MCP data alone).",
+     "description": "Additive (audit 9 Dec 2026, CODE-11): amber notes from the engine that block nothing. Codes: HOLIDAY_LIST_MISSING_<year> (the NSE holiday list for that year is not in engine/config/nse_holidays.json; shown from 45 days before the year starts). The website shows each note as an amber line; each code has a glossary entry. Batch O (10 Dec 2026): CONSTANT_OUT_OF_DATE_<KEY> (O.4: a hand-kept constant passed its valid_until or review_by; the numbers it feeds are blocked), SESSION_MISMATCH (O.3: the NSE MCP sessions and the holiday list disagree; logged) and SESSION_CHECK_UNCHECKED (O.3: the holiday list does not cover the year; sessions from the NSE MCP data alone). SW-2 (G040): NEW_QUALITY_SNAPSHOT_PENDING_REVIEW (a newer quality-list snapshot is on branch market-data; the reviewed one stays in use until Claude's copy PR merges) and QUALITY_SNAPSHOT_UNREVIEWED (the reviewed snapshot is stale, the newer store snapshot is used unreviewed rather than no quality score at all, ST7-10).",
      "items": {
       "type": "object",
       "properties": {
@@ -3500,7 +3503,7 @@
     },
     "sources": {
      "type": "object",
-     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>). Additive (batch O, 10 Dec 2026): sources.session_check = {status, state ok|mismatch|unchecked, blocking, asof, mcp_session, checked_from, mismatches[{date, kind, text}], special_sessions_seen, unchecked_years} (engine/decision/calendar.py session_check); sources.constants_expiry = {status ok|stale, expired[{family, key, since, kind}], next_end, without_end_date} (engine/ops/expiry.py). Additive (B4-7): constants_expiry.holiday_list_missing = HOLIDAY_LIST_MISSING_<current year> or null; a past year's holiday list is history and never appears in expired."
+     "description": "One entry per source: {status: ok|stale|failed|disabled, error, asof, ...}. sources.quality_lists also has (additive, Step 4A) snapshot, effective_from, location (config = engine/config/quality_lists/, store = branch market-data quality_lists/, weekly refresh) and verified_on (last date a fresh niftyindices download matched the snapshot byte for byte; S3 staleness counts from the later of snapshot and verified_on). sources.engine_mode = {mode, weekly_check, orders_recorded, fills_recorded}: weekly_check is true only when data_asof is the week's last session; the website shows a rank exit (D22a) on Sir's holdings as SELL only then and as WATCH on other days (audit 9 Dec 2026, WEB-07). Additive (audit batch 3, 9 Dec 2026): sources.paper_ledger = {events, head_sha (the ledger's head hash in groups of 4 characters), anchor} - the same two values are in ledger_anchor.json on branch paper-ledger; sources.engine_mode.catch_up (text or null: a morning run that also recorded the weekly orders because no evening run recorded on that close); sources.market_data_store.unreadable_files and no_bar_for_target (symbols fetched for the store's target session that have no bar on it); sources.benchmark_tri (the NIFTY 50 TRI file: ok / stale / failed); sources.red_flags_archive (branch redflag-archive: official items of the last 30 days; added_to_live = items the live feeds no longer show); sources.universe_list (ok / stale: the Nifty 500 list changed or could not be re-fetched; a warning only); sources.nse_holiday_calendar.reason (HOLIDAY_LIST_MISSING_<year>). Additive (batch O, 10 Dec 2026): sources.session_check = {status, state ok|mismatch|unchecked, blocking, asof, mcp_session, checked_from, mismatches[{date, kind, text}], special_sessions_seen, unchecked_years} (engine/decision/calendar.py session_check); sources.constants_expiry = {status ok|stale, expired[{family, key, since, kind}], next_end, without_end_date} (engine/ops/expiry.py). Additive (B4-7): constants_expiry.holiday_list_missing = HOLIDAY_LIST_MISSING_<current year> or null; a past year's holiday list is history and never appears in expired. Additive (SW-2): sources.peak_staircase {status ok|failed, error, symbols, skipped, bytes}; sources.live_prices {status ok|stale|failed|disabled, error, asked, priced, calls}; sources.quality_lists.pending_review {snapshot, effective_from, fingerprint} when a newer store snapshot waits for Claude's copy PR (G040 / ST8-4: the engine keeps the reviewed engine/config snapshot) and sources.quality_lists.unreviewed true when the reviewed one went stale and the newer store snapshot is used flagged UNREVIEWED (ST7-10)."
     }
    },
    "required": [
@@ -6494,6 +6497,407 @@
     "null"
    ],
    "description": "Why the section is absent from this file (the website shows it instead of the section; never SAMPLE text)."
+  },
+  "peak_staircase": {
+   "type": "object",
+   "description": "Optional, additive (SW-2, G073; D22b / AB2-7): per stock the closes that are higher than every later close (suffix maxima) over the whole 5-year market-data store, so the trailing stop finds the highest close since ANY buy date: the value of the first point dated on or after the buy date. Values already carry the read dividend / rights factors (cash_factors_applied true: never multiply again). A buy date before 'from' (store start, or the latest unadjusted-demerger / corporate-action-residual date, G001) or after 'last' is not answered here. Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could not build it (pipeline_status.sources.peak_staircase failed); the website then uses price_history as before.",
+   "x-size": "Validator cap 450,000 bytes (compact JSON; engine/decision/latest21.py PEAK_STAIRCASE_MAX_BYTES, judgement). Real store 16 Dec 2026: about 14,900 points for 500 symbols, about 230 kB (measured 16 Dec 2026, before dividend factors).",
+   "properties": {
+    "asof": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "basis": {
+     "type": "string"
+    },
+    "cash_factors_applied": {
+     "const": true
+    },
+    "rule": {
+     "type": "string"
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "dates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    },
+    "symbols": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "last": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "p": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "number"
+         }
+        }
+       }
+      },
+      "required": [
+       "from",
+       "last",
+       "p"
+      ]
+     }
+    },
+    "skipped": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "asof",
+    "cash_factors_applied",
+    "dates",
+    "symbols",
+    "skipped"
+   ]
+  },
+  "switch_on": {
+   "type": "object",
+   "description": "Optional, additive (SW-2, G070 block; D39, D66, D13): the D39 switch-on rule for real money in the DIY stock model. status MET only when tests 1-3 are all MET; anything missing or unknown is NOT_MET (fail closed). Test 1 from website/data/performance_evidence.json switch_on_test1 (audited backtest evidence), tests 2 and 3 from the paper clock's 24-month mark (performance.paper_clock; test 2 is TOO_EARLY before it). While NOT_MET the Planner's satellite default is satellite_until_met = EQUITY_SATELLITE_FACTOR_INDEX (50/50 NIFTY200 Momentum 30 + Quality 30 index funds) and 0% DIY stocks; Jay still decides.",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "MET",
+      "NOT_MET"
+     ]
+    },
+    "asof": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "rule": {
+     "type": "string"
+    },
+    "tests": {
+     "type": "array",
+     "minItems": 3,
+     "maxItems": 3,
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "integer",
+        "enum": [
+         1,
+         2,
+         3
+        ]
+       },
+       "name": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string",
+        "enum": [
+         "MET",
+         "NOT_MET",
+         "NOT_COMPUTED",
+         "TOO_EARLY"
+        ]
+       },
+       "source": {
+        "type": "string"
+       },
+       "asof": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "status",
+       "source",
+       "asof",
+       "reason"
+      ]
+     }
+    },
+    "satellite_until_met": {
+     "const": "EQUITY_SATELLITE_FACTOR_INDEX"
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "status",
+    "asof",
+    "rule",
+    "tests",
+    "satellite_until_met",
+    "reason"
+   ]
+  },
+  "live_prices": {
+   "type": "object",
+   "description": "Optional, additive (SW-2, G074; PLAN-V057, AUD-A-04): one live-price snapshot of the universe from the NSE cm-market MCP (bulk tool cm_get_equity_stocks, paged by symbol prefix; fallback cm_get_stock_quote for the list's BUY rows and the model's SELL / TRIM rows within max_symbols), taken by the morning run only when it publishes in market hours. Holdings stay in the browser: the website applies sell_limit to Jay's own SELL / TRIM tickets (limit = live x sell_live_factor) and prints 'price not checked' for a symbol without a price here. Only fresh quotes (today, not older than config.max_quote_age_s) are published; status NOT_APPLICABLE outside market hours or in a dry run, NOT_CHECKED when no price could be used (never blocks the list).",
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "CHECKED",
+      "PARTIAL",
+      "NOT_CHECKED",
+      "NOT_APPLICABLE"
+     ]
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source": {
+     "type": "string"
+    },
+    "checked_ist": {
+     "type": "string"
+    },
+    "signal_close": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "asked": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "calls": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "not_checked_count": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "not_checked_examples": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "config": {
+     "type": "object",
+     "properties": {
+      "basis": {
+       "const": "judgement"
+      },
+      "as_of": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "review_by": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "max_quote_age_s": {
+       "type": [
+        "number",
+        "null"
+       ]
+      }
+     },
+     "required": [
+      "basis"
+     ]
+    },
+    "sell_limit": {
+     "type": "object",
+     "properties": {
+      "basis": {
+       "const": "judgement"
+      },
+      "sell_live_factor": {
+       "type": "number"
+      },
+      "rule": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "basis",
+      "sell_live_factor",
+      "rule"
+     ]
+    },
+    "prices": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "ltp": {
+        "type": "number"
+       },
+       "prev_close": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "quote_ts": {
+        "type": "string"
+       },
+       "series": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "tool": {
+        "type": "string",
+        "enum": [
+         "cm_get_equity_stocks",
+         "cm_get_stock_quote"
+        ]
+       }
+      },
+      "required": [
+       "ltp",
+       "prev_close",
+       "quote_ts",
+       "tool"
+      ]
+     }
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "status",
+    "source",
+    "checked_ist",
+    "asked",
+    "calls",
+    "not_checked_count",
+    "config",
+    "sell_limit",
+    "prices"
+   ]
   }
+ },
+ "x-price-history-file": {
+  "description": "SW-2 (G082 part 2): website/data/price_history.json, written by engine/run_daily.py next to latest.json in the same run (validator: validate_latest_json.py --price-history FILE --latest latest.json). Same price_history object as latest.json; latest.json keeps its copy until SW-3 switches My Portfolio and Stock detail to this file. Public-safe: market closes only.",
+  "type": "object",
+  "properties": {
+   "schema": {
+    "const": "price-history-1.0"
+   },
+   "generated_at_ist": {
+    "type": "string"
+   },
+   "data_asof": {
+    "type": "string",
+    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+   },
+   "synthetic": {
+    "type": "boolean"
+   },
+   "note": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "price_history": {
+    "type": "object",
+    "properties": {
+     "dates": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+     },
+     "closes": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "dates",
+     "closes"
+    ],
+    "description": "Optional. Adjusted closes, oldest first, one array per symbol aligned to dates. Lets the browser find the highest close since Sir's buy date for the 20% trailing stop (D22b) without asking the server about any one symbol. If absent, the trailing stop shows 'not available'.",
+    "x-size": "No hard limit. The real run publishes about 1.36 MB of price_history (497 symbols x 260 sessions, PR #11); the website must load a latest.json of about 1.5 MB without blocking: it fetches the file asynchronously, paints the page shell first, parses after the first paint and reads price_history only on My Portfolio and Stock detail. engine/tests/test_website_v4.py and website/tests/playwright_check.py --pad-history check it."
+   }
+  },
+  "required": [
+   "schema",
+   "generated_at_ist",
+   "data_asof",
+   "price_history"
+  ]
  }
 }

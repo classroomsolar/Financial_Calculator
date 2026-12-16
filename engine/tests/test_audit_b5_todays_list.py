@@ -1035,6 +1035,7 @@ def test_sample_file_has_a_labelled_list_built_by_the_engine():
     spec.loader.exec_module(mod)
     doc = mod.build()
     doc.update(mod.news_sections(doc))
+    doc.update(mod.sw2_sections(doc))           # SW-2: peak_staircase, switch_on, live_prices (engine builders)
     assert json.loads(json.dumps(doc)) == s
 
 

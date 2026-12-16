@@ -1,6 +1,7 @@
 """Schema + privacy validator for website/data/latest.json. Standard library only.
 
 Usage: python validate_latest_json.py [--require 2.1] path/to/latest.json
+       python validate_latest_json.py --price-history website/data/price_history.json [--latest latest.json]  (SW-2)
 Exit 0 and print 'PASS ...' when safe; exit 1 and print every 'FAIL ...' otherwise.
 The workflow must stop (and not commit) on exit 1.
 
@@ -249,7 +250,8 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_batch3(doc)
     errors += _check_reader_quality(doc)
     errors += _check_sw1(doc)
-    codes = [p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
+    errors += _check_sw2(doc)
+    codes =[p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
     texts = [(f"newspaper_views[{i}]", v.get("summary")) for i, v in enumerate(doc.get("newspaper_views") or [])]
@@ -307,6 +309,159 @@ def _check_sw1(doc) -> list[str]:
         if tr and _norm(tr) + "index" not in _norm(n.get("scheme_name")):
             errors.append(f"FAIL mf_navs[{i}] {n.get('scheme_code')}: NAME_MISMATCH - scheme name "
                           f"{str(n.get('scheme_name'))[:80]!r} does not name a {tr} index fund (G123)")
+    return errors
+
+
+def _check_sw2(doc) -> list[str]:
+    """SW-2 (B4-2) optional blocks, each re-checked when present: peak_staircase (G073: shape, strictly falling
+    points, the last point = the stock's last value on or before data_asof is not checkable here, but the last point
+    must be the newest date the block covers for that stock, size cap), switch_on (G070: MET only when all three
+    tests are MET; test 2 MET needs a reached 24-month paper-clock mark with test2 PASS) and live_prices (G074:
+    only from a morning list published in market hours, fresh positive quotes, the sell-limit rule labelled
+    judgement)."""
+    from decision import latest21
+    errors = []
+    asof = doc.get("data_asof")
+    ps = doc.get("peak_staircase")
+    if isinstance(ps, dict):
+        size = latest21.compact_size(ps)
+        if size > latest21.PEAK_STAIRCASE_MAX_BYTES:
+            errors.append(f"FAIL peak_staircase is {size} bytes, over its size cap {latest21.PEAK_STAIRCASE_MAX_BYTES}")
+        if ps.get("asof") != asof:
+            errors.append(f"FAIL peak_staircase.asof {ps.get('asof')} != data_asof {asof}")
+        dates = ps.get("dates") if isinstance(ps.get("dates"), list) else []
+        if dates != sorted(set(dates)) or any(not isinstance(d, str) or (asof and d > asof) for d in dates):
+            errors.append("FAIL peak_staircase.dates must be unique, sorted and not after data_asof")
+        if ps.get("cash_factors_applied") is not True:
+            errors.append("FAIL peak_staircase.cash_factors_applied must be true (values carry the G158 factors)")
+        for sym, s in (ps.get("symbols") or {}).items():
+            p = f"peak_staircase {sym}"
+            pts = (s or {}).get("p") if isinstance(s, dict) else None
+            if not isinstance(pts, list) or not pts:
+                errors.append(f"FAIL {p}: no points")
+                continue
+            try:
+                idx = [int(x[0]) for x in pts]
+                val = [float(x[1]) for x in pts]
+            except (TypeError, ValueError, IndexError):
+                errors.append(f"FAIL {p}: points must be [date index, value]")
+                continue
+            if any(i < 0 or i >= len(dates) for i in idx) or idx != sorted(set(idx)):
+                errors.append(f"FAIL {p}: date indexes out of range or not increasing")
+                continue
+            if any(a <= b for a, b in zip(val, val[1:])) or any(v <= 0 for v in val):
+                errors.append(f"FAIL {p}: values must be positive and strictly falling (each beats every later close)")
+            if dates[idx[0]] < str(s.get("from") or ""):
+                errors.append(f"FAIL {p}: a point dated before its 'from' {s.get('from')}")
+            if s.get("last") is not None and dates[idx[-1]] != s.get("last"):
+                errors.append(f"FAIL {p}: last point {dates[idx[-1]]} is not the stock's last close {s.get('last')}")
+    errors += _check_switch_on(doc)
+    errors += _check_live_prices(doc)
+    return errors
+
+
+def _check_switch_on(doc) -> list[str]:
+    from decision import latest21
+    b = doc.get("switch_on")
+    if not isinstance(b, dict):
+        return []
+    errors = []
+    tests = b.get("tests") if isinstance(b.get("tests"), list) else []
+    if [t.get("id") for t in tests if isinstance(t, dict)] != [1, 2, 3]:
+        errors.append("FAIL switch_on.tests must be tests 1, 2, 3 (D39)")
+    sts = {t.get("id"): t.get("status") for t in tests if isinstance(t, dict)}
+    if any(s not in latest21.TEST_STATES for s in sts.values()):
+        errors.append(f"FAIL switch_on test status not one of {latest21.TEST_STATES}")
+    all_met = bool(sts) and all(s == "MET" for s in sts.values())
+    if b.get("status") == "MET" and not all_met:
+        errors.append("FAIL switch_on.status MET while a test is not MET (D39: all three)")
+    if b.get("status") == "NOT_MET" and all_met and len(sts) == 3:
+        errors.append("FAIL switch_on.status NOT_MET while every test is MET")
+    if b.get("status") not in ("MET", "NOT_MET"):
+        errors.append(f"FAIL switch_on.status {b.get('status')!r}")
+    if sts.get(2) == "MET":
+        pc = (doc.get("performance") or {}).get("paper_clock") if isinstance(doc.get("performance"), dict) else None
+        m24 = next((m for m in (pc or {}).get("marks") or [] if isinstance(m, dict) and m.get("months") == 24), None)
+        if not (m24 and m24.get("state") == "REACHED" and (m24.get("test2") or {}).get("status") == "PASS"):
+            errors.append("FAIL switch_on test 2 MET without a reached 24-month paper-clock mark whose test2 is PASS")
+    return errors
+
+
+def _check_live_prices(doc) -> list[str]:
+    """G074: live_prices re-checked from its own numbers (todays_list.quote_fresh, the guard's freshness rule)."""
+    from decision import todays_list as tl
+    lp = doc.get("live_prices")
+    if not isinstance(lp, dict):
+        return []
+    errors = []
+    prices_ = lp.get("prices") if isinstance(lp.get("prices"), dict) else {}
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else {}
+    if prices_ and (t.get("built_by_mode") != "morning" or t.get("valid_reason") != "MARKET_HOURS"):
+        errors.append(f"FAIL live_prices: live prices on a {t.get('built_by_mode')} list published "
+                      f"{t.get('valid_reason')} (morning run in market hours only)")
+    cfg = lp.get("config") if isinstance(lp.get("config"), dict) else {}
+    sl = lp.get("sell_limit") if isinstance(lp.get("sell_limit"), dict) else {}
+    f = _num(sl.get("sell_live_factor"))
+    if sl.get("basis") != "judgement" or f is None or not (0 < f <= 1):
+        errors.append("FAIL live_prices.sell_limit needs basis 'judgement' and 0 < sell_live_factor <= 1")
+    if lp.get("status") not in tl.LIVE_GUARD_STATUS:
+        errors.append(f"FAIL live_prices.status {lp.get('status')!r}")
+    for sym, q in prices_.items():
+        p = f"live_prices.prices {sym}"
+        if not isinstance(q, dict):
+            errors.append(f"FAIL {p}: not an object")
+            continue
+        ltp = _num(q.get("ltp"))
+        if ltp is None or ltp <= 0:
+            errors.append(f"FAIL {p}: ltp must be a positive number")
+            continue
+        ok, why = tl.quote_fresh(q.get("quote_ts"), cfg, lp.get("checked_ist"))
+        if not ok:
+            errors.append(f"FAIL {p}: {why} - a stale price is never published as live")
+    n_nc, asked = lp.get("not_checked_count"), lp.get("asked")
+    if isinstance(n_nc, int) and not isinstance(n_nc, bool) and isinstance(asked, int) and not isinstance(asked, bool):
+        if asked == 0:
+            if prices_ or lp.get("status") not in ("NOT_APPLICABLE", "NOT_CHECKED"):
+                errors.append(f"FAIL live_prices.status {lp.get('status')} with nothing asked")
+        else:
+            want = "NOT_CHECKED" if not prices_ else ("CHECKED" if n_nc == 0 else "PARTIAL")
+            if lp.get("status") != want:
+                errors.append(f"FAIL live_prices.status {lp.get('status')} != {want} from its counts")
+            if len(prices_) + n_nc != asked:
+                errors.append(f"FAIL live_prices: {len(prices_)} prices + {n_nc} not checked != {asked} asked")
+    return errors
+
+
+def validate_price_history(ph, latest=None) -> list[str]:
+    """G082 part (2): website/data/price_history.json against the contract's x-price-history-file, the privacy walk,
+    one close per date per symbol, and (given latest) the same data date and, while latest.json still carries its
+    copy (until SW-3), the same price_history."""
+    errors: list[str] = []
+    if not isinstance(ph, dict):
+        return ["FAIL price_history.json: top level must be an object"]
+    _walk(ph, "", errors)
+    try:
+        import jsonschema_lite
+        contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        errors += [f"FAIL price_history.json contract {e}"
+                   for e in jsonschema_lite.check(ph, contract["x-price-history-file"])]
+    except (OSError, ValueError, KeyError, ImportError) as e:
+        errors.append(f"FAIL price_history.json contract not readable ({type(e).__name__}: {e})")
+    h = ph.get("price_history") if isinstance(ph.get("price_history"), dict) else {}
+    dates = h.get("dates") if isinstance(h.get("dates"), list) else []
+    if dates != sorted(set(dates)):
+        errors.append("FAIL price_history.json: dates must be unique and sorted")
+    if dates and isinstance(ph.get("data_asof"), str) and dates[-1] > ph["data_asof"]:
+        errors.append("FAIL price_history.json: a date after data_asof")
+    for sym, row in (h.get("closes") or {}).items():
+        if not isinstance(row, list) or len(row) != len(dates):
+            errors.append(f"FAIL price_history.json {sym}: one close per date needed ({len(dates)} dates)")
+    if isinstance(latest, dict):
+        if ph.get("data_asof") != latest.get("data_asof"):
+            errors.append(f"FAIL price_history.json data_asof {ph.get('data_asof')} != latest.json data_asof "
+                          f"{latest.get('data_asof')}")
+        if "price_history" in latest and latest["price_history"] != ph.get("price_history"):
+            errors.append("FAIL price_history.json differs from latest.json price_history (one run writes both)")
     return errors
 
 
@@ -1093,6 +1248,26 @@ def _check_valid_from(doc) -> list[str]:
 def main(argv=None) -> int:
     argv = list(argv if argv is not None else sys.argv[1:])
     require = None
+    if argv and argv[0] == "--price-history":
+        # G082 part (2): validate_latest_json.py --price-history FILE [--latest LATEST]
+        if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--latest"):
+            print("usage: validate_latest_json.py --price-history price_history.json [--latest latest.json]")
+            return 2
+        with open(argv[1], encoding="utf-8") as fh:
+            ph = json.load(fh)
+        latest = None
+        if len(argv) == 4:
+            with open(argv[3], encoding="utf-8") as fh:
+                latest = json.load(fh)
+        errors = validate_price_history(ph, latest)
+        if errors:
+            print("\n".join(errors))
+            print(f"RESULT FAIL {len(errors)} problem(s) in {argv[1]}")
+            return 1
+        h = ph.get("price_history") or {}
+        print(f"PASS {argv[1]}: {len(h.get('closes') or {})} symbols x {len(h.get('dates') or [])} sessions, "
+              f"data_asof {ph.get('data_asof')}")
+        return 0
     if len(argv) == 3 and argv[0] == "--require":
         require, argv = argv[1], argv[2:]
     if len(argv) != 1:

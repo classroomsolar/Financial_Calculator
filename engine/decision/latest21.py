@@ -212,3 +212,143 @@ def sanitize(node, max_len: dict | None = None, key: str | None = None):
 
 
 TEXT_LIMITS = {"summary": 320, "reason": 240, "note": 300}
+
+
+# ---------------------------------------------------------------- SW-2 (B4-2): published blocks
+# G073: peak_staircase. Size cap (judgement, 16 Dec 2026): the real store gave about 14,900 points for 500 symbols
+# (about 230 kB (measured 16 Dec 2026, before dividend factors) in this compact form); the cap leaves room for a longer store and is enforced by the validator.
+# Over the cap the engine leaves the block out (status failed) - the run never stops for it.
+PEAK_STAIRCASE_MAX_BYTES = 450_000
+PEAK_STAIRCASE_RULE = ("Highest close since a buy date (D22b trailing stop) = the value of the first point dated on or "
+                       "after the buy date: every point is higher than every later close (suffix maxima of the whole "
+                       "market-data store). No point on or after the buy date, or a buy date before 'from' -> not "
+                       "checked from the staircase (use price_history; say 'partly checked').")
+
+
+def peak_staircase_block(st: dict, asof: str) -> dict:
+    """prices.peak_staircases(...) -> latest.json peak_staircase (compact): one shared sorted `dates` list and per
+    symbol {"from", "last" (date of the stock's last close), "p": [[index into dates, value], ...]} oldest first. Values already carry the read dividend /
+    rights factors (cash_factors_applied: the browser must NOT multiply them again)."""
+    used = sorted({d for s in st["symbols"].values() for d, _ in s["points"]})
+    pos = {d: i for i, d in enumerate(used)}
+    syms = {sym: {"from": s["from"], "last": s["points"][-1][0], "p": [[pos[d], v] for d, v in s["points"]]}
+            for sym, s in sorted(st["symbols"].items())}
+    return {"asof": asof,
+            "basis": "split/bonus-adjusted NSE closes from the market-data store (NSE official MCP get_stock_history), "
+                     "each x the read dividend / rights factors whose ex-date is after it up to asof (G158)",
+            "cash_factors_applied": True, "rule": PEAK_STAIRCASE_RULE, "dates": used, "symbols": syms,
+            "skipped": dict(sorted(st["skipped"].items())),
+            "note": "SW-2 (G073). 'from' = the first date the staircase covers: the store's first bar, or the latest "
+                    "unadjusted-demerger / corporate-action-residual date (G001), never a peak from before it."}
+
+
+def staircase_highest(block: dict, sym: str, since: str):
+    """Decoder (what the browser does in SW-3): the highest close on or after `since`, or None (not covered)."""
+    s = ((block or {}).get("symbols") or {}).get(sym)
+    if not s or since < s.get("from", ""):
+        return None
+    dates = block["dates"]
+    for i, v in s["p"]:
+        if dates[i] >= since:
+            return v
+    return None
+
+
+def compact_size(obj) -> int:
+    return len(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+
+
+# G070: switch_on (D39). All three tests must be MET; anything missing or unknown is NOT_MET (fail closed: the planner
+# then keeps 0% DIY stocks and the satellite in the factor index funds, as D39 / D66 decided).
+SWITCH_ON_RULE = ("D39 switch-on rule (all three): (1) the repaired backtest after costs and tax beats NIFTY 50 TRI "
+                  "and the 50/50 Momentum 30 + Quality 30 TRI blend, drawdown no worse than the blend's + 5 points, "
+                  "passes PROVISIONAL < 10Y; (2) at least 24 months of paper tracking against the index-fund tax "
+                  "shadow, excess at least +1.5% a year and ahead in 5 of 8 quarters; (3) no critical bug in the "
+                  "trailing 90 days. Until all three are MET the satellite stays in the passive factor index funds.")
+EVIDENCE_FILE_REL = "website/data/performance_evidence.json"
+SATELLITE_UNTIL_MET = "EQUITY_SATELLITE_FACTOR_INDEX"
+TEST_STATES = ("MET", "NOT_MET", "NOT_COMPUTED", "TOO_EARLY")
+_PASS_MAP = {"PASS": "MET", "FAIL": "NOT_MET", "NOT_COMPUTED": "NOT_COMPUTED", "TOO_EARLY": "TOO_EARLY"}
+
+
+def switch_on_block(evidence: dict | None, paper_clock: dict | None, asof: str) -> dict:
+    """latest.json switch_on: {status MET | NOT_MET, rule, tests [{id, name, status, source, asof, reason}],
+    satellite_until_met, asof}. Test 1 from website/data/performance_evidence.json switch_on_test1 (written by
+    engine/research/backtest_evidence.py from the audited backtest report); tests 2 and 3 from the paper clock's
+    24-month mark (performance.paper_clock, engine/decision/paper_clock.py) - before that mark test 2 is TOO_EARLY."""
+    tests = []
+    # test 1
+    sw1 = (evidence or {}).get("switch_on_test1") if isinstance(evidence, dict) else None
+    if isinstance(evidence, dict) and evidence.get("schema") == "performance-evidence-1.0" and isinstance(sw1, dict) \
+            and sw1.get("status") in ("MET", "NOT_MET"):
+        w = evidence.get("window") or {}
+        parts = sw1.get("parts") or {}
+        failed = [k for k, v in parts.items() if v is False]
+        tests.append({"id": 1, "name": "repaired backtest beats NIFTY 50 TRI and the 50/50 blend after costs and tax",
+                      "status": sw1["status"], "source": f"{EVIDENCE_FILE_REL} (report {evidence.get('report')})",
+                      "asof": w.get("to") if isinstance(w.get("to"), str) else None,
+                      "reason": ("parts not met: " + ", ".join(failed)) if failed and sw1["status"] != "MET" else None})
+    else:
+        tests.append({"id": 1, "name": "repaired backtest beats NIFTY 50 TRI and the 50/50 blend after costs and tax",
+                      "status": "NOT_COMPUTED", "source": EVIDENCE_FILE_REL, "asof": None,
+                      "reason": f"{EVIDENCE_FILE_REL} missing or without switch_on_test1"})
+    # tests 2 and 3
+    marks = (paper_clock or {}).get("marks") if isinstance(paper_clock, dict) else None
+    pc_src = "latest.json performance.paper_clock (engine/decision/paper_clock.py, branch paper-ledger)"
+    mark24 = next((m for m in marks or [] if isinstance(m, dict) and m.get("months") == 24), None)
+    names = {2: "24 months of paper tracking beat the index-fund tax shadow (+1.5% a year, 5 of 8 quarters)",
+             3: "no critical bug in the trailing 90 days"}
+    for tid in (2, 3):
+        if not isinstance(paper_clock, dict) or paper_clock.get("status") != "RUNNING" or mark24 is None:
+            why = (paper_clock or {}).get("reason") if isinstance(paper_clock, dict) else None
+            tests.append({"id": tid, "name": names[tid], "status": "NOT_COMPUTED", "source": pc_src, "asof": None,
+                          "reason": "paper clock not running" + (f" ({why})" if why else "")})
+            continue
+        if mark24.get("state") != "REACHED":
+            tests.append({"id": tid, "name": names[tid], "status": "TOO_EARLY", "source": pc_src, "asof": None,
+                          "reason": f"judged at the 24-month mark (first session on or after "
+                                    f"{mark24.get('due_on_or_after')}); paper clock started "
+                                    f"{paper_clock.get('start_session')}"})
+            continue
+        t = mark24.get(f"test{tid}") or {}
+        st = _PASS_MAP.get(t.get("status"), "NOT_COMPUTED")
+        tests.append({"id": tid, "name": names[tid], "status": st, "source": pc_src, "asof": mark24.get("session"),
+                      "reason": t.get("reason") if st != "MET" else None})
+    met = all(t["status"] == "MET" for t in tests)
+    return {"status": "MET" if met else "NOT_MET", "asof": asof, "rule": SWITCH_ON_RULE, "tests": tests,
+            "satellite_until_met": SATELLITE_UNTIL_MET,
+            "reason": None if met else "not every test is MET: " + "; ".join(
+                f"test {t['id']} {t['status']}" for t in tests if t["status"] != "MET"),
+            "note": "SW-2 (G070). Jay still decides (D13); this only sets the planner's default recommendation."}
+
+
+def switch_on_failed(asof: str, err: Exception) -> dict:
+    """The block when switch_on_block itself fails: NOT_MET (fail closed), never a crash."""
+    return {"status": "NOT_MET", "asof": asof, "rule": SWITCH_ON_RULE, "tests": [
+        {"id": i, "name": n, "status": "NOT_COMPUTED", "source": "engine", "asof": None, "reason": "not worked out"}
+        for i, n in ((1, "backtest"), (2, "paper tracking"), (3, "critical bugs"))],
+        "satellite_until_met": SATELLITE_UNTIL_MET,
+        "reason": f"switch-on not worked out ({type(err).__name__}: {str(err)[:120]}): NOT_MET (fail closed)",
+        "note": "SW-2 (G070)."}
+
+
+def load_evidence(path) -> dict | None:
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+# G082 part (2): website/data/price_history.json. The latest.json copy stays until SW-3 switches app.js to this file.
+PRICE_HISTORY_SCHEMA = "price-history-1.0"
+
+
+def price_history_doc(doc: dict) -> dict:
+    out = {"schema": PRICE_HISTORY_SCHEMA, "generated_at_ist": doc.get("generated_at_ist"),
+           "data_asof": doc.get("data_asof"), "price_history": doc.get("price_history"),
+           "note": "Written with latest.json by engine/run_daily.py (SW-2, G082 part 2). The same price_history as "
+                   "latest.json carries until SW-3 moves My Portfolio and Stock detail to this file."}
+    if doc.get("synthetic"):
+        out["synthetic"] = True
+    return out

@@ -54,3 +54,12 @@ def test_data_branches_are_read_with_the_workflow_token():
     for b in ("market-data news-facts filings-facts paper-ledger",):   # W6: filings-facts added
         assert b in DAILY
     assert "news-facts" in CI and "market-data" in CI and "PUSH-DISABLED-live-check" in CI
+
+
+def test_price_history_committed_with_latest_json():
+    """SW-2 (G082 part 2): price_history.json is written next to latest.json by run_daily; the commit step adds it
+    together with latest.json, after the publish gates, and nothing else from website/data."""
+    blk = DAILY[DAILY.index("- name: Commit latest.json only"):].split("\n      - name:")[0]
+    assert blk.index("git add website/data/latest.json") < blk.index("git add website/data/price_history.json")
+    assert blk.index("publish-check") < blk.index("git add website/data/price_history.json")
+    assert "git add website/data/*" not in blk and "git add -A" not in blk

@@ -634,9 +634,30 @@ def profile() -> dict:
     }
 
 
+def sw2_sections(doc: dict) -> dict:
+    """SW-2 (B4-2) blocks, built by the ENGINE'S OWN functions from the sample document: peak_staircase over the
+    sample price_history (G073; the sample has no dividend factors), switch_on from a SAMPLE evidence block with no
+    paper clock (G070: NOT_MET, the planner default stays the factor index funds) and live_prices as the engine writes
+    it for a list not published in market hours (G074: NOT_APPLICABLE, no prices)."""
+    from decision import latest21, live_quotes, prices
+    ph = doc["price_history"]
+    st = {"symbols": {}, "skipped": {}}
+    for sym, row in sorted(ph["closes"].items()):
+        series = [(d, c) for d, c in zip(ph["dates"], row) if c is not None]
+        if series:
+            st["symbols"][sym] = {"from": series[0][0], "points": prices.staircase(series)}
+    evidence = {"schema": "performance-evidence-1.0", "report": "SAMPLE report (not real)",
+                "window": {"from": "2022-12-05", "to": ASOF},
+                "switch_on_test1": {"status": "NOT_MET", "parts": {"beats_nifty50_tri": True, "beats_blend": False}}}
+    lp, _ = live_quotes.live_prices(doc, live_quotes.load_cfg(), GENERATED)
+    return {"peak_staircase": latest21.peak_staircase_block(st, ASOF),
+            "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp}
+
+
 def main() -> None:
     doc = build()
     doc.update(news_sections(doc))
+    doc.update(sw2_sections(doc))
     (DATA / "sample_latest_2_1.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     (DATA / "sample_holdings_SYNTHETIC.csv").write_text(holdings_csv(), encoding="utf-8")
     (DATA / "sample_profile_SYNTHETIC.json").write_text(json.dumps(profile(), indent=1) + "\n", encoding="utf-8")

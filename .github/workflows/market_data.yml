@@ -246,7 +246,11 @@ jobs:
           st=$(grep -m1 '^STATUS ' quality_lists.txt | cut -d' ' -f2)
           case "$st" in
             FETCH_FAILED) echo "::warning::quality lists: fetch or checks failed; the old snapshot stays in use (log: quality_lists.txt)";;
-            NEW_SNAPSHOT) echo "::notice::quality lists changed: new dated snapshot in market-data quality_lists/";;
+            # SW-2 (G040, ST8-4): no PR from this job (a GITHUB_TOKEN PR starts no checks). The new snapshot stays on
+            # market-data; the engine keeps the reviewed engine/config one and shows the pending note; Claude's next
+            # session opens the copy PR with the member-change summary - merging it is the review.
+            NEW_SNAPSHOT) echo "::warning::NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: quality lists changed - new dated snapshot in market-data quality_lists/ waits for review; the reviewed engine/config snapshot stays in use until Claude's copy PR is merged"
+                          echo "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW: $(grep -m1 '^STATUS ' quality_lists.txt | cut -c1-300) - Claude opens the copy PR" >> "$GITHUB_STEP_SUMMARY";;
           esac
           { echo "QL_RC=$qrc"; echo "QL_STATUS=${st:-none}"; } >> "$GITHUB_ENV"
       - name: Backfill / incremental update (NSE official MCP)

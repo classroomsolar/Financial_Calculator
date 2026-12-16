@@ -227,7 +227,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         redflag_cfg: dict, redflag_http=None, red_flags_file=None, persist: bool = False, synthetic: bool = False,
         tri_file=None, quality_scores: dict | None = None, clock=None, algo_stats_file=None,
         news_feeds_dir=None, news_feeds_cfg: dict | None = None, benchmarks_dir=None,
-        redflag_archive_dir="default", filings_dir="default", verdict_file=None) -> dict:
+        redflag_archive_dir="default", filings_dir="default", verdict_file=None, evidence_file=None) -> dict:
     """-> {"doc", "ledger_events", "side_files": {relative path: obj}, "notes": [...]}
 
     quality_scores: {symbol: engine/quality_lists.score() entry}; default = the newest committed NSE Indices
@@ -251,6 +251,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     "default" = .data/filings-facts for a real run, nothing for a run with an injected reader (tests, dry run);
     None = not read. Missing -> pipeline_status red_flags_nse_filings_facts MISSING and Today's list says so; the
     run and the list are otherwise unchanged (W9: the engine never needs Claude).
+    evidence_file: the backtest evidence with switch-on test 1 (default website/data/performance_evidence.json,
+    read only) for the SW-2 switch_on block (G070); missing -> test 1 NOT_COMPUTED, status NOT_MET.
     verdict_file: the dated backtest verdict the list quotes (default engine/config/backtest_verdict.json);
     missing -> the list says "verdict not available", never a typed number.
     Today's list (W7, audit batch 5): step 10 adds the additive 2.1 sections stock_news, experts_themes and
@@ -332,7 +334,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     liq_rank = {s: r.get("liquidity_rank") for s, r in liq["by_symbol"].items()}
     fund_rows, fprob, fres = bl.load_fundamentals_files(fundamentals_files, today=now.date())
     quality_source = model.get("quality_source", "fundamentals")
-    qsc = {}
+    qsc, q_note = {}, None
     if quality_source == "nse_quality_lists":
         # newest valid snapshot of the market-data store (weekly refresh, quality_lists/) or engine/config
         qsc = quality_scores if quality_scores is not None else quality_lists.score_universe(
@@ -347,7 +349,12 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                                    "non_zero": sum(1 for v in qsc.values() if v.get("score")),
                                    # additive (Step 4A): which snapshot, where from, last verified (S3 age base)
                                    "snapshot": any_q.get("asof"), "effective_from": any_q.get("effective_from"),
-                                   "location": any_q.get("location"), "verified_on": any_q.get("verified_on")}
+                                   "location": any_q.get("location"), "verified_on": any_q.get("verified_on"),
+                                   # SW-2 (G040, ST8-4, ST7-10): a newer store snapshot waiting for Claude's copy PR,
+                                   # and whether the one in use is unreviewed (the reviewed one went stale)
+                                   "pending_review": any_q.get("pending_review"),
+                                   "unreviewed": bool(any_q.get("unreviewed"))}
+        q_note = any_q.get("note") if isinstance(any_q.get("note"), dict) else None
     for res in fres:
         status[fund_mod.KINDS[res["kind"]]["status_key"]] = fund_mod.status_entry(
             res, [{"symbol": u["symbol"], "is_financial": u["is_financial"]} for u in universe])
@@ -771,6 +778,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     # amber note "out of date since <date>"; the numbers it feeds are blocked where they are computed (costs_tax,
     # latest21.benchmark_tri, the website's tcv). The holiday list has its own HOLIDAY_LIST_MISSING note; a quality
     # snapshot kept fresh by the weekly refresh (S3 verified_on) is not out of date.
+    if q_note and q_note.get("code") and q_note.get("text"):
+        fresh_notes.append({"code": str(q_note["code"]), "text": str(q_note["text"])[:400]})
+        notes.append(f"{q_note['code']}: {q_note['text']}")
     exp_rows = expiry.report(asof, costs=costs)
     status["constants_expiry"] = expiry.summary(exp_rows, asof)
     for r in exp_rows:
@@ -853,6 +863,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     doc["market_outlook_reason"] = None if mo else latest21.market_outlook_reason(edition, fdoc is not None)
     if synthetic:
         doc["synthetic"] = True
+    _sw2_blocks(doc, ps=ps, symbols=sorted(set(closes_by) | history_syms), asof=asof, status=status,
+                evidence_file=evidence_file, notes=notes)
 
     # ---------- 10. news sections + Today's list (additive 2.1; W7 / W9; never stops the run) ----------
     _todays_list(doc, mode=mode, finished=finished, edition=edition, facts_doc=fdoc, news_dir=news_dir,
@@ -863,6 +875,34 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
+
+
+def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
+    """SW-2 (B4-2) additive blocks. Each is guarded on its own: a fault leaves that block out (peak_staircase, with
+    pipeline_status.sources.peak_staircase failed) or makes it NOT_MET (switch_on, fail closed) - never a crash."""
+    # G073: the peak staircase over the whole store, for the same symbols as price_history
+    try:
+        st = prices.peak_staircases(ps, symbols, asof)
+        block = latest21.peak_staircase_block(st, asof)
+        size = latest21.compact_size(block)
+        if size > latest21.PEAK_STAIRCASE_MAX_BYTES:
+            raise ValueError(f"block is {size} bytes, over the cap {latest21.PEAK_STAIRCASE_MAX_BYTES}")
+        doc["peak_staircase"] = block
+        status["peak_staircase"] = {"status": "ok", "error": None, "asof": asof, "symbols": len(block["symbols"]),
+                                    "skipped": len(block["skipped"]), "bytes": size}
+    except Exception as e:                           # noqa: BLE001 - a display block must never stop the list
+        doc.pop("peak_staircase", None)
+        status["peak_staircase"] = {"status": "failed", "asof": None,
+                                    "error": f"peak staircase not built ({type(e).__name__}: {str(e)[:160]})"}
+        notes.append("PEAK_STAIRCASE_FAILED: " + status["peak_staircase"]["error"])
+    # G070: the D39 switch-on block (test 1 evidence file, tests 2-3 from the paper clock)
+    try:
+        ev = latest21.load_evidence(evidence_file or (Path(__file__).resolve().parents[2] / latest21.EVIDENCE_FILE_REL))
+        pc = (doc.get("performance") or {}).get("paper_clock") if isinstance(doc.get("performance"), dict) else None
+        doc["switch_on"] = latest21.switch_on_block(ev, pc, asof)
+    except Exception as e:                           # noqa: BLE001 - fail closed: NOT_MET
+        doc["switch_on"] = latest21.switch_on_failed(asof, e)
+        notes.append("SWITCH_ON_FAILED: " + doc["switch_on"]["reason"])
 
 
 def _case_stats(ps, watch, asof, status):

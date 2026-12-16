@@ -518,6 +518,86 @@ def price_history(ps: PriceStore, symbols: list[str], calendar: list[str], asof:
                     "null = no bar that day."}
 
 
+# ---------------------------------------------------------------- G073 (SW-2): the peak staircase
+# The trailing stop (D22b) needs the highest close since Jay's buy date, which can be older than the ~260 sessions of
+# price_history. The staircase is the list of closes that are higher than EVERY later close (suffix maxima), oldest
+# first: the highest close since any date d = the first staircase point dated on or after d. Exact over the whole
+# store, a few dozen points per stock (real store 16 Dec 2026: 500 symbols, mean 30, max 127 points).
+def staircase(series: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """[(date, value)] oldest first -> the points whose value is STRICTLY higher than every later value, oldest first
+    (values strictly falling). On a tie the later date is kept, so the answer is the same and the list is shorter."""
+    out, best = [], None
+    for d, v in reversed(series):
+        if v is None:
+            continue
+        if best is None or v > best:
+            out.append((d, v))
+            best = v
+    out.reverse()
+    return out
+
+
+def highest_since(points: list[tuple[str, float]], since: str) -> float | None:
+    """The highest value dated on or after `since` from a staircase (its first point on or after it); None when no
+    point is (since is after the last bar)."""
+    for d, v in points:
+        if d >= since:
+            return v
+    return None
+
+
+def cash_adjusted_series(bars: list[dict], read: list[dict], asof: str) -> list[tuple[str, float]]:
+    """G158: each split/bonus-adjusted close x the read dividend / rights factors with day < ex-date <= asof (the
+    product rules._factor_after takes for the engine's own peak and wealth_core.js highestCloseSince for the
+    browser's), rounded to 2 decimals like price_history. Bars after asof or without a close are left out."""
+    out = []
+    for b in bars:
+        d, c = b.get("date"), b.get("close")
+        if not d or d > asof or not isinstance(c, (int, float)) or isinstance(c, bool) or c <= 0:
+            continue
+        f = 1.0
+        for e in read or []:
+            if d < e["ex_date"] <= asof:
+                f *= e["factor"]
+        out.append((d, round(c * f, 2)))
+    return out
+
+
+def peak_staircases(ps: PriceStore, symbols: list[str], asof: str) -> dict:
+    """-> {"symbols": {sym: {"from", "points": [(date, value)]}}, "skipped": {sym: reason}}.
+
+    G001: an unadjusted demerger (store flag DEMERGER_UNADJUSTED <date>) or a corporate-action residual above 12%
+    (CA_RESIDUAL_ABOVE_12PCT <date>) on or before asof makes the series untrustworthy ACROSS that date, so the
+    staircase starts on the latest such date (`from`): a buy date before it gets no staircase answer (the browser
+    says the trail is only partly checked), never a peak from before a false fall. A reviewed DEMERGER_ADJUSTED
+    series is right and is used whole. No staircase for a failed or unreadable source or unverified corporate
+    actions (no trustworthy close, the same rule as symbol_prices). Unread cash events (UNADJUSTED_CASH_EVENT) are
+    not adjusted, exactly like price_history and the engine; the stop is gated for their watch window elsewhere."""
+    out = {"symbols": {}, "skipped": {}}
+    for sym in symbols:
+        e = ps.entry(sym) or {}
+        if e.get("status") != "ok" or ps.file_unreadable(sym):
+            out["skipped"][sym] = "PRICE_SOURCE_FAILED: no trustworthy close in the store"
+            continue
+        flags = e.get("flags") or []
+        if "CORPORATE_ACTIONS_UNVERIFIED" in flags:
+            out["skipped"][sym] = "CORPORATE_ACTIONS_UNVERIFIED: the adjusted series is not verified"
+            continue
+        bars = [b for b in ps.adj(sym) if b.get("date") and b["date"] <= asof and b.get("close")]
+        if not bars:
+            out["skipped"][sym] = "PRICE_SOURCE_FAILED: no bar on or before the data date"
+            continue
+        cut = [d for d in demerger_dates(e) + residual_dates(e) if d <= asof]
+        start = max(cut) if cut else bars[0]["date"]
+        read = cash_adjustments(ps, sym, e)["read"]
+        series = [x for x in cash_adjusted_series(bars, read, asof) if x[0] >= start]
+        if not series:
+            out["skipped"][sym] = f"SERIES_REVIEW: no bar on or after the flagged date {start}"
+            continue
+        out["symbols"][sym] = {"from": series[0][0] if not cut else start, "points": staircase(series)}
+    return out
+
+
 def bar_on_or_after(bars: list[dict], day: str, last_allowed: str):
     """First bar dated on/after `day`, provided it is not after `last_allowed` (no look-ahead)."""
     for b in bars:
