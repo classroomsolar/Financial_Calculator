@@ -16,15 +16,18 @@ a FIXED order and the first `max_lines` that apply are shown:
   4 HIGH_VOLATILITY          ATR(14) / close in the top fifth of the universe on the same close, with the rupee
                              distance to the D22b stop
   5 REGIME_NEAR              NIFTY 50 within 2% of its 200-day EMA (the no-new-buys rule may switch on)
-  6 SECTOR_CROWDED           3 or more of the day's BUY rows in one sector (the "driver" half of the check needs
-                             G152's driver map, plan item DH-5)
-  7 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
-  8 NEGATIVE_NEWS            a NEGATIVE company-news fact on the symbol in the news window (paper, page, date)
-  9 SECTOR_AGAINST           DH-3 (G166, S16): the stock's sector index (or its labelled PROXY) is FALLING - the
+  6 NEGATIVE_NEWS            a NEGATIVE company-news fact on the symbol in the news window (paper, page, date)
+  7 SECTOR_AGAINST           DH-3 (G166, S16): the stock's sector index (or its labelled PROXY) is FALLING - the
                              close below its 50-session average and that average lower than 20 sessions earlier
-                             (engine/decision/sector_trend.py). Last in the order: added after DH-1's eight checks
-                             were published, so their numbers stay; the row's sector_trend tag shows it even when the
-                             two-line cap leaves the line out.
+                             (engine/decision/sector_trend.py); the row's sector_trend tag shows it even when the
+                             two-line cap leaves the line out
+  8 SECTOR_CROWDED           3 or more of the day's BUY rows in one sector (the "driver" half of the check needs
+                             G152's driver map, plan item DH-5)
+  9 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
+Order of 6-9 (DH-3b, Jay's delegated choice of 16 Dec 2026, register D120 (7) revised): only two lines show per BUY
+row, so the stock-specific and sector facts (negative news, sector against) come before the weaker concentration /
+model-structure notes (crowded sector, momentum-only). Display only: the order of the lines, nothing else; checks 1-5
+keep their numbers.
 None applies -> MARKET_FALL: "Main risk: a broad market fall; stop-loss at Rs X (D22b)" (X = the row's
 stop_reference; "not available" when the row has no close - never a made-up number).
 
@@ -43,10 +46,14 @@ if str(_ENGINE) not in sys.path:
 
 from algo import indicators as I  # noqa: E402
 
-CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "SECTOR_CROWDED",
-         "MOMENTUM_ONLY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MARKET_FALL")
+# The fixed order (DH-3b, 16 Dec 2026): only two lines show per BUY row, so the stock-specific and sector facts
+# (6 NEGATIVE_NEWS, 7 SECTOR_AGAINST) come before the weaker concentration / model-structure notes (8 SECTOR_CROWDED,
+# 9 MOMENTUM_ONLY). Checks 1-5 unchanged; MARKET_FALL (0) is the fallback when none applies.
+CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "NEGATIVE_NEWS",
+         "SECTOR_AGAINST", "SECTOR_CROWDED", "MOMENTUM_ONLY", "MARKET_FALL")
 CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4,
-            "REGIME_NEAR": 5, "SECTOR_CROWDED": 6, "MOMENTUM_ONLY": 7, "NEGATIVE_NEWS": 8, "SECTOR_AGAINST": 9, "MARKET_FALL": 0}
+            "REGIME_NEAR": 5, "NEGATIVE_NEWS": 6, "SECTOR_AGAINST": 7, "SECTOR_CROWDED": 8, "MOMENTUM_ONLY": 9,
+            "MARKET_FALL": 0}
 SELL_CALLS = ("SELL", "REDUCE")
 # Fixed settings (G145 spec values; D85: registered before use, never tuned after)
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
@@ -59,10 +66,11 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines 
         "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
-        "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) 3 "
-        "or more BUY rows in one sector (the same-driver part comes with G152); (7) a momentum-only pick (in no NSE "
-        "quality list); (8) a negative news fact on the stock; (9) sector against - the sector's NSE index (or the "
-        "median of its stocks, PROXY) below a falling 50-day average (G166, S16). None applies -> 'Main risk: a broad market fall' with "
+        "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
+        "negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, "
+        "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver part "
+        "comes with G152); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
+        "concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with "
         "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. "
         "Display only: the lines never block, size or change a BUY.")
 
@@ -230,7 +238,7 @@ def _check5(c, out, skipped):
                          str(r.get("source") or "regime"), r.get("asof") or c.get("asof")))
 
 
-def _check6(row, c, out, skipped):
+def _check_sector_crowded(row, c, out, skipped):
     sec = row.get("sector")
     if not sec:
         skipped.append(_skip("SECTOR_CROWDED", "the stock's sector is not known"))
@@ -242,7 +250,7 @@ def _check6(row, c, out, skipped):
                          "todays_list.buy[] sector (NSE Nifty 500 list)", c.get("asof")))
 
 
-def _check7(sym, c, out, skipped):
+def _check_momentum_only(sym, c, out, skipped):
     w = (c.get("watchlist") or {}).get(sym)
     comp = (w or {}).get("components") or {}
     q = _num(comp.get("quality_score"))
@@ -259,7 +267,7 @@ def _check7(sym, c, out, skipped):
                          comp.get("quality_asof") or c.get("asof")))
 
 
-def _check8(sym, c, out, skipped):
+def _check_negative_news(sym, c, out, skipped):
     sn = c.get("stock_news")
     if sn is None:
         skipped.append(_skip("NEGATIVE_NEWS", "the per-stock news layer is not available in this run"))
@@ -276,7 +284,7 @@ def _check8(sym, c, out, skipped):
         skipped.append(_skip("NEGATIVE_NEWS", "today's newspapers were not read, so negative news cannot be ruled out"))
 
 
-def _check9(row, c, out, skipped):
+def _check_sector_against(row, c, out, skipped):
     """DH-3 (G166): sector_trends = sector_trend.build(...) of the run (None = not computed -> skipped)."""
     from decision import sector_trend as st
     tr = c.get("sector_trends")
@@ -284,7 +292,9 @@ def _check9(row, c, out, skipped):
         skipped.append(_skip("SECTOR_AGAINST", "the sector trends were not worked out in this run"))
         return
     sec = row.get("sector")
-    v = st.row_view(sec, tr)
+    # the row's own published view when todays_list attached it (so the line and the row's tag never disagree), else
+    # the stock's view: a bank follows the bank sub-map by its symbol (DH-3b, G181)
+    v = row["sector_trend"] if isinstance(row.get("sector_trend"), dict) else st.row_view(sec, tr, row.get("symbol"))
     if v is None:
         skipped.append(_skip("SECTOR_AGAINST", f"no sector trend for the stock's sector ({sec or 'not known'})"))
         return
@@ -309,10 +319,10 @@ def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
     _check3(sym, ctx, out, skipped)
     _check4(sym, row, ctx, out, skipped)
     _check5(ctx, out, skipped)
-    _check6(row, ctx, out, skipped)
-    _check7(sym, ctx, out, skipped)
-    _check8(sym, ctx, out, skipped)
-    _check9(row, ctx, out, skipped)
+    _check_negative_news(sym, ctx, out, skipped)       # 6
+    _check_sector_against(row, ctx, out, skipped)      # 7
+    _check_sector_crowded(row, ctx, out, skipped)      # 8
+    _check_momentum_only(sym, ctx, out, skipped)       # 9
     return out, skipped
 
 

@@ -89,8 +89,8 @@ def test_at_most_two_lines():
     assert len(ca.case_against(row(), c, max_lines=1)) == 1
     full = ca.evaluate(row(), c)[0]
     assert [x["check"] for x in full] == sorted(x["check"] for x in full)
-    assert codes(full) == ["RED_FLAG", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "SECTOR_CROWDED",
-                           "MOMENTUM_ONLY", "NEGATIVE_NEWS"]
+    assert codes(full) == ["RED_FLAG", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "NEGATIVE_NEWS",
+                           "SECTOR_CROWDED", "MOMENTUM_ONLY"]
 
 
 def test_missing_filings_never_guessed():
@@ -511,19 +511,75 @@ def test_sector_against_line():
     lines = ca.case_against(row(), ctx(sector_trends=_trends()))
     assert codes(lines) == ["SECTOR_AGAINST"]
     x = lines[0]
-    assert x["check"] == 9 and x["number"] == -9.82                     # (90 / 99.8 - 1) x 100
+    assert x["check"] == 7 and x["number"] == -9.82                     # (90 / 99.8 - 1) x 100
     assert x["text"].startswith("Sector against: Nifty Capital Goods below a falling 50-day average")
     assert "99.80" in x["text"] and "108.00" in x["text"] and x["asof"] == ASOF and x["source"]
-    # it is the LAST check of the fixed order: two earlier lines leave it out (the row's sector_trend tag still shows it)
+    # DH-3b (Jay, 16 Dec 2026): check 7, after NEGATIVE_NEWS and before the concentration / model-structure notes
     two = ca.case_against(row(), ctx(sector_trends=_trends(), watchlist=wl(q=0.0),
                                      stock_news={"SYNA": news_row(news=[NEG_NEWS])}))
-    assert codes(two) == ["MOMENTUM_ONLY", "NEGATIVE_NEWS"]
+    assert codes(two) == ["NEGATIVE_NEWS", "SECTOR_AGAINST"]
     # an UP sector gives no line; short history / no trends -> skipped with the reason, never "clear"
     assert codes(ca.case_against(row(), ctx(sector_trends=_trends("UP")))) == ["MARKET_FALL"]
     d = ca.case_against_detail(row(), ctx(sector_trends=_trends("SHORT_HISTORY")))
     sk = {k["code"]: k for k in d["skipped"]}
-    assert "short history" in sk["SECTOR_AGAINST"]["reason"] and sk["SECTOR_AGAINST"]["check"] == 9
+    assert "short history" in sk["SECTOR_AGAINST"]["reason"] and sk["SECTOR_AGAINST"]["check"] == 7
     d2 = ca.case_against_detail(row(), ctx())
     assert any(k["code"] == "SECTOR_AGAINST" and k["reason"] for k in d2["skipped"])
     d3 = ca.case_against_detail(row(sector="Unknown"), ctx(sector_trends=_trends()))
     assert any(k["code"] == "SECTOR_AGAINST" and "Unknown" in k["reason"] for k in d3["skipped"])
+
+
+# ---------------------------------------------------------------- DH-3b: the new fixed order of checks 6-9 (Jay, 16 Dec 2026)
+def test_checks_6_to_9_new_order_stock_and_sector_facts_before_concentration_notes():
+    """Checks 6-9 all fire on one BUY row: the two lines shown are NEGATIVE_NEWS then SECTOR_AGAINST (on main before
+    DH-3b they were SECTOR_CROWDED then MOMENTUM_ONLY). Display only: the order of lines, nothing else."""
+    c = ctx(sector_trends=_trends(), sector_counts={"Capital Goods": 3}, watchlist=wl(q=0.0),
+            stock_news={"SYNA": news_row(news=[NEG_NEWS])})
+    lines = ca.case_against(row(), c)
+    assert codes(lines) == ["NEGATIVE_NEWS", "SECTOR_AGAINST"]
+    assert [x["check"] for x in lines] == [6, 7]
+    full = ca.evaluate(row(), c)[0]
+    assert [(x["code"], x["check"]) for x in full] == [("NEGATIVE_NEWS", 6), ("SECTOR_AGAINST", 7),
+                                                       ("SECTOR_CROWDED", 8), ("MOMENTUM_ONLY", 9)]
+    # checks 1-5 keep their numbers; the fallback stays 0
+    assert {k: ca.CHECK_OF[k] for k in ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY",
+                                        "REGIME_NEAR", "MARKET_FALL")} == {
+        "RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4, "REGIME_NEAR": 5,
+        "MARKET_FALL": 0}
+    # the skipped entries carry the new numbers too
+    sk = {k["code"]: k["check"] for k in ca.case_against_detail(row(), ctx(stock_news=None, watchlist={},
+                                                                           news_overall="MISSING"))["skipped"]}
+    assert sk["NEGATIVE_NEWS"] == 6 and sk["SECTOR_AGAINST"] == 7 and sk["MOMENTUM_ONLY"] == 9
+
+
+def test_rule_glossary_and_contract_describe_nine_checks_in_the_new_order():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    for text in (ca.RULE, json.loads((root / "website/data/glossary.json").read_text(encoding="utf-8"))
+                 ["terms"]["case_against"]["definition"]):
+        assert "nine checks" in text, text[:80]
+        i = [text.index(f"({n})") for n in range(1, 10)]
+        assert i == sorted(i)
+        assert text.index("negative news") < text.index("sector against") < text.index("one sector") \
+            < text.index("momentum")
+    con = json.loads((root / "website/data/contract_latest_2_1.json").read_text(encoding="utf-8"))
+    assert "6 = NEGATIVE_NEWS" in json.dumps(con)
+
+
+def test_sector_against_follows_the_bank_sub_map_and_the_rows_own_sector_trend():
+    """DH-3b (G181): check 7 reads the stock's own view (bank sub-map by symbol), and the row's published sector_trend
+    when present, so the line and the row's tag can never disagree."""
+    from decision import sector_trend as st_
+    fs = _trends("UP", sector="Financial Services")
+    psu = dict(_trends("FALLING")["sectors"]["Capital Goods"], index="Nifty PSU Bank")
+    tr = dict(fs, groups={"Financial Services / Public Sector Bank": psu},
+              symbol_group={"SBIN": "Financial Services / Public Sector Bank"})
+    lines = ca.case_against(row("SBIN", "Financial Services"), ctx(sector_trends=tr, watchlist=wl("SBIN")))
+    assert codes(lines) == ["SECTOR_AGAINST"] and "Nifty PSU Bank" in lines[0]["text"]
+    # a non-bank Financial Services row reads the Financial Services index (UP: no line)
+    assert codes(ca.case_against(row("BAJFINANCE", "Financial Services"),
+                                 ctx(sector_trends=tr, watchlist=wl("BAJFINANCE")))) == ["MARKET_FALL"]
+    # the row's own published view wins (todays_list attaches it before the case against is built)
+    r = dict(row("SBIN", "Financial Services"), sector_trend=st_.row_view("Financial Services", fs))
+    assert codes(ca.case_against(r, ctx(sector_trends=tr, watchlist=wl("SBIN")))) == ["MARKET_FALL"]

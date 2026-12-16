@@ -135,12 +135,14 @@ CHECKS = obj({
     "blocks - nothing upgrades a row; a BUY row has no FAIL pill.")
 SOURCES = arr({"type": "string", "enum": ["QUANT"]})
 CASE_CODES = ["RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR",
-              "SECTOR_CROWDED", "MOMENTUM_ONLY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MARKET_FALL"]
+              "NEGATIVE_NEWS", "SECTOR_AGAINST", "SECTOR_CROWDED", "MOMENTUM_ONLY", "MARKET_FALL"]
 CASE_LINE = obj({
     "code": {"type": "string", "enum": CASE_CODES},
     "check": {"type": "integer", "minimum": 0, "maximum": 9,
-              "description": "The check's place in the fixed order (1-9; 9 = SECTOR_AGAINST, DH-3); 0 = the "
-                             "MARKET_FALL fallback line."},
+              "description": "The check's place in the fixed order (1-9: 1 = RED_FLAG / EXPERT_SELL, 2 = "
+                             "RESULTS_SOON, 3 = STRETCHED, 4 = HIGH_VOLATILITY, 5 = REGIME_NEAR, 6 = NEGATIVE_NEWS, "
+                             "7 = SECTOR_AGAINST, 8 = SECTOR_CROWDED, 9 = MOMENTUM_ONLY; DH-3b order: stock and sector "
+                             "facts before the concentration / model notes); 0 = the MARKET_FALL fallback line."},
     "text": STR, "number": NUM_N, "source": STR, "asof": DATE_N},
     ["code", "check", "text", "number", "source", "asof"],
     "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL "
@@ -157,7 +159,9 @@ SECTOR_TREND = obj({
     ["state", "tag", "kind", "index", "close", "average", "average_prev", "date", "source", "reason"],
     "Optional (DH-3, G166, Jay's addition S16, D85): BUY rows only (a row the live-price guard moved to WATCH keeps "
     "it) - the trend of the stock's sector on the signal close. INDEX = the NSE sectoral price index mapped to the "
-    "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history); PROXY "
+    "stock's NSE industry (engine/config/sector_index_map.json, store index/ from NSE MCP get_index_history; a bank "
+    "by its NSE basic industry: Nifty PSU Bank / Nifty Private Bank / Nifty Bank, else the Financial Services index "
+    "with the reason in basis - DH-3b, G181); PROXY "
     "= the chained median daily return of the industry's member stocks (no index for it; index null, members = how "
     "many). FALLING = close below its 50-session average AND that average below its value 20 sessions earlier; UP = "
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "

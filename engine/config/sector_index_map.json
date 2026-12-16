@@ -6,6 +6,18 @@
  "index_names_source": "NSE MCP get_index_snapshot (date 'today' = 2026-12-16, 153 index names) and cm_get_live_indices group 'sectoral' (21 names), read 16 Dec 2026 about 20:20 IST; names here use the get_index_snapshot spelling, which get_index_history accepts (case-insensitive). niftyindices.com was not reachable from the build sandbox.",
  "proxy_rule": "index null = no NSE sectoral price index for the industry: the trend is taken from the median daily return of the industry's member stocks in the store (split/bonus adjusted), labelled PROXY. An industry missing from this file is treated the same way and says so.",
  "review": "Reviewed in the DH-3 PR like engine/config/theme_map.json; a change of a row is a new reviewed PR, never a tuning step.",
+ "bank_sub_map": {
+  "item": "DH-3b (gap G181, register D120 (2) revised; Jay's delegated choice of 16 Dec 2026)",
+  "sector": "Financial Services",
+  "key": "The NSE Indices basic industry of the stock: column 'basic_industry' of engine/config/universe/nifty500.csv (written by engine/universe/classify.py, NF-3, from official NSE Indices sectoral list membership). A stock counts as a bank when its financial_type is 'bank' or its industry is 'Banks'.",
+  "index_names_source": "NSE MCP get_index_snapshot (date 'today' = 2026-12-16, filter 'bank': Nifty Bank, Nifty PSU Bank, Nifty Private Bank) and cm_get_live_indices group 'sectoral' (NIFTY PSU BANK, NIFTY PVT BANK; nseTimestamp 16-Dec-2026 15:40), read 16 Dec 2026 about 21:45 IST; names use the get_index_snapshot spelling, which get_index_history accepts. get_index_history of Nifty PSU Bank returned 249 sessions for 31 Dec 2024 - 31 Dec 2025 (enough for the 70-session trend); 'No data' for Jan 2022 under both PSU and Private Bank.",
+  "rows": {
+   "Public Sector Bank": {"index": "Nifty PSU Bank", "basis": "Nifty PSU Bank is NSE's index of public sector banks; NSE basic industry 'Public Sector Bank' (11 Nifty 500 stocks on 7 Dec 2026)."},
+   "Private Sector Bank": {"index": "Nifty Private Bank", "basis": "Nifty Private Bank (live name NIFTY PVT BANK) is NSE's index of private sector banks; NSE basic industry 'Private Sector Bank' (10 Nifty 500 stocks on 7 Dec 2026)."}
+  },
+  "other_bank": {"index": "Nifty Bank", "basis": "Nifty Bank is NSE's index of the most liquid banks of both kinds; used for any other NSE bank basic industry (the guideline also lists 'Other Bank')."},
+  "no_sub_class": {"basis": "This bank has no NSE basic-industry sub-class in engine/config/universe/nifty500.csv (the NSE Indices list classification did not fix it): it keeps the Financial Services mapping (Nifty Financial Services) as before DH-3b."}
+ },
  "map": {
   "Automobile and Auto Components": {"index": "Nifty Auto", "basis": "Nifty Auto is NSE's automobile sector index (automobiles and auto components); same industry name in NSE's classification."},
   "Capital Goods": {"index": "Nifty Capital Goods", "basis": "Nifty Capital Goods is named after the same NSE industry. NSE MCP history of this index starts in mid-2026 (no data for Jan 2022 or Jun 2025 on 16 Dec 2026), so it needs at least 70 sessions before it gives a trend."},
@@ -16,7 +28,7 @@
   "Consumer Services": {"index": "Nifty Consumer Services", "basis": "Nifty Consumer Services is named after the same NSE industry (close-only values in the MCP snapshot)."},
   "Diversified": {"index": null, "basis": "No NSE sectoral index for 'Diversified' (one Nifty 500 stock on 7 Dec 2026): PROXY from member stocks, which gives NO_DATA below the 3-member minimum."},
   "Fast Moving Consumer Goods": {"index": "Nifty FMCG", "basis": "Nifty FMCG (NSE sectoral group) is NSE's fast moving consumer goods sector index."},
-  "Financial Services": {"index": "Nifty Financial Services", "basis": "Nifty Financial Services is NSE's financial services sector index; same industry name."},
+  "Financial Services": {"index": "Nifty Financial Services", "basis": "Nifty Financial Services is NSE's financial services sector index; same industry name. Banks with a known sub-class follow bank_sub_map instead (DH-3b, G181)."},
   "Healthcare": {"index": "Nifty Healthcare Index", "basis": "Nifty Healthcare Index (NSE sectoral group, live name NIFTY HEALTHCARE) is NSE's healthcare sector index, the same name as the NSE industry."},
   "Information Technology": {"index": "Nifty IT", "basis": "Nifty IT (NSE sectoral group) is NSE's information technology sector index."},
   "Media, Entertainment & Publication": {"index": "Nifty Media", "basis": "Nifty Media (NSE sectoral group) is NSE's media and entertainment sector index."},

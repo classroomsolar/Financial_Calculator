@@ -889,7 +889,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status),
                  case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
                  case_sessions=_case_sessions(asof, holidays),
-                 sector_trends=_sector_trends(ps, meta, asof, status))
+                 sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv))
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
@@ -937,11 +937,13 @@ def _case_stats(ps, watch, asof, status):
         return None
 
 
-def _sector_trends(ps, meta, asof, status):
+def _sector_trends(ps, meta, asof, status, universe_csv=None):
     """DH-3 (G166): the trend of every universe sector on the signal close - the mapped NSE sectoral index from the
     store's index/ folder, or the PROXY median of the industry's member stocks (engine/decision/sector_trend.py).
     Display only; never stops the run: on any fault the status says failed and the list gets no sector_trend field
-    (case-against check 9 skipped with its reason)."""
+    (case-against check 7 skipped with its reason). DH-3b (G181): banks follow the map's bank_sub_map by the NSE basic
+    industry in the run's own universe file; a fault reading the sub-classes or a bank index leaves the banks on the
+    Financial Services view with the reason in their basis line (bank_error in the status), never a crash."""
     from decision import sector_trend as st_
     try:
         m = st_.load_map()
@@ -952,9 +954,21 @@ def _sector_trends(ps, meta, asof, status):
                 members.setdefault(x["sector"], []).append(sym)
         names = sorted({(rows.get(sec) or {}).get("index") for sec in members} - {None})
         idx = {n: ps.index(n) for n in names}
+        # DH-3b (G181): the banks' NSE sub-classes (never raises) and their three bank indices, each read in its own
+        # try - a bank index that cannot be read is left out of idx, so those banks keep the Financial Services view
+        banks, bank_err = st_.bank_sub_classes(universe_csv, symbols=set(meta or {}))
+        if banks:
+            for n in st_.bank_index_names(m):
+                if n in idx:
+                    continue
+                try:
+                    idx[n] = ps.index(n)
+                    names.append(n)
+                except Exception as e:  # noqa: BLE001 - display only
+                    bank_err = bank_err or f"{n}: {type(e).__name__}: {e}"[:200]
         proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
         mb = {sym: ps.adj(sym) for sec in proxy for sym in members[sec]}
-        tr = st_.build(idx, members, mb, asof, m)
+        tr = st_.build(idx, members, mb, asof, m, banks=banks)
         secs = tr["sectors"]
         no_data = sorted(k for k, v in secs.items() if v["state"] == "NO_DATA")
         short = sorted(k for k, v in secs.items() if v["state"] == "SHORT_HISTORY")
@@ -967,6 +981,8 @@ def _sector_trends(ps, meta, asof, status):
         status["sector_trend"] = {"status": "stale" if no_data else "ok", "error": err, "asof": asof,
                                   "sectors": len(secs), "falling": falling, "short_history": short,
                                   "no_data": no_data, "indices": len(names), "proxy": sorted(proxy),
+                                  "banks": len(tr.get("symbol_group") or {}),
+                                  "bank_error": bank_err or tr.get("bank_error"),
                                   "source": "market-data store index/ (NSE official MCP get_index_history) + "
                                             "engine/config/sector_index_map.json"}
         return tr
