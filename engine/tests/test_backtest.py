@@ -425,3 +425,297 @@ def test_random_seeds_never_trade_on_or_before_signal(tmp_path):
         res = eng.simulate(settings(regime="off", rank_check=random.Random(seed).choice(["weekly", "semi-annual"])))
         assert all(t["trade_date"] > t["signal_date"] for t in res["trades"])
         assert all(v > 0 for _, v in res["curve"])
+
+
+# ================================================================== MB-2 backtest parity (B5-2, 16 Dec 2026)
+# ------------------------------------------------------------------ G045: one ranking function, live = backtest
+def _random_features(n=40, seed=5):
+    rng = random.Random(seed)
+    feats, q = {}, {}
+    for i in range(n):
+        s = f"R{i:03d}"
+        feats[s] = {"mom_6m": rng.gauss(0, 1), "mom_12m": rng.gauss(0, 1), "vol_12m": 0.1 + rng.random(),
+                    "above_ema200": True, "close": 100.0, "ema200": 90.0}
+        q[s] = rng.choice([0.0, 0.0, 0.333333, 0.5, 0.666667, 1.0])
+    return feats, q
+
+
+@pytest.mark.parametrize("variant", list(scoring.WEIGHT_VARIANTS) + ["control_momentum_only"])
+@pytest.mark.parametrize("method", ["percentile", "zscore"])
+def test_backtest_and_live_rank_identical(monkeypatch, variant, method):
+    """G045: the composite arithmetic lives in ONE function (scoring.composite_order) used by both the live
+    rank_universe and backtest.rank_eligible - same features -> same order from both paths."""
+    feats, q = _random_features()
+    w = {**scoring.WEIGHT_VARIANTS, **BCFG["control_weights"]}[variant]
+    shared, comp = scoring.composite_order(feats, q, w, method)
+    assert bt.rank_eligible(feats, q, w, method) == shared
+    assert set(comp) == set(feats) and all("composite" in c for c in comp.values())
+    calls = []
+    real = scoring.composite_order
+    monkeypatch.setattr(scoring, "composite_order", lambda *a, **k: calls.append(a) or real(*a, **k))
+    bt.rank_eligible(feats, q, w, method)
+    assert calls, "backtest.rank_eligible must call scoring.composite_order (one formula place)"
+
+
+def test_live_rank_universe_uses_the_shared_function(monkeypatch):
+    stocks = [{"symbol": f"L{i:02d}", "quality": {"score": (i % 3) / 2}, "closes": [100.0 * (1.001 + 0.0003 * i) ** k
+               * (1 + 0.01 * ((k * (i + 3)) % 7 - 3)) for k in range(300)], "news": {"feed_available": True, "events": []}}
+              for i in range(12)]
+    calls = []
+    real = scoring.composite_order
+    monkeypatch.setattr(scoring, "composite_order", lambda *a, **k: calls.append(a) or real(*a, **k))
+    scoring.rank_universe(stocks, regime={"state": "RISK_ON"},
+                          cfg={"quality_source": "nse_quality_lists", "rank_method": "percentile"})
+    assert calls
+
+
+def test_backtest_features_equal_scoring_price_features(tmp_path):
+    """G045 step 12: the backtest's O(1) prefix-sum features equal scoring.price_features on the same closes,
+    including the short-history and zero-volatility cases."""
+    eng, info = make_engine(tmp_path, n_syms=6)
+    sym, cal = info["symbols"][0], info["sessions"]
+    for day in (cal[252], cal[253], cal[300], cal[-1]):
+        mine, why = eng.d.features(sym, day)
+        live, missing = scoring.price_features(eng.d.closes_upto(sym, day))
+        assert (why is None) == (not missing), day
+        if why is None:
+            for k in ("mom_6m", "mom_12m", "ema200", "vol_12m"):
+                assert abs(mine[k] - live[k]) <= 1e-9 * max(1.0, abs(live[k])), (day, k)
+        else:
+            assert why == missing[0] == "price_history_sessions"
+    # zero volatility: a flat price series
+    flat = tmp_path / "flat"
+    finfo = fx.write_store(flat, n_syms=2)
+    p = bt.store.adj_path(flat, finfo["symbols"][0])
+    bars = [dict(b, open=50.0, close=50.0) for b in bt.store.read_bars(p)]
+    bt.store.write_gz(p, bt.store.to_csv_bytes(bars, bt.store.ADJ_COLUMNS))
+    d = bt.Data(flat, universe_csv=fx.write_universe(tmp_path / "fu.csv", finfo["symbols"]))
+    mine, why = d.features(finfo["symbols"][0], finfo["sessions"][-1])
+    live, missing = scoring.price_features(d.closes_upto(finfo["symbols"][0], finfo["sessions"][-1]))
+    assert mine is None and why == "price_history_zero_volatility" and missing == ["price_history_zero_volatility"]
+
+
+def _variants(cagrs):
+    return {v: {"metrics": {"post_tax": {"cagr": c, "max_drawdown": -0.1}, "rolling_1y_excess_positive_share": 0.6}}
+            for v, c in cagrs.items()}
+
+
+def test_c5_excludes_constant_news():
+    """G045: no historical news exists, so the news variant is a constant - criterion 5 compares the default with
+    the 50/40/10 low-vol variant only; the news weight is NOT_TESTABLE in MODEL_COVERAGE."""
+    bench = {k: {"status": "MISSING"} for k in bt.BENCH_KEYS}
+    v = bt.verdict(_variants({"default_50q_50m": 0.20, "variant_50q_40m_10lowvol": 0.19,
+                              "variant_50q_40m_10news": 0.05}), bench, [])
+    assert 5 not in v["failed_criteria"]
+    assert v["criterion_5_variants"] == ["default_50q_50m", "variant_50q_40m_10lowvol"]
+    v = bt.verdict(_variants({"default_50q_50m": 0.20, "variant_50q_40m_10lowvol": 0.15,
+                              "variant_50q_40m_10news": 0.20}), bench, [])
+    assert 5 in v["failed_criteria"]
+    cov = {r: st for r, st, _ in bt.MODEL_COVERAGE}
+    assert cov["news_weight"] == "NOT_TESTABLE"
+
+
+# ------------------------------------------------------------------ G055: overdraft pays the T-bill rate
+def test_negative_cash_pays_tbill_interest():
+    """BA-2 / ST7-6: cash -10,000 for 30 days at 6% -> 49.32 more owed (simple interest, calendar days / 365,
+    the same accrual as the idle-cash yield)."""
+    assert bt.cash_accrual(-10_000.0, 0.06, 30) == pytest.approx(-49.315068, abs=1e-6)
+    assert round(-10_000.0 + bt.cash_accrual(-10_000.0, 0.06, 30), 2) == -10_049.32
+    assert bt.cash_accrual(10_000.0, 0.06, 30) == pytest.approx(49.315068, abs=1e-6)
+    assert bt.cash_accrual(-10_000.0, None, 30) == 0.0
+
+
+def test_overdraft_after_tax_is_charged_and_blocks_buys(tmp_path):
+    """A tax bill larger than cash leaves a negative balance: the run debits overdraft interest at the in-force rate
+    (reported apart from the idle-cash interest) and places no buy while cash < 0."""
+    eng, info = make_engine(tmp_path, n_syms=12)
+    eng.cash_rate = lambda day: 0.06
+    st = settings(**HOLD1)
+    eng.set_window(eng.weekly_days[60], info["sessions"][-1])
+    res = eng.simulate(st, pay_tax=True)
+    assert "overdraft_interest_inr" in res
+    assert res["overdraft_interest_inr"] <= 0.0
+    # direct check of the decide() guard: no buy order while cash is negative
+    rows = {"rank": {"A": 1}, "order": ["A"], "insuff": {}, "avoid": set(), "liq": {}, "qasof": None, "n_ranked": 200,
+            "feats": {"A": {"above_ema200": True, "demerger": False}}}
+    out = bt.decide(day="2025-01-03", nxt="2025-01-06", total=1_000_000.0, view={}, rows=rows, is_check=True,
+                    st=settings(), pending=[], costs=COSTS, regime_ok=True, sector_of=lambda s: "X", cash=-5.0)
+    assert [o for o in out if o["kind"] == "buy"] == []
+    out = bt.decide(day="2025-01-03", nxt="2025-01-06", total=1_000_000.0, view={}, rows=rows, is_check=True,
+                    st=settings(), pending=[], costs=COSTS, regime_ok=True, sector_of=lambda s: "X", cash=5.0)
+    assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["A"]
+
+
+# ------------------------------------------------------------------ G056: no "out_of_sample" key
+def test_no_out_of_sample_key(tmp_path):
+    """BA-3: the last 12 months were seen while the model was designed - the report never calls them out-of-sample."""
+    eng, info = make_engine(tmp_path, name="oos")
+    rep, path = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    text = path.read_text(encoding="utf-8")
+    assert '"out_of_sample"' not in text and "in_sample_vs_oos" not in text
+    blk = rep["variants"]["default_50q_50m"]["last_12_months_in_sample"]
+    assert "not unseen data" in blk["caveat"] and "paper clock" in blk["caveat"]
+    assert set(blk["post_tax"]) == {"before_last_12_months", "last_12_months"}
+
+
+# ------------------------------------------------------------------ G057: Sortino
+def test_sortino_known_answer():
+    """Sortino on the same daily basis as the Sharpe: (mean daily return x 252 - rf) / (downside deviation x
+    sqrt(252)), downside deviation = sqrt(mean over ALL days of min(r, 0)^2); null when no day is negative."""
+    curve = [["2024-01-01", 100.0], ["2024-01-02", 110.0], ["2024-01-03", 99.0], ["2024-01-04", 99.0],
+             ["2025-01-01", 121.0]]
+    rets = [0.1, 99 / 110 - 1, 0.0, 121 / 99 - 1]
+    dd = math.sqrt(sum(min(r, 0.0) ** 2 for r in rets) / len(rets))
+    want = (sum(rets) / len(rets) * 252 - 0.05) / (dd * math.sqrt(252))
+    assert math.isclose(bt.curve_metrics(curve, 0.05)["sortino"], want, rel_tol=1e-5)
+    up = [["2024-01-01", 100.0], ["2024-01-02", 101.0], ["2024-01-03", 102.0], ["2024-01-04", 103.0]]
+    assert bt.curve_metrics(up, 0.05)["sortino"] is None
+
+
+# ------------------------------------------------------------------ G065: lock-in tests of B3, B5, B7
+def test_semi_annual_days_march_september(eng_info):
+    eng, _ = eng_info
+    assert eng.semi_days, "fixture spans at least one March or September"
+    for d in eng.semi_days:
+        assert d[5:7] in ("03", "09")
+        assert d in eng.weekly_days
+        assert d == max(w for w in eng.weekly_days if w[:7] == d[:7])
+    months = {w[:7] for w in eng.weekly_days if w[5:7] in ("03", "09")}
+    assert {d[:7] for d in eng.semi_days} == months
+
+
+def test_bucket_ranks_201_500():
+    assert bt._bucket(1) == bt._bucket(100) == "top_100"
+    for r in (101, 200, 201, 350, 500):
+        assert bt._bucket(r) == "rank_101_200"
+    assert bt._bucket(None) == "rank_101_200"
+
+
+def test_tax_exceeded_cash_flag(tmp_path):
+    """B7: a tax bill larger than the cash is recorded (TAX_EXCEEDED_CASH in the report) - and, after G055,
+    the overdraft is charged interest."""
+    eng, info = make_engine(tmp_path, n_syms=12)
+    st = settings(regime="off")
+    eng.set_window(eng.weekly_days[55], info["sessions"][-1])
+    orig = costs_tax.fy_tax
+
+    def big(rows, **kw):
+        out = orig(rows, **kw)
+        return {**out, "tax_inr": 1e9} if rows else out
+    import unittest.mock as um
+    with um.patch.object(bt.costs_tax, "fy_tax", big):
+        res = eng.simulate(st, pay_tax=True)
+    assert res["tax_shortfalls"] and res["tax_shortfalls"][0]["tax_inr"] == 1e9
+    v = bt.variant_block({"pre": res, "post": res, "metrics": {
+        "pre_tax": {}, "post_tax": {}, "trade_win_rate": None, "annual_turnover": None, "tax_paid_inr": 0,
+        "buys": 0, "sells": 0, "exit_reasons": {}, "costs_inr": 0, "member_share_of_holdings": None}},
+        info["sessions"][-100], 0.0)
+    assert v["tax_shortfalls"] == res["tax_shortfalls"]
+
+
+# ------------------------------------------------------------------ G036: quality-score modes (comparison only)
+def test_pit_any_mode():
+    """Overlap stock in 1 of its 3 applicable lists: share 0.333 (a, live today), any-list 1.0 (b), count 1 (c)."""
+    sets = {k: set() for k in bt.QUALITY_KEYS + ("nifty200", "midcap150", "smallcap250")}
+    sets["nifty200"] = {"OVL", "BIG"}
+    sets["midcap150"] = {"OVL", "MID"}
+    sets["nifty200_quality30"] = {"OVL"}
+    sets["nifty500_quality50"] = {"MID"}
+    syms = ["OVL", "BIG", "MID", "NON"]
+    a = bt.pit_quality_scores(syms, sets, set(bt.QUALITY_KEYS))
+    b = bt.pit_quality_scores(syms, sets, set(bt.QUALITY_KEYS), mode="any")
+    c = bt.pit_quality_scores(syms, sets, set(bt.QUALITY_KEYS), mode="count")
+    assert a["OVL"] == round(1 / 3, 6) and b["OVL"] == 1.0 and c["OVL"] == 1
+    assert a["MID"] == 0.5 and b["MID"] == 1.0 and c["MID"] == 1
+    assert a["BIG"] == b["BIG"] == c["BIG"] == 0
+    assert a["NON"] == b["NON"] == 0.0 and c["NON"] == 0
+    assert bt.pit_quality_scores(["NON"], sets, set(), mode="any") == {"NON": None}
+
+
+def test_quality_modes_study_in_report(tmp_path):
+    eng, info = make_engine(tmp_path, name="qm")
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    qm = rep["studies"]["verdict_config"]["quality_modes"]
+    assert set(qm["runs"]) == {"pit_share_a", "pit_any_b", "pit_count_c"}
+    assert qm["runs"]["pit_share_a"]["settings"]["qmode"] == "pit"
+    for k in ("pit_any_b", "pit_count_c"):
+        r = qm["runs"][k]
+        assert "monthly_return_post_tax" in r                     # counted as a trial in the deflated Sharpe
+        o = qm["top20_overlap_with_a"][k]
+        assert o["check_dates"] > 0 and 0 <= o["avg_share"] <= 1
+    assert qm["verdict_basis_unchanged"] is True and "research only" in qm["note"]
+    assert rep["verdict"]["basis"] == "post_tax default_50q_50m"
+
+
+# ------------------------------------------------------------------ G046: review-by-exception (D15, ST7-7)
+def test_flagged_series_needs_review_row(tmp_path):
+    """A CA_RESIDUAL_ABOVE_12PCT date without a reviewed row in series_review.json is excluded the way an unadjusted
+    demerger is (window, no buy, not ranked while in the lookback) and flagged; with a reviewed row it is cleared."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    flag = {"SYN003": [f"CA_RESIDUAL_ABOVE_12PCT {cal[k]}"]}
+    eng, _ = make_engine(tmp_path, name="res", n_sessions=n, flags=flag, overrides={"series_review": {"rows": []}})
+    st = settings()
+    assert eng.base(cal[k + 10], True)["insuff"].get("SYN003") == "SERIES_REVIEW_WINDOW_EXCLUDED"
+    assert eng.rows(cal[k + 30], st)["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
+    rv = eng.series_review_status()
+    assert rv["pending"] == [{"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT",
+                              "treatment": "excluded like an unadjusted demerger (window + lookback)"}]
+    row = {"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT", "decision": "CLEARED",
+           "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-16", "evidence": "test"}
+    ok, _ = make_engine(tmp_path, name="ok", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
+    assert "SYN003" not in ok.base(cal[k + 10], True)["insuff"]
+    assert ok.series_review_status()["pending"] == [] and ok.series_review_status()["cleared"][0]["symbol"] == "SYN003"
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "SERIES_REVIEW_PENDING:1" in rep["flags"] and "ADJUSTED_SERIES_NOT_HUMAN_REVIEWED" not in rep["flags"]
+    assert rep["data_review"]["series_review"]["review_file_sha256"]
+    assert rep["data_review"]["series_review"]["store_manifest_sha256"] == eng.d.manifest_sha
+
+
+def test_series_review_file_is_valid():
+    doc = json.loads((bt.ENGINE / "config" / "series_review.json").read_text(encoding="utf-8"))
+    assert doc["schema"] == "series-review-1.0"
+    for r in doc["rows"]:
+        assert {"symbol", "date", "flag", "decision", "reviewed_by", "reviewed_on", "evidence"} <= set(r)
+        assert r["decision"] in ("CLEARED", "EXCLUDE")
+    for b in doc.get("batches") or []:
+        assert {"kind", "verify_report", "store_manifest_sha256", "reviewed_by", "reviewed_on"} <= set(b)
+
+
+# ------------------------------------------------------------------ G051 (reading): long TRI files
+def test_w3b_loader_merges_several_files_for_one_index(tmp_path):
+    """G051 reading: a long-history TRI file next to the 5-year one is merged (overlaps must agree), not overwritten."""
+    import hashlib
+    folder = tmp_path / "bm"
+    folder.mkdir()
+    a = folder / "q30_tri_long.csv"
+    a.write_text("date,tri\n2010-01-04,1000\n2021-12-01,5000\n", encoding="utf-8")
+    b = folder / "q30_tri.csv"
+    b.write_text("date,tri\n2021-12-01,5000\n2021-12-02,5010\n", encoding="utf-8")
+    files = {p.name: {"index_name": "NIFTY200 QUALITY 30", "kind": "total return index (TRI)",
+                      "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+                      "source_url": "https://www.niftyindices.com/BackPage/getTotalReturnIndexString"} for p in (a, b)}
+    (folder / "manifest.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+    res = bt.load_benchmarks(folder)
+    book = res["TRI"]["NIFTY200 QUALITY 30"]
+    assert res["problems"] == []
+    assert book["points"] == {"2010-01-04": 1000.0, "2021-12-01": 5000.0, "2021-12-02": 5010.0}
+    assert sorted(f["file"] for f in book["files"]) == ["q30_tri.csv", "q30_tri_long.csv"]
+    b.write_text("date,tri\n2021-12-01,5100\n2021-12-02,5010\n", encoding="utf-8")
+    files["q30_tri.csv"]["sha256"] = hashlib.sha256(b.read_bytes()).hexdigest()
+    (folder / "manifest.json").write_text(json.dumps({"files": files}), encoding="utf-8")
+    res = bt.load_benchmarks(folder)
+    assert any("disagrees" in p for p in res["problems"])
+
+
+def test_long_history_benchmarks_use_the_full_files():
+    pts = {f"20{y:02d}-06-30": 100.0 * 1.1 ** (y - 10) for y in range(10, 27)}
+    tri = {"NIFTY 50": {"points": pts}, "NIFTY200 MOMENTUM 30": {"points": pts},
+           "NIFTY200 QUALITY 30": {"points": {d: v * 1.01 for d, v in pts.items()}}}
+    out = bt.long_history_benchmarks({"TRI": tri}, 0.0)
+    n50 = out["NIFTY 50 TRI"]
+    assert n50["first_date"] == "2010-06-30" and n50["last_date"] == "2026-06-30"
+    assert math.isclose(n50["cagr"], 0.1, rel_tol=1e-3)
+    assert out[bt.BLEND_KEY]["status"] == "ok" and out[bt.BLEND_KEY]["first_date"] == "2010-06-30"
+    assert "information only" in out["note"]

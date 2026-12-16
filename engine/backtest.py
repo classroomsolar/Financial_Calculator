@@ -445,31 +445,13 @@ def pit_quality_scores(symbols, sets: dict, available: set) -> dict[str, float |
 
 
 def rank_eligible(feats: dict, qscore: dict, weights: dict, method: str, qtransform: str = "percentile") -> list:
-    """Same arithmetic as scoring.rank_universe (lists mode) on precomputed features -> ordered symbols.
-    qtransform 'nonmember_neutral' (member-ceiling study only): non-members (score 0) get quality 0.5,
-    members 0.5 + 0.5 x their percentile among members."""
-    elig = sorted(feats)
-    cap = scoring.DEFAULTS["winsor_z"]
-    z6 = scoring._zscores({s: feats[s]["mom_6m"] for s in elig}, cap)
-    z12 = scoring._zscores({s: feats[s]["mom_12m"] for s in elig}, cap)
-    mom = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in elig}
-    if method == "percentile":
-        if qtransform == "nonmember_neutral":
-            mem = {s: qscore[s] for s in elig if qscore[s] > 0}
-            pm = scoring.percentile_ranks(mem)
-            qp = {s: (0.5 + 0.5 * pm[s]) if s in pm else 0.5 for s in elig}
-        else:
-            qp = scoring.percentile_ranks({s: qscore[s] for s in elig})
-        pct = {"quality": qp, "momentum": scoring.percentile_ranks(mom),
-               "low_vol": scoring.percentile_ranks({s: -feats[s]["vol_12m"] for s in elig}),
-               "news": {s: 1.0 for s in elig}}
-        comp = {s: round(sum(weights[k] * pct[k][s] for k in ("quality", "momentum", "low_vol", "news")), 12)
-                for s in elig}
-        return sorted(elig, key=lambda s: (-comp[s], -pct["momentum"][s], s))
-    q = scoring._zscores({s: qscore[s] for s in elig}, cap)
-    lv = scoring._zscores({s: -feats[s]["vol_12m"] for s in elig}, cap)
-    comp = {s: weights["quality"] * q[s] + weights["momentum"] * mom[s] + weights["low_vol"] * lv[s] for s in elig}
-    return sorted(elig, key=lambda s: (-comp[s], s))
+    """Ordered symbols from precomputed features with THE live formula (G045, MB-2): scoring.composite_order, the
+    one function scoring.rank_universe also calls - so the backtest can never keep its own copy of the maths.
+    No historical news exists, so no stock is adverse (the news component is the same constant for every stock).
+    qtransform 'nonmember_neutral' (member-ceiling study only): see scoring.composite_order."""
+    if not feats:
+        return []
+    return scoring.composite_order(feats, qscore, weights, method, qtransform=qtransform)[0]
 
 
 # =====================================================================================  benchmarks
@@ -590,12 +572,13 @@ def rf_scalar(curve: list, rf) -> float:
 
 
 def curve_metrics(curve: list, rf) -> dict:
-    """Contract definitions: CAGR by 365.25 days, max drawdown (negative), population stdev x sqrt(252).
+    """Contract definitions: CAGR by 365.25 days, max drawdown (negative), population stdev x sqrt(252); Sortino on
+    the same daily basis (G057).
     rf: annual risk-free rate, or a point-in-time callable (see rf_scalar)."""
     rf = rf_scalar(curve, rf)
     pts = [(dt.date.fromisoformat(a), float(b)) for a, b in curve]
     if len(pts) < 3 or any(v <= 0 for _, v in pts):
-        return {"cagr": None, "max_drawdown": None, "volatility": None, "sharpe": None}
+        return {"cagr": None, "max_drawdown": None, "volatility": None, "sharpe": None, "sortino": None}
     days = (pts[-1][0] - pts[0][0]).days
     cagr = (pts[-1][1] / pts[0][1]) ** (365.25 / days) - 1
     peak, mdd = pts[0][1], 0.0
@@ -605,8 +588,12 @@ def curve_metrics(curve: list, rf) -> dict:
     rets = [b[1] / a[1] - 1 for a, b in zip(pts, pts[1:])]
     vol = statistics.pstdev(rets) * math.sqrt(252)
     sharpe = (statistics.fmean(rets) * 252 - rf) / vol if vol else None
+    # G057 (MB-2): Sortino on the Sharpe's own daily basis - downside deviation = sqrt(mean over ALL days of
+    # min(r, 0)^2) x sqrt(252), target 0 per day, the same in-force risk-free number; null when no day is negative
+    dd = math.sqrt(sum(min(r, 0.0) ** 2 for r in rets) / len(rets)) * math.sqrt(252)
+    sortino = (statistics.fmean(rets) * 252 - rf) / dd if dd else None
     return {"cagr": _r(cagr, 8), "max_drawdown": _r(mdd, 8), "volatility": _r(vol, 8),
-            "sharpe": _r(sharpe, 6)}
+            "sharpe": _r(sharpe, 6), "sortino": _r(sortino, 6)}
 
 
 def sub_curve(curve, start, end=None):
@@ -665,13 +652,22 @@ def fill_price(data: Data, s: str, day: str, execution: str = "next_open") -> tu
     return aopen, (data.raw_open[s].get(day) or aopen)
 
 
+def cash_accrual(cash: float, rate: float | None, days: int) -> float:
+    """Simple interest on the cash balance for `days` calendar days at the annual `rate` (/365): positive cash
+    earns the idle-cash yield; a NEGATIVE balance (only after an FY tax bill larger than the cash, B7) pays the
+    same in-force 91-day T-bill rate (G055, BA-2 / ST7-6). rate None (not sourced) or 0 -> 0."""
+    if not rate or not cash:
+        return 0.0
+    return cash * float(rate) * days / 365.0
+
+
 def _bucket(rank):
     """rules.liquidity_bucket: top_100 for liquidity rank <= 100, else rank_101_200 (also for ranks 201-500)."""
     return "top_100" if isinstance(rank, int) and rank <= 100 else "rank_101_200"
 
 
 def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None,
-           excluded=None) -> list:
+           excluded=None, cash=None, rate_flags=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
     view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
@@ -681,7 +677,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     Buys (D21, S5): only on a rank-check day (or every day with refill 'on_day'), regime RISK_ON, at least
     min_universe ranked, top-N with own close >= 200-EMA, no unadjusted demerger in the lookback, a free
     slot of N, sector cap floor(sector_cap x N) counting held-after-sells and pending buys.
-    excluded(symbol, day) (backtest only, W3.4): True -> no buy (the fill day is inside a demerger window)."""
+    excluded(symbol, day) (backtest only, W3.4): True -> no buy (the fill day is inside a demerger window).
+    cash (backtest only, G055): a negative balance after an FY tax bill -> no new buy until cash is back above 0.
+    rate_flags (set, G062): EXPIRED_RATE flags of the holding-period constant used by the tax-aware delay go here."""
     n_pos = int(st["positions"])
     weight = 1.0 / n_pos
     hold = int(st["hold_rank"])
@@ -713,7 +711,10 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             listed = rk is not None or s in rows["insuff"] or s in rows["avoid"]
             if not listed or (s not in rows["insuff"] and (rk is None or rk > hold)):
                 lt_from = costs_tax.add_months(dt.date.fromisoformat(p["entry_date"]), 12) + dt.timedelta(days=1)
-                short = not costs_tax.is_long_term(p["entry_date"], nxt, costs)
+                lt, lt_flags = costs_tax.is_long_term_info(p["entry_date"], nxt, costs)
+                short = not lt
+                if rate_flags is not None:
+                    rate_flags.update(lt_flags)
                 days_lt = (lt_from - dt.date.fromisoformat(nxt)).days
                 if rk is not None and band[0] <= rk <= band[1] and short and 0 < days_lt <= st["delay_days"]:
                     continue
@@ -722,7 +723,7 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
                 continue
         if total > 0 and p["value"] / total > st["trim_above"]:
             order("trim", s, "trim", fraction=round(1 - weight / (p["value"] / total), 6))
-    if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"]:
+    if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
         pend_buys = [o for o in pending if o["kind"] == "buy"]
         free = n_pos - len(held_after) - len(pend_buys)
@@ -988,7 +989,8 @@ class Engine:
         member_share, tax_shortfalls = [], []
         slip = float(st["slippage"])
         execution = st.get("execution", "next_open")
-        interest = 0.0
+        interest = overdraft_interest = 0.0
+        rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
         dividends_inr, div_credits = 0.0, []
         div_missing: dict[str, dict] = {}       # symbol -> {"sessions", "from", "to", "reason"} held without dividend data
         div_unparsed: dict[tuple, dict] = {}
@@ -1010,6 +1012,7 @@ class Engine:
             if not rows and not cf_st and not cf_lt:
                 return
             res = costs_tax.fy_tax(rows, carried_stcl=cf_st, carried_ltcl=cf_lt, constants=costs)
+            rate_flags.update(f for f in res.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
             cf_st, cf_lt = res["carry_forward_stcl"], res["carry_forward_ltcl"]
             tax_by_fy[fy] = {"tax_inr": res["tax_inr"], "carry_forward_stcl": res["carry_forward_stcl"],
                              "carry_forward_ltcl": res["carry_forward_ltcl"], "paid_on": day}
@@ -1020,12 +1023,15 @@ class Engine:
 
         for i, day in enumerate(days):
             # 0. idle cash earns the sourced yield in force on the previous session (W3.5; 0 when not sourced)
-            if i and cash > 0:
-                y = self.cash_rate(days[i - 1]) or 0.0
-                if y:
-                    gain = cash * y * (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[i - 1])).days / 365.0
-                    cash += gain
+            #    G055 (BA-2 / ST7-6): a negative balance (FY tax larger than the cash) pays the same in-force rate
+            if i and cash:
+                gain = cash_accrual(cash, self.cash_rate(days[i - 1]),
+                                    (dt.date.fromisoformat(day) - dt.date.fromisoformat(days[i - 1])).days)
+                cash += gain
+                if gain > 0:
                     interest += gain
+                else:
+                    overdraft_interest += gain
             # 0b. cash dividends (batch 6C, 6.5): a stock held at the previous close earns every NSE MCP DIVIDEND row
             #     whose ex-date is after the previous session and on/before today, per raw share held, credited on
             #     the ex-date BEFORE today's fills (a buy at today's open is ex-dividend; a sell at today's open still
@@ -1088,6 +1094,7 @@ class Engine:
                     invest = want - c if want + c > cash else want
                     cb = costs_tax.trade_cost("buy", invest, day, liquidity_bucket=o["bucket"],
                                               slippage_multiplier=slip, constants=costs)
+                    rate_flags.update(f for f in cb.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
                     c = cb["total_inr"]
                     cash -= invest + c               # the cash cost includes STT
                     # tax basis WITHOUT STT (6A.1, costs_tax.STT_TAX_RULE): purchase value + the other buy charges
@@ -1108,6 +1115,7 @@ class Engine:
                     value = p["invested"] * p["fraction"] * frac * aopen / p["entry_open"]
                     cs = costs_tax.trade_cost("sell", value, day, liquidity_bucket=o["bucket"],
                                               slippage_multiplier=slip, constants=costs)
+                    rate_flags.update(f for f in cs.get("flags") or [] if f.startswith("EXPIRED_RATE:"))
                     c = cs["total_inr"]
                     basis = p["basis"] * p["fraction"] * frac
                     gain = value - cs["tax_deductible_inr"] - basis      # STT out of the sale deductions (6A.1)
@@ -1182,10 +1190,13 @@ class Engine:
                     dem_exits.append({"symbol": sym, "signal_date": day, "ex_date": w["ex_date"]})
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
-                              today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None)
+                              today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
+                              cash=cash, rate_flags=rate_flags)
         held_gaps += list(gap_open.values())
         return {"curve": curve, "trades": trades, "tax_by_fy": tax_by_fy,
-                "cash_interest_inr": round(interest, 2), "held_across_gaps": held_gaps,
+                "cash_interest_inr": round(interest, 2), "overdraft_interest_inr": round(overdraft_interest, 2),
+                "rate_flags": sorted(rate_flags),
+                "held_across_gaps": held_gaps,
                 "dividends_inr": round(dividends_inr, 2), "dividend_credits": div_credits,
                 "dividends_not_included": sorted(div_missing.values(), key=lambda m: m["symbol"]),
                 "dividend_amount_unparsed": [div_unparsed[k] for k in sorted(div_unparsed)],
@@ -1258,7 +1269,7 @@ def run_pair(eng: Engine, st: Settings, rf: float, bench_tri: dict, *, record_tr
 
 
 def variant_block(res, oos_start, rf) -> dict:
-    """One weight variant in the contract 1.1 shape (curves, trades, tax_by_fy, metrics, in-sample vs OOS)."""
+    """One weight variant in the contract 1.1 shape (curves, trades, tax_by_fy, metrics, last 12 months - in-sample)."""
     m = res["metrics"]
     return {"equity_curve_pre_tax": res["pre"]["curve"], "equity_curve_post_tax": res["post"]["curve"],
             "trades": res["post"]["trades"],
@@ -1271,8 +1282,10 @@ def variant_block(res, oos_start, rf) -> dict:
                         "tax_paid_inr": m["tax_paid_inr"], "buys": m["buys"], "sells": m["sells"],
                         "exit_reasons": m["exit_reasons"], "costs_inr": m["costs_inr"],
                         "member_share_of_holdings": m["member_share_of_holdings"]},
-            "in_sample_vs_oos": split_metrics(res, oos_start, rf),
-            "tax_shortfalls": res["post"]["tax_shortfalls"]}
+            "last_12_months_in_sample": split_metrics(res, oos_start, rf),
+            "tax_shortfalls": res["post"]["tax_shortfalls"],
+            "overdraft_interest_inr": res["post"].get("overdraft_interest_inr", 0.0),
+            "rate_flags": res["post"].get("rate_flags", [])}
 
 
 def cell_criteria(row: dict, bench: dict) -> dict:
@@ -1385,12 +1398,17 @@ def short_metrics(res, oos_start=None):
     return out
 
 
+LAST_12M_CAVEAT = ("not unseen data (BA-3): the whole window, its last 12 months included, was seen while the model "
+                   "and its rules were chosen; the paper clock is the real test")
+
+
 def split_metrics(res, oos_start, rf):
-    out = {}
+    """G056 (BA-3): metrics before and over the last 12 months - both IN-SAMPLE (never called out-of-sample)."""
+    out = {"caveat": LAST_12M_CAVEAT, "last_12_months_from": oos_start}
     for side, key in (("pre_tax", "pre"), ("post_tax", "post")):
         c = res[key]["curve"]
-        out[side] = {"in_sample": curve_metrics([p for p in c if p[0] <= oos_start], rf),
-                     "out_of_sample": curve_metrics([p for p in c if p[0] >= oos_start], rf)}
+        out[side] = {"before_last_12_months": curve_metrics([p for p in c if p[0] <= oos_start], rf),
+                     "last_12_months": curve_metrics([p for p in c if p[0] >= oos_start], rf)}
     return out
 
 
@@ -1491,6 +1509,7 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
         out[key]["index_fund_shadow"] = {k: v for k, v in sh.items() if k != "equity_curve"}
         if sh["status"] != "ok":
             flags.append(f"INDEX_FUND_SHADOW_NOT_COMPUTED:{key}")
+        flags += sh.get("rate_flags") or []                  # G062: expired tax constants of the shadow
     # batch B2 (6D.5, D39 test 1): the 50/50 NIFTY200 Momentum 30 + Quality 30 TRI blend, rebalanced monthly
     mom, qual = out.get("NIFTY200 MOMENTUM 30 TRI") or {}, out.get("NIFTY200 QUALITY 30 TRI") or {}
     if mom.get("status") == "ok" and qual.get("status") == "ok":
@@ -1581,11 +1600,13 @@ def index_fund_shadow(tri_curve: list, *, index_key: str, costs: dict | None, fu
     load = end_val * vals["exit_load_pct"] / 100.0 if held_days < vals["exit_load_within_days"] else 0.0
     gain = end_val - load - start
     tax = costs_tax.fy_tax([{"buy_date": d0, "sell_date": d1, "gain_inr": gain}], constants=costs)
+    lt, lt_flags = costs_tax.is_long_term_info(d0, d1, costs)
     after = end_val - load - tax["tax_inr"]
     yrs = held_days / 365.25
     out.update(status="ok", reason=None, equity_curve=curve, end_value_before_tax=round(end_val, 2),
                exit_load_inr=round(load, 2), gain_inr=round(gain, 2),
-               term="LONG_TERM" if costs_tax.is_long_term(d0, d1, costs) else "SHORT_TERM",
+               term="LONG_TERM" if lt else "SHORT_TERM",
+               rate_flags=sorted({*lt_flags, *(f for f in tax.get("flags") or [] if f.startswith("EXPIRED_RATE:"))}),
                tax_inr=tax["tax_inr"], ltcg_exemption_used=tax.get("ltcg_exemption_used"),
                end_value_after_tax=round(after, 2),
                cagr_after_tax=_r((after / start) ** (1 / yrs) - 1, 8) if yrs > 0 and after > 0 else None)
@@ -1637,6 +1658,8 @@ MODEL_COVERAGE = [
     ("idle_cash_tbill", "TESTED", "RBI 91-day T-bill history (6C-M5)"),
     ("red_flag_exit_and_block", "NOT_TESTABLE", "no dated historical SEBI/RBI/IBBI/newspaper red-flag feed"),
     ("news_and_expert_calls", "NOT_TESTABLE", "no historical newspaper facts (the reader started 9 Dec 2026)"),
+    ("news_weight", "NOT_TESTABLE", "variant_50q_40m_10news runs with a constant news score (no historical news); "
+                                    "reported, left out of criterion 5 (G045)"),
     ("data_freshness_no_new_buys", "NOT_TESTABLE", "live operations guard (store coverage, stale feeds)"),
     ("live_price_guard", "NOT_TESTABLE", "live quote at order time (B3 step L.2)"),
     ("algo_exit_blocks_buy", "NOT_IN_MODEL_TEST", "decision 25: algo strategies are research-only (6A.3)"),
@@ -1653,6 +1676,9 @@ def model_coverage() -> dict:
             "not_testable": [r["rule"] for r in rows if r["status"] == "NOT_TESTABLE"],
             "not_in_model_test": [r["rule"] for r in rows if r["status"] == "NOT_IN_MODEL_TEST"],
             "model_json_sell_rule_keys_used": list(MODEL_JSON_KEYS_USED)}
+
+
+C5_EXCLUDED = ("variant_50q_40m_10news",)
 
 
 def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
@@ -1675,10 +1701,16 @@ def verdict(main: dict, bench: dict, flags: list[str]) -> dict:
         share = d0.get("rolling_1y_excess_positive_share")
         if share is None or share < 0.5:
             failed.append(4)
-    if any(post[v] is None or abs(post[v] - post["default_50q_50m"]) > 0.02 for v in post):
+    # G045 (MB-2): criterion 5 compares only weightings the data can tell apart - the news variant has no
+    # historical news (a constant score), so it is reported but left out of C5 (news weight NOT_TESTABLE)
+    c5 = [v for v in post if v not in C5_EXCLUDED]
+    if any(post[v] is None or abs(post[v] - post["default_50q_50m"]) > 0.02 for v in c5):
         failed.append(5)
     return {"result": "PASS" if not failed else "FAIL", "failed_criteria": sorted(failed),
             "failed_because": why, "basis": "post_tax default_50q_50m",
+            "criterion_5_variants": c5,
+            "criterion_5_rule": "post-tax CAGR of each weighting within 2 points of the default; the news variant is "
+                                "left out (NEWS_VARIANT_NO_HISTORY: constant news score, G045)",
             "basis_settings": "PIT quality lists, percentile ranks, weekly check, regime gate on (NIFTY 50 200-EMA), "
                               "model.json sell rules"}
 
@@ -1694,7 +1726,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     end = end or eng.cal[-1]
     eng.set_window(start, end)
     oos_start = next(d for d in eng.cal if d >= costs_tax.add_months(dt.date.fromisoformat(end), -int(bcfg["oos_months"])).isoformat())
-    log(f"window {start} .. {end}  (OOS from {oos_start}); store first session {eng.cal[0]}")
+    log(f"window {start} .. {end}  (last 12 months from {oos_start}, in-sample); store first session {eng.cal[0]}")
     tri = eng.bench.get("TRI") or {}
     bench, bflags = bench_section(eng, start, end, rf)
     bench_extra = bench_index_only(eng, start, end)
@@ -1760,6 +1792,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     elif rf_first > start:
         flags.append(f"RISK_FREE_RATE_ZERO_BEFORE:{rf_first}")
     rf_main = rf_scalar(d_post["curve"], rf)
+    rate_flags_all: set[str] = set()                   # G062: EXPIRED_RATE flags of every run, never dropped
+    for r_ in list(main_runs.values()) + list(vwap_runs.values()):
+        rate_flags_all.update(r_["post"].get("rate_flags") or [])
 
     def summarize(label, st, extra=None):
         res = run_pair(eng, st, rf, tri, record_trades=True)
@@ -1767,7 +1802,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                                                                  "hold_rank", "stop_entry", "stop_high", "rank_check",
                                                                  "refill", "regime", "s4", "slippage",
                                                                  "execution", "past_members")},
-               **short_metrics(res), "in_sample_vs_oos": split_metrics(res, oos_start, rf),
+               **short_metrics(res), "last_12_months_in_sample": split_metrics(res, oos_start, rf),
                "sells_on_unadjusted_demerger_date": [
                    {k: t[k] for k in ("symbol", "signal_date", "exit_reason", "realised_gain_inr")}
                    for t in res["post"]["trades"] if t["side"] == "sell" and (t["symbol"], t["signal_date"]) in dem_dates]}
@@ -1779,6 +1814,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         # Audit A (AUD-A-06): every run keeps its calendar-month post-tax returns, so the deflated Sharpe ratio can put
         # every trial on the observed basis (monthly excess vs the NIFTY 50 TRI; research/backtest_evidence.py)
         row["monthly_return_post_tax"] = monthly_returns_of(res["post"]["curve"])
+        rate_flags_all.update(res["post"].get("rate_flags") or [])          # G062
         row["_series"] = res["post"]["member_share_series"]
         return row
 
@@ -2009,6 +2045,10 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     review["cash_yield"] = {
         "source": bcfg.get("cash_yield"), "first_sourced_session_in_window": cy_first,
         "default_50q_50m_post_tax_interest_inr": d_post["cash_interest_inr"],
+        "default_50q_50m_post_tax_overdraft_interest_inr": d_post.get("overdraft_interest_inr", 0.0),
+        "overdraft_rule": "G055 (BA-2 / ST7-6): after an FY tax bill larger than the cash the negative balance pays the "
+                          "same in-force 91-day T-bill rate (simple interest per calendar day) and no new buy is placed "
+                          "until cash is back above zero; flag TAX_EXCEEDED_CASH kept",
         "risk_free_rate_window_average": rf_main, "risk_free_first_sourced_session_in_window": rf_first,
         "note": "costs_tax.json risk_free_and_cash_yield (RBI 91-day T-bill cut-off yield, dated entries); a session "
                 "before the first sourced entry earns 0 and adds 0 to the risk-free average (never a later rate "
@@ -2083,6 +2123,9 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     for v, x in vwap_variants.items():
         if x["tax_shortfalls"]:
             flags.append(f"TAX_EXCEEDED_CASH:t1_vwap:{v}")
+    flags += sorted(rate_flags_all)                      # G062 (AUD-B-09): tax / cost constants past their end date
+    if d_post.get("overdraft_interest_inr"):
+        flags.append("OVERDRAFT_INTEREST_CHARGED")       # G055: tax larger than cash, interest debited
     flags = sorted(set(flags))
 
     inputs = {"store_manifest_sha256": eng.d.manifest_sha,

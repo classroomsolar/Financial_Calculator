@@ -3,7 +3,7 @@
   "about": "Settings for engine/backtest.py (Step 4). Frozen before the run; the model itself (weights, rank_method, sell rules, top_n, hold_rank) is read from engine/config/model.json and engine/scoring.py WEIGHT_VARIANTS, never redefined here. Costs and tax come only from engine/config/costs_tax.json via engine/costs_tax.py.",
   "contract_version": "1.1",
   "oos_months": 12,
-  "oos_note": "The last 12 months of the store are out-of-sample: every metric is also reported separately for the in-sample part and the OOS part.",
+  "oos_note": "G056 (BA-3): every metric is also reported for the last 12 months of the window and for the part before them (report field last_12_months_in_sample). Both parts are IN-SAMPLE - the whole window was seen while the model was chosen - so the report never calls the last 12 months out-of-sample; the paper clock is the real test. The key keeps its old name oos_months.",
   "initial_capital_from": "model.json paper_ledger.start_value_inr",
   "initial_capital_note": "Rs 10 lakh notional (S9). Tax results depend on this size because the LTCG exemption is a fixed rupee amount.",
   "fractional_quantities": true,

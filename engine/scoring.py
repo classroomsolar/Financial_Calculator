@@ -180,6 +180,58 @@ def percentile_ranks(values: dict[str, float]) -> dict[str, float]:
     return out
 
 
+COMPONENTS = ("quality", "momentum", "low_vol", "news")
+
+
+def composite_order(feats: dict, quality: dict, weights: dict, method: str, *, adverse=None,
+                    qtransform: str = "percentile", cap: float | None = None) -> tuple[list, dict]:
+    """THE composite arithmetic (G045, MB-2): one function used by the live rank_universe and by the backtest
+    (backtest.rank_eligible), so the two can never drift apart.
+
+    feats: {symbol: {"mom_6m", "mom_12m", "vol_12m", ...}} (price_features output); quality: {symbol: score};
+    weights: {quality, momentum, low_vol, news} (missing keys = 0); method "percentile" | "zscore";
+    adverse: symbols with an adverse news event (news percentile 0 / z -cap; everyone else 1 / 0) - the backtest
+    has no historical news, so it passes none and the news component is the same constant for every stock.
+    qtransform "nonmember_neutral" (backtest member-ceiling study only, percentile): non-members (score 0) get
+    quality 0.5, members 0.5 + 0.5 x their percentile among members.
+    -> (ordered symbols, {symbol: {quality_z, momentum_z, low_vol_z, composite[, quality_pct, momentum_pct]}}).
+    Order: percentile - composite, then momentum_pct, then symbol; zscore - composite, then symbol."""
+    cap = DEFAULTS["winsor_z"] if cap is None else cap
+    w = {k: float((weights or {}).get(k, 0.0)) for k in COMPONENTS}
+    adverse = set(adverse or ())
+    elig = sorted(feats)
+    z6 = _zscores({s: feats[s]["mom_6m"] for s in elig}, cap)
+    z12 = _zscores({s: feats[s]["mom_12m"] for s in elig}, cap)
+    momentum = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in elig}
+    quality_z = _zscores({s: quality[s] for s in elig}, cap)
+    lowvol = _zscores({s: -feats[s]["vol_12m"] for s in elig}, cap)
+    comp = {s: {"quality_z": quality_z[s], "momentum_z": momentum[s], "low_vol_z": lowvol[s]} for s in elig}
+    if method == "percentile":
+        # AD11 "rank-based" (lead decision 8 Dec 2026): a near-binary quality score z-scores to about
+        # +2.85 / -0.52 and swamps momentum; percentile ranks put both halves on the same 0..1 scale.
+        if qtransform == "nonmember_neutral":
+            pm = percentile_ranks({s: quality[s] for s in elig if quality[s] > 0})
+            qp = {s: (0.5 + 0.5 * pm[s]) if s in pm else 0.5 for s in elig}
+        elif qtransform == "percentile":
+            qp = percentile_ranks({s: quality[s] for s in elig})
+        else:
+            raise ValueError(f"unknown qtransform {qtransform!r}")
+        pct = {"quality": qp, "momentum": percentile_ranks(momentum),
+               "low_vol": percentile_ranks({s: -feats[s]["vol_12m"] for s in elig}),
+               "news": {s: (0.0 if s in adverse else 1.0) for s in elig}}
+        for s in elig:
+            comp[s].update(composite=round(sum(w[k] * pct[k][s] for k in COMPONENTS), 12),
+                           quality_pct=pct["quality"][s], momentum_pct=pct["momentum"][s])
+        return sorted(elig, key=lambda s: (-comp[s]["composite"], -comp[s]["momentum_pct"], s)), comp
+    if method != "zscore":
+        raise ValueError(f"unknown rank_method {method!r}")
+    for s in elig:
+        news = -cap if s in adverse else 0.0
+        comp[s]["composite"] = (w["quality"] * quality_z[s] + w["momentum"] * momentum[s]
+                                + w["low_vol"] * lowvol[s] + w["news"] * news)
+    return sorted(elig, key=lambda s: (-comp[s]["composite"], s)), comp
+
+
 def quality_inputs(f: dict, group: str = "non_financial", missing: list | None = None) -> dict[str, float]:
     """Quality metrics available for one stock in its peer group. Appends absent ones to `missing`.
     Only the group's own metrics are read: a bank's debt_to_equity is never looked at."""
@@ -328,31 +380,28 @@ def rank_universe(stocks: list[dict], *, regime: dict | None = None, weights: di
             eligible.remove(sym)
 
     cap = cfg["winsor_z"]
-    if cfg["quality_source"] == "nse_quality_lists":
-        # same treatment as each momentum input: one z-score across the whole eligible universe
-        quality = _zscores({s: rows[s]["_m"]["quality_score"] for s in eligible}, cap)
-    else:
-        quality = peer_group_quality({sym: (rows[sym]["_g"], rows[sym]["_m"]) for sym in eligible}, cap)
-    z6 = _zscores({s: rows[s]["_f"]["mom_6m"] for s in eligible}, cap)
-    z12 = _zscores({s: rows[s]["_f"]["mom_12m"] for s in eligible}, cap)
-    momentum = {s: 0.5 * z6[s] + 0.5 * z12[s] for s in eligible}
-    lowvol = _zscores({s: -rows[s]["_f"]["vol_12m"] for s in eligible}, cap)
-    news = {s: (-cap if rows[s]["_adverse"] else 0.0) for s in eligible}
-
+    feats = {s: rows[s]["_f"] for s in eligible}
+    adverse = {s for s in eligible if rows[s]["_adverse"]}
     pct = None
-    if cfg["rank_method"] == "percentile":
-        # AD11 "rank-based" (lead decision 8 Dec 2026): a near-binary quality score z-scores to about
-        # +2.85 / -0.52 and swamps momentum; percentile ranks put both halves on the same 0..1 scale.
-        pct = {"quality": percentile_ranks({s: rows[s]["_m"]["quality_score"] for s in eligible}),
-               "momentum": percentile_ranks(momentum),
-               "low_vol": percentile_ranks({s: -rows[s]["_f"]["vol_12m"] for s in eligible}),
-               "news": {s: (0.0 if rows[s]["_adverse"] else 1.0) for s in eligible}}
-        composite = {s: round(sum(w[k] * pct[k][s] for k in ("quality", "momentum", "low_vol", "news")), 12)
-                     for s in eligible}
-        ordered = sorted(eligible, key=lambda s: (-composite[s], -pct["momentum"][s], s))
+    if cfg["quality_source"] == "nse_quality_lists":
+        # G045 (MB-2): the one shared formula; quality = one z-score / percentile across the eligible universe
+        ordered, comp = composite_order(feats, {s: rows[s]["_m"]["quality_score"] for s in eligible}, w,
+                                        cfg["rank_method"], adverse=adverse, cap=cap)
+        quality = {s: comp[s]["quality_z"] for s in eligible}
+        momentum = {s: comp[s]["momentum_z"] for s in eligible}
+        lowvol = {s: comp[s]["low_vol_z"] for s in eligible}
+        composite = {s: comp[s]["composite"] for s in eligible}
+        if cfg["rank_method"] == "percentile":
+            pct = {"quality": {s: comp[s]["quality_pct"] for s in eligible},
+                   "momentum": {s: comp[s]["momentum_pct"] for s in eligible}}
     else:
-        composite = {s: w["quality"] * quality[s] + w["momentum"] * momentum[s]
-                     + w["low_vol"] * lowvol[s] + w["news"] * news[s] for s in eligible}
+        # legacy fundamentals path (z-score only): peer-group quality, then the same momentum / low-vol / news terms
+        quality = peer_group_quality({sym: (rows[sym]["_g"], rows[sym]["_m"]) for sym in eligible}, cap)
+        _, comp = composite_order(feats, {s: 0.0 for s in eligible}, w, "zscore", adverse=adverse, cap=cap)
+        momentum = {s: comp[s]["momentum_z"] for s in eligible}
+        lowvol = {s: comp[s]["low_vol_z"] for s in eligible}
+        composite = {s: w["quality"] * quality[s] + w["momentum"] * momentum[s] + w["low_vol"] * lowvol[s]
+                     + w["news"] * (-cap if s in adverse else 0.0) for s in eligible}
         ordered = sorted(eligible, key=lambda s: (-composite[s], s))
     n = len(ordered)
     state = (regime or {}).get("state", "UNKNOWN")
