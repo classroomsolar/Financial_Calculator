@@ -694,3 +694,90 @@ def test_publish_refuses_a_session_id_that_would_break_the_log_line(tmp_path, re
     out = finalized_out(tmp_path)
     assert session_mode.publish(out, DATE, CFG, repo=clone, sleep=lambda s: None, session="a b\nc") == 1
     assert remote_files(remote) == []
+
+
+# ---------------------------------------------------------------- NF-2 (plan item 7): page proof on the text route
+# G003 (marker check): Drive writes `| [**Page N**]() |` at the start of every PDF page of a text-route file; the
+# markers must run 1..last, a hole is PAGES_MISSING a-b. G007 (interim) + G003 step 12: a text-route file has no
+# page count, so its last page can never be proven - reason PAGES_UNPROVEN, never READ. Register D102.
+def marker_text(pages, lines=3):
+    return "Sample daily title line\n" + "".join(
+        f"| [**Page {n}**]() |\n" + "".join(f"{TLINE}page {n} line {i}.\n" for i in range(lines)) for n in pages)
+
+
+def finalize_text(tmp_path, body, code="BS", cfg=CFG, name=None):
+    pdfs = text_day(tmp_path, {name or f"{code} 07122026.pdf.txt": body})
+    m = session_mode.prepare(pdfs, DATE, cfg, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == code)
+    chunk = {"page_notes": [{"page": n, "status": "READ"} for n in range(1, e["pages_readable"] + 1)],
+             "market_views": [], "views": [], "stock_calls": [], "company_news": [], "red_flags": [], "macro_figures": []}
+    fi = tmp_path / "facts_in.json"
+    fi.write_text(json.dumps({"date": DATE, "papers": {code: chunk}}))
+    code_, rep = session_mode.finalize(fi, tmp_path / "work", DATE, tmp_path / "out", cfg, now=NOW,
+                                       resolver=Resolver(SYNTHETIC_MASTER, []))
+    assert code_ == 0
+    doc = json.loads((tmp_path / "out" / f"facts_{DATE}.json").read_text())
+    assert validate.validate_def(doc, "facts_file") == []
+    return next(p for p in rep["papers"] if p["paper"] == code), next(p for p in doc["papers"] if p["paper"] == code), m
+
+
+def test_text_route_marker_hole_is_pages_missing(tmp_path):
+    rec, pub, _ = finalize_text(tmp_path, marker_text(list(range(1, 7)) + list(range(9, 15))))
+    assert rec["status"] == "PARTIAL" and "PAGES_MISSING" in rec["partial_reasons"]
+    assert "PAGES_MISSING p.7-8" in rec["note"] and rec["note"].startswith(session_mode.TEXT_ROUTE_NOTE)
+    assert rec["pages_missing"] == [7, 8] and pub["pages_missing"] == [7, 8] and len(rec["note"]) <= 300
+    from decision import newsfeed
+    assert newsfeed.only_text_route(pub) is False            # a hole is a fault: the reader status is not "ok"
+
+
+def test_text_route_leading_marker_hole_is_pages_missing(tmp_path):
+    rec, _, _ = finalize_text(tmp_path, marker_text(range(3, 11)))
+    assert "PAGES_MISSING p.1-2" in rec["note"] and rec["pages_missing"] == [1, 2]
+
+
+def test_text_route_no_markers_pages_unproven(tmp_path):
+    """G007 (Mint on 12 Dec 2026: 0 page markers): the reason is recorded, never READ."""
+    rec, pub, _ = finalize_text(tmp_path, "".join(f"{TLINE}{i}\n" for i in range(10)), code="Mint", cfg=SMALL)
+    assert rec["status"] == "PARTIAL" and rec["partial_reasons"] == ["TEXT_ROUTE", "PAGES_UNPROVEN"]
+    assert "no page markers" in rec["note"] and "pages_missing" not in rec
+    from decision import newsfeed
+    assert newsfeed.only_text_route(pub) is True             # the normal text-route state, as before NF-2
+
+
+def test_text_route_without_sidecar_is_pages_unproven(tmp_path):
+    """G003 step 12: markers 1..14 with no hole still cannot prove the last page (no page count on the text
+    route; the splitter sidecar is RU-1)."""
+    rec, pub, _ = finalize_text(tmp_path, marker_text(range(1, 15)))
+    assert rec["partial_reasons"] == ["TEXT_ROUTE", "PAGES_UNPROVEN"] and "PAGES_MISSING" not in rec["note"]
+    assert "last page not provable" in rec["note"] and "pages_missing" not in rec
+
+
+def test_plain_page_lines_never_make_a_hole(tmp_path):
+    """Only Drive's own marker line counts: a bare 'Page 9' line (a header or a stray line) never makes a hole."""
+    body = "".join(f"Page {n}\n" + "".join(f"{TLINE}{n}-{i}\n" for i in range(3)) for n in (1, 2, 3, 9))
+    rec, _, _ = finalize_text(tmp_path, body)
+    assert "PAGES_MISSING" not in rec["partial_reasons"] and "pages_missing" not in rec
+
+
+def test_prepare_tells_the_lead_which_marker_pages_are_missing(tmp_path):
+    pdfs = text_day(tmp_path, {"BS 07122026.pdf.txt": marker_text(list(range(1, 7)) + list(range(9, 15)))})
+    m = session_mode.prepare(pdfs, DATE, CFG, tmp_path / "work", now=NOW)
+    e = next(x for x in m["papers"] if x["paper"] == "BS")
+    assert e["parts"][0]["printed_pages"]["holes"] == [[7, 8]]
+    block = session_mode.paper_block(m, e)
+    assert "MISSING p.7-8" in block and "fetch the file's text again" in block
+
+
+def test_add_chunk_twice_same_result(tmp_path):
+    """G010: a chunk added again (a re-run inside the session) leaves the part exactly as one add did."""
+    pdfs = text_day(tmp_path, {"BS 07122026.pdf.txt": "".join(f"{TLINE}{i}\n" for i in range(10))})
+    m = session_mode.prepare(pdfs, DATE, SMALL, tmp_path / "work", now=NOW)
+    ch = tmp_path / "BS_1-2.json"
+    ch.write_text(json.dumps({"page_notes": [{"page": 1, "status": "READ"}, {"page": 2, "status": "READ"}],
+                              "market_views": [], "views": [], "stock_calls": [], "company_news": [],
+                              "red_flags": [], "macro_figures": []}))
+    part = tmp_path / "parts" / "BS.json"
+    assert session_mode.add_chunk(part, "BS", DATE, ch, m)[0] == []
+    once = part.read_bytes()
+    assert session_mode.add_chunk(part, "BS", DATE, ch, m)[0] == []
+    assert part.read_bytes() == once

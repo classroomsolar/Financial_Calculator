@@ -48,7 +48,7 @@ if str(ENGINE) not in sys.path:
 REPO = ENGINE.parent
 
 from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
-from news.resolver import Resolver, SectorMap  # noqa: E402
+from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
 from ops import nodeploy  # noqa: E402
 
 IST = paperlib.IST
@@ -178,9 +178,8 @@ def _csv_rows(path: Path) -> list[dict]:
 
 
 def make_resolver(cfg: dict, repo: Path = REPO) -> Resolver:
-    r = cfg["resolver"]
-    return Resolver.from_files(repo / r["symbol_master"], repo / r["aliases"], repo / r["ambiguous"],
-                               fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+    """NF-2: the same resolver as the Claude reader (news.resolver.from_config), so GR-3 pairs like with like."""
+    return resolver_from_config(cfg, repo)
 
 
 def _ranges(nums) -> str:
@@ -344,6 +343,7 @@ def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, secto
         resolver = make_resolver(cfg, repo)
     sectors = sectors or themes.attach_router(SectorMap.from_file(repo / cfg["sector_map"]))
     report["resolver"]["master_loaded"] = resolver.master_available
+    report["resolver"]["equity_list_loaded"] = getattr(resolver, "equity_available", False)
     fail_share = float((cfg["session"].get("unreadable_text") or {}).get("failed_above_share", 0.5))
     groups: dict = {}
     for e in man.get("papers") or []:

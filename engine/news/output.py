@@ -57,7 +57,8 @@ def empty_items() -> dict:
 
 
 def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=None, name=None, *,
-              pages_unreadable=None, verify=None, partial_reasons=None, uploaded_at_ist=None, unit=None) -> dict:
+              pages_unreadable=None, verify=None, partial_reasons=None, uploaded_at_ist=None, unit=None,
+              pages_missing=None) -> dict:
     """One paper's (or extra source's) status row. pages_read counts READ + NO_RELEVANT_CONTENT pages only;
     pages_unreadable the pages reported UNREADABLE or whose text was lost (OPS-03). The fields after `note` are
     optional in the schema (files published before 10 Dec 2026 do not have them): pages_unreadable, verify (the
@@ -73,6 +74,8 @@ def paper_rec(p, status, pages_total=None, pages_read=0, unconfirmed=None, note=
         rec["partial_reasons"] = list(partial_reasons or [])
         rec["uploaded_at_ist"] = uploaded_at_ist
         rec["unit"] = unit or "pages"
+    if pages_missing:
+        rec["pages_missing"] = [int(n) for n in pages_missing][:200]   # NF-2 (G003): PDF pages the Drive text skipped
     return rec
 
 

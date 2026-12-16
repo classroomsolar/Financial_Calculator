@@ -98,7 +98,7 @@ if str(ENGINE) not in sys.path:
 REPO = ENGINE.parent
 
 from news import copycheck, facts, output, papers as paperlib, themes, validate  # noqa: E402
-from news.resolver import Resolver, SectorMap  # noqa: E402
+from news.resolver import Resolver, SectorMap, from_config as resolver_from_config  # noqa: E402
 from ops import nodeploy  # noqa: E402
 
 IST = paperlib.IST
@@ -263,11 +263,14 @@ def find_page_headers(text: str, code: str, hcfg: dict | None) -> tuple[list[tup
         except re.error:
             continue
     top = int(hcfg.get("max_page", 200))
-    cands = []
+    cands, marker_lines = [], set()
     for i, line in enumerate(text.splitlines()):
         pg = header_page(line, names, regexes, hcfg)
         if pg is not None and 1 <= pg <= top:
             cands.append((i, pg))
+            t = " ".join(line.split())
+            if any(rx.search(t) for rx in regexes):
+                marker_lines.add(i)                      # the paper's own regex = Drive's page-marker line
     info["candidates"] = len(cands)
     if not cands:
         info["reason"] = "no page-header line found in the text"
@@ -289,7 +292,29 @@ def find_page_headers(text: str, code: str, hcfg: dict | None) -> tuple[list[tup
                           "not trusted, no printed pages used")
         return [], info
     info.update(accepted=len(chain), first=chain[0][1], last=chain[-1][1])
+    # NF-2 (G003): when EVERY accepted line is Drive's own page marker (one at the start of every PDF page), the
+    # markers must run 1..last - a missing number is a page whose text the Drive file does not hold (12 Dec 2026:
+    # the BS text stopped at marker 14). Generic dated / named headers may skip pages, so they never make a hole.
+    if regexes and all(i in marker_lines for i, _ in chain):
+        seen = {pg for _, pg in chain}
+        info["markers"] = True
+        info["holes"] = [list(r) for r in _runs([n for n in range(1, chain[-1][1] + 1) if n not in seen])]
     return chain, info
+
+
+def _runs(nums) -> list[tuple[int, int]]:
+    """[7, 8, 12] -> [(7, 8), (12, 12)]."""
+    out = []
+    for n in sorted(set(nums)):
+        if out and n == out[-1][1] + 1:
+            out[-1] = (out[-1][0], n)
+        else:
+            out.append((n, n))
+    return out
+
+
+def _span(a: int, b: int) -> str:
+    return f"{a}" if a == b else f"{a}-{b}"
 
 
 def printed_sections(text: str, size: int, code: str, hcfg: dict | None) -> tuple[list[tuple[str, int | None]], dict]:
@@ -542,6 +567,9 @@ def paper_block(m: dict, e: dict, parts_dir: str | None = None) -> str:
                          + (f"; pages p.{hp['first']}-p.{hp['last']} found from {hp['accepted']} page marker(s) "
                             "or header(s) in the text (code adds the page number; you still cite the SECTION "
                             "number)"
+                            + (f"; MISSING p.{', p.'.join(_span(a, b) for a, b in hp['holes'])}: the Drive text "
+                               "skipped these pages - fetch the file's text again once and run prepare (else the "
+                               "paper is PARTIAL with PAGES_MISSING)" if hp.get("holes") else "")
                             if hp.get("accepted") else
                             f"; no page numbers in the text ({hp.get('reason') or 'none found'}): items show as "
                             "sec.N"))
@@ -1009,6 +1037,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             resolver = make_resolver(cfg, repo)
         sectors = sectors or themes.attach_router(SectorMap.from_file(repo / cfg["sector_map"]))
         report["resolver"]["master_loaded"] = resolver.master_available
+        report["resolver"]["equity_list_loaded"] = getattr(resolver, "equity_available", False)
         if not resolver.master_available:
             report["errors"].append(f"symbol master {cfg['resolver']['symbol_master']} not found: only aliases resolve")
         counters: dict = {}
@@ -1055,7 +1084,24 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             pdf_pages = [x for x in e["pages"] if (x.get("unit") or "pdf_page") == "pdf_page"]
             no_text = [x["page"] for x in pdf_pages if x["scanned"] and not x.get("ocr")]
             mostly_scanned = bool(pdf_pages) and len(no_text) / len(pdf_pages) > scan_share
-            reasons = [c for c, on in (("TEXT_ROUTE", text_route), ("FILE_NOT_READ", failed_parts),
+            # NF-2 (G003 marker check, G007 interim): page proof on the text route. A hole in Drive's page markers
+            # = PAGES_MISSING (the Drive text skipped those PDF pages); a text-route file never proves its LAST
+            # page (no page count; the splitter sidecar is RU-1) = PAGES_UNPROVEN, with or without markers.
+            tparts = [x for x in e["parts"] if x.get("route") == "text" and x["status"] == "OPENED"]
+            holed = [(x, (x.get("printed_pages") or {}).get("holes") or []) for x in tparts]
+            holed = [(x, h) for x, h in holed if h]
+            no_markers = any(not (x.get("printed_pages") or {}).get("accepted") for x in tparts)
+            opened = [x for x in e["parts"] if x["status"] == "OPENED"]
+            pages_missing = (sorted(n for a, b in holed[0][1] for n in range(a, b + 1))
+                             if holed and len(opened) == 1 else None)      # one file: same numbers as its PDF
+            missing_note = "; ".join(
+                (f"'{_short(x['file_name'])}' " if len(tparts) > 1 else "") + "PAGES_MISSING p."
+                + ", p.".join(_span(a, b) for a, b in h) + " (Drive page markers jump: no text for these pages)"
+                for x, h in holed) or None
+            unproven_note = (("no page markers: pages read not provable" if no_markers else
+                              "last page not provable (text route has no page count)") if tparts else None)
+            reasons = [c for c, on in (("TEXT_ROUTE", text_route), ("PAGES_MISSING", bool(holed)),
+                                       ("PAGES_UNPROVEN", bool(tparts)), ("FILE_NOT_READ", failed_parts),
                                        ("PAGES_NOT_REPORTED", bool(unconfirmed)),
                                        ("PAGES_UNREADABLE", bool(unreadable)),
                                        ("SCANNED_NO_TEXT_LAYER", mostly_scanned)) if on]
@@ -1063,7 +1109,8 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
             notes = [f"{len(unreadable)} of {n} {word}(s) UNREADABLE ({_ranges(unreadable)})"
                      + (f": more than {fail_share:.0%} of the {'paper' if not e.get('extra') else 'source'} could "
                         "not be read" if too_many else "") if unreadable else None,
-                     TEXT_ROUTE_NOTE if text_route else None, _failed_note(e) if failed_parts else None,
+                     TEXT_ROUTE_NOTE if text_route else None, missing_note, unproven_note,
+                     _failed_note(e) if failed_parts else None,
                      f"{len(unconfirmed)} {word}(s) not reported in page_notes" if unconfirmed else None,
                      f"{len(no_text)} of {len(pdf_pages)} page(s) have no text layer and no OCR (scanned): their items "
                      "cannot be grounded and stay SUSPECTED" if mostly_scanned else None,
@@ -1073,7 +1120,7 @@ def finalize(facts_in, work_dir, date: str, out_dir, cfg: dict, *, now: dt.datet
                                          e["pages_total"], len(read), unconfirmed,
                                          "; ".join(x for x in notes if x) or None, name=nm,
                                          pages_unreadable=len(unreadable), verify=vrec, partial_reasons=reasons,
-                                         uploaded_at_ist=_uploaded_at(e),
+                                         uploaded_at_ist=_uploaded_at(e), pages_missing=pages_missing,
                                          unit={"page": "pages", "section": "text sections"}.get(word, "pages + text sections"))
         res_counts: dict = {}
         for k in ("stock_calls", "company_news", "red_flags"):
@@ -1205,13 +1252,8 @@ def _csv_rows(path: Path) -> list[dict]:
 
 
 def make_resolver(cfg: dict, repo: Path = REPO, master_rows=None) -> Resolver:
-    r = cfg["resolver"]
-    amb = _csv_rows(repo / r["ambiguous"])
-    if master_rows is not None:
-        return Resolver(master_rows, _csv_rows(repo / r["aliases"]), ambiguous_rows=amb,
-                        fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
-    return Resolver.from_files(repo / r["symbol_master"], repo / r["aliases"], repo / r["ambiguous"],
-                               fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+    """NF-2: the one resolver of every reader path (news.resolver.from_config)."""
+    return resolver_from_config(cfg, repo, master_rows)
 
 
 # ---------------------------------------------------------------- SYNTHETIC dry run

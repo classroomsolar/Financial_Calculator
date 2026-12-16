@@ -121,6 +121,15 @@ def _paper_key(code: str, extra_names: dict) -> str:
     return code
 
 
+def _unread_text(unconf: list, missing: list, unit: str) -> str:
+    """Unread pages as shown: unconfirmed pages / sections, plus the PDF pages the Drive text skipped (NF-2)."""
+    if not missing:
+        return ranges(unconf)
+    if not unconf or "section" not in unit:
+        return ranges(list(unconf) + list(missing))
+    return f"{ranges(unconf)} (text sections); {ranges(missing)} (PDF pages)"
+
+
 def _papers(doc: dict, report: dict | None) -> tuple[dict, dict]:
     """-> ({paper key: info}, {extra code: name}). info: status, display code, unread pages, too_big, ..."""
     extra_names = {e.get("paper"): e.get("name") or e.get("paper") for e in (doc.get("extra_sources") or [])
@@ -137,10 +146,14 @@ def _papers(doc: dict, report: dict | None) -> tuple[dict, dict]:
         note = str(p.get("note") or "")
         unit = p.get("unit") or "pages"
         unconf = [n for n in (p.get("pages_unconfirmed") or []) if isinstance(n, int)]
+        # NF-2 (G003, D102): PDF pages the Claude reader's Drive text skipped (`pages_missing`, from Drive's page
+        # markers) were never seen - not read, like an unconfirmed page (rule (5) of D101)
+        missing = [n for n in (p.get("pages_missing") or []) if isinstance(n, int) and not isinstance(n, bool)]
         out[_paper_key(p["paper"], extra_names)] = {
             "code": p["paper"], "name": p.get("name"), "status": p.get("status"), "pages_total": p.get("pages_total"),
             "pages_read": p.get("pages_read"), "pages_unreadable": p.get("pages_unreadable"),
-            "unit": unit, "unread_pages": ranges(unconf), "unread_set": set(unconf) if "section" not in unit else set(),
+            "unit": unit, "unread_pages": _unread_text(unconf, missing, unit),
+            "unread_set": (set(unconf) if "section" not in unit else set()) | set(missing),
             "too_big": bool(re.search(r"too[_ ]big", note, re.I)), "note": note[:160] or None,
             "unread_blocks": blocks.get(p["paper"], [])}
     return out, extra_names

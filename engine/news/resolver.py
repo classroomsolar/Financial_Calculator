@@ -23,12 +23,25 @@ Company resolution, in this order (first hit wins):
                     more letters in any letter case ("Lenskart" = LENSKART) is EXACT_SYMBOL; and for a text
                     "A (B)" each part is tried by the exact routes (never fuzzy) - one symbol from the parts is
                     used, two different symbols stay unresolved;
+  3c. ALL_NSE_NAME / ALL_NSE_SYMBOL - (NF-2, G018, register D102) a company OUTSIDE the Nifty 500, from the
+                    second master = the NSE equity list (engine/config/universe/nse_equity_symbols.csv:
+                    symbol,name,series, written by the market-data job from the official NSE MCP, NF-3). Exact routes
+                    only: the normalised name equals ONE listed name (ALL_NSE_NAME); a printed ticker, or a one-word
+                    text of 5+ letters equal to a listed symbol that no other listed name starts with
+                    (ALL_NSE_SYMBOL). Never a short form, never fuzzy. in_master stays false (the symbol is shown,
+                    never ranked: the red-flag rules keep an item outside the universe display-only);
   4. FUZZY        - one clear winner: similarity >= fuzzy_min_ratio (0.92), at least
                     fuzzy_min_margin (0.06) ahead of the runner-up, same first word, and the
                     same numbers in both names (so "Bajaj Finance" never becomes "Bajaj Finserv");
   5. UNRESOLVED   - kept as printed, never guessed.
+  6. NOT_IN_NSE_EQUITY_LIST - (NF-2, G018) when the NSE equity list is loaded, a symbol found by any route that is
+                    neither in the Nifty 500 master nor in today's equity list (SpiceJet: in NSE bhavcopy history,
+                    last trading day 2023-04-28) gives no symbol; the detail names it and says why.
 
-When the master file does not exist yet, only aliases can resolve a name; the run report says so.
+When the master file does not exist yet, only aliases can resolve a name; the run report says so. When the NSE
+equity list does not exist yet (until NF-3), routes 3c and 6 are off and nothing else changes.
+from_config() builds the resolver from engine/config/news_reader.json for EVERY reader path (Claude reader
+finalize, Gemini import, the engine's re-resolve, the filings step), so both readers name a company alike.
 
 Sector resolution: sector text -> a node of NSE Indices' industry classification
 (engine/news/sector_map.json): exact official name (most specific level wins), else a curated
@@ -118,7 +131,7 @@ def short_forms(normalised_name: str) -> list[str]:
 
 class Resolver:
     def __init__(self, master_rows: list[dict] | None, alias_rows: list[dict], *,
-                 ambiguous_rows: list[dict] | None = None,
+                 ambiguous_rows: list[dict] | None = None, equity_rows: list[dict] | None = None,
                  fuzzy_min_ratio: float = 0.92, fuzzy_min_margin: float = 0.06):
         self.master_available = master_rows is not None
         self.symbols: dict[str, str] = {}          # SYMBOL -> company name
@@ -143,6 +156,18 @@ class Resolver:
                 self.ambiguous[t] = r["candidates"].strip()
         self.ratio, self.margin = fuzzy_min_ratio, fuzzy_min_margin
         self.short = self._build_short()
+        # NF-2 (G018): the NSE equity list, the second master (None = file not there yet: routes 3c and 6 off)
+        self.equity_available = equity_rows is not None
+        self.equity: dict[str, tuple[str, str]] = {}          # SYMBOL -> (name, series)
+        self.equity_by_name: dict[str, list[str]] = {}
+        for r in equity_rows or []:
+            sym = (r.get("symbol") or "").strip().upper()
+            if not sym:
+                continue
+            name = (r.get("name") or r.get("company_name") or "").strip()
+            self.equity[sym] = (name, (r.get("series") or "").strip().upper())
+            if name:
+                self.equity_by_name.setdefault(norm(name), []).append(sym)
 
     def _build_short(self) -> dict[str, str]:
         """short form -> SYMBOL, only where the short form is unique in the whole master (see the module text)."""
@@ -221,6 +246,43 @@ class Resolver:
                 "detail": detail}
 
     def resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
+        return self._listed(self._resolve(company_text, ticker_text))
+
+    def _listed(self, rec: dict) -> dict:
+        """Route 6: with the equity list loaded, a symbol outside the Nifty 500 must be in it."""
+        sym = rec.get("nse_symbol")
+        if not (self.equity_available and sym) or sym in self.symbols or sym in self.equity:
+            return rec
+        why = f"{sym} (route {rec['status']}) is not in the NSE equity list: not trading in the NSE equity segment today"
+        return self._rec("NOT_IN_NSE_EQUITY_LIST", None, why[:200])
+
+    def _outside(self, text: str, ticker_text: str | None) -> dict | None:
+        """Route 3c (exact only) against the NSE equity list, for a company outside the Nifty 500."""
+        if not self.equity:
+            return None
+
+        def rec(status, sym, why):
+            name, series = self.equity[sym]
+            r = self._rec(status, sym, f"{why}; outside the Nifty 500 (NSE equity list, series {series or '?'})")
+            r.update(matched_name=name or None, in_master=False)
+            return r
+        t = (ticker_text or "").strip().upper().removeprefix("NSE:").strip()
+        if t and t in self.equity:
+            return rec("ALL_NSE_SYMBOL", t, "printed ticker")
+        n = norm(text)
+        hits = self.equity_by_name.get(n, []) if n else []
+        if len(hits) == 1:
+            return rec("ALL_NSE_NAME", hits[0], "exact listed name")
+        if len(hits) > 1:
+            return self._rec("UNRESOLVED", None, f"name matches {len(hits)} symbols of the NSE equity list")
+        up = text.upper()
+        if (len(up) >= SYMBOL_TEXT_MIN and up.isalpha() and up in self.equity and n not in SHORT_BLOCK
+                and not self._other_name_starts(n, up)
+                and not any(nm == n or nm.startswith(n + " ") for nm, ss in self.equity_by_name.items() if up not in ss)):
+            return rec("ALL_NSE_SYMBOL", up, "company text equals the NSE symbol (any letter case)")
+        return None
+
+    def _resolve(self, company_text: str, ticker_text: str | None = None) -> dict:
         text = (company_text or "").strip()
         rec = self._exact(text, ticker_text)
         if rec is not None:
@@ -236,6 +298,9 @@ class Resolver:
             if len(syms) > 1:
                 return self._rec("UNRESOLVED", None, "the parts of the printed text name different companies ("
                                  + ", ".join(sorted(syms)) + ")")
+        out = self._outside(text, ticker_text)
+        if out is not None:
+            return out
         return self._fuzzy(norm(text))
 
     @staticmethod
@@ -255,6 +320,32 @@ class Resolver:
         if not ok:
             return self._rec("UNRESOLVED", None, f"no clear match (best {best:.2f}, runner-up {second:.2f})")
         return self._rec("FUZZY", self.by_name[name][0], f"similarity {best:.2f}, runner-up {second:.2f}")
+
+
+def _rows(path) -> list[dict] | None:
+    p = Path(path) if path else None
+    if p is None or not p.exists():
+        return None
+    with p.open(newline="", encoding="utf-8-sig") as f:
+        return [{(k or "").strip().lower(): (v or "") for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def from_config(cfg: dict, repo: Path | None = None, master_rows: list[dict] | None = None) -> "Resolver":
+    """THE resolver of every reader path (NF-2): engine/config/news_reader.json `resolver` block - the Nifty 500
+    master (or `master_rows`, e.g. the SYNTHETIC master of a dry run), aliases, the ambiguity list and the NSE
+    equity list (`nse_equity_list`; absent file = routes 3c and 6 off)."""
+    repo = Path(repo) if repo is not None else Path(__file__).resolve().parents[2]
+    r = cfg["resolver"]
+    master = master_rows if master_rows is not None else _rows(repo / r["symbol_master"])
+    with (repo / r["aliases"]).open(newline="", encoding="utf-8") as f:
+        aliases = list(csv.DictReader(f))
+    amb = None
+    if r.get("ambiguous"):
+        with (repo / r["ambiguous"]).open(newline="", encoding="utf-8") as f:
+            amb = list(csv.DictReader(f))
+    equity = _rows(repo / r["nse_equity_list"]) if r.get("nse_equity_list") else None
+    return Resolver(master, aliases, ambiguous_rows=amb, equity_rows=equity,
+                    fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
 
 
 class SectorMap:
