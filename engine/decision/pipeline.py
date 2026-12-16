@@ -571,14 +571,32 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     data_gaps = []                                  # G033: this weekly check's data-gap WATCH DATA rows
     finished = (clock() if clock else now).astimezone(IST)
     valid = actions_valid_from(finished, execute_at, holidays, signal_close=asof)
+    # G041 (MB-3): NSE dividends and idle-cash T-bill interest are derived in every replay that feeds the model's
+    # cash (fills, decide, NAV) - never written as events, so nothing is back-dated
+    try:
+        income = rules.store_income(ps, calendar, costs, asof)
+    except Exception as e:  # noqa: BLE001  (lead review: income must never stop the run)
+        print(f"::warning::model income source failed ({type(e).__name__}: {e}); NAV without income")
+        income = None
     if ledger is not None:
         fills = rules.process_fills(ledger.events, ps, asof, holidays, start_value=start_value,
-                                    liq_rank=liq_rank, costs=costs)
+                                    liq_rank=liq_rank, costs=costs, income=income)
         # orders already recorded for THIS signal session (the evening run's, or a re-run's) are decided again and
         # de-duplicated by order id, so the morning run on the same close publishes the same actions and appends
         # only red-flag exits the evening run did not have
         state = led.replay([e for e in ledger.events + fills
-                            if not (e["event"] == "ORDER" and e.get("signal_date") == asof)], start_value)
+                            if not (e["event"] == "ORDER" and e.get("signal_date") == asof)], start_value,
+                           income=income)
+        inc = state.get("income") or {}
+        status["paper_ledger"].update(
+            out_of_date_fills=led.out_of_date_fills(ledger.events + fills),                       # G063
+            estimated_fills=led.estimated_fills(ledger.events + fills),                           # G156
+            model_cash_income={"rule": "NSE DIVIDEND rows (store manifest, NSE MCP get_corporate_actions) per raw share held "
+                            "on the ex-date, and the in-force 91-day T-bill yield on idle cash (costs_tax.json), "
+                            "derived in the replay from the first fill (G041)",
+                    "dividends_credited": len(inc.get("credits") or []),
+                    "from": inc.get("from"), "to": inc.get("to"),
+                    "flags": list(inc.get("flags") or [])})
         rows_by = {r["symbol"]: r for r in watch}
         views_today = newsfeed.views_for_day(fdoc, execute_at)
         calls = {}
@@ -684,7 +702,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                          **({"catch_up": True} if any(e.get("catch_up") for e in to_persist) else {})})
             # Batch O (O.8): the MODEL portfolio's value on this close, for the daily ledger tag (engine/ops/
             # ledger_tag.py). None when one position cannot be valued (never a guess).
-            nav_now, _ = rules.nav(led.replay(ledger.events + to_persist, start_value), ps, asof)
+            nav_now, _ = rules.nav(led.replay(ledger.events + to_persist, start_value, income=income), ps, asof)
             side[led.ANCHOR] = {"schema": 1, **after, "written_ist": finished.isoformat(timespec="seconds"),
                                 "written_by": mode, "data_asof": asof,
                                 "nav_inr": round(nav_now, 2) if nav_now is not None else None,
@@ -694,7 +712,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
     if mode in ("morning", "weekly") and persist:
         side[f"ranks/{asof}.json"] = {"asof": asof, "ranks": {r["symbol"]: r["rank"] for r in ranked if r["rank"]}}
     if mode == "weekly" and persist:
-        state_now = led.replay((ledger.events if ledger else []) + fills, start_value)
+        state_now = led.replay((ledger.events if ledger else []) + fills, start_value, income=income)
         total, _ = rules.nav(state_now, ps, asof)
         side[f"weekly/{asof}.json"] = {
             "signal_session": asof, "execute_at": execute_at,

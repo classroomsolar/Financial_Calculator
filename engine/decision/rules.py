@@ -154,16 +154,56 @@ def nav(state: dict, ps, asof: str) -> tuple[float | None, dict]:
     return total, marks
 
 
+def store_income(ps, calendar, costs: dict, asof: str) -> led.Income:
+    """G041: the Income source of ledger.replay from the price store (NSE MCP DIVIDEND rows in the store manifest,
+    the adjusted files' adj_factor) and costs_tax.json (the 91-day T-bill yield in force, cash_yield_on: None when
+    not sourced or past its date). Read lazily and cached per symbol."""
+    from universe import dividends as div
+    entry_of = getattr(ps, "entry", None)
+    cache_d, cache_b, cache_r = {}, {}, {}
+
+    def bars(sym):
+        if sym not in cache_b:
+            by = {b["date"]: b for b in ps.adj(sym)}
+            cache_b[sym] = (by, sorted(by))
+        return cache_b[sym]
+
+    def dividends(sym):
+        if sym not in cache_d:
+            cache_d[sym] = div.dividend_events(entry_of(sym) or {}) if entry_of else \
+                {"status": "MISSING", "through": None, "events": [], "unparsed": []}
+        return cache_d[sym]
+
+    def factor(sym, day):
+        by, ds = bars(sym)
+        return div.factor_on({d: b.get("adj_factor") for d, b in by.items() if b.get("adj_factor")}, ds, day)
+
+    def adj_open(sym, day):
+        return (bars(sym)[0].get(day) or {}).get("open")
+
+    def cash_rate(day):
+        if day not in cache_r:
+            cache_r[day] = costs_tax.cash_yield_on(day, costs)[0]
+        return cache_r[day]
+    return led.Income(asof=asof, sessions=[d for d in calendar or [] if d <= asof], dividends=dividends,
+                      factor=factor, adj_open=adj_open, cash_rate=cash_rate)
+
+
 def liquidity_bucket(rank):
     return "top_100" if isinstance(rank, int) and rank <= 100 else "rank_101_200"
 
 
 def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: float, liq_rank: dict,
-                  costs: dict, max_wait_sessions: int = 5) -> list[dict]:
+                  costs: dict, max_wait_sessions: int = 5, income: led.Income | None = None) -> list[dict]:
     """Fill every pending ORDER whose execution open is in the store (date <= asof): open of the first bar on
-    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys."""
+    or after execute_date. No bar within max_wait_sessions sessions -> CANCEL. Sells fill before buys.
+    income (G041): the replay's derived dividends and idle-cash interest are in the cash a BUY may use.
+    G156: an exit of a holding with an UNADJUSTED demerger ex-date after its entry (store flag DEMERGER_UNADJUSTED,
+    no reviewed price-factor row yet) is valued on the pre-ex basis - its last close before the first such ex-date,
+    the same value rules.nav gives it (G126) - and marked value_status ESTIMATED_DEMERGER <ex-date>: the post-ex open
+    of the unadjusted series would book the demerged part as a false realised loss."""
     new = []
-    state = led.replay(events, start_value)
+    state = led.replay(events, start_value, income=income)
     for o in sorted(state["pending"], key=lambda o: (o["execute_date"], SIDE_ORDER[o["side"]], o["symbol"])):
         if o["execute_date"] > asof:
             continue
@@ -180,7 +220,7 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                             "reason": f"no open price within {max_wait_sessions} sessions of {o['execute_date']}"})
             continue
         raw = next((r for r in ps.raw(o["symbol"]) if r["date"] == b["date"]), {})
-        st = led.replay(events + new, start_value)
+        st = led.replay(events + new, start_value, income=income)
         fill = {"event": "FILL", "order_id": o["order_id"], "symbol": o["symbol"], "side": o["side"],
                 "date": b["date"], "raw_open": raw.get("open"), "adj_open": round(b["open"], 6),
                 "sector": o.get("sector")}
@@ -213,8 +253,16 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                 continue
             frac = float(o.get("fraction") or 1.0)
             value = pos["invested_inr"] * pos["fraction"] * frac * b["open"] / e
+            est = _pre_ex_exit_price(ps, o["symbol"], pos, by, b["date"])
+            if est is not None:
+                value = pos["invested_inr"] * pos["fraction"] * frac * est[0] / e
             tc = costs_tax.trade_cost("sell", value, b["date"], liquidity_bucket=bucket, constants=costs)
             row = {**fill, "value_inr": round(value, 2), "cost_inr": round(tc["total_inr"], 2), "fraction": frac}
+            if est is not None:
+                row.update(value_status=f"ESTIMATED_DEMERGER {est[1]}",
+                           value_note=(f"valued at the last close before the unadjusted demerger ex-date {est[1]} "
+                                       f"({est[0]:g}), not the post-ex open {b['open']:g}: the demerged shares are "
+                                       "not in the series; ESTIMATED until a reviewed price-factor row (G156)"))
             stale = _expired_cost(tc)
             if stale:
                 # AUD-B-08 (Audit B, 12 Dec 2026): an exit (stop-loss, red flag, rank exit, trim) always fills - a
@@ -225,6 +273,19 @@ def process_fills(events: list[dict], ps, asof: str, holidays, *, start_value: f
                                                    "exit filled; cost booked with the last value in force (AUD-B-08)"))
             new.append(row)
     return new
+
+
+def _pre_ex_exit_price(ps, sym: str, pos: dict, by: dict, fill_date: str):
+    """G156: (last adjusted close before the first unadjusted demerger ex-date after the entry, that ex-date) when the
+    fill date is on or after it; else None (no flag, or a reviewed factor row already adjusted the series)."""
+    entry_of = getattr(ps, "entry", None)
+    if entry_of is None:
+        return None
+    dem = [d for d in price_mod.demerger_dates(entry_of(sym) or {}) if pos["entry_date"] < d <= fill_date]
+    if not dem:
+        return None
+    pre = [x["close"] for d, x in sorted(by.items()) if pos["entry_date"] <= d < dem[0] and x.get("close")]
+    return (pre[-1], dem[0]) if pre else None
 
 
 def _expired_cost(tc: dict) -> str | None:

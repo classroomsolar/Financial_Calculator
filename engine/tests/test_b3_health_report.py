@@ -274,3 +274,16 @@ def test_filings_missing_on_an_unconfirmed_weekday_is_a_note():
     part = build(day, filings=[{"date": "2026-12-25", "status": "PARTIAL", "failed": ["Announcements"]}],
                  filings_route=ROUTE, list_years={2027})
     assert [x["class"] for x in part["problems"] if x["check"] == "nse_filings"] == ["OPERATIONAL"]
+
+
+def test_out_of_date_paper_fills_are_an_amber_note():
+    """G063: exits booked at an out-of-date cost constant (latest.json pipeline_status.sources.paper_ledger.
+    out_of_date_fills) -> amber note with the count and last date; a note, never OPERATIONAL."""
+    doc = latest()
+    doc["pipeline_status"]["sources"]["paper_ledger"] = {"status": "ok",
+                                                          "out_of_date_fills": {"count": 2, "last_date": "2026-12-09"}}
+    rec = build(at(11, 11, 30), latest=doc)
+    assert rec["checks"]["paper_ledger"] == {"state": "AMBER", "out_of_date_fills": 2, "last_date": "2026-12-09"}
+    assert any("2 paper-ledger exit" in n and "2026-12-09" in n for n in rec["notes"]) and rec["ok"]
+    rec = build(at(11, 11, 30))
+    assert rec["checks"]["paper_ledger"]["state"] == "OK"

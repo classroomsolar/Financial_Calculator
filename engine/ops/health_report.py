@@ -422,6 +422,16 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
                          f"checks (more than {DEMERGER_AMBER_WEEKLY_CHECKS}): its rank exit is not checked until a "
                          "reviewed price-factor row adjusts the series (G044)")
 
+    # 9b. G063 (AUD-B-08): paper-ledger exits booked at an out-of-date cost constant - amber note only
+    odf = (ps.get("paper_ledger") or {}).get("out_of_date_fills") or {}
+    n_odf = odf.get("count") if isinstance(odf.get("count"), int) and not isinstance(odf.get("count"), bool) else 0
+    checks["paper_ledger"] = {"state": "AMBER" if n_odf > 0 else "OK", "out_of_date_fills": n_odf,
+                              "last_date": odf.get("last_date")}
+    if n_odf > 0:
+        notes.append(f"{n_odf} paper-ledger exit(s) booked at an out-of-date cost constant (last {odf.get('last_date')}): "
+                     "the exit filled with the last value in force (AUD-B-08); add the new dated entry to "
+                     "engine/config/costs_tax.json")
+
     # 10. G092: month-to-date GitHub Actions minutes (never a problem: a note at 75% / 90% of the allowance)
     if actions_minutes is not None:
         notes.extend(minutes_notes(actions_minutes))

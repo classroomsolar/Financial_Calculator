@@ -17,7 +17,9 @@ Events
            recorded_by (evening | morning)}   (orders written before 9 Dec 2026 have no recorded_* fields)
   FILL    {order_id, symbol, side, date, raw_open, adj_open, value_inr (BUY invested / SELL+TRIM proceeds),
            cost_inr, fraction; an exit whose cost used an out-of-date constant also carries cost_status OUT_OF_DATE
-           and cost_note (AUD-B-08)}
+           and cost_note (AUD-B-08) - counted by out_of_date_fills() into pipeline_status.sources.paper_ledger and
+           the health report (G063); an exit of a holding still gated by an unadjusted demerger is valued on the
+           pre-ex basis and carries value_status ESTIMATED_DEMERGER <ex-date> and value_note (G156)}
   CANCEL  {order_id, symbol, reason}
 Nothing is ever rewritten; append() refuses when the file on disk no longer matches what was loaded, and writes
 the longer file through a temporary file + os.replace, so a crash cannot leave half a line (audit 9 Dec 2026,
@@ -35,9 +37,18 @@ A folder holding SYNTHETIC_MARK was written by `run_daily.py --dry-run` (made-up
 Value model: a position is tracked in rupees at its entry open, valued by the ratio of ADJUSTED prices
 (current adj file), so a later split/bonus never changes its value (both prices scale by the same factor).
 No quantities or holdings keys appear in latest.json (validator FORBIDDEN_KEYS).
+
+Income (G041, MB-3): dividends and idle-cash interest are never written as events (nothing is back-dated); replay()
+derives them when given an Income source: every NSE DIVIDEND row with buy fill < ex-date <= exit fill (or the as-of
+date) per raw share (adjusted shares x the split / bonus factor on the ex-date, backtest rule 6C-M1), credited on the
+first session on or after the ex-date before that session's fills; positive cash earns the 91-day T-bill yield in
+force on the previous session for the calendar days between sessions (backtest W3.5 / 6C-M5), from the first fill.
+No dividend list (or a list that ends earlier) -> DIVIDENDS_NOT_INCLUDED:<symbol>; no sourced yield ->
+CASH_YIELD_NOT_SOURCED; never a guess.
 """
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import os
@@ -199,34 +210,164 @@ def order_id(signal_date: str, side: str, symbol: str) -> str:
     return f"{signal_date}:{side}:{symbol}"
 
 
-def replay(events: list[dict], start_value: float) -> dict:
+class Income:
+    """Where the replay reads income (G041): built by rules.store_income from the price store and costs_tax.json.
+    asof: last day income is derived for; sessions: sorted NSE sessions; dividends(sym) -> universe.dividends.
+    dividend_events() dict; factor(sym, day) -> share-basis factor; adj_open(sym, day) -> adjusted open of the
+    current file on that day or None; cash_rate(day) -> annual decimal yield in force or None."""
+
+    def __init__(self, *, asof, sessions, dividends, factor, adj_open, cash_rate):
+        self.asof, self.sessions = str(asof), sorted(str(d) for d in sessions or [])
+        self.dividends, self.factor, self.adj_open, self.cash_rate = dividends, factor, adj_open, cash_rate
+
+
+def out_of_date_fills(events: list[dict]) -> dict:
+    """G063 (AUD-B-08): exits booked at an out-of-date cost constant -> {count, last_date}."""
+    ds = sorted(str(e.get("date") or "") for e in events
+                if e.get("event") == "FILL" and e.get("cost_status") == "OUT_OF_DATE")
+    return {"count": len(ds), "last_date": ds[-1] if ds else None}
+
+
+def estimated_fills(events: list[dict]) -> dict:
+    """G156: exits valued on the pre-ex basis across an unadjusted demerger -> {count, last_date, symbols}."""
+    rows = [e for e in events if e.get("event") == "FILL" and str(e.get("value_status") or "").startswith("ESTIMATED")]
+    return {"count": len(rows), "last_date": max((str(e.get("date")) for e in rows), default=None),
+            "symbols": sorted({e["symbol"] for e in rows})}
+
+
+def _apply_fill(ev: dict, st: dict) -> None:
+    sym, side = ev["symbol"], ev["side"]
+    positions = st["positions"]
+    if side == "BUY":
+        st["cash"] -= ev["value_inr"] + ev["cost_inr"]
+        positions[sym] = {"entry_date": ev["date"], "invested_inr": ev["value_inr"], "fraction": 1.0,
+                          "order_id": ev["order_id"], "raw_open": ev["raw_open"],
+                          "sector": ev.get("sector"), "buy_cost_inr": ev["cost_inr"]}
+        return
+    st["cash"] += ev["value_inr"] - ev["cost_inr"]
+    p = positions.get(sym)
+    if p is None:
+        return
+    share = p["fraction"] * float(ev["fraction"] if side == "TRIM" else 1.0)     # of the original lot
+    st["realised"].append({"symbol": sym, "buy_date": p["entry_date"], "sell_date": ev["date"],
+                           "value_inr": ev["value_inr"], "cost_inr": ev["cost_inr"], "share": share,
+                           "invested_inr": p["invested_inr"], "buy_cost_inr": p.get("buy_cost_inr") or 0.0,
+                           **({"value_status": ev["value_status"]} if ev.get("value_status") else {})})
+    p["fraction"] = round(p["fraction"] * (1.0 - ev["fraction"]), 12)
+    if side == "SELL" or p["fraction"] <= 1e-9:
+        st["closed"].append({**p, "symbol": sym, "exit_date": ev["date"]})
+        positions.pop(sym)
+
+
+def _income_step(st: dict, prev: str, day: str, inc: Income, out: dict) -> None:
+    """Interest on the cash held at the previous session, then the dividends of the stocks held at its close."""
+    cash = st["cash"]
+    if cash > 0:
+        r = inc.cash_rate(prev)
+        if r is None:
+            out["flags"].add("CASH_YIELD_NOT_SOURCED")
+            m = out["cash_yield_missing"]
+            m["sessions"] += 1
+            m["from"] = m["from"] or day
+            m["to"] = day
+        elif r:
+            g = cash * float(r) * (dt.date.fromisoformat(day) - dt.date.fromisoformat(prev)).days / 365.0
+            st["cash"] += g
+            out["interest_inr"] += g
+            out["interest_by_day"].append((day, g))
+    for sym in sorted(st["positions"]):
+        p = st["positions"][sym]
+        dv = inc.dividends(sym) or {"status": "MISSING", "through": None, "events": [], "unparsed": []}
+        why = None
+        if dv.get("status") != "OK":
+            why = "no dividend rows in the store"
+        elif not dv.get("through") or day > str(dv["through"]):
+            why = f"dividend lookup covers only to {dv.get('through')}"
+        if why:
+            out["flags"].add(f"DIVIDENDS_NOT_INCLUDED:{sym}")
+            m = out["dividends_missing"].setdefault(sym, {"sessions": 0, "from": day, "to": day, "reason": why})
+            m["sessions"], m["to"] = m["sessions"] + 1, day
+            continue
+        for u in dv.get("unparsed") or ():
+            if prev < str(u.get("exDate"))[:10] <= day:
+                out["unparsed"].append({"symbol": sym, **u})
+        for ex, amt, purpose in dv.get("events") or ():
+            if not prev < ex <= day:
+                continue
+            a0 = inc.adj_open(sym, p["entry_date"])
+            if not a0:
+                out["flags"].add(f"DIVIDEND_SHARES_UNKNOWN:{sym}")
+                continue
+            raw_shares = p["invested_inr"] * p["fraction"] / a0 * inc.factor(sym, ex)
+            cr = raw_shares * amt
+            st["cash"] += cr
+            out["dividends_inr"] += cr
+            out["credits"].append({"symbol": sym, "ex_date": ex, "credited_on": day, "inr_per_share": amt,
+                                   "raw_shares": round(raw_shares, 6), "amount_inr": round(cr, 2),
+                                   "purpose": purpose})
+
+
+def _empty_income(asof, flag: str) -> dict:
+    return {"dividends_inr": 0.0, "interest_inr": 0.0, "credits": [], "flags": [flag], "dividends_missing": {},
+            "cash_yield_missing": {"sessions": 0, "from": None, "to": None}, "unparsed": [], "interest_by_day": [],
+            "cum_by_day": {}, "from": None, "to": asof}
+
+
+def replay(events: list[dict], start_value: float, income: Income | None = None) -> dict:
+    """Lead review (MB-3): a fault while deriving income must never stop the daily run - the replay is done again
+    without income and its income block carries INCOME_ERROR (missing, never a guess)."""
+    if income is None:
+        return _replay(events, start_value, None)
+    try:
+        return _replay(events, start_value, income)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::model income replay failed ({type(e).__name__}: {e}); NAV shown without income")
+        st = _replay(events, start_value, None)
+        st["income"] = _empty_income(getattr(income, "asof", None), "INCOME_ERROR")
+        return st
+
+
+def _replay(events: list[dict], start_value: float, income: Income | None = None) -> dict:
     """Events (persisted + in-memory) -> state.
 
-    positions {symbol: {entry_date, entry_adj_open_at_fill, invested_inr, fraction, order_id, sector}}
-    pending   [ORDER without FILL/CANCEL]   cash   closed [...]"""
-    fills = {e["order_id"]: e for e in events if e["event"] == "FILL"}
-    cancels = {e["order_id"]: e for e in events if e["event"] == "CANCEL"}
-    cash, positions, pending, closed = float(start_value), {}, [], []
-    seq = sorted(events, key=lambda e: (e.get("date") or e.get("execute_date") or "", e.get("seq") or 0))
-    for ev in seq:
-        if ev["event"] != "FILL":
-            continue
-        sym, side = ev["symbol"], ev["side"]
-        if side == "BUY":
-            cash -= ev["value_inr"] + ev["cost_inr"]
-            positions[sym] = {"entry_date": ev["date"], "invested_inr": ev["value_inr"], "fraction": 1.0,
-                              "order_id": ev["order_id"], "raw_open": ev["raw_open"],
-                              "sector": ev.get("sector")}
-        else:
-            cash += ev["value_inr"] - ev["cost_inr"]
-            p = positions.get(sym)
-            if p is None:
-                continue
-            p["fraction"] = round(p["fraction"] * (1.0 - ev["fraction"]), 12)
-            if side == "SELL" or p["fraction"] <= 1e-9:
-                closed.append({**p, "symbol": sym, "exit_date": ev["date"]})
-                positions.pop(sym)
+    positions {symbol: {entry_date, invested_inr, fraction, order_id, raw_open, sector, buy_cost_inr}}
+    pending   [ORDER without FILL/CANCEL]   cash   closed [...]
+    realised  [{symbol, buy_date, sell_date, value_inr, cost_inr, share (of the original lot), invested_inr,
+               buy_cost_inr}] - the sales the after-tax value taxes (G047)
+    income    (only with an Income source, G041) {dividends_inr, interest_inr, credits, flags, dividends_missing,
+               cash_yield_missing, unparsed, from, to, cum_by_day {day: dividends + interest so far}}"""
+    cancels = {e["order_id"] for e in events if e["event"] == "CANCEL"}
+    fill_ids = {e["order_id"] for e in events if e["event"] == "FILL"}
+    st = {"cash": float(start_value), "positions": {}, "pending": [], "closed": [], "realised": []}
+    fills = sorted((e for e in events if e["event"] == "FILL"),
+                   key=lambda e: (e.get("date") or e.get("execute_date") or "", e.get("seq") or 0))
+    if income is None:
+        for ev in fills:
+            _apply_fill(ev, st)
+    else:
+        out = {"dividends_inr": 0.0, "interest_inr": 0.0, "credits": [], "flags": set(), "dividends_missing": {},
+               "cash_yield_missing": {"sessions": 0, "from": None, "to": None}, "unparsed": [],
+               "interest_by_day": [], "cum_by_day": {}, "from": None, "to": income.asof}
+        dated = [e for e in fills if str(e.get("date") or "") <= income.asof]
+        later = [e for e in fills if str(e.get("date") or "") > income.asof]
+        if dated:
+            first = str(dated[0]["date"])
+            out["from"] = first
+            days = sorted({d for d in income.sessions if first <= d <= income.asof} | {str(e["date"]) for e in dated})
+            by_day: dict[str, list] = {}
+            for e in dated:
+                by_day.setdefault(str(e["date"]), []).append(e)
+            for i, day in enumerate(days):
+                if i:
+                    _income_step(st, days[i - 1], day, income, out)
+                for ev in by_day.get(day, ()):
+                    _apply_fill(ev, st)
+                out["cum_by_day"][day] = out["dividends_inr"] + out["interest_inr"]
+        for ev in later:
+            _apply_fill(ev, st)
+        out["flags"] = sorted(out["flags"])
+        st["income"] = out
     for o in (e for e in events if e["event"] == "ORDER"):
-        if o["order_id"] not in fills and o["order_id"] not in cancels:
-            pending.append(o)
-    return {"cash": cash, "positions": positions, "pending": pending, "closed": closed}
+        if o["order_id"] not in fill_ids and o["order_id"] not in cancels:
+            st["pending"].append(o)
+    return st

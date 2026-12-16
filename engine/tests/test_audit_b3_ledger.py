@@ -447,3 +447,55 @@ def test_rerun_note_says_already_recorded(tmp_path):
     # lock-in: a close where no order was decided keeps the old wording
     quiet = run(e, now=T(FRIDAY, 20, 30), mode="evening", persist=True, model={"paused": True})
     assert "no rule fired" in valid(quiet)["actions_valid_from"]["paper_orders_note"]
+
+
+# ---------------------------------------------------------------- MB-3: G063 out-of-date fills, G156 demerger exits
+def test_out_of_date_fill_counted(tmp_path):
+    """G063 (AUD-B-08): an exit booked at an out-of-date cost constant (cost_status OUT_OF_DATE) is counted - count +
+    last date - in pipeline_status.sources.paper_ledger.out_of_date_fills and in performance.paper_clock (main: the
+    marker was written and nothing read it)."""
+    evs = [{"event": "FILL", "symbol": "A", "side": "SELL", "date": "2026-11-20", "cost_status": "OUT_OF_DATE"},
+           {"event": "FILL", "symbol": "B", "side": "TRIM", "date": "2026-11-27", "cost_status": "OUT_OF_DATE"},
+           {"event": "FILL", "symbol": "C", "side": "SELL", "date": "2026-12-01"}]
+    assert led.out_of_date_fills(evs) == {"count": 2, "last_date": "2026-11-27"}
+    assert led.out_of_date_fills([]) == {"count": 0, "last_date": None}
+    e = env(tmp_path)
+    L = led.Ledger(e["ledger"], allow_synthetic=True)
+    held = led.replay(L.events, 1_000_000.0)["positions"]
+    sym = sorted(held)[0] if held else "SYNX"
+    L.append([{"event": "FILL", "order_id": "2026-12-02:SELL:" + sym, "symbol": sym, "side": "TRIM",
+               "date": "2026-12-03", "raw_open": 100.0, "adj_open": 100.0, "value_inr": 1.0, "cost_inr": 0.0,
+               "fraction": 0.0, "cost_status": "OUT_OF_DATE", "cost_note": "test"}])
+    doc = valid(run(e, mode="morning"))
+    st = doc["pipeline_status"]["sources"]["paper_ledger"]
+    assert st["out_of_date_fills"] == {"count": 1, "last_date": "2026-12-03"}
+
+
+def _dem_fill_case(flag):
+    from test_b4_paper_clock import _DemStore, DEM_DAYS, DEM_EX
+    aaa = [(d, 100.0 if d < DEM_EX else 40.0, 100.0 if d < DEM_EX else 40.0) for d in DEM_DAYS]   # false fall
+    ps = _DemStore({"AAA": aaa}, {"AAA": [f"{flag} {DEM_EX}"]})
+    events = [{"event": "ORDER", "order_id": "b", "side": "BUY", "symbol": "AAA", "execute_date": "2026-12-07",
+               "signal_date": "2026-12-04", "value_inr": 100_000.0, "seq": 1},
+              {"event": "FILL", "order_id": "b", "symbol": "AAA", "side": "BUY", "date": "2026-12-07",
+               "raw_open": 100.0, "adj_open": 100.0, "value_inr": 100_000.0, "cost_inr": 0.0, "fraction": 1.0,
+               "seq": 2},
+              {"event": "ORDER", "order_id": "s", "side": "SELL", "symbol": "AAA", "rule": "D22c",
+               "execute_date": "2026-12-14", "signal_date": "2026-12-11", "fraction": 1.0, "seq": 3}]
+    from test_decision_rules import COSTS
+    return rules.process_fills(events, ps, "2026-12-14", HOLIDAYS, start_value=1_000_000.0, liq_rank={},
+                               costs=COSTS)
+
+
+def test_sell_fill_across_unadjusted_demerger_not_a_false_loss():
+    """G156 (AR-D29): a SELL fill (here a D22c red-flag exit) of a holding still gated by an unadjusted demerger is
+    valued on the pre-ex basis (its last close before the ex-date, the same value rules.nav gives it, G126) and marked
+    ESTIMATED_DEMERGER <ex-date>; main books 40,000 for a 100,000 holding - a false realised loss of 60%."""
+    from test_b4_paper_clock import DEM_EX
+    fill = next(f for f in _dem_fill_case("DEMERGER_UNADJUSTED") if f["event"] == "FILL")
+    assert fill["value_inr"] == pytest.approx(100_000.0)
+    assert fill["value_status"] == f"ESTIMATED_DEMERGER {DEM_EX}" and "G156" in fill["value_note"]
+    assert fill["adj_open"] == pytest.approx(40.0)                 # the observed open is still recorded
+    assert led.estimated_fills([fill]) == {"count": 1, "last_date": "2026-12-14", "symbols": ["AAA"]}
+    exact = next(f for f in _dem_fill_case("DEMERGER_ADJUSTED") if f["event"] == "FILL")
+    assert exact["value_inr"] == pytest.approx(40_000.0) and "value_status" not in exact   # reviewed row: exact
