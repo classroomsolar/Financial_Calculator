@@ -286,6 +286,67 @@ def test_dividend_gap_check_band():
     assert v["NOIDX"]["verdict"] == "NO_INDEX_GAP" and r["all_consistent"] is False
 
 
+# ---- MB-6 (G064, D82 #6 (b')): one-time exact check of the store's dividend rows against each company's own totals
+DIV_FIX = Path(__file__).resolve().parent / "fixtures" / "dividend_totals_2026_12_16"
+
+
+def _paise(x) -> int:
+    return int(round(float(x) * 100))
+
+
+def test_dividend_rows_equal_company_totals():
+    """ITC, INFY, HDFCBANK x calendar years 2024 and 2025 (year of the ex-date, the 6C-M4 table's year): the store's
+    NSE DIVIDEND rows (RECORDED from branch market-data) read through universe/dividends.dividend_events must equal,
+    to the paisa, the totals the companies declared in their own disclosures (COMPANY_declared_dividends.json, each
+    amount with URL, title and date read). Share basis: both sides are rupees per share on the record date (T+1:
+    ex-date = record date); the HDFCBANK 1:1 bonus (ex 2025-08-26) comes after its 2025 dividends, so they are
+    pre-bonus per share on both sides and are never converted to today's adjusted basis. A cell the company pages
+    did not give is MISSING in the fixture and skipped here (named in the skip reason) - never guessed."""
+    from universe import dividends
+
+    company = json.loads((DIV_FIX / "COMPANY_declared_dividends.json").read_text(encoding="utf-8"))
+    rec = json.loads((DIV_FIX / "RECORDED_store_dividend_rows.json").read_text(encoding="utf-8"))
+    assert rec["store_commit"] and rec["source_branch"] == "market-data"
+    cells, skipped = 0, []
+    for sym, years in company["totals"].items():
+        entry = rec["symbols"][sym]["manifest_entry"]
+        got = dividends.dividend_events(entry)
+        assert got["status"] == "OK" and got["through"] >= "2025-12-31", sym       # the lookup covers both years
+        assert got["unparsed"] == [], sym                                           # no row lost to the parser
+        factors, dates = rec["symbols"][sym]["adj_factor_on"], sorted(rec["symbols"][sym]["adj_factor_on"])
+        bonus = [e["exDate"] for e in entry["corporate_actions"].get("split_bonus_events") or []]
+        for year, cell in years.items():
+            if cell["status"] != "OK":
+                skipped.append(f"{sym} {year}: {cell.get('reason')}")
+                continue
+            store_rows = [e for e in got["events"] if e[0][:4] == year]
+            # each company dividend sits on a store ex-date equal to its record date (T+1 settlement)
+            by_date = {}
+            for d in cell["dividends"]:
+                assert d["source"]["url"].startswith("https://") and d["source"]["title"] and d["source"]["read_ist"]
+                by_date[d["record_date"]] = by_date.get(d["record_date"], 0) + _paise(d["amount_inr"])
+            assert sorted(by_date) == [e[0] for e in store_rows], f"{sym} {year}: dates differ"
+            for ex, amt, _purpose in store_rows:
+                assert _paise(amt) == by_date[ex], f"{sym} {year} {ex}: store {amt} vs company {by_date[ex] / 100}"
+                # same share basis: the store's factor on the ex-date is the one of the last session before it
+                # (no split / bonus takes effect on a dividend's own ex-date in this window)
+                assert ex not in bonus
+                prev = max(d for d in dates if d < ex)
+                assert dividends.factor_on(factors, dates, ex) == dividends.factor_on(factors, dates, prev), (sym, ex)
+            assert sum(_paise(e[1]) for e in store_rows) == _paise(cell["total_inr"]) == sum(by_date.values())
+            cells += 1
+    # HDFCBANK 2025: the company states the special dividend "pre-bonus", and the store's share basis on both 2025
+    # ex-dates is the pre-bonus one (factor 0.5 to today's shares): comparing per adjusted share would halve them
+    h = rec["symbols"]["HDFCBANK"]
+    hf, hd = h["adj_factor_on"], sorted(h["adj_factor_on"])
+    assert [e["exDate"] for e in h["manifest_entry"]["corporate_actions"]["split_bonus_events"]] == ["2025-08-26"]
+    assert dividends.factor_on(hf, hd, "2025-07-25") == 0.5 and dividends.factor_on(hf, hd, "2025-08-26") == 1.0
+    assert all(d["share_basis"].startswith("pre-bonus") for d in company["totals"]["HDFCBANK"]["2025"]["dividends"])
+    if skipped:
+        pytest.skip("company total not read from a primary page (MISSING): " + "; ".join(skipped))
+    assert cells == 6
+
+
 # ======================================================================== 6.7 SEBI fee + stamp duty
 def _part(side, day, name, value=1e7):
     return costs_tax.trade_cost(side, value, day, include_slippage=False)["parts_inr"][name]

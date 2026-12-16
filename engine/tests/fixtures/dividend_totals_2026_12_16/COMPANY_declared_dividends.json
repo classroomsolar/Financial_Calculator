@@ -1,0 +1,42 @@
+{
+ "_note": "Each company's OWN declared dividends per share (Rs), calendar years 2024 and 2025 by record date (= NSE ex-date under T+1 settlement; the year rule of the 6C-M4 table). Every amount was read on 16 Dec 2026, about 18:35-18:55 IST, by Claude with WebFetch from the company's own page or its stock-exchange filing (HDFC Bank: its filings as furnished to the US SEC on Form 6-K, the same letters it sent to NSE/BSE) - never typed from memory. 'tool_copy' = the date of the copy the fetch tool served when it said so. NSE corporate-action rows are the thing being checked, never a source here. Used by engine/tests/test_b6c_money.py::test_dividend_rows_equal_company_totals (MB-6, G064, D82 #6 (b')). Amounts 'recommended' by a board were subject to the AGM vote; the AGM outcomes were not read.",
+ "year_rule": "calendar year of the record date (= ex-date)",
+ "totals": {
+  "ITC": {
+   "2024": {"status": "OK", "total_inr": 13.75, "dividends": [
+    {"type": "interim", "fy": "2023-24", "amount_inr": 6.25, "record_date": "2024-02-08", "share_basis": "per Ordinary Share of Re 1", "board_date": "2024-01-29",
+     "source": {"url": "https://itcportal.com/investor/tds-on-interim-dividend-2023-24.aspx", "title": "Deduction of tax at source from the Interim Dividend for the financial year ending on 31st March, 2024", "doc_date": "2024-01-29 (board date stated; page undated)", "read_ist": "2026-12-16 18:45 IST"}},
+    {"type": "final", "fy": "2023-24", "amount_inr": 7.50, "record_date": "2024-06-04", "share_basis": "per Ordinary Share of Re 1", "board_date": "2024-05-23",
+     "source": {"url": "https://itcportal.com/investor/tds-on-final-dividend-2023-24.aspx", "title": "Deduction of tax at source from the Final Dividend for the financial year 2023-24", "doc_date": "2024-05-23 (board recommendation, subject to the 113th AGM; page undated)", "read_ist": "2026-12-16 18:45 IST"}}]},
+   "2025": {"status": "OK", "total_inr": 14.35, "dividends": [
+    {"type": "interim", "fy": "2024-25", "amount_inr": 6.50, "record_date": "2025-02-12", "share_basis": "per Ordinary Share of Re 1", "board_date": "2025-02-06",
+     "source": {"url": "https://itcportal.com/investors/tds-on-interim-dividend-2024-25.html", "title": "TDS on Interim Dividend 2024-25", "doc_date": "2025-02-06 (board date stated; page undated)", "read_ist": "2026-12-16 18:40 IST"}},
+    {"type": "final", "fy": "2024-25", "amount_inr": 7.85, "record_date": "2025-05-28", "share_basis": "per Ordinary Share of Re 1", "board_date": "2025-05-22",
+     "source": {"url": "https://www.itcportal.com/investor/tds-on-final-dividend-2024-25.aspx", "title": "TDS on Final Dividend 2024-25", "doc_date": "2025-05-22 (board recommendation, subject to the 114th AGM; page undated)", "read_ist": "2026-12-16 18:40 IST"}}]}
+  },
+  "INFY": {
+   "2024": {"status": "OK", "total_inr": 49.00, "dividends": [
+    {"type": "final", "fy": "2023-24", "amount_inr": 20.00, "record_date": "2024-05-31", "share_basis": "per equity share", "board_date": "2024-04-18",
+     "source": {"url": "https://www.infosys.com/investors/shareholder-services/dividend-tax-2023-24.html", "title": "Tax on Final Dividend 2023-24", "doc_date": "2024-04-18 (board recommendation, AGM 2024-06-26; page undated)", "read_ist": "2026-12-16 18:48 IST", "tool_copy": "2026-12-07"}},
+    {"type": "special", "fy": "2023-24", "amount_inr": 8.00, "record_date": "2024-05-31", "share_basis": "per equity share", "board_date": "2024-04-18",
+     "source": {"url": "https://www.infosys.com/investors/shareholder-services/dividend-tax-2023-24.html", "title": "Tax on Final Dividend 2023-24", "doc_date": "2024-04-18 (board recommendation, AGM 2024-06-26; page undated)", "read_ist": "2026-12-16 18:48 IST", "tool_copy": "2026-12-07"}},
+    {"type": "interim", "fy": "2024-25", "amount_inr": 21.00, "record_date": "2024-10-29", "share_basis": "per equity share", "board_date": "2024-10-17",
+     "source": {"url": "https://www.infosys.com/investors/documents/outcome-board-meeting-17oct2024.pdf", "title": "Sub: Outcome of the Board meeting (letter to the stock exchanges)", "doc_date": "2024-10-17", "read_ist": "2026-12-16 18:50 IST"}}]},
+   "2025": {"status": "OK", "total_inr": 45.00, "dividends": [
+    {"type": "final", "fy": "2024-25", "amount_inr": 22.00, "record_date": "2025-05-30", "share_basis": "per equity share", "board_date": "2025-04-17",
+     "source": {"url": "https://www.infosys.com/investors/shareholder-services/dividend-tax-2024-25.html", "title": "Tax on Final Dividend 2024-25", "doc_date": "2025-04-17 (board recommendation, AGM 2025-06-25; page undated)", "read_ist": "2026-12-16 18:48 IST"}},
+    {"type": "interim", "fy": "2025-26", "amount_inr": 23.00, "record_date": "2025-10-27", "share_basis": "per equity share", "board_date": "2025-10-16",
+     "source": {"url": "https://www.infosys.com/investors/shareholder-services/interim-dividend-tax-2025-26.html", "title": "Tax on Interim Dividend for FY 2025-26", "doc_date": "2025-10-16 (board date stated; page undated)", "read_ist": "2026-12-16 18:46 IST"}}]}
+  },
+  "HDFCBANK": {
+   "2024": {"status": "OK", "total_inr": 19.50, "dividends": [
+    {"type": "final", "fy": "2023-24", "amount_inr": 19.50, "record_date": "2024-05-10", "share_basis": "per equity share of Re 1 (before the 2025 bonus)", "board_date": "2024-04-20",
+     "source": {"url": "https://www.sec.gov/Archives/edgar/data/1144967/000119312524103787/d828863dex99.htm", "title": "Outcome of Board Meeting held on April 20, 2024 - Dividend (HDFC Bank letter, Form 6-K exhibit 99)", "doc_date": "2024-04-20", "read_ist": "2026-12-16 18:55 IST", "tool_copy": "2026-04-01"}}]},
+   "2025": {"status": "OK", "total_inr": 27.00, "dividends": [
+    {"type": "final", "fy": "2024-25", "amount_inr": 22.00, "record_date": "2025-06-27", "share_basis": "pre-bonus (record date 2025-06-27 is before the bonus record date 2025-08-27; this letter predates the bonus)", "board_date": "2025-04-19",
+     "source": {"url": "https://www.sec.gov/Archives/edgar/data/1144967/000119312525087800/d875671dex99.htm", "title": "Outcome of Board Meeting held on April 19, 2025 - Dividend (HDFC Bank letter, Form 6-K exhibit 99)", "doc_date": "2025-04-21", "read_ist": "2026-12-16 18:55 IST", "tool_copy": "2026-04-01"}},
+    {"type": "special interim", "fy": "2025-26", "amount_inr": 5.00, "record_date": "2025-07-25", "share_basis": "pre-bonus (the 6-K exhibit says pre-bonus issuance)", "board_date": "2025-07-19",
+     "source": {"url": "https://www.sec.gov/Archives/edgar/data/1144967/000119312525161483/d872330d6k.htm", "title": "HDFC Bank Form 6-K of 19 Jul 2025 (board outcome: special interim dividend Rs 5, record date Friday July 25, 2025, paid Monday August 11, 2025; bonus 1:1, record date August 27, 2025); 'pre-bonus issuance' from exhibit d872330dex99.htm", "doc_date": "2025-07-19", "read_ist": "2026-12-16 18:53 IST", "tool_copy": "2026-04-01"}}]}
+  }
+ }
+}
