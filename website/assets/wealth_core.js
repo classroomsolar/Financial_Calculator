@@ -1313,7 +1313,12 @@
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct !== undefined ? sz.d22d_cap_pct : r0.trim_above_weight_pct, free_cash: sz.free_cash });
       out.sizing = rq;
       qty = rq.quantity;
-      if (qty === null) out.notes.push(rq.missing.indexOf('CAPITAL') >= 0 ? 'No capital: load your profile (planner stock-model amount) to see a quantity.' : rq.text);
+      var sw = switchOnGate(o.switch_on);              // AR-W01 (D39): no BUY quantity until switch-on, fail closed
+      if (!sw.met) {
+        out.sizing = { ok: false, quantity: null, missing: ['SWITCH_ON_NOT_MET'], text: sw.text, switch_on_reason: sw.reason };
+        qty = null;
+        out.notes.push(sw.text);
+      } else if (qty === null) out.notes.push(rq.missing.indexOf('CAPITAL') >= 0 ? 'No capital: load your profile (planner stock-model amount) to see a quantity.' : rq.text);
     } else qty = num(o.quantity) !== null ? Math.floor(num(o.quantity)) : null;
     out.quantity = qty;
     if (qty !== null && qty <= 0) out.notes.push(side === 'BUY' ? 'The amount buys less than one share at the limit.' : 'Nothing to sell.');
@@ -1355,8 +1360,9 @@
    * AS10-AS11 (the S15 arithmetic, also run by engine/algo/sizing.py). */
   // NSE's own quote page for a symbol (spec format, plan/Future_development.md 13.2 G146). Jay opens it himself;
   // the site never fetches it (rule 3 unchanged).
+  // AR-W22 (Check 2; D119 (9)): no link for the invented SAMPLE symbols (SMPL_*) - NSE has no such page.
   function nseQuoteUrl(symbol) {
-    if (typeof symbol !== 'string' || !symbol) return null;
+    if (typeof symbol !== 'string' || !symbol || symbol.indexOf('SMPL_') === 0) return null;
     return 'https://www.nseindia.com/get-quotes/equity?symbol=' + encodeURIComponent(symbol);
   }
   // Monthly view (G146): the close of the last trading day of each month in the published daily series. Missing closes
@@ -1437,6 +1443,31 @@
   // G151 (S15 replaces S8's method): shares = floor(capital x risk% / 100 / (buy limit - stop price)), with the stop the
   // SAME ticket's GTT uses; capped by capital x min(Jay's max_stock_pct, the D22d trim level) / 100 / buy limit and by
   // free cash. Built on algoQuantity (engine/algo/sizing.py twin). Invalid or missing input -> no quantity (never a guess).
+  var MAX_STOCK_PCT_INVALID_TEXT = 'No quantity: your max stock % (caps.max_stock_pct) is 0 or invalid - no quantity.';
+  // The per-stock cap as the profile writes it (caps.max_stock_pct), passed through unchanged so riskQuantity can tell
+  // 'not set' (null / absent -> null here) from 'set but invalid' (0, negative, text -> no quantity). AR-W21.
+  function profileMaxStockPct(profile) {
+    var c = profile && typeof profile === 'object' ? profile.caps : null;
+    if (!c || typeof c !== 'object' || Array.isArray(c) || c.max_stock_pct === undefined) return null;
+    return c.max_stock_pct;
+  }
+  // AR-W01 ticket part (Check 2; D39, D115 (5)): a BUY quantity only while latest.json switch_on is MET - status MET
+  // AND tests 1, 2, 3 each MET (the validator's own rule). NOT_MET, TOO_EARLY, missing or malformed = not MET (fail
+  // closed): no quantity, only this text. The Planner's 25% text is SW-3, not here.
+  var SWITCH_ON_OFF_TEXT = 'model only, 0% real money until switch-on (D39)';
+  function switchOnGate(block) {
+    var off = function (why) { return { met: false, text: SWITCH_ON_OFF_TEXT, reason: why }; };
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return off('switch_on block missing or not an object');
+    if (block.status !== 'MET') return off('switch_on status ' + String(block.status === undefined ? 'missing' : block.status));
+    var ts = Array.isArray(block.tests) ? block.tests : null;
+    if (!ts || ts.length !== 3) return off('switch_on tests 1-3 not all present');
+    for (var i = 0; i < 3; i++) {
+      var t = ts[i];
+      if (!t || typeof t !== 'object' || t.id !== i + 1) return off('switch_on tests 1-3 not all present');
+      if (t.status !== 'MET') return off('switch_on test ' + (i + 1) + ' ' + String(t.status));
+    }
+    return { met: true, text: null, reason: null };
+  }
   function riskQuantity(o) {
     o = o || {};
     var c = num(o.capital), r = num(o.risk_pct), b = num(o.buy_limit), s = num(o.stop_price), d = num(o.d22d_cap_pct), m = num(o.max_stock_pct), fc = num(o.free_cash);
@@ -1448,7 +1479,11 @@
     else if (b !== null && s >= b) missing.push('STOP_NOT_BELOW_LIMIT');
     if (d === null || !(d > 0)) missing.push('D22D_CAP_RULE');
     if (missing.length) return { ok: false, quantity: null, missing: missing, text: 'No quantity: missing ' + missing.join(', ').toLowerCase().replace(/_/g, ' ') + '.' };
-    var mine = m !== null && m > 0 ? m : null, capPct = mine !== null ? Math.min(mine, d) : d;
+    // AR-W21 (Check 2; D119 (4)): a PRESENT per-stock cap that is 0, negative or not a number gives no quantity with
+    // the reason (Jay may mean 'no single stocks'); null or absent = not set -> the D22d cap alone, as before.
+    var capSet = o.max_stock_pct !== undefined && o.max_stock_pct !== null;
+    if (capSet && (m === null || !(m > 0))) return { ok: false, quantity: null, missing: ['MAX_STOCK_PCT_INVALID'], text: MAX_STOCK_PCT_INVALID_TEXT };
+    var mine = capSet ? m : null, capPct = mine !== null ? Math.min(mine, d) : d;
     var rps = Math.round((b - s) * 1e10) / 1e10, aq = algoQuantity(c, r, rps, capPct, b);
     var byCash = fc !== null && fc >= 0 ? Math.floor(fc / b + 1e-9) : null;
     var q = aq.quantity, binding = aq.capped ? (mine !== null && mine < d ? 'MAX_STOCK_PCT' : 'D22D_10PCT') : 'RISK';
@@ -1525,7 +1560,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

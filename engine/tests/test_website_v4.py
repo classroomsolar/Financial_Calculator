@@ -1295,6 +1295,8 @@ def _today_html(fn, row, ctx, tmp_path):
 
 
 _RULES = {"stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20, "trim_above_weight_pct": 10}
+# AR-W01 (Check 2, D39 / D115 (5)): a BUY quantity shows only while latest.json switch_on is MET (tests 1-3 MET)
+_SW_MET = {"status": "MET", "tests": [{"id": 1, "status": "MET"}, {"id": 2, "status": "MET"}, {"id": 3, "status": "MET"}]}
 
 
 def test_buy_row_has_chart_link_nse_link_and_gtt_numbers(tmp_path):
@@ -1317,7 +1319,7 @@ def test_buy_row_shows_the_risk_sized_quantity_with_its_cap(tmp_path):
     """G151 / S15: with a capital (the planner stock-model amount, browser only) the row shows the quantity, the rupee
     risk, the % of capital and which limit bit; without one it says what is missing."""
     row = {"symbol": "SYN_A", "close": 100.0, "close_asof": "2026-12-04"}
-    ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None,
+    ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None, "switch_on": _SW_MET,
            "sizing": {"capital": 1000000, "risk_pct": 1, "max_stock_pct": None, "d22d_cap_pct": 10, "free_cash": None}}
     h = _today_html("sizeHelper", row, ctx, tmp_path)
     assert ">547<" in h and "9,993.69" in h and "5.55%" in h and "risk" in h.lower()
@@ -1352,10 +1354,87 @@ def test_a_fault_in_the_order_helpers_never_breaks_the_list(tmp_path):
     never an exception that would stop the Today list from rendering."""
     h = _today_html("buyHelpers", None, None, tmp_path)
     assert "could not be shown" in h
-    h = _today_html("sizeHelper", None, {"rules": None, "sizing": {"capital": "x"}}, tmp_path)
+    h = _today_html("sizeHelper", None, {"rules": None, "sizing": {"capital": "x"}, "switch_on": _SW_MET}, tmp_path)
     assert "could not be shown" in h or "No quantity" in h
+    h = _today_html("sizeHelper", None, {"rules": None, "sizing": {"capital": "x"}, "switch_on": [None]}, tmp_path)   # AR-W01
+    assert "model only, 0% real money until switch-on (D39)" in h
     h = _today_html("buyHelpers", {"symbol": 7, "close": "n/a"}, {"rules": {}, "prev_close": None, "tc": {"values": 3}}, tmp_path)
     assert "GTT numbers not available" in h and "undefined" not in h
     assert "Not enough monthly closes to draw (INVALID_SERIES)" in _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": 5, "closes": {"X": [1]}}}, tmp_path)
     h = _today_html("monthlyChart", {"symbol": "X"}, {"history": {"dates": ["2026-12-01"], "closes": {"X": [1, 2]}}}, tmp_path)
     assert "Not enough monthly closes" in h
+
+
+# ---------------- Check 2 fixes (17 Dec 2026): AR-W01 ticket part, AR-W19, AR-W21, AR-W22 ----------------
+_SW_TEXT = "model only, 0% real money until switch-on (D39)"
+
+
+def test_buy_quantity_shows_only_while_switch_on_is_met(tmp_path):
+    """AR-W01 (ticket part; D39, D115 (5)): while latest.json switch_on is not MET - NOT_MET, missing or malformed
+    (fail closed) - the risk-sized quantity cell shows no quantity, only the model-only text; MET keeps the quantity."""
+    row = {"symbol": "SYN_A", "close": 100.0, "close_asof": "2026-12-04"}
+    sizing = {"capital": 1000000, "risk_pct": 1, "max_stock_pct": None, "d22d_cap_pct": 10, "free_cash": None}
+    not_met = {"status": "NOT_MET", "tests": [{"id": 1, "status": "NOT_MET"}, {"id": 2, "status": "TOO_EARLY"}, {"id": 3, "status": "TOO_EARLY"}]}
+    for sw in (not_met, None, "MET", {"status": "MET"}, {"status": "TOO_EARLY"}):
+        ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None, "sizing": sizing, "switch_on": sw}
+        h = _today_html("sizeHelper", row, ctx, tmp_path)
+        assert _SW_TEXT in h, (sw, h)
+        assert ">547<" not in h and "share" not in h and "9,993.69" not in h, (sw, h)
+    ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None, "sizing": sizing, "switch_on": _SW_MET}
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert ">547<" in h and _SW_TEXT not in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "switch_on: sec('switch_on').v" in app, "the Today page passes the latest.json switch_on block to the helpers"
+
+
+def test_a_present_but_invalid_max_stock_pct_gives_no_quantity_with_the_reason(tmp_path):
+    """AR-W21 (D119 (4)): caps.max_stock_pct present but 0, negative or not a number -> no quantity and the reason;
+    absent or null -> the D22d cap as before."""
+    row = {"symbol": "SYN_A", "close": 100.0, "close_asof": "2026-12-04"}
+    for bad in (0, -1, "abc"):
+        ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None, "switch_on": _SW_MET,
+               "sizing": {"capital": 1000000, "risk_pct": 1, "max_stock_pct": bad, "d22d_cap_pct": 10, "free_cash": None}}
+        h = _today_html("sizeHelper", row, ctx, tmp_path)
+        assert "0 or invalid" in h and ">985<" not in h and ">547<" not in h, (bad, h)
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "max_stock_pct: W.profileMaxStockPct(p)" in app, "the raw profile value reaches riskQuantity (no silent null)"
+
+
+def test_no_nse_quote_link_for_the_invented_sample_symbols(tmp_path):
+    """AR-W22 (D119 (9)): in SAMPLE mode the BUY rows show no NSE quote link for the invented SMPL_ symbols; the
+    chart link stays."""
+    h = _today_html("buyHelpers", {"symbol": "SMPL_ALPHA", "close": 100.0}, {"rules": _RULES, "live": None, "prev_close": 100.0, "tc": None}, tmp_path)
+    assert "nseindia" not in h and "NSE quote page" not in h
+    assert 'href="#/stock/SMPL_ALPHA"' in h and "GTT numbers" in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "(W.nseQuoteUrl(w.symbol) ?" in app, "the Stock detail link is drawn only when nseQuoteUrl gives one"
+
+
+def test_a_malformed_case_against_never_breaks_the_today_row(tmp_path):
+    """AR-W19 (D111 (10), review rule): a malformed case_against / case_against_skipped (a string, an array with a
+    null) shows a note in the Why cell and the rest of the row - the reason and the evidence - still renders."""
+    ev = [{"layer": "QUANT", "rule": "D21", "text": "ranked 3", "source": "rank model", "asof": "2026-12-04"}]
+    good = [{"code": "FALLBACK", "text": "Main risk: a broad market fall", "source": "D22b", "asof": "2026-12-04"}]
+    for ca, sk in (("text", []), ([None], []), ([good[0], None], []), (good, "text"), (good, [None]), (5, {"x": 1})):
+        h = _today_html("whyCell", {"reason": "Top-ranked SYN pick", "reasons": ev, "case_against": ca, "case_against_skipped": sk}, None, tmp_path)
+        assert "Top-ranked SYN pick" in h and "ranked 3" in h, (ca, sk, h)
+        assert "Case against could not be shown" in h, (ca, sk, h)
+    h = _today_html("whyCell", {"reason": "R", "reasons": [], "case_against": good, "case_against_skipped": []}, None, tmp_path)
+    assert "Main risk: a broad market fall" in h and "could not be shown" not in h
+
+
+def test_glossary_size_by_risk_and_quote_link_match_dh2():
+    """AR-G11 (D119 (9) (10)): the position_size_hint Formula line is the S15 risk sizing (not the old D21 weight
+    rule) and says the ticket shows no quantity until switch-on (D39); the nse_quote_link text records the 16 Dec 2026
+    check. glossary.json is regenerated by make_glossary.py (never hand-edited), and help.js shows the Formula line."""
+    ps = GLOSSARY["position_size_hint"]
+    assert ps["formula"].startswith("shares = floor(capital x risk% / 100 / (buy limit - stop trigger))")
+    assert "capped by the smaller of your per-stock cap and the D22d {rule:trim_above_weight_pct}% cap" in ps["formula"]
+    assert "position weight %" not in ps["formula"]
+    assert "model only, 0% real money until switch-on (D39)" in ps["definition"]
+    assert "0 or invalid" in ps["definition"]                                                    # AR-W21
+    q = GLOSSARY["nse_quote_link"]["definition"]
+    assert "not re-checked on the build day" not in q and "checked on 16 Dec 2026" in q
+    gen = (SITE / "tests" / "make_glossary.py").read_text(encoding="utf-8")
+    assert "shares = floor(capital x risk% / 100 / (buy limit - stop trigger))" in gen and "checked on 16 Dec 2026" in gen
+    assert "fill(t.formula)" in (SITE / "assets" / "help.js").read_text(encoding="utf-8")

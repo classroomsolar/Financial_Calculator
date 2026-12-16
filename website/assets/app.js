@@ -431,12 +431,13 @@
     var p = S.profile || {}, a = p.algo || {}, def = (sec('algo').v || {}).sizing || {};
     var own = isNum(a.risk_per_trade_pct) && a.risk_per_trade_pct > 0;
     return { capital: sm && isNum(sm.amount) ? sm.amount : null, risk_pct: own ? a.risk_per_trade_pct : isNum(def.risk_per_trade_pct) ? def.risk_per_trade_pct : null,
-      risk_src: own ? 'your profile' : 'the default in latest.json algo.sizing', max_stock_pct: p.caps && isNum(p.caps.max_stock_pct) ? p.caps.max_stock_pct : null,
+      risk_src: own ? 'your profile' : 'the default in latest.json algo.sizing', max_stock_pct: W.profileMaxStockPct(p),   // AR-W21: raw, so 0 / text is caught
       d22d_cap_pct: isNum((rules || {}).trim_above_weight_pct) ? rules.trim_above_weight_pct : null, free_cash: null, why: sm ? sm.why : null };
   }
   function helperCtx(t, r, rules, sm) {
     var q = guardQuote(t, r.symbol);
-    return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules) };
+    return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules),
+      switch_on: sec('switch_on').v };            // AR-W01 (D39): no quantity until switch_on is MET (fail closed)
   }
   function safeCall(f, what) {
     try { return f(); } catch (e) { return '<small class="warntxt">' + esc(what) + ' could not be shown (' + esc(e && e.message || 'error') + ').</small>'; }
@@ -461,11 +462,14 @@
   function sizeHelperHtml(r, ctx) {
     return safeCall(function () {
       var c = ctx || {}, rules = c.rules || {}, sz = c.sizing || {};
+      var sw = W.switchOnGate(c.switch_on);   // AR-W01 (D39, D115 (5)): NOT_MET / missing / malformed -> no quantity
+      if (!sw.met) return '<small' + tm('position_size_hint') + '>' + esc(sw.text) + '</small>';
       var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.tickTableOf(c.tc));
       var q = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
       if (q.quantity === null) return '<small' + tm('position_size_hint') + '>No quantity: ' + (q.missing.indexOf('CAPITAL') >= 0 ?
         (S.profile ? esc(sz.why || 'no stock-model amount in your profile') + '.' : 'load your profile on the Planner page (the stock-model amount is the capital).') :
+        q.missing.indexOf('MAX_STOCK_PCT_INVALID') >= 0 ? esc(q.text.replace(/^No quantity: /, '')) :      // AR-W21: the reason
         esc(q.missing.join(', ').toLowerCase().replace(/_/g, ' ')) + ' missing.') + '</small>';
       var bind = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + sz.max_stock_pct + '%', D22D_10PCT: 'the D22d ' + q.cap_pct + '% trim level', FREE_CASH: 'your free cash' }[q.binding];
       return '<b>' + esc(q.quantity) + '</b> share' + (q.quantity === 1 ? '' : 's') + '<br><small>risk ' + inr(q.risk_inr, 2) + ' (' + pc(q.risk_pct_of_capital) + ' of ' + inr(sz.capital) + ') · value ' + pc(q.pct_of_capital) +
@@ -514,12 +518,17 @@
     return out.join('<br>');
   }
   // DH-1 (G145): the case against the pick - one or two lines on why it could go wrong (display only, never a rule).
+  // AR-W19 (Check 2; D111 (10)): wrapped in safeCall like the DH-2 helpers - a malformed case_against /
+  // case_against_skipped (a string, an array with a null) gives a note in the Why cell, never a stopped Today page.
   function tlCaseAgainst(r) {
-    var ls = r.case_against || [], sk = r.case_against_skipped || [];
-    if (!ls.length) return '';
-    return '<div class="caseagainst"><b' + tm('case_against') + '>Case against</b><ul class="evidence">' + ls.map(function (x) {
-      return '<li>' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
-    }).join('') + '</ul>' + (sk.length ? '<small>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</small>' : '') + '</div>';
+    return safeCall(function () {
+      var ls = r.case_against || [], sk = r.case_against_skipped || [];
+      if (!Array.isArray(ls) || !Array.isArray(sk)) throw new Error('not a list');
+      if (!ls.length) return '';
+      return '<div class="caseagainst"><b' + tm('case_against') + '>Case against</b><ul class="evidence">' + ls.map(function (x) {
+        return '<li>' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
+      }).join('') + '</ul>' + (sk.length ? '<small>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</small>' : '') + '</div>';
+    }, 'Case against');
   }
   function tlWhyCell(r) {
     var rs = r.reasons || [];
@@ -592,7 +601,7 @@
     var common = { rules: rules, tc: T.tc, today: today, long_term_months: T.tax && T.tax.longTermMonths, dp_charge_inr: isNum(dp) ? dp : null };
     ((t && t.buy) || []).forEach(function (r) {
       var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
-      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.tickTableOf(T.tc),
+      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.tickTableOf(T.tc), switch_on: sec('switch_on').v,
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
@@ -1894,6 +1903,6 @@
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
-    today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
+    today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
