@@ -2038,6 +2038,15 @@ never used (D34).
 * Tests: `engine/tests/test_gemini_reader_script.py` (30): script text checks, the response schema equal to `ai_chunk`, `node --check`, and the pure helpers run in a node vm. Offline node simulations (not kept) of a full day and of the split passed.
 * Not yet live: Sir's one-time setup, then a 3-weekday live test; GR-2 (facts into the engine) is next.
 
+### 3B.14 Gemini facts into the engine (plan item GR-2, 16 Dec 2026; register D95, D96, D100)
+
+* Script (`tools/apps_script/gemini_reader.gs`): when the timer stops (any end state) `sendToEngine_` shares every facts file and a day manifest `gemini_day_<date>.json` view-only by link and dispatches `gemini_import.yml` (inputs `date`, `manifest_id`) with `GH_TOKEN` from Script Properties (Bearer header), once a day (`restartToday` sends again). The manifest and the facts files carry no PDF Drive ID and no Gemini upload link.
+* Workflow `.github/workflows/gemini_import.yml` (dispatch only; contents: write for `news-facts`, actions: write for the morning run; inputs pass through env and are checked) runs `engine/news/gemini_import.py run`: download through the share link only (no Drive API, no key), convert to news-facts (mode `gemini_script`, `source.reader = gemini`), schema check per item, resolver (aliases + symbol master; unknown stays UNRESOLVED), copy check without page text (quoted runs over 12 words removed, 40 words, status NO_PAPER_TEXT), unread blocks / TOO_BIG / not-downloaded files shown as not read, publish.
+* Until GR-4: published to `news-facts` `gemini/<date>/` + `gemini/runs.log` (the engine reads only top-level date folders, so the Claude edition and the morning run are untouched) and the morning run is not dispatched. After GR-4 (`news_reader.json` mode `gemini_script`): the edition `<date>/facts_<date>.json`, then `daily_run` mode morning, trigger reader.
+* Red flags: `engine/redflags/rules.py` treats any item with `reader = gemini` as unverified - SUSPECTED, never a hard event, never one of "two papers"; an NSE filing still confirms (D96).
+* Tests: `engine/tests/test_gemini_import.py` (27) and 6 GR-2 tests in `test_gemini_reader_script.py`; two guard tests updated on purpose (`test_news_dry_run_contract.py` mode list, `test_audit_b3_workflows.py` push-step count).
+* Not yet live: Sir pastes the new script and adds `GH_TOKEN` to the reader project; then the first live import.
+
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
 Evidence base for this section (all times IST):

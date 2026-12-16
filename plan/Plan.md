@@ -27,6 +27,7 @@ reports in a short table and waits for Sir's "go".
 | Sir's additions S1-S17 as plan items, reviewed | PR #89 | DONE (#89; Sir's choices in D85) |
 | NF-1 Filings correct (plan item 2) | B3-1 | DONE (#103, 16 Dec 2026; register D98) |
 | GR-1 Gemini reader script (plan item 3) | - | BUILT 16 Dec 2026 (register D99; G168, G172 stay open until the 3-weekday live test and the first file over 50 MB) |
+| GR-2 Gemini facts into the engine (plan item 4) | - | BUILT 16 Dec 2026 (register D100; G169 open until the first live import on `news-facts` `gemini/<date>/`) |
 | latest.json size after the dividend factor flags (G158) | first item of this plan | DONE 14 Dec 2026 - see 2.1 |
 
 ## 2. The plan, in build order
@@ -36,7 +37,7 @@ reports in a short table and waits for Sir's "go".
 | 1 | **Size check** | Measure how much `latest.json` grew from the dividend factor flags | G158 follow-up | - | done (2.1) |
 | 2 | **NF-1 Filings correct** | Quiet vs failed feeds; undated / link-less filings kept as SUSPECTED; frozen feed = stale; feed-cap note | G006, G119 (merge), G120, G121, G012, G027, G138 | B3-1 | done 16 Dec 2026 (#103; G119 evening fetch = RU-2, G138 pill WARN = SW-3) |
 | 3 | **GR-1 Gemini reader script** | Apps Script in Sir's Google account reads each day's PDFs with Gemini: whole file uploaded once (up to 50 MB; a bigger file is split in two inside the script, else TOO_BIG), read in blocks of about 12 pages, start 09:40 IST, a 5-minute timer, at most 2 blocks a run, a daily request budget under the free limit; one facts JSON per paper in the Drive folder; the timer stops itself. Script kept in the repo without any key | G168, G172 | new | built 16 Dec 2026 (`tools/apps_script/gemini_reader.gs`, register D99); live after Sir's one-time setup at his PC (key and model name in Script Properties), then the 3-weekday live test |
-| 4 | **GR-2 Gemini facts into the engine** | The script shares each facts JSON view-only and dispatches a new `gemini-import` workflow (existing `GH_TOKEN`, Actions: write); the runner downloads, converts to the news-facts schema (source `gemini`), resolves names to NSE symbols, runs the copy check, publishes to `news-facts`, then the morning run starts | G169 | new | after GR-1 |
+| 4 | **GR-2 Gemini facts into the engine** | The script shares each facts JSON view-only and dispatches a new `gemini-import` workflow (existing `GH_TOKEN`, Actions: write); the runner downloads, converts to the news-facts schema (source `gemini`), resolves names to NSE symbols, runs the copy check, publishes to `news-facts`, then the morning run starts | G169 | new | built 16 Dec 2026 (`engine/news/gemini_import.py`, `.github/workflows/gemini_import.yml`, script `sendToEngine_`; register D100); until GR-4 the facts go to `news-facts` `gemini/<date>/` and the morning run stays with the Claude reader; live after Sir's paste + `GH_TOKEN` |
 | 5 | **GR-3 Two readers side by side** | Until GR-4 the Claude reader and the Gemini reader read the same papers; a daily comparison (facts, stock calls, red flags found by one and not the other) shows how far Gemini can be trusted; 5 weekdays | G170 | new | runs alongside the next items; 5 weekdays of runs |
 | 6 | **GR-4 Switch to the Gemini reader** | Gemini becomes the newspaper reader; the Claude task stops reading PDFs (keeps the filings scan and checks only until RU-2 and 6 Jan); health check and `news_reader.json` expect the Gemini run; Gemini red flags stay SUSPECTED until the NSE filing confirms them | G171 | new | GR-3 result; Sir's yes |
 | 7 | **NF-2 Reader proof and name resolver** | Every newspaper page proven read or PAGES_MISSING; outside names checked against the NSE equity list | G003 (marker), G007 (interim), G010, G018 (resolver) | B3-2 | - |
@@ -116,6 +117,7 @@ into OH-4 (G082, contract size). No change made.
 | MB-5 | Allow the one-time PC backfill; sign in where a page asks (task #10) | G042 |
 | OH-1 | Tick Settings -> Actions -> General -> "require actions to be pinned to a full-length commit SHA" after the pins merge | G097 |
 | GR-1 | New Apps Script project `MarketMind Gemini reader` (time zone IST), paste `tools/apps_script/gemini_reader.gs`, Script Properties `GEMINI_API_KEY` and `GEMINI_MODEL`, run `checkSetup` (approve Google access), then `installDailyTrigger` once - steps at the top of the script (about 5 minutes at the PC) | G168 |
+| GR-2 | In the `MarketMind Gemini reader` project: paste the new `tools/apps_script/gemini_reader.gs` over the old one, add Script Property `GH_TOKEN` (the same token as in the timer project), run `checkSetup` (approve the new Google access if asked) - steps at the top of the script (about 3 minutes at the PC) | G169 |
 | GR-4 | Say yes to the switch after the GR-3 comparison | G171 |
 | RU-1 | Approve the splitter script once, only if RU-1 still needs it (task #7) | G004 |
 | RU-3 | Paste the final reader prompt once and set the five connectors (task #8) | G021, G025, G026 |

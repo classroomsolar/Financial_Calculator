@@ -1,0 +1,556 @@
+"""GR-2 (plan item 4, gap G169; register D95, D96, D100): the Gemini reader's facts files -> branch news-facts.
+
+The Gemini reader (tools/apps_script/gemini_reader.gs, Sir's own Apps Script) writes one `<file>.gemini.json` per
+newspaper PDF and, when its timer stops, a day manifest `gemini_day_<date>.json`. It shares those files VIEW-ONLY
+by link and dispatches the `gemini-import` workflow with the manifest's file ID. This module, run by that
+workflow on the GitHub runner:
+
+  download  fetches the manifest and every facts file it names through the public share link
+            (https://drive.google.com/uc?export=download&id=<file id>; the redirect host drive.usercontent.google.com
+            is the only other host accepted). No Drive API, no key, no sign-in: a file that is not shared by link
+            answers with a sign-in page and is reported "not shared", never guessed.
+  convert   turns them into the news-facts schema (engine/news/schema.json facts_file, mode gemini_script):
+            every item is checked against the schema one by one (facts.check_chunk), names are resolved to NSE
+            symbols (aliases.csv + the symbol master; unknown stays UNRESOLVED), printed numbers parsed, every
+            item labelled source.reader = "gemini" (D96). Pages that were not read (unread blocks, a file that
+            did not download, a TOO_BIG file) are listed as not read - nothing is guessed.
+  copy check  page text never reaches the runner (the PDFs stay in Sir's Drive), so the 12-word run check
+            against the paper cannot be done here. What can be done is done (D100): a QUOTED run of more than
+            12 words is taken as copied paper text and the summary is removed (a short field is cut to 12
+            words); a summary is at most 40 words. The status is NO_PAPER_TEXT, which never counts as grounded:
+            engine/redflags/rules.py keeps every Gemini red flag SUSPECTED until an NSE filing confirms it.
+  publish   to branch news-facts. Until the switch (GR-4, news_reader.json mode gemini_script) the files go to
+            gemini/<date>/ with gemini/runs.log, beside the Claude reader's edition, which stays untouched for
+            the GR-3 comparison; after the switch they are the edition (<date>/facts_<date>.json, runs.log).
+  run       all of the above; writes morning_dispatch=yes|no for the workflow. The morning run is dispatched
+            only after the switch - until then the Claude reader dispatches it (D100).
+
+  python engine/news/gemini_import.py run --date D --manifest-id ID --out DIR [--publish] [--github-output F]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ENGINE = Path(__file__).resolve().parents[1]
+if str(ENGINE) not in sys.path:
+    sys.path.insert(0, str(ENGINE))
+REPO = ENGINE.parent
+
+from news import facts, output, papers as paperlib, themes, validate  # noqa: E402
+from news.resolver import Resolver, SectorMap  # noqa: E402
+from ops import nodeploy  # noqa: E402
+
+IST = paperlib.IST
+PAPERS = paperlib.PAPERS
+MODE = "gemini_script"
+READER = "gemini"
+SHARE_URL = "https://drive.google.com/uc?export=download&id="
+ALLOWED_HOSTS = {"drive.google.com", "drive.usercontent.google.com"}
+FILE_ID = re.compile(r"[A-Za-z0-9_-]{20,120}")
+MAX_BYTES = 8_000_000
+TIMEOUT_S = 60
+PRE_SWITCH_DIR = "gemini"
+QUOTE_RE = re.compile(r"\"([^\"]+)\"|“([^”]+)”|‘([^’]+)’|«([^»]+)»")
+SHORT_REQUIRED = ("market_text", "subject_text", "company_text", "action_text", "name", "value_text")
+NO_TEXT_NOTE = "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+
+
+class GeminiImportError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- download (share link only)
+def download_url(file_id: str) -> str:
+    if not isinstance(file_id, str) or not FILE_ID.fullmatch(file_id):
+        raise GeminiImportError(f"not a Drive file ID: {str(file_id)[:40]!r}")
+    return SHARE_URL + file_id
+
+
+def http_get(url: str) -> tuple[str, bytes]:
+    """GET through the share link; follows redirects. -> (final URL, body bytes, at most MAX_BYTES + 1)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "MarketMind-gemini-import"})
+    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:          # noqa: S310 - https share link only
+        return r.geturl(), r.read(MAX_BYTES + 1)
+
+
+def fetch_json(file_id: str, *, http=None) -> dict:
+    url = download_url(file_id)
+    final, body = (http or http_get)(url)
+    host = (urllib.parse.urlsplit(final).hostname or "").lower()
+    if urllib.parse.urlsplit(final).scheme != "https" or host not in ALLOWED_HOSTS:
+        raise GeminiImportError(f"the share link went to {host or '?'}, which is not a Google Drive download host")
+    if len(body) > MAX_BYTES:
+        raise GeminiImportError(f"file {file_id[:8]}... is larger than {MAX_BYTES // 1_000_000} MB")
+    text = body.decode("utf-8", errors="replace").lstrip("﻿")
+    if text.lstrip()[:1] == "<":
+        raise GeminiImportError(f"file {file_id[:8]}... is not shared by link (Drive answered with a web page)")
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        raise GeminiImportError(f"file {file_id[:8]}... is not JSON") from None
+    if not isinstance(doc, dict):
+        raise GeminiImportError(f"file {file_id[:8]}... is not a JSON object")
+    return doc
+
+
+def download_day(manifest_id: str, date: str, out_dir, *, http=None) -> tuple[dict, dict, list[str]]:
+    """-> (manifest, {facts file id: doc}, errors). A manifest that cannot be read raises GeminiImportError;
+    a facts file that cannot be read is an error line (its paper is then FAILED, never guessed)."""
+    man = fetch_json(manifest_id, http=http)
+    if man.get("kind") != "gemini_day_manifest" or man.get("date") != date:
+        raise GeminiImportError(f"the manifest is not the Gemini day manifest of {date} "
+                                f"(kind {man.get('kind')!r}, date {man.get('date')!r})")
+    if not isinstance(man.get("papers"), list):
+        raise GeminiImportError("the manifest has no papers list")
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"gemini_day_{date}.json").write_text(json.dumps(man, indent=1, ensure_ascii=False), encoding="utf-8")
+    docs, errors = {}, []
+    for p in man["papers"]:
+        fid = p.get("facts_file_id") if isinstance(p, dict) else None
+        if not fid:
+            continue
+        try:
+            docs[fid] = fetch_json(fid, http=http)
+        except GeminiImportError as e:
+            errors.append(f"{p.get('code')} #{p.get('file_index')}: {e}")
+    return man, docs, errors
+
+
+# ---------------------------------------------------------------- copy check without page text (D100)
+def _words(text: str) -> list[str]:
+    return str(text or "").split()
+
+
+def quoted_run(text: str | None, max_run: int) -> int:
+    """The longest quoted span (in words) inside text; 0 when none."""
+    best = 0
+    for m in QUOTE_RE.finditer(str(text or "")):
+        span = next(g for g in m.groups() if g is not None)
+        best = max(best, len(_words(span)))
+    return best
+
+
+def copy_check(fact: dict, cfg: dict) -> dict:
+    """Apply the copy rules that are possible without page text to one fact IN PLACE; -> its copy_check record."""
+    max_words = int(cfg.get("max_summary_words", 40))
+    max_run = int(cfg.get("max_run_words", 12))
+    notes = []
+    for k, v in list(fact.items()):
+        if k == "summary" or not isinstance(v, str):
+            continue
+        n = quoted_run(v, max_run)
+        if n > max_run:
+            fact[k] = " ".join(_words(v)[:max_run]) if k in SHORT_REQUIRED else None
+            notes.append(f"{k} shortened: quoted run of {n} words")
+    s = fact.get("summary")
+    if not s:
+        return {"status": "NO_SUMMARY", "words": 0, "detail": "; ".join(notes)[:200] or None}
+    n = quoted_run(s, max_run)
+    if n > max_run:
+        fact["summary"] = None
+        notes.append(f"summary removed: a quoted run of {n} words (more than {max_run}) is taken as copied paper text")
+        return {"status": "REMOVED_COPY_RUN", "words": 0, "detail": "; ".join(notes)[:200]}
+    w = _words(s)
+    if len(w) > max_words:
+        fact["summary"] = " ".join(w[:max_words]).rstrip(",;:-")
+        notes.append(f"summary trimmed from {len(w)} to {max_words} words")
+    notes.append(NO_TEXT_NOTE)
+    return {"status": "NO_PAPER_TEXT", "words": min(len(w), max_words), "detail": "; ".join(notes)[:200]}
+
+
+# ---------------------------------------------------------------- convert
+def _csv_rows(path: Path) -> list[dict]:
+    import csv
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def make_resolver(cfg: dict, repo: Path = REPO) -> Resolver:
+    r = cfg["resolver"]
+    return Resolver.from_files(repo / r["symbol_master"], repo / r["aliases"], repo / r["ambiguous"],
+                               fuzzy_min_ratio=r["fuzzy_min_ratio"], fuzzy_min_margin=r["fuzzy_min_margin"])
+
+
+def _ranges(nums) -> str:
+    nums = sorted(set(nums))
+    out, i = [], 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out.append(str(nums[i]) if i == j else f"{nums[i]}-{nums[j]}")
+        i = j + 1
+    return ", ".join(out)
+
+
+def _doc_problem(doc: dict, entry: dict, date: str) -> str | None:
+    if doc.get("kind") != "gemini_paper_facts" or doc.get("source") != READER:
+        return "not a Gemini facts file"
+    if doc.get("date") != date:
+        return f"facts file is for {doc.get('date')}, not {date}"
+    if doc.get("paper_code") != entry.get("code") or doc.get("file_index") != entry.get("file_index"):
+        return f"facts file is for {doc.get('paper_code')} #{doc.get('file_index')}, not {entry.get('code')} #{entry.get('file_index')}"
+    if not isinstance(doc.get("chunk"), dict):
+        return "facts file has no chunk"
+    return None
+
+
+def _shift(chunk: dict, offset: int) -> dict:
+    out = {}
+    for k, v in chunk.items():
+        if isinstance(v, list):
+            out[k] = [({**it, "page": it["page"] + offset} if isinstance(it, dict) and isinstance(it.get("page"), int)
+                       and not isinstance(it.get("page"), bool) else it) for it in v]
+        else:
+            out[k] = v
+    return out
+
+
+def _paper_from_files(code: str, files: list[dict], docs: dict, date: str, unread_blocks: list, report: dict,
+                      fail_share: float) -> tuple[dict, dict, list[str]]:
+    """One paper (or extra source) from its files in file_index order. -> (paper_rec, kept items, drop lines)."""
+    kept_all = {k: [] for k in facts.LISTS}
+    drops: list[str] = []
+    offset, read, unreadable, total, total_known = 0, set(), set(), 0, True
+    reasons, notes, ranges = [], [], []
+    too_big = attempted = 0
+    name = None
+    for e in files:
+        name = name or e.get("file_name")
+        fid = e.get("facts_file_id")
+        doc = docs.get(fid) if fid else None
+        st = e.get("status")
+        if st == "TOO_BIG" or (doc or {}).get("status") == "TOO_BIG":
+            too_big += 1
+            notes.append(f"{e.get('file_name')}: TOO_BIG ({(doc or e).get('error') or 'over the size limit'}) - not "
+                         "read; nothing guessed")
+            reasons.append("FILE_NOT_READ")
+            continue
+        attempted += 1
+        if doc is None:
+            notes.append(f"{e.get('file_name')}: facts file not downloaded"
+                         + (f" ({e.get('error')})" if e.get("error") else ""))
+            reasons.append("FILE_NOT_READ")
+            total_known = False
+            continue
+        bad = _doc_problem(doc, e, date)
+        if bad:
+            notes.append(f"{e.get('file_name')}: {bad}")
+            report["errors"].append(f"{code} #{e.get('file_index')}: {bad}")
+            reasons.append("FILE_NOT_READ")
+            total_known = False
+            continue
+        n = doc.get("total_pages")
+        n = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else None
+        kept, dr, pages = facts.check_chunk(_shift(doc["chunk"], offset), offset + 1, offset + (n or 2000))
+        drops += [f"{code} {d}" for d in dr]
+        for k in facts.LISTS:
+            kept_all[k] += kept[k]
+        read |= set(pages)
+        unreadable |= set(pages.unreadable)
+        if doc.get("status") == "FAILED" and not pages:
+            notes.append(f"{e.get('file_name')}: FAILED ({doc.get('error') or 'no block read'})")
+            reasons.append("FILE_NOT_READ")
+        if n is None:
+            total_known = False
+            seen = [p for p in pages.reported] or [offset]
+            n_here = max(seen) - offset
+            notes.append(f"{e.get('file_name')}: total pages not known (later pages of this file not read)")
+        else:
+            n_here = n
+            total += n
+        if len(files) > 1:
+            ranges.append(f"{e.get('file_name')} pages {offset + 1}-{offset + n_here}")
+        offset += n_here
+    for b in unread_blocks:
+        if b.get("code") == code and b.get("first") is not None:
+            notes.append(f"pages {b['first']}-{b['last']} not read ({str(b.get('reason') or '')[:60]})")
+    if too_big and not attempted:
+        return output.paper_rec(code, "MISSING", None, 0, [], "; ".join(notes), name=name), kept_all, drops
+    unconfirmed = [p for p in range(1, total + 1) if p not in read and p not in unreadable] if total_known else []
+    if unconfirmed or not total_known:
+        reasons.append("PAGES_NOT_REPORTED")
+    if unreadable:
+        reasons.append("PAGES_UNREADABLE")
+        notes.insert(0, f"{len(unreadable)} page(s) UNREADABLE ({_ranges(unreadable)})")
+    if unconfirmed:
+        notes.append(f"{len(unconfirmed)} page(s) not reported read ({_ranges(unconfirmed)})")
+    notes = ranges + notes
+    pages_total = total if total_known else None
+    denom = total if total_known else max([*read, *unreadable, 0])
+    if not read and attempted:
+        status = "FAILED"
+    elif denom and len(unreadable) / denom > fail_share:
+        status = "FAILED"
+    else:
+        status = "PARTIAL" if reasons else "READ"
+    rec = output.paper_rec(code, status, pages_total, len(read), unconfirmed, "; ".join(dict.fromkeys(notes)) or None,
+                           name=name, pages_unreadable=len(unreadable), verify=None,
+                           partial_reasons=list(dict.fromkeys(reasons))[:5] if status == "PARTIAL" else [],
+                           uploaded_at_ist=None, unit="pages")
+    return rec, kept_all, drops
+
+
+def _extra_name(file_name: str | None, code: str) -> str:
+    try:
+        return paperlib.extra_display(paperlib.extra_slug(file_name or code))[:60] or code
+    except Exception:          # a display name is a convenience only
+        return code
+
+
+def build_items(code: str, date: str, kept: dict, *, resolver, sectors, copy_cfg: dict, counters: dict) -> tuple[dict, list]:
+    out = {k: [] for k in facts.LISTS}
+    log = []
+    for kind in facts.LISTS:
+        for fact in kept.get(kind, []):
+            fact = dict(fact)
+            page = fact["page"]
+            cc = copy_check(fact, copy_cfg)
+            if cc["status"] not in ("NO_PAPER_TEXT",):
+                log.append({"paper": code, "page": page, "kind": kind, "status": cc["status"], "detail": cc["detail"]})
+            key = (code, page, kind)
+            counters[key] = counters.get(key, 0) + 1
+            out[kind].append({"id": f"{code}-p{page}-{facts.KIND_TAG[kind]}-{counters[key]}",
+                              "source": {"paper": code, "date": date, "page": page, "unit": "pdf_page",
+                                         "reader": READER},
+                              "fact": fact, "derived": facts.derive(kind, fact, resolver, sectors), "copy_check": cc})
+    return out, log
+
+
+def convert(man: dict, docs: dict, date: str, cfg: dict, *, resolver=None, sectors=None, now: dt.datetime | None = None,
+            repo: Path = REPO) -> tuple[int, dict, dict | None]:
+    """-> (exit code, run report, facts doc or None). Same status rules as the Claude reader's finalize."""
+    now = now or dt.datetime.now(IST)
+    report = output.new_report(date, MODE, now)
+    report["reader"] = READER
+    report["gemini_state"] = man.get("state")
+    report["gemini_requests"] = {"used": man.get("requests_used"), "budget": man.get("budget")}
+    report["unread_blocks"] = [b for b in (man.get("unread_blocks") or []) if isinstance(b, dict)][:200]
+    items = output.empty_items()
+    papers = {p: output.paper_rec(p, "MISSING", note="no PDF of this paper in the Drive folder today") for p in PAPERS}
+    if resolver is None:
+        resolver = make_resolver(cfg, repo)
+    sectors = sectors or themes.attach_router(SectorMap.from_file(repo / cfg["sector_map"]))
+    report["resolver"]["master_loaded"] = resolver.master_available
+    fail_share = float((cfg["session"].get("unreadable_text") or {}).get("failed_above_share", 0.5))
+    groups: dict = {}
+    for e in man.get("papers") or []:
+        if isinstance(e, dict) and (e.get("code") in PAPERS or paperlib.is_extra_code(e.get("code"))):
+            groups.setdefault(e["code"], []).append(e)
+        elif isinstance(e, dict):
+            report["ignored_files"].append({"name": str(e.get("file_name"))[:80], "reason": f"no paper code ({e.get('error')})"})
+    report["files"] = [{"name": str(e.get("file_name"))[:80], "paper": c, "file_index": e.get("file_index"),
+                        "status": e.get("status")} for c, lst in groups.items() for e in lst]
+    report["pdfs_downloaded"] = 0                     # the runner never sees a PDF (D95)
+    report["pdfs_deleted"] = True                     # nothing to delete: no PDF ever reached this run
+    report["temp_dir_removed"] = True
+    counters: dict = {}
+    for code in sorted(groups, key=lambda c: (paperlib.is_extra_code(c), PAPERS.index(c) if c in PAPERS else int(c[3:]))):
+        files = sorted(groups[code], key=lambda e: e.get("file_index") or 0)
+        rec, kept, drops = _paper_from_files(code, files, docs, date, report["unread_blocks"], report, fail_share)
+        if paperlib.is_extra_code(code):
+            rec["name"] = _extra_name(files[0].get("file_name"), code)
+        papers[code] = rec
+        report["items_dropped"].extend(drops[:200])
+        built, cclog = build_items(code, date, kept, resolver=resolver, sectors=sectors, copy_cfg=cfg["copy_check"],
+                                   counters=counters)
+        for k in facts.LISTS:
+            items[k].extend(built[k])
+        report["copy_check"]["log"].extend(cclog)
+        report["pages_read"] += rec["pages_read"]
+        report["pages_unreadable"] += rec.get("pages_unreadable") or 0
+    res_counts: dict = {}
+    for k in ("stock_calls", "company_news", "red_flags"):
+        for it in items[k]:
+            s = it["derived"]["resolution"]["status"]
+            res_counts[s] = res_counts.get(s, 0) + 1
+    report["resolver"]["counts"] = res_counts
+    statuses = [papers[p]["status"] for p in PAPERS]
+    extra_st = [v["status"] for k, v in papers.items() if paperlib.is_extra_code(k)]
+    attempted = [s for s in statuses + extra_st if s in ("READ", "PARTIAL", "FAILED")]
+    status, code = "FAILED", 1
+    if not attempted:
+        status, code = "NO_PAPERS", 0
+    elif all(s == "FAILED" for s in attempted):
+        report["errors"].append("every paper the Gemini reader attempted failed or could not be downloaded")
+    else:
+        status, code = ("OK" if statuses.count("READ") == 4 and all(x == "READ" for x in extra_st) else "PARTIAL"), 0
+    with tempfile.TemporaryDirectory(prefix="gemini_conv_") as td:
+        code, report = output.write_outputs(report, papers, items, status, code, Path(td))
+        fp = Path(td) / f"facts_{date}.json"
+        doc = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else None
+    return code, report, doc
+
+
+def convert_and_write(man: dict, docs: dict, date: str, cfg: dict, out_dir, *, now=None, resolver=None,
+                      repo: Path = REPO) -> tuple[int, dict, dict | None]:
+    code, report, doc = convert(man, docs, date, cfg, resolver=resolver, now=now, repo=repo)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if doc is not None:
+        (out / f"facts_{date}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / f"run_report_{date}.json").write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return code, report, doc
+
+
+# ---------------------------------------------------------------- publish and the morning run
+def morning_dispatch(cfg: dict) -> bool:
+    """True only after the switch (GR-4 sets news_reader.json mode to gemini_script); until then the Claude reader
+    publishes the edition and dispatches the morning run itself (D100)."""
+    return cfg.get("mode") == MODE
+
+
+def _git(args, cwd, runner=subprocess.run):
+    return runner(["git", *args], cwd=str(cwd), capture_output=True, text=True)
+
+
+def publish(out_dir, date: str, cfg: dict, *, repo: Path = REPO, remote: str = "origin", runner=subprocess.run,
+            sleep=time.sleep) -> int:
+    scfg = cfg["session"]
+    branch = scfg.get("publish_branch", "news-facts")
+    prefix = "" if morning_dispatch(cfg) else PRE_SWITCH_DIR + "/"
+    out = Path(out_dir).resolve()
+    rep_f, facts_f = out / f"run_report_{date}.json", out / f"facts_{date}.json"
+    if not rep_f.exists():
+        print(f"publish: {rep_f} not found")
+        return 1
+    rep = json.loads(rep_f.read_text(encoding="utf-8"))
+    status = rep.get("status", "?")
+    if rep.get("mode") != MODE or rep.get("synthetic") is not False:
+        print(f"publish: REFUSED - only real {MODE} output is published here (this is mode {rep.get('mode')!r})")
+        return 1
+    if facts_f.exists():
+        fdoc = json.loads(facts_f.read_text(encoding="utf-8"))
+        errs = validate.validate_def(fdoc, "facts_file")
+        if not errs and (fdoc["mode"] != MODE or fdoc["synthetic"]):
+            errs = [f"facts file mode {fdoc['mode']!r} is not {MODE}"]
+        if errs:
+            print("publish: facts file is not schema-valid: " + "; ".join(errs[:3]))
+            return 1
+    tmp = Path(tempfile.mkdtemp(prefix="gemini_pub_"))
+    wt = tmp / "wt"
+    try:
+        if _git(["fetch", "-q", remote, branch], repo, runner).returncode == 0:
+            r = _git(["worktree", "add", "-q", "-B", branch, str(wt), "FETCH_HEAD"], repo, runner)
+        else:
+            _git(["branch", "-D", branch], repo, runner)
+            r = _git(["worktree", "add", "-q", "--detach", str(wt)], repo, runner)
+            if r.returncode == 0:
+                for args in (["checkout", "-q", "--orphan", branch], ["rm", "-rqf", "--ignore-unmatch", "."],
+                             ["clean", "-fdqx"]):
+                    r = _git(args, wt, runner)
+                    if r.returncode != 0:
+                        break
+        if r.returncode != 0:
+            print(f"publish: git worktree failed: {r.stderr.strip()[:200]}")
+            return 1
+        day_dir = wt / prefix / date
+        day_dir.mkdir(parents=True, exist_ok=True)
+        present = [f for f in (facts_f, rep_f) if f.exists()]
+        if present and all((day_dir / f.name).exists() and (day_dir / f.name).read_bytes() == f.read_bytes()
+                           for f in present):
+            print(f"publish: {prefix}{date} is already on {branch} with identical files - nothing to do")
+            return 0
+        for f in present:
+            shutil.copyfile(f, day_dir / f.name)
+        with (wt / prefix / "runs.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"{date} {status} {MODE} {dt.datetime.now(IST).isoformat(timespec='seconds')} reader={READER}\n")
+        nodeploy.write(wt)
+        _git(["add", "-A"], wt, runner)
+        staged = [s for s in _git(["diff", "--cached", "--name-only"], wt, runner).stdout.splitlines() if s.strip()]
+        allowed = {f"{prefix}{date}/facts_{date}.json", f"{prefix}{date}/run_report_{date}.json", f"{prefix}runs.log",
+                   nodeploy.VERCEL_PATH}
+        bad = [s for s in staged if s.lower().endswith((".pdf", ".txt")) or s not in allowed]
+        if bad:
+            print(f"publish: REFUSED - would stage files other than the facts/report: {bad[:5]}")
+            return 1
+        if not staged:
+            print("publish: nothing changed")
+            return 0
+        c = _git(["-c", "user.name=gemini-import-bot", "-c", "user.email=gemini-import-bot@users.noreply.github.com",
+                  "commit", "-qm", f"gemini facts {date} ({MODE}, {status})"], wt, runner)
+        if c.returncode != 0:
+            print(f"publish: commit failed: {c.stderr.strip()[:200]}")
+            return 1
+        tries = int(scfg.get("push_retries", 6))
+        for i in range(tries):
+            p = _git(["-c", "push.negotiate=true", "push", "-q", remote, branch], wt, runner)
+            if p.returncode == 0:
+                print(f"publish: pushed {prefix}{date}/facts_{date}.json + run_report to {branch} (status {status})")
+                return 0
+            # a concurrent push (the Claude reader) moved the branch: rebase onto it and try again
+            _git(["pull", "-q", "--rebase", remote, branch], wt, runner)
+            if i == tries - 1:
+                print(f"publish: push failed: {p.stderr.strip()[:200]}")
+                return 1
+            sleep(float(scfg.get("push_retry_sleep_s", 15)))
+        return 1
+    finally:
+        _git(["worktree", "remove", "--force", str(wt)], repo, runner)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def summary_line(rep: dict) -> str:
+    papers = ", ".join(f"{p['paper']} {p['status']}" for p in rep.get("papers") or [])
+    extra = ", ".join(f"{p['paper']} {p['status']}" for p in rep.get("extra_sources") or [])
+    kept = sum((rep.get("items_kept") or {}).values())
+    return (f"gemini import {rep.get('date')}: {rep.get('status')} | {papers}" + (f" | extra {extra}" if extra else "")
+            + f" | items {kept} | unread blocks {len(rep.get('unread_blocks') or [])} | Gemini state {rep.get('gemini_state')}")
+
+
+# ---------------------------------------------------------------- CLI
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="download, convert, (publish); writes morning_dispatch for the workflow")
+    r.add_argument("--date", required=True)
+    r.add_argument("--manifest-id", required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--publish", action="store_true")
+    r.add_argument("--repo", default=str(REPO))
+    r.add_argument("--remote", default="origin")
+    r.add_argument("--github-output")
+    a = ap.parse_args(argv)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
+        print("gemini import: --date must be YYYY-MM-DD")
+        return 2
+    cfg = json.loads((REPO / "engine" / "config" / "news_reader.json").read_text(encoding="utf-8"))
+    out = Path(a.out)
+    try:
+        man, docs, errors = download_day(a.manifest_id, a.date, out / "in", http=http_get)
+    except GeminiImportError as e:
+        print(f"gemini import: FAILED - {e}")
+        return 1
+    for e in errors:
+        print(f"gemini import: {e}")
+    code, rep, _ = convert_and_write(man, docs, a.date, cfg, out / "out")
+    rep_errs = rep.get("errors") or []
+    print(summary_line(rep))
+    for e in rep_errs[:10]:
+        print(f"gemini import: {e}")
+    rc = 0 if code == 0 else 1
+    if a.publish:
+        rc = publish(out / "out", a.date, cfg, repo=Path(a.repo), remote=a.remote) or rc
+    send = "yes" if (rc == 0 and code == 0 and morning_dispatch(cfg)) else "no"
+    if not morning_dispatch(cfg):
+        print("gemini import: morning run NOT dispatched - until the switch (GR-4) the Claude reader dispatches it")
+    if a.github_output:
+        with open(a.github_output, "a", encoding="utf-8") as fh:
+            fh.write(f"morning_dispatch={send}\nstatus={rep.get('status')}\n")
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main())

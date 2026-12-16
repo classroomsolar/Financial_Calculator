@@ -509,11 +509,17 @@ def validate_newspaper_fact(f) -> list[str]:
 GROUNDED_COPY_STATUSES = frozenset({"PASS", "TRIMMED"})
 SCANNED_WHY = "read from a scanned page image; grounding not possible"
 NO_COPY_CHECK_WHY = "no copy check recorded for this item; grounding not possible"
+# GR-2 (D96): an item read by the Gemini reader (flat key reader = "gemini", set by news_adapter from source.reader)
+# is never grounded in stored page text, whatever its copy-check status: SUSPECTED until an NSE filing confirms it.
+GEMINI_WHY = "read by the Gemini reader, not grounded in stored page text (D96): SUSPECTED until an NSE filing confirms it"
 
 
 def copy_check_why(fact: dict) -> str | None:
     """None when the item's copy_check status (flat key copy_check_status, set by news_adapter) is a grounded
-    status; otherwise the plain reason it is UNVERIFIED. Fail closed: a missing status is unverified too."""
+    status; otherwise the plain reason it is UNVERIFIED. Fail closed: a missing status is unverified too.
+    A Gemini reader item (GR-2, D96) is always unverified."""
+    if fact.get("reader") == "gemini":
+        return GEMINI_WHY
     st = fact.get("copy_check_status")
     if st in GROUNDED_COPY_STATUSES:
         return None

@@ -1,4 +1,5 @@
-// MarketMind Gemini newspaper reader (plan item GR-1; register D9, D93, D94, D99; gaps G168, G172; 16 Dec 2026).
+// MarketMind Gemini newspaper reader (plan items GR-1, GR-2; register D9, D93-D96, D99, D100; gaps G168, G169, G172;
+// 16 Dec 2026).
 // A Google Apps Script that runs in Sir's own Google account. Every weekday from 09:40 IST it sends the day's
 // newspaper PDFs from his Drive folder to the free Gemini API, reads them in blocks of about 12 pages and writes one
 // facts file per PDF (<file name>.gemini.json) plus one day summary (gemini_summary_<date>.json) into the same folder.
@@ -14,6 +15,12 @@
 // 4. Project Settings -> Script Properties -> Add script property, twice:
 //      Property GEMINI_API_KEY   Value = your free Gemini key (the one your test script already uses)
 //      Property GEMINI_MODEL     Value = the model name exactly as AI Studio shows it (for example the Flash model)
+//      Property GH_TOKEN         Value = the SAME GitHub token as GH_TOKEN in your "MarketMind timer" project's
+//                                Script Properties (fine-grained, this repo only, Actions: Read and write). With it,
+//                                when the day's reading stops, the facts reach the engine (GR-2): each facts file
+//                                and a day manifest are shared view-only by link and the gemini-import workflow is
+//                                started. Without it everything is still read and saved in Drive, but nothing is
+//                                sent to GitHub.
 //    Optional, only if you want to change the defaults:
 //      DAILY_REQUEST_BUDGET  = AI Studio's requests-per-day figure for that model minus 2 (default 18)
 //      MAX_OUTPUT_TOKENS     = default 65536
@@ -28,6 +35,7 @@
 // To read today again after it stopped (for example a paper uploaded after 10:20 IST): run restartToday once.
 // To stop everything: Triggers page -> delete the startDailyRead and readerTick triggers (or delete the project).
 // What you will see in the Drive folder each weekday: one <file name>.gemini.json per PDF and
+// gemini_day_<date>.json (the day manifest sent to the engine, GR-2) and
 // gemini_summary_<date>.json with the state (DONE, BUDGET_USED, HARD_STOP, RUNTIME_CAP, NO_PAPERS, CONFIG_MISSING),
 // the requests used and every block that was NOT read (unread_blocks) - nothing is ever guessed.
 // All times in this file are IST.
@@ -63,6 +71,8 @@ var DAILY_RUNTIME_CAP_S = 4200;
 var MAX_ATTEMPTS = 3;
 var MAX_PAGES = 1000;
 var WORK_FOLDER = '_gemini_work';
+var GITHUB_API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
+var IMPORT_WORKFLOW = 'gemini_import.yml';
 var GEMINI_BASE = 'https://generativelanguage.googleapis.com';
 var PDF_LIB_URL = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
 var PDF_LIB_SHA256 = '0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f';
@@ -677,7 +687,8 @@ function writePaperOutput_(folder, s, paper, chunkAdd) {
   if (chunkAdd) doc.chunk = mergeChunk_(doc.chunk, chunkAdd);
   doc.date = s.date; doc.source = 'gemini'; doc.model = s.model;
   doc.paper_code = paper.code; doc.file_index = paper.file_index; doc.file_name = paper.file_name;
-  doc.file_id = paper.file_id; doc.size_bytes = paper.size_bytes; doc.total_pages = paper.total_pages;
+  delete doc.file_id;            // GR-2: the facts file is shared by link, so it never names the PDF's Drive ID
+  doc.size_bytes = paper.size_bytes; doc.total_pages = paper.total_pages;
   doc.status = paper.status; doc.error = paper.error;
   doc.blocks = paper.blocks.map(function (b) {
     return { first: b.first, last: b.last, status: b.status, attempts: b.attempts || 0, error: b.error || null, at: b.at || null };
@@ -699,8 +710,7 @@ function finishPaperIfDone_(folder, s, paper) {
   paper.parts.forEach(function (p) {
     if (p.half) { try { DriveApp.getFileById(p.file_id).setTrashed(true); } catch (e) { /* already gone */ } }
   });
-  // GR-2 (not built in GR-1): share this facts file view-only by link and dispatch the gemini-import workflow
-  // with its file ID (register D95). Nothing is shared or sent to GitHub yet.
+  // GR-2: the facts files are shared and sent to the engine once, when the timer stops (sendToEngine_).
 }
 
 // Every block that was not read, with the reason - results are never guessed (D94).
@@ -716,6 +726,64 @@ function listUnread_(s, reason) {
     });
   });
   return out;
+}
+
+// ---------------------------------------------------------------- GR-2: facts to the engine (D95, D100)
+// The day manifest the engine reads: state, requests, every paper with its facts file ID, every unread block.
+// Pure (node-tested): it never carries a PDF's Drive ID or a Gemini upload link.
+function dayManifest_(s) {
+  return {
+    kind: 'gemini_day_manifest', schema_version: 1, date: s.date, state: s.state, model: s.model,
+    requests_used: s.requests_used, budget: s.budget,
+    papers: (s.papers || []).map(function (p) {
+      return { code: p.code, file_index: p.file_index, file_name: p.file_name, status: p.status,
+               error: p.error || null, total_pages: p.total_pages, facts_file_id: p.output_file_id || null };
+    }),
+    unread_blocks: (s.unread_blocks || []).map(function (b) {
+      return { code: b.code, file: b.file, first: b.first, last: b.last, reason: b.reason };
+    }),
+    notes: (s.notes || []).slice(-50)
+  };
+}
+
+// View-only for anyone with the link: facts and own-words summaries only (already public-safe, D95).
+function sharePaperFile_(fileId) {
+  DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+}
+
+// Once a day, when the timer stops: share every facts file and the day manifest view-only by link, then start
+// the gemini-import workflow with the manifest's file ID. GH_TOKEN only from Script Properties (Bearer header).
+function sendToEngine_(folder, s) {
+  if (s.dispatch && s.dispatch.ok) return;
+  var token = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  if (!token) {
+    s.dispatch = { ok: false, at: stamp_(), error: 'GH_TOKEN is not set in Script Properties: facts not sent' };
+    note_(s, s.dispatch.error);
+    return;
+  }
+  s.papers.forEach(function (p) {
+    if (!p.output_file_id) return;
+    try { sharePaperFile_(p.output_file_id); } catch (e) { note_(s, p.file_name + ': could not share the facts file: ' + String(e).slice(0, 120)); }
+  });
+  var manifestId = writeJson_(folder, 'gemini_day_' + s.date + '.json', dayManifest_(s), s.manifest_file_id);
+  s.manifest_file_id = manifestId;
+  sharePaperFile_(manifestId);
+  var code = 0;
+  for (var i = 0; i < 3 && code !== 204; i++) {
+    if (i) Utilities.sleep(5000);
+    try {
+      var res = UrlFetchApp.fetch(GITHUB_API + IMPORT_WORKFLOW + '/dispatches', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+                   'X-GitHub-Api-Version': '2022-11-28' },
+        payload: JSON.stringify({ ref: 'main', inputs: { date: s.date, manifest_id: manifestId } })
+      });
+      code = res.getResponseCode();
+    } catch (e) { code = 0; }
+  }
+  // 204 = GitHub accepted; 401 = token expired or wrong; 403/404 = the token lacks Actions: write on this repo
+  s.dispatch = { ok: code === 204, at: stamp_(), http: code };
+  note_(s, 'gemini-import workflow ' + (code === 204 ? 'started' : 'NOT started (HTTP ' + code + ')'));
 }
 
 // ---------------------------------------------------------------- triggers and the 5-minute run
@@ -742,6 +810,7 @@ function stopTimer_(reason, folder, s) {
   s.state = reason;
   s.unread_blocks = listUnread_(s, reason);
   s.stopped_at = stamp_();
+  try { sendToEngine_(folder, s); } catch (e) { note_(s, 'facts not sent to the engine: ' + String(e).slice(0, 160)); }
   finishRun_(s);
   saveSummary_(folder, s);
   Logger.log('timer stopped: ' + reason + ', requests ' + s.requests_used + '/' + s.budget +
@@ -838,6 +907,8 @@ function checkSetup() {
   Logger.log('GEMINI_API_KEY set: ' + (cfg.key ? 'yes' : 'NO'));
   Logger.log('GEMINI_MODEL: ' + (cfg.model || 'NOT SET'));
   Logger.log('daily request budget: ' + cfg.budget + ', max output tokens: ' + cfg.maxTokens);
+  Logger.log('GH_TOKEN set (facts sent to the engine, GR-2): ' +
+             (PropertiesService.getScriptProperties().getProperty('GH_TOKEN') ? 'yes' : 'NO'));
   var folder = DriveApp.getFolderById(cfg.folderId);
   Logger.log('folder: ' + folder.getName());
   var files = assignCodes_(orderPapers_(listTodaysPdfs_(folder, today_())));
@@ -854,6 +925,7 @@ function restartToday() {
   var cfg = config_(), folder = DriveApp.getFolderById(cfg.folderId), s = loadSummary_(folder, today_());
   if (s) {
     s.state = 'RUNNING';
+    s.dispatch = null;              // GR-2: the re-read is sent to the engine again when it stops
     s.papers.forEach(function (p) {
       var again = false;
       p.blocks.forEach(function (b) { if (b.status === 'UNREAD') { b.status = 'PENDING'; b.attempts = 0; again = true; } });
