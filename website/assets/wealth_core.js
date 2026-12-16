@@ -1300,11 +1300,20 @@
     var lim = safeLimit(side === 'BUY' ? 'BUY' : 'SELL', o.prev_close, o.live, o.limit_cfg);
     if (!lim.ok) { out.reason = lim.reason; return out; }
     out.limit = lim;
-    var qty = null;
+    var qty = null, r0 = o.rules || {};
     if (side === 'BUY') {
-      var amt = num(o.amount);
-      if (amt === null || amt <= 0) out.notes.push('No rupee amount: load your profile (planner stock-model amount) to see a quantity.');
-      else qty = Math.floor(amt / lim.price + 1e-9);
+      // DH-2 (G150 + G151 / S15): the GTT numbers and the risk-sized quantity use the SAME stop, so the rupee risk
+      // shown is the risk Jay really carries. o.chart_stop (S6, G149) is information only and never read here.
+      var g = gttNumbers(o.prev_close, o.live, o.limit_cfg, r0.stop_loss_from_entry_pct, o.tick_table);
+      out.gtt = g;
+      if (g.ok && g.tick_loaded && g.buy_limit !== lim.price)
+        out.limit = Object.assign({}, lim, { price: g.buy_limit, text: lim.text + '; ' + g.buy_limit.toFixed(2) + ' on the NSE tick' });
+      var sz = o.sizing || {};
+      var rq = riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
+        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct !== undefined ? sz.d22d_cap_pct : r0.trim_above_weight_pct, free_cash: sz.free_cash });
+      out.sizing = rq;
+      qty = rq.quantity;
+      if (qty === null) out.notes.push(rq.missing.indexOf('CAPITAL') >= 0 ? 'No capital: load your profile (planner stock-model amount) to see a quantity.' : rq.text);
     } else qty = num(o.quantity) !== null ? Math.floor(num(o.quantity)) : null;
     out.quantity = qty;
     if (qty !== null && qty <= 0) out.notes.push(side === 'BUY' ? 'The amount buys less than one share at the limit.' : 'Nothing to sell.');
@@ -1314,9 +1323,9 @@
     var costBase = value !== null ? value : qty && num(o.prev_close) ? round2(qty * num(o.prev_close)) : null;
     var r = o.rules || {}, pe = num(r.stop_loss_from_entry_pct), ph = num(r.stop_loss_from_high_pct);
     if (side === 'BUY') {
-      out.gtt_stop = pe === null ? { price: null, text: 'Stop-loss rule not in the data.' } :
-        { price: round2(lim.price * (1 - pe / 100)), text: 'After the fill: GTT sell trigger ' + pe + '% below your fill price (about ' +
-          round2(lim.price * (1 - pe / 100)).toFixed(2) + ' if filled at the limit)' + (ph !== null ? '; later ' + ph + '% below the highest close since entry - a GTT does not trail, move it up yourself' : '') + ' (D22b).' };
+      out.gtt_stop = pe === null || !out.gtt.ok ? { price: null, text: 'Stop-loss rule not in the data.' } :
+        { price: out.gtt.stop_trigger, text: 'After the fill: GTT sell trigger ' + out.gtt.stop_trigger.toFixed(2) + ' (' + pe + '% below the buy limit ' + out.gtt.buy_limit.toFixed(2) +
+          '; if you fill lower, set it ' + pe + '% below your fill price)' + (ph !== null ? '; later ' + ph + '% below the highest close since entry - a GTT does not trail, move it up yourself' : '') + ' (D22b).' };
     } else out.gtt_stop = { price: null, text: 'No GTT: this ticket is the sale.' };
     var dp = num(o.dp_charge_inr), sideCost = side === 'BUY' ? 'buy' : 'sell';
     if (costBase) {
@@ -1341,10 +1350,138 @@
     out.text = ticketText(out);
     return out;
   }
+  /* ---------- DH-2 order helpers (G146, G149 info line, G150, G151 / S15) - display only; never an order (AD8) ----------
+   * Shared vectors: test_vectors.json monthly_closes, gtt_numbers, risk_sizing, chart_stop (JS) and algo_sizing
+   * AS10-AS11 (the S15 arithmetic, also run by engine/algo/sizing.py). */
+  // NSE's own quote page for a symbol (spec format, plan/Future_development.md 13.2 G146). Jay opens it himself;
+  // the site never fetches it (rule 3 unchanged).
+  function nseQuoteUrl(symbol) {
+    if (typeof symbol !== 'string' || !symbol) return null;
+    return 'https://www.nseindia.com/get-quotes/equity?symbol=' + encodeURIComponent(symbol);
+  }
+  // Monthly view (G146): the close of the last trading day of each month in the published daily series. Missing closes
+  // are skipped. The last month is marked partial when the series ends before that month's last weekday (a holiday
+  // on that weekday errs on the safe side: marked partial). ma10 = mean of the last 10 complete month-end closes.
+  function lastWeekday(month) {
+    var y = +month.slice(0, 4), m = +month.slice(5, 7), d = daysInMonth(y, m), s = fmtDate(y, m, d);
+    while (isWeekend(s)) s = addDays(s, -1);
+    return s;
+  }
+  function monthlyCloses(dates, closes) {
+    var bad = { ok: false, reason: 'INVALID_SERIES', months: [], complete: 0, ma10: null };
+    if (!Array.isArray(dates) || !Array.isArray(closes) || dates.length !== closes.length) return bad;
+    var by = {}, order = [];
+    for (var i = 0; i < dates.length; i++) {
+      if (!isDate(dates[i])) return bad;
+      var c = num(closes[i]);
+      if (c === null) continue;
+      var k = dates[i].slice(0, 7);
+      if (!by[k]) order.push(k);
+      by[k] = { month: k, date: dates[i], close: closes[i], partial: false };
+    }
+    order.sort();
+    var months = order.map(function (k) { return by[k]; });
+    if (months.length) {
+      var last = months[months.length - 1];
+      last.partial = dates[dates.length - 1].slice(0, 7) === last.month && last.date < lastWeekday(last.month);
+    }
+    var full = months.filter(function (x) { return !x.partial; }), ma10 = null;
+    if (full.length >= 10) {
+      var w = full.slice(-10), sum = w.reduce(function (a, x) { return a + num(x.close); }, 0);
+      ma10 = { value: round2(sum / 10), from: w[0].month, to: w[9].month };
+    }
+    return { ok: true, months: months, complete: full.length, ma10: ma10 };
+  }
+  // NSE tick table: only from latest.json tax_constants.values.nse_tick_size (a dated, sourced entry the engine copies
+  // from engine/config/costs_tax.json) with a value {bands: [{up_to, tick}]}, a source and a date; never assumed.
+  function validTickTable(t) {
+    if (!t || typeof t.source !== 'string' || !t.source || !isDate(t.asof) || !Array.isArray(t.bands) || !t.bands.length) return false;
+    for (var i = 0; i < t.bands.length; i++) {
+      var b = t.bands[i], last = i === t.bands.length - 1;
+      if (!b || !(num(b.tick) > 0)) return false;
+      if (last ? b.up_to !== null : !(num(b.up_to) > 0) || (i && !(num(b.up_to) > num(t.bands[i - 1].up_to)))) return false;
+    }
+    return true;
+  }
+  function tickTableOf(tc) {
+    var e = tc && tc.values && tc.values.nse_tick_size;
+    if (!e || e.expired === true || !e.value || typeof e.source !== 'string' || !e.source) return null;
+    var t = { bands: e.value.bands, source: e.source, asof: e.effective_from || e.asof || null };
+    return validTickTable(t) ? t : null;
+  }
+  function tickFor(price, t) {
+    for (var i = 0; i < t.bands.length; i++) if (t.bands[i].up_to === null || price < t.bands[i].up_to) return num(t.bands[i].tick);
+    return null;
+  }
+  function floorTo(x, t) { return round2(Math.floor(x / t + 1e-7) * t); }
+  function ceilTo(x, t) { return round2(Math.ceil(x / t - 1e-7) * t); }
+  // G150 (S7): exact GTT numbers for a BUY row. Buy limit = the B3-7 max safe limit, rounded DOWN to the tick (never
+  // above the safe ceiling); stop trigger = buy limit x (1 - stop%) (D22b), rounded UP to the tick (never more than
+  // stop% below the buy limit). Without a sourced tick table: paise, and the note says so.
+  function gttNumbers(prevClose, live, limitCfg, stopPct, tickTable) {
+    var lim = safeLimit('BUY', prevClose, live, limitCfg);
+    if (!lim.ok) return { ok: false, reason: lim.reason };
+    var sp = num(stopPct);
+    if (sp === null || !(sp > 0) || sp >= 100) return { ok: false, reason: 'STOP_RULE_MISSING', buy_limit: lim.price };
+    var tt = validTickTable(tickTable) ? tickTable : null;
+    var tick = tt ? tickFor(lim.price, tt) : null, buy = tt ? floorTo(lim.price, tick) : lim.price;
+    var raw = buy * (1 - sp / 100), stick = tt ? tickFor(raw, tt) : null, stop = ceilTo(raw, stick || 0.01);
+    var notes = [];
+    if (!lim.uses_live) notes.push('From the previous close (no live price in the list): check the live price first.');
+    notes.push(tt ? 'Rounded to the NSE tick (' + tt.source + ', ' + tt.asof + ').' :
+      'NSE tick size not loaded from a sourced table: rounded to paise; your broker app may ask for the NSE tick (tick size not loaded).');
+    return { ok: true, buy_limit: buy, stop_trigger: stop, uses_live: lim.uses_live, basis: lim.basis, tick: tick, stop_tick: stick, tick_loaded: !!tt,
+      stop_pct: sp, note: notes.join(' '),
+      text: 'GTT numbers: buy limit ' + buy.toFixed(2) + ', stop trigger ' + stop.toFixed(2) + ' (' + sp + '% below the buy limit, D22b; a GTT does not trail, move it up yourself). ' + notes.join(' ') };
+  }
+  // G151 (S15 replaces S8's method): shares = floor(capital x risk% / 100 / (buy limit - stop price)), with the stop the
+  // SAME ticket's GTT uses; capped by capital x min(Jay's max_stock_pct, the D22d trim level) / 100 / buy limit and by
+  // free cash. Built on algoQuantity (engine/algo/sizing.py twin). Invalid or missing input -> no quantity (never a guess).
+  function riskQuantity(o) {
+    o = o || {};
+    var c = num(o.capital), r = num(o.risk_pct), b = num(o.buy_limit), s = num(o.stop_price), d = num(o.d22d_cap_pct), m = num(o.max_stock_pct), fc = num(o.free_cash);
+    var missing = [];
+    if (c === null || !(c > 0)) missing.push('CAPITAL');
+    if (r === null || !(r > 0)) missing.push('RISK_PCT');
+    if (b === null || !(b > 0)) missing.push('BUY_LIMIT');
+    if (s === null || !(s > 0)) missing.push('STOP_PRICE');
+    else if (b !== null && s >= b) missing.push('STOP_NOT_BELOW_LIMIT');
+    if (d === null || !(d > 0)) missing.push('D22D_CAP_RULE');
+    if (missing.length) return { ok: false, quantity: null, missing: missing, text: 'No quantity: missing ' + missing.join(', ').toLowerCase().replace(/_/g, ' ') + '.' };
+    var mine = m !== null && m > 0 ? m : null, capPct = mine !== null ? Math.min(mine, d) : d;
+    var rps = Math.round((b - s) * 1e10) / 1e10, aq = algoQuantity(c, r, rps, capPct, b);
+    var byCash = fc !== null && fc >= 0 ? Math.floor(fc / b + 1e-9) : null;
+    var q = aq.quantity, binding = aq.capped ? (mine !== null && mine < d ? 'MAX_STOCK_PCT' : 'D22D_10PCT') : 'RISK';
+    if (byCash !== null && byCash < q) { q = byCash; binding = 'FREE_CASH'; }
+    var riskInr = round2(q * rps), value = round2(q * b);
+    var bindText = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + mine + '%', D22D_10PCT: 'the D22d ' + d + '% trim level', FREE_CASH: 'your free cash' }[binding];
+    return { ok: q > 0, quantity: q, by_risk: aq.by_risk, by_cap: aq.by_weight, by_cash: byCash, cap_pct: capPct, binding: binding,
+      risk_per_share: round2(rps), risk_inr: riskInr, value_inr: value, pct_of_capital: round2(value / c * 100), risk_pct_of_capital: round2(riskInr / c * 100),
+      text: 'size by risk: ' + q + ' shares = floor(' + c + ' x ' + r + '% / (' + b.toFixed(2) + ' - ' + s.toFixed(2) + ')), capped by ' + bindText +
+        '; risk Rs ' + riskInr.toFixed(2) + ' (' + round2(riskInr / c * 100) + '% of capital), value ' + round2(value / c * 100) + '% of capital' };
+  }
+  // G149 (S6) information line: chart stop = lowest low of the last 10 sessions - 1 x ATR(14), never closer than 1 x ATR
+  // below the entry (engine/backtest.py swing_atr_stop). INFORMATION ONLY: the ticket, its GTT and its quantity never
+  // use it; the rule stop stays D22b until Jay moves the GTT to it.
+  function chartStopInfo(lows, atr, entry, rules) {
+    var r = rules || {}, rule = 'the rule stop stays ' + (r.stop_loss_from_entry_pct === undefined ? '?' : r.stop_loss_from_entry_pct) + '% / ' +
+      (r.stop_loss_from_high_pct === undefined ? '?' : r.stop_loss_from_high_pct) + '% (D22b)';
+    var a = num(atr), e = num(entry), lw = Array.isArray(lows) ? lows.map(num) : null, missing = [];
+    if (!lw || lw.length < 10 || lw.slice(-10).some(function (x) { return x === null; })) missing.push('DAILY_LOWS');
+    if (a === null || !(a > 0)) missing.push('ATR14');
+    if (e === null || !(e > 0)) missing.push('ENTRY');
+    if (missing.length) return { ok: false, info_only: true, stop: null, missing: missing,
+      text: 'Chart stop (10-day low - 1 x ATR(14), S6): not available - latest.json does not publish ' + missing.map(function (k) { return { DAILY_LOWS: 'daily lows', ATR14: 'ATR(14)', ENTRY: 'an entry price' }[k]; }).join(' or ') + ' for this row; ' + rule + '. Information only.' };
+    var low10 = Math.min.apply(null, lw.slice(-10)), byLow = low10 - a, byEntry = e - a, stop = round2(Math.min(byLow, byEntry)), bound = byEntry < byLow;
+    return { ok: true, info_only: true, stop: stop, low10: low10, atr: a, entry_bound: bound,
+      text: 'Chart stop Rs ' + stop.toFixed(2) + ' = ' + (bound ? 'entry Rs ' + e.toFixed(2) + ' - ATR Rs ' + a.toFixed(2) + ' (the 10-day low Rs ' + low10.toFixed(2) + ' is closer than 1 ATR)' :
+        '10-day low Rs ' + low10.toFixed(2) + ' - ATR Rs ' + a.toFixed(2)) + '; ' + rule + '. Information only.' };
+  }
   function ticketText(t) {
     var parts = [(t.side === 'TRIM' ? 'SELL (trim)' : t.side) + ' ' + t.symbol + ' qty ' + (t.quantity === null || t.quantity === undefined ? '?' : t.quantity),
       'LIMIT ' + (t.limit ? t.limit.text : 'n/a')];
     if (t.side === 'BUY' && t.gtt_stop) parts.push(t.gtt_stop.text);
+    if (t.side === 'BUY' && t.sizing && t.sizing.text) parts.push(t.sizing.text);
     if (t.cost) parts.push(t.cost.text);
     if (t.tax) parts.push('tax: ' + t.tax.text);
     return parts.join(' | ');
@@ -1388,6 +1525,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
+    nseQuoteUrl: nseQuoteUrl, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

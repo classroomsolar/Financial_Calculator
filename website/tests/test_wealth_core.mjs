@@ -714,7 +714,7 @@ for (const v of V.backup_doc) test(`${v.id}: ${v.note}`, () => assert.deepEqual(
 
 test('L.3 tickets: never above the max safe limit, DP charge only from the profile, nothing guessed', () => {
   const tc = V.constants['2026-12-04'];
-  const buy = W.orderTicket({ side: 'BUY', symbol: 'X', amount: 100000, prev_close: 100, live: 110, tc, rules: { stop_loss_from_entry_pct: 18 } });
+  const buy = W.orderTicket({ side: 'BUY', symbol: 'X', prev_close: 100, live: 110, tc, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 }, sizing: { capital: 1000000, risk_pct: 1 } });
   assert.ok(buy.limit.price <= 100 * 1.025 + 1e-9 && buy.limit.price <= 110 * 1.005 + 1e-9);
   assert.equal(buy.cost.dp_charge_inr, 0);
   const sell = W.orderTicket({ side: 'SELL', symbol: 'X', quantity: 10, prev_close: 100, live: null, tc });
@@ -755,4 +755,72 @@ test('AUD-A-04 sell limit: live x 0.995 with a live price; not set without one; 
   assert.equal(t.limit.price, 93.53);
   assert.equal(t.value_inr, 654.71);
   assert.doesNotMatch(t.cost.text, /estimate/);
+});
+
+// ---------------- DH-2 order helpers (G146, G149 info line, G150, G151 / S15). Display only; never an order (AD8). ----------------
+for (const v of V.monthly_closes) test(`${v.id}: ${v.note}`, () => assert.deepEqual(W.monthlyCloses(v.dates, v.closes), v.expect));
+for (const v of V.gtt_numbers) {
+  test(`${v.id}: ${v.note}`, () => {
+    const g = W.gttNumbers(v.prev_close, v.live, W.LIMIT_CFG, v.stop_pct, v.tick_table);
+    for (const [k, x] of Object.entries(v.expect)) assert.deepEqual(g[k], x, k);
+    for (const s of v.note_includes || []) assert.ok(g.note.includes(s), `note lacks "${s}": ${g.note}`);
+    if (g.ok) {
+      assert.ok(g.buy_limit <= W.safeLimit('BUY', v.prev_close, v.live).price + 1e-9, 'never above the safe ceiling');
+      assert.ok(g.stop_trigger >= g.buy_limit * (1 - v.stop_pct / 100) - 1e-9, 'never more than the rule below the buy limit');
+      assert.match(g.text, /a GTT does not trail/);
+    }
+  });
+}
+for (const v of V.risk_sizing) {
+  test(`${v.id}: ${v.note}`, () => {
+    const q = W.riskQuantity(v.input);
+    for (const [k, x] of Object.entries(v.expect)) assert.deepEqual(q[k], x, k);
+  });
+}
+for (const v of V.chart_stop) {
+  test(`${v.id}: ${v.note}`, () => {
+    const c = W.chartStopInfo(v.lows, v.atr, v.entry, { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20 });
+    for (const [k, x] of Object.entries(v.expect)) assert.deepEqual(c[k], x, k);
+    assert.match(c.text, /the rule stop stays 18% \/ 20% \(D22b\)/);
+    if (!c.ok) assert.match(c.text, /not available/);
+  });
+}
+test('chart_stop_is_information_only: the ticket quantity and GTT numbers ignore the chart stop (risk_sizing_uses_ticket_stop_not_info_stop)', () => {
+  const tc = V.constants['2026-12-04'];
+  const o = { side: 'BUY', symbol: 'SYN_A', prev_close: 100, live: 101, tc, rules: { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null } };
+  const plain = W.orderTicket(o), withInfo = W.orderTicket({ ...o, chart_stop: W.chartStopInfo([95, 96, 97, 98, 99, 100, 99, 98, 97, 96], 2, 101.5, o.rules) });
+  assert.equal(plain.quantity, 547);                         // floor(10,000 / (101.50 - 83.23))
+  assert.equal(plain.gtt.buy_limit, 101.5);
+  assert.equal(plain.gtt.stop_trigger, 83.23);
+  assert.equal(plain.sizing.binding, 'RISK');
+  assert.equal(withInfo.quantity, plain.quantity);
+  assert.deepEqual(withInfo.gtt, plain.gtt);
+  assert.deepEqual(withInfo.sizing, plain.sizing);
+  assert.match(plain.text, /risk Rs 9993\.69/);
+});
+test('DH-2 BUY ticket without capital: no quantity, says why; the GTT numbers still show', () => {
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_B', prev_close: 250, live: null, tc: V.constants['2026-12-04'],
+    rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 }, sizing: { capital: null, risk_pct: 1, d22d_cap_pct: 10 } });
+  assert.equal(t.ok, false);
+  assert.equal(t.quantity, null);
+  assert.match(t.notes.join(' '), /load your profile/);
+  assert.equal(t.gtt.buy_limit, 256.25);
+  assert.match(t.gtt.note, /check the live price first/);
+});
+test('DH-2 NSE quote link: the spec format, symbol URL-encoded; the site never fetches it', () => {
+  assert.equal(W.nseQuoteUrl('INFY'), 'https://www.nseindia.com/get-quotes/equity?symbol=INFY');
+  assert.equal(W.nseQuoteUrl('M&M'), 'https://www.nseindia.com/get-quotes/equity?symbol=M%26M');
+  assert.equal(W.nseQuoteUrl('BAJAJ-AUTO'), 'https://www.nseindia.com/get-quotes/equity?symbol=BAJAJ-AUTO');
+  assert.equal(W.nseQuoteUrl(''), null);
+  assert.equal(W.nseQuoteUrl(null), null);
+});
+test('DH-2 tick table from tax_constants: used only with a value, a source and a date, never when expired', () => {
+  const band = { bands: [{ up_to: null, tick: 0.05 }] };
+  assert.equal(W.tickTableOf(null), null);
+  assert.equal(W.tickTableOf({ values: {} }), null);
+  assert.equal(W.tickTableOf({ values: { nse_tick_size: { value: band, effective_from: '2026-01-01' } } }), null);
+  assert.equal(W.tickTableOf({ values: { nse_tick_size: { value: band, source: 'x', effective_from: '2026-01-01', expired: true } } }), null);
+  assert.deepEqual(W.tickTableOf({ values: { nse_tick_size: { value: band, source: 'NSE circular (test)', effective_from: '2026-01-01' } } }),
+    { bands: band.bands, source: 'NSE circular (test)', asof: '2026-01-01' });
 });

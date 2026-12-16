@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null, holdingsAsOf: null, backedUp: false,
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
     filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -422,6 +422,81 @@
       '% below your entry (at the last close: ' + nf(r.stop_reference) + ')</small>');
     return out.join('<br>');
   }
+  /* ---------- DH-2 order helpers on each BUY row (G146, G149 info line, G150, G151 / S15) ----------
+   * Display only, worked out in this tab; the site never places an order and never links to a broker (AD8). */
+  // Sizing inputs for a model BUY ticket: capital = the planner stock-model amount (your profile); risk % = your
+  // profile's algo.risk_per_trade_pct, else the default latest.json algo.sizing carries (engine/config/algo.json);
+  // your per-stock cap = profile caps.max_stock_pct (optional); the D22d trim level from sell_rules.
+  function modelSizing(sm, rules) {
+    var p = S.profile || {}, a = p.algo || {}, def = (sec('algo').v || {}).sizing || {};
+    var own = isNum(a.risk_per_trade_pct) && a.risk_per_trade_pct > 0;
+    return { capital: sm && isNum(sm.amount) ? sm.amount : null, risk_pct: own ? a.risk_per_trade_pct : isNum(def.risk_per_trade_pct) ? def.risk_per_trade_pct : null,
+      risk_src: own ? 'your profile' : 'the default in latest.json algo.sizing', max_stock_pct: p.caps && isNum(p.caps.max_stock_pct) ? p.caps.max_stock_pct : null,
+      d22d_cap_pct: isNum((rules || {}).trim_above_weight_pct) ? rules.trim_above_weight_pct : null, free_cash: null, why: sm ? sm.why : null };
+  }
+  function helperCtx(t, r, rules, sm) {
+    var q = guardQuote(t, r.symbol);
+    return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules) };
+  }
+  function safeCall(f, what) {
+    try { return f(); } catch (e) { return '<small class="warntxt">' + esc(what) + ' could not be shown (' + esc(e && e.message || 'error') + ').</small>'; }
+  }
+  // Chart link, NSE quote-page link, GTT numbers with a copy button, and the S6 chart-stop information line.
+  function buyHelpersHtml(r, ctx) {
+    return safeCall(function () {
+      var c = ctx || {}, rules = c.rules || {}, sym = String(r.symbol || ''), url = W.nseQuoteUrl(sym);
+      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.tickTableOf(c.tc));
+      var links = '<small><a href="#/stock/' + encodeURIComponent(sym) + '"' + tm('price_chart') + '>chart</a>' +
+        (url ? ' · <a href="' + esc(url) + '" rel="noopener noreferrer" target="_blank"' + tm('nse_quote_link') + '>NSE quote page</a>' : '') + '</small>';
+      var copy = g.ok ? sym + ' BUY limit ' + g.buy_limit.toFixed(2) + ' | GTT stop trigger ' + g.stop_trigger.toFixed(2) : '';
+      var gtt = g.ok ? '<div class="gtt"><b' + tm('gtt_numbers') + '>GTT numbers</b>: buy limit <b>' + nf(g.buy_limit) + '</b> · stop trigger <b>' + nf(g.stop_trigger) + '</b> ' +
+          '<button type="button" class="btn ghost copyone" data-copy="' + esc(copy) + '"' + tm('gtt_numbers') + '>Copy</button> <span class="copyone-status" role="status"></span>' +
+          '<br><small>' + esc(g.stop_pct) + '% below the buy limit (D22b); a GTT does not trail, move it up yourself. ' + esc(g.note) + '</small></div>'
+        : '<small' + tm('gtt_numbers') + '>GTT numbers not available (' + esc(String(g.reason || '').replace(/_/g, ' ').toLowerCase()) + ').</small>';
+      var cs = W.chartStopInfo(r.lows_10 || null, isNum(r.atr14) ? r.atr14 : null, g.ok ? g.buy_limit : null, rules);
+      return links + gtt + '<small class="chartstop"' + tm('chart_stop_info') + '>' + esc(cs.text) + '</small>';
+    }, 'Order helpers');
+  }
+  // Risk-sized quantity (S15) on the same stop the GTT numbers use.
+  function sizeHelperHtml(r, ctx) {
+    return safeCall(function () {
+      var c = ctx || {}, rules = c.rules || {}, sz = c.sizing || {};
+      var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.tickTableOf(c.tc));
+      var q = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
+        max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
+      if (q.quantity === null) return '<small' + tm('position_size_hint') + '>No quantity: ' + (q.missing.indexOf('CAPITAL') >= 0 ?
+        (S.profile ? esc(sz.why || 'no stock-model amount in your profile') + '.' : 'load your profile on the Planner page (the stock-model amount is the capital).') :
+        esc(q.missing.join(', ').toLowerCase().replace(/_/g, ' ')) + ' missing.') + '</small>';
+      var bind = { RISK: 'the risk limit', MAX_STOCK_PCT: 'your per-stock cap ' + sz.max_stock_pct + '%', D22D_10PCT: 'the D22d ' + q.cap_pct + '% trim level', FREE_CASH: 'your free cash' }[q.binding];
+      return '<b>' + esc(q.quantity) + '</b> share' + (q.quantity === 1 ? '' : 's') + '<br><small>risk ' + inr(q.risk_inr, 2) + ' (' + pc(q.risk_pct_of_capital) + ' of ' + inr(sz.capital) + ') · value ' + pc(q.pct_of_capital) +
+        ' of capital · limited by ' + esc(bind) + '. Risk ' + esc(sz.risk_pct) + '% from ' + esc(sz.risk_src || 'your profile') + '; stop = the GTT stop trigger ' + nf(g.stop_trigger) + '.</small>' +
+        (q.quantity <= 0 ? '<br><small class="warntxt">Less than one share at the buy limit.</small>' : '');
+    }, 'Quantity');
+  }
+  // Stock detail monthly view (G146): month-end closes from the published ~1 year of daily closes; the 10-month
+  // average when 10 complete months exist; the 5-year high and 5 years of monthly closes are not published yet.
+  function monthlyChartHtml(sym, h) {
+    return safeCall(function () {
+      if (!h || !h.closes || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
+      var m = W.monthlyCloses(h.dates, h.closes[sym]);
+      if (!m.ok || m.months.length < 2) return empty('Not enough monthly closes to draw (' + (m.reason || m.months.length + ' month') + ').');
+      var ms = m.months, vals = ms.map(function (x) { return x.close; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), Wd = 600, Ht = 220, P = 30;
+      if (m.ma10) { lo = Math.min(lo, m.ma10.value); hi = Math.max(hi, m.ma10.value); }
+      function x(i) { return P + i * (Wd - 2 * P) / Math.max(1, ms.length - 1); }
+      function y(v) { return Ht - P - (v - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
+      var path = ms.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v.close).toFixed(1); }).join(' ');
+      var dots = ms.map(function (v, i) { return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v.close).toFixed(1) + '" r="3" class="' + (v.partial ? 'dot partial' : 'dot') + '"><title>' + esc(v.month) + ': ' + nf(v.close) + ' on ' + esc(v.date) + (v.partial ? ' (partial month)' : '') + '</title></circle>'; }).join('');
+      var last = ms[ms.length - 1];
+      return '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Month-end closes of ' + esc(sym) + ' from ' + esc(ms[0].month) + ' to ' + esc(last.month) + ', low ' + nf(lo) + ', high ' + nf(hi) + '">' +
+        '<line x1="' + P + '" y1="' + (Ht - P) + '" x2="' + (Wd - P) + '" y2="' + (Ht - P) + '" class="axis"/>' +
+        (m.ma10 ? '<line x1="' + P + '" y1="' + y(m.ma10.value).toFixed(1) + '" x2="' + (Wd - P) + '" y2="' + y(m.ma10.value).toFixed(1) + '" class="emaline"/><text x="' + (Wd - P) + '" y="' + (y(m.ma10.value) - 4).toFixed(1) + '" class="lbl" text-anchor="end">10-month average ' + nf(m.ma10.value) + '</text>' : '') +
+        '<path d="' + path + '" class="line"/>' + dots +
+        '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(ms[0].month) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(last.month) + (last.partial ? ' (partial)' : '') + '</text></svg>' +
+        '<p class="tiny"><span' + tm('monthly_view') + '>' + ms.length + ' month-end closes from the published daily closes (about one year)' + (last.partial ? '; ' + esc(last.month) + ' is a partial month (to ' + esc(last.date) + ')' : '') + '.</span> ' +
+        (m.ma10 ? '10-month average ' + nf(m.ma10.value) + ' (' + esc(m.ma10.from) + ' to ' + esc(m.ma10.to) + '). ' : '10-month average: not available (' + m.complete + ' complete months). ') +
+        '5-year high and 5 years of monthly closes: not available (latest.json publishes about one year of daily closes).</p>';
+    }, 'Monthly view');
+  }
   // Position-size hint, in this tab only: D21 weight x your stock-model amount.
   function tlSizeCell(r, sm, rules) {
     var h = W.positionSizeHint(rules, sm.amount);
@@ -452,7 +527,7 @@
       return '<li><b>' + esc(x.layer) + '</b> <span class="rule">' + esc(x.rule) + '</span> ' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
     }).join('') + '</ul></details>' : '');
   }
-  var TL_BUY_HEAD = [['Stock', 'todays_buy'], ['Rank', 'layer_quant'], ['Entry reference and stop-loss', 'entry_reference'], ['Size hint (yours)', 'position_size_hint'],
+  var TL_BUY_HEAD = [['Stock', 'todays_buy'], ['Rank', 'layer_quant'], ['Entry, stop-loss and GTT numbers', 'entry_reference'], ['Size by risk (yours)', 'position_size_hint'],
     ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason']];
   var TL_WATCH_HEAD = [['Stock', 'todays_watch'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['News', 'news_status'], ['Checks passed', 'checks_passed'], ['Why', 'todays_reason']];
   var TL_OWN_HEAD = [['Stock', 'todays_your_stocks'], ['Verdict', 'verdict_hold'], ['Why', 'todays_reason'], ['Rank', 'rank'], ['Checks passed', 'checks_passed']];
@@ -516,8 +591,8 @@
     var dp = S.profile && S.profile.broker ? S.profile.broker.dp_charge_inr : null;
     var common = { rules: rules, tc: T.tc, today: today, long_term_months: T.tax && T.tax.longTermMonths, dp_charge_inr: isNum(dp) ? dp : null };
     ((t && t.buy) || []).forEach(function (r) {
-      var q = guardQuote(t, r.symbol), h = W.positionSizeHint(rules, sm.amount);
-      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, amount: h.ok ? h.amount : null,
+      var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
+      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.tickTableOf(T.tc),
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
@@ -540,7 +615,8 @@
       'You place every order yourself in your broker app; the site never asks for a broker login.</p>' +
       rtable([['Order', 'order_ticket'], ['Quantity', 'order_ticket'], ['Limit price', 'safe_limit'], ['Stop-loss (GTT)', 'stop_reference'], ['Charges', 'dp_charge'], ['Tax', 'tax_term']], tk.map(function (x) {
         return [esc(x.side === 'TRIM' ? 'SELL (trim)' : x.side) + ' <a class="sym" href="#/stock/' + encodeURIComponent(x.symbol) + '">' + esc(x.symbol) + '</a>',
-          x.quantity === null || x.quantity === undefined ? '<small>' + esc(x.notes.join(' ') || x.reason || 'not known') + '</small>' : '<b>' + esc(x.quantity) + '</b>' + (x.notes.length ? '<br><small>' + esc(x.notes.join(' ')) + '</small>' : ''),
+          x.quantity === null || x.quantity === undefined ? '<small>' + esc(x.notes.join(' ') || x.reason || 'not known') + '</small>' : '<b>' + esc(x.quantity) + '</b>' + (x.notes.length ? '<br><small>' + esc(x.notes.join(' ')) + '</small>' : '') +
+            (x.side === 'BUY' && x.sizing && x.sizing.quantity !== null ? '<br><small' + tm('position_size_hint') + '>' + esc(x.sizing.text) + '</small>' : ''),
           x.limit ? (x.limit.price === null ? '<b class="warntxt">not set</b>' : '<b>' + nf(x.limit.price) + '</b>') + '<br><small>' + esc(x.limit.text) + '</small>' : '<small>' + esc(x.reason || 'n/a') + '</small>',
           '<small>' + esc(x.gtt_stop ? x.gtt_stop.text : '-') + '</small>',
           '<small>' + esc(x.cost ? x.cost.text : '-') + (x.cost && x.cost.dp_text ? '<br>' + esc(x.cost.dp_text) : '') + '</small>',
@@ -617,7 +693,11 @@
       '<p class="srcpills">' + (ns.sources || []).map(function (x) { return '<span class="pill st-' + esc(String(x.status).toLowerCase()) + '">' + esc(String(x.source).replace(/_/g, ' ')) + ' ' + esc(x.status) + '</span>'; }).join(' ') + '</p>';
     var sm = stockModelAmount();
     var buy = t.buy || [], wl = t.watch || [], hon = t.honesty || {};
-    var buyRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector, r.position), tlRankCell(r), tlEntryCell(r, rules), tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
+    var buyRow = function (r) {
+      var hc = helperCtx(t, r, rules, sm);       // DH-2: display-only helpers; a fault shows a note, never breaks the list
+      return [tlStockCell(r.symbol, r.name, r.sector, r.position), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
+        isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)];
+    };
     var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
     var wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return !onlyNextWeekly(r); });
     el('tlBuy').innerHTML = (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
@@ -1082,7 +1162,12 @@
         ? '<span' + tm('quality_pct') + '>quality pct ' + f2(c.quality_pct) + '</span> · <span' + tm('momentum_pct') + '>momentum pct ' + f2(c.momentum_pct) + '</span>'
         : 'quality z ' + (isNum(c.quality_z) ? nf(c.quality_z, 3) : '-') + ' · momentum z ' + (isNum(c.momentum_z) ? nf(c.momentum_z, 3) : '-')) +
       kpi('Close', 'close_price', isNum(p.close) ? nf(p.close) : 'n/a', 'as of ' + esc(w.asof || 'n/a') + ' · ' + esc(w.source || '')) + '</div>' +
-      '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('price_chart') + '>Price, about one year</span></h2>' + badge(hist.o) + '</div>' + chartHtml(hist.h, w.symbol, p.ema200) + '</div>' +
+      '<div class="twocol"><div class="card"><div class="section-title"><h2><span' + tm('price_chart') + '>Price, about one year</span></h2>' + badge(hist.o) + '</div>' +
+        // DH-2 (G146): daily / monthly switch and NSE's own quote page (Jay opens it; the site never fetches it)
+        '<p class="btnrow chartswitch"><span' + tm('monthly_view') + '>View:</span> <button type="button" class="btn ghost" data-chartview="daily" aria-pressed="' + (S.chartView !== 'monthly') + '">Daily</button> ' +
+        '<button type="button" class="btn ghost" data-chartview="monthly" aria-pressed="' + (S.chartView === 'monthly') + '">Monthly</button>' +
+        (W.nseQuoteUrl(w.symbol) ? ' <small><a href="' + esc(W.nseQuoteUrl(w.symbol)) + '" rel="noopener noreferrer" target="_blank"' + tm('nse_quote_link') + '>NSE quote page</a></small>' : '') + '</p>' +
+        (S.chartView === 'monthly' ? monthlyChartHtml(w.symbol, hist.h) : chartHtml(hist.h, w.symbol, p.ema200)) + '</div>' +
       '<div class="card"><div class="section-title"><h2><span' + tm('momentum_z') + '>Model parts</span></h2></div>' + table([['Item', 'score'], ['Value', 'score', 'num']], qualityParts(w, c).concat([
         ['Peer group', 'peer_group', esc(c.peer_group || 'n/a')]], isNum(c.quality_coverage) ? [['Quality coverage', 'quality_coverage', pc(c.quality_coverage * 100, 0)]] : [], [
         ['6-month momentum', 'mom_6m', isNum(p.mom_6m) ? nf(p.mom_6m, 4) : 'n/a'], ['12-month momentum', 'mom_12m', isNum(p.mom_12m) ? nf(p.mom_12m, 4) : 'n/a'],
@@ -1348,7 +1433,9 @@
     if (!vs.length) return '<p><b' + tm('research_variants') + '>Research variants</b>: none registered.</p>' + note;
     var rows = vs.map(function (v) {
       if (!v || typeof v !== 'object') return '<tr>' + td(esc(v), 'research_variants', 'wrap') + td('-', 'research_variants') + td('-', 'research_variants') + td('-', 'research_variants', 'wrap') + '</tr>';
-      var mark = v.mark_status === 'ok' && isNum(v.return_since_start_pct) ? pc(v.return_since_start_pct) : pill(v.mark_status || 'MISSING') + (v.reason ? '<br><small>' + esc(v.reason) + '</small>' : '');
+      // RN-2 publishes a computed mark with mark_status RUNNING (older files: ok); NOT_STARTED / MISSING keep the pill and reason.
+      var mark = (v.mark_status === 'RUNNING' || v.mark_status === 'ok') && isNum(v.return_since_start_pct) ? pc(v.return_since_start_pct) + '<br><small>research only</small>'
+        : pill(v.mark_status || 'MISSING') + (v.reason ? '<br><small>' + esc(v.reason) + '</small>' : '');
       return '<tr>' + td('<b>' + esc(v.id || '?') + '</b> ' + esc(v.name || ''), 'research_variants', 'wrap') + td(esc(v.registered_on || '?'), 'research_variants') + td(esc(String(v.status || '').replace(/_/g, ' ')), 'research_variants') + td(mark, 'research_variants', 'wrap') + '</tr>';
     });
     return '<h3 class="grouphead"><span' + tm('research_variants') + '>Research variants (research only, never a live rule)</span></h3>' +
@@ -1731,6 +1818,14 @@
     el('headlineFilter').addEventListener('change', renderExperts);
     // Today's list: "Go to" buttons scroll inside the page (the WATCH box opens when it is the target)
     el('todaysList').addEventListener('click', function (e) {
+      // DH-2 (G150): copy one row's GTT numbers to the clipboard (nothing is sent anywhere)
+      var cb = e.target.closest && e.target.closest('[data-copy]');
+      if (cb) {
+        var st = cb.nextElementSibling, done = function (ok) { if (st) st.textContent = ok ? 'Copied.' : 'Copy failed: select the numbers and copy them yourself.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cb.getAttribute('data-copy')).then(function () { done(true); }, function () { done(false); });
+        else done(false);
+        return;
+      }
       var b = e.target.closest && e.target.closest('[data-scroll]'), t = b && el(b.getAttribute('data-scroll'));
       if (!t) return;
       if (t.tagName === 'DETAILS') t.open = true;
@@ -1745,6 +1840,10 @@
       var nb = el('rankTable').querySelector('.sortbtn[data-sort="' + k + '"]'); if (nb) nb.focus();
     });
     el('stockPick').addEventListener('change', function () { go('stock/' + encodeURIComponent(el('stockPick').value)); });
+    el('stockBody').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-chartview]');
+      if (b) { S.chartView = b.getAttribute('data-chartview') === 'monthly' ? 'monthly' : 'daily'; renderStock(); }
+    });
     el('glossSearch').addEventListener('input', renderGlossary);
     el('paletteOpen').addEventListener('click', function () { el('paletteInput').value = ''; paletteItems(); openOverlay('palette'); });
     el('paletteClose').addEventListener('click', function () { closeOverlay('palette'); });
@@ -1794,6 +1893,7 @@
 
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
-    perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml } };
+    perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
+    today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

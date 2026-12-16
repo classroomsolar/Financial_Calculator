@@ -961,8 +961,8 @@
   "price_chart": {
    "title": "Price chart",
    "category": "stock",
-   "plain": "Closing prices for about a year, oldest on the left.",
-   "definition": "Drawn from latest.json price_history (split/bonus adjusted) when present.",
+   "plain": "Closing prices for about a year, oldest on the left. Each BUY row on Today links here ('chart').",
+   "definition": "Drawn from latest.json price_history (split/bonus adjusted) when present. Switch Daily / Monthly above the chart.",
    "formula": null,
    "example": "Illustration: a line rising from 700 to 955 over 12 months.",
    "why": "Shows the trend behind the momentum score.",
@@ -3775,12 +3775,12 @@
    "learn": "learn-todays-list"
   },
   "position_size_hint": {
-   "title": "Size hint (yours)",
+   "title": "Size by risk (yours)",
    "category": "today",
-   "plain": "A rupee amount for one position, worked out in this tab from your own profile. A hint, not an order.",
-   "definition": "Rank model (D21): {rule:positions} positions at equal weight, {rule:position_weight_pct}% each. The site multiplies that weight by the stock-model amount the planner gives from your profile (already under the planner's cap) and shows about how many shares that is at the last close. An algo row is sized from algo.capital_inr in your profile by its risk per share. Without a profile only the rule is shown. Nothing about you is in the engine's file.",
+   "plain": "How many shares to buy so that a stop-loss hit costs about your chosen share of capital. Worked out in this tab from your own profile. Not an order.",
+   "definition": "DH-2 (Jay's S15, which replaced S8's method; D85): shares = floor(capital x risk % / 100 / (buy limit - stop trigger)). Capital = the stock-model amount the planner gives from your profile; risk % = algo.risk_per_trade_pct in your profile, else the default latest.json carries (engine/config/algo.json sizing); the stop is the SAME GTT stop trigger the row shows ({rule:stop_loss_from_entry_pct}% below the buy limit, D22b), so the rupee risk shown is the risk you really carry. Capped so shares x buy limit stays within capital x the smaller of your own caps.max_stock_pct and the D22d trim level ({rule:trim_above_weight_pct}%). The row says which limit bit. No profile: only the equal-weight rule (D21: {rule:positions} positions, {rule:position_weight_pct}% each) is shown. Missing input -> no quantity, never a guess. Real money in single stocks stays at 0% until the switch-on rule is met (D39).",
    "formula": "size hint = position weight % x your stock-model amount",
-   "example": "Illustration: a stock-model amount of Rs 60,000 -> about Rs 3,000 per position.",
+   "example": "Illustration: capital Rs 10,00,000, risk 1%, buy limit 101.50, stop trigger 83.23 -> floor(10,000 / 18.27) = 547 shares, risk about Rs 9,994, about 5.5% of capital.",
    "why": "Keeps one stock from becoming too large a part of your money.",
    "india": null,
    "learn": "learn-todays-list"
@@ -4163,9 +4163,9 @@
    "title": "Order ticket (yours)",
    "category": "today",
    "plain": "A ready-to-copy line for one order: quantity, a safe limit price, the stop-loss text, charges and the tax term. Worked out in this tab only.",
-   "definition": "Batch B3 step L.3. BUY: whole shares from the planner's stock-model amount; SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
+   "definition": "Batch B3 step L.3 (BUY sized by risk since DH-2). BUY: whole shares sized by risk on the ticket's own GTT stop (see 'Size by risk'); SELL: your whole position; TRIM: the shares that bring the weight back to the target (D22d). Charges = the engine's statutory charges (dated constants) plus the DP charge from your profile on a sell. The site never places an order and never asks for a broker login; 'Copy list' only copies text to your clipboard.",
    "formula": null,
-   "example": "Illustration: 'BUY SYN_A qty 492 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
+   "example": "Illustration: 'BUY SYN_A qty 547 | LIMIT max safe limit 101.50 = min(prev close 100.00 x 1.025, live 101.00 x 1.005) - judgement | ...'.",
    "why": "Less typing, fewer mistakes, and you still decide every order.",
    "india": null,
    "learn": "learn-todays-list"
@@ -4515,12 +4515,56 @@
    "title": "Research variants",
    "category": "performance",
    "plain": "Up to five other versions of the model, written down in advance, that are tracked for research only and never change the live list.",
-   "definition": "G053 (D67, approved by Jay in D82 #7): five variants V1 to V5 were registered on 16 Dec 2026 with their exact rules (NSE's exact momentum score; monthly rebalance with a 15/45 buffer; no fixed stop-loss; quality-list gate with a continuous score; alpha + low-volatility price-only). Each is to be marked from its own replay from its registration date; that replay is plan item RN-2, so until it exists every variant shows MISSING. Writing them down first stops picking the best one after the fact.",
+   "definition": "G053 (D67, approved by Jay in D82 #7): five variants V1 to V5 were registered on 16 Dec 2026 with their exact rules (NSE's exact momentum score; monthly rebalance with a 15/45 buffer; no fixed stop-loss; quality-list gate with a continuous score; alpha + low-volatility price-only). Each is marked from its own replay from its registration date (plan item RN-2): a running mark is shown as a number labelled 'research only'; NOT STARTED or MISSING shows the reason. Writing them down first stops picking the best one after the fact.",
    "formula": null,
-   "example": "Illustration: variant V3 (no fixed stop-loss) shows MISSING - its own replay has not been built yet.",
+   "example": "Illustration: variant V3 (no fixed stop-loss) shows 1.23% research only - its own replay since registration; it changes nothing in the live list.",
    "why": "A variant chosen after seeing the results proves nothing.",
    "india": null,
    "learn": "learn-performance"
+  },
+  "gtt_numbers": {
+   "title": "GTT numbers",
+   "category": "today",
+   "plain": "The exact buy limit and stop-loss trigger to type into a GTT order in your broker app for this BUY row. Display only.",
+   "definition": "DH-2 (Jay's S7, D85). Buy limit = the max safe limit (see 'Safe limit price'); stop trigger = buy limit x (1 - {rule:stop_loss_from_entry_pct}%) (D22b). With a sourced NSE tick table in the data (tax_constants nse_tick_size: value, source, date) the buy limit is rounded DOWN to the tick (never above the safe ceiling) and the trigger UP (never more than the rule below the buy limit); without one they are in paise and the row says 'tick size not loaded' - your broker app may ask for the tick. Without a live price the numbers come from the previous close: 'check the live price first'. A GTT does not trail: after the trailing stop ({rule:stop_loss_from_high_pct}% below the highest close) passes the entry stop, move it up yourself. 'Copy' copies the two numbers to your clipboard only; the site never places an order or links to a broker.",
+   "formula": null,
+   "example": "Illustration: previous close 100, no live price -> buy limit 102.50, stop trigger 84.05, 'check the live price first'.",
+   "why": "Typing the same two numbers the list worked out avoids a slip that would change your real risk.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "nse_quote_link": {
+   "title": "NSE quote page",
+   "category": "today",
+   "plain": "A link to NSE's own quote page for the stock, so you can check the live price and chart at the source.",
+   "definition": "DH-2 (Jay's S3, D85). The link is https://www.nseindia.com/get-quotes/equity?symbol=<symbol> (the symbol URL-encoded, so M&M works). It opens in a new tab when you press it; the site itself never fetches anything from NSE's website. The link format was taken from the plan spec and was not re-checked on the build day.",
+   "formula": null,
+   "example": "Illustration: M&M -> ...get-quotes/equity?symbol=M%26M.",
+   "why": "Checking a signal on the exchange's own page is the quickest way to see whether the price has moved since the close.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "chart_stop_info": {
+   "title": "Chart stop (information only)",
+   "category": "today",
+   "plain": "A stop below the recent swing low by one ATR, shown for comparison only. The rule stop stays {rule:stop_loss_from_entry_pct}% / {rule:stop_loss_from_high_pct}% (D22b).",
+   "definition": "DH-2 (Jay's S6, D85; the research setting swing_atr of RN-2 family 3). Chart stop = lowest low of the last 10 sessions minus 1 x ATR(14), and never closer than 1 x ATR below the entry. It is never used by the GTT numbers, the quantity or any rule; the ticket moves to it only if Jay adopts it after the family 3 research result. latest.json publishes daily closes only (no daily lows, no ATR), so today the line says 'not available' instead of a number.",
+   "formula": null,
+   "example": "Illustration: 10-day low 100, ATR 5 -> chart stop 95; the rule stop at 18% below a 120 entry is 98.40.",
+   "why": "Shows where a chart-reader would put the stop, without letting an untested rule change your real risk.",
+   "india": null,
+   "learn": "learn-todays-list"
+  },
+  "monthly_view": {
+   "title": "Monthly view",
+   "category": "stock",
+   "plain": "The chart as month-end closes instead of daily closes, with a 10-month average line when 10 complete months exist.",
+   "definition": "DH-2 (Jay's S3, D85). Each point is the close of the last trading day of a month, taken from the published daily closes (about one year); a missing close is skipped; the running month is marked partial. The 10-month average uses the last 10 complete months. The 5-year high and 5 years of monthly closes need a new latest.json block for the BUY rows, so they show 'not available' until the engine publishes it.",
+   "formula": null,
+   "example": "Illustration: 12 month-end closes and the running month (partial); 10-month average 245.30.",
+   "why": "A monthly chart shows the long trend without the daily noise.",
+   "india": null,
+   "learn": "learn-data"
   }
  }
 }
