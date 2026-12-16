@@ -13,7 +13,9 @@ From its start session the clock marks, for every NSE session up to the run's da
   * MB-3 (G047): the model's after-tax value (default_after_tax_at) and, at the marks, D39 test 2 against the 50/50
     Momentum 30 + Quality 30 index-fund tax shadow, test 3 (critical-bug list), the 12-month early-warning line and
     the 24-month sunset rule (config switch_on);
-  * MB-3 (G053): the five registered research variants, each marked MISSING until its own replay exists (RN-2).
+  * MB-3 (G053): the five registered research variants; RN-2: each marked from its own replay (mark_variants) -
+    a notional book with the variant's rule from its registration session, beside the model's rule replayed the same
+    way; research only, never a ledger order; a fault marks it MISSING and never stops the run.
 
 Rules: a level the files do not hold, or a model value that cannot be worked out, is MISSING - never interpolated,
 never carried forward, never typed. The start is recorded once (paper_clock.json on branch paper-ledger, by the
@@ -261,29 +263,120 @@ def _ret(a, b):
         else None
 
 
-def variant_marks(cfg: dict) -> list[dict]:
-    """G053: each registered research variant with its mark - MISSING until its own replay exists (RN-2)."""
-    return [{"id": v.get("id"), "family": v.get("family"), "name": v.get("name"),
-             "registered_on": v.get("registered_on"), "status": v.get("status"),
-             "mark_status": "MISSING", "return_since_start_pct": None,
-             "reason": "the variant's own replay from its registration date is plan item RN-2 (not built yet)"}
-            for v in cfg.get("research_variants") or []]
+VARIANT_NOTE = ("Research only: a notional book replayed with the variant's rule from its registration session - never "
+                "a ledger order, never a change to the live model (D44, D67).")
+
+
+def _variant_row(v: dict, **kw) -> dict:
+    row = {"id": v.get("id"), "family": v.get("family"), "name": v.get("name"),
+           "registered_on": v.get("registered_on"), "status": v.get("status"),
+           "mark_status": "MISSING", "return_since_start_pct": None, "start_session": None, "last_session": None,
+           "sessions": 0, "model_replay_return_pct": None, "excess_pct_points": None, "reason": None,
+           "research_only": True, "note": VARIANT_NOTE}
+    row.update(kw)
+    return row
+
+
+def variant_marks(cfg: dict, reason: str | None = None) -> list[dict]:
+    """G053: each registered research variant, MISSING with `reason` (no replay run in this build)."""
+    why = reason or "RN-2 variant replay: no market-data store given to this run"
+    return [_variant_row(v, reason=why) for v in cfg.get("research_variants") or []]
+
+
+def mark_variants(clock: dict, variants: list[dict], store) -> list[dict]:
+    """RN-2 (G053 engines): every registered variant replayed with its own rule from its registered_on date.
+
+    clock: {"asof": data date}; variants: config research_variants; store: a backtest.Engine on the market-data
+    store, or a callable returning one (built only when needed). Each variant = a fresh notional book at the engine's
+    start value (the model's Rs 10 lakh), the variant's settings (backtest.FAMILIES[replay.backtest_family]) from the
+    first store session on or after registered_on to `asof`, pre-tax after costs (the model line's basis), beside the
+    model's own rule replayed the same way on the same dates. Nothing is written: no ledger order, no side file.
+    Any fault -> that variant (or all) MISSING with the reason, never an exception (the daily run never stops)."""
+    asof = str(clock.get("asof") or "")
+    out = []
+    try:
+        import backtest as bt
+        eng = None
+        pending = [v for v in variants or [] if str(v.get("registered_on") or "9999") <= asof]
+        if pending:
+            eng = store() if callable(store) and not hasattr(store, "simulate") else store
+            if eng is None:
+                raise ValueError("no market-data store given")
+        model_cache: dict = {}
+        for v in variants or []:
+            reg = str(v.get("registered_on") or "")
+            if not reg or reg > asof:
+                out.append(_variant_row(v, mark_status="NOT_STARTED",
+                                        reason=f"registered on {reg or 'n/a'}; the replay starts on the first session on "
+                                               f"or after it"))
+                continue
+            try:
+                fam = ((v.get("replay") or {}).get("backtest_family"))
+                f = bt.FAMILIES.get(fam)
+                if f is None:
+                    raise ValueError(f"no backtest family {fam!r} for this variant")
+                days = [d for d in eng.cal if reg <= d <= asof]
+                if not days:
+                    out.append(_variant_row(v, mark_status="NOT_STARTED",
+                                            reason=f"no store session from {reg} to {asof}"))
+                    continue
+                s0 = days[0]
+                base = {**bt.default_settings(eng.model), **getattr(eng, "overrides", {})}
+
+                def ret(settings):
+                    eng.set_window(s0, asof)
+                    c = eng.simulate(bt.Settings(settings), pay_tax=False, record_trades=True)
+                    cv = c["curve"]
+                    r = round(100 * (cv[-1][1] / cv[0][1] - 1), 4) if cv and cv[0][1] > 0 else None
+                    return r, cv, c["trades"]
+
+                r, cv, trades = ret({**base, **f["settings"]})
+                if s0 not in model_cache:
+                    model_cache[s0] = ret(base)[0]
+                rm = model_cache[s0]
+                out.append(_variant_row(
+                    v, mark_status="RUNNING" if r is not None else "MISSING", return_since_start_pct=r,
+                    start_session=s0, last_session=cv[-1][0] if cv else None, sessions=len(cv),
+                    model_replay_return_pct=rm,
+                    excess_pct_points=round(r - rm, 4) if r is not None and rm is not None else None,
+                    buys=sum(1 for t in trades if t["side"] == "buy"),
+                    sells=sum(1 for t in trades if t["side"] == "sell"),
+                    rule_key=fam, basis="pre-tax after costs (costs_tax.json), notional book at the model's start value",
+                    reason=None if r is not None else "the replay produced no value"))
+            except Exception as e:                   # noqa: BLE001 - one variant's fault never stops the others
+                out.append(_variant_row(v, reason=f"variant replay failed ({type(e).__name__}: {str(e)[:120]})"))
+    except Exception as e:                           # noqa: BLE001 - the clock and the daily run never stop here
+        return [_variant_row(v, reason=f"variant replay failed ({type(e).__name__}: {str(e)[:120]})")
+                for v in variants or []]
+    return out
+
+
+def default_variant_engine(ps, bench_dir):
+    """A backtest.Engine on the run's market-data store (built lazily by mark_variants)."""
+    def make():
+        import backtest as bt
+        return bt.build_engine(Path(ps.root), Path(bench_dir) if bench_dir else None)
+    return make
 
 
 def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict | None, bench_dir,
           nav_at=None, events=None, ps=None, start_value: float | None = None, config: dict | None = None,
           levels: dict | None = None, level_notes: dict | None = None, now: dt.datetime | None = None,
-          after_tax_at=None) -> dict:
+          after_tax_at=None, variant_engine=None) -> dict:
     """-> {"side": paper_clock.json content to write on paper-ledger (None = write nothing), "public": the
     latest.json performance.paper_clock block}. nav_at / after_tax_at / levels can be given (tests); otherwise they
-    come from the ledger events + price store (with derived income, G041) and the committed TRI files."""
+    come from the ledger events + price store (with derived income, G041) and the committed TRI files.
+    variant_engine (RN-2): a backtest.Engine or a callable returning one for the research-variant replays; default =
+    one built on the price store's folder when `ps` is given; none -> every variant MISSING with the reason."""
     cfg = config or load_config()
     lines = cfg["lines"]
     rec = read_start(ledger_dir)
     start, recorded = (rec or {}).get("start_session"), (rec or {}).get("start_recorded_ist")
     not_before = cfg["start_not_before"]
     base = {"schema": SCHEMA, "status": "NOT_STARTED", "start_session": start, "asof": asof,
-            "start_rule": cfg["start_rule"], "research_variants": variant_marks(cfg),
+            "start_rule": cfg["start_rule"],
+            "research_variants": variant_marks(cfg, None if ps is None and variant_engine is None else
+                                               "RN-2 variant replay runs once the paper clock runs"),
             "research_variants_note": cfg.get("research_variants_note")}
     if events is not None:
         from decision import ledger as led
@@ -312,6 +405,11 @@ def build(*, ledger_dir, calendar: list, asof: str, persist: bool, costs: dict |
     if after_tax_at is None:
         after_tax_at = default_after_tax_at(events or [], ps, float(start_value or 0), calendar=upto, costs=costs,
                                             config=cfg) if ps is not None and costs is not None else (lambda d: None)
+    # RN-2 (G053 engines): each registered variant replayed from its own registration date (guarded inside)
+    ve = variant_engine if variant_engine is not None else (default_variant_engine(ps, bench_dir)
+                                                             if ps is not None and hasattr(ps, "root") else None)
+    if ve is not None:
+        base["research_variants"] = mark_variants({"asof": asof}, cfg.get("research_variants") or [], ve)
     days = [d for d in calendar if start <= d <= asof]
     if not days or days[0] != start:
         days = [start] + [d for d in days if d != start]
