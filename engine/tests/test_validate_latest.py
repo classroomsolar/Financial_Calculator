@@ -1,0 +1,81 @@
+"""Validator checks of optional latest.json 2.1 fields (engine/validate_latest_json.py). SYNTHETIC data only.
+
+DH-1 (G145): todays_list.buy[].case_against is optional (a file written before DH-1 still validates); when present it
+is checked: 1 or 2 lines, known codes in the fixed order, number and source on every line, the MARKET_FALL line only
+alone and equal to the row's stop reference, the re-derivable numbers (NIFTY 50 distance to its 200-day EMA, quality
+score 0, BUY rows per sector) match the raw sections, and only BUY candidates carry it.
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+
+import pytest
+
+import decision_helpers as H
+import validate_latest_json as V
+from decision import todays_list as tl
+
+NOW = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+
+
+@pytest.fixture(scope="module")
+def base(tmp_path_factory):
+    e = H.env(tmp_path_factory.mktemp("val_env"), now=NOW)
+    doc = H.run(e, now=NOW, mode="morning", clock=lambda: NOW)["doc"]
+    assert doc["todays_list"]["buy"] and V.validate(doc, "2.1") == []
+    return doc
+
+
+def _tamper(doc, fn):
+    d = copy.deepcopy(doc)
+    fn(d["todays_list"])
+    d["todays_list"]["list_hash"] = tl.recompute_hash(d["todays_list"])
+    return V.validate(d, "2.1")
+
+
+def _line(code, number, text="x", source="s"):
+    return {"code": code, "check": tl.case_against.CHECK_OF.get(code, 9), "text": text, "number": number, "source": source,
+            "asof": "2026-12-04"}
+
+
+def test_case_against_optional_field(base):
+    # 1. optional: a list written before DH-1 (no case_against anywhere, no rule text) is valid
+    def strip(t):
+        t["rules"].pop("case_against", None)
+        for r in t["buy"]:
+            r.pop("case_against", None)
+            r.pop("case_against_skipped", None)
+    assert _tamper(base, strip) == []
+
+    # 2. checked when present
+    def errs(fn):
+        e = _tamper(base, fn)
+        assert e, "the validator let a bad case_against through"
+        return " ".join(e)
+
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__("case_against", []))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("STRETCHED", 1.0), _line("HIGH_VOLATILITY", 2.0), _line("NEGATIVE_NEWS", 1)]))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__("case_against", [_line("NOT_A_CODE", 1.0)]))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("NEGATIVE_NEWS", 1), _line("STRETCHED", 1.0)]))            # order broken
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__("case_against", [_line("STRETCHED", 1.0, source="")]))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__("case_against", [_line("STRETCHED", None)]))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("STRETCHED", 1.0), _line("MARKET_FALL", t["buy"][0]["stop_reference"])]))
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("MARKET_FALL", 1.0)]))                                       # != stop_reference
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("REGIME_NEAR", 0.5)]))                                       # not the regime's distance
+    assert "case_against" in errs(lambda t: t["buy"][0].__setitem__(
+        "case_against", [_line("SECTOR_CROWDED", 9)]))                                      # not the day's count
+    # 3. every BUY row carries it once the list says so (rules.case_against)
+    assert "case_against" in errs(lambda t: t["buy"][0].pop("case_against"))
+    # 4. only BUY candidates carry it (a WATCH row moved by the live-price guard keeps its lines)
+    if base["todays_list"]["watch"]:
+        assert "case_against" in errs(lambda t: t["watch"][0].__setitem__("case_against", [_line("MARKET_FALL", 1.0)]))
+    # 5. a skipped check is never also a line
+    assert "case_against" in errs(lambda t: (
+        t["buy"][0].__setitem__("case_against", [_line("STRETCHED", 1.0)]),
+        t["buy"][0].__setitem__("case_against_skipped", [{"code": "STRETCHED", "check": 3, "reason": "r"}])))

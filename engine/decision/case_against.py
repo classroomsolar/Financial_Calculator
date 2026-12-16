@@ -1,0 +1,366 @@
+"""The case against each BUY (plan item DH-1; gap G145; Jay's addition S2, register D85). Stdlib only, pure.
+
+One or two plain lines on why a BUY could go wrong, so the reasons for a pick are never shown alone. DISPLAY ONLY
+(D85): the lines never block, size, reorder or change a BUY - todays_list.build attaches them after the list is
+decided, and the validator checks they changed nothing. Paper-first does not arise: no rule reads them.
+
+case_against(row, ctx, max_lines=2) -> [line]; each line {code, check, text, number, source, asof}. The checks run in
+a FIXED order and the first `max_lines` that apply are shown:
+  1 RED_FLAG / EXPERT_SELL   a red flag of either level on the symbol (red_flags[], D20), else an expert SELL /
+                             REDUCE call in the stock's news window (stock_news, with paper, page and date)
+  2 RESULTS_SOON             results or a board meeting within RESULTS_SESSIONS sessions (dated filings events;
+                             the filings facts carry no such dates yet -> skipped, never guessed)
+  3 STRETCHED                the close's distance above its 50-day average is in the top 5% of the stock's own
+                             history in the store (5 years at most: the store's limit)
+  4 HIGH_VOLATILITY          ATR(14) / close in the top fifth of the universe on the same close, with the rupee
+                             distance to the D22b stop
+  5 REGIME_NEAR              NIFTY 50 within 2% of its 200-day EMA (the no-new-buys rule may switch on)
+  6 SECTOR_CROWDED           3 or more of the day's BUY rows in one sector (the "driver" half of the check needs
+                             G152's driver map, plan item DH-5)
+  7 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
+  8 NEGATIVE_NEWS            a NEGATIVE company-news fact on the symbol in the news window (paper, page, date)
+None applies -> MARKET_FALL: "Main risk: a broad market fall; stop-loss at Rs X (D22b)" (X = the row's
+stop_reference; "not available" when the row has no close - never a made-up number).
+
+A check whose data is missing is SKIPPED with its reason (case_against_detail -> skipped[]), never treated as clear
+and never filled in. The thresholds are fixed settings, registered here before any use (D85), never tuned after.
+"""
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+_ENGINE = Path(__file__).resolve().parents[1]
+if str(_ENGINE) not in sys.path:
+    sys.path.insert(0, str(_ENGINE))
+
+from algo import indicators as I  # noqa: E402
+
+CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "SECTOR_CROWDED",
+         "MOMENTUM_ONLY", "NEGATIVE_NEWS", "MARKET_FALL")
+CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4,
+            "REGIME_NEAR": 5, "SECTOR_CROWDED": 6, "MOMENTUM_ONLY": 7, "NEGATIVE_NEWS": 8, "MARKET_FALL": 0}
+SELL_CALLS = ("SELL", "REDUCE")
+# Fixed settings (G145 spec values; D85: registered before use, never tuned after)
+SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
+            "stretch_history_min": 250, "atr_n": 14, "atr_top_share": 0.20, "atr_universe_min": 20,
+            "regime_near_pct": 2.0, "sector_min_picks": 3}
+RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the "
+        "first two of eight checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
+        "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
+        "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
+        "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) 3 "
+        "or more BUY rows in one sector (the same-driver part comes with G152); (7) a momentum-only pick (in no NSE "
+        "quality list); (8) a negative news fact on the stock. None applies -> 'Main risk: a broad market fall' with "
+        "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. "
+        "Display only: the lines never block, size or change a BUY.")
+
+
+# ---------------------------------------------------------------- small helpers
+def _num(x):
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+
+def _rs(x) -> str:
+    return f"Rs {x:,.2f}"
+
+
+def _line(code, text, number, source, asof) -> dict:
+    return {"code": code, "check": CHECK_OF[code], "text": text, "number": number, "source": source, "asof": asof}
+
+
+def _skip(code, reason) -> dict:
+    return {"code": code, "check": CHECK_OF[code], "reason": reason}
+
+
+def _cite(x: dict) -> str:
+    return " ".join(str(v) for v in (x.get("paper"), x.get("page_label"), x.get("date")) if v)
+
+
+def _cited(x) -> bool:
+    return isinstance(x, dict) and bool(x.get("paper")) and bool(x.get("date"))
+
+
+def _rank_value(values: list, share_top: float):
+    """Nearest-rank cut-off of the top `share_top` share: the value at rank ceil((1 - share_top) x n)."""
+    v = sorted(values)
+    k = max(1, math.ceil((1.0 - share_top) * len(v) - 1e-9))
+    return v[k - 1]
+
+
+# ---------------------------------------------------------------- the checks (fixed order)
+def _check1(sym, c, out, skipped):
+    flags = (c.get("red_flags") or {}).get(sym) or []
+    if flags:
+        lvl = "CONFIRMED" if any(f.get("level") == "CONFIRMED" for f in flags) else "SUSPECTED"
+        types = ", ".join(sorted({str(f.get("type") or "unknown type") for f in flags}))
+        out.append(_line("RED_FLAG", f"Red flag {lvl} on the stock: {types} ({len(flags)} row(s)); check it before "
+                                     "deciding (D20).", len(flags), "red_flags[] (D20)", c.get("asof")))
+        return
+    sn = c.get("stock_news")
+    if sn is None:
+        skipped.append(_skip("EXPERT_SELL", "the per-stock news layer is not available in this run"))
+        return
+    calls = [x for x in ((sn.get(sym) or {}).get("expert_calls") or []) if x.get("call") in SELL_CALLS and _cited(x)]
+    if calls:
+        x = sorted(calls, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
+        who = (f" by {x['expert']}" if x.get("expert") else "") + (f" ({x['firm']})" if x.get("firm") else "")
+        out.append(_line("EXPERT_SELL", f"Expert {x.get('call')} call{who} on the stock ({len(calls)} SELL / REDUCE "
+                                        "call(s) in the news window); a call is information only (D18).",
+                         len(calls), "branch news-facts: " + _cite(x), x.get("date")))
+    elif c.get("news_overall") == "MISSING":
+        skipped.append(_skip("EXPERT_SELL", "today's newspapers were not read, so a SELL call cannot be ruled out"))
+
+
+def _check2(sym, row, c, out, skipped):
+    ev, nxt = c.get("events"), c.get("next_sessions")
+    if ev is None:
+        skipped.append(_skip("RESULTS_SOON", "the NSE filings facts carry no results or board-meeting dates yet"))
+        return
+    n = SETTINGS["results_sessions"]
+    if not isinstance(nxt, list) or len(nxt) < n:
+        skipped.append(_skip("RESULTS_SOON", f"the next {n} NSE sessions are not known (holiday list missing)"))
+        return
+    window = list(nxt[:n])
+    hits = sorted((e for e in ev.get(sym) or [] if isinstance(e, dict) and e.get("date") in window),
+                  key=lambda e: e["date"])
+    if hits:
+        e = hits[0]
+        k = window.index(e["date"]) + 1
+        what = "Results" if e.get("kind") == "RESULTS" else "Board meeting"
+        out.append(_line("RESULTS_SOON", f"{what} on {e['date']}, {k} session(s) after the signal close: the price "
+                                         "can jump either way on the day.", k, str(e.get("source") or "NSE filings"),
+                         c.get("asof")))
+
+
+def _stats_of(sym, c, code, key, skipped):
+    st = c.get("stats")
+    if not isinstance(st, dict):
+        skipped.append(_skip(code, "the store's price statistics were not passed to the list in this run"))
+        return None, None
+    s = ((st.get("symbols") or {}).get(sym) or {}).get(key)
+    if not isinstance(s, dict):
+        skipped.append(_skip(code, "no price statistics for this stock in the store"))
+        return st, None
+    if s.get("skip"):
+        skipped.append(_skip(code, str(s["skip"])))
+        return st, None
+    return st, s
+
+
+def _check3(sym, c, out, skipped):
+    st, s = _stats_of(sym, c, "STRETCHED", "stretch", skipped)
+    if s is None:
+        return
+    pct, p95 = _num(s.get("pct")), _num(s.get("p95"))
+    if pct is None or p95 is None:
+        skipped.append(_skip("STRETCHED", "the stretch numbers are incomplete"))
+        return
+    if pct > 0 and pct >= p95:
+        out.append(_line("STRETCHED", f"Price stretched: the close is {pct:.2f}% above its 50-day average "
+                                      f"({_rs(s['sma50']) if _num(s.get('sma50')) is not None else 'n/a'}), in the top "
+                                      f"5% of its own history (95th percentile {p95:.2f}% over {s.get('n')} sessions "
+                                      f"from {s.get('from')}; store history, not all-time): a pullback is common.",
+                         pct, str(st.get("source")), st.get("asof")))
+
+
+def _check4(sym, row, c, out, skipped):
+    st, s = _stats_of(sym, c, "HIGH_VOLATILITY", "atr", skipped)
+    if s is None:
+        return
+    cut = _num(st.get("atr_cut_pct"))
+    if cut is None:
+        skipped.append(_skip("HIGH_VOLATILITY", str(st.get("atr_reason") or "no universe cut-off")))
+        return
+    pct, atr = _num(s.get("pct")), _num(s.get("atr"))
+    if pct is None or atr is None:
+        skipped.append(_skip("HIGH_VOLATILITY", "the ATR numbers are incomplete"))
+        return
+    if pct >= cut:
+        close, stop = _num(row.get("close")), _num(row.get("stop_reference"))
+        if close is not None and stop is not None and atr > 0:
+            d = close - stop
+            tail = (f"; the D22b stop {_rs(stop)} is {_rs(d)} below the close, about {d / atr:.1f} days' average range")
+        else:
+            tail = "; the D22b stop is not available (no close)"
+        out.append(_line("HIGH_VOLATILITY", f"High volatility: ATR(14) {_rs(atr)} = {pct:.2f}% of the close, in the "
+                                            f"top fifth of the universe (cut-off {cut:.2f}%, {st.get('atr_n')} "
+                                            f"stocks){tail}.", pct, str(st.get("source")), st.get("asof")))
+
+
+def _check5(c, out, skipped):
+    r = c.get("regime") or {}
+    close, ema = _num(r.get("close")), _num(r.get("ema200"))
+    if close is None or ema is None or ema <= 0:
+        skipped.append(_skip("REGIME_NEAR", "the NIFTY 50 close or its 200-day EMA is missing"))
+        return
+    dist = round((close / ema - 1.0) * 100.0, 2)
+    if abs(dist) <= SETTINGS["regime_near_pct"]:
+        out.append(_line("REGIME_NEAR", f"Market near its line: NIFTY 50 {close:,.2f} is {dist:.2f}% "
+                                        f"{'above' if dist >= 0 else 'below'} its 200-day EMA {ema:,.2f}; a small fall "
+                                        "switches on the no-new-buys rule (AD11).", dist,
+                         str(r.get("source") or "regime"), r.get("asof") or c.get("asof")))
+
+
+def _check6(row, c, out, skipped):
+    sec = row.get("sector")
+    if not sec:
+        skipped.append(_skip("SECTOR_CROWDED", "the stock's sector is not known"))
+        return
+    n = int((c.get("sector_counts") or {}).get(sec) or 0)
+    if n >= SETTINGS["sector_min_picks"]:
+        out.append(_line("SECTOR_CROWDED", f"Crowded sector: {n} of today's BUY rows are in {sec}; one sector-wide "
+                                           "fall would hit them together (the D21 sector cap still applies).", n,
+                         "todays_list.buy[] sector (NSE Nifty 500 list)", c.get("asof")))
+
+
+def _check7(sym, c, out, skipped):
+    w = (c.get("watchlist") or {}).get(sym)
+    comp = (w or {}).get("components") or {}
+    q = _num(comp.get("quality_score"))
+    if q is None:
+        skipped.append(_skip("MOMENTUM_ONLY", "the stock's quality-list score is missing"))
+        return
+    if q == 0:
+        m = _num(comp.get("momentum_pct"))
+        out.append(_line("MOMENTUM_ONLY", "Momentum-only pick: in none of the NSE quality lists that apply (quality "
+                                          "score 0 of 1); the rank comes from momentum"
+                                          + (f" (percentile {m:.2f})" if m is not None else "")
+                                          + ", which can turn fast.", q,
+                         str(comp.get("quality_source") or "NSE Indices quality lists"),
+                         comp.get("quality_asof") or c.get("asof")))
+
+
+def _check8(sym, c, out, skipped):
+    sn = c.get("stock_news")
+    if sn is None:
+        skipped.append(_skip("NEGATIVE_NEWS", "the per-stock news layer is not available in this run"))
+        return
+    neg = [x for x in ((sn.get(sym) or {}).get("company_news") or []) if x.get("polarity") == "NEGATIVE" and _cited(x)]
+    if neg:
+        x = sorted(neg, key=lambda k: (str(k.get("date") or ""), _cite(k)), reverse=True)[0]
+        what = str(x.get("category") or "news").replace("_", " ").lower()
+        summ = " ".join(str(x.get("summary") or "").split()[:20])
+        out.append(_line("NEGATIVE_NEWS", f"Negative news ({len(neg)} item(s) in the news window): {what}"
+                                          + (f" - {summ}" if summ else "") + ".", len(neg),
+                         "branch news-facts: " + _cite(x), x.get("date")))
+    elif c.get("news_overall") == "MISSING":
+        skipped.append(_skip("NEGATIVE_NEWS", "today's newspapers were not read, so negative news cannot be ruled out"))
+
+
+def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
+    """-> (every line that applies, in the fixed order; the checks skipped for missing data, with their reasons)."""
+    sym = row.get("symbol")
+    out, skipped = [], []
+    _check1(sym, ctx, out, skipped)
+    _check2(sym, row, ctx, out, skipped)
+    _check3(sym, ctx, out, skipped)
+    _check4(sym, row, ctx, out, skipped)
+    _check5(ctx, out, skipped)
+    _check6(row, ctx, out, skipped)
+    _check7(sym, ctx, out, skipped)
+    _check8(sym, ctx, out, skipped)
+    return out, skipped
+
+
+def fallback(row: dict, ctx: dict) -> dict:
+    stop, pct = _num(row.get("stop_reference")), _num(ctx.get("stop_pct"))
+    if stop is None:
+        return _line("MARKET_FALL", "Main risk: a broad market fall; stop-loss reference not available (no close on "
+                                    "the data date) - see the D22b rule.", None, "sell_rules (D22b)",
+                     row.get("close_asof") or ctx.get("asof"))
+    return _line("MARKET_FALL", f"Main risk: a broad market fall; stop-loss at {_rs(stop)} (D22b"
+                                + (f", {pct:g}% below the last close" if pct is not None else "") + ").", stop,
+                 "sell_rules.stop_loss_from_entry_pct (D22b) on the last close", row.get("close_asof") or ctx.get("asof"))
+
+
+def case_against_detail(row: dict, ctx: dict, max_lines: int = 2) -> dict:
+    lines, skipped = evaluate(row, ctx)
+    return {"lines": lines[:max(1, int(max_lines))] if lines else [fallback(row, ctx)], "skipped": skipped}
+
+
+def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
+    """The first `max_lines` lines that apply, in the fixed order; the MARKET_FALL line when none applies."""
+    return case_against_detail(row, ctx, max_lines)["lines"]
+
+
+# ---------------------------------------------------------------- inputs
+def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: dict, case_stats: dict | None = None,
+            events: dict | None = None, next_sessions: list | None = None) -> dict:
+    """The ctx for case_against from the assembled latest.json 2.1 doc and the day's BUY rows. stock_news = the
+    stock_news section (None when the news layer failed); case_stats = price_stats() of the store (None when the
+    run did not pass it); events = {symbol: [{kind: RESULTS | BOARD_MEETING, date, source}]} (None = no dated
+    filings events in this run)."""
+    rf: dict = {}
+    for r in doc.get("red_flags") or []:
+        if isinstance(r, dict) and r.get("symbol"):
+            rf.setdefault(r["symbol"], []).append({"type": r.get("type"), "level": r.get("level")})
+    counts: dict = {}
+    for r in buy_rows:
+        if r.get("sector"):
+            counts[r["sector"]] = counts.get(r["sector"], 0) + 1
+    overall = news.get("overall")
+    if news.get("layer") == "FAILED" or overall not in ("READ", "PARTIAL"):
+        overall = "MISSING"
+    return {"asof": doc.get("data_asof"), "red_flags": rf,
+            "stock_news": None if stock_news is None else (stock_news.get("symbols") or {}),
+            "news_overall": overall, "edition": news.get("edition"), "events": events,
+            "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": counts,
+            "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
+            "stats": case_stats, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
+
+
+def price_stats(bars_by_symbol: dict, asof: str, *, source: str) -> dict:
+    """Checks 3 and 4 from the store's split/bonus-adjusted bars ({symbol: [{date, high, low, close}]}), on bars
+    dated on or before `asof` only (no look-ahead). Per symbol: stretch {pct, p95, sma50, n, from} and atr {atr, pct,
+    close}, or {skip: reason} when the last bar is not dated `asof`, the history is short or high / low is missing.
+    atr_cut_pct = the top-fifth cut-off of ATR(14) / close over the symbols that have one (None with atr_reason when
+    fewer than SETTINGS['atr_universe_min'])."""
+    ma, hmax, hmin = SETTINGS["stretch_ma"], SETTINGS["stretch_history_max"], SETTINGS["stretch_history_min"]
+    out: dict = {}
+    atr_vals = []
+    for sym in sorted(bars_by_symbol):
+        bars = [b for b in bars_by_symbol[sym] or [] if isinstance(b, dict) and str(b.get("date") or "") <= asof
+                and _num(b.get("close")) is not None and b["close"] > 0]
+        if not bars or bars[-1]["date"] != asof:
+            why = f"no bar on {asof} in the store"
+            out[sym] = {"stretch": {"skip": why}, "atr": {"skip": why}}
+            continue
+        closes = [b["close"] for b in bars]
+        rec: dict = {}
+        dist, s = [], 0.0
+        for i, x in enumerate(closes):
+            s += x
+            if i >= ma:
+                s -= closes[i - ma]
+            if i >= ma - 1:
+                dist.append((x / (s / ma) - 1.0, bars[i]["date"], s / ma))
+        hist = dist[-hmax:]
+        if len(hist) < hmin:
+            rec["stretch"] = {"skip": f"short history ({len(hist)} of {hmin} sessions needed)"}
+        else:
+            vals = [d for d, _, _ in hist]
+            rec["stretch"] = {"pct": round(hist[-1][0] * 100, 2),
+                              "p95": round(_rank_value(vals, SETTINGS["stretch_top_share"]) * 100, 2),
+                              "sma50": round(hist[-1][2], 2), "n": len(hist), "from": hist[0][1]}
+        hl = [(_num(b.get("high")), _num(b.get("low"))) for b in bars]
+        n = SETTINGS["atr_n"]
+        if len(bars) <= n:
+            rec["atr"] = {"skip": f"short history ({len(bars)} bars; {n + 1} needed for ATR({n}))"}
+        elif any(h is None or lo is None for h, lo in hl):
+            rec["atr"] = {"skip": "high / low missing on a bar in the store"}
+        else:
+            a = I.atr([h for h, _ in hl], [lo for _, lo in hl], closes, n)[-1]
+            if _num(a) is None:
+                rec["atr"] = {"skip": "ATR could not be worked out"}
+            else:
+                pct = round(a / closes[-1] * 100, 2)
+                rec["atr"] = {"atr": round(a, 2), "pct": pct, "close": closes[-1]}
+                atr_vals.append(pct)
+        out[sym] = rec
+    need = SETTINGS["atr_universe_min"]
+    cut = _rank_value(atr_vals, SETTINGS["atr_top_share"]) if len(atr_vals) >= need else None
+    return {"asof": asof, "source": source, "symbols": out, "atr_cut_pct": cut, "atr_n": len(atr_vals),
+            "atr_reason": None if cut is not None else f"too few stocks with an ATR ({len(atr_vals)} of {need})",
+            "settings": dict(SETTINGS)}

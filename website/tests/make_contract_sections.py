@@ -134,6 +134,18 @@ CHECKS = obj({
     "checks_passed; website wealth_core.js checkInputs + checksPassed; shared vectors). A pill only informs, warns or "
     "blocks - nothing upgrades a row; a BUY row has no FAIL pill.")
 SOURCES = arr({"type": "string", "enum": ["QUANT"]})
+CASE_CODES = ["RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR",
+              "SECTOR_CROWDED", "MOMENTUM_ONLY", "NEGATIVE_NEWS", "MARKET_FALL"]
+CASE_LINE = obj({
+    "code": {"type": "string", "enum": CASE_CODES},
+    "check": {"type": "integer", "minimum": 0, "maximum": 8,
+              "description": "The check's place in the fixed order (1-8); 0 = the MARKET_FALL fallback line."},
+    "text": STR, "number": NUM_N, "source": STR, "asof": DATE_N},
+    ["code", "check", "text", "number", "source", "asof"],
+    "One line of the case against the pick, with its key number and source. number is null only on a MARKET_FALL "
+    "line of a row without a close.")
+CASE_SKIP = obj({"code": {"type": "string", "enum": CASE_CODES}, "check": {"type": "integer"}, "reason": STR},
+                ["code", "check", "reason"], "A check that could not run for missing data, and why (never guessed).")
 ROW_PROPS = {
     "symbol": STR, "name": STR_N, "sector": STR_N, "rank": INT_N, "score": NUM_N, "quality_pct": NUM_N,
     "momentum_pct": NUM_N,
@@ -148,6 +160,13 @@ ROW_PROPS = {
                                               "stop_loss_from_entry_pct)); a reference only - the buyer's own "
                                               "entry price decides."),
     "paper_ledger_action": STR_N, "real_trading_authorized": {"const": False},
+    "case_against": arr(CASE_LINE, minItems=1, maxItems=2, description=(
+        "Optional (DH-1, G145, Jay's addition S2, D85): BUY rows only (a row the live-price guard moved to WATCH keeps "
+        "it) - one or two lines on why the pick could go wrong, the first two that apply of eight checks in a fixed "
+        "order (rules.case_against); none applies -> one MARKET_FALL line with the D22b stop. Display only: it never "
+        "blocks, sizes or changes a BUY. Re-checked by the validator. Website: the Today BUY row.")),
+    "case_against_skipped": arr(CASE_SKIP, description="Optional (G145): the checks skipped for missing data, with "
+                                                         "their reasons. Absent when every check could run."),
     "label": {"type": "string", "enum": ["BUY", "WATCH"]},
     "blocked_by": arr(STR, "Blocking codes; empty on a BUY row."),
     "reason": STR, "reasons": arr(REASON),
@@ -224,7 +243,8 @@ TODAYS_LIST = obj({
                   ["buy", "watch", "watch_next_weekly_check"]),
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
-                  "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR},
+                  "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR,
+                  "case_against": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "live_guard": LIVE_GUARD,

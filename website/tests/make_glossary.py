@@ -1747,6 +1747,11 @@ t("stop_reference", "Stop-loss reference (D22b)", "today", TL,
   "Illustration: last close 1,000 -> the reference is 1,000 less the stop percentage.",
   "You know your exit level before you enter.",
   formula="stop reference = last close x (1 - stop-loss from entry %)")
+t("case_against", "Case against (why the pick could go wrong)", "today", TL,
+  "One or two plain lines on what could go wrong with this BUY. They inform you; they never block or change the pick.",
+  "The engine runs eight checks in a fixed order and shows the first two that apply: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) the price stretched far above its 50-day average compared with its own history in the store; (4) high day-to-day swings (ATR) compared with the other stocks, with the rupee distance to the D22b stop; (5) the NIFTY 50 within 2% of its 200-day EMA, where the no-new-buys rule may switch on; (6) three or more of the day's BUY rows in one sector; (7) a pick that is in no NSE quality list (momentum only); (8) negative news on the stock. When none applies the line says the main risk is a broad market fall, with the stop-loss. A check whose data is missing is listed under 'Not checked today' with the reason - it is never guessed.",
+  "Illustration: 'Price stretched: the close is 14% above its 50-day average, in the top 5% of its own history' - you may wait for a pullback or take a smaller first position; the list itself is unchanged.",
+  "A reason to buy is only half the picture. Seeing the main risk next to it helps you decide calmly and size the order with care.")
 t("position_size_hint", "Size hint (yours)", "today", TL,
   "A rupee amount for one position, worked out in this tab from your own profile. A hint, not an order.",
   "Rank model (D21): {rule:positions} positions at equal weight, {rule:position_weight_pct}% each. The site multiplies that weight by the stock-model amount the planner gives from your profile (already under the planner's cap) and shows about how many shares that is at the last close. An algo row is sized from algo.capital_inr in your profile by its risk per share. Without a profile only the rule is shown. Nothing about you is in the engine's file.",

@@ -120,6 +120,8 @@ summary{cursor:pointer;font-weight:700;color:var(--blue)}
 .evidence{margin:6px 0 0;padding-left:18px}
 .evidence li{margin:4px 0}
 .evidence small{color:var(--muted)}
+.caseagainst{margin:6px 0 0}
+.caseagainst .evidence{margin-top:2px}
 .actfoot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
 .flaglist,.alertlist{list-style:none;padding:0;margin:0}
 .flaglist li,.alertlist li{padding:8px 0;border-bottom:1px solid var(--line)}
