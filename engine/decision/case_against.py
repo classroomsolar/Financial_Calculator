@@ -20,6 +20,11 @@ a FIXED order and the first `max_lines` that apply are shown:
                              G152's driver map, plan item DH-5)
   7 MOMENTUM_ONLY            in none of the NSE quality lists that apply (quality score 0): the rank is momentum
   8 NEGATIVE_NEWS            a NEGATIVE company-news fact on the symbol in the news window (paper, page, date)
+  9 SECTOR_AGAINST           DH-3 (G166, S16): the stock's sector index (or its labelled PROXY) is FALLING - the
+                             close below its 50-session average and that average lower than 20 sessions earlier
+                             (engine/decision/sector_trend.py). Last in the order: added after DH-1's eight checks
+                             were published, so their numbers stay; the row's sector_trend tag shows it even when the
+                             two-line cap leaves the line out.
 None applies -> MARKET_FALL: "Main risk: a broad market fall; stop-loss at Rs X (D22b)" (X = the row's
 stop_reference; "not available" when the row has no close - never a made-up number).
 
@@ -39,9 +44,9 @@ if str(_ENGINE) not in sys.path:
 from algo import indicators as I  # noqa: E402
 
 CODES = ("RED_FLAG", "EXPERT_SELL", "RESULTS_SOON", "STRETCHED", "HIGH_VOLATILITY", "REGIME_NEAR", "SECTOR_CROWDED",
-         "MOMENTUM_ONLY", "NEGATIVE_NEWS", "MARKET_FALL")
+         "MOMENTUM_ONLY", "NEGATIVE_NEWS", "SECTOR_AGAINST", "MARKET_FALL")
 CHECK_OF = {"RED_FLAG": 1, "EXPERT_SELL": 1, "RESULTS_SOON": 2, "STRETCHED": 3, "HIGH_VOLATILITY": 4,
-            "REGIME_NEAR": 5, "SECTOR_CROWDED": 6, "MOMENTUM_ONLY": 7, "NEGATIVE_NEWS": 8, "MARKET_FALL": 0}
+            "REGIME_NEAR": 5, "SECTOR_CROWDED": 6, "MOMENTUM_ONLY": 7, "NEGATIVE_NEWS": 8, "SECTOR_AGAINST": 9, "MARKET_FALL": 0}
 SELL_CALLS = ("SELL", "REDUCE")
 # Fixed settings (G145 spec values; D85: registered before use, never tuned after)
 SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, "stretch_history_max": 1260,
@@ -51,12 +56,13 @@ SETTINGS = {"results_sessions": 5, "stretch_ma": 50, "stretch_top_share": 0.05, 
             # sessions without a gap before "no notice" counts as clear (a notice is filed days before the meeting)
             "events_cover_days": 30}
 RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the "
-        "first two of eight checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
+        "first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results "
         "or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top "
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
         "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) 3 "
         "or more BUY rows in one sector (the same-driver part comes with G152); (7) a momentum-only pick (in no NSE "
-        "quality list); (8) a negative news fact on the stock. None applies -> 'Main risk: a broad market fall' with "
+        "quality list); (8) a negative news fact on the stock; (9) sector against - the sector's NSE index (or the "
+        "median of its stocks, PROXY) below a falling 50-day average (G166, S16). None applies -> 'Main risk: a broad market fall' with "
         "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. "
         "Display only: the lines never block, size or change a BUY.")
 
@@ -270,6 +276,30 @@ def _check8(sym, c, out, skipped):
         skipped.append(_skip("NEGATIVE_NEWS", "today's newspapers were not read, so negative news cannot be ruled out"))
 
 
+def _check9(row, c, out, skipped):
+    """DH-3 (G166): sector_trends = sector_trend.build(...) of the run (None = not computed -> skipped)."""
+    from decision import sector_trend as st
+    tr = c.get("sector_trends")
+    if tr is None:
+        skipped.append(_skip("SECTOR_AGAINST", "the sector trends were not worked out in this run"))
+        return
+    sec = row.get("sector")
+    v = st.row_view(sec, tr)
+    if v is None:
+        skipped.append(_skip("SECTOR_AGAINST", f"no sector trend for the stock's sector ({sec or 'not known'})"))
+        return
+    if v["state"] in ("SHORT_HISTORY", "NO_DATA"):
+        skipped.append(_skip("SECTOR_AGAINST", f"{v.get('index') or sec}: {v.get('reason') or v['state']}"))
+        return
+    if v["tag"] == st.TAG:
+        name = v.get("index") or f"{sec} (PROXY: median of {v.get('members')} member stocks)"
+        gap = st.gap_pct(v.get("close"), v.get("average"))
+        out.append(_line("SECTOR_AGAINST", f"Sector against: {name} below a falling 50-day average - close "
+                                           f"{v['close']:,.2f} vs average {v['average']:,.2f}, which was "
+                                           f"{v['average_prev']:,.2f} 20 sessions earlier; a weak sector can pull the "
+                                           "stock down with it.", gap, str(v.get("source")), v.get("date")))
+
+
 def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
     """-> (every line that applies, in the fixed order; the checks skipped for missing data, with their reasons)."""
     sym = row.get("symbol")
@@ -282,6 +312,7 @@ def evaluate(row: dict, ctx: dict) -> tuple[list[dict], list[dict]]:
     _check6(row, ctx, out, skipped)
     _check7(sym, ctx, out, skipped)
     _check8(sym, ctx, out, skipped)
+    _check9(row, ctx, out, skipped)
     return out, skipped
 
 
@@ -308,7 +339,8 @@ def case_against(row: dict, ctx: dict, max_lines: int = 2) -> list[dict]:
 
 # ---------------------------------------------------------------- inputs
 def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: dict, case_stats: dict | None = None,
-            events: dict | None = None, next_sessions: list | None = None, events_note: str | None = None) -> dict:
+            events: dict | None = None, next_sessions: list | None = None, events_note: str | None = None,
+            sector_trends: dict | None = None) -> dict:
     """The ctx for case_against from the assembled latest.json 2.1 doc and the day's BUY rows. stock_news = the
     stock_news section (None when the news layer failed); case_stats = price_stats() of the store (None when the
     run did not pass it); events = {symbol: [{kind: RESULTS | BOARD_MEETING, date, source}]} (None = no dated
@@ -329,7 +361,7 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
             "news_overall": overall, "edition": news.get("edition"), "events": events, "events_note": events_note,
             "next_sessions": next_sessions, "regime": doc.get("regime") or {}, "sector_counts": counts,
             "watchlist": {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")},
-            "stats": case_stats, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
+            "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
 
 
 def price_stats(bars_by_symbol: dict, asof: str, *, source: str) -> dict:

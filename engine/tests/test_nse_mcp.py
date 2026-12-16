@@ -158,5 +158,39 @@ class SessionAndAdjustmentTests(unittest.TestCase):
         self.assertEqual([a["actionType"] for a in applied], ["BONUS"])
 
 
+SECTOR_REC = Path(__file__).resolve().parent / "fixtures" / "recorded_2026_12_16_sector"
+
+
+def sector_reply(name):
+    """DH-3 (G166): the recorded TOOL TEXT of get_index_history (NSE Bhavcopy MCP, read 16 Dec 2026 through Claude's
+    nse-bhavcopy connector; README_SOURCES.txt in the folder) wrapped in the JSON-RPC result envelope the runner's
+    NseMcpClient unwraps (the same envelope as recorded_2026_12_07/mcp_index_history.txt). Only the envelope is added
+    here; the text is byte for byte the recorded reply."""
+    text = (SECTOR_REC / name).read_text(encoding="utf-8")
+    return json.dumps({"jsonrpc": "2.0", "id": 5, "result": {"content": [{"type": "text", "text": text}]}})
+
+
+class SectorIndexTests(unittest.TestCase):
+    def test_sector_index_history_parsed(self):
+        from universe import store
+        c, r = client({"get_index_history": sector_reply("get_index_history_Nifty_Auto_1m_2026-12-16.txt")})
+        rows = c.index_history("Nifty Auto", 1, "2026-12-16")
+        self.assertEqual(len(rows), 22)
+        self.assertEqual((rows[0]["date"], rows[0]["close"]), ("2026-11-16", 27570.25))
+        self.assertEqual((rows[-1]["date"], rows[-1]["close"]), ("2026-12-16", 28539.8))
+        bars = store.bars_from_mcp(rows, store.MCP_INDEX_FIELDS)
+        self.assertEqual(bars[-1]["high"], 28992.55)
+        self.assertEqual(r.calls[-1]["params"]["arguments"], {"indexName": "Nifty Auto", "months": 1,
+                                                              "endDate": "2026-12-16"})
+        # a newer sectoral index has close-only rows (no open / high / low): stored with empty OHLC, close kept
+        c2, _ = client({"get_index_history": sector_reply("get_index_history_Nifty_Capital_Goods_1m_today.txt")})
+        cg = store.bars_from_mcp(c2.index_history("Nifty Capital Goods", 1), store.MCP_INDEX_FIELDS)
+        self.assertEqual((cg[-1]["date"], cg[-1]["close"], cg[-1]["open"]), ("2026-12-16", 15837.67, None))
+        # a window before the index's first value is a tool-level "No data" reply -> SourceDataError, never rows
+        c3, _ = client({"get_index_history": sector_reply("get_index_history_Nifty_Capital_Goods_no_data_2022-01-31.txt")})
+        with self.assertRaises(SourceDataError):
+            c3.index_history("Nifty Capital Goods", 1, "2022-01-31")
+
+
 if __name__ == "__main__":
     unittest.main()

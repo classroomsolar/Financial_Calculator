@@ -69,6 +69,8 @@ on:
       - "engine/config/universe/**"
       - "engine/quality_lists.py"
       - "engine/config/quality_lists.json"
+      - "engine/config/sector_index_map.json"
+      - "engine/decision/sector_trend.py"
       - ".github/workflows/market_data.yml"
   workflow_dispatch:
     inputs:
@@ -280,6 +282,10 @@ jobs:
           done
           echo "RUN_RC=$rc" >> "$GITHUB_ENV"
           tail -5 run.log
+          # DH-3 (G166): the NSE sectoral price indices (engine/config/sector_index_map.json) are fetched in the same
+          # run - a one-time 5-year back-fill, then one call per index per evening. A failed one keeps its stored bars
+          # and is only a warning here: it never changes RUN_RC, so it can never fail this job or the store push.
+          grep -h '^SECTOR_INDEX_FAILED' run.log | sort -u | head -30 | while read -r ln; do echo "::warning::$ln"; done || true
       - name: Verify store, liquidity screen, classification
         run: |
           vrc=0; python engine/universe/backfill.py verify --store store --universe "$UNIVERSE" --checks 20 > verify.txt 2>&1 || vrc=$?

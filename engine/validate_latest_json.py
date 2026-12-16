@@ -923,6 +923,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     errors += _check_expert_called(doc, t, rows, top_n, seen, ns)
     errors += _check_live_guard(t, buy, watch)
     errors += _check_case_against(doc, t, buy, watch, rows)
+    errors += _check_sector_trend(doc, t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
     return errors
@@ -1117,6 +1118,13 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
                 n = sectors.get(r.get("sector"), 0)
                 if num != n or n < ca.SETTINGS["sector_min_picks"]:
                     errors.append(f"FAIL {p} SECTOR_CROWDED {num} != {n} BUY row(s) in {r.get('sector')}")
+            elif code == "SECTOR_AGAINST":
+                from decision import sector_trend as st_
+                v = r.get("sector_trend") if isinstance(r.get("sector_trend"), dict) else {}
+                want = st_.gap_pct(v.get("close"), v.get("average")) if v.get("tag") == st_.TAG else None
+                if want is None or num != want:
+                    errors.append(f"FAIL {p} SECTOR_AGAINST {num} without a sector_trend tag 'against' whose close "
+                                  f"is {want}% from its average (G166)")
         if checks != sorted(checks) or len(set(checks)) != len(checks):
             errors.append(f"FAIL {p}: lines out of the fixed check order {checks}")
         sk = r.get("case_against_skipped") or []
@@ -1125,6 +1133,53 @@ def _check_case_against(doc, t, buy, watch, rows) -> list[str]:
             errors.append(f"FAIL {p}_skipped: each entry needs a known code and its reason")
         elif {k["code"] for k in sk} & {x.get("code") for x in lines if isinstance(x, dict)}:
             errors.append(f"FAIL {p}: a check is both skipped and shown")
+    return errors
+
+
+def _check_sector_trend(doc, t, buy, watch) -> list[str]:
+    """DH-3 (G166): todays_list.buy[].sector_trend is optional; when present it is checked: a known state; tag
+    'against' exactly when FALLING; INDEX names its index, PROXY names none; a source; SHORT_HISTORY / NO_DATA carry a
+    reason and no numbers; UP / FLAT / FALLING carry close, average and the average 20 sessions earlier, dated the
+    signal close, and the state is re-derived from those three numbers. Only BUY candidates carry it (a WATCH row moved
+    by the live-price guard keeps it). Display only: nothing here can change a label."""
+    from decision import sector_trend as st_
+    from decision import todays_list as tl
+    errors = []
+    moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    for r in watch:
+        if r not in moved and "sector_trend" in r:
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: sector_trend only on BUY candidates (G166)")
+    asof = t.get("signal_close") or doc.get("data_asof")
+    for r in list(buy) + moved:
+        if "sector_trend" not in r:
+            continue
+        v, p = r["sector_trend"], f"todays_list row {r.get('symbol')}: sector_trend"
+        if not isinstance(v, dict) or v.get("state") not in st_.STATES:
+            errors.append(f"FAIL {p}: unknown state {v.get('state') if isinstance(v, dict) else v!r}")
+            continue
+        state = v["state"]
+        if v.get("tag") != (st_.TAG if state == "FALLING" else None):
+            errors.append(f"FAIL {p}: tag {v.get('tag')!r} with state {state} (tag 'against' exactly when FALLING)")
+        if v.get("kind") not in ("INDEX", "PROXY") or (v.get("kind") == "INDEX") != bool(v.get("index")):
+            errors.append(f"FAIL {p}: kind {v.get('kind')!r} with index {v.get('index')!r} (INDEX names its index, "
+                          "PROXY none)")
+        if not v.get("source"):
+            errors.append(f"FAIL {p}: no source")
+        c, a, pa = _num(v.get("close")), _num(v.get("average")), _num(v.get("average_prev"))
+        if state in ("SHORT_HISTORY", "NO_DATA"):
+            if not v.get("reason"):
+                errors.append(f"FAIL {p}: {state} without its reason")
+            if any(x is not None for x in (v.get("close"), v.get("average"), v.get("average_prev"))):
+                errors.append(f"FAIL {p}: {state} must carry no trend numbers")
+            continue
+        if None in (c, a, pa):
+            errors.append(f"FAIL {p}: {state} needs close, average and average_prev")
+            continue
+        if v.get("date") != asof:
+            errors.append(f"FAIL {p}: dated {v.get('date')}, not the signal close {asof}")
+        want = "FALLING" if c < a < pa else ("UP" if c > a > pa else "FLAT")
+        if want != state:
+            errors.append(f"FAIL {p}: state {state} but close {c} / average {a} / 20 sessions earlier {pa} give {want}")
     return errors
 
 

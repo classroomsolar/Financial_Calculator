@@ -1,0 +1,1 @@
+{"error":"No data for index 'Nifty Capital Goods' between 2021-12-31 and 2022-01-31","similar_indices":["NIFTY CAPITAL GOODS"],"hint":"Use get_index_snapshot to list all available index names"}

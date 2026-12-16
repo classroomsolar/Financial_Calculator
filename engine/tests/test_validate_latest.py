@@ -79,3 +79,60 @@ def test_case_against_optional_field(base):
     assert "case_against" in errs(lambda t: (
         t["buy"][0].__setitem__("case_against", [_line("STRETCHED", 1.0)]),
         t["buy"][0].__setitem__("case_against_skipped", [{"code": "STRETCHED", "check": 3, "reason": "r"}])))
+
+
+# ---------------------------------------------------------------- DH-3 (G166): the optional sector_trend field
+def _trend(state="FALLING", close=90.0, average=99.8, average_prev=108.0, date="2026-12-04", **kw):
+    v = {"state": state, "tag": "against" if state == "FALLING" else None, "kind": "INDEX",
+         "index": "Nifty Auto", "close": close, "average": average, "average_prev": average_prev,
+         "sessions": 70, "date": date, "source": "market-data store index/ (NSE MCP get_index_history)",
+         "basis": "b", "reason": None}
+    v.update(kw)
+    return v
+
+
+def test_sector_trend_optional_field(base):
+    asof = base["data_asof"]
+
+    # 1. optional: a list written before DH-3 (no sector_trend anywhere) is valid
+    def strip(t):
+        for r in t["buy"]:
+            r.pop("sector_trend", None)
+    assert _tamper(base, strip) == []
+    # a good FALLING row with its line passes
+    sa = {"code": "SECTOR_AGAINST", "check": tl.case_against.CHECK_OF["SECTOR_AGAINST"], "number": -9.82,
+          "text": "Sector against: Nifty Auto below a falling 50-day average.", "source": "s", "asof": asof}
+
+    def good(t):
+        r = t["buy"][0]
+        r["sector_trend"] = _trend(date=asof)
+        r["case_against"] = [sa]
+        r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "SECTOR_AGAINST"]
+    assert _tamper(base, good) == []
+
+    def errs(fn):
+        e = _tamper(base, fn)
+        assert e, "the validator let a bad sector_trend through"
+        return " ".join(e)
+
+    def put(**kw):
+        kw.setdefault("date", asof)
+        return lambda t: t["buy"][0].__setitem__("sector_trend", _trend(**kw))
+    # 2. checked when present
+    assert "sector_trend" in errs(put(state="DOWN"))                                   # unknown state
+    assert "sector_trend" in errs(put(tag=None))                                       # FALLING without its tag
+    assert "sector_trend" in errs(put(state="UP"))                                     # UP numbers that fall
+    assert "sector_trend" in errs(put(close=100.0))                                    # FALLING but close above average
+    assert "sector_trend" in errs(put(date="2026-12-01"))                              # not the signal close
+    assert "sector_trend" in errs(put(source=""))                                      # no source
+    assert "sector_trend" in errs(put(state="SHORT_HISTORY", tag=None, reason=None))   # no reason given
+    assert "sector_trend" in errs(put(state="NO_DATA", tag=None, reason="r"))          # numbers on a no-data row
+    assert "sector_trend" in errs(put(kind="PROXY"))                                   # a PROXY names no index
+    # 3. only BUY candidates carry it
+    if base["todays_list"]["watch"]:
+        assert "sector_trend" in errs(lambda t: t["watch"][0].__setitem__("sector_trend", _trend(date=asof)))
+    # 4. the SECTOR_AGAINST line: only with the tag, number = % of the close below its average (re-derived)
+    assert "SECTOR_AGAINST" in errs(lambda t: (t["buy"][0].__setitem__("case_against", [sa]),
+                                               t["buy"][0].pop("sector_trend", None)))
+    assert "SECTOR_AGAINST" in errs(lambda t: (t["buy"][0].__setitem__("sector_trend", _trend(date=asof)),
+                                               t["buy"][0].__setitem__("case_against", [dict(sa, number=-5.0)])))

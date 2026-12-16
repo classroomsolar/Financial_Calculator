@@ -51,6 +51,10 @@ from universe import ca_overrides, constituents, renames, store  # noqa: E402
 HISTORY_MONTHS = 60
 INDICES = ["Nifty 50", "Nifty 500", "Nifty200 Momentum 30", "NIFTY200 Quality 30"]
 CALENDAR_INDEX = "Nifty 50"
+# DH-3 (G166): the NSE sectoral PRICE indices of the industry -> index map, fetched like INDICES but never able to fail
+# the job: a failed call keeps the stored bars (log line SECTOR_INDEX_FAILED, a warning in market_data.yml), and each
+# index is tried at most once per target session (one call per index per evening after the one-time back-fill).
+SECTOR_MAP = ENGINE / "config" / "sector_index_map.json"
 CALL_PAUSE_S = 0.25
 STORE_REV = 4             # 2 = other series dropped; 3 = month-window repair; 4 = factor price check
 MAX_REPAIR_CALLS = 40      # 1-month re-queries per symbol per run (covers ~3 years of affected dates)
@@ -532,6 +536,43 @@ def update_index(st: Path, man: dict, f: Fetcher, name: str, target: str) -> dic
     return entry
 
 
+def load_sector_indices(path: Path | None = None) -> tuple[list[str], str | None]:
+    """-> (the distinct index names of engine/config/sector_index_map.json minus INDICES, error or None). A missing or
+    broken map gives ([], reason): the store run goes on without sector indices."""
+    try:
+        from decision import sector_trend
+        names = sector_trend.index_names(sector_trend.load_map(path or SECTOR_MAP))
+        return [n for n in names if n not in INDICES], None
+    except Exception as e:  # noqa: BLE001 - display data only; never stops the store run
+        return [], f"{type(e).__name__}: {str(e)[:200]}"
+
+
+def update_sector_indices(st: Path, man: dict, f: Fetcher, names: list[str], target: str, log=print) -> None:
+    """DH-3 (G166): back-fill / update each sectoral index once per target session. Any fault (source, network, a
+    damaged stored file) is caught: the stored bars stay as they were, the entry says failed, and a
+    SECTOR_INDEX_FAILED line is logged. Never raises."""
+    for name in names or []:
+        if name in INDICES:
+            continue
+        e0 = man["indices"].get(name) or {}
+        if e0.get("attempted_target") == target:
+            continue                                   # one call per index per evening
+        try:
+            update_index(st, man, f, name, target)
+        except Exception as ex:  # noqa: BLE001 - a sector index must never fail the market-data job
+            man["indices"].setdefault(name, {}).update(status="failed", error=f"{type(ex).__name__}: {str(ex)[:250]}",
+                                                       updated_at_ist=now_ist())
+        e = man["indices"].setdefault(name, {})
+        e["kind_group"] = "sectoral"
+        e["attempted_target"] = target
+        if e.get("status") == "ok" and e.get("last_date") == target:
+            e.pop("error", None)
+            log(f"sector index {name}: ok {e.get('first_date')}..{e.get('last_date')} rows {e.get('rows')}")
+        else:
+            why = e.get("error") or (f"no bar for {target}" if e.get("status") == "ok" else "no usable rows")
+            log(f"SECTOR_INDEX_FAILED {name}: {why}; stored bars kept (last {e.get('last_date') or 'none'})")
+
+
 def new_manifest() -> dict:
     return {"schema": 1, "source": store.SOURCE, "adjusted_status": store.ADJUSTED_STATUS,
             "survivorship_limit": SURVIVORSHIP_LIMIT, "history_months": HISTORY_MONTHS,
@@ -547,7 +588,7 @@ def latest_session(f: Fetcher) -> str:
 
 
 def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = None,
-        budget_s: float | None = None, clock=time.monotonic, log=print) -> int:
+        budget_s: float | None = None, clock=time.monotonic, log=print, sector_indices: list[str] | None = None) -> int:
     st = Path(st)
     man = store.load_json(st / "manifest.json", new_manifest())
     man.setdefault("symbols", {})
@@ -563,6 +604,7 @@ def run(st: Path, symbols: list[str], f: Fetcher, *, max_symbols: int | None = N
         except (McpError, net.HttpError, SourceDataError) as e:
             man["indices"].setdefault(name, {}).update(status="failed", error=str(e)[:300])
             log(f"index {name}: FAILED {e}")
+    update_sector_indices(st, man, f, sector_indices or [], target, log=log)
     store.save_json(st / "manifest.json", man)
     # New work first, retries after (DATA-01): a symbol already tried for this target (failed, corporate actions
     # not verified, or no bar while more than the limit have none) must not use up the batch before the others.
@@ -980,7 +1022,10 @@ def main(argv=None) -> int:
     try:
         if a.cmd == "run":
             budget = a.budget_minutes * 60 if a.budget_minutes else None
-            return run(Path(a.store), symbols, f, max_symbols=a.max_symbols, budget_s=budget)
+            sec, err = load_sector_indices(SECTOR_MAP)
+            if err:
+                print(f"SECTOR_INDEX_FAILED sector_index_map.json not read ({err}); no sectoral indices this run")
+            return run(Path(a.store), symbols, f, max_symbols=a.max_symbols, budget_s=budget, sector_indices=sec)
         rep = verify(Path(a.store), symbols, f, a.checks)
         sc = rep.get("spot_checks", {})
         failures = verify_failures(rep)
