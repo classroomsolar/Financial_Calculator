@@ -2468,6 +2468,34 @@
   "49846913763": {
    "milli_usd": 6,
    "minutes": 1
+  },
+  "49846989222": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49847199439": {
+   "milli_usd": 24,
+   "minutes": 4
+  },
+  "49847199442": {
+   "milli_usd": 94,
+   "minutes": 17
+  },
+  "49847778131": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49850334616": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49851927508": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "49853648957": {
+   "milli_usd": 4,
+   "minutes": 2
   }
  },
  "schema": "actions_minutes 1"
