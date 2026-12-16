@@ -1206,10 +1206,13 @@ class Engine:
             return "UNKNOWN"
         return "RISK_ON" if self.regime_close[k - 1] >= self.regime_ema[k - 1] else "RISK_OFF"
 
-    def regime_detail(self, days: list[str], checks: list[str]) -> dict:
+    def regime_detail(self, days: list[str], checks: list[str], end: str | None = None) -> dict:
         """W4: what the regime gate saw over the window (NIFTY 50 close vs its 200-EMA on the index's own
-        sessions: niftyindices PRICE file from 2021-01-01, then the store after the file's last date)."""
+        sessions: niftyindices PRICE file from 2021-01-01, then the store after the file's last date).
+        AR-D37: the closes listed stop at `end` (default: the window's last day), never after the run's --end."""
         cal = set(self.cal)
+        end = end if end is not None else (days[-1] if days else None)
+        rdates = [d for d in self.regime_dates if end is None or d <= end]
         st = {d: self.regime(d, "nifty50_ema200") for d in checks}
         sess = [self.regime(d, "nifty50_ema200") for d in days]
         changes, prev = [], None
@@ -1218,13 +1221,14 @@ class Engine:
                 changes.append([d, st[d]])
                 prev = st[d]
         file_pts = (self.bench.get("PRICE") or {}).get("NIFTY 50", {}).get("points") or {}
-        return {"source": self.regime_source, "closes": len(self.regime_dates),
-                "first_close": self.regime_dates[0] if self.regime_dates else None,
-                "last_close": self.regime_dates[-1] if self.regime_dates else None,
-                "closes_from_price_file": len(file_pts),
-                "closes_from_store": len(self.regime_dates) - len(file_pts),
-                "first_session_with_known_regime": self.regime_dates[200] if len(self.regime_dates) > 200 else None,
-                "index_only_closes_in_ema": [d for d in self.regime_dates if d not in cal and d >= self.cal[0]]
+        n_file = sum(1 for d in file_pts if end is None or d <= end)
+        return {"source": self.regime_source, "closes": len(rdates),
+                "first_close": rdates[0] if rdates else None,
+                "last_close": rdates[-1] if rdates else None,
+                "closes_from_price_file": n_file,
+                "closes_from_store": len(rdates) - n_file,
+                "first_session_with_known_regime": rdates[200] if len(rdates) > 200 else None,
+                "index_only_closes_in_ema": [d for d in rdates if d not in cal and d >= self.cal[0]]
                 if self.cal else [],
                 "check_days": len(checks),
                 "risk_on_check_days": sum(1 for v in st.values() if v == "RISK_ON"),
@@ -1991,10 +1995,11 @@ def bench_section(eng: Engine, start: str, end: str, rf: float) -> tuple[dict, l
     return out, flags
 
 
-def long_history_benchmarks(bench: dict, rf) -> dict:
+def long_history_benchmarks(bench: dict, rf, end: str | None = None) -> dict:
     """G051 reading (MB-2): the benchmark TRIs over the LONGEST history their niftyindices files give (not cut to the
     backtest window), and the same B2-4 blend rule on the common span of the two factor TRIs. Information only: the
-    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4."""
+    verdict compares over the backtest window (bench_section). The long files themselves come with MB-4.
+    end (AR-D37): no point after the run's --end date (the report never changes on a later re-run)."""
     tri = (bench or {}).get("TRI") or {}
     out = {"note": "information only - each index over its longest file history; the verdict uses the backtest "
                    "window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)"}
@@ -2002,6 +2007,8 @@ def long_history_benchmarks(bench: dict, rf) -> dict:
     for key, idx in (("NIFTY 50 TRI", "NIFTY 50"), ("NIFTY200 MOMENTUM 30 TRI", "NIFTY200 MOMENTUM 30"),
                      ("NIFTY200 QUALITY 30 TRI", "NIFTY200 QUALITY 30")):
         pts = ((tri.get(idx) or {}).get("points")) or {}
+        if end is not None:
+            pts = {d: v for d, v in pts.items() if d <= end}
         if len(pts) < 3:
             out[key] = {"status": "MISSING", "note": "no niftyindices TRI file"}
             continue
@@ -2889,7 +2896,7 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "first_signal_note": "Momentum needs 253 sessions of prices; the store starts "
                                         f"{eng.cal[0]}, so the first full ranking is {start}."},
         "benchmarks": bench,
-        "benchmarks_long_history": long_history_benchmarks(eng.bench, rf),
+        "benchmarks_long_history": long_history_benchmarks(eng.bench, rf, end=end),
         "benchmark_sessions": bench_extra,
         "variants": variants,
         "flags": sorted(set(flags)),

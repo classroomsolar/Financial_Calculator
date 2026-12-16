@@ -1172,3 +1172,20 @@ def test_live_engine_agreement_identical_on_fixture_store(tmp_path):
     assert len(ag) == 3 and all(a["ranked"] >= 10 for a in ag)
     assert all(a["identical_order"] and a["first_difference"] is None for a in ag), ag
     assert "LIVE_ENGINE_RANK_DISAGREEMENT" not in rep["flags"]
+
+
+# ------------------------------------------------------------------ AR-D37 (Check 2): information blocks clipped to --end
+def test_long_history_and_regime_detail_clipped_to_end(tmp_path):
+    pts = {f"20{y:02d}-06-30": 100.0 * 1.1 ** (y - 10) for y in range(10, 27)}
+    tri = {"NIFTY 50": {"points": pts}, "NIFTY200 MOMENTUM 30": {"points": pts},
+           "NIFTY200 QUALITY 30": {"points": {d: v * 1.01 for d, v in pts.items()}}}
+    out = bt.long_history_benchmarks({"TRI": tri}, 0.0, end="2024-12-31")
+    assert out["NIFTY 50 TRI"]["last_date"] == "2024-06-30" and out[bt.BLEND_KEY]["last_date"] == "2024-06-30"
+    eng, info = make_engine(tmp_path, name="clip", n_sessions=420)
+    cal = info["sessions"]
+    end = cal[-30]
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None, end=end)
+    rd = rep["config"]["regime_detail"]
+    assert rd["last_close"] == end and rd["closes"] == len([d for d in eng.regime_dates if d <= end])
+    for v in rep["benchmarks_long_history"].values():
+        assert not isinstance(v, dict) or v.get("last_date") is None or v["last_date"] <= end
