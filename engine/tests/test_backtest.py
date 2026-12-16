@@ -1082,3 +1082,23 @@ def test_series_review_change_leaves_the_demerger_rule_unchanged(tmp_path):
     w = eng.demerger_windows["SYN003"]
     assert w == [{"ex_date": cal[k], "from": cal[k - 20], "to": cal[k + 20]}]
     assert eng.base(cal[k - 10], True)["insuff"].get("SYN003") == "DEMERGER_WINDOW_EXCLUDED"
+
+
+def test_reviewed_exclude_row_is_excluded_and_labelled_not_pending(tmp_path):
+    """AR-D30 / D15: a reviewed EXCLUDE row (a real data error) keeps the date excluded exactly like no row, but the
+    report labels it reviewed (flag SERIES_REVIEW_EXCLUDED:n), not pending."""
+    n, k = 520, 255
+    _, info = make_engine(tmp_path, name="p", n_sessions=n)
+    cal = info["sessions"]
+    flag = {"SYN003": [f"CA_RESIDUAL_ABOVE_12PCT {cal[k]}"]}
+    row = {"symbol": "SYN003", "date": cal[k], "flag": "CA_RESIDUAL_ABOVE_12PCT", "decision": "EXCLUDE",
+           "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-17", "evidence": "test"}
+    eng, _ = make_engine(tmp_path, name="ex", n_sessions=n, flags=flag, overrides={"series_review": {"rows": [row]}})
+    assert eng.base(cal[k + 10], True)["insuff"].get("SYN003") == "SERIES_REVIEW_WINDOW_EXCLUDED"
+    assert eng.base(cal[k + 30], True)["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
+    rv = eng.series_review_status()
+    assert rv["pending"][0]["review"] == {"decision": "EXCLUDE", "reviewed_by": "SYNTHETIC test",
+                                          "reviewed_on": "2026-12-17", "evidence": "test"}
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "SERIES_REVIEW_EXCLUDED:1" in rep["flags"]
+    assert not [f for f in rep["flags"] if f.startswith("SERIES_REVIEW_PENDING")]

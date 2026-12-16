@@ -1123,7 +1123,11 @@ class Engine:
                                                 "reviewed_on": r.get("reviewed_on"), "evidence": r.get("evidence")})
                 else:
                     self.review_pending.append({**item, "treatment": "excluded from the residual date on "
-                                                "(unranked from T's close, sold at T+1's open, no buy T+1..T+N, lookback)"})
+                                                "(unranked from T's close, sold at T+1's open, no buy T+1..T+N, lookback)",
+                                                # AR-D30 / D15: a reviewed EXCLUDE row (data error) is labelled reviewed
+                                                **({"review": {k_: r.get(k_) for k_ in ("decision", "reviewed_by",
+                                                                                        "reviewed_on", "evidence")}}
+                                                   if r is not None and r.get("decision") == "EXCLUDE" else {})})
                     # AR-D30 (Check 2, D122): a residual is a price jump, known only at the close of its own session
                     # T (the first store session on / after the flagged date) - never act before it. The window
                     # starts at T+1 (the earliest open after the jump is knowable) and ends dem_after sessions
@@ -2751,8 +2755,11 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         "amount_unparsed": d_post["dividend_amount_unparsed"]}
     # G046 (D15, ST7-7): review-by-exception replaces the old blanket flag ADJUSTED_SERIES_NOT_HUMAN_REVIEWED
     review["series_review"] = eng.series_review_status()
-    if eng.review_pending:
-        flags.append(f"SERIES_REVIEW_PENDING:{len(eng.review_pending)}")
+    unreviewed = [p for p in eng.review_pending if "review" not in p]
+    if unreviewed:
+        flags.append(f"SERIES_REVIEW_PENDING:{len(unreviewed)}")
+    if len(unreviewed) < len(eng.review_pending):           # AR-D30 / D15: reviewed EXCLUDE rows (data errors)
+        flags.append(f"SERIES_REVIEW_EXCLUDED:{len(eng.review_pending) - len(unreviewed)}")
     unexplained = [o for o in om if o["explanation"] == "UNEXPLAINED_REVIEW"]
     if unexplained:
         flags.append(f"UNEXPLAINED_OVERNIGHT_MOVES_OVER_{int(100 * bcfg['overnight_move_review_threshold'])}PCT:{len(unexplained)}")
