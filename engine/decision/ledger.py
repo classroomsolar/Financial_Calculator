@@ -290,7 +290,12 @@ def _income_step(st: dict, prev: str, day: str, inc: Income, out: dict) -> None:
             continue
         for u in dv.get("unparsed") or ():
             if prev < str(u.get("exDate"))[:10] <= day:
-                out["unparsed"].append({"symbol": sym, **u})
+                # AR-D32 (Check 2; D112 (1), G041): a row with no readable amount for a HELD stock is a visible gap
+                # (as the backtest's DIVIDEND_AMOUNT_UNPARSED), kept once per symbol / ex-date - never a silent zero
+                out["flags"].add(f"DIVIDEND_AMOUNT_UNPARSED:{sym}")
+                if not any(x["symbol"] == sym and str(x.get("exDate"))[:10] == str(u.get("exDate"))[:10]
+                           for x in out["unparsed"]):
+                    out["unparsed"].append({"symbol": sym, **u})
         for ex, amt, purpose in dv.get("events") or ():
             if not prev < ex <= day:
                 continue

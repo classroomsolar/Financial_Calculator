@@ -353,6 +353,34 @@ def test_income_without_data_is_flagged_never_guessed():
     assert i2["dividends_inr"] == 0.0 and "DIVIDENDS_NOT_INCLUDED:A" in i2["flags"]
 
 
+def _with_unparsed_rows(ps, extra):
+    """Add NSE DIVIDEND rows whose purpose prints no 'Rs <n> Per Share' amount ({sym: [(ex, purpose)]})."""
+    base = ps.entry
+
+    def entry(sym):
+        e = base(sym)
+        for ex, purpose in extra.get(sym, ()):
+            e["corporate_actions"]["dividend_events"].append({"actionType": "DIVIDEND", "exDate": ex,
+                                                              "purpose": purpose})
+        return e
+    ps.entry = entry
+    return ps
+
+
+def test_unparsed_dividend_of_a_held_stock_is_flagged_never_silent():
+    """AR-D32 (Check 2; D112 (1), G041): a dividend row the replay cannot read for a HELD stock is flagged
+    DIVIDEND_AMOUNT_UNPARSED:<sym> (one per symbol, the row kept once per symbol / ex-date), as the backtest does;
+    a row for a stock NOT held on its ex-date stays silent (no income is due on it)."""
+    led, rules, ps, events = _income_case()
+    _with_unparsed_rows(ps, {"A": [("2026-12-18", "Distribution"), ("2026-12-18", "Distribution")],   # held, twice
+                             "D": [("2026-12-18", "Distribution")]})          # D is bought only on 2026-12-22
+    i = led.replay(events, 130_000.0, income=rules.store_income(ps, INC_CAL, COSTS, "2026-12-22"))["income"]
+    assert "DIVIDEND_AMOUNT_UNPARSED:A" in i["flags"]
+    assert not any(f.startswith("DIVIDEND_AMOUNT_UNPARSED:D") for f in i["flags"])
+    assert i["unparsed"] == [{"symbol": "A", "exDate": "2026-12-18", "purpose": "Distribution"}]
+    assert i["dividends_inr"] == pytest.approx(2_500.0)                         # the readable rows still credited
+
+
 def test_replay_without_income_is_unchanged():
     led, rules, ps, events = _income_case()
     st = led.replay(events, 130_000.0)
