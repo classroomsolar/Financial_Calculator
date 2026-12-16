@@ -2,15 +2,68 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-15",
- "updated_at_ist": "2026-12-16T09:47:28+05:30",
+ "updated_at_ist": "2026-12-16T19:21:58+05:30",
  "counts": {
-  "items": 11,
+  "items": 15,
   "by_source": {
+   "ibbi_public_announcements": 4,
    "rbi_press_releases": 7,
    "sebi_rss": 4
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: METAPHOR TRADELINKS PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/4e14e0bd0708e7ca6a8a83bcc5c8b46f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: METAPHOR TRADELINKS PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "METAPHOR TRADELINKS PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: BERRYS AUTO ANCILLARIES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/735df638e209c6e3af4390db53492a9d.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: BERRYS AUTO ANCILLARIES PRIVATE LIMITED.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "BERRYS AUTO ANCILLARIES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Corporate Insolvency Resolution Process: Anil Contractors Private Limited",
+   "link": "https://ibbi.gov.in/uploads/announcement/897ab38b1b088c78e23a12e94e36ce6f.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Corporate Insolvency Resolution Process. Corporate debtor: Anil Contractors Private Limited.",
+   "category": "public announcement of corporate insolvency resolution process",
+   "subject": "Anil Contractors Private Limited",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: HUNTKEY INDIA PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/f5eba702d7a1b5d72aee7f134dc90a8d.pdf",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: HUNTKEY INDIA PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "HUNTKEY INDIA PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",

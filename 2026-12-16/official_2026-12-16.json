@@ -2,14 +2,67 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-16",
- "updated_at_ist": "2026-12-16T09:47:28+05:30",
+ "updated_at_ist": "2026-12-16T19:21:58+05:30",
  "counts": {
-  "items": 1,
+  "items": 9,
   "by_source": {
-   "rbi_press_releases": 1
+   "rbi_press_releases": 5,
+   "sebi_rss": 4
   }
  },
  "items": [
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Demand Issued under RC No. 9339 of 2026 drawn against- Gouri Avadhut Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-demand-issued-under-rc-no-9339-of-2026-drawn-against-gouri-avadhut-sathe-panremoved-defaulter-in-the-matter-of-avadhut-sathe-trading-academy-private-limited_106305.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Demand Issued under RC No. 9339 of 2026 drawn against- Gouri Avadhut Sathe ([PAN removed]) [“Defaulter”] in the matter of- Avadhut Sathe Trading Academy Private Limited",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Release Order dated December 16, 2026 issued under RC No. 9319 of 2026 drawn against Investowryght Research Analytics Private Limited ([PAN removed]) in the matter of Investowryght Research Analytics Private Limited",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-16-2026-issued-under-rc-no-9319-of-2026-drawn-against-investowryght-research-analytics-private-limited-panremoved-in-the-matter-of-investowryght-research-analytics-pri-_106307.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Release Order dated December 16, 2026 issued under RC No. 9319 of 2026 drawn against Investowryght Research Analytics Private Limited ([PAN removed]) in the matter of Investowryght Research Analytics Private Limited",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Release Order dated December 16, 2026 issued under RC No. 9321 of 2026 drawn against Natasha Sinha ([PAN removed]) in the matter of Mideast Integrated Steel Limited (MISL)",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/release-order-dated-december-16-2026-issued-under-rc-no-9321-of-2026-drawn-against-natasha-sinha-panremoved-in-the-matter-of-mideast-integrated-steel-limited-misl-_106303.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Release Order dated December 16, 2026 issued under RC No. 9321 of 2026 drawn against Natasha Sinha ([PAN removed]) in the matter of Mideast Integrated Steel Limited (MISL)",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Framework for Electronic Gold Receipts and Standard Operating Procedures for providing Vaulting Services for bullion underlying the bullion related instruments",
+   "link": "https://www.sebi.gov.in/legal/circulars/dec-2026/framework-for-electronic-gold-receipts-and-standard-operating-procedures-for-providing-vaulting-services-for-bullion-underlying-the-bullion-related-instruments_106309.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Framework for Electronic Gold Receipts and Standard Operating Procedures for providing Vaulting Services for bullion underlying the bullion related instruments",
+   "category": "legal/circulars",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
   {
    "source": "rbi_press_releases",
    "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
@@ -22,6 +75,58 @@
    "category": "pressreleasedisplay",
    "subject": null,
    "first_seen_ist": "2026-12-16T09:47:28+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Result of the 14-day Variable Rate Repo (VRR) auction held on December 16, 2026",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64203",
+   "published_ist": "2026-12-16T10:30:00+05:30",
+   "date_only": false,
+   "raw_text": "Tenor 14-day Notified Amount (in ₹ crore) 2,00,000 Total amount of bids received (in ₹ crore) 1,83,708 Amount allotted (in ₹ crore) 1,83,708 Cut off Rate (%) 6.01 Weighted Average Rate (%) 6.02 Partial Allotment Percentage of bids received at cut off rate (%) NA Ajit Prasad Deputy General Manager...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "91-Day, 182-Day and 364-Day T-Bill Auction Result: Cut-off",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64204",
+   "published_ist": "2026-12-16T13:10:00+05:30",
+   "date_only": false,
+   "raw_text": "T-Bill 91-Day 182-Day 364-Day I. Total Face Value Notified ₹8,000 Crore ₹8,000 Crore ₹7,000 Crore II. Cut-off Price (₹) and Implicit Yield at Cut-Off Price 98.4937 (YTM: 6.1342%) 96.7952 (YTM: 6.6400%) 93.7106 (YTM: 6.7300%) III. Total Face Value Accepted ₹8,000 Crore ₹8,000 Crore ₹7,000 Crore Aj...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Treasury Bills: Full Auction Result",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64205",
+   "published_ist": "2026-12-16T14:35:00+05:30",
+   "date_only": false,
+   "raw_text": "(Amount in ₹ crore) Auction Results 91-Day 182-Day 364-Day I. Notified Amount 8,000 8,000 7,000 II. Competitive Bids Received (i) Number 160 89 122 (ii) Amount 44,598.600 22,083.000 23,003.000 III. Cut-off price (₹) / Yield 98.4937 96.7952 93.7106 (YTM: 6.1342%) (YTM: 6.6400%) (YTM: 6.7300%) IV....",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "rbi_press_releases",
+   "source_name": "RBI press releases RSS (penalties, Section 35A directions, licence cancellations)",
+   "source_kind": "official",
+   "title": "Conversion/Switch of Government of India Dated Securities",
+   "link": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64206",
+   "published_ist": "2026-12-16T17:40:00+05:30",
+   "date_only": false,
+   "raw_text": "Government of India undertakes conversion/switch operations with market participants as well as with the Reserve Bank with the objective of smoothening its liability profile as well as for market development. As part of these operations, Government has undertaken conversion/switch transactions wi...",
+   "category": "pressreleasedisplay",
+   "subject": null,
+   "first_seen_ist": "2026-12-16T19:21:58+05:30"
   }
  ],
  "note": "Official red-flag items as the publishers listed them (SEBI RSS, RBI press releases RSS, IBBI public announcements), normalised by engine/redflags/sources.py. Evidence only: levels are worked out by the engine each run. Research labels only; no orders."
