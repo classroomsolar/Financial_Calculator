@@ -1,0 +1,173 @@
+// Node stand-ins for the Apps Script services used by tools/apps_script/gemini_reader.gs (Check 2: AR-N37, AR-N41,
+// AR-N42). Used by engine/tests/test_gemini_reader_script.py to run readerTick / readBlock_ / splitInTwo_ /
+// stopTimer_ in a node vm: an in-memory Drive, a fake Gemini, GitHub and CDN behind UrlFetchApp, Script Properties,
+// triggers and a fixed IST clock. SYNTHETIC only: no network, no key, no newspaper text.
+'use strict';
+const vm = require('vm');
+const crypto = require('crypto');
+
+const FOLDER_ID = 'FOLDER_TEST';
+const GEMINI = 'https://generativelanguage.googleapis.com';
+
+function response(code, body, headers, bytes) {
+  const text = body === undefined || body === null ? '' : (typeof body === 'string' ? body : JSON.stringify(body));
+  return {
+    getResponseCode: () => code,
+    getContentText: () => text,
+    getAllHeaders: () => headers || {},
+    getContent: () => bytes || Array.from(Buffer.from(text, 'utf8'))
+  };
+}
+
+function iterator(list) {
+  let i = 0;
+  return { hasNext: () => i < list.length, next: () => list[i++] };
+}
+
+// opts: date, hhmm, props, totalPages (default answer: every file has this many pages), gemini(n, info) -> null
+// (use the default answer) or {code, body}, pdfLib(url) -> response, drive(url, options) -> response.
+function makeEnv(opts) {
+  opts = opts || {};
+  const env = {
+    clock: { date: opts.date || '2026-12-16', hhmm: opts.hhmm || '09:45' },
+    props: Object.assign({ GEMINI_API_KEY: 'SYNTHETIC-NOT-A-KEY', GEMINI_MODEL: 'synthetic-model',
+                           DRIVE_FOLDER_ID: FOLDER_ID }, opts.props || {}),
+    files: {}, folders: {}, triggers: [], fetches: [], generateCalls: [], logs: [], locks: 0, nextId: 1,
+    totalPages: opts.totalPages || 36, uploads: 0
+  };
+  const newId = (p) => p + '_' + (env.nextId++);
+
+  function fileObj(rec) {
+    return {
+      getId: () => rec.id, getName: () => rec.name, getSize: () => rec.size,
+      getDateCreated: () => new Date(), getLastUpdated: () => new Date(),
+      getBlob: () => ({ getDataAsString: () => rec.content, getBytes: () => [] }),
+      setContent: (c) => { rec.content = String(c); rec.size = rec.content.length; return fileObj(rec); },
+      setTrashed: (t) => { rec.trashed = !!t; }, isTrashed: () => !!rec.trashed,
+      setSharing: (a, p) => { rec.sharing = [a, p]; }
+    };
+  }
+  function folderObj(f) {
+    const mine = () => Object.values(env.files).filter((r) => r.parent === f.id && !r.trashed);
+    return {
+      getId: () => f.id, getName: () => f.name,
+      getFilesByName: (n) => iterator(mine().filter((r) => r.name === n).map(fileObj)),
+      getFilesByType: (m) => iterator(mine().filter((r) => r.mime === m).map(fileObj)),
+      getFoldersByName: (n) => iterator(Object.values(env.folders).filter((x) => x.parent === f.id && x.name === n).map(folderObj)),
+      createFolder: (n) => { const x = { id: newId('DIR'), name: n, parent: f.id }; env.folders[x.id] = x; return folderObj(x); },
+      createFile: (a, content, mime) => {
+        const r = (typeof a === 'string')
+          ? { id: newId('F'), name: a, content: String(content), mime: mime, parent: f.id }
+          : { id: newId('F'), name: a.name, content: '', mime: a.mime, parent: f.id, size: (a.bytes || []).length };
+        if (r.size === undefined) r.size = r.content.length;
+        env.files[r.id] = r;
+        return fileObj(r);
+      }
+    };
+  }
+  env.folders[FOLDER_ID] = { id: FOLDER_ID, name: 'SYNTHETIC folder', parent: null };
+
+  env.addPdf = function (name, size) {
+    const r = { id: newId('PDF'), name: name, content: '%PDF-synthetic', mime: 'application/pdf', parent: FOLDER_ID,
+                size: size || 1000000 };
+    env.files[r.id] = r;
+    return r.id;
+  };
+  env.fileByName = (n) => Object.values(env.files).find((r) => r.name === n);
+  env.summary = () => { const r = env.fileByName('gemini_summary_' + env.clock.date + '.json'); return r ? JSON.parse(r.content) : null; };
+  env.readerTriggers = () => env.triggers.filter((t) => t.handler === 'readerTick').length;
+
+  function defaultAnswer(prompt) {
+    const m = /from page (\d+) to page (\d+)/.exec(prompt);
+    const first = Number(m[1]), last = Math.min(Number(m[2]), env.totalPages);
+    const ans = { total_pages: env.totalPages, page_notes: [], market_views: [], views: [], stock_calls: [],
+                  company_news: [], red_flags: [], macro_figures: [] };
+    for (let p = first; p <= last; p++) ans.page_notes.push({ page: p, status: 'READ' });
+    return ans;
+  }
+  env.defaultAnswer = defaultAnswer;
+  env.answer = (ans, finish) => ({ code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify(ans) }] },
+                                                                      finishReason: finish || 'STOP' }] } });
+
+  const UrlFetchApp = {
+    fetch: function (url, o) {
+      o = o || {};
+      env.fetches.push(url);
+      if (url.indexOf(GEMINI + '/upload/v1beta/files') === 0) {
+        return response(200, '{}', { 'X-Goog-Upload-URL': 'https://upload.test/session' + env.fetches.length });
+      }
+      if (url.indexOf('https://upload.test/') === 0) {
+        env.uploads += 1;
+        return response(200, { file: { name: 'files/syn' + env.uploads, uri: 'https://gemini.test/files/syn' + env.uploads,
+                                       state: 'ACTIVE' } });
+      }
+      if (url.indexOf(':generateContent') > 0) {
+        const payload = JSON.parse(o.payload);
+        const prompt = payload.contents[0].parts[1].text;
+        const saved = env.summary();
+        const info = { prompt: prompt, savedRequestsUsed: saved ? saved.requests_used : null };
+        env.generateCalls.push(info);
+        const r = (opts.gemini && opts.gemini(env.generateCalls.length, info, env)) || env.answer(defaultAnswer(prompt));
+        return response(r.code, r.body);
+      }
+      if (url.indexOf(GEMINI + '/v1beta/files/') === 0) return response(200, { state: 'ACTIVE' });
+      if (url.indexOf('https://api.github.com/') === 0) return response(204, '');
+      if (url.indexOf('https://cdn.jsdelivr.net/') === 0) return opts.pdfLib ? opts.pdfLib(url) : response(404, 'Not Found');
+      if (url.indexOf('https://www.googleapis.com/drive/') === 0) return opts.drive ? opts.drive(url, o) : response(403, 'Forbidden');
+      throw new Error('harness: unexpected fetch ' + url);
+    }
+  };
+
+  function triggerBuilder(handler) {
+    const t = { handler: handler };
+    const b = {
+      timeBased: () => b, everyMinutes: (n) => { t.every = n; return b; }, atHour: () => b, nearMinute: () => b,
+      everyDays: () => b, inTimezone: () => b, create: () => { env.triggers.push(t); return t; }
+    };
+    return b;
+  }
+
+  env.globals = {
+    console: console,
+    Logger: { log: (x) => { env.logs.push(String(x)); } },
+    MimeType: { PDF: 'application/pdf' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in env.props ? String(env.props[k]) : null) }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => { env.locks += 1; } }) },
+    ScriptApp: {
+      getProjectTriggers: () => env.triggers.map((t) => ({ getHandlerFunction: () => t.handler, _t: t })),
+      deleteTrigger: (x) => { env.triggers = env.triggers.filter((t) => t !== x._t); },
+      newTrigger: triggerBuilder,
+      getOAuthToken: () => 'SYNTHETIC-OAUTH'
+    },
+    DriveApp: {
+      Access: { ANYONE_WITH_LINK: 'ANYONE_WITH_LINK' }, Permission: { VIEW: 'VIEW' },
+      getFolderById: (id) => { if (!env.folders[id]) throw new Error('no folder ' + id); return folderObj(env.folders[id]); },
+      getFileById: (id) => { if (!env.files[id]) throw new Error('no file ' + id); return fileObj(env.files[id]); }
+    },
+    UrlFetchApp: UrlFetchApp,
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'SHA_256' },
+      formatDate: (d, tz, pat) => {
+        if (pat === 'HH:mm') return env.clock.hhmm;
+        if (pat === 'yyyy-MM-dd') return env.clock.date;
+        if (pat === 'u') return '3';
+        return env.clock.date + ' ' + env.clock.hhmm + ':00';
+      },
+      sleep: () => {},
+      computeDigest: (alg, bytes) => Array.from(crypto.createHash('sha256').update(Buffer.from(bytes.map((b) => b & 255))).digest())
+        .map((b) => (b > 127 ? b - 256 : b)),
+      newBlob: (bytes, mime, name) => ({ bytes: bytes, mime: mime, name: name })
+    }
+  };
+  return env;
+}
+
+// Loads the script into a fresh vm context with env's globals. -> the context (script functions are its properties).
+function load(gsText, env) {
+  const ctx = Object.assign({}, env.globals);
+  vm.createContext(ctx);
+  vm.runInContext(gsText, ctx);
+  return ctx;
+}
+
+module.exports = { makeEnv: makeEnv, load: load, response: response, FOLDER_ID: FOLDER_ID };

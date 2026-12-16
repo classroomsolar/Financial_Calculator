@@ -398,3 +398,284 @@ def test_gr2_day_manifest_has_no_pdf_ids_or_upload_links(tmp_path):
     assert m["papers"][1]["status"] == "TOO_BIG" and m["unread_blocks"][0]["first"] == 13
     text = out.stdout
     assert "PDFID" not in text and "gemini_uri" not in text and "https://x/files" not in text
+
+
+# ---------------------------------------------------------------- Check 2: behaviour tests in a node vm
+# AR-N41: readerTick / readBlock_ run against stubbed Drive, UrlFetchApp, PropertiesService, ScriptApp, LockService
+# and Utilities (engine/tests/gs_harness/apps_script_env.js), so a broken request count, block cap, budget or per-day
+# 429 stop fails a test (the earlier tests read only the script text). AR-N42: the split path and stopTimer_.
+# AR-N37: normaliseChunk_ applies the import's copy and length rules before the facts file is written or shared.
+ENV_JS = ENGINE / "tests" / "gs_harness" / "apps_script_env.js"
+SCENARIO_HEAD = r"""
+const H = require(process.argv[2]);
+const GS = require('fs').readFileSync(process.argv[3], 'utf8');
+function tick(env, ctx) { return Promise.resolve(ctx.readerTick()); }
+async function ticks(env, ctx, max) {
+  for (let i = 0; i < max; i++) { await tick(env, ctx); const s = env.summary(); if (s && s.state !== 'RUNNING') break; }
+  return env.summary();
+}
+"""
+
+
+def run_scenario(tmp_path, body):
+    if NODE is None:
+        pytest.skip("node not installed")
+    need_script()
+    js = SCENARIO_HEAD + "(async function () {\n" + body + "\n})().then(function (r) { process.stdout.write(JSON.stringify(r)); }," \
+        " function (e) { process.stderr.write(String((e && e.stack) || e)); process.exit(1); });\n"
+    (tmp_path / "scenario.js").write_text(js, encoding="utf-8")
+    (tmp_path / "s.js").write_text(GS, encoding="utf-8")
+    out = subprocess.run([NODE, str(tmp_path / "scenario.js"), str(ENV_JS), str(tmp_path / "s.js")],
+                         capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-2000:]
+    return json.loads(out.stdout)
+
+
+def test_ar_n41_one_tick_sends_two_blocks_and_counts_each_before_sending(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 60}); env.addPdf('BS Delhi 16-12-2026.pdf', 2000000);
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+const s = env.summary();
+return {calls: env.generateCalls.length, saved: env.generateCalls.map(c => c.savedRequestsUsed),
+        used: s.requests_used, state: s.state, read: s.papers[0].blocks.filter(b => b.status === 'READ').length,
+        locks: env.locks};
+""")
+    assert r["calls"] == 2                       # MAX_BLOCKS_PER_RUN: 60 pages = 5 blocks, only 2 a run
+    assert r["used"] == 2 and r["read"] == 2
+    assert r["saved"] == [1, 2]                  # D99 (4): counted and SAVED before the request is sent
+    assert r["state"] == "RUNNING" and r["locks"] == 1
+
+
+def test_ar_n41_read_block_counts_the_request_first(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 12}); env.addPdf('FE 16-12-2026.pdf', 1000000);
+const ctx = H.load(GS, env);
+const cfg = ctx.config_(), folder = ctx.DriveApp.getFolderById(cfg.folderId);
+const s = ctx.newSummary_('2026-12-16', cfg);
+ctx.mergeNewFiles_(s, ctx.listTodaysPdfs_(folder, '2026-12-16'));
+const w = ctx.nextWork_(s), paper = s.papers[w.paperIndex];
+const prep = ctx.preparePaper_(folder, s, paper, w, cfg);
+const out = ctx.readBlock_(folder, s, paper, w, cfg, Date.now());
+return {prep: prep.state, used: s.requests_used, saved: env.generateCalls[0].savedRequestsUsed,
+        block: paper.blocks[0].status, attempts: paper.blocks[0].attempts, out: out};
+""")
+    assert r["prep"] == "READY" and r["used"] == 1 and r["saved"] == 1
+    assert r["block"] == "READ" and r["attempts"] == 1 and r["out"] == {"perDay": False, "config": False}
+
+
+@pytest.mark.parametrize("budget,pages,expect", [(3, 120, 3), (None, 300, 18)])
+def test_ar_n41_daily_budget_is_never_passed(tmp_path, budget, pages, expect):
+    props = "{DAILY_REQUEST_BUDGET: '%d'}" % budget if budget else "{}"
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: %d, props: %s}); env.addPdf('ET 16-12-2026.pdf', 3000000);
+env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+const s = await ticks(env, ctx, 40);
+return {calls: env.generateCalls.length, used: s.requests_used, budget: s.budget, state: s.state,
+        unread: s.unread_blocks.length, timers: env.readerTriggers()};
+""" % (pages, props))
+    assert r["budget"] == expect and r["calls"] == expect and r["used"] == expect
+    assert r["state"] == "BUDGET_USED" and r["unread"] > 0 and r["timers"] == 0
+
+
+def test_ar_n41_per_day_429_stops_the_day_at_once(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const msg = 'Quota exceeded for metric: generate_content_free_tier_requests, limit: GenerateRequestsPerDayPerProjectPerModel-FreeTier';
+const env = H.makeEnv({totalPages: 60, gemini: () => ({code: 429, body: {error: {message: msg}}})});
+env.addPdf('Mint 16-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+const s = env.summary();
+return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers(), unread: s.unread_blocks.length,
+        paper: s.papers[0].status};
+""")
+    assert r["calls"] == 1 and r["state"] == "BUDGET_USED" and r["timers"] == 0
+    assert r["unread"] >= 1 and r["paper"] == "FAILED"
+
+
+def test_ar_n41_per_minute_429_does_not_stop_the_day(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const env = H.makeEnv({totalPages: 24, gemini: (n) => n === 1 ? {code: 429, body: {error: {message: 'Quota exceeded: requests per minute'}}} : null});
+env.addPdf('BS 16-12-2026.pdf', 2000000); env.triggers.push({handler: 'readerTick'});
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+const s = env.summary();
+return {calls: env.generateCalls.length, state: s.state, timers: env.readerTriggers()};
+""")
+    assert r["state"] == "RUNNING" and r["timers"] == 1 and r["calls"] == 2
+
+
+# ---------------------------------------------------------------- AR-N42: split failures keep their real cause
+SPLIT_HEAD = r"""
+const env = H.makeEnv(OPTS); env.addPdf('ET Wealth 16-12-2026.pdf', 60 * 1000 * 1000);
+const ctx = H.load(GS, env);
+const calls = []; const real = ctx.markTooBig_;
+ctx.markTooBig_ = function (folder, s, paper, why) { calls.push(why); return real(folder, s, paper, why); };
+let rejected = null;
+try { await tick(env, ctx); } catch (e) { rejected = String(e); }
+const s = env.summary();
+return {calls: calls, rejected: rejected, status: s.papers[0].status, error: s.papers[0].error, locks: env.locks,
+        generate: env.generateCalls.length};
+"""
+
+
+@pytest.mark.parametrize("opts,cause", [
+    ("{}", "pdf-lib download HTTP 404"),
+    ("{pdfLib: () => H.response(200, 'not the pinned file')}", "SHA-256"),
+])
+def test_ar_n42_early_split_failure_records_the_real_cause(tmp_path, opts, cause):
+    r = run_scenario(tmp_path, SPLIT_HEAD.replace("OPTS", opts))
+    assert r["rejected"] is None
+    assert len(r["calls"]) == 1 and cause in r["calls"][0]
+    assert r["status"] == "TOO_BIG" and cause in r["error"]
+    assert r["locks"] == 1 and r["generate"] == 0
+
+
+def test_ar_n42_drive_download_error_records_the_real_cause(tmp_path):
+    body = SPLIT_HEAD.replace("OPTS", "{}").replace(
+        "const calls = [];", "ctx.loadPdfLib_ = function () { return {PDFDocument: {}}; };\nconst calls = [];")
+    r = run_scenario(tmp_path, body)
+    assert r["rejected"] is None
+    assert len(r["calls"]) == 1 and "Drive download HTTP 403" in r["calls"][0]
+    assert r["status"] == "TOO_BIG"
+
+
+STOP_SPLIT = r"""
+const env = H.makeEnv({}); const orig = env.addPdf('ET Wealth 16-12-2026.pdf', 60 * 1000 * 1000);
+const h1 = env.addPdf('ET Wealth 16-12-2026.pdf.part1of2.pdf', 30000000);
+const h2 = env.addPdf('ET Wealth 16-12-2026.pdf.part2of2.pdf', 30000000);
+const ctx = H.load(GS, env);
+const cfg = ctx.config_(), folder = ctx.DriveApp.getFolderById(cfg.folderId);
+const s = ctx.newSummary_('2026-12-16', cfg);
+s.papers.push({file_id: orig, file_name: 'ET Wealth 16-12-2026.pdf', size_bytes: 60000000, code: 'ET', file_index: 2,
+  status: 'PENDING', total_pages: 40, split_attempted: true, split_done: true, unread_pages: [], output_file_id: null,
+  error: null, parts: [{file_id: h1, offset: 0, pages: 20, half: true}, {file_id: h2, offset: 20, pages: 20, half: true}],
+  blocks: [{part: 0, first: 1, last: 12, status: 'READ', attempts: 1}, {part: 0, first: 13, last: 20, status: 'PENDING', attempts: 0},
+           {part: 1, first: 21, last: 32, status: 'PENDING', attempts: 0}, {part: 1, first: 33, last: 40, status: 'PENDING', attempts: 0}]});
+ctx.saveSummary_(folder, s);
+ctx.stopTimer_('BUDGET_USED', folder, s);
+const r = {h1: env.files[h1].trashed === true, h2: env.files[h2].trashed === true, orig: !!env.files[orig].trashed,
+           status: env.summary().papers[0].status};
+"""
+
+
+def test_ar_n42_stop_timer_trashes_the_halves_of_a_pending_split(tmp_path):
+    r = run_scenario(tmp_path, STOP_SPLIT + "return r;")
+    assert r == {"h1": True, "h2": True, "orig": False, "status": "PARTIAL"}
+
+
+def test_ar_n42_restart_today_takes_the_halves_back_from_the_trash(tmp_path):
+    r = run_scenario(tmp_path, STOP_SPLIT + r"""
+env.clock.hhmm = '09:30';                         // before 09:40: the restarted tick does no work
+ctx.restartToday();
+const s2 = env.summary();
+return {before: r, h1: !!env.files[h1].trashed, h2: !!env.files[h2].trashed, status: s2.papers[0].status};
+""")
+    assert r["before"]["h1"] and r["before"]["h2"]
+    assert r["h1"] is False and r["h2"] is False and r["status"] == "PENDING"
+
+
+# ---------------------------------------------------------------- AR-N37: copy and length rules before sharing
+def ai_defs():
+    return {"market_views": "ai_market_view", "views": "ai_view", "stock_calls": "ai_stock_call",
+            "company_news": "ai_company_news", "red_flags": "ai_red_flag", "macro_figures": "ai_macro_figure"}
+
+
+def text_limits_in_script():
+    need_script()
+    m = re.search(r"// BEGIN_TEXT_LIMITS\s*\nvar TEXT_MAX = (.*?);\s*\n// END_TEXT_LIMITS", GS, re.S)
+    assert m, "TEXT_MAX block not found"
+    return json.loads(m.group(1))
+
+
+def test_ar_n37_text_limits_equal_the_engine_schema():
+    want = {}
+    for k, d in ai_defs().items():
+        props = validate.inline(d)["properties"]
+        want[k] = {f: p["maxLength"] for f, p in props.items() if "maxLength" in p}
+    assert text_limits_in_script() == want
+    # every string field of the schema has a limit (nothing Gemini writes is unbounded)
+    for k, d in ai_defs().items():
+        for f, p in validate.inline(d)["properties"].items():
+            t = p.get("type")
+            if (t == "string" or (isinstance(t, list) and "string" in t)) and "enum" not in p:
+                assert f in want[k], (k, f)
+
+
+def test_ar_n37_copy_rule_numbers_equal_the_import():
+    from engine.news import gemini_import as gi
+    assert int(const("MAX_RUN_WORDS")) == READER_CFG["copy_check"]["max_run_words"] == 12
+    assert int(const("MAX_SUMMARY_WORDS")) == READER_CFG["copy_check"]["max_summary_words"] == 40
+    assert json.loads(const("SHORT_FIELDS").replace("'", '"')) == list(gi.SHORT_REQUIRED)
+
+
+QUOTE20 = 'He said "' + " ".join(f"q{i}" for i in range(20)) + '" today.'
+LONG_SUMMARY = " ".join("abcdefghijk" for _ in range(60))
+NORMALISE = r"""
+const env = H.makeEnv({}); const ctx = H.load(GS, env);
+const data = JSON.parse(process.env.GR_CHUNK);
+const out = ctx.normaliseChunk_(data, 0, 1, 12);
+return out;
+"""
+
+
+def ar_n37_chunk():
+    sc = {"page": 3, "company_text": "C" * 150, "ticker_text": "TICKERTOOLONGFORTHESCHEMA", "action_text": QUOTE20,
+          "action": "BUY", "entry_text": QUOTE20, "target_text": "Rs 905", "stop_loss_text": None,
+          "horizon_text": "x" * 90, "expert_name": "E" * 99, "firm": "F" * 130, "call_type": "technical",
+          "summary": QUOTE20, "notes": "a field the schema does not have: " + "z " * 300}
+    mv = {"page": 4, "market_text": "Nifty", "stance": "BULLISH", "levels_text": "L" * 300, "horizon_text": None,
+          "expert_name": None, "firm": None, "summary": LONG_SUMMARY}
+    rf = {"page": 5, "company_text": "Synthetic Co", "ticker_text": None, "type": "other", "other_text": QUOTE20,
+          "below_investment_grade_or_default": None, "alleged_by_regulator": None, "summary": "Own words."}
+    mf = {"page": 6, "name": "N" * 120, "value_text": "4.1% " * 20, "unit_text": "u" * 50, "period_text": "p" * 50,
+          "summary": None}
+    v = {"page": 7, "kind": "SECTOR", "subject_text": "S" * 140, "stance": "MIXED", "horizon_text": None,
+         "expert_name": None, "firm": None, "summary": "fine"}
+    cn = {"page": 8, "company_text": "Co", "ticker_text": None, "category": "OTHER", "sentiment": "NEUTRAL",
+          "summary": "fine"}
+    return {"page_notes": [{"page": p, "status": "READ"} for p in range(1, 13)], "market_views": [mv], "views": [v],
+            "stock_calls": [sc], "company_news": [cn], "red_flags": [rf], "macro_figures": [mf]}
+
+
+def test_ar_n37_normalised_chunk_is_within_every_limit(tmp_path, monkeypatch):
+    from engine.news import facts, gemini_import as gi
+    monkeypatch.setenv("GR_CHUNK", json.dumps(ar_n37_chunk()))
+    r = run_scenario(tmp_path, NORMALISE)
+    ch = r["chunk"]
+    sc, mv, rf, mf = ch["stock_calls"][0], ch["market_views"][0], ch["red_flags"][0], ch["macro_figures"][0]
+    assert sc["summary"] is None                                   # a quoted run of 20 words: summary removed
+    assert sc["action_text"].split() == QUOTE20.split()[:12]       # a short required field: cut to 12 words
+    assert sc["entry_text"] is None                                # another field with a long quote: removed
+    assert rf["other_text"] is None
+    assert "notes" not in sc                                       # no field outside the schema is written
+    assert len(sc["company_text"]) == 100 and len(sc["firm"]) == 100 and len(sc["ticker_text"]) <= 20
+    assert len(mv["levels_text"]) <= 160 and len(mv["summary"].split()) <= 40 and len(mv["summary"]) <= 400
+    assert len(mf["name"]) <= 100 and len(mf["value_text"]) <= 40 and len(mf["unit_text"]) <= 40
+    assert len(ch["views"][0]["subject_text"]) <= 100
+    # defence in depth: the import's own checks still run and now find nothing to drop or cut
+    kept, drops, _ = facts.check_chunk(ch, 1, 12)
+    assert drops == [] and sum(len(v) for v in kept.values()) == 6
+    for kind in kept:
+        for it in kept[kind]:
+            cc = gi.copy_check(dict(it), READER_CFG["copy_check"])
+            assert "shortened" not in (cc["detail"] or "") and "trimmed" not in (cc["detail"] or "")
+            assert cc["status"] in ("NO_PAPER_TEXT", "NO_SUMMARY")
+
+
+def test_ar_n37_facts_file_in_drive_holds_no_long_quote(tmp_path):
+    r = run_scenario(tmp_path, r"""
+const q = 'said "' + Array.from({length: 20}, (_, i) => 'q' + i).join(' ') + '" today';
+const env = H.makeEnv({totalPages: 12, gemini: (n, info, e) => {
+  const a = e.defaultAnswer(info.prompt);
+  a.company_news = [{page: 2, company_text: 'Synthetic Co', ticker_text: null, category: 'OTHER', sentiment: 'NEUTRAL', summary: q}];
+  return e.answer(a); }});
+env.addPdf('BS 16-12-2026.pdf', 1000000);
+const ctx = H.load(GS, env);
+await tick(env, ctx);
+const f = env.fileByName('BS 16-12-2026.pdf.gemini.json');
+return {doc: JSON.parse(f.content), raw: f.content};
+""")
+    assert r["doc"]["chunk"]["company_news"][0]["summary"] is None
+    assert "q13" not in r["raw"]
