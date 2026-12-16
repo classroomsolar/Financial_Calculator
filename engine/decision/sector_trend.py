@@ -262,9 +262,13 @@ def _bank_groups(res, index_bars, members_by_sector, banks, asof, m, source) -> 
             else:
                 row = rows.get(sub) or other
                 name = row["index"]
-                pts = [(b["date"], b.get("close")) for b in index_bars.get(name) or [] if isinstance(b, dict)
-                       and b.get("date")]
-                v = _view("INDEX", name, f"NSE basic industry '{sub}': {row['basis']}", source, pts, asof)
+                if name not in index_bars:                     # the caller could not read it (a fault, not "empty")
+                    why = f"{name} was not read from the store in this run"
+                    v = {"state": "NO_DATA", "reason": why}
+                else:
+                    pts = [(b["date"], b.get("close")) for b in index_bars.get(name) or [] if isinstance(b, dict)
+                           and b.get("date")]
+                    v = _view("INDEX", name, f"NSE basic industry '{sub}': {row['basis']}", source, pts, asof)
                 if v["state"] in ("NO_DATA", "SHORT_HISTORY"):
                     v = dict(base, basis=(f"{base.get('basis') or ''} NSE basic industry '{sub}' maps to {name}, "
                                           f"which gives no trend today ({v.get('reason')}): judged by the "

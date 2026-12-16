@@ -1211,7 +1211,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     # DH-3 (G166): the sector trend of each BUY, after the list is decided (display only; a fault never stops the list)
     for r in buy if sector_trends is not None else []:
         try:
-            v = sector_trend.row_view(r.get("sector"), sector_trends)
+            v = sector_trend.row_view(r.get("sector"), sector_trends, r.get("symbol"))   # DH-3b: banks by sub-class
         except Exception as e:  # noqa: BLE001
             print(f"::warning::sector_trend failed for {r.get('symbol')} ({type(e).__name__}: {e})")
             continue

@@ -420,3 +420,78 @@ def test_backfill_picks_up_the_three_bank_indices():
     assert err is None
     assert set(BANK_IDX) <= set(names)
     assert len(names) == len(set(names))
+
+
+def _bank_env(tmp_path, now):
+    """SYNTHETIC env whose first Financial Services BUY row is marked a Public Sector Bank in the run's own universe
+    file (financial_type bank, basic_industry Public Sector Bank); -> (env, first doc, that symbol)."""
+    e = H.env(tmp_path, now=now)
+    first = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    fs = [r["symbol"] for r in first["todays_list"]["buy"] if r["sector"] == "Financial Services"]
+    assert fs, "the fixture needs a Financial Services BUY row"
+    p = Path(e["universe"])
+    with open(p, encoding="utf-8", newline="") as fh:
+        rd = csv.DictReader(fh)
+        cols, rows = rd.fieldnames, list(rd)
+    for r in rows:
+        if r["symbol"] == fs[0]:
+            r.update(industry="Banks", basic_industry="Public Sector Bank", is_financial="yes", financial_type="bank")
+    with open(p, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+    return e, first, fs[0]
+
+
+def _write_index(e, name, closes, asof):
+    store.write_gz(store.index_path(Path(e["store"]), name),
+                   store.to_csv_bytes(bars(closes, end=asof), store.INDEX_COLUMNS))
+
+
+def test_pipeline_tags_a_psu_bank_buy_by_nifty_psu_bank(tmp_path):
+    """DH-3b (G181) end to end: the store holds a FALLING Nifty PSU Bank and a rising Nifty Financial Services; the
+    PSU-bank BUY row is tagged 'against' with index Nifty PSU Bank; another Financial Services BUY row reads Nifty
+    Financial Services (UP, no tag)."""
+    now = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+    e, first, bank = _bank_env(tmp_path, now)
+    asof = first["data_asof"]
+    _write_index(e, "Nifty PSU Bank", FALLING, asof)
+    _write_index(e, "Nifty Financial Services", UP, asof)
+    doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    assert V.validate(doc, require_version="2.1") == []
+    buy = {r["symbol"]: r for r in doc["todays_list"]["buy"]}
+    v = buy[bank]["sector_trend"]
+    assert v["index"] == "Nifty PSU Bank" and v["state"] == "FALLING" and v["tag"] == "against"
+    assert any(x["code"] == "SECTOR_AGAINST" and "Nifty PSU Bank" in x["text"] for x in buy[bank]["case_against"]) \
+        or len(buy[bank]["case_against"]) == 2
+    others = [r for s, r in buy.items() if r["sector"] == "Financial Services" and s != bank]
+    for r in others:
+        assert r["sector_trend"]["index"] == "Nifty Financial Services" and r["sector_trend"]["tag"] is None
+    s = doc["pipeline_status"]["sources"]["sector_trend"]
+    assert s["banks"] >= 1 and s["bank_error"] is None           # every bank of the universe gets a group
+    # the list itself is unchanged by the bank sub-map (display only)
+    assert [(r["symbol"], r["label"], r.get("position")) for r in doc["todays_list"]["buy"]] == \
+        [(r["symbol"], r["label"], r.get("position")) for r in first["todays_list"]["buy"]]
+
+
+def test_pipeline_fault_reading_a_bank_index_keeps_financial_services_with_its_reason(tmp_path, monkeypatch):
+    from decision import pipeline, prices
+    now = dt.datetime(2026, 12, 7, 10, 35, tzinfo=H.IST)
+    e, first, bank = _bank_env(tmp_path, now)
+    asof = first["data_asof"]
+    _write_index(e, "Nifty PSU Bank", FALLING, asof)
+    _write_index(e, "Nifty Financial Services", UP, asof)
+    real = prices.PriceStore.index
+
+    def index(self, name):
+        if name in BANK_IDX:
+            raise OSError("damaged index file")
+        return real(self, name)
+    monkeypatch.setattr(prices.PriceStore, "index", index)
+    doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
+    assert V.validate(doc, require_version="2.1") == []
+    v = {r["symbol"]: r for r in doc["todays_list"]["buy"]}[bank]["sector_trend"]
+    assert v["index"] == "Nifty Financial Services" and v["state"] == "UP" and v["tag"] is None
+    assert "Nifty PSU Bank" in v["basis"] and "not read" in v["basis"]
+    s = doc["pipeline_status"]["sources"]["sector_trend"]
+    assert s["status"] in ("ok", "stale") and "damaged index file" in (s["bank_error"] or "")
