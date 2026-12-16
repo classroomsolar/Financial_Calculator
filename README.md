@@ -1,7 +1,7 @@
 # Financial_Calculator
 
 Private India wealth and equity research system for one owner: each weekday it reads NSE data and
-the newspapers the owner uploads, and publishes buy/sell research with reasons on a private
+the newspapers the owner uploads (read by a Gemini reader in the owner's Apps Script from plan item GR-4), and publishes buy/sell research with reasons on a private
 website. It never places an order.
 
 **Documents (rules in [CLAUDE.md](CLAUDE.md)):**

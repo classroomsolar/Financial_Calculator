@@ -5,7 +5,7 @@
 follows **`plan/Plan.md`** (D91) - the one plan of record: items in order, new names (NF, SW, MB, OH, RU, PF, NR, RN,
 MG, DH, Check 2-6), old batch names only in its mapping. One item at a time: Claude builds it, reports to Sir in a
 short table and waits for his "go" before the next. `plan/Development_SoFar.md` and `plan/Future_development.md`
-are the detailed specs (files and tests per gap ID).
+are the detailed specs (files and tests per gap ID). **16 Dec 2026 (D93-D97):** the newspapers move to a Gemini reader in Sir's own Apps Script (plan items GR-1..GR-4, right after NF-1); until GR-4 the Claude 09:30 task still reads them.
 
 **Read first, every chat and every audit:** `plan/Decision_Register.md`, then `plan/Plan.md`. The other `plan/`
 files: `Development_Report.md` (everything built), `Audit_report.md` (open audit issues and fixes), `Gaps_list.md`
@@ -40,7 +40,7 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
    announcements, the RBI scheduled-banks page, the headline feeds in
    `engine/config/news_feeds.json`). NSE only, no BSE (NSE's own hosts on `.com` and, since D80, `.in`). No yfinance, bfinance, financeindia,
    nsepython, live `www.nseindia.com/api/` calls, browser impersonation or proxies.
-4. No paid API, paid data or new spending; no AI API key, no service account, never a key file
+4. No paid API, paid data or new spending; no AI API key except the free Gemini key in Sir's Apps Script Script Properties for the newspaper reader (D93; never in the repo or GitHub Secrets), no service account, never a key file
    in the repo. Firecrawl is never used (D34).
 5. Privacy (section 12): holdings and profile are read in the browser only; never commit
    personal data; `website/data/latest.json` stays public-safe; newspaper PDFs and page text are
@@ -49,7 +49,8 @@ Hard rules (each cites its decision in `plan/Decision_Register.md`):
 6. Never treat a TARGET item as existing: check with `git ls-files` first (section 4).
 7. One Claude scheduled task only: "India 09:30 newspaper reader + filings scan" (D17, D30;
    steps in PROJECT_MASTER.md section 6); Claude creates no other scheduled task. Quality rule D31: read everything completely; one item = one article;
-   every fact with paper and page/section; verify before publishing.
+   every fact with paper and page/section; verify before publishing. From GR-4 (D93) the papers are read by the Gemini
+   Apps Script reader, and the Claude task keeps only the filings scan and checks until RU-2 and 6 Jan 2027.
 8. Take design decisions from the decision register; do not hand decided questions back to Sir. Ask him
    only for real choices between options, any spending, anything irreversible, or changing a
    rule he decided (AD16).
