@@ -471,10 +471,18 @@ def test_common_short_names_resolve_to_a_symbol_of_the_universe(resolver, univer
     "Tata", "Adani", "Reliance", "HDFC", "Bajaj", "ICICI", "Birla", "JSW", "Godrej", "Mahindra", "Max", "Apollo",
     "Torrent", "Jindal", "Kotak", "TVS", "Hyundai", "Hyundai Motor", "Hyundai Motor Co", "LG Electronics", "Abbott",
     "Abbott Laboratories", "Siemens AG", "Siemens Energy", "Whirlpool", "Page", "Info", "Life", "Bank", "India",
-    "Central Bank", "Solar", "SpiceJet", "Vedanta Resources", "Tata Sons", "Zeta Widgets", "Reliance Infra",
+    "Central Bank", "Solar", "Vedanta Resources", "Tata Sons", "Zeta Widgets", "Reliance Infra",
     "HDFC Bank (ICICI Bank)"])
 def test_group_words_parents_and_ordinary_words_stay_unresolved(resolver, text):
     assert resolver.resolve(text)["nse_symbol"] is None, text
+
+
+def test_spicejet_is_named_but_stays_outside_the_universe(resolver, universe):
+    """NF-2 (G018, D64 item 6): SpiceJet left this list. aliases.csv names SPICEJET (NSE bhavcopy history) - outside
+    the Nifty 500, so in_master is false and the red-flag rules keep it display-only; once the NSE equity list is
+    loaded (NF-3) it becomes NOT_IN_NSE_EQUITY_LIST with no symbol (test_news_resolver.py)."""
+    r = resolver.resolve("SpiceJet")
+    assert (r["status"], r["nse_symbol"], r["in_master"]) == ("ALIAS", "SPICEJET", False) and "SPICEJET" not in universe
 
 
 def test_every_short_form_points_to_one_company_whose_name_starts_with_it(resolver, universe):

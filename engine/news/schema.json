@@ -647,8 +647,11 @@
       "EXACT_NAME",
       "ALIAS",
       "SHORT_NAME",
+      "ALL_NSE_NAME",
+      "ALL_NSE_SYMBOL",
       "FUZZY",
-      "UNRESOLVED"
+      "UNRESOLVED",
+      "NOT_IN_NSE_EQUITY_LIST"
      ]
     },
     "nse_symbol": {
@@ -1181,7 +1184,7 @@
     },
     "partial_reasons": {
      "type": "array",
-     "maxItems": 5,
+     "maxItems": 7,
      "items": {
       "type": "string",
       "enum": [
@@ -1189,7 +1192,9 @@
        "FILE_NOT_READ",
        "PAGES_NOT_REPORTED",
        "PAGES_UNREADABLE",
-       "SCANNED_NO_TEXT_LAYER"
+       "SCANNED_NO_TEXT_LAYER",
+       "PAGES_MISSING",
+       "PAGES_UNPROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1210,6 +1215,15 @@
       "pages + text sections"
      ],
      "description": "Optional. What pages_total / pages_read count."
+    },
+    "pages_missing": {
+     "type": "array",
+     "maxItems": 200,
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "Optional (NF-2, G003). PDF pages of a one-file text-route paper that the Drive text skipped (a hole in Drive's page markers); with it the paper is PARTIAL with PAGES_MISSING."
     }
    }
   },
@@ -1480,7 +1494,7 @@
     },
     "partial_reasons": {
      "type": "array",
-     "maxItems": 5,
+     "maxItems": 7,
      "items": {
       "type": "string",
       "enum": [
@@ -1488,7 +1502,9 @@
        "FILE_NOT_READ",
        "PAGES_NOT_REPORTED",
        "PAGES_UNREADABLE",
-       "SCANNED_NO_TEXT_LAYER"
+       "SCANNED_NO_TEXT_LAYER",
+       "PAGES_MISSING",
+       "PAGES_UNPROVEN"
       ]
      },
      "description": "Optional. Why the status is not READ (codes)."
@@ -1509,6 +1525,15 @@
       "pages + text sections"
      ],
      "description": "Optional. What pages_total / pages_read count."
+    },
+    "pages_missing": {
+     "type": "array",
+     "maxItems": 200,
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "description": "Optional (NF-2, G003). PDF pages of a one-file text-route paper that the Drive text skipped (a hole in Drive's page markers); with it the paper is PARTIAL with PAGES_MISSING."
     }
    },
    "description": "Status of one extra source (a magazine or other PDF of the day that is not FE, ET, Mint or BS). Same status enum and page rules as a paper (contract C2)."

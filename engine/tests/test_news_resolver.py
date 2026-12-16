@@ -204,3 +204,101 @@ def test_ambiguous_file_is_sourced_and_loaded_from_config(tmp_path):
     m.write_text("symbol,company_name\nBSE,BSE Ltd.\n")
     r = Resolver.from_files(m, NEWS / "aliases.csv", NEWS / "ambiguous.csv")
     assert r.resolve("BSE")["detail"].startswith("AMBIGUOUS")
+
+
+# ---------------------------------------------------------------- NF-2 (plan item 7, G018): the NSE equity list
+# The second master (engine/config/universe/nse_equity_symbols.csv: symbol,name,series) comes from the market-data
+# job in NF-3; these rows are a FIXTURE shaped like it. Names outside the Nifty 500 resolve only by an exact route
+# (exact name, printed ticker, one-word text == symbol), never by short form or fuzzy. Register D102.
+EQUITY = [
+    {"symbol": "HDFCBANK", "name": "HDFC Bank Limited", "series": "EQ"},
+    {"symbol": "OMAXE", "name": "Omaxe Limited", "series": "EQ"},
+    {"symbol": "JPPOWER", "name": "Jaiprakash Power Ventures Limited", "series": "BE"},
+    {"symbol": "KAVERI", "name": "Kaveri Seed Company Limited", "series": "EQ"},
+    {"symbol": "KAVERITEL", "name": "Kaveri Telecom Products Limited", "series": "EQ"},
+    {"symbol": "TMPV", "name": "Tata Motors Passenger Vehicles Limited", "series": "EQ"},
+]
+
+
+def ambiguous():
+    with (NEWS / "ambiguous.csv").open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+@pytest.fixture(scope="module")
+def re_():
+    return Resolver(MASTER, aliases(), ambiguous_rows=ambiguous(), equity_rows=EQUITY)
+
+
+def test_omaxe_resolves_outside_universe(re_):
+    for text in ("Omaxe", "Omaxe Ltd", "Omaxe Limited"):
+        x = re_.resolve(text)
+        assert (x["status"], x["nse_symbol"], x["in_master"], x["matched_name"]) == \
+            ("ALL_NSE_NAME", "OMAXE", False, "Omaxe Limited"), text
+    assert re_.resolve("JPPOWER")["status"] == "ALL_NSE_SYMBOL"
+    assert "series BE" in re_.resolve("Jaiprakash Power Ventures")["detail"]
+    x = re_.resolve("Omaxe group", "NSE: OMAXE")
+    assert (x["status"], x["nse_symbol"], x["detail"]) == ("ALL_NSE_SYMBOL", "OMAXE",
+                                                          "printed ticker; outside the Nifty 500 (NSE equity list, series EQ)")
+
+
+def test_spicejet_gets_not_in_nse_equity_list(re_):
+    """SpiceJet (12 Dec 2026: 11 items, 9 red flags): aliases.csv names SPICEJET (NSE bhavcopy history, last
+    trading day 2023-04-28), but it is not in today's NSE equity list -> no symbol, the reason shown."""
+    x = re_.resolve("SpiceJet")
+    assert x["status"] == "NOT_IN_NSE_EQUITY_LIST" and x["nse_symbol"] is None
+    assert "SPICEJET" in x["detail"] and "not in the NSE equity list" in x["detail"]
+
+
+def test_without_the_equity_list_nothing_changes():
+    r0 = Resolver(MASTER, aliases(), ambiguous_rows=ambiguous())
+    assert r0.equity_available is False
+    x = r0.resolve("SpiceJet")
+    assert (x["status"], x["nse_symbol"], x["in_master"]) == ("ALIAS", "SPICEJET", False)
+    assert r0.resolve("Omaxe")["status"] == "UNRESOLVED"
+
+
+def test_outside_names_never_resolve_loosely(re_):
+    assert re_.resolve("Omaxee")["status"] == "UNRESOLVED"                 # no fuzzy outside the Nifty 500
+    assert re_.resolve("Jaiprakash Power")["status"] == "UNRESOLVED"       # no short form outside
+    assert re_.resolve("Kaveri")["status"] == "UNRESOLVED"                 # another listed name starts with it
+    assert re_.resolve("Tata Motors")["detail"].startswith("AMBIGUOUS")   # the ambiguity list still wins
+
+
+def test_universe_routes_still_win_with_the_equity_list(re_):
+    x = re_.resolve("HDFC Bank")
+    assert (x["status"], x["nse_symbol"], x["in_master"]) == ("EXACT_NAME", "HDFCBANK", True)
+    assert re_.resolve("Bajaj Finance")["nse_symbol"] == "BAJFINANCE"
+
+
+def test_from_config_loads_the_equity_list_when_the_file_exists(tmp_path):
+    from news import output
+    from news.resolver import from_config
+    cfg = output.load_config(NEWS.parent / "config" / "news_reader.json")
+    assert cfg["resolver"]["nse_equity_list"] == "engine/config/universe/nse_equity_symbols.csv"
+    eq = tmp_path / "nse_equity_symbols.csv"
+    eq.write_text("symbol,name,series\nOMAXE,Omaxe Limited,EQ\n", encoding="utf-8")
+    on = from_config({**cfg, "resolver": {**cfg["resolver"], "nse_equity_list": str(eq)}})
+    off = from_config({**cfg, "resolver": {**cfg["resolver"], "nse_equity_list": str(tmp_path / "absent.csv")}})
+    assert on.equity_available is True and on.resolve("Omaxe")["nse_symbol"] == "OMAXE"
+    assert off.equity_available is False and off.resolve("Omaxe")["nse_symbol"] is None
+
+
+def test_every_reader_path_uses_one_resolver(tmp_path):
+    """The Claude reader (session_mode), the Gemini import, the engine's re-resolve (newsfeed via session_mode) and
+    the filings step build the resolver from one function, so both readers - and the GR-3 comparison of their
+    facts - name a company the same way."""
+    from news import gemini_import, output, session_mode
+    cfg = output.load_config(NEWS.parent / "config" / "news_reader.json")
+    eq = tmp_path / "nse_equity_symbols.csv"
+    eq.write_text("symbol,name,series\nOMAXE,Omaxe Limited,EQ\n", encoding="utf-8")
+    c2 = {**cfg, "resolver": {**cfg["resolver"], "nse_equity_list": str(eq)}}
+    for make in (session_mode.make_resolver, gemini_import.make_resolver):
+        assert make(c2).resolve("Omaxe Ltd")["nse_symbol"] == "OMAXE", make.__module__
+    src = (NEWS / "gemini_import.py").read_text() + (NEWS / "session_mode.py").read_text()
+    assert "Resolver.from_files(" not in src
+
+
+def test_spicejet_alias_row_is_sourced():
+    row = next(r for r in aliases() if r["alias"] == "SpiceJet")
+    assert row["symbol"] == "SPICEJET" and "2023-04-28" in row["source"] and "16 Dec 2026" in row["source"]

@@ -251,7 +251,10 @@ def only_text_route(p: dict) -> bool:
     if (p or {}).get("status") != "PARTIAL":
         return False
     if "partial_reasons" in p:
-        return list(p.get("partial_reasons") or []) == ["TEXT_ROUTE"]
+        # NF-2 (G007 / G003 step 12): PAGES_UNPROVEN is part of the normal text-route state (a text-route file never
+        # proves its last page); PAGES_MISSING (a hole in Drive's page markers) is a fault and is not normal.
+        rs = list(p.get("partial_reasons") or [])
+        return rs[:1] == ["TEXT_ROUTE"] and set(rs) <= {"TEXT_ROUTE", "PAGES_UNPROVEN"}
     note = str(p.get("note") or "")
     return (note.startswith(TEXT_ROUTE_PREFIX) and "file(s) not read" not in note and "NOT READ" not in note
             and "not reported" not in note and "UNREADABLE" not in note and not p.get("pages_unconfirmed"))

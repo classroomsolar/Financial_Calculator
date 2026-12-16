@@ -119,7 +119,9 @@
     "aliases": "engine/news/aliases.csv",
     "fuzzy_min_ratio": 0.92,
     "fuzzy_min_margin": 0.06,
-    "ambiguous": "engine/news/ambiguous.csv"
+    "ambiguous": "engine/news/ambiguous.csv",
+    "nse_equity_list": "engine/config/universe/nse_equity_symbols.csv",
+    "nse_equity_list_note": "NF-2 (G018, register D102): the second master - every NSE equity symbol (symbol,name,series) from the official NSE MCP cm_get_equity_stocks, written by the market-data job (NF-3). Until the file exists the outside-Nifty-500 routes are off and nothing else changes. Names outside the Nifty 500 resolve by exact routes only and are never ranked."
   },
   "sector_map": "engine/news/sector_map.json",
   "schema": "engine/news/schema.json"

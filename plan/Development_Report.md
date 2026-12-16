@@ -2055,6 +2055,15 @@ never used (D34).
 * Tests: `engine/tests/test_reader_compare.py` (28): match and miss counts, one reader only, text-route pages, page offset, unresolved names, papers not read, extra sources by name, the news-facts layout, the CLI and the workflow text; one guard test updated on purpose (`test_audit_b3_workflows.py` push-step list).
 * Not yet live: the first day both readers publish (first Gemini run expected Thu 17 Dec 2026), then 5 weekdays for GR-4.
 
+### 3B.16 Reader proof and name resolver (plan item NF-2, 16 Dec 2026; register D102)
+
+* Page proof on the text route (`engine/news/session_mode.py`): when every accepted page header of a text-route file is Drive's own marker line, the numbers must run 1..last; a hole (or missing first pages) gives reason `PAGES_MISSING`, the pages in the note and in the new field `pages_missing` (one-file papers), and `prepare`'s paper block tells the lead to fetch the text once more. Every text-route file also gets `PAGES_UNPROVEN` (no markers, or a last page that cannot be proven). `newsfeed.only_text_route` keeps `PAGES_UNPROVEN` as the normal text-route state; `PAGES_MISSING` shows the reader as stale.
+* Resolver (`engine/news/resolver.py`): one factory `from_config` for the Claude reader, the Gemini import, the engine's re-resolve and the filings step; a second master `nse_equity_list` (`engine/config/universe/nse_equity_symbols.csv`, written in NF-3; until then off) with exact routes `ALL_NSE_NAME` / `ALL_NSE_SYMBOL` for companies outside the Nifty 500 (never ranked, display-only red flags) and status `NOT_IN_NSE_EQUITY_LIST`; alias row SpiceJet -> SPICEJET (sourced).
+* GR-3: `reader_compare` treats `pages_missing` as pages the Claude reader did not read.
+* G010: already met in code (`add-chunk` replaces a page added again; identical `publish` does nothing); lock-in test.
+* Tests: 7 new in `test_news_session_mode.py`, 8 in `test_news_resolver.py`, 1 in `test_reader_compare.py`, 1 in `test_audit_b4_reader.py` (SpiceJet moved out of the never-resolve list on purpose).
+* Not yet live: the first real reader run with a text-route paper; the outside-Nifty-500 routes wait for NF-3's equity list.
+
 ## 3C. What is built - website, GitHub workflows and schedules, outside timer, health check, branches, privacy and security, documentation
 
 Evidence base for this section (all times IST):

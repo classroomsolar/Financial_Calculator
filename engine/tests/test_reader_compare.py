@@ -383,3 +383,16 @@ def test_a_subject_of_short_words_still_pairs():
                                                   "horizon_text": None, "expert_name": None, "firm": None,
                                                   "summary": "x"}, gemini=gem)
     assert rc.compare_day(D, doc([("views", v())]), gdoc([("views", v(True))]), None)["kinds"]["views"]["matched"] == 1
+
+
+def test_pages_missing_from_the_claude_text_are_not_comparable():
+    """NF-2 (G003, register D102): PDF pages the Drive text skipped (`pages_missing`, from the page markers) were
+    never seen by the Claude reader - a Gemini item there is not a Claude miss."""
+    bs = {**paper("BS", "PARTIAL", 42, unit="text sections"), "pages_missing": [7, 8]}
+    claude = doc([], {"BS": bs})
+    gemini = gdoc([("stock_calls", item("stock_calls", "BS", 7, call("Zeta Ltd", "300"), symbol="ZETA", gemini=True)),
+                   ("stock_calls", item("stock_calls", "BS", 12, call("Eta Ltd", "90"), symbol="ETA", gemini=True))])
+    day = rc.compare_day(D, claude, gemini, None)
+    k = day["kinds"]["stock_calls"]
+    assert (k["only_gemini"], k["not_comparable_gemini"]) == (1, 1)
+    assert next(p for p in day["papers"] if p["paper"] == "BS")["claude"]["unread_pages"] == "7-8"

@@ -880,20 +880,20 @@ PR; at the end of step 13 each row must be DONE (tests + evidence) or decided by
 |---|---|---|---|
 | G001 | B1-1 | 8 | phase 1 merged 14 Dec 2026 (#92, D86); open - store run of the factor rows, cost split; browser path = G157 |
 | G002 | B1-2, B7-1 | 8 | phase 1 merged 14 Dec 2026 (#91, D86); open - OCR (B7-1) |
-| G003 | B3-2, B7-1 | 8 | open |
+| G003 | B3-2, B7-1 | 8 | NF-2 part built 16 Dec 2026 (D102); open - sidecar part (RU-1) |
 | G004 | B7-1 | 8 | open |
 | G005 | B7-1 (reminder) / B8 (5-weekday proof) | 8 | open |
 | G006 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
-| G007 | B3-2, B7-1 | 8 | open |
+| G007 | B3-2, B7-1 | 8 | NF-2 part built 16 Dec 2026 (D102); open - PDF route (RU-1) |
 | G008 | B6-2 | 8 | open |
 | G009 | B2-4, B7-3 | 8 | merged 14 Dec 2026 (#96, D86); open - prompt part rides B7-3 |
-| G010 | B3-2, B7-3 | 8 | open |
+| G010 | B3-2, B7-3 | 8 | NF-2 part built 16 Dec 2026 (D102); open - prompt part (RU-3) |
 | G011 | B8-1 | 8 | open |
 | G012 | B3-1 | 8 | done (NF-1 #103, 16 Dec 2026) |
 | G013 | B7-2 | 8 (after Sir's yes) | open |
 | G016 | B3-3, B4-3 (rendering) | 8 | open |
 | G017 | B3-3 | 8 | open |
-| G018 | B3-2, B3-3 | 8 | open |
+| G018 | B3-2, B3-3 | 8 | NF-2 part built 16 Dec 2026 (D102); open - symbol master (NF-3) |
 | G020 | B0b, B3 (ops) | 8 | open |
 | G021 | B7-3 | 8 | open |
 | G022 | B7-3 | 8 (probe) / 9-10 (series rule) | open |
