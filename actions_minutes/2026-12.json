@@ -2680,6 +2680,14 @@
   "49930460242": {
    "milli_usd": 6,
    "minutes": 1
+  },
+  "49930496318": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49930496334": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
