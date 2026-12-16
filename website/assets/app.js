@@ -438,9 +438,17 @@
     (n.themes || []).forEach(function (t) { out.push('<small>theme ' + esc(t.label || '') + ': ' + esc(String(t.direction || '').toLowerCase()) + ' (a reason only)</small> ' + cite(t)); });
     return out.join('<br>');
   }
+  // DH-1 (G145): the case against the pick - one or two lines on why it could go wrong (display only, never a rule).
+  function tlCaseAgainst(r) {
+    var ls = r.case_against || [], sk = r.case_against_skipped || [];
+    if (!ls.length) return '';
+    return '<div class="caseagainst"><b' + tm('case_against') + '>Case against</b><ul class="evidence">' + ls.map(function (x) {
+      return '<li>' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
+    }).join('') + '</ul>' + (sk.length ? '<small>Not checked today: ' + sk.map(function (k) { return esc(String(k.code).replace(/_/g, ' ').toLowerCase()) + ' (' + esc(k.reason) + ')'; }).join('; ') + '.</small>' : '') + '</div>';
+  }
   function tlWhyCell(r) {
     var rs = r.reasons || [];
-    return esc(r.reason || '') + (rs.length ? '<details><summary>Rule, source and date (' + rs.length + ')</summary><ul class="evidence">' + rs.map(function (x) {
+    return esc(r.reason || '') + tlCaseAgainst(r) + (rs.length ? '<details><summary>Rule, source and date (' + rs.length + ')</summary><ul class="evidence">' + rs.map(function (x) {
       return '<li><b>' + esc(x.layer) + '</b> <span class="rule">' + esc(x.rule) + '</span> ' + esc(x.text) + ' <small>' + esc(x.source || 'source not given') + (x.asof ? ', ' + esc(x.asof) : '') + '</small></li>';
     }).join('') + '</ul></details>' : '');
   }
