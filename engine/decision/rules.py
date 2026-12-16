@@ -38,7 +38,11 @@ Signals use the close of the signal session T (data_asof); every action executes
   WATCH D21  a top-20 BUY candidate blocked by the sector cap, or one NSE's fresh Nifty 500 list no longer has while
              the universe status is 'changed' (G141: blocked_by UNIVERSE_REMOVED_PENDING_REVIEW, until the reviewed
              universe file is merged)
-  No fixed take-profit (D23). D22e (profit alert) has no threshold in the decisions: nothing is emitted.
+  WATCH D22e at the weekly check only (once per holding per week; ST7-8, G035): a held model stock with no SELL / TRIM
+             whose net gain if sold at the close - after the buy and sell charges and tax on the gross gain - is at or
+             above Sir's compound 0.033%/day goal since the entry (D7; model.json profit_review): "review this
+             profit", never an order, never a forced sale
+  No fixed take-profit (D23).
 Weekly check = the last NSE session of the week (Friday close -> Saturday list -> Monday open).
 Kill switch (D26): paused -> no BUY, and every SELL/TRIM is shown as WATCH with blocked_by PAUSED (hold).
 Every action has rule, a one-line reason and evidence[] (contract website/data/contract_latest_2_1.json).
@@ -242,6 +246,40 @@ def _term(entry_date: str, execute_at: str, costs: dict) -> dict:
     # AUD-B-09: an out-of-date holding-period constant is shown, and the tax-aware delay (D22f) is not applied on it
     return {"short_term": not lt, "long_term_from": lt_from.isoformat(),
             "days_to_long_term": (lt_from - dt.date.fromisoformat(execute_at)).days, "out_of_date": flags}
+
+
+def profit_review(pos: dict, m: dict, asof: str, execute_at: str, costs: dict, cfg: dict,
+                  bucket: str) -> dict | None:
+    """D22e (ST7-8, G035): the browser's after-cost check (wealth_core.js afterCostCheck) on a MODEL holding.
+    net = gain - buy charges - sell charges - tax, tax = max(0, gain) x (STCG or LTCG rate) x (1 + cess) (costs are
+    not deducted from the taxable gain and no LTCG exemption is assumed: conservative, as in the browser); goal =
+    (1 + goal_daily_pct / 100) ^ calendar days since entry - 1. -> the numbers, or None when a constant is out of
+    date (never computed on one: AUD-B-09). Price gain only (dividends come with G041)."""
+    goal_daily = cfg.get("goal_daily_pct")
+    if not isinstance(goal_daily, (int, float)) or goal_daily <= 0:
+        return None
+    cost = pos["invested_inr"] * pos["fraction"]
+    value = m["value"]
+    if not (cost > 0 and value > 0):
+        return None
+    buy = costs_tax.trade_cost("buy", cost, pos["entry_date"], liquidity_bucket=bucket, constants=costs)
+    sell = costs_tax.trade_cost("sell", value, execute_at, liquidity_bucket=bucket, constants=costs)
+    lt, lt_flags = costs_tax.is_long_term_info(pos["entry_date"], execute_at, costs)
+    cg = costs["capital_gains_listed_equity_and_equity_mf"]
+    rate, r_info = costs_tax.rate_on(cg["ltcg_rate" if lt else "stcg_rate"], execute_at)
+    cess, c_info = costs_tax.rate_on(cg["health_education_cess"], execute_at)
+    if _expired_cost(buy) or _expired_cost(sell) or lt_flags or r_info.get("expired") or c_info.get("expired"):
+        return {"out_of_date": True}
+    gain = value - cost
+    tax = max(0.0, gain) * float(rate) * (1 + float(cess))
+    net = gain - buy["total_inr"] - sell["total_inr"] - tax
+    days = (dt.date.fromisoformat(asof) - dt.date.fromisoformat(pos["entry_date"])).days
+    goal = 100 * ((1 + goal_daily / 100) ** days - 1)
+    net_pct = 100 * net / cost
+    return {"out_of_date": False, "cost": cost, "value": value, "gain": gain, "buy_cost": buy["total_inr"],
+            "sell_cost": sell["total_inr"], "tax": tax, "term": "LTCG" if lt else "STCG", "rate": float(rate),
+            "cess": float(cess), "net": net, "net_pct": net_pct, "days": days, "goal_pct": goal,
+            "goal_daily_pct": goal_daily, "meets": net > 0 and net_pct >= goal}
 
 
 def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
@@ -535,6 +573,25 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
                       _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
                      order={"side": "TRIM", "fraction": round(frac, 6)})
                 continue
+        if ctx["weekly"] and isinstance(ctx.get("profit_review"), dict):
+            # D22e (ST7-8, G035): weekly profit sell-review; never an order. SELL / TRIM rows above `continue` first
+            pr = profit_review(pos, m, asof, ex, ctx["costs"], ctx["profit_review"],
+                               liquidity_bucket((ctx.get("liq_rank") or {}).get(sym)))
+            if pr and pr["out_of_date"]:
+                notes.append(f"D22e profit review not checked for {sym}: a cost or tax constant is out of date "
+                             "(costs_tax.json)")
+            elif pr and pr["meets"]:
+                emit(sym, "WATCH", "D22e", f"Profit review, no forced sale: net {pr['net_pct']:.2f}% after costs and "
+                     f"tax if sold at the close, at or above the {pr['goal_daily_pct']}%/day goal since entry ({pr['goal_pct']:.2f}% "
+                     f"over {pr['days']} days). Your call: keep or book.",
+                     [_ev("PRICE", f"Model holding since {pos['entry_date']}: cost Rs {pr['cost']:,.0f}, value Rs "
+                                   f"{pr['value']:,.0f} at the close {m['close']:.2f}; gain {pr['gain']:,.0f} - buy "
+                                   f"charges {pr['buy_cost']:,.0f} - sell costs {pr['sell_cost']:,.0f} - tax "
+                                   f"{pr['tax']:,.0f} ({pr['term']} {100 * pr['rate']:g}% x {1 + pr['cess']:g} on the "
+                                   f"gross gain, no exemption assumed) = net {pr['net']:,.0f}.", src, asof),
+                      _ev("RULE", f"D22e: a holding ahead of Sir's compound {pr['goal_daily_pct']}%/day goal (D7) after "
+                                  "costs and tax is shown for review at the weekly check; never an order, no fixed "
+                                  "take-profit (D23). Dividends not counted (price gain only).", src, asof)])
         if susp and not watched:                    # a WATCH DATA row above already carries the flag
             emit(sym, "WATCH", "D20", "Suspected red flag (" + ", ".join(sorted({f["type"] for f in susp})) +
                  "): held, no forced sale; no new buys until it is confirmed or cleared.",
