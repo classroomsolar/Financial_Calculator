@@ -211,6 +211,117 @@
     "complete": true,
     "source": "GitHub Actions jobs API, each job rounded up to a whole minute"
    }
+  },
+  {
+   "schema": "health 1",
+   "checked_ist": "2026-12-16T09:48:12+05:30",
+   "trigger": "workflow_run daily-run mode morning trigger manual attempt 1 success run 49716862561",
+   "expected_session": "2026-12-15",
+   "session_today": true,
+   "checks": {
+    "market_data": {
+     "state": "OK",
+     "session": "2026-12-15",
+     "verified_ok": true,
+     "target_session": "2026-12-15",
+     "detail": "session 2026-12-15 already published and VERIFIED-OK (expected 2026-12-15)"
+    },
+    "evening_run": {
+     "state": "OK",
+     "session": "2026-12-15",
+     "ran": true,
+     "succeeded": true,
+     "runs": [
+      "49551139069"
+     ]
+    },
+    "ledger_tag": {
+     "state": "OK",
+     "tag": "ledger-2026-12-15"
+    },
+    "reader": {
+     "state": "OK",
+     "date": "2026-12-16",
+     "last_status": "PARTIAL",
+     "runs": [
+      "PARTIAL"
+     ],
+     "claude_free": false,
+     "last_expected_day": "2027-01-05"
+    },
+    "morning_run": {
+     "state": "OK",
+     "date": "2026-12-16",
+     "ran": true,
+     "succeeded": true,
+     "list_published": true,
+     "replaced_by_a_later_list": false,
+     "runs": [
+      "49716862561"
+     ]
+    },
+    "previous_session": {
+     "state": "NOT_APPLICABLE",
+     "date": "2026-12-15",
+     "detail": "",
+     "note": null
+    },
+    "nse_filings": {
+     "state": "OK",
+     "date": "2026-12-16",
+     "failed_feeds": [],
+     "source": "filings-facts runs.log",
+     "list_filings_state": "OK",
+     "route_expected": false,
+     "route": null
+    },
+    "latest": {
+     "generated_at_ist": "2026-12-16T09:47:28+05:30",
+     "data_asof": "2026-12-15",
+     "list_mode": "morning",
+     "list_status": "FINAL",
+     "buy": 0,
+     "watch": 20,
+     "list_hash": "sha256:omkgpmdkpkjiklejmbnmhpnikaihhcfnfdalfanbijkihphfbaijedpcfkgpdeoj",
+     "live_guard": "NOT_APPLICABLE",
+     "red_flags": 10
+    },
+    "run_status": {
+     "status": "NONE",
+     "failed_step": null,
+     "failed_at_ist": null,
+     "banner_showing": false
+    },
+    "constants": {
+     "expired": [],
+     "next_end": {
+      "date": "2026-12-31",
+      "key": "nse_holidays_2026"
+     },
+     "holiday_list": "ok"
+    },
+    "demerger_flags": {
+     "state": "OK",
+     "held": []
+    }
+   },
+   "problems": [],
+   "notes": [
+    "GitHub Actions: 2167 minutes this month ($12.79 of $12, 106.6%): over 90% of the included allowance - Actions stop when it is used up (no payment method, D81)"
+   ],
+   "operational": 0,
+   "dev_gaps": 0,
+   "ok": true,
+   "actions_minutes": {
+    "month": "2026-12",
+    "minutes": 2167,
+    "cost_usd": 12.786,
+    "budget_usd": 12.0,
+    "percent_of_budget": 106.6,
+    "runs_counted": 492,
+    "complete": true,
+    "source": "GitHub Actions jobs API, each job rounded up to a whole minute"
+   }
   }
  ]
 }

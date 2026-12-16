@@ -1932,6 +1932,46 @@
   "49693148258": {
    "milli_usd": 6,
    "minutes": 1
+  },
+  "49699734965": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49709905417": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49713502904": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "49713503020": {
+   "milli_usd": 36,
+   "minutes": 8
+  },
+  "49713507453": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49713816484": {
+   "milli_usd": 76,
+   "minutes": 14
+  },
+  "49713816499": {
+   "milli_usd": 12,
+   "minutes": 2
+  },
+  "49713816521": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49715266745": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49716862561": {
+   "milli_usd": 18,
+   "minutes": 3
   }
  },
  "schema": "actions_minutes 1"
