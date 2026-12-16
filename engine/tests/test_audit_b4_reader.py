@@ -645,7 +645,7 @@ def test_filing_company_must_match_the_symbol():
     ok, why = rf_filings.name_matches("Xylo", "SYNX", NAMES, lambda c: {"nse_symbol": "SYNY", "status": "ALIAS"})
     assert ok is False and "is SYNY in the universe list, not SYNX" in why
     assert rf_filings.name_matches("Xylo", "SYNX", NAMES, lambda c: {"nse_symbol": "SYNX", "status": "ALIAS"})[0] is True
-    doc = {"date": DATE, "items": [filing_item(), filing_item(company="Synthetic Yarn Mills Ltd", link="https://www.nseindia.com/y")]}
+    doc = {"date": DATE, "items": [filing_item(), filing_item(company="Synthetic Yarn Mills Ltd", link="https://nsearchives.nseindia.com/corporate/y.pdf")]}
     problems, items = rf_filings.check_input(doc, DATE, names=NAMES)
     assert len(items) == 1 and len(problems) == 1 and "does not match NSE symbol SYNX" in problems[0]
     assert rf_filings.check_input(doc, DATE)[0] == []                                  # without names: as before
@@ -659,7 +659,7 @@ def test_filings_mode_check_uses_the_universe_list(tmp_path, capsys):
     assert "is GABRIEL in the universe list, not TITAN" in capsys.readouterr().out
     f.write_text(json.dumps({"date": DATE, "items": [filing_item(symbol="TITAN", company="Titan Company Limited"),
                                                      filing_item(symbol="ZZZNOTLISTED", company="Zeta Air Ltd",
-                                                                 link="https://www.nseindia.com/z")]}))
+                                                                 link="https://nsearchives.nseindia.com/corporate/z.pdf")]}))
     code, items = filings_mode.check(f, DATE)
     out = capsys.readouterr().out
     assert code == 0 and len(items) == 2 and "ZZZNOTLISTED is not in the universe list" in out

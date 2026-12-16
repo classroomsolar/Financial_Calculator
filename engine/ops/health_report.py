@@ -8,8 +8,8 @@ branch (never main; a log branch never deploys). Nothing personal is read or wri
 
 Each check has a state: OK, PENDING (not due yet), NOT_A_SESSION, UNCONFIRMED_SESSION (AUD-B-05: a weekday of a year
 the holiday list does not cover, so maybe an unlisted holiday - a note), or a problem. Every problem is classed:
-  DEV_GAP      a feature that is not built or not live yet (e.g. NSE filings MISSING while the free route is
-               pending) - shown, never red;
+  DEV_GAP      a feature that is not built or not live yet (e.g. NSE filings MISSING on a day no filings route is
+               expected, nse_filings_feeds.json route_expected, NF-1 G012) - shown, never red;
   OPERATIONAL  something that should have worked and did not (market data not published, a run failed or did not
                run, no ledger tag, an expired constant, the reader did not run) - the job goes red, so GitHub
                e-mails Sir.
@@ -21,7 +21,8 @@ Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only 
 
 CLI:
   python engine/ops/health_report.py --daily-log DIR --news-facts-runs FILE --filings-runs FILE --md-manifest FILE --md-subject FILE
-      --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] [--reader-config FILE] --append-to FILE
+      --latest FILE --run-status FILE --tags FILE [--now ISO] [--trigger TEXT] [--reader-config FILE]
+      [--filings-config FILE] --append-to FILE
   exit 0 = no OPERATIONAL problem, 1 = at least one (the record is written either way), 2 = bad arguments.
 """
 from __future__ import annotations
@@ -50,9 +51,11 @@ SCHEMA = "health 1"
 STORE_DUE = dt.time(9, 0)
 READER_DUE = dt.time(10, 45)
 MORNING_DUE = dt.time(11, 20)
-# NSE filings facts: the reader's cloud network blocks NSE's sites, and the free route is research (batch R): any
-# state but OK is a DEV_GAP until this is switched on.
-FILINGS_ROUTE_LIVE = False
+# NSE filings facts (NF-1 G012): the reader reached nsearchives on 10-12 Dec 2026 and a GitHub runner got HTTP 200 on
+# all six feeds on 11 and 12 Dec 2026. Whether a filings fault is red is read from the dated block route_expected of
+# nse_filings_feeds.json (Claude filings step until 2027-01-05; the runner route from plan item RU-2). Outside every
+# route it is a DEV_GAP note. A missing or unreadable block fails safe: filings stay expected.
+FILINGS_ROUTE_FILE = ENGINE / "config" / "nse_filings_feeds.json"
 READER_OK = ("READ", "OK", "PARTIAL")
 READER_NOTE_ONLY = ("NO_PAPERS",)           # Sir uploaded no paper: a note, not a fault of the system
 # B4-8 / D37: the paid Claude plan ends 6 Jan 2027 and the reader task is then disabled. The dated switch lives in
@@ -136,6 +139,46 @@ def load_reader_switch(path=None) -> dict:
                         "the reader is expected as before (B4-8)"}
 
 
+def _day_or_none(v):
+    return None if v is None else dt.date.fromisoformat(str(v))
+
+
+def load_filings_route(path=None) -> dict:
+    """NF-1 G012: nse_filings_feeds.json "route_expected" -> {"ok", "routes": [{name, first_day, last_expected_day}],
+    "note"}. A route with first_day null is not live yet; last_expected_day null = no end. Never raises: any fault =
+    filings expected every session day (fail safe), with a note."""
+    path = Path(path) if path else FILINGS_ROUTE_FILE
+    try:
+        blk = json.loads(path.read_text(encoding="utf-8")).get("route_expected")
+        if not isinstance(blk, dict):
+            raise ValueError("no 'route_expected' block")
+        routes = []
+        for name, r in blk.items():
+            if name.startswith("_") or name == "why":
+                continue
+            if not isinstance(r, dict) or "first_day" not in r:
+                raise ValueError(f"route {name!r} has no first_day")
+            routes.append({"name": name, "first_day": _day_or_none(r.get("first_day")),
+                           "last_expected_day": _day_or_none(r.get("last_expected_day"))})
+        if not routes:
+            raise ValueError("no route listed")
+        return {"ok": True, "routes": routes, "note": None}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return {"ok": False, "routes": [], "note": f"filings route switch ({path.name} route_expected) not readable: "
+                                                   f"{e}; failing safe - NSE filings are expected (NF-1 G012)"}
+
+
+def filings_route_today(switch: dict, today: dt.date) -> tuple[bool, str | None]:
+    """-> (expected today, the route's name). Fail safe: an unreadable switch = expected."""
+    if not switch.get("ok"):
+        return True, None
+    for r in switch.get("routes") or []:
+        first, last = r.get("first_day"), r.get("last_expected_day")
+        if first is not None and first <= today and (last is None or today <= last):
+            return True, r["name"]
+    return False, None
+
+
 def claude_free_today(switch: dict, today: dt.date) -> bool:
     """True when the reader is NOT expected today: claude_free set, or today is after last_expected_day."""
     if not switch.get("ok"):
@@ -164,13 +207,14 @@ def is_session(day: dt.date, holidays: set) -> bool:
 
 def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict], runs: list[dict],
           manifest, md_subject: str | None, latest, run_status, tags: set[str], trigger: str | None = None,
-          filings: list[dict] | None = None, reader_switch: dict | None = None,
+          filings: list[dict] | None = None, reader_switch: dict | None = None, filings_route: dict | None = None,
           list_years: set | None = None, session_note: str | None = None, index_dates=None,
           actions_minutes: dict | None = None) -> dict:
     """The health record for `now`. expected = the session whose close should be in the store at now (the engine's
     own definition, schedule_guard.expected_session). filings = filings_runs(filings-facts runs.log) or None (not
     readable): the NSE filings check reads TODAY's line there (AUD-A-07), not whatever list latest.json holds.
     reader_switch = load_reader_switch(...) (B4-8); None reads the repo's news_reader.json.
+    filings_route = load_filings_route(...) (NF-1 G012); None reads the repo's nse_filings_feeds.json.
     list_years = the years the VERIFIED holiday list covers (None: not known, every year treated as covered). AUD-B-05:
     on a weekday of a year it does not cover, today may be an unlisted holiday, so a missing reader or morning run is
     UNCONFIRMED_SESSION (a note), never OPERATIONAL; the market-data, evening and tag checks use the expected session
@@ -292,7 +336,7 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
     if ps_chk.get("note"):
         notes.append(ps_chk["note"])
 
-    # 5. NSE filings facts of TODAY from filings-facts runs.log (AUD-A-07; DEV_GAP until the free route is live)
+    # 5. NSE filings facts of TODAY from filings-facts runs.log (AUD-A-07); red only while a route is expected (G012)
     ps = ((latest or {}).get("pipeline_status") or {}).get("sources") or {} if isinstance(latest, dict) else {}
     list_fstate = (t.get("news_status") or {}).get("filings_state") or (ps.get("red_flags_nse_filings_facts") or {}).get("state")
     fr = [x for x in (filings or []) if x["date"] == today.isoformat()]
@@ -305,14 +349,23 @@ def build(now: dt.datetime, *, expected: dt.date, holidays: set, logs: list[dict
         fstate = "PENDING"
     else:
         fstate = "MISSING"
+    fsw = filings_route if isinstance(filings_route, dict) else load_filings_route()
+    if fsw.get("note"):
+        notes.append(fsw["note"])
+    route_on, route_name = filings_route_today(fsw, today)
     checks["nse_filings"] = {"state": fstate, "date": today.isoformat(), "failed_feeds": failed,
                              "source": "filings-facts runs.log" if filings is not None else
-                             "filings-facts runs.log not readable", "list_filings_state": list_fstate}
-    if fstate in ("PARTIAL", "FAILED", "MISSING"):
-        problems.append(_prob("OPERATIONAL" if FILINGS_ROUTE_LIVE else "DEV_GAP", "nse_filings",
+                             "filings-facts runs.log not readable", "list_filings_state": list_fstate,
+                             "route_expected": route_on, "route": route_name}
+    if fstate == "MISSING" and unconfirmed:          # AUD-B-05: maybe an unlisted holiday - a note, as for the reader
+        checks["nse_filings"]["state"] = "UNCONFIRMED_SESSION"
+        notes.append(f"NSE filings facts of {today} not published; " + unconfirmed_text)
+    elif fstate in ("PARTIAL", "FAILED", "MISSING"):
+        problems.append(_prob("OPERATIONAL" if route_on else "DEV_GAP", "nse_filings",
                               f"NSE filings facts {today} {fstate}"
                               + (f" ({', '.join(failed)} failed)" if failed else "")
-                              + ("" if FILINGS_ROUTE_LIVE else " (the free filings route is pending, batch R)")))
+                              + (f" (route {route_name} expected)" if route_name else "" if route_on else
+                                 " (no filings route is expected today: nse_filings_feeds.json route_expected)")))
 
     # 6. the published file
     counts = t.get("counts") or {}
@@ -714,6 +767,7 @@ def main(argv=None) -> int:
     ap.add_argument("--now")
     ap.add_argument("--trigger")
     ap.add_argument("--reader-config", help="news_reader.json with the B4-8 reader_expected switch (default: repo copy)")
+    ap.add_argument("--filings-config", help="nse_filings_feeds.json with the G012 route_expected switch (default: repo copy)")
     ap.add_argument("--md-index-dates", help="file: one date per line, the NIFTY 50 index bars in the market-data store "
                                              "(G096 / G088; missing = not known)")
     ap.add_argument("--actions-minutes-root", help="daily-log clone: month-to-date Actions minutes are counted with the "
@@ -739,6 +793,7 @@ def main(argv=None) -> int:
                 md_subject=subject, latest=read_json(a.latest),
                 run_status=read_json(a.run_status), tags=tags, trigger=a.trigger,
                 filings=filings_runs(read_text(a.filings_runs)), reader_switch=load_reader_switch(a.reader_config),
+                filings_route=load_filings_route(a.filings_config),
                 list_years=years, session_note=note, index_dates=index_dates, actions_minutes=minutes)
     out = Path(a.append_to) / "health" / f"{now.date().isoformat()}.json"
     doc = append(out, rec)

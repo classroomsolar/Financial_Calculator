@@ -636,9 +636,11 @@ def test_filings_check_refuses_bad_items(tmp_path, bad, why):
 def test_filings_check_accepts_nse_in_hosts_g124():
     # G124 (step 7, Sir's yes 13 Dec 2026): NSE serves filing PDFs from nsearchives.nseindia.in (recorded link shape from
     # probe run 48938092591) and redirects www.nseindia.com to www.nseindia.in - same NSE source, new host.
-    for link in ("https://nsearchives.nseindia.in/corporate/SYNX_12122026110820_Reg30Outcome.pdf",
-                 "https://www.nseindia.in/companies-listing/corporate-filings-announcements"):
-        problems, _ = rf_filings.check_input({"date": DATE, "items": [filing(link=link)]}, DATE)
+    # NF-1 G120: a www.nseindia.* listing page is accepted as a feed-level link only (link_kind "feed"; SUSPECTED).
+    for link, kind in (("https://nsearchives.nseindia.in/corporate/SYNX_12122026110820_Reg30Outcome.pdf", {}),
+                       ("https://www.nseindia.in/companies-listing/corporate-filings-announcements",
+                        {"link_kind": "feed"})):
+        problems, _ = rf_filings.check_input({"date": DATE, "items": [{**filing(link=link), **kind}]}, DATE)
         assert problems == [], (link, problems)
     for link in ("https://nsearchives.nseindia.in.example.invalid/x.pdf", "https://nseindia.in.evil.example/x.pdf",
                  "http://nsearchives.nseindia.in/x.pdf"):

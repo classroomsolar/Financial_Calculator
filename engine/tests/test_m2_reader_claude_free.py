@@ -19,8 +19,9 @@ def switch(last="2027-01-05", claude_free=False):
     return {"ok": True, "last_expected_day": dt.date.fromisoformat(last), "claude_free": claude_free, "note": None}
 
 
-def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30):
-    """A full record at today h:m IST where every other check is good (store, evening run, tag, morning list)."""
+def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30, filings=None):
+    """A full record at today h:m IST where every other check is good (store, evening run, tag, morning list).
+    filings: filings-facts runs.log lines (default none: MISSING - red inside the NF-1 G012 filings route)."""
     P, T = prev.isoformat(), today.isoformat()
     logs = [{"date": T, "run_id": "10", "file": f"{T}_10.txt", "status": "success", "mode": "evening", "data_asof": P},
             {"date": T, "run_id": "11", "file": f"{T}_11.txt", "status": "success", "mode": "morning", "data_asof": P}]
@@ -32,7 +33,7 @@ def rec_for(today: dt.date, prev: dt.date, runs, reader_switch, h=11, m=30):
     return H.build(now, expected=prev, holidays=set(), logs=logs, runs=runs,
                    manifest={"target_session": P, "pending": [], "no_bar_for_target": [], "no_bar_limit": 15},
                    md_subject="market data VERIFIED-OK run 1", latest=latest, run_status={"status": "NONE"},
-                   tags={f"ledger-{P}"}, trigger="test", filings=[], reader_switch=reader_switch)
+                   tags={f"ledger-{P}"}, trigger="test", filings=filings or [], reader_switch=reader_switch)
 
 
 def run(day: dt.date, status: str):
@@ -66,7 +67,8 @@ def test_on_or_before_the_last_day_a_missing_reader_is_operational_as_today(day,
 
 def test_before_the_last_day_pending_and_no_papers_unchanged():
     assert rec_for(D_LAST, D_PREV_LAST, [], ON_TIME, h=10, m=0)["checks"]["reader"]["state"] == "PENDING"
-    rec = rec_for(D_LAST, D_PREV_LAST, run(D_LAST, "NO_PAPERS"), ON_TIME)
+    filed = [{"date": D_LAST.isoformat(), "status": "OK", "failed": []}]   # 5 Jan is inside the filings route (G012)
+    rec = rec_for(D_LAST, D_PREV_LAST, run(D_LAST, "NO_PAPERS"), ON_TIME, filings=filed)
     assert rec["ok"] and rec["checks"]["reader"]["state"] == "NO_PAPERS" and "NO_PAPERS" in rec["notes"][0]
 
 

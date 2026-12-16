@@ -1,16 +1,19 @@
 """Filing facts publisher for the filings step of the Claude 09:30 reader task (W6; D30: the separate 10:30 market
 digest task is retired, 9 Dec 2026). Stdlib only.
 
-NSE filings RSS is blocked from GitHub Actions, so the reader task's filings sub-agent (red-flag rules: india-745-morning-digest skill)
-web-fetches the NSE filings RSS feeds itself and publishes the red-flag filings it found as FACTS, with the
-same pattern as the newspaper reader (engine/news/session_mode.py publish):
+The reader task's filings sub-agent (red-flag rules: india-745-morning-digest skill) reads the NSE filings RSS feeds
+with engine/news/filings_fetch.py and publishes the red-flag filings it found as FACTS, with the same pattern as the
+newspaper reader (engine/news/session_mode.py publish). A GitHub runner got HTTP 200 on all six feeds on 11 and
+12 Dec 2026; the runner route (Sir's choice #1 (a), D82) is built in plan item RU-2.
 
   python engine/news/filings_mode.py check   --in /tmp/filings_in_D.json --date D
   python engine/news/filings_mode.py publish --in /tmp/filings_in_D.json --date D [--remote origin]
 
 Input (shape and field rules: engine/redflags/filings.py):
-  {"date": "D", "items": [{symbol, company, type, title, link, published_ist, summary, source}], "feeds": {...}}
+  {"date": "D", "items": [{symbol, company, type, title, link, published_ist, summary, source, link_kind?,
+   date_kind?}], "feeds": {...}, "feed_notes": {...}}   (copy feeds / feed_notes from the filings_fetch output)
   An empty items list is valid (a quiet morning is still published, so the engine sees the digest ran).
+  Feed states quiet / undated / stale_source are not failures (NF-1 G006): only "failed" makes the file PARTIAL.
 publish commits ONLY <D>/filings_<D>.json, runs.log and the fixed no-deploy marker website/vercel.json
 (engine/ops/nodeploy.py, WEB-03) to the orphan branch `filings-facts` (never `main`, never any other branch),
 refuses anything else that would be staged, and retries the push on HTTP 429. The engine
@@ -71,6 +74,9 @@ def check(path, date: str) -> tuple[int, list[dict]]:
         print("check: note the universe list could not be read; company names are NOT checked against symbols")
     problems, items = filings.check_input(doc, date, names=names, resolve=resolve)
     for it in items:
+        if it.get("link_kind") == "feed" or it.get("date_kind") == "fetched":
+            print(f"check: note {it['symbol']} {it['type']}: feed-level link or fetch-time date - the engine keeps it "
+                  "SUSPECTED (blocks new buys, never a forced sale; NF-1 G120)")
         if names and it["symbol"].upper() not in names:
             print(f"check: note {it['symbol']} is not in the universe list (name not checked; the engine will "
                   "list it as unresolved)")
@@ -95,7 +101,9 @@ def publish(path, date: str, *, repo: Path = REPO, remote: str = "origin", now: 
     if code:
         print("publish: REFUSED - the input does not pass check")
         return 1
-    doc = filings.build_doc(date, items, load_input(path).get("feeds"), now or dt.datetime.now(IST))
+    raw_in = load_input(path)
+    doc = filings.build_doc(date, items, raw_in.get("feeds"), now or dt.datetime.now(IST),
+                            feed_notes=raw_in.get("feed_notes"))
     errs = filings.check_doc(doc)
     if errs:
         print("publish: REFUSED - built file is not valid: " + "; ".join(errs[:3]))
