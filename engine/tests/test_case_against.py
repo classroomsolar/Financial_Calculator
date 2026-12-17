@@ -304,6 +304,45 @@ def test_a_fault_in_case_against_never_stops_the_list(base, monkeypatch, capsys)
     assert [r["symbol"] for r in tl.build(base, **kw)["buy"]] == [r["symbol"] for r in plain["buy"]]
 
 
+def _g212_doc(base, monkeypatch, fault):
+    """G212: build the list (optionally with a case-against fault) and wrap it as a full doc."""
+    import copy
+    t = base["todays_list"]
+    themes = {r["symbol"]: [] for r in t["buy"] + t["watch"]}
+    kw = dict(mode="morning", finished_ist=t["published_ist"], stock_news=base.get("stock_news"),
+              themes_by_symbol=themes, news=t["news_status"], verdict=tl.load_verdict())
+    if fault:
+        def boom(*a, **k):
+            raise RuntimeError("bad input")
+        monkeypatch.setattr(tl.case_against, fault, boom)
+    return tl.build(base, **kw)
+
+
+@pytest.mark.parametrize("fault", ["context", "case_against_detail"])
+def test_g212_a_case_against_fault_writes_no_rule_line_and_the_gate_drops_nothing(base, monkeypatch, fault):
+    """G212 (D111, D123): when the case against fails (context, or one row) the engine writes no rules.case_against
+    and no BUY row field, so the validator passes the RAW doc and publish_gate has nothing to drop."""
+    from run_daily import publish_gate
+    new = _g212_doc(base, monkeypatch, fault)
+    assert new["buy"], "the fixture needs BUY rows"
+    assert "case_against" not in new["rules"]
+    assert all("case_against" not in r for r in new["buy"])
+    doc = copy.deepcopy(base)
+    doc["todays_list"] = new
+    st = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
+    if isinstance(st, dict) and "list_hash" in st:
+        st["list_hash"] = new["list_hash"]
+    assert V.validate(copy.deepcopy(doc), require_version="2.1") == []      # the RAW doc passes
+    errors, lines = publish_gate(doc)                                        # second line: nothing to drop
+    assert errors == [] and lines == []
+
+
+def test_g212_the_normal_path_still_has_the_rule_line(base, monkeypatch):
+    new = _g212_doc(base, monkeypatch, None)
+    assert new["rules"]["case_against"] == tl.case_against.RULE
+    assert new["buy"] and all("case_against" in r for r in new["buy"])
+
+
 def test_pipeline_passes_the_store_price_statistics(tmp_path):
     """DH-1 wiring (after MB-3): the pipeline hands the store's price statistics to the list - the status says ok and
     no BUY row skips checks 3-4 for want of them. SYNTHETIC data only."""

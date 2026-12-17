@@ -1349,7 +1349,12 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         "checked per stock."),
                "source": reg.get("source"), "asof": reg.get("asof") or asof}
     rules["expert_called"] = EXPERT_CALLED_RULE
-    rules["case_against"] = case_against.RULE
+    # G212 (D111, D123): the rule line only when the case against worked - the context was built and every BUY row
+    # carries the field (0 BUY rows with a working context keeps the line: the validator has no row to refuse).
+    # A fault gives no line and no field (the warning above is the skip note), so the doc passes the validator raw;
+    # publish_gate stays as the second line.
+    if cctx is not None and all("case_against" in r for r in buy):
+        rules["case_against"] = case_against.RULE
     if sector_trends is not None:
         rules["sector_trend"] = sector_trend.RULE
     ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
