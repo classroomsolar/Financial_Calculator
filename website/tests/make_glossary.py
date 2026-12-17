@@ -2212,6 +2212,75 @@ t("pick_fund_overlap", "Picks inside your funds", "today", TL,
   "Illustration: 'SMPL_ALPHA is already in your fund Sample Quality Fund (NIFTY200 Quality 30 list of 2026-12-04; weight not known - names only)'.",
   "A fund already holds the stock for you; buying it again raises your stake in that one company.")
 
+# ---------------- SW-3a (17 Dec 2026): terms for the SW-1 / SW-2 / NR-2 / DH-2b / DH-3 blocks and G221 ----------------
+t("switch_on", "Switch-on status (D39)", "planner", "learn-planner",
+  "Whether the stock model may get real money yet. Until it says MET, real money in single stocks stays at 0%.",
+  "latest.json switch_on (SW-2, G070; D39, D66). The engine re-checks the three tests of the switch-on rule every run: (1) the repaired backtest beats the NIFTY 50 TRI and the Momentum 30 + Quality 30 blend after costs and tax; (2) 24 months of the forward paper clock beat the index-fund tax shadow; (3) no critical bug in the trailing 90 days at that mark. Each test is MET, NOT_MET or TOO_EARLY; the block is MET only when all three are MET (fail closed: missing or unreadable counts as not met). While it is not MET the Planner puts the stock-model money in the factor index funds instead, and the BUY tickets show no quantity.",
+  "Illustration: test 1 NOT_MET, tests 2 and 3 TOO_EARLY -> NOT_MET: 0% real money in single stocks.",
+  "Real money follows proof, not hope: the model must beat simple index funds first.")
+t("live_prices", "Live prices (market hours)", "today", TL,
+  "Prices the morning run took from NSE during market hours, so sell and trim tickets can show a limit near the real price.",
+  "latest.json live_prices (SW-2, G074; D115 (6)-(7)). Only when the list is published in market hours, the engine takes one snapshot of the universe from the NSE cm-market MCP (cm_get_equity_stocks, else cm_get_stock_quote for single rows). Only fresh quotes are kept; each has its time. Status CHECKED (all read), PARTIAL (some missing) or NOT_APPLICABLE (published outside market hours: no prices). A stock without a fresh quote shows no live limit - never yesterday's close passed off as live.",
+  "Illustration: published 10:38 IST, status PARTIAL - 480 of 500 quotes fresh; a holding without a quote shows 'no live price'.",
+  "A sell limit far from the real price either does not fill or sells too cheap.")
+t("peak_staircase", "Highest close since your buy (staircase)", "portfolio", "learn-sells",
+  "A compact record of each stock's highest closes over the whole price store, used for the 20%-from-the-high stop.",
+  "latest.json peak_staircase (SW-2, G073; D22b, D115 (1)-(4)). For every stock the engine keeps the closes that were higher than every later close (the 'steps' of a staircase), with dividend and rights factors applied. The highest close since your buy date is then read from the first step on or after that date, even when the peak is older than the published year of daily closes. A series with a flagged corporate action starts at that event; before it the site says 'check cost basis' instead of guessing.",
+  "Illustration: bought 3 years ago; the peak 2 years ago is older than the published year -> the staircase still finds it, so the 20%-from-high stop is measured from it.",
+  "A trailing stop measured from a too-short history misses older peaks and fires too late.",
+  formula="highest close since buy = the first staircase step dated on or after the buy date")
+code("code_new_quality_snapshot_pending_review", "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW",
+     "NSE Indices published changed quality lists; the engine keeps using the last reviewed copy until the new one is reviewed.",
+     "SW-2 (G040, ST8-4; D115). The evening market-data job saves the newest quality-list files. When their bytes differ from the reviewed copy in engine/config/quality_lists/, the new snapshot is pending review: Claude opens a copy PR, and merging it is the review. Until then the ranks use the reviewed copy - nothing changes silently.",
+     "Illustration: the March review changed two names in the Quality 30 list -> this note shows until the copy PR is merged.",
+     "Half of the rank comes from these lists; a changed list is checked by a person before it moves ranks.")
+code("code_quality_snapshot_unreviewed", "QUALITY_SNAPSHOT_UNREVIEWED",
+     "The reviewed quality lists went stale, so the engine is using the newer, not-yet-reviewed copy that passed its checks.",
+     "SW-2 fallback (ST7-10; D115). When the reviewed snapshot is stale or missing and the newest pending one passes its file checks and is fresh, the engine uses it with this note rather than giving every stock INSUFFICIENT_DATA. Staleness still counts from the latest verification. The health record asks for the review.",
+     "Illustration: the reviewed copy is past its staleness limit; the new one is 2 days old and checked -> ranks use it, marked unreviewed.",
+     "Better a checked, labelled newer list than no quality score at all - but you should know it was not reviewed yet.")
+t("filing_match", "News vs NSE filings", "stock", "learn-experts",
+  "Whether an NSE filing of the same company backs up a news item: MATCH, RELATED or NONE.",
+  "NR-2 (G019; D118). Each newspaper red flag and company-news item is checked against the NSE exchange filings of the same stock from 3 days before to 1 day after the news date. MATCH = a filing of the same event type; RELATED = another filing of the stock in that window; NONE = nothing, with the reason (filings missing, not current yet, none in the window, or the item has no date or symbol). The filing's link is shown so you can read it. Evidence only: it never changes a red-flag level, a label or an action.",
+  "Illustration: a paper reports an auditor resignation; an NSE filing of type 'auditor change' the day before -> MATCH, with its link.",
+  "A filing is the company's own word to the exchange; a news story with a matching filing is easier to trust.")
+t("case_against_events", "Board-meeting record (case-against check 2)", "today", TL,
+  "The NSE board-meeting dates the case against reads to warn about results within 5 sessions.",
+  "pipeline_status.sources.case_against_events (NR-2, G173; D118). Dated results and board-meeting events from the NSE Board Meetings feed, fetched by the runner onto branch filings-facts. Status ok, partial or failed, with the dates it covers. When it failed or does not cover the next 5 sessions, check 2 of the case against is listed under 'Not checked today' with that reason - never assumed clear.",
+  "Illustration: covers to 24 Dec; a BUY with a board meeting on 21 Dec -> 'Results soon'.",
+  "Results can move a price sharply; you should know before you buy.")
+t("case_against_fault", "Case against: not checked today", "today", TL,
+  "The case-against step itself failed today, so the BUY rows named have no case-against lines - not because there is no risk.",
+  "G221 (Jay's yes, 17 Dec 2026; D111, D124). The case against is display only, so a fault in it never stops the list; the engine then writes todays_list.case_against_fault: CONTEXT_FAILED (no BUY row was checked) or ROW_FAILED (only the rows named), the error's class name and a fixed note. The list, its labels and its order are unchanged. Look at the stock yourself before ordering.",
+  "Illustration: 'Case against: not checked today - the step faulted before any BUY row was checked'.",
+  "A missing warning must never look like a clean bill of health.")
+t("lows_10", "Last 10 daily lows", "today", TL,
+  "The stock's lowest prices of the last 10 sessions, used for a research stop below recent lows.",
+  "todays_list.buy[].lows_10 (DH-2b, G149; D119, D124). The last 10 split/bonus-adjusted daily lows up to the signal close, oldest first. With atr14 they give a research stop: min(lowest of the 10 lows - ATR, entry - ATR), shown beside the D22b stop and never replacing it. Absent with a reason when the store could not give them.",
+  "Illustration: lows 96-101, ATR 3, entry 102 -> research stop = min(96 - 3, 102 - 3) = 93.",
+  "A stop just under recent lows is less likely to be hit by normal day-to-day noise.",
+  formula="research stop = min(min(lows_10) - atr14, entry - atr14)")
+t("atr14", "ATR(14) of the BUY row", "today", TL,
+  "How far the stock usually moves in a day, averaged over 14 sessions.",
+  "todays_list.buy[].atr14 (DH-2b, G149; D124). Wilder's average true range over 14 split/bonus-adjusted sessions up to the signal close (the same code as backtest family 3). Used for the research stop with lows_10; display only.",
+  "Illustration: ATR 3.2 on a 100 stock - a typical day moves about 3%.",
+  "A stop closer than one ATR is often hit by ordinary noise.")
+t("nse_tick", "NSE tick size", "today", TL,
+  "The smallest price step NSE accepts for this stock this month. The ticket's limit is rounded to it.",
+  "todays_list.buy[].nse_tick (DH-2b, G150; NSE circular NSE/CMTR/67133; D124). NSE sets each stock's tick for a month from its RAW close on the last trading day of the previous month, with the bands in tax_constants.values.nse_tick_size. The site rounds the ticket's limit on this tick only within its own month; in another month it shows the limit unrounded with a note, never a guessed tick.",
+  "Illustration: tick 0.05 -> a limit of 101.53 becomes 101.55 for a buy.",
+  "An order at a price off the tick is rejected by the exchange.")
+t("month_end_closes", "5-year monthly closes", "today", TL,
+  "The last close of each month for up to 5 years, for the BUY rows - the long view and the 5-year high.",
+  "latest.json month_end_closes (DH-2b, G146; D124). For each BUY row the engine publishes the split/bonus-adjusted close of each month's last trading day, up to 60 months. A stock whose corporate actions are not verified, or whose price source failed, is listed under skipped with the reason; an unadjusted demerger starts the series at that date. Never filled in.",
+  "Illustration: 60 monthly closes from Dec 2021; the 5-year high was in Sep 2024.",
+  "A pick near a 5-year high and one far below it carry different risks.")
+t("sector_trend", "Sector trend", "today", TL,
+  "Whether the stock's NSE sector is rising, flat or falling - a falling sector marks the pick 'sector against'.",
+  "todays_list.buy[].sector_trend (DH-3, G166, Jay's S16; D85, D120). The sector's NSE index (or for an industry without one, the median of its stocks, PROXY) is compared with its 50-session average: FALLING = below a falling average (lower than 20 sessions earlier); UP = above a rising one; FLAT = anything else; SHORT_HISTORY or NO_DATA when there is not enough data on the signal close. Display only: it never changes a label.",
+  "Illustration: Nifty Auto below its 50-day average, and that average lower than 20 sessions ago -> FALLING, 'sector against'.",
+  "Buying against a falling sector means swimming against the tide.")
+
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
 print(len(G))

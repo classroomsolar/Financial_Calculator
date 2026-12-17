@@ -341,8 +341,9 @@ def build() -> dict:
 
     scorecard = [
         {"source_id": "s1", "expert": "Sample Analyst A (fictional)", "firm": "Sample Securities (fictional)", "calls_total": 15, "calls_resolved": 12, "hits": 9,
-         "hit_rate_raw_pct": 75.0, "hit_rate_shrunk_pct": round((9 + 10) / (12 + 20) * 100, 2), "avg_excess_return_pct": 1.8,
-         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)"},
+         "hit_rate_raw_pct": None, "hit_rate_shrunk_pct": None, "avg_excess_return_pct": 1.8,
+         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)",
+         "hit_rate_note": "too few calls (12 of 20)"},
         {"source_id": "s2", "expert": "Sample Analyst B (fictional)", "firm": "Sample Broking (fictional)", "calls_total": 40, "calls_resolved": 34, "hits": 21,
          "hit_rate_raw_pct": round(21 / 34 * 100, 2), "hit_rate_shrunk_pct": round((21 + 10) / (34 + 20) * 100, 2), "avg_excess_return_pct": 0.9,
          "eligible_for_weight": True, "reason": "30+ resolved, positive excess after 0.22% costs, shrunk hit rate above 50%", "window": "calls since 2026-06-01 (sample)"},
@@ -350,12 +351,14 @@ def build() -> dict:
          "hit_rate_raw_pct": round(19 / 41 * 100, 2), "hit_rate_shrunk_pct": round((19 + 10) / (41 + 20) * 100, 2), "avg_excess_return_pct": -0.6,
          "eligible_for_weight": False, "reason": "Average excess return is negative; shrunk hit rate below 50%", "window": "calls since 2026-06-01 (sample)"},
         {"source_id": "s3", "expert": "Sample Analyst C (fictional)", "firm": None, "calls_total": 9, "calls_resolved": 8, "hits": 3,
-         "hit_rate_raw_pct": 37.5, "hit_rate_shrunk_pct": round((3 + 10) / (8 + 20) * 100, 2), "avg_excess_return_pct": -2.1,
-         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)"},
+         "hit_rate_raw_pct": None, "hit_rate_shrunk_pct": None, "avg_excess_return_pct": -2.1,
+         "eligible_for_weight": False, "reason": "Fewer than 30 resolved calls", "window": "calls since 2026-09-01 (sample)",
+         "hit_rate_note": "too few calls (8 of 20)"},
     ]
 
     # D25 needs the official Nifty 50 TRI file (not on the NSE MCP endpoint): no SAMPLE result is shown as if real.
     performance = {"status": "NOT_AVAILABLE", "reason": TRI_NOT_AVAILABLE, "asof": None}
+    performance["paper_clock"] = sample_paper_clock(dates)     # G178 (SW-3a)
 
     return {
         "schema_version": "2.1",
@@ -414,7 +417,7 @@ def build() -> dict:
         "newspapers": newspapers,
         "newspaper_views": views,
         "scorecard": scorecard,
-        "scorecard_rules": {"min_resolved_calls": 30, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30},
+        "scorecard_rules": {"min_resolved_calls": 30, "min_calls_to_show": 20, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30},
         "performance": performance,
         "sell_rules": {"hold_rank": 40, "buy_top_n": 20, "stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20,
                        "trim_above_weight_pct": TRIM_ABOVE, "trim_to_weight_pct": TRIM_TO, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
@@ -433,6 +436,33 @@ def build() -> dict:
         "disclaimer": SAMPLE_LABEL + ". Fictional companies and numbers for layout only. Research output only; no orders are placed.",
     }
 
+
+
+def sample_paper_clock(dates: list) -> dict:
+    """G178 (SW-3a): a SAMPLE performance.paper_clock block built by the ENGINE'S OWN builder (decision.paper_clock
+    .build) on fictional index levels and a fictional model value over the sample's last 60 sessions, so Sample-only
+    mode shows the clock table. Clearly labelled SAMPLE; the research variants stay MISSING (no store)."""
+    import copy
+    import tempfile
+    from decision import paper_clock as pc
+    cal = list(dates[-60:])
+    cfg = copy.deepcopy(pc.load_config())
+    cfg["start_not_before"] = cal[0]
+    lv = {pc.N50_KEY: {}, pc.MOM_KEY: {}, pc.QUAL_KEY: {}}
+    for i, d in enumerate(cal):
+        lv[pc.N50_KEY][d] = 24000.0 * (1 + 0.0004 * i)
+        lv[pc.MOM_KEY][d] = 38000.0 * (1 + 0.0006 * i)
+        lv[pc.QUAL_KEY][d] = 30000.0 * (1 + 0.0003 * i)
+    costs = json.loads((ROOT / "engine" / "config" / "costs_tax.json").read_text(encoding="utf-8"))
+    kw = dict(calendar=cal, persist=True, costs=costs, bench_dir=None, events=[], config=cfg, levels=lv,
+              level_notes={}, nav_at=lambda d: 1_000_000.0 * (1 + 0.0005 * cal.index(d)) if d in cal else None,
+              now=dt.datetime.fromisoformat(GENERATED))
+    with tempfile.TemporaryDirectory() as tmp:
+        first = pc.build(ledger_dir=tmp, asof=cal[0], **kw)
+        (Path(tmp) / pc.FILE).write_text(json.dumps(first["side"]), encoding="utf-8")
+        pub = pc.build(ledger_dir=tmp, asof=cal[-1], **kw)["public"]
+    pub["note"] = "SAMPLE (fictional levels and model value, not real) - " + (pub.get("note") or "")
+    return pub
 
 def news_sections(doc: dict) -> dict:
     """SAMPLE stock_news, experts_themes and todays_list, built with the engine's own functions (fictional items).

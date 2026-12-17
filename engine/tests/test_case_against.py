@@ -669,3 +669,41 @@ def test_pipeline_passes_the_series_cut_to_the_price_statistics():
     from decision import pipeline
     src = inspect.getsource(pipeline._case_stats)
     assert "series_cut(" in src and "cuts=" in src
+
+
+@pytest.mark.parametrize("fault,reason", [("context", "CONTEXT_FAILED"), ("case_against_detail", "ROW_FAILED")])
+def test_g221_a_fault_writes_the_skip_note_and_the_validator_passes(base, monkeypatch, fault, reason):
+    """G221 (Jay's yes, 17 Dec 2026): a faulted case-against step names itself in todays_list.case_against_fault
+    (reason, class name only, the rows not checked, the fixed note); the raw doc still passes the validator."""
+    import copy
+    new = _g212_doc(base, monkeypatch, fault)
+    f = new["case_against_fault"]
+    assert f["reason"] == reason and f["error"] == "RuntimeError" and "bad input" not in str(f)
+    assert sorted(f["symbols"]) == sorted(r["symbol"] for r in new["buy"])
+    assert f["note"] == tl.CASE_AGAINST_FAULT_NOTE[reason] and "not checked today" in f["note"]
+    doc = copy.deepcopy(base)
+    doc["todays_list"] = new
+    st = (doc.get("pipeline_status") or {}).get("sources", {}).get("todays_list")
+    if isinstance(st, dict) and "list_hash" in st:
+        st["list_hash"] = new["list_hash"]
+    assert V.validate(copy.deepcopy(doc), require_version="2.1") == []
+    bad = copy.deepcopy(doc)
+    bad["todays_list"]["case_against_fault"]["error"] = "RuntimeError: /home/runner/work/x"
+    assert any("case_against_fault" in e for e in V.validate(bad, require_version="2.1"))
+    bad = copy.deepcopy(doc)
+    bad["todays_list"]["case_against_fault"]["reason"] = "OTHER"
+    assert any("case_against_fault" in e for e in V.validate(bad, require_version="2.1"))
+
+
+def test_g221_the_normal_path_has_no_skip_note(base, monkeypatch):
+    assert "case_against_fault" not in _g212_doc(base, monkeypatch, None)
+
+
+def test_g221_a_note_on_a_checked_row_fails(base, monkeypatch):
+    import copy
+    new = _g212_doc(base, monkeypatch, None)
+    assert new["buy"]
+    new["case_against_fault"] = tl.case_against_fault("ROW_FAILED", "RuntimeError", [new["buy"][0]["symbol"]])
+    doc = copy.deepcopy(base)
+    doc["todays_list"] = new
+    assert any("has case_against lines" in e for e in V.validate(doc, require_version="2.1"))

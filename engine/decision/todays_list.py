@@ -1149,6 +1149,20 @@ def attach_order_data(r: dict, d: dict | None) -> None:
         r["order_helper_skipped"] = sk
 
 
+
+CASE_AGAINST_FAULT_NOTE = {
+    "CONTEXT_FAILED": "Case against: not checked today - the step faulted before any BUY row was checked "
+                      "(the list itself is unchanged; G221).",
+    "ROW_FAILED": "Case against: not checked today for the BUY rows named - the step faulted on them "
+                  "(the list itself is unchanged; G221)."}
+
+
+def case_against_fault(reason: str, error: str, symbols: list) -> dict:
+    """G221 (Jay's yes, 17 Dec 2026; D111, D124): the skip note of a faulted case-against step, so the site can say
+    'not checked today'. Only the exception class name is kept (never its message: it may hold a runner path)."""
+    return {"reason": reason, "error": str(error)[:60], "symbols": [s for s in symbols if s],
+            "note": CASE_AGAINST_FAULT_NOTE[reason]}
+
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
@@ -1267,11 +1281,17 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     except Exception as e:  # noqa: BLE001
         print(f"::warning::case_against context failed ({type(e).__name__}: {e}); no case-against lines today")
         cctx = None
+        ca_fault = case_against_fault("CONTEXT_FAILED", type(e).__name__, [r.get("symbol") for r in buy])
+    else:
+        ca_fault = None
     for r in buy if cctx is not None else []:
         try:
             d = case_against.case_against_detail(r, cctx)
         except Exception as e:  # noqa: BLE001
             print(f"::warning::case_against failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+            if ca_fault is None:
+                ca_fault = case_against_fault("ROW_FAILED", type(e).__name__, [])
+            ca_fault["symbols"].append(r.get("symbol"))
             continue
         r["case_against"] = d["lines"]
         if d["skipped"]:
@@ -1371,6 +1391,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "buy": buy, "watch": watch, "counts": counts, "rules": rules, "hard_rules_evidence": hard_ev,
             "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
+            **({"case_against_fault": ca_fault} if ca_fault else {}),
             "unresolved_red_flags": unresolved, "browser_side": browser,
             "list_hash": canonical_hash(core), "real_trading_authorized": False,
             "note": ("Research list only: you decide and place every order yourself in your broker app. "

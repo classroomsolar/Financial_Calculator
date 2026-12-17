@@ -914,6 +914,9 @@ def test_validator_refuses_a_hit_rate_below_the_gate_once_the_engine_writes_it()
     import validate_latest_json as V
     doc = _sample()
     doc["scorecard_rules"]["min_calls_to_show"] = 20
+    low = next(r for r in doc["scorecard"] if r["calls_resolved"] < 20)   # SW-3a: the SAMPLE already hides it (R9)
+    low.update(hit_rate_raw_pct=50.0, hit_rate_shrunk_pct=50.0)
+    low.pop("hit_rate_note", None)
     errs = V.validate(doc, "2.1")
     assert any("hit rate" in e and "20" in e for e in errs)
     for r in doc["scorecard"]:

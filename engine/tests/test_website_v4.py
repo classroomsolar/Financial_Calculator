@@ -1669,3 +1669,37 @@ def test_portfolio_check_an_isin_only_fund_file_is_not_checked_never_none(tmp_pa
     assert "None of today" not in h and "this is not a &#39;none&#39;" in h
     app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     assert "h.type === 'MF' && W.inWeightBase(h)" in app, "review M6: only equity funds are checked"
+
+
+# ---------------- SW-3a (17 Dec 2026) ----------------
+def _sample():
+    return json.loads((DATA / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+
+
+def test_sw3a_sample_has_a_running_paper_clock_labelled_sample():
+    """G178: Sample-only mode can show the paper-clock table (built by the engine's own builder, labelled SAMPLE)."""
+    pc = _sample()["performance"]["paper_clock"]
+    assert pc["status"] == "RUNNING" and pc["sessions"] >= 20 and pc["note"].startswith("SAMPLE")
+    assert pc["lines"] and any(isinstance(x.get("return_since_start_pct"), (int, float)) for x in pc["lines"])
+    assert "ledger_fills" in pc and "marks" in pc
+
+
+def test_sw3a_sample_scorecard_hides_hit_rates_below_20_calls():
+    """SW-1 note (R9, G031): SAMPLE scorecard rows below min_calls_to_show have null hit rates and a note; the
+    validator's R9 rule now runs on the SAMPLE file too."""
+    d = _sample()
+    show = d["scorecard_rules"]["min_calls_to_show"]
+    assert show == 20
+    low = [r for r in d["scorecard"] if r["calls_resolved"] < show]
+    assert low and all(r["hit_rate_raw_pct"] is None and r["hit_rate_shrunk_pct"] is None
+                       and r["hit_rate_note"] == f"too few calls ({r['calls_resolved']} of {show})" for r in low)
+    assert not [e for e in vlj.validate(d, require_version="2.1") if "scorecard" in e]
+
+
+def test_sw3a_glossary_has_the_new_terms():
+    g = json.loads((DATA / "glossary.json").read_text(encoding="utf-8"))["terms"]
+    for k in ("switch_on", "live_prices", "peak_staircase", "code_new_quality_snapshot_pending_review",
+              "code_quality_snapshot_unreviewed", "filing_match", "case_against_events", "case_against_fault",
+              "lows_10", "atr14", "nse_tick", "month_end_closes", "sector_trend"):
+        assert k in g, k
+        assert not re.search(r"\d+(\.\d+)?\s*%\s*(STT|GST|stamp|tax)", g[k]["definition"]), k   # no typed rates

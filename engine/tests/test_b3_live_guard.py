@@ -269,3 +269,28 @@ def test_run_daily_dry_run_morning_records_the_guard(tmp_path, capsys):
     lg = doc["todays_list"]["live_guard"]
     assert lg["status"] == "NOT_APPLICABLE" and "dry run" in lg["reason"] and lg["quotes"] == {}
     assert "live-price guard NOT_APPLICABLE" in capsys.readouterr().out
+
+
+def test_g176_an_unknown_quote_tool_fails_and_the_two_known_pass(base):
+    """G176 (SW-3a): live_guard.quotes[].tool is described in the contract and only the two NSE cm-market MCP tools
+    the engine writes are accepted."""
+    sym = base["todays_list"]["buy"][0]["symbol"]
+    t = tl.apply_live_guard(base, quotes_for(base, {sym: 101.0}), CFG, CHECKED, applies=True)
+    assert t["live_guard"]["quotes"][sym]["tool"] in V.LIVE_QUOTE_TOOLS
+    for tool in V.LIVE_QUOTE_TOOLS:
+        ok = copy.deepcopy(t)
+        ok["live_guard"]["quotes"][sym]["tool"] = tool
+        assert not any("(G176)" in e for e in V.validate(published(base, ok), "2.1"))
+    bad = copy.deepcopy(t)
+    bad["live_guard"]["quotes"][sym]["tool"] = "www_nseindia_api"
+    assert any("(G176)" in e for e in V.validate(published(base, bad), "2.1"))
+
+
+def test_g176_the_contract_describes_the_quote_tool():
+    import json
+    import pathlib
+    c = json.loads((pathlib.Path(__file__).resolve().parents[2] / "website" / "data"
+                    / "contract_latest_2_1.json").read_text(encoding="utf-8"))
+    txt = json.dumps(c)
+    assert '"enum": ["cm_get_equity_stocks", "cm_get_stock_quote"]' in txt
+    assert "case_against_fault" in txt
