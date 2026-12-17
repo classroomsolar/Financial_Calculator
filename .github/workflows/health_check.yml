@@ -33,10 +33,10 @@ jobs:
       contents: write          # only to append health/<IST date>.json (and actions_minutes/<month>.json) to branch daily-log
       actions: read            # G092: month-to-date Actions minutes from the jobs API
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Read-only copies of the branches and tags

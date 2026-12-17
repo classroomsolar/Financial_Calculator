@@ -440,7 +440,7 @@ def test_filings_fetch_workflow_is_the_light_2343_job():
     assert t.count("contents: write") == 1 and "actions: write" not in t
     assert "python3 engine/news/filings_build.py run --slot late --publish" in t
     assert "${{ secrets." not in t and "HEAD:main" not in t
-    assert "uses: actions/checkout@v7" in t
+    assert "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7" in t
 
 
 def test_daily_run_fetches_before_the_data_branch_checkout():

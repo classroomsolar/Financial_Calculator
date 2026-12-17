@@ -107,8 +107,8 @@ jobs:
       attempt: ${{ steps.gate.outputs.attempt }}
       publish_latest: ${{ steps.gate.outputs.publish_latest }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Mode and skip check (engine/ops/schedule_guard.py)
@@ -165,8 +165,8 @@ jobs:
       contents: write        # website/data/run_status.json on main only
       actions: write         # dispatch the one retry of daily_run.yml
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Write run_status.json (failed step, retry time)
@@ -215,9 +215,9 @@ jobs:
         engine/tests/test_decision_latest21.py engine/tests/test_scoring_costs_tax.py
         engine/tests/test_redflags_rules.py engine/tests/test_quality_lists.py engine/tests/test_news_feeds.py
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         id: checkout
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         id: python
         with:
           python-version: "3.11"
