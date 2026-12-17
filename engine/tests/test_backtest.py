@@ -685,6 +685,50 @@ def test_series_review_file_is_valid():
         assert {"kind", "verify_report", "store_manifest_sha256", "reviewed_by", "reviewed_on"} <= set(b)
 
 
+# ------------------------------------------------------------------ ST7-7 / G042 (MB-5): PC_BACKFILL batch row
+def _pc_engine(tmp_path, name, batches, pc):
+    """make_engine with SYN003's manifest entry carrying pc_backfill (bars rebuilt from Jay's PC bhavcopy files)."""
+    root = tmp_path / name
+    info = fx.write_store(root, n_sessions=520)
+    m = json.loads((root / "manifest.json").read_text())
+    m["symbols"]["SYN003"]["pc_backfill"] = pc(info["sessions"])
+    (root / "manifest.json").write_text(json.dumps(m))
+    uni = fx.write_universe(tmp_path / f"{name}_universe.csv", info["symbols"])
+    cur = fx.current_sets(info["symbols"])
+    eng = bt.Engine(bt.Data(root, universe_csv=uni), index_history.Membership(fx.membership_doc(None), cur, "2099-12-31"),
+                    MODEL, BCFG, ENGINE_COSTS, bt.load_benchmarks(None), start_value=1_000_000.0, today_sets=cur,
+                    overrides={**SMALL, "series_review": {"rows": [], "batches": batches}})
+    return eng, info["sessions"]
+
+
+def test_pc_backfilled_bars_need_one_reviewed_batch_row_or_are_excluded(tmp_path):
+    """ST7-7: bars rebuilt from Jay's PC (manifest pc_backfill, G042) that passed the store checks are cleared by ONE
+    reviewed batch row (kind PC_BACKFILL with verify_report, store_manifest_sha256, reviewed_by, reviewed_on) dated on
+    or after the apply; without it (or with an incomplete / older row) the symbol is unranked while a rebuilt date is
+    in the lookback (SERIES_REVIEW_PENDING) and the report is flagged PC_BACKFILL_UNREVIEWED:<sessions>."""
+    k = 255
+    pc = lambda cal: {"provenance": "PC_BACKFILL", "dates": [cal[k], cal[k + 1]],  # noqa: E731
+                      "applied_at_ist": "2026-12-18T20:00:00+05:30", "files": []}
+    batch = {"kind": "PC_BACKFILL", "verify_report": "coverage_report.json (SYNTHETIC)",
+             "store_manifest_sha256": "0" * 64, "reviewed_by": "SYNTHETIC test", "reviewed_on": "2026-12-18"}
+    eng, cal = _pc_engine(tmp_path, "none", [], pc)
+    assert eng.rows(cal[k + 30], settings())["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING"
+    pcs = eng.series_review_status()["pc_backfill"]
+    assert pcs["pending"][0]["symbol"] == "SYN003" and pcs["pending"][0]["sessions"] == 2 and pcs["cleared"] == []
+    assert eng.rows(cal[k - 1], settings())["insuff"].get("SYN003") != "SERIES_REVIEW_PENDING"   # never before
+    rep, _ = bt.run(eng.d.root, tmp_path / "out", grid="default", engine=eng, log=lambda *a: None)
+    assert "PC_BACKFILL_UNREVIEWED:2" in rep["flags"]
+    for bad in ({**batch, "verify_report": ""}, {**batch, "reviewed_on": "2026-12-17"}, {**batch, "kind": "OTHER"}):
+        e2, _ = _pc_engine(tmp_path, f"bad{len(list(tmp_path.iterdir()))}", [bad], pc)
+        assert e2.rows(cal[k + 30], settings())["insuff"].get("SYN003") == "SERIES_REVIEW_PENDING", bad
+    ok, _ = _pc_engine(tmp_path, "ok", [batch], pc)
+    assert "SYN003" not in ok.rows(cal[k + 30], settings())["insuff"]
+    pcs = ok.series_review_status()["pc_backfill"]
+    assert pcs["pending"] == [] and pcs["cleared"][0]["batch"]["reviewed_on"] == "2026-12-18"
+    rep, _ = bt.run(ok.d.root, tmp_path / "out2", grid="default", engine=ok, log=lambda *a: None)
+    assert not [f for f in rep["flags"] if f.startswith("PC_BACKFILL_UNREVIEWED")]
+
+
 # ------------------------------------------------------------------ G051 (reading): long TRI files
 def test_w3b_loader_merges_several_files_for_one_index(tmp_path):
     """G051 reading: a long-history TRI file next to the 5-year one is merged (overlaps must agree), not overwritten."""
