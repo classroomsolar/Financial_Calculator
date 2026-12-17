@@ -250,14 +250,16 @@ def test_price_history_file_path():
     assert run_daily.price_history_path(Path("/tmp/x.json")) == Path("/tmp/x.price_history.json")
 
 
-def test_dry_run_writes_a_valid_price_history_file_and_keeps_the_copy(tmp_path, capsys):
+def test_dry_run_writes_a_valid_price_history_file_and_drops_the_copy(tmp_path, capsys):
     out = tmp_path / "latest.json"
     assert run_daily.main(["--dry-run", "--now", H.NOW.isoformat(), "--out", str(out)]) == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
     ph_file = tmp_path / "price_history.json"
     ph = json.loads(ph_file.read_text(encoding="utf-8"))
     assert ph["schema"] == latest21.PRICE_HISTORY_SCHEMA and ph["data_asof"] == doc["data_asof"]
-    assert ph["price_history"] == doc["price_history"]                # the latest.json copy stays until SW-3
+    assert "price_history" not in doc                                 # SW-3d (G082 part 2): the side file is the only copy
+    assert ph["generated_at_ist"] == doc["generated_at_ist"]          # the pair key the site checks
+    assert ph["price_history"]["dates"] and ph["price_history"]["closes"]
     assert ph["synthetic"] is True
     assert V.validate_price_history(ph, latest=doc) == []
     assert capsys.readouterr().out.rstrip().splitlines()[-1].startswith("PASS ")
@@ -274,6 +276,12 @@ def test_validator_rejects_a_bad_price_history_file(tmp_path):
     assert any("one close per date" in e for e in V.validate_price_history(bad))
     bad = dict(ph, data_asof="2026-11-30")
     assert any("data_asof" in e for e in V.validate_price_history(bad, latest=doc))
+    bad = dict(ph, generated_at_ist="2026-12-04T10:40:00+05:30")       # SW-3d: another run's file
+    assert any("generated_at_ist" in e for e in V.validate_price_history(bad, latest=doc))
+    older = dict(doc, price_history=ph["price_history"])               # an older latest.json with its own copy
+    assert V.validate_price_history(ph, latest=older) == []
+    older = dict(doc, price_history={"dates": [], "closes": {}})
+    assert any("differs" in e for e in V.validate_price_history(ph, latest=older))
     bad = copy.deepcopy(ph)
     bad["holdings"] = [{"qty": 5}]
     assert V.validate_price_history(bad)                                # privacy walk
@@ -308,8 +316,8 @@ def test_contract_names_the_new_blocks():
 
 
 def test_playwright_check_serves_and_checks_price_history(tmp_path):
-    """website/tests/playwright_check.py serves data/price_history.json next to the served latest.json and
-    validates it (the page fetch itself is SW-3)."""
+    """website/tests/playwright_check.py serves the price_history.json the run wrote beside the served latest.json
+    and validates it (SW-3d: the page fetches and pairs it - price_history_scenarios in the browser check)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("pwc", H.ENGINE.parent / "website" / "tests" / "playwright_check.py")
     pwc = importlib.util.module_from_spec(spec)
@@ -317,8 +325,12 @@ def test_playwright_check_serves_and_checks_price_history(tmp_path):
     out = tmp_path / "latest.json"
     assert run_daily.main(["--dry-run", "--now", H.NOW.isoformat(), "--out", str(out)]) == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
-    ph, how = pwc.price_history_bytes(doc, True)
-    assert "served latest.json" in how
+    ph_doc, how = pwc.price_history_for(doc, out)
+    assert how == str(tmp_path / "price_history.json") and ph_doc["generated_at_ist"] == doc["generated_at_ist"]
+    assert pwc.price_history_for(dict(doc), tmp_path / "other.json")[0] is None          # no side file -> none served
+    older, how2 = pwc.price_history_for(dict(doc, price_history=ph_doc["price_history"]), tmp_path / "x.json")
+    assert older["price_history"] == ph_doc["price_history"] and "own copy" in how2
+    ph = json.dumps(ph_doc).encode()
     srv, base = pwc.serve(json.dumps(doc).encode(), price_history=ph)
     try:
         problems = []

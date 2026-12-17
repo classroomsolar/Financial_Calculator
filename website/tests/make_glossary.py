@@ -2229,6 +2229,11 @@ t("peak_staircase", "Highest close since your buy (staircase)", "portfolio", "le
   "Illustration: bought 3 years ago; the peak 2 years ago is older than the published year -> the staircase still finds it, so the 20%-from-high stop is measured from it.",
   "A trailing stop measured from a too-short history misses older peaks and fires too late.",
   formula="highest close since buy = the first staircase step dated on or after the buy date")
+t("price_history_file", "Price history file (price_history.json)", "portfolio", "learn-sells",
+  "The year of daily closes the site uses for charts and the 20%-from-the-high stop; it comes in its own file next to today's list.",
+  "data/price_history.json (SW-3d, G082 part 2; D129 (6)). The daily run writes it in the same run as latest.json, which no longer carries a copy (about 1 MB smaller). The site uses it only when both files have the same data date AND the same written time; a missing file, a file of another run or a broken one means 'price history not available' with the reason - never an older history beside a newer list. The 20%-from-high stop can still use the peak staircase in latest.json.",
+  "Illustration: the page loaded while the new list was being deployed -> 'price history is from another run'; reload a minute later and it pairs again.",
+  "An old year of closes beside a new list would put the trailing stop in the wrong place.")
 code("code_new_quality_snapshot_pending_review", "NEW_QUALITY_SNAPSHOT_PENDING_REVIEW",
      "NSE Indices published changed quality lists; the engine keeps using the last reviewed copy until the new one is reviewed.",
      "SW-2 (G040, ST8-4; D115). The evening market-data job saves the newest quality-list files. When their bytes differ from the reviewed copy in engine/config/quality_lists/, the new snapshot is pending review: Claude opens a copy PR, and merging it is the review. Until then the ranks use the reviewed copy - nothing changes silently.",

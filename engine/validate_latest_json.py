@@ -112,7 +112,7 @@ _ABS_TOKEN = re.compile(r"(?<![\w.~:=?&-])/(?:home|tmp|Users|root|github/workspa
 # Measured 17 Dec 2026: website/data/latest.json on main 2,879,578 bytes (price_history 1,017,076 of it, peak_staircase
 # 262,622, watchlist 868,524); the dry run on the small test store 660,930. SW-3 drops price_history from latest.json
 # (about -1.0 MB, so about 1.9 MB), DH-2b adds about 25 kB for 20 BUY rows, live_prices about 50-67 kB in market hours.
-LATEST_JSON_WARN_BYTES = 3_300_000      # today + about 15 %: above it the run prints a WARNING and says so
+LATEST_JSON_WARN_BYTES = 2_400_000      # SW-3d (G237): the file without its price_history copy (about 1.9 MB) + about 25 %
 LATEST_JSON_FAIL_BYTES = 5_000_000      # about 1.7 x today: above it `--strict-size` (CI, tests) FAILS; a real run only warns
 
 
@@ -508,8 +508,9 @@ def _check_live_prices(doc) -> list[str]:
 
 def validate_price_history(ph, latest=None) -> list[str]:
     """G082 part (2): website/data/price_history.json against the contract's x-price-history-file, the privacy walk,
-    one close per date per symbol, and (given latest) the same data date and, while latest.json still carries its
-    copy (until SW-3), the same price_history."""
+    one close per date per symbol, and (given latest) the same run: the same data_asof AND generated_at_ist (SW-3d,
+    G082 part 2: the site pairs the two files by these two fields) and, for an older latest.json that still carries
+    its own copy, the same price_history."""
     errors: list[str] = []
     if not isinstance(ph, dict):
         return ["FAIL price_history.json: top level must be an object"]
@@ -534,6 +535,9 @@ def validate_price_history(ph, latest=None) -> list[str]:
         if ph.get("data_asof") != latest.get("data_asof"):
             errors.append(f"FAIL price_history.json data_asof {ph.get('data_asof')} != latest.json data_asof "
                           f"{latest.get('data_asof')}")
+        if ph.get("generated_at_ist") != latest.get("generated_at_ist"):
+            errors.append(f"FAIL price_history.json generated_at_ist {ph.get('generated_at_ist')} != latest.json "
+                          f"generated_at_ist {latest.get('generated_at_ist')} (one run writes both, SW-3d)")
         if "price_history" in latest and latest["price_history"] != ph.get("price_history"):
             errors.append("FAIL price_history.json differs from latest.json price_history (one run writes both)")
     return errors
