@@ -19,13 +19,17 @@ from pathlib import Path
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
         "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
-        "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption"],
+        "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption",
+        "nse_tick_size"],
     "capital_gains_listed_equity_and_equity_mf": [
         "long_term_if_held_more_than_months", "stcg_rate", "ltcg_rate", "ltcg_annual_exemption_inr",
         "health_education_cess", "surcharge_cap_on_these_gains", "rebate_87a_applies_to_special_rate_gains",
         "loss_carry_forward_years"],
     "other_instruments": ["ppf_rate", "fd_tds_threshold_inr"],
 }
+# DH-2b (G150): keys copied only when costs_tax.json has them (an older file, e.g. the tests' frozen 11 Dec 2026 copy,
+# has no tick table: the key is then absent from latest.json and the website says 'tick size not loaded').
+OPTIONAL_TAX_KEYS = frozenset({"nse_tick_size"})
 SELL_RULE_KEYS = ("hold_rank", "buy_top_n", "stop_loss_from_entry_pct", "stop_loss_from_high_pct",
                   "trim_above_weight_pct", "trim_to_weight_pct", "ltcg_delay_rank_band", "ltcg_delay_days",
                   "positions", "position_weight_pct", "sector_cap_pct", "source")
@@ -48,6 +52,8 @@ def tax_constants_for(day: str, costs: dict) -> dict:
     values = {}
     for section, keys in TAX_KEYS.items():
         for key in keys:
+            if key in OPTIONAL_TAX_KEYS and not any(e["effective_from"] <= day for e in (costs.get(section) or {}).get(key) or []):
+                continue      # optional: absent when the file has no entry in force on day (never the earliest)
             entries = sorted(costs[section][key], key=lambda e: e["effective_from"])
             chosen = [e for e in entries if e["effective_from"] <= day] or entries[:1]
             e = chosen[-1]
@@ -252,6 +258,33 @@ def staircase_highest(block: dict, sym: str, since: str):
         if dates[i] >= since:
             return v
     return None
+
+
+# G146 (DH-2b): month-end closes for the BUY rows. Size: about 1.24 kB per stock compact (60 months); at most the
+# buy band's 20 BUY rows -> about 26 kB. Cap (judgement, 17 Dec 2026): 60,000 bytes, room for 40 stocks.
+MONTH_END_MAX_BYTES = 60_000
+MONTH_END_MONTHS = 60
+MONTH_END_RULE = ("G146 (D119 (8)): per BUY stock, the split/bonus-adjusted close of the last store session of each "
+                  "month for up to the last 60 months (c = [YYYY-MM, close], oldest first) and the highest adjusted "
+                  "daily close in that window (high_5y = [close, date]). The last month is partial (last_partial "
+                  "true) when the data date is before that month's last weekday; a holiday on it errs on the safe "
+                  "side. A stock whose series is cut by an unadjusted demerger or a corporate-action residual "
+                  "starts at that date ('from'). Not adjusted for dividends (like price_history).")
+
+
+def month_end_block(st: dict, asof: str) -> dict:
+    """prices.month_end_closes(...) -> latest.json month_end_closes (compact)."""
+    syms = {}
+    for sym in sorted((st or {}).get("symbols") or {}):
+        s = st["symbols"][sym]
+        if not s.get("months"):
+            continue
+        syms[sym] = {"c": [[m, c] for m, c, _ in s["months"]], "last_date": s["months"][-1][2],
+                     "last_partial": bool(s["last_partial"]), "high_5y": [s["high"][0], s["high"][1]],
+                     "from": s["from"]}
+    return {"asof": asof, "source": "NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
+            "basis": "split/bonus-adjusted close of the last store session of each month", "months_max": MONTH_END_MONTHS,
+            "rule": MONTH_END_RULE, "symbols": syms, "skipped": dict(sorted(((st or {}).get("skipped") or {}).items()))}
 
 
 def compact_size(obj) -> int:

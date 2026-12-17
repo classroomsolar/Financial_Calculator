@@ -253,6 +253,7 @@ def validate_2_1(doc) -> list[str]:
     errors += _check_reader_quality(doc)
     errors += _check_sw1(doc)
     errors += _check_sw2(doc)
+    errors += _check_month_end(doc)
     codes =[p.get("paper") for p in (doc.get("newspapers") or {}).get("papers") or []]
     if sorted(codes) != sorted(PAPERS):
         errors.append(f"FAIL newspapers.papers must list FE, ET, Mint, BS once each (contract C1), got {codes}")
@@ -924,6 +925,7 @@ def _check_todays_list(doc, flagged, paused, nnb, state) -> list[str]:
     errors += _check_live_guard(t, buy, watch)
     errors += _check_case_against(doc, t, buy, watch, rows)
     errors += _check_sector_trend(doc, t, buy, watch)
+    errors += _check_order_helpers(doc, t, buy, watch)
     if t.get("list_hash") != tl.recompute_hash(t):
         errors.append("FAIL todays_list.list_hash does not match its content")
     return errors
@@ -1047,6 +1049,136 @@ def _date_ok(x) -> bool:
         return bool(x) and dt.date.fromisoformat(str(x)) is not None and len(str(x)) == 10
     except ValueError:
         return False
+
+
+_ORDER_KEYS = ("lows_10", "atr14", "store_date", "nse_tick", "order_helper_skipped")
+_YM = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
+
+
+def _pos(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and x > 0
+
+
+def _check_order_helpers(doc, t, buy, watch) -> list[str]:
+    """DH-2b (G149, G150): todays_list.buy[] lows_10 / atr14 / store_date / nse_tick / order_helper_skipped are
+    optional; when present they are checked. Only on BUY candidates (a WATCH row moved by the live-price guard keeps
+    them). lows_10 = 10 positive numbers, atr14 positive, store_date = data_asof; nse_tick re-derived: tick = the
+    tax_constants nse_tick_size band of basis_close (when that table is published), basis_date before the order
+    month and not after data_asof; a field is either present or skipped with a reason, never both; rules.order_helpers
+    set -> every BUY row carries lows_10 / atr14 / nse_tick or their reasons."""
+    import costs_tax
+    from decision import todays_list as tl
+    errors = []
+    asof = doc.get("data_asof")
+    moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
+    for r in watch:
+        if r not in moved and any(k in r for k in _ORDER_KEYS):
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: order-helper fields only on BUY candidates (DH-2b)")
+    tbl = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size")
+    table = tbl.get("value") if isinstance(tbl, dict) and tbl.get("expired") is not True else None
+    rule_on = bool((t.get("rules") or {}).get("order_helpers"))
+    for r in list(buy) + moved:
+        p = f"todays_list row {r.get('symbol')}"
+        sk = r.get("order_helper_skipped")
+        if sk is not None and not (isinstance(sk, dict) and sk and all(
+                k in tl.ORDER_FIELDS and isinstance(v, str) and v.strip() for k, v in sk.items())):
+            errors.append(f"FAIL {p}: order_helper_skipped must map lows_10 / atr14 / nse_tick to a reason")
+            sk = {}
+        sk = sk or {}
+        for f in tl.ORDER_FIELDS:
+            if f in r and f in sk:
+                errors.append(f"FAIL {p}: {f} is both present and in order_helper_skipped")
+            elif rule_on and f not in r and f not in sk:
+                errors.append(f"FAIL {p}: no {f} and no reason in order_helper_skipped while rules.order_helpers is set")
+        if "lows_10" in r:
+            lw = r["lows_10"]
+            if not (isinstance(lw, list) and len(lw) == 10 and all(_pos(x) for x in lw)):
+                errors.append(f"FAIL {p}: lows_10 must be 10 positive numbers (oldest first)")
+        if "atr14" in r and not _pos(r["atr14"]):
+            errors.append(f"FAIL {p}: atr14 must be a positive number")
+        if ("lows_10" in r or "atr14" in r) and r.get("store_date") != asof:
+            errors.append(f"FAIL {p}: store_date {r.get('store_date')} must be the data date {asof}")
+        if "nse_tick" in r:
+            nt = r["nse_tick"]
+            if not isinstance(nt, dict) or not _pos(nt.get("tick")) or not _pos(nt.get("basis_close")) \
+                    or not isinstance(nt.get("source"), str) or not nt["source"].strip() \
+                    or not isinstance(nt.get("basis_date"), str) or not _DATE.fullmatch(nt["basis_date"]) \
+                    or not isinstance(nt.get("for_month"), str) or not _YM.fullmatch(nt["for_month"]):
+                errors.append(f"FAIL {p}: nse_tick needs tick, basis_close, basis_date, for_month and source")
+                continue
+            if (asof and nt["basis_date"] > asof) or nt["basis_date"][:7] >= nt["for_month"]:
+                errors.append(f"FAIL {p}: nse_tick.basis_date {nt['basis_date']} must be in a month before "
+                              f"for_month {nt['for_month']} and not after the data date {asof}")
+            if table is not None and costs_tax.nse_tick_for(nt["basis_close"], table) != nt["tick"]:
+                errors.append(f"FAIL {p}: nse_tick.tick {nt['tick']} is not the NSE band tick of basis_close "
+                              f"{nt['basis_close']} (tax_constants.values.nse_tick_size)")
+    return errors
+
+
+def check_month_end_block(doc, allowed) -> list[str]:
+    """G146 (DH-2b): latest.json month_end_closes (optional) - asof = data_asof, symbols only the rank-model
+    candidates (allowed), each c = [[YYYY-MM, close]] with unique, increasing months, at most months_max (60), positive closes,
+    the last month not after the data date's, last_partial a boolean, high_5y = [close, date] at least every
+    month-end close and dated in the window; size cap latest21.MONTH_END_MAX_BYTES."""
+    from decision import latest21
+    blk = doc.get("month_end_closes")
+    if blk is None:
+        return []
+    if not isinstance(blk, dict):
+        return ["FAIL month_end_closes must be an object"]
+    errors = []
+    asof = doc.get("data_asof")
+    size = latest21.compact_size(blk)
+    if size > latest21.MONTH_END_MAX_BYTES:
+        errors.append(f"FAIL month_end_closes is {size} bytes, over its size cap {latest21.MONTH_END_MAX_BYTES}")
+    if blk.get("asof") != asof:
+        errors.append(f"FAIL month_end_closes.asof {blk.get('asof')} != data_asof {asof}")
+    mx = blk.get("months_max")
+    if mx != latest21.MONTH_END_MONTHS:
+        errors.append(f"FAIL month_end_closes.months_max must be {latest21.MONTH_END_MONTHS}")
+    syms = blk.get("symbols")
+    if not isinstance(syms, dict) or not isinstance(blk.get("skipped"), dict):
+        return errors + ["FAIL month_end_closes needs symbols and skipped objects"]
+    for sym, s in syms.items():
+        p = f"month_end_closes {sym}"
+        if sym not in allowed:
+            errors.append(f"FAIL {p}: not a rank-model candidate (buy band) - the block is for the BUY rows only")
+        c = s.get("c") if isinstance(s, dict) else None
+        try:
+            months = [str(x[0]) for x in c]
+            vals = [x[1] for x in c]
+            assert all(len(x) == 2 for x in c)
+        except (TypeError, IndexError, AssertionError):
+            errors.append(f"FAIL {p}: c must be a list of [YYYY-MM, close]")
+            continue
+        if not months or len(months) > latest21.MONTH_END_MONTHS or not all(_YM.fullmatch(m) for m in months) \
+                or months != sorted(set(months)) or (asof and months[-1] > asof[:7]):
+            errors.append(f"FAIL {p}: months must be 1-{latest21.MONTH_END_MONTHS} unique, increasing YYYY-MM, "
+                          "not after the data date's month")
+        if not all(_pos(x) for x in vals):
+            errors.append(f"FAIL {p}: closes must be positive numbers")
+            continue
+        if not isinstance(s.get("last_partial"), bool):
+            errors.append(f"FAIL {p}: last_partial must be true or false")
+        ld = s.get("last_date")
+        if not isinstance(ld, str) or not _DATE.fullmatch(ld) or (asof and ld > asof) or ld[:7] != months[-1]:
+            errors.append(f"FAIL {p}: last_date must be a date in the last month, not after the data date")
+        hi = s.get("high_5y")
+        if not (isinstance(hi, list) and len(hi) == 2 and _pos(hi[0]) and isinstance(hi[1], str)
+                and _DATE.fullmatch(hi[1]) and hi[0] >= max(vals) and months[0] <= hi[1][:7]
+                and (not asof or hi[1] <= asof)):
+            errors.append(f"FAIL {p}: high_5y must be [close, date] in the window and at least every month-end close")
+    return errors
+
+
+def _check_month_end(doc) -> list[str]:
+    """The block is built for the list's BUY rows; a later step (the live-price guard) can move a row to WATCH, so
+    the check allows every rank-model candidate (watchlist rank inside the buy band) and nothing else."""
+    top_n = (doc.get("model") or {}).get("top_n")
+    allowed = {w.get("symbol") for w in doc.get("watchlist") or [] if isinstance(w, dict)
+               and isinstance(w.get("rank"), int) and not isinstance(w.get("rank"), bool)
+               and isinstance(top_n, int) and w["rank"] <= top_n}
+    return check_month_end_block(doc, allowed)
 
 
 def _check_case_against(doc, t, buy, watch, rows) -> list[str]:

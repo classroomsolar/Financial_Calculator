@@ -904,6 +904,50 @@
      "review_by": "2027-12-06",
      "expired": false
     },
+    "nse_tick_size": {
+     "value": {
+      "bands": [
+       {
+        "up_to": 250,
+        "upper_inclusive": false,
+        "tick": 0.01
+       },
+       {
+        "up_to": 1000,
+        "upper_inclusive": true,
+        "tick": 0.05
+       },
+       {
+        "up_to": 5000,
+        "upper_inclusive": true,
+        "tick": 0.1
+       },
+       {
+        "up_to": 10000,
+        "upper_inclusive": true,
+        "tick": 0.5
+       },
+       {
+        "up_to": 20000,
+        "upper_inclusive": true,
+        "tick": 1.0
+       },
+       {
+        "up_to": null,
+        "tick": 5.0
+       }
+      ],
+      "basis": "previous month's last trading day close",
+      "review": "monthly: the tick for a calendar month is set from the security's closing price on the last trading day of the previous month (not the current price)",
+      "applies_to": "all securities excluding ETFs in series EQ, T0, BE, BZ, BO, RL, AF and their BL series (normal market)",
+      "band_rule": "A band covers prices below up_to; upper_inclusive true = a price exactly equal to up_to is in this band too (the circular puts exactly 1,000 / 5,000 / 10,000 / 20,000 in the lower band, but 250 in the upper band). The last band (up_to null) is everything above 20,000."
+     },
+     "effective_from": "2025-04-15",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "review_by": "2027-06-17",
+     "expired": false
+    },
     "long_term_if_held_more_than_months": {
      "value": 12,
      "effective_from": "2018-04-01",
@@ -1079,6 +1123,50 @@
      "status": "ASSUMPTION",
      "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
      "review_by": "2027-12-06",
+     "expired": false
+    },
+    "nse_tick_size": {
+     "value": {
+      "bands": [
+       {
+        "up_to": 250,
+        "upper_inclusive": false,
+        "tick": 0.01
+       },
+       {
+        "up_to": 1000,
+        "upper_inclusive": true,
+        "tick": 0.05
+       },
+       {
+        "up_to": 5000,
+        "upper_inclusive": true,
+        "tick": 0.1
+       },
+       {
+        "up_to": 10000,
+        "upper_inclusive": true,
+        "tick": 0.5
+       },
+       {
+        "up_to": 20000,
+        "upper_inclusive": true,
+        "tick": 1.0
+       },
+       {
+        "up_to": null,
+        "tick": 5.0
+       }
+      ],
+      "basis": "previous month's last trading day close",
+      "review": "monthly: the tick for a calendar month is set from the security's closing price on the last trading day of the previous month (not the current price)",
+      "applies_to": "all securities excluding ETFs in series EQ, T0, BE, BZ, BO, RL, AF and their BL series (normal market)",
+      "band_rule": "A band covers prices below up_to; upper_inclusive true = a price exactly equal to up_to is in this band too (the circular puts exactly 1,000 / 5,000 / 10,000 / 20,000 in the lower band, but 250 in the upper band). The last band (up_to null) is everything above 20,000."
+     },
+     "effective_from": "2025-04-15",
+     "status": "VERIFIED",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "review_by": "2027-06-17",
      "expired": false
     },
     "long_term_if_held_more_than_months": {

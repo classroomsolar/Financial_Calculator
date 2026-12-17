@@ -164,6 +164,63 @@
         "source": "RESEARCH_UPGRADE_SPEC.md section 4.3",
         "note": "Design assumption per side. Stress tests double it."
       }
+    ],
+    "nse_tick_size": [
+      {
+        "value": {
+          "bands": [
+            {
+              "up_to": 250,
+              "upper_inclusive": false,
+              "tick": 0.01
+            },
+            {
+              "up_to": 1000,
+              "upper_inclusive": true,
+              "tick": 0.05
+            },
+            {
+              "up_to": 5000,
+              "upper_inclusive": true,
+              "tick": 0.1
+            },
+            {
+              "up_to": 10000,
+              "upper_inclusive": true,
+              "tick": 0.5
+            },
+            {
+              "up_to": 20000,
+              "upper_inclusive": true,
+              "tick": 1.0
+            },
+            {
+              "up_to": null,
+              "tick": 5.0
+            }
+          ],
+          "basis": "previous month's last trading day close",
+          "review": "monthly: the tick for a calendar month is set from the security's closing price on the last trading day of the previous month (not the current price)",
+          "applies_to": "all securities excluding ETFs in series EQ, T0, BE, BZ, BO, RL, AF and their BL series (normal market)",
+          "band_rule": "A band covers prices below up_to; upper_inclusive true = a price exactly equal to up_to is in this band too (the circular puts exactly 1,000 / 5,000 / 10,000 / 20,000 in the lower band, but 250 in the upper band). The last band (up_to null) is everything above 20,000."
+        },
+        "effective_from": "2025-04-15",
+        "review_by": "2027-06-17",
+        "expiry_basis": "judgement (DH-2b, 17 Dec 2026): the circular gives no end date; NSE changed the normal-market tick framework twice in about a year (NSE/CMTR/62174 of 24 May 2024, NSE/CMTR/67133 of 13 Mar 2025), so the entry is re-checked against NSE's circulars six months after it was read (17 Dec 2026), not the file's usual one year.",
+        "status": "VERIFIED",
+        "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+        "source_title": "NSE circular NSE/CMTR/67133, 13 March 2025, Circular Ref. No 33/2025, 'Revision in tick size of securities in CM segment - Update' (partial modification of NSE/CMTR/62174, 24 May 2024, https://nsearchives.nseindia.com/content/circulars/CMTR62174.pdf)",
+        "as_printed": {
+          "below 250": "0.01",
+          ">= 250 to 1,000": "0.05",
+          "> 1,000 to 5,000": "0.10",
+          "> 5,000 to 10,000": "0.50",
+          "> 10,000 to 20,000": "1.00",
+          "> 20,000": "5.00"
+        },
+        "read_on": "2026-12-17",
+        "note": "Effective from trade date 15 Apr 2025 (the first revision was done on 11 Apr 2025 EOD from the 28 Mar 2025 close). A later NSE circular, NSE/CMTR/76441 (21 Sep 2026), revised the tick only for the BLOCK trading session; the normal market is unchanged and no later normal-market revision was found by the lead's search on 17 Dec 2026 [Medium-High]. Read by the lead from NSE's own host only. The engine works out each BUY row's own tick from the previous month's last-session close (todays_list.buy[].nse_tick)."
+      }
     ]
   },
   "capital_gains_listed_equity_and_equity_mf": {

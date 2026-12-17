@@ -604,3 +604,153 @@ def bar_on_or_after(bars: list[dict], day: str, last_allowed: str):
         if b["date"] >= day:
             return b if b["date"] <= last_allowed else None
     return None
+
+
+# ---------------------------------------------------------------- DH-2b order-helper data (G146, G149, G150)
+# Display data for the website's order helpers; nothing here changes a label, a rank or an order (AD8).
+ORDER_HELPER_SOURCE = "NSE official MCP get_stock_history (market-data store)"
+LOWS_N = 10           # G149 / S6: the 10-session low (D116 (6), backtest.swing_atr_stop lookback)
+ATR_N = 14            # ATR(14), Wilder (engine/algo/indicators.atr, the same code as backtest family 3 swing_atr)
+
+
+def _month_add(ym: str, k: int) -> str:
+    y, m = int(ym[:4]), int(ym[5:7])
+    t = y * 12 + (m - 1) + k
+    return f"{t // 12:04d}-{t % 12 + 1:02d}"
+
+
+def _last_weekday(ym: str) -> str:
+    import datetime as dt
+    y, m = int(ym[:4]), int(ym[5:7])
+    d = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1))
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+def _good(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and x > 0
+
+
+def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str | None = None) -> dict | None:
+    """G146: from split/bonus-adjusted bars, the close of the last bar of each month for the `months` months ending
+    with asof's month (bars dated after asof are never read), and the highest daily close in that window.
+    start (a flagged cut date) begins the window there. -> {"months": [(YYYY-MM, close, date)], "last_partial",
+    "high": (close, date), "from"} or None when no bar is in the window. Closes rounded to 2 decimals."""
+    first_month = _month_add(asof[:7], -(months - 1))
+    lo = max(first_month + "-01", start or "")
+    use = [b for b in bars if isinstance(b, dict) and lo <= str(b.get("date") or "") <= asof and _good(b.get("close"))]
+    if not use:
+        return None
+    by: dict = {}
+    for b in use:
+        by[b["date"][:7]] = (b["date"][:7], round(b["close"], 2), b["date"])
+    out = [by[k] for k in sorted(by)]
+    hi = max(use, key=lambda b: (b["close"], b["date"]))
+    last = out[-1]
+    return {"months": out, "last_partial": last[0] == asof[:7] and last[2] < _last_weekday(last[0]),
+            "high": (round(hi["close"], 2), hi["date"]), "from": use[0]["date"]}
+
+
+def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int = 60) -> dict:
+    """G146 for each symbol (the BUY rows) -> {"symbols": {sym: month_end_series}, "skipped": {sym: reason}}. The same
+    trust rules as peak_staircases: no series for a failed / unreadable source or unverified corporate actions; an
+    unadjusted demerger or a corporate-action residual on or before asof starts the window at that date (G001)."""
+    out = {"symbols": {}, "skipped": {}}
+    for sym in sorted(set(symbols)):
+        e = ps.entry(sym) or {}
+        if e.get("status") != "ok" or ps.file_unreadable(sym):
+            out["skipped"][sym] = "PRICE_SOURCE_FAILED: no trustworthy close in the store"
+            continue
+        if "CORPORATE_ACTIONS_UNVERIFIED" in (e.get("flags") or []):
+            out["skipped"][sym] = "CORPORATE_ACTIONS_UNVERIFIED: the adjusted series is not verified"
+            continue
+        cut = [d for d in demerger_dates(e) + residual_dates(e) if d <= asof]
+        s = month_end_series(ps.adj(sym), asof, months, start=max(cut) if cut else None)
+        if s is None:
+            out["skipped"][sym] = "PRICE_SOURCE_FAILED: no bar in the last 60 months up to the data date"
+            continue
+        out["symbols"][sym] = s
+    return out
+
+
+def lows_and_atr(bars: list[dict], asof: str) -> dict:
+    """G149: from split/bonus-adjusted bars dated on or before asof, the last 10 daily lows (oldest -> newest) and the
+    Wilder ATR(14) over the whole series (engine/algo/indicators.atr, as backtest.swing_atr_stop's input).
+    -> {"lows_10", "atr14", "store_date"} with a key left out and its reason in "skipped" {field: reason}."""
+    from algo import indicators as I
+    use = [b for b in bars if isinstance(b, dict) and str(b.get("date") or "") <= asof and _good(b.get("close"))]
+    out: dict = {"skipped": {}}
+    if not use or use[-1]["date"] != asof:
+        why = f"no adjusted bar on the data date {asof} in the store"
+        out["skipped"] = {"lows_10": why, "atr14": why}
+        return out
+    out["store_date"] = asof
+    lows = [b.get("low") for b in use[-LOWS_N:]]
+    if len(lows) < LOWS_N:
+        out["skipped"]["lows_10"] = f"short history ({len(lows)} of {LOWS_N} sessions)"
+    elif not all(_good(x) for x in lows):
+        out["skipped"]["lows_10"] = "a low is missing in the last 10 adjusted bars"
+    else:
+        out["lows_10"] = [round(x, 2) for x in lows]
+    hl = [(b.get("high"), b.get("low")) for b in use]
+    if len(use) <= ATR_N:
+        out["skipped"]["atr14"] = f"short history ({len(use)} bars; {ATR_N + 1} needed for ATR({ATR_N}))"
+    elif not all(_good(h) and _good(lo) for h, lo in hl):
+        out["skipped"]["atr14"] = "high / low missing on a bar in the store"
+    else:
+        a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in use], ATR_N)[-1]
+        if _good(a):
+            out["atr14"] = round(a, 2)
+        else:
+            out["skipped"]["atr14"] = "ATR could not be worked out"
+    return out
+
+
+def tick_basis(raw_bars: list[dict], calendar: list[str], asof: str, order_day: str) -> tuple[tuple[str, float] | None, str | None]:
+    """G150: NSE sets a stock's tick for a month from its close on the PREVIOUS month's last trading day. order_day =
+    the next NSE session after the signal close asof (holiday list), the day the order is for. -> ((date, raw close),
+    None) or (None, reason). The month before order_day is complete in the store calendar up to asof (order_day is
+    the very next session), so its last session is the calendar's last session of that month on or before asof. The
+    RAW (traded) close on that day is required - never an adjusted price, never a nearby day's close."""
+    if not order_day or order_day <= asof:
+        return None, "the next NSE session after the signal close is not known"
+    prev = _month_add(order_day[:7], -1)
+    days = [d for d in calendar if d[:7] == prev and d <= asof]
+    if not days:
+        return None, f"no store session in {prev} (the month before the order day {order_day})"
+    last = days[-1]
+    bar = next((b for b in raw_bars if isinstance(b, dict) and b.get("date") == last), None)
+    if bar is None or not _good(bar.get("close")):
+        return None, f"no raw close on {last} (the last session of {prev}) in the store"
+    return (last, round(bar["close"], 2)), None
+
+
+def order_helper_data(ps: PriceStore, symbols: list[str], asof: str, calendar: list[str], order_day: str | None,
+                      costs: dict | None) -> dict:
+    """DH-2b: per symbol {"lows_10", "atr14", "store_date", "nse_tick", "skipped": {field: reason}} for the BUY rows.
+    nse_tick = {tick, basis_close, basis_date, source}: the tick in force on order_day from the raw close on the last
+    session of the month before it (tick table: costs_tax.json nse_tick_size in force on order_day)."""
+    import costs_tax
+    table, tinfo = (None, {"reason": "the next NSE session after the signal close is not known (holiday list)"}) \
+        if not order_day else costs_tax.nse_tick_table_on(order_day, costs if costs is not None else None)
+    out = {}
+    for sym in sorted(set(symbols)):
+        e = ps.entry(sym) or {}
+        if e.get("status") != "ok" or ps.file_unreadable(sym) or "CORPORATE_ACTIONS_UNVERIFIED" in (e.get("flags") or []):
+            why = "no trustworthy series in the store (failed, unreadable or unverified corporate actions)"
+            out[sym] = {"skipped": {"lows_10": why, "atr14": why, "nse_tick": why}}
+            continue
+        r = lows_and_atr(ps.adj(sym), asof)
+        if table is None:
+            r["skipped"]["nse_tick"] = tinfo["reason"]
+        else:
+            basis, why = tick_basis(ps.raw(sym), calendar, asof, order_day)
+            if basis is None:
+                r["skipped"]["nse_tick"] = why
+            else:
+                r["nse_tick"] = {"tick": costs_tax.nse_tick_for(basis[1], table), "basis_close": basis[1],
+                                 "basis_date": basis[0], "source": tinfo["source"], "effective_from": tinfo["effective_from"],
+                                 "for_month": order_day[:7]}
+        out[sym] = r
+    return out

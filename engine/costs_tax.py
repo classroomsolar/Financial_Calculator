@@ -380,3 +380,80 @@ def harvest_value(loss_inr: float, offsets: str, *, loss_term: str = "ST",
     rate, _ = rate_on(cg[key], day)
     cess, _ = rate_on(cg["health_education_cess"], day)
     return round(loss_inr * rate * (1 + cess), 2)
+
+
+# ---------------------------------------------------------------- DH-2b (G150): the NSE tick size
+# costs_tax.json trading_costs_equity_delivery_nse.nse_tick_size (NSE circular NSE/CMTR/67133, 13 Mar 2025): price bands
+# with the tick of each. A band covers prices below up_to; upper_inclusive true also takes a price exactly at up_to
+# (the circular puts 1,000 / 5,000 / 10,000 / 20,000 in the lower band but 250 in the upper one). The last band has
+# up_to null. NSE sets a security's tick for a month from its close on the previous month's last trading day.
+def _pos_num(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x > 0
+
+
+def tick_table_errors(value) -> list[str]:
+    """Why a nse_tick_size value is not a usable band table ([] = usable)."""
+    if not isinstance(value, dict):
+        return ["nse_tick_size value is not an object"]
+    errs = []
+    if not isinstance(value.get("basis"), str) or not value["basis"].strip():
+        errs.append("nse_tick_size value has no basis text")
+    bands = value.get("bands")
+    if not isinstance(bands, list) or not bands:
+        return errs + ["nse_tick_size value has no bands"]
+    prev = 0.0
+    for i, b in enumerate(bands):
+        last = i == len(bands) - 1
+        if not isinstance(b, dict) or not _pos_num(b.get("tick")):
+            errs.append(f"band {i}: tick must be a positive number")
+            continue
+        if last:
+            if b.get("up_to") is not None:
+                errs.append("the last band must have up_to null (everything above the previous band)")
+            continue
+        if not _pos_num(b.get("up_to")) or b["up_to"] <= prev:
+            errs.append(f"band {i}: up_to must be a positive number above the previous band's")
+        else:
+            prev = b["up_to"]
+        if not isinstance(b.get("upper_inclusive"), bool):
+            errs.append(f"band {i}: upper_inclusive must be true or false")
+    return errs
+
+
+def nse_tick_for(price, value) -> float | None:
+    """The NSE tick (Rs) for a basis price under a band table; None for a bad price or an unusable table."""
+    if not _pos_num(price) or tick_table_errors(value):
+        return None
+    for b in value["bands"]:
+        up = b.get("up_to")
+        if up is None or price < up or (b.get("upper_inclusive") is True and price == up):
+            return float(b["tick"])
+    return None
+
+
+def nse_tick_table_on(on, constants: dict | None = None) -> tuple[dict | None, dict]:
+    """The nse_tick_size table in force on `on` -> (value or None, info {reason, effective_from, source, review_by}).
+    None (with the reason) when the file has no entry, the date is before the first entry (never the earliest one
+    used as an approximation), the entry in force is past its review_by / valid_until, or the table is malformed."""
+    c = constants if constants is not None else load_constants()
+    entries = (c.get("trading_costs_equity_delivery_nse") or {}).get("nse_tick_size")
+    info = {"reason": None, "effective_from": None, "source": None, "review_by": None}
+    if not isinstance(entries, list) or not entries:
+        info["reason"] = "no nse_tick_size entry in engine/config/costs_tax.json"
+        return None, info
+    value, ri = rate_on(entries, on)
+    chosen = [e for e in sorted(entries, key=lambda e: e["effective_from"]) if _d(e["effective_from"]) <= _d(on)]
+    e = chosen[-1] if chosen else None
+    if ri["approximate"] or e is None:
+        info["reason"] = f"{_d(on).isoformat()} is before the first nse_tick_size entry"
+        return None, info
+    info.update(effective_from=e["effective_from"], source=e.get("source"),
+                review_by=e.get("review_by") or e.get("valid_until"))
+    if ri["expired"]:
+        info["reason"] = f"the nse_tick_size entry is past its review date ({ri['expired_since']}): re-check NSE's circulars"
+        return None, info
+    errs = tick_table_errors(value)
+    if errs:
+        info["reason"] = "the nse_tick_size table is malformed: " + "; ".join(errs)
+        return None, info
+    return value, info

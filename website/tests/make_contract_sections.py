@@ -167,6 +167,20 @@ SECTOR_TREND = obj({
     "close above a rising average; FLAT = otherwise; SHORT_HISTORY (fewer than 70 sessions) and NO_DATA (no value on "
     "the signal close) carry a reason and no numbers. Display only: it never blocks, sizes or changes a BUY (the "
     "quantity effect comes only through S17's grade, DH-4). Re-checked by the validator.")
+NSE_TICK = obj({
+    "tick": dict(NUM_N, description="The NSE tick in Rs for this stock in for_month."),
+    "basis_close": dict(NUM_N, description="The stock's RAW (traded, not adjusted) close on basis_date."),
+    "basis_date": DATE,
+    "for_month": {"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$",
+                  "description": "The month the tick is for: the month of the next NSE session after the signal "
+                                 "close (the order day)."},
+    "source": STR, "effective_from": DATE_N},
+    ["tick", "basis_close", "basis_date", "for_month", "source"],
+    "Optional (DH-2b, G150; NSE circular NSE/CMTR/67133): the tick NSE uses for this stock in for_month, set from its "
+    "close on the last trading day of the month before (basis_date) with the bands of tax_constants.values."
+    "nse_tick_size (a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes the lower band's tick, 250 the upper's). "
+    "Absent (reason in order_helper_skipped) when that close is not in the store, the next session is not known or "
+    "no tick table is in force. Re-derived by the validator.")
 ROW_PROPS = {
     "symbol": STR, "name": STR_N, "sector": STR_N, "rank": INT_N, "score": NUM_N, "quality_pct": NUM_N,
     "momentum_pct": NUM_N,
@@ -189,6 +203,19 @@ ROW_PROPS = {
     "sector_trend": SECTOR_TREND,
     "case_against_skipped": arr(CASE_SKIP, description="Optional (G145): the checks skipped for missing data, with "
                                                          "their reasons. Absent when every check could run."),
+    "lows_10": arr(NUM_N, minItems=10, maxItems=10, description=(
+        "Optional (DH-2b, G149, S6): BUY rows only (a row the live-price guard moved to WATCH keeps it) - the last 10 "
+        "split/bonus-adjusted daily lows up to store_date, oldest first (market-data store, NSE official MCP)."
+        " Website: the suggested stop min(min(lows_10) - atr14, entry - atr14), research only (D116 (6)).")),
+    "atr14": dict(NUM_N, description="Optional (DH-2b, G149): ATR(14) of the same adjusted bars, Wilder smoothing "
+                                     "(engine/algo/indicators.atr, the input of backtest family 3 swing_atr)."),
+    "store_date": dict(DATE, description="Optional (DH-2b): the date of the last store bar used for lows_10 and "
+                                         "atr14 (always the signal close, data_asof)."),
+    "nse_tick": NSE_TICK,
+    "order_helper_skipped": {"type": "object", "additionalProperties": STR,
+                             "description": "Optional (DH-2b): lows_10 / atr14 / nse_tick that could not be worked "
+                                            "out for this row -> the reason (never guessed). Absent when all three "
+                                            "are present."},
     "label": {"type": "string", "enum": ["BUY", "WATCH"]},
     "blocked_by": arr(STR, "Blocking codes; empty on a BUY row."),
     "reason": STR, "reasons": arr(REASON),
@@ -266,7 +293,7 @@ TODAYS_LIST = obj({
     "rules": obj({"buy_sources": arr(STR), "weekly_check": STR, "algo": STR, "hard_rules": arr(STR), "never": STR,
                   "order": STR, "checks": STR, "entry": STR, "stop_loss": STR, "position_size": STR,
                   "paper_ledger": STR, "status": STR, "live_price": STR, "expert_called": STR,
-                  "case_against": STR, "sector_trend": STR},
+                  "case_against": STR, "sector_trend": STR, "order_helpers": STR},
                  ["hard_rules", "order", "checks", "weekly_check"]),
     "hard_rules_evidence": obj({"rule": STR, "text": STR, "source": STR_N, "asof": DATE_N}, ["text"]),
     "live_guard": LIVE_GUARD,
@@ -369,10 +396,44 @@ EXPERTS_THEMES = obj({
     "NSE stocks (best ranked first, capped). Evidence only (D18, D19): an expert call earns rank weight only through "
     "the scorecard and a theme never creates a BUY.")
 
+MONTH_END_CLOSES = obj({
+    "asof": DATE, "source": STR, "basis": STR, "months_max": {"const": 60}, "rule": STR,
+    "symbols": {"type": "object", "additionalProperties": obj({
+        "c": arr({"type": "array", "minItems": 2, "maxItems": 2,
+                  "description": "[YYYY-MM, split/bonus-adjusted close of the month's last store session]"},
+                 minItems=1, maxItems=60, description="Oldest first."),
+        "last_date": DATE, "last_partial": BOOL,
+        "high_5y": {"type": "array", "minItems": 2, "maxItems": 2,
+                    "description": "[highest adjusted daily close in the window, its date]"},
+        "from": DATE}, ["c", "last_date", "last_partial", "high_5y", "from"])},
+    "skipped": {"type": "object", "additionalProperties": STR}},
+    ["asof", "source", "basis", "months_max", "symbols", "skipped"],
+    "Optional, additive (DH-2b, G146; D119 (8)): for the BUY rows of todays_list, the month-end closes of up to the "
+    "last 5 years (60 months) and the 5-year high, from the market-data store (NSE official MCP, split/bonus "
+    "adjusted, not dividend adjusted - like price_history). The last month is partial (last_partial) when the data "
+    "date is before its last weekday. A series cut by an unadjusted demerger or a corporate-action residual starts at "
+    "'from' (G001). Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could "
+    "not build it (pipeline_status.sources.month_end_closes failed). Validator cap 60,000 bytes compact "
+    "(latest21.MONTH_END_MAX_BYTES, judgement: about 1.24 kB per stock). Website: Stock detail monthly view (SW-3).")
+NSE_TICK_SIZE = obj({
+    "value": obj({"bands": arr(obj({"up_to": NUM_N, "upper_inclusive": BOOL, "tick": {"type": "number"}},
+                                   ["up_to", "tick"]), minItems=1),
+                  "basis": STR, "review": STR, "applies_to": STR, "band_rule": STR}, ["bands", "basis"]),
+    "effective_from": DATE, "status": {"type": "string", "enum": ["VERIFIED", "SECONDARY", "ASSUMPTION", "VERIFY",
+                                                                  "UNVERIFIED"]},
+    "source": STR, "review_by": DATE, "valid_until": DATE, "expired": BOOL},
+    ["value", "effective_from", "status", "source"],
+    "Optional (DH-2b, G150): the NSE tick-size bands of NSE circular NSE/CMTR/67133 (13 Mar 2025, effective 15 Apr "
+    "2025), copied from engine/config/costs_tax.json trading_costs_equity_delivery_nse.nse_tick_size. A band covers "
+    "prices below up_to; upper_inclusive true also takes a price exactly at up_to; the last band has up_to null. NSE "
+    "applies the band of the stock's close on the previous month's last trading day (value.basis), not the current "
+    "price: each BUY row's own tick is todays_list.buy[].nse_tick. Absent when the costs file has no entry.")
+
 REASON_KEY = dict(STR_N, description="Why the section is absent from this file (the website shows it instead of "
                                      "the section; never SAMPLE text).")
 SECTIONS = {"todays_list": TODAYS_LIST, "todays_list_reason": REASON_KEY, "stock_news": STOCK_NEWS,
-            "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY}
+            "stock_news_reason": REASON_KEY, "experts_themes": EXPERTS_THEMES, "experts_themes_reason": REASON_KEY,
+            "month_end_closes": MONTH_END_CLOSES}
 READS = {"Today": ["todays_list", "todays_list_reason", "stock_news.symbols", "algo.signals", "algo.open_signals",
                    "sell_rules", "pipeline_status.sources.engine_mode.weekly_check", "watchlist", "red_flags",
                    "regime", "freshness"],
@@ -384,6 +445,8 @@ def apply(contract: dict) -> dict:
     props = contract["properties"]
     for k, v in SECTIONS.items():
         props[k] = v
+    # DH-2b (G150): the optional tick table inside the hand-kept tax_constants section
+    props["tax_constants"]["properties"]["values"]["properties"]["nse_tick_size"] = NSE_TICK_SIZE
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

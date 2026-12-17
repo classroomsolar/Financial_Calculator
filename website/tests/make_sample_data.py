@@ -45,7 +45,8 @@ TRI_NOT_AVAILABLE = ("The NSE MCP endpoint has no Nifty 50 TRI; the engine needs
 TAX_KEYS = {
     "trading_costs_equity_delivery_nse": [
         "brokerage_rate", "stt_buy_rate", "stt_sell_rate", "exchange_txn_rate", "sebi_fee_rate",
-        "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption"],
+        "stamp_duty_buy_rate", "gst_rate", "dp_charge_per_scrip_sell_inr", "slippage_rate_assumption",
+        "nse_tick_size"],
     "capital_gains_listed_equity_and_equity_mf": [
         "long_term_if_held_more_than_months", "stcg_rate", "ltcg_rate", "ltcg_annual_exemption_inr",
         "health_education_cess", "surcharge_cap_on_these_gains", "rebate_87a_applies_to_special_rate_gains",
@@ -60,6 +61,9 @@ def tax_constants_for(day: str, costs: dict | None = None) -> dict:
     values = {}
     for section, keys in TAX_KEYS.items():
         for key in keys:
+            # same rule as engine/decision/latest21.py OPTIONAL_TAX_KEYS (DH-2b): an optional key the file lacks is left out
+            if key in ("nse_tick_size",) and not any(e["effective_from"] <= day for e in (costs.get(section) or {}).get(key) or []):
+                continue      # optional: absent when the file has no entry in force on day (never the earliest)
             entries = sorted(costs[section][key], key=lambda e: e["effective_from"])
             chosen = [e for e in entries if e["effective_from"] <= day] or entries[:1]
             e = chosen[-1]
@@ -496,7 +500,7 @@ def news_sections(doc: dict) -> dict:
     todays = tl.build({**doc, "stock_news": stock_news, "experts_themes": experts_themes}, mode="morning",
                       finished_ist=GENERATED, stock_news=stock_news,
                       themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict(),
-                      sector_trends=sample_sector_trends(doc))
+                      sector_trends=sample_sector_trends(doc), order_data=sample_order_data(doc))
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
     from decision import live_quotes
@@ -504,6 +508,56 @@ def news_sections(doc: dict) -> dict:
                               checked_ist=GENERATED, fetch=None)
     todays["note"] = SAMPLE_LABEL + ". " + todays["note"]
     return {"stock_news": stock_news, "experts_themes": experts_themes, "todays_list": todays}
+
+
+def _sample_bars(doc, sym) -> list[dict]:
+    """SAMPLE daily bars from the sample price_history closes: made-up high / low 1.2% around each close (labelled
+    SAMPLE; the sample has no store), so the engine's own functions can run on them."""
+    ph = doc["price_history"]
+    return [{"date": d, "high": round(c * 1.012, 2), "low": round(c * 0.988, 2), "close": c}
+            for d, c in zip(ph["dates"], ph["closes"].get(sym) or []) if c is not None]
+
+
+def sample_order_data(doc) -> dict:
+    """DH-2b (G149, G150): SAMPLE lows_10 / atr14 / nse_tick for the buy-band rows, worked out by the ENGINE'S OWN
+    functions (prices.lows_and_atr, prices.tick_basis, costs_tax.nse_tick_for) from the sample bars and the live
+    costs_tax.json tick table. The order day is NEXT_OPEN; the tick basis is the sample's last November close."""
+    import costs_tax
+    from decision import prices
+    top = doc["model"]["top_n"]
+    table, info = costs_tax.nse_tick_table_on(NEXT_OPEN, json.loads(COSTS.read_text(encoding="utf-8")))
+    cal = doc["price_history"]["dates"]
+    out = {}
+    for w in doc["watchlist"]:
+        if not isinstance(w.get("rank"), int) or w["rank"] > top:
+            continue
+        bars = _sample_bars(doc, w["symbol"])
+        r = prices.lows_and_atr(bars, ASOF)
+        basis, why = prices.tick_basis(bars, cal, ASOF, NEXT_OPEN) if table else (None, info["reason"])
+        if basis is None:
+            r["skipped"]["nse_tick"] = why
+        else:
+            r["nse_tick"] = {"tick": costs_tax.nse_tick_for(basis[1], table), "basis_close": basis[1],
+                             "basis_date": basis[0], "source": info["source"], "effective_from": info["effective_from"],
+                             "for_month": NEXT_OPEN[:7]}
+        out[w["symbol"]] = r
+    return out
+
+
+def sample_month_end(doc) -> dict:
+    """G146 (DH-2b): SAMPLE month_end_closes for the list's BUY rows by the engine's own functions; the sample has
+    only about a year of closes, so fewer than 60 months (the real store has 5 years)."""
+    from decision import latest21, prices
+    st = {"symbols": {}, "skipped": {}}
+    for r in doc["todays_list"]["buy"]:
+        s = prices.month_end_series(_sample_bars(doc, r["symbol"]), ASOF, latest21.MONTH_END_MONTHS)
+        if s:
+            st["symbols"][r["symbol"]] = s
+        else:
+            st["skipped"][r["symbol"]] = "PRICE_SOURCE_FAILED: no sample closes"
+    blk = latest21.month_end_block(st, ASOF)
+    blk["source"] = SAMPLE_LABEL + " - " + blk["source"]
+    return blk
 
 
 def sample_sector_trends(doc) -> dict:
@@ -663,7 +717,8 @@ def sw2_sections(doc: dict) -> dict:
     """SW-2 (B4-2) blocks, built by the ENGINE'S OWN functions from the sample document: peak_staircase over the
     sample price_history (G073; the sample has no dividend factors), switch_on from a SAMPLE evidence block with no
     paper clock (G070: NOT_MET, the planner default stays the factor index funds) and live_prices as the engine writes
-    it for a list not published in market hours (G074: NOT_APPLICABLE, no prices)."""
+    it for a list not published in market hours (G074: NOT_APPLICABLE, no prices). DH-2b: also month_end_closes
+    (G146) for the list's BUY rows."""
     from decision import latest21, live_quotes, prices
     ph = doc["price_history"]
     st = {"symbols": {}, "skipped": {}}
@@ -676,7 +731,8 @@ def sw2_sections(doc: dict) -> dict:
                 "switch_on_test1": {"status": "NOT_MET", "parts": {"beats_nifty50_tri": True, "beats_blend": False}}}
     lp, _ = live_quotes.live_prices(doc, live_quotes.load_cfg(), GENERATED)
     return {"peak_staircase": latest21.peak_staircase_block(st, ASOF),
-            "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp}
+            "switch_on": latest21.switch_on_block(evidence, None, ASOF), "live_prices": lp,
+            "month_end_closes": sample_month_end(doc)}         # DH-2b (G146), after the list
 
 
 def main() -> None:
