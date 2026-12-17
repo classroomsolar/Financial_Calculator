@@ -203,3 +203,71 @@ def test_stale_or_missing_quality_lists_mean_no_buy(tmp_path, state, status):
     gated = [w for w in doc["watchlist"] if w["reasons"][:2] == ["COMPLETENESS_GATE", state]]
     assert len(gated) >= 100 and doc["model"]["ranked_count"] == 0
     assert by_symbol(doc["actions"])["SYNCRASH"]["rule"] == "D22b"         # protective sells still work
+
+
+# ---------------------------------------------------------------- DH-2b (G150 tick table, G146 month-end block)
+def test_tax_constants_carry_the_nse_tick_table_when_the_file_has_it():
+    import costs_tax
+    live = costs_tax.load_constants()
+    tc = latest21.tax_constants_for("2026-12-17", live)["values"]["nse_tick_size"]
+    assert tc["value"]["bands"][-1] == {"up_to": None, "tick": 5.0}
+    assert tc["effective_from"] == "2025-04-15" and "CMTR67133" in tc["source"]
+    assert tc["review_by"] and tc["expired"] is False
+    assert latest21.tax_constants_for("2099-01-01", live)["values"]["nse_tick_size"]["expired"] is True
+    assert "nse_tick_size" not in latest21.tax_constants_for("2025-04-14", live)["values"]   # before the circular
+    # the frozen 11 Dec 2026 copy has no tick entry: the key is simply absent (optional), never invented
+    assert "nse_tick_size" not in latest21.tax_constants_for("2026-12-04", COSTS)["values"]
+    assert "nse_tick_size" in latest21.OPTIONAL_TAX_KEYS
+
+
+def _bars(spec):
+    """[(date, close)] -> store-like adjusted bars (high / low 1% around the close)."""
+    return [{"date": d, "open": c, "high": round(c * 1.01, 2), "low": round(c * 0.99, 2), "close": c} for d, c in spec]
+
+
+def _weekdays(start, end):
+    import datetime as dt
+    d, e, out = dt.date.fromisoformat(start), dt.date.fromisoformat(end), []
+    while d <= e:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d += dt.timedelta(days=1)
+    return out
+
+
+def test_month_end_series_known_answer():
+    from decision import prices
+    days = _weekdays("2020-06-01", "2026-12-17")
+    bars = _bars([(d, 100.0 + i * 0.01) for i, d in enumerate(days)])
+    bars[days.index("2024-03-14")]["close"] = 999.0                   # the 5-year high, not a month end
+    s = prices.month_end_series(bars, "2026-12-17", months=60)
+    assert len(s["months"]) == 60
+    assert s["months"][0][0] == "2022-01" and s["months"][-1][0] == "2026-12"
+    # each month's close = the close of its last bar; December 2026 is partial (17 Dec is before 31 Dec)
+    nov = [b for b in bars if b["date"].startswith("2026-11")][-1]
+    assert s["months"][-2] == ("2026-11", round(nov["close"], 2), nov["date"])
+    assert s["last_partial"] is True and s["months"][-1][2] == "2026-12-17"
+    assert s["high"] == (999.0, "2024-03-14")
+    # a full last month is not partial; a bar after asof is never read (no look-ahead)
+    s2 = prices.month_end_series(bars, "2026-11-30", months=60)
+    assert s2["last_partial"] is False and s2["months"][-1][0] == "2026-11"
+    assert prices.month_end_series(bars, "2026-11-30", months=3)["months"][0][0] == "2026-09"
+    # a flagged cut date (unadjusted demerger) starts the window there: nothing older is read
+    s3 = prices.month_end_series(bars, "2026-12-17", months=60, start="2024-06-10")
+    assert s3["months"][0][0] == "2024-06" and s3["high"][1] >= "2024-06-10"
+
+
+def test_month_end_block_shape_and_size():
+    from decision import prices
+    days = _weekdays("2020-06-01", "2026-12-17")
+    bars = _bars([(d, 100.0 + i * 0.01) for i, d in enumerate(days)])
+    st = {"symbols": {"AAA": prices.month_end_series(bars, "2026-12-17")}, "skipped": {"BBB": "PRICE_SOURCE_FAILED: x"}}
+    blk = latest21.month_end_block(st, "2026-12-17")
+    a = blk["symbols"]["AAA"]
+    assert blk["asof"] == "2026-12-17" and blk["months_max"] == 60 and "adjusted" in blk["basis"]
+    assert a["c"][0] == ["2022-01", a["c"][0][1]] and len(a["c"]) == 60
+    assert a["last_partial"] is True and a["last_date"] == "2026-12-17"
+    assert a["high_5y"][0] >= max(x[1] for x in a["c"])
+    assert blk["skipped"] == {"BBB": "PRICE_SOURCE_FAILED: x"}
+    assert latest21.compact_size(a) < 1300                            # one stock: about 1.2 kB compact (60 months)
+    assert v.check_month_end_block({"data_asof": "2026-12-17", "month_end_closes": blk}, {"AAA"}) == []

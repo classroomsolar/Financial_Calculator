@@ -231,5 +231,68 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(regime_state(closes(0.001, n=100))["state"], "UNKNOWN")
 
 
+class NseTickSizeTests(unittest.TestCase):
+    """DH-2b (G150): the dated, sourced NSE tick table (NSE/CMTR/67133, 13 Mar 2025) and its band rule."""
+
+    def setUp(self):
+        import costs_tax
+        self.ct = costs_tax
+        self.live = load_constants()
+        self.entries = self.live["trading_costs_equity_delivery_nse"]["nse_tick_size"]
+        self.value = self.entries[-1]["value"]
+
+    def test_entry_is_dated_and_sourced_from_nse(self):
+        e = self.entries[-1]
+        self.assertEqual(e["effective_from"], "2025-04-15")
+        self.assertTrue(e["source"].startswith("https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf"))
+        self.assertIn("NSE/CMTR/67133", e["source_title"])
+        self.assertEqual(e["status"], "VERIFIED")
+        self.assertTrue(e["review_by"] and e["expiry_basis"] and e["read_on"] == "2026-12-17")
+        self.assertEqual(self.value["basis"], "previous month's last trading day close")
+        self.assertEqual([b["up_to"] for b in self.value["bands"]], [250, 1000, 5000, 10000, 20000, None])
+        self.assertEqual([b["tick"] for b in self.value["bands"]], [0.01, 0.05, 0.1, 0.5, 1.0, 5.0])
+        self.assertEqual([b.get("upper_inclusive") for b in self.value["bands"]],
+                         [False, True, True, True, True, None])
+        self.assertEqual(self.ct.tick_table_errors(self.value), [])
+
+    def test_band_edges_follow_the_circular(self):
+        cases = [(0.05, 0.01), (249.99, 0.01), (250, 0.05), (250.05, 0.05), (999.95, 0.05), (1000, 0.05),
+                 (1000.05, 0.1), (5000, 0.1), (5000.1, 0.5), (10000, 0.5), (10000.5, 1.0), (20000, 1.0),
+                 (20000.01, 5.0), (125000, 5.0)]
+        for price, tick in cases:
+            self.assertEqual(self.ct.nse_tick_for(price, self.value), tick, price)
+        for bad in (None, 0, -5, float("nan"), "100", True):
+            self.assertIsNone(self.ct.nse_tick_for(bad, self.value), bad)
+
+    def test_malformed_tables_are_refused(self):
+        import copy
+        def broken(fn):
+            v = copy.deepcopy(self.value)
+            fn(v)
+            return self.ct.tick_table_errors(v)
+        self.assertTrue(broken(lambda v: v["bands"].pop()))                               # no open top band
+        self.assertTrue(broken(lambda v: v["bands"][1].update(up_to=200)))                # not ascending
+        self.assertTrue(broken(lambda v: v["bands"][2].update(tick=0)))                   # tick not positive
+        self.assertTrue(broken(lambda v: v["bands"][0].update(upper_inclusive="no")))     # flag not a boolean
+        self.assertTrue(broken(lambda v: v.pop("basis")))
+        self.assertTrue(self.ct.tick_table_errors(None))
+        self.assertIsNone(self.ct.nse_tick_for(100, {"bands": []}))
+
+    def test_table_in_force_is_never_guessed(self):
+        v, info = self.ct.nse_tick_table_on("2026-12-17", self.live)
+        self.assertEqual(v, self.value)
+        self.assertIsNone(info["reason"])
+        self.assertEqual(info["effective_from"], "2025-04-15")
+        v, info = self.ct.nse_tick_table_on("2025-04-14", self.live)        # before the circular: no table
+        self.assertIsNone(v)
+        self.assertIn("before", info["reason"])
+        v, info = self.ct.nse_tick_table_on("2099-01-01", self.live)        # past review_by: expired, not used
+        self.assertIsNone(v)
+        self.assertIn("review", info["reason"])
+        v, info = self.ct.nse_tick_table_on("2026-12-17", {"trading_costs_equity_delivery_nse": {}})
+        self.assertIsNone(v)
+        self.assertIn("no nse_tick_size", info["reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

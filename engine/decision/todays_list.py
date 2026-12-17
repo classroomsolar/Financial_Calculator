@@ -53,6 +53,7 @@ as an algo position; a weight above the trim level is TRIM (D22d), never SELL; e
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -1121,10 +1122,38 @@ def expert_called_rows(doc: dict, *, rows_by: dict, top_n, flags: dict, exits: d
     return rows[:LIMITS["experts"]], len(rows)
 
 
+# ---------------------------------------------------------------- DH-2b order-helper data (G149, G150)
+ORDER_FIELDS = ("lows_10", "atr14", "nse_tick")
+ORDER_DATA_MISSING = "no order-helper data was worked out for this symbol in this run"
+ORDER_HELPERS_RULE = (
+    "DH-2b (G149, G150; D119, D116 (6)): display data for the website's order helpers, BUY rows only (a row the "
+    "live-price guard moved to WATCH keeps it); it never changes a label, a block or the order. lows_10 = the last "
+    "10 split/bonus-adjusted daily lows up to store_date (= the signal close), oldest first; atr14 = ATR(14) of the "
+    "same adjusted bars, Wilder smoothing (engine/algo/indicators.atr, the input of backtest family 3 swing_atr): "
+    "suggested stop = min(min(lows_10) - atr14, entry - atr14), research only beside the D22b stop. nse_tick = the "
+    "NSE tick for the order month (for_month = the month of the next NSE session): NSE sets it from the stock's RAW "
+    "close on the last trading day of the previous month (basis_close, basis_date), with the bands of "
+    "tax_constants.values.nse_tick_size (NSE/CMTR/67133; a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes "
+    "the lower band's tick, 250 the upper's). A field that could not be worked out is absent and "
+    "order_helper_skipped says why - never guessed.")
+
+
+def attach_order_data(r: dict, d: dict | None) -> None:
+    """Copy one symbol's order-helper data onto a BUY row; a missing field gets its reason in order_helper_skipped."""
+    d = d if isinstance(d, dict) else {}
+    for k in ("lows_10", "atr14", "store_date", "nse_tick"):
+        if d.get(k) is not None:
+            r[k] = copy.deepcopy(d[k])
+    sk = {f: str((d.get("skipped") or {}).get(f) or ORDER_DATA_MISSING) for f in ORDER_FIELDS if f not in r}
+    if sk:
+        r["order_helper_skipped"] = sk
+
+
 def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, themes_by_symbol: dict | None,
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
-          case_events_note: str | None = None, sector_trends: dict | None = None) -> dict:
+          case_events_note: str | None = None, sector_trends: dict | None = None,
+          order_data: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1135,7 +1164,10 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     each None -> those checks are skipped with their reason (case_against_skipped), never guessed.
     DH-3 (G166): sector_trends = sector_trend.build of the run; every BUY row gets sector_trend (tag 'against' when its
     sector is FALLING) and case-against check 7 (SECTOR_AGAINST since DH-3b, D121 (1); AR-E20) - display only, after
-    the list is decided; None -> no field, check 7 skipped with its reason."""
+    the list is decided; None -> no field, check 7 skipped with its reason.
+    DH-2b (G149, G150): order_data = prices.order_helper_data of the run ({symbol: {lows_10, atr14, store_date,
+    nse_tick, skipped}}); every BUY row gets the fields it has and order_helper_skipped {field: reason} for the rest
+    - display only, after the list is decided; None -> no field and no rules.order_helpers."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1217,6 +1249,15 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             continue
         if v is not None:
             r["sector_trend"] = v
+    # DH-2b (G149, G150): the order-helper data of each BUY, after the list is decided (display only)
+    for r in buy if order_data is not None else []:
+        try:
+            attach_order_data(r, order_data.get(r["symbol"]))
+        except Exception as e:  # noqa: BLE001 - a display-only step never stops the list
+            print(f"::warning::order-helper data failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+            for k in ("lows_10", "atr14", "store_date", "nse_tick"):
+                r.pop(k, None)
+            r["order_helper_skipped"] = {f: ORDER_DATA_MISSING for f in ORDER_FIELDS}
     # DH-1 (G145): the case against each BUY, after the list is decided (display only)
     # A fault in this display-only step must never stop the list: the row is published without the optional field.
     try:
@@ -1264,6 +1305,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                         "paper_ledger_action says when the ledger buys the stock.",
         "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening "
                   "or weekly run on the same close, before the next newspapers are read."}
+    if order_data is not None:
+        rules["order_helpers"] = ORDER_HELPERS_RULE
     browser = {"computed": "in your browser only; your file never leaves it and nothing about it is in this file",
                "inputs": ["watchlist[] rank / decision / triage_inputs / corporate_actions / flags / "
                           "components.price.close", "red_flags[]", "sell_rules", "price_history",

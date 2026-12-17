@@ -159,10 +159,39 @@ def test_a_clean_doc_passes_untouched(res):
 
 
 def test_optional_display_fields_constant_cites_the_audit():
-    assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices"}
+    assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
+                                                      "nse_tick_size", "order_helpers", "month_end_closes"}
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")
     assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]
+
+
+def test_malformed_order_helper_data_and_month_end_block_are_dropped_and_the_list_publishes(res):
+    """DH-2b (lead review I1): a validator error on the order-helper fields, the month-end block or the tick table
+    drops only them (WARNING line each); the doc then passes the full validator."""
+    doc = copy.deepcopy(res["doc"])
+    t = doc["todays_list"]
+    assert t["buy"] and "month_end_closes" in doc
+    r = t["buy"][0]
+    r["lows_10"] = [1.0] * 9                                       # one low short
+    r["nse_tick"] = {"tick": 0.37}                                 # no source, no basis
+    r.pop("order_helper_skipped", None)
+    sym = next(iter(doc["month_end_closes"]["symbols"]))
+    doc["month_end_closes"]["symbols"][sym]["c"].reverse()         # months not increasing
+    doc["tax_constants"]["values"]["nse_tick_size"] = {"value": {"bands": "x"}, "effective_from": "2025-04-15",
+                                                       "status": "VERIFIED", "source": "s", "review_by": "2027-06-17",
+                                                       "expired": "no"}
+    _rehash(doc)
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [], errors[:3]
+    for f in ("order_helpers", "month_end_closes", "nse_tick_size"):
+        assert any(f"{f} dropped" in ln for ln in lines), (f, lines)
+    assert "month_end_closes" not in doc and "nse_tick_size" not in doc["tax_constants"]["values"]
+    assert all(not {"lows_10", "atr14", "store_date", "nse_tick", "order_helper_skipped"} & set(x)
+               for x in t["buy"] + t["watch"]) and "order_helpers" not in t["rules"]
+    st = doc["pipeline_status"]["sources"]
+    assert st["order_helpers"]["status"] == "failed" and st["month_end_closes"]["status"] == "failed"
+    assert V.validate(doc, "2.1") == []
 
 
 # ---------------------------------------------------------------- AR-W18

@@ -1415,9 +1415,34 @@
     var t = { bands: e.value.bands, source: e.source, asof: e.effective_from || e.asof || null };
     return validTickTable(t) ? t : null;
   }
+  // A band covers prices below up_to; upper_inclusive true also takes a price exactly at up_to (NSE/CMTR/67133 puts
+  // 1,000 / 5,000 / 10,000 / 20,000 in the lower band, 250 in the upper one). DH-2b fix round 2.
   function tickFor(price, t) {
-    for (var i = 0; i < t.bands.length; i++) if (t.bands[i].up_to === null || price < t.bands[i].up_to) return num(t.bands[i].tick);
+    for (var i = 0; i < t.bands.length; i++) {
+      var b = t.bands[i];
+      if (b.up_to === null || price < b.up_to || (b.upper_inclusive === true && price === b.up_to)) return num(b.tick);
+    }
     return null;
+  }
+  // A short label for a tick source: 'NSE/CMTR/67133' from NSE's circular URL (.../CMTR67133.pdf), else the URL's
+  // file name, else the text itself (at most 60 characters) - never the long URL in a phone cell.
+  function tickSourceLabel(src) {
+    if (typeof src !== 'string' || !src) return '';
+    var m = /\/([A-Za-z]+)(\d+)\.pdf(?:[?#].*)?$/.exec(src);
+    if (m) return 'NSE/' + m[1].toUpperCase() + '/' + m[2];
+    if (/^https?:\/\//.test(src)) { var f = src.replace(/[?#].*$/, '').split('/').filter(Boolean).pop(); return f || src.slice(0, 60); }
+    return src.length > 60 ? src.slice(0, 57) + '...' : src;
+  }
+  // DH-2b (lead ruling, fix round 2): the BUY helpers round on the STOCK'S OWN NSE tick for the order month - the
+  // engine's todays_list.buy[].nse_tick (set from the previous month's last-session close, upper ends inclusive) - as
+  // a one-band table, so the buy limit AND the stop trigger use that tick even after the price crossed a band since
+  // the month end. Missing or invalid -> null (paise, 'tick size not loaded'). Never a tick from today's price.
+  function rowTickTable(nt) {
+    if (!nt || typeof nt !== 'object' || Array.isArray(nt) || !(num(nt.tick) > 0) || !isDate(nt.basis_date) ||
+        typeof nt.source !== 'string' || !nt.source) return null;
+    var t = { bands: [{ up_to: null, tick: num(nt.tick) }], source: tickSourceLabel(nt.source), asof: nt.basis_date,
+      for_month: typeof nt.for_month === 'string' ? nt.for_month : null };
+    return validTickTable(t) ? t : null;
   }
   function floorTo(x, t) { return round2(Math.floor(x / t + 1e-7) * t); }
   function ceilTo(x, t) { return round2(Math.ceil(x / t - 1e-7) * t); }
@@ -1434,8 +1459,8 @@
     var raw = buy * (1 - sp / 100), stick = tt ? tickFor(raw, tt) : null, stop = ceilTo(raw, stick || 0.01);
     var notes = [];
     if (!lim.uses_live) notes.push('From the previous close (no live price in the list): check the live price first.');
-    notes.push(tt ? 'Rounded to the NSE tick (' + tt.source + ', ' + tt.asof + ').' :
-      'NSE tick size not loaded from a sourced table: rounded to paise; your broker app may ask for the NSE tick (tick size not loaded).');
+    notes.push(tt ? 'Rounded to the NSE tick ' + tick + ' (' + tickSourceLabel(tt.source) + ', ' + (tt.bands.length === 1 ? 'set from the close of ' : '') + tt.asof + ').' :
+      "The stock's NSE tick is not known (tick size not loaded): rounded to paise; your broker app may ask for the NSE tick.");
     return { ok: true, buy_limit: buy, stop_trigger: stop, uses_live: lim.uses_live, basis: lim.basis, tick: tick, stop_tick: stick, tick_loaded: !!tt,
       stop_pct: sp, note: notes.join(' '),
       text: 'GTT numbers: buy limit ' + buy.toFixed(2) + ', stop trigger ' + stop.toFixed(2) + ' (' + sp + '% below the buy limit, D22b; a GTT does not trail, move it up yourself). ' + notes.join(' ') };
@@ -1560,7 +1585,7 @@
     taxableGain: taxableGain, checksPassed: checksPassed, checkInputs: checkInputs, seriesOf: seriesOf, newsEffective: newsEffective, CHECK_IDS: CHECK_IDS, newsScore: newsScore, newsSignal: newsSignal, holdingVerdict: holdingVerdict,
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
-    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

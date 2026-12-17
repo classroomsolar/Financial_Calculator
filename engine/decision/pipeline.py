@@ -866,7 +866,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "scorecard_rules": sc["rules"],
         "performance": perf,
         "sell_rules": latest21.sell_rules(model),
-        "tax_constants": latest21.tax_constants_for(asof, costs),
+        "tax_constants": latest21.tax_constants_for(asof, costs, order_day=(_case_sessions(asof, holidays, n=1) or [None])[0]),
         "watchlist": watch,
         "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
@@ -897,7 +897,9 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_stats=_case_stats(ps, doc.get("watchlist") or [], asof, status),
                  case_events=_case_events(rf_summary.get("filings_root"), now, holidays, status),
                  case_sessions=_case_sessions(asof, holidays),
-                 sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv))
+                 sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
+                 order_data=_order_data(ps, doc, asof, holidays, costs, status))
+    _month_end_closes(doc, ps, asof, status)          # G146 (DH-2b): after the list, for its BUY rows
     return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
@@ -929,6 +931,47 @@ def _sw2_blocks(doc, *, ps, symbols, asof, status, evidence_file, notes):
     except Exception as e:                           # noqa: BLE001 - fail closed: NOT_MET
         doc["switch_on"] = latest21.switch_on_failed(asof, e)
         notes.append("SWITCH_ON_FAILED: " + doc["switch_on"]["reason"])
+
+
+def _order_data(ps, doc, asof, holidays, costs, status):
+    """DH-2b wiring (G149, G150): lows_10 / atr14 / nse_tick for every rank-model candidate (watchlist rows inside the
+    buy band; the list copies them onto its BUY rows only). The order day = the next NSE session after the signal
+    close (holiday list); its month's tick comes from the previous month's last-session close. Display only; never
+    stops the run: on any fault the status says failed and the rows get no order-helper fields."""
+    try:
+        top_n = (doc.get("model") or {}).get("top_n")
+        syms = sorted(w["symbol"] for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")
+                      and isinstance(w.get("rank"), int) and not isinstance(w.get("rank"), bool)
+                      and isinstance(top_n, int) and w["rank"] <= top_n)
+        nxt = _case_sessions(asof, holidays, n=1)
+        order_day = nxt[0] if nxt else None
+        # ps.calendar is cached from the whole universe earlier in run() (the argument is then ignored), so one
+        # stock's missing bar can never remove a session from the month-end search
+        data = prices.order_helper_data(ps, syms, asof, ps.calendar(syms), order_day, costs)
+        status["order_helpers"] = {"status": "ok", "error": None, "asof": asof, "order_day": order_day,
+                                   "symbols": len(data), "with_tick": sum(1 for d in data.values() if "nse_tick" in d)}
+        return data
+    except Exception as e:  # noqa: BLE001
+        status["order_helpers"] = {"status": "failed", "error": f"{type(e).__name__}: {e}"[:200], "asof": None}
+        return None
+
+
+def _month_end_closes(doc, ps, asof, status):
+    """G146 (DH-2b): latest.json month_end_closes for the list's BUY rows. A fault (or a block over its size cap)
+    leaves the block out with the status failed - never a crash."""
+    try:
+        buy = [r["symbol"] for r in (doc.get("todays_list") or {}).get("buy") or []]
+        blk = latest21.month_end_block(prices.month_end_closes(ps, buy, asof, latest21.MONTH_END_MONTHS), asof)
+        size = latest21.compact_size(blk)
+        if size > latest21.MONTH_END_MAX_BYTES:
+            raise ValueError(f"block is {size} bytes, over the cap {latest21.MONTH_END_MAX_BYTES}")
+        doc["month_end_closes"] = blk
+        status["month_end_closes"] = {"status": "ok", "error": None, "asof": asof, "symbols": len(blk["symbols"]),
+                                      "skipped": len(blk["skipped"]), "bytes": size}
+    except Exception as e:  # noqa: BLE001
+        doc.pop("month_end_closes", None)
+        status["month_end_closes"] = {"status": "failed", "asof": None,
+                                      "error": f"month-end closes not built ({type(e).__name__}: {str(e)[:160]})"}
 
 
 def _case_stats(ps, watch, asof, status):
@@ -1058,7 +1101,8 @@ def _filing_items_for_link(rf_summary: dict, now, lookback) -> tuple[list[dict] 
 
 def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_csv, scorecard_rows, rf_rows, now,
                  filings_root, lookback, status, verdict, case_stats=None, link_items=None, link_latest=None,
-                 linker_failed=False, case_events=(None, None), case_sessions=None, sector_trends=None) -> None:
+                 linker_failed=False, case_events=(None, None), case_sessions=None, sector_trends=None,
+                 order_data=None) -> None:
     """Adds latest.json stock_news, experts_themes (W6 wiring) and todays_list (W7) to doc, in place.
 
     Morning run: built from that morning's facts (section status OK, todays_list FINAL). Evening / weekly run: the
@@ -1117,7 +1161,7 @@ def _todays_list(doc, *, mode, finished, edition, facts_doc, news_dir, universe_
                                            stock_news=sn, themes_by_symbol=themes_by, news=news, verdict=verdict,
                                            case_stats=case_stats, case_events=case_events[0],
                                            case_events_note=case_events[1], case_sessions=case_sessions,
-                                           sector_trends=sector_trends))
+                                           sector_trends=sector_trends, order_data=order_data))
         built["list_hash"] = tl.recompute_hash(built)           # after redaction (the same when nothing changed)
         doc["todays_list"] = built
         status["todays_list"] = {"status": "ok", "error": None, "asof": doc["data_asof"], "state": built["status"],

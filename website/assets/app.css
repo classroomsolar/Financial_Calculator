@@ -300,3 +300,5 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
   table.rt td{border:0;padding:5px 10px;min-width:0;max-width:none}
   table.rt td:before{display:block;content:attr(data-label);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700}
 }
+/* DH-2b (fix round 2): the GTT note and the chart-stop line wrap anywhere, so a long word never widens a phone cell */
+.gtt,.gtt small,.chartstop{overflow-wrap:anywhere;word-break:normal}

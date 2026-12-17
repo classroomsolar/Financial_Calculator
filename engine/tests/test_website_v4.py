@@ -1438,3 +1438,16 @@ def test_glossary_size_by_risk_and_quote_link_match_dh2():
     gen = (SITE / "tests" / "make_glossary.py").read_text(encoding="utf-8")
     assert "shares = floor(capital x risk% / 100 / (buy limit - stop trigger))" in gen and "checked on 16 Dec 2026" in gen
     assert "fill(t.formula)" in (SITE / "assets" / "help.js").read_text(encoding="utf-8")
+
+
+def test_tick_edge_vectors_match_the_engine_band_rule():
+    """DH-2b fix round 2: the JS tickFor vectors (upper_inclusive edges) give the same tick as engine
+    costs_tax.nse_tick_for on the same NSE/CMTR/67133 table; the website rounds BUY numbers on the row's nse_tick."""
+    for v in V["tick_for_edges"]:
+        table = {"bands": v["table"]["bands"], "basis": "previous month's last trading day close"}
+        for price, tick in v["cases"]:
+            assert costs_tax.nse_tick_for(price, table) == tick, price
+    live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
+    assert V["tick_for_edges"][0]["table"]["bands"] == live
+    js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert js.count("W.rowTickTable(r.nse_tick)") == 3 and "W.tickTableOf(" not in js

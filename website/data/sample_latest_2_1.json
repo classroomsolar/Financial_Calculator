@@ -2748,6 +2748,50 @@
     "review_by": "2027-12-06",
     "expired": false
    },
+   "nse_tick_size": {
+    "value": {
+     "bands": [
+      {
+       "up_to": 250,
+       "upper_inclusive": false,
+       "tick": 0.01
+      },
+      {
+       "up_to": 1000,
+       "upper_inclusive": true,
+       "tick": 0.05
+      },
+      {
+       "up_to": 5000,
+       "upper_inclusive": true,
+       "tick": 0.1
+      },
+      {
+       "up_to": 10000,
+       "upper_inclusive": true,
+       "tick": 0.5
+      },
+      {
+       "up_to": 20000,
+       "upper_inclusive": true,
+       "tick": 1.0
+      },
+      {
+       "up_to": null,
+       "tick": 5.0
+      }
+     ],
+     "basis": "previous month's last trading day close",
+     "review": "monthly: the tick for a calendar month is set from the security's closing price on the last trading day of the previous month (not the current price)",
+     "applies_to": "all securities excluding ETFs in series EQ, T0, BE, BZ, BO, RL, AF and their BL series (normal market)",
+     "band_rule": "A band covers prices below up_to; upper_inclusive true = a price exactly equal to up_to is in this band too (the circular puts exactly 1,000 / 5,000 / 10,000 / 20,000 in the lower band, but 250 in the upper band). The last band (up_to null) is everything above 20,000."
+    },
+    "effective_from": "2025-04-15",
+    "status": "VERIFIED",
+    "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+    "review_by": "2027-06-17",
+    "expired": false
+   },
    "long_term_if_held_more_than_months": {
     "value": 12,
     "effective_from": "2018-04-01",
@@ -13430,6 +13474,28 @@
      "reason": null,
      "tag": null
     },
+    "lows_10": [
+     1822.54,
+     1824.77,
+     1799.25,
+     1764.26,
+     1775.72,
+     1763.68,
+     1769.96,
+     1778.11,
+     1795.93,
+     1817.92
+    ],
+    "atr14": 47.96,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.1,
+     "basis_close": 1785.1,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
     "case_against": [
      {
       "code": "MARKET_FALL",
@@ -13576,6 +13642,28 @@
      "source": "SAMPLE DATA - not real (made-up index levels)",
      "reason": null,
      "tag": null
+    },
+    "lows_10": [
+     594.72,
+     593.26,
+     595.55,
+     607.39,
+     595.9,
+     600.95,
+     616.0,
+     610.73,
+     606.57,
+     605.15
+    ],
+    "atr14": 15.94,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.05,
+     "basis_close": 608.25,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
     },
     "case_against": [
      {
@@ -13725,6 +13813,28 @@
      "reason": null,
      "tag": "against"
     },
+    "lows_10": [
+     955.34,
+     959.26,
+     966.79,
+     965.66,
+     957.49,
+     957.74,
+     939.6,
+     951.72,
+     942.82,
+     943.54
+    ],
+    "atr14": 24.77,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.05,
+     "basis_close": 969.37,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
     "case_against": [
      {
       "code": "SECTOR_AGAINST",
@@ -13867,6 +13977,28 @@
      "source": "SAMPLE DATA - not real (made-up index levels)",
      "reason": null,
      "tag": "against"
+    },
+    "lows_10": [
+     425.75,
+     422.11,
+     418.47,
+     420.72,
+     416.67,
+     412.26,
+     409.67,
+     412.82,
+     402.55,
+     405.28
+    ],
+    "atr14": 11.49,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.05,
+     "basis_close": 417.27,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
     },
     "case_against": [
      {
@@ -14024,6 +14156,28 @@
      "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
      "tag": null
     },
+    "lows_10": [
+     1136.75,
+     1118.2,
+     1109.92,
+     1138.32,
+     1170.85,
+     1177.03,
+     1204.12,
+     1174.82,
+     1195.56,
+     1207.34
+    ],
+    "atr14": 32.58,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.1,
+     "basis_close": 1191.33,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
     "case_against": [
      {
       "code": "NEGATIVE_NEWS",
@@ -14171,6 +14325,28 @@
      "source": "SAMPLE DATA - not real (made-up index levels)",
      "reason": null,
      "tag": null
+    },
+    "lows_10": [
+     2375.23,
+     2304.58,
+     2348.57,
+     2322.71,
+     2266.47,
+     2243.47,
+     2175.14,
+     2162.51,
+     2198.19,
+     2183.48
+    ],
+    "atr14": 67.62,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.1,
+     "basis_close": 2270.72,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
     },
     "case_against": [
      {
@@ -14322,6 +14498,28 @@
      "source": "SAMPLE DATA - not real (made-up index levels)",
      "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
      "tag": null
+    },
+    "lows_10": [
+     185.82,
+     185.01,
+     181.62,
+     183.99,
+     182.41,
+     184.22,
+     182.25,
+     184.54,
+     183.21,
+     186.14
+    ],
+    "atr14": 5.12,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.01,
+     "basis_close": 186.46,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
     },
     "case_against": [
      {
@@ -14479,6 +14677,28 @@
      "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)",
      "tag": null
     },
+    "lows_10": [
+     748.63,
+     741.95,
+     754.79,
+     756.34,
+     759.08,
+     769.41,
+     776.53,
+     770.59,
+     774.2,
+     755.82
+    ],
+    "atr14": 19.53,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.05,
+     "basis_close": 778.76,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
+    },
     "case_against": [
      {
       "code": "MOMENTUM_ONLY",
@@ -14626,6 +14846,28 @@
      "source": "SAMPLE DATA - not real (made-up index levels)",
      "reason": null,
      "tag": "against"
+    },
+    "lows_10": [
+     139.95,
+     143.03,
+     142.26,
+     140.75,
+     140.81,
+     139.35,
+     138.47,
+     138.56,
+     139.69,
+     140.99
+    ],
+    "atr14": 3.7,
+    "store_date": "2026-12-04",
+    "nse_tick": {
+     "tick": 0.01,
+     "basis_close": 141.04,
+     "basis_date": "2026-11-30",
+     "source": "https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+     "effective_from": "2025-04-15",
+     "for_month": "2026-12"
     },
     "case_against": [
      {
@@ -15169,6 +15411,7 @@
    "position_size": "Rank model (D21): 20 positions at equal weight, 5% each at cost, at most 25% in one sector. Your browser turns this into rupees from your private profile (the planner's stock-model amount). Nothing about you is in this file.",
    "paper_ledger": "The model's paper ledger buys only at the weekly check (S5), and so does this list (D40); paper_ledger_action says when the ledger buys the stock.",
    "status": "FINAL = built by the morning run with that morning's news; PROVISIONAL = built by the evening or weekly run on the same close, before the next newspapers are read.",
+   "order_helpers": "DH-2b (G149, G150; D119, D116 (6)): display data for the website's order helpers, BUY rows only (a row the live-price guard moved to WATCH keeps it); it never changes a label, a block or the order. lows_10 = the last 10 split/bonus-adjusted daily lows up to store_date (= the signal close), oldest first; atr14 = ATR(14) of the same adjusted bars, Wilder smoothing (engine/algo/indicators.atr, the input of backtest family 3 swing_atr): suggested stop = min(min(lows_10) - atr14, entry - atr14), research only beside the D22b stop. nse_tick = the NSE tick for the order month (for_month = the month of the next NSE session): NSE sets it from the stock's RAW close on the last trading day of the previous month (basis_close, basis_date), with the bands of tax_constants.values.nse_tick_size (NSE/CMTR/67133; a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes the lower band's tick, 250 the upper's). A field that could not be worked out is absent and order_helper_skipped says why - never guessed.",
    "expert_called": "G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[].",
    "case_against": "Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver part comes with G152); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. Display only: the lines never block, size or change a BUY.",
    "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services index, and the basis line says why); an industry without an index uses the median daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first."
@@ -15552,7 +15795,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:hcekopjamdbbdgokiddlfipkfbipnehphplikkgkekbgmilaigpgaofpoagiadnk",
+  "list_hash": "sha256:fdomepceddpkbcaonkhlehhhnieonjgkpijebkdbfkinkbfgckoafndgooppjkej",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {
@@ -18139,5 +18382,582 @@
   },
   "prices": {},
   "note": "Live prices at the time of the morning run, for Jay's SELL / TRIM tickets in the browser. Prices move: check the live price in your broker app before ordering."
+ },
+ "month_end_closes": {
+  "asof": "2026-12-04",
+  "source": "SAMPLE DATA - not real - NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
+  "basis": "split/bonus-adjusted close of the last store session of each month",
+  "months_max": 60,
+  "rule": "G146 (D119 (8)): per BUY stock, the split/bonus-adjusted close of the last store session of each month for up to the last 60 months (c = [YYYY-MM, close], oldest first) and the highest adjusted daily close in that window (high_5y = [close, date]). The last month is partial (last_partial true) when the data date is before that month's last weekday; a holiday on it errs on the safe side. A stock whose series is cut by an unadjusted demerger or a corporate-action residual starts at that date ('from'). Not adjusted for dividends (like price_history).",
+  "symbols": {
+   "SMPL_ALPHA": {
+    "c": [
+     [
+      "2025-12",
+      1504.35
+     ],
+     [
+      "2026-01",
+      1426.72
+     ],
+     [
+      "2026-02",
+      1381.23
+     ],
+     [
+      "2026-03",
+      1413.85
+     ],
+     [
+      "2026-04",
+      1445.87
+     ],
+     [
+      "2026-05",
+      1599.05
+     ],
+     [
+      "2026-06",
+      1780.34
+     ],
+     [
+      "2026-07",
+      2014.11
+     ],
+     [
+      "2026-08",
+      2009.25
+     ],
+     [
+      "2026-09",
+      1807.84
+     ],
+     [
+      "2026-10",
+      1882.02
+     ],
+     [
+      "2026-11",
+      1785.1
+     ],
+     [
+      "2026-12",
+      1840.0
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     2080.8,
+     "2026-08-24"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_ARC": {
+    "c": [
+     [
+      "2025-12",
+      307.62
+     ],
+     [
+      "2026-01",
+      300.38
+     ],
+     [
+      "2026-02",
+      336.46
+     ],
+     [
+      "2026-03",
+      365.25
+     ],
+     [
+      "2026-04",
+      386.92
+     ],
+     [
+      "2026-05",
+      429.04
+     ],
+     [
+      "2026-06",
+      396.27
+     ],
+     [
+      "2026-07",
+      406.25
+     ],
+     [
+      "2026-08",
+      407.39
+     ],
+     [
+      "2026-09",
+      417.88
+     ],
+     [
+      "2026-10",
+      448.13
+     ],
+     [
+      "2026-11",
+      417.27
+     ],
+     [
+      "2026-12",
+      410.2
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     461.63,
+     "2026-11-10"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_BAY": {
+    "c": [
+     [
+      "2025-12",
+      2203.23
+     ],
+     [
+      "2026-01",
+      2341.85
+     ],
+     [
+      "2026-02",
+      2224.83
+     ],
+     [
+      "2026-03",
+      2235.24
+     ],
+     [
+      "2026-04",
+      2133.86
+     ],
+     [
+      "2026-05",
+      2217.5
+     ],
+     [
+      "2026-06",
+      2329.23
+     ],
+     [
+      "2026-07",
+      2461.36
+     ],
+     [
+      "2026-08",
+      2494.94
+     ],
+     [
+      "2026-09",
+      2515.61
+     ],
+     [
+      "2026-10",
+      2358.56
+     ],
+     [
+      "2026-11",
+      2270.72
+     ],
+     [
+      "2026-12",
+      2210.0
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     2624.18,
+     "2026-09-07"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_BETA": {
+    "c": [
+     [
+      "2025-12",
+      385.4
+     ],
+     [
+      "2026-01",
+      435.45
+     ],
+     [
+      "2026-02",
+      456.96
+     ],
+     [
+      "2026-03",
+      488.8
+     ],
+     [
+      "2026-04",
+      471.48
+     ],
+     [
+      "2026-05",
+      435.72
+     ],
+     [
+      "2026-06",
+      436.82
+     ],
+     [
+      "2026-07",
+      484.79
+     ],
+     [
+      "2026-08",
+      492.09
+     ],
+     [
+      "2026-09",
+      539.58
+     ],
+     [
+      "2026-10",
+      550.29
+     ],
+     [
+      "2026-11",
+      608.25
+     ],
+     [
+      "2026-12",
+      612.5
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     623.48,
+     "2026-12-01"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_COVE": {
+    "c": [
+     [
+      "2025-12",
+      533.07
+     ],
+     [
+      "2026-01",
+      542.12
+     ],
+     [
+      "2026-02",
+      503.11
+     ],
+     [
+      "2026-03",
+      538.86
+     ],
+     [
+      "2026-04",
+      558.1
+     ],
+     [
+      "2026-05",
+      647.13
+     ],
+     [
+      "2026-06",
+      624.6
+     ],
+     [
+      "2026-07",
+      611.48
+     ],
+     [
+      "2026-08",
+      620.36
+     ],
+     [
+      "2026-09",
+      702.47
+     ],
+     [
+      "2026-10",
+      673.84
+     ],
+     [
+      "2026-11",
+      778.76
+     ],
+     [
+      "2026-12",
+      765.0
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     785.96,
+     "2026-12-01"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_EPSILON": {
+    "c": [
+     [
+      "2025-12",
+      197.29
+     ],
+     [
+      "2026-01",
+      195.5
+     ],
+     [
+      "2026-02",
+      202.13
+     ],
+     [
+      "2026-03",
+      180.35
+     ],
+     [
+      "2026-04",
+      190.45
+     ],
+     [
+      "2026-05",
+      206.51
+     ],
+     [
+      "2026-06",
+      206.83
+     ],
+     [
+      "2026-07",
+      218.75
+     ],
+     [
+      "2026-08",
+      210.02
+     ],
+     [
+      "2026-09",
+      218.91
+     ],
+     [
+      "2026-10",
+      214.97
+     ],
+     [
+      "2026-11",
+      186.46
+     ],
+     [
+      "2026-12",
+      188.4
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     226.61,
+     "2026-08-07"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_ETA": {
+    "c": [
+     [
+      "2025-12",
+      117.69
+     ],
+     [
+      "2026-01",
+      123.08
+     ],
+     [
+      "2026-02",
+      134.54
+     ],
+     [
+      "2026-03",
+      143.2
+     ],
+     [
+      "2026-04",
+      134.97
+     ],
+     [
+      "2026-05",
+      124.08
+     ],
+     [
+      "2026-06",
+      129.0
+     ],
+     [
+      "2026-07",
+      137.64
+     ],
+     [
+      "2026-08",
+      141.03
+     ],
+     [
+      "2026-09",
+      139.72
+     ],
+     [
+      "2026-10",
+      137.39
+     ],
+     [
+      "2026-11",
+      141.04
+     ],
+     [
+      "2026-12",
+      142.7
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     146.88,
+     "2026-11-06"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_GAMMA": {
+    "c": [
+     [
+      "2025-12",
+      752.86
+     ],
+     [
+      "2026-01",
+      749.96
+     ],
+     [
+      "2026-02",
+      707.53
+     ],
+     [
+      "2026-03",
+      700.44
+     ],
+     [
+      "2026-04",
+      731.6
+     ],
+     [
+      "2026-05",
+      776.85
+     ],
+     [
+      "2026-06",
+      882.18
+     ],
+     [
+      "2026-07",
+      837.33
+     ],
+     [
+      "2026-08",
+      806.17
+     ],
+     [
+      "2026-09",
+      904.33
+     ],
+     [
+      "2026-10",
+      931.99
+     ],
+     [
+      "2026-11",
+      969.37
+     ],
+     [
+      "2026-12",
+      955.0
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     978.53,
+     "2026-11-25"
+    ],
+    "from": "2025-12-08"
+   },
+   "SMPL_ZETA": {
+    "c": [
+     [
+      "2025-12",
+      872.69
+     ],
+     [
+      "2026-01",
+      941.38
+     ],
+     [
+      "2026-02",
+      1096.11
+     ],
+     [
+      "2026-03",
+      1163.36
+     ],
+     [
+      "2026-04",
+      1214.86
+     ],
+     [
+      "2026-05",
+      1197.95
+     ],
+     [
+      "2026-06",
+      1151.8
+     ],
+     [
+      "2026-07",
+      1170.6
+     ],
+     [
+      "2026-08",
+      1019.67
+     ],
+     [
+      "2026-09",
+      1067.27
+     ],
+     [
+      "2026-10",
+      1031.34
+     ],
+     [
+      "2026-11",
+      1191.33
+     ],
+     [
+      "2026-12",
+      1222.0
+     ]
+    ],
+    "last_date": "2026-12-04",
+    "last_partial": true,
+    "high_5y": [
+     1230.12,
+     "2026-04-27"
+    ],
+    "from": "2025-12-08"
+   }
+  },
+  "skipped": {}
  }
 }
