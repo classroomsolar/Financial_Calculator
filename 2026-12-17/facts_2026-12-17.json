@@ -1,0 +1,4204 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-17",
+ "generated_at_ist": "2026-12-17T10:20:58+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 36,
+   "pages_read": 36,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count); identified by upload time (drive); no date in the file name",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 124,
+    "fixed": 4,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-17T08:53:17+05:30",
+   "unit": "text sections"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [
+   {
+    "id": "BS-p4-market-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "market_text": "Sensex and Nifty",
+     "stance": "BEARISH",
+     "levels_text": "Sensex 83,537.3 (-922.6); Nifty 25,666.7 (-233.9)",
+     "horizon_text": "Wednesday close",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Both benchmark indices closed sharply lower on Wednesday, per the front-page markets panel."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 13,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-market-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "market_text": "Sensex and Nifty 50",
+     "stance": "BEARISH",
+     "levels_text": "Nifty 50 25,666.70 (-0.9%); Sensex 83,537.32 (-1.09%)",
+     "horizon_text": "Wednesday session",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Indices fell as fear of Fed rate hikes after sticky US services inflation hit IT stocks and the Maharashtra farm relief package hit PSU banks; NSE-listed value fell Rs 4.05 trillion."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 31,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-market-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "market_text": "Indian equities reaction to US and EU trade deals",
+     "stance": "NEUTRAL",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Sham Chandak",
+     "firm": "Elios Financial Services",
+     "summary": "EU deal was a formality already priced in; market is not yet pricing in the interim US deal's positives due to lack of fine print and past false starts."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-market-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "market_text": "Indian equities reaction to trade deals",
+     "stance": "BULLISH",
+     "levels_text": null,
+     "horizon_text": "by mid-January",
+     "expert_name": "Narinder Wadhwa",
+     "firm": "SKI Capital Services",
+     "summary": "Sees only a lag effect; expects a positive market reaction to the US, Canada and EU trade agreements by mid-January after offshore managers return from Christmas break."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 27,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-market-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "market_text": "Nifty 50",
+     "stance": "BULLISH",
+     "levels_text": "29,500",
+     "horizon_text": "by December 2027",
+     "expert_name": null,
+     "firm": "Jefferies",
+     "summary": "Jefferies expects India's earnings growth to outpace EM peers as AI capex slows, supporting a Nifty target of 29,500 by December 2027, about 14 per cent upside."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 27,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-market-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "market_text": "India VIX",
+     "stance": "NOT_STATED",
+     "levels_text": "14.6 (+2.3%)",
+     "horizon_text": "December 16",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Volatility index rose slightly as the Nifty 50 fell 233.9 points to 25,666.7 in the market data panel."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   }
+  ],
+  "views": [
+   {
+    "id": "BS-p4-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "kind": "POLICY",
+     "subject_text": "India-EU free trade agreement",
+     "stance": "BULLISH",
+     "horizon_text": "three to four months to take effect",
+     "expert_name": null,
+     "firm": null,
+     "summary": "India and the EU signed a large trade pact in Brussels opening the bloc's market to Indian exporters and removing tariff disadvantages versus Bangladesh, Vietnam and Turkiye; takes effect after European Parliament ratification."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "kind": "COMMODITY",
+     "subject_text": "India energy imports from US (LNG, LPG vs light crude)",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "Harshraj Aggarwal",
+     "firm": "Yes Securities",
+     "summary": "Under the India-US interim trade framework, LNG and LPG rather than light crude are likely to dominate US energy imports, since Indian refineries suit medium-sour grades."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 26,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "kind": "SECTOR",
+     "subject_text": "Coal mining safety",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Analysis shows leading coal miners spend under 1 per cent of revenue on safety and rescue; mining accidents rose to 279 in 2025 from 214 in 2023."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN010304",
+      "name": "Minerals & Mining",
+      "path": [
+       "Commodities",
+       "Metals & Mining",
+       "Minerals & Mining"
+      ],
+      "text": "Coal mining safety"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 27,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p5-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 5,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "kind": "COMMODITY",
+     "subject_text": "India LPG and LNG sourcing from the US",
+     "stance": "NEUTRAL",
+     "horizon_text": "2026-30",
+     "expert_name": "Harshraj Aggarwal",
+     "firm": "Yes Securities",
+     "summary": "US LNG filled the gap while Qatar was under force majeure; state oil marketers contracted 2.75 MT of US LPG for next year, about 13 per cent of imports, aiming for 25 per cent."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Medical devices import duties (Budget 2027-28)",
+     "stance": "MIXED",
+     "horizon_text": "Union Budget 2027-28",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Multinational medtech body MTaI seeks basic customs duty cut to 2.5 per cent and removal of 5 per cent health cess; domestic makers (AiMeD) warn this would hurt local manufacturing."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Medical devices import duties (Budget 2027-28)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 30,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Auto components",
+     "stance": "BULLISH",
+     "horizon_text": "FY27",
+     "expert_name": null,
+     "firm": "Automotive Component Manufacturers Association of India (Acma)",
+     "summary": "Acma expects the auto component industry to grow over 10 per cent in FY27 on domestic demand and exports, though geopolitics and raw material prices weigh on margins."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_EXACT",
+      "level": "industry",
+      "code": "IN020102",
+      "name": "Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components",
+       "Auto Components"
+      ],
+      "text": "Auto components"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "kind": "SECTOR",
+     "subject_text": "Passenger vehicle and auto component exports to EU under FTA",
+     "stance": "BULLISH",
+     "horizon_text": "up to 14 years",
+     "expert_name": null,
+     "firm": null,
+     "summary": "FTA gives India an EU vehicle quota starting at 250,000 and reaching up to 625,000 from year 14, plus full CKD kit liberalisation; component makers also expected to gain."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Passenger vehicle and auto component exports to EU under FTA"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "kind": "SECTOR",
+     "subject_text": "Pharmaceuticals and medical devices exports to EU",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Generic drugmakers gain mainly through regulatory cooperation as they already have zero-duty access; FTA removes medtech tariffs up to 6.7 per cent and adds no IP obligations beyond TRIPS."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN060101",
+      "name": "Pharmaceuticals & Biotechnology",
+      "path": [
+       "Healthcare",
+       "Healthcare",
+       "Pharmaceuticals & Biotechnology"
+      ],
+      "text": "Pharmaceuticals and medical devices exports to EU"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "kind": "POLICY",
+     "subject_text": "India trade pacts in 2026 (EU, Canada CEPA, US interim deal)",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "India has trade pacts done or under negotiation with countries covering half of global GDP; Canada CEPA signed, US interim deal substantially concluded, talks with GCC and others ongoing."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "kind": "SECTOR",
+     "subject_text": "Steel exports to EU",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "India got a 1.94 mt country-specific EU steel quota, highest among allocations but below the 2.79 mt under the old safeguard regime; CBAM gets only a dialogue annex, no exemption."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN010301004",
+      "name": "Iron & Steel",
+      "path": [
+       "Commodities",
+       "Metals & Mining",
+       "Ferrous Metals",
+       "Iron & Steel"
+      ],
+      "text": "Steel exports to EU"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 30,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "kind": "SECTOR",
+     "subject_text": "IT/ITeS services and GCCs",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "EU commitments across 144 services subsectors and business mobility provisions are expected to help IT firms such as TCS, Infosys and Wipro diversify and boost GCCs and digital payments links."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0801",
+      "name": "Information Technology",
+      "path": [
+       "Information Technology",
+       "Information Technology"
+      ],
+      "text": "IT/ITeS services and GCCs"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 30,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "kind": "SECTOR",
+     "subject_text": "Agri and marine exports to EU (shrimp, basmati, textiles)",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "FTA gives preferential access on about 87 per cent of agri tariff lines and should lift marine and food exports, but strict EU phytosanitary and non-tariff barriers remain a concern."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0203",
+      "name": "Textiles",
+      "path": [
+       "Consumer Discretionary",
+       "Textiles"
+      ],
+      "text": "Agri and marine exports to EU (shrimp, basmati, textiles)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 30,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p14-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 14,
+     "unit": "text_section",
+     "printed_page": 8
+    },
+    "fact": {
+     "page": 14,
+     "kind": "THEME",
+     "subject_text": "Post-quantum cryptography and enterprise tech budgets",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": "Harrick Vin",
+     "firm": "Tata Consultancy Services (TCS)",
+     "summary": "TCS CTO says post-quantum cryptography turns cybersecurity from a run expense into change spending, competing with AI for budgets; financial services, insurance and pharma are moving faster on preparedness."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p15-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 15,
+     "unit": "text_section",
+     "printed_page": 8
+    },
+    "fact": {
+     "page": 15,
+     "kind": "THEME",
+     "subject_text": "Quick commerce consumption trends",
+     "stance": "BULLISH",
+     "horizon_text": "2026",
+     "expert_name": null,
+     "firm": "Swiggy Instamart",
+     "summary": "Instamart's annual report shows quick commerce used for high-value and unusual purchases: matcha orders up 455 per cent, protein orders up nearly 50 per cent, gold and silver orders surged 41X on Dhanteras."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p17-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 17,
+     "kind": "POLICY",
+     "subject_text": "India-EU FTA tariff terms (autos, wine, spirits, agri)",
+     "stance": "NOT_STATED",
+     "horizon_text": "phased over up to 10 years",
+     "expert_name": null,
+     "firm": null,
+     "summary": "India keeps phased cuts in sensitive sectors: EU car quota of 100,000 ICE vehicles rising to 160,000, EV tariff cuts only from year five, wine duty cut from 150 per cent to 75 per cent initially; dairy, cereals protected."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 39,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p17-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 17,
+     "kind": "SECTOR",
+     "subject_text": "Steel industry ferrous scrap supply",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Rajesh Agrawal",
+     "firm": "Commerce Secretary",
+     "summary": "EU will scrap restrictions on ferrous scrap exports to India, which imports about 1.1 million tonnes of scrap from Europe, helping steelmakers cut carbon footprint."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN010301004",
+      "name": "Iron & Steel",
+      "path": [
+       "Commodities",
+       "Metals & Mining",
+       "Ferrous Metals",
+       "Iron & Steel"
+      ],
+      "text": "Steel industry ferrous scrap supply"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p17-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 17,
+     "kind": "COMMODITY",
+     "subject_text": "India crude oil sourcing and refining",
+     "stance": "NEUTRAL",
+     "horizon_text": "by 2027",
+     "expert_name": "Abhishek Ranjan",
+     "firm": "S&P Global Energy CERA",
+     "summary": "India-US energy partnership could strengthen crude supply security and invite US investment in strategic reserves; refining capacity expansion of over 600,000 bpd by 2027 may lift product exports."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p17-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 17,
+     "kind": "POLICY",
+     "subject_text": "Indian audit and accounting firms global expansion",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": "Nirmala Sitharaman",
+     "firm": "Union Finance Ministry",
+     "summary": "Finance Minister urged Indian audit firms to consolidate, invest in technology and AI, and expand overseas to compete with global leaders, while preserving audit independence."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "kind": "RATES",
+     "subject_text": "Bank deposit rates",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "HDFC Bank, AU Small Finance Bank, SBI and ICICI Bank have raised term deposit rates in recent days, signalling rising deposit costs."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 22,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "kind": "OTHER",
+     "subject_text": "Overseas financing demand by Indian companies",
+     "stance": "BULLISH",
+     "horizon_text": "long term",
+     "expert_name": "Wendy Cheong",
+     "firm": "Moody's Ratings",
+     "summary": "Moody's opens a GIFT City office from January 1, 2027, citing growing overseas financing demand from infrastructure, energy transition, financial institutions and large corporates, and rising investor interest in Indian issuers."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 31,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p20-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "kind": "POLICY",
+     "subject_text": "Dredging and port infrastructure",
+     "stance": "NOT_STATED",
+     "horizon_text": "next decade",
+     "expert_name": null,
+     "firm": "NITI Aayog",
+     "summary": "NITI Aayog suggests infrastructure status and incentives for dredgers, estimating Rs 11,500 crore investment needed in large dredgers over the next decade."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 22,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p20-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 20,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 20,
+     "kind": "SECTOR",
+     "subject_text": "Delhi residential real estate circle rates",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "Bhupendra Pratap Singh",
+     "firm": "Mortgage Valuation Experts",
+     "summary": "Delhi raised residential circle rates by 20 per cent (A-G) and 10 per cent (H), first revision since 2014; experts say little impact as deals already exceed benchmarks."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0205",
+      "name": "Realty",
+      "path": [
+       "Consumer Discretionary",
+       "Realty"
+      ],
+      "text": "Delhi residential real estate circle rates"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p21-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 21,
+     "kind": "SECTOR",
+     "subject_text": "Sugar sector 2027-28 season",
+     "stance": "BEARISH",
+     "horizon_text": "2027-28 season",
+     "expert_name": "Harshwardhan Shahajirao Patil",
+     "firm": "National Federation of Cooperative Sugar Factories (NFCSF)",
+     "summary": "Drought has left only 30 per cent of cane planted in Maharashtra, Gujarat and Karnataka; 2027-28 output may struggle to cross 20 mt versus consumption of about 28 mt; ethanol allocation to cane feedstock just 8 per cent."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN040101002",
+      "name": "Sugar",
+      "path": [
+       "Fast Moving Consumer Goods",
+       "Fast Moving Consumer Goods",
+       "Agricultural Food & other Products",
+       "Sugar"
+      ],
+      "text": "Sugar sector 2027-28 season"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 38,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p21-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 21,
+     "kind": "MACRO",
+     "subject_text": "Tourism share of GDP",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Bhuvnesh Kumar",
+     "firm": "Tourism Ministry",
+     "summary": "Tourism Secretary says new surveys and a revived tourism satellite account should show tourism's GDP contribution far above the official 5.22 per cent for FY24."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p21-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 21,
+     "kind": "POLICY",
+     "subject_text": "India-US interim trade deal",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Trump said India agreed to cut or remove tariffs on all US industrial goods and buy most coal from the US; Opposition alleges surrender hurting farmers and MSMEs and demands details in Parliament."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 33,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p24-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 24,
+     "unit": "text_section",
+     "printed_page": 12
+    },
+    "fact": {
+     "page": 24,
+     "kind": "GLOBAL",
+     "subject_text": "US-China trade truce and G20",
+     "stance": "NOT_STATED",
+     "horizon_text": "truce expires January 10",
+     "expert_name": null,
+     "firm": null,
+     "summary": "At the G20 in Florida, Trump dined with Xi; Xinhua said the two agreed to cooperate on chips, but progress on extending the trade truce was unclear; Brazil, Canada, Mexico launched a pact without the US."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 36,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p25-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 25,
+     "unit": "text_section",
+     "printed_page": 13
+    },
+    "fact": {
+     "page": 25,
+     "kind": "SECTOR",
+     "subject_text": "Coal mine safety enforcement (editorial)",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Business Standard editorial",
+     "summary": "Editorial says the ECL Chinakuri blast exposes weak enforcement, an understaffed DGMS and risks of the mine developer-operator model; owners stay jointly liable and an independent inquiry is needed."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN030104001",
+      "name": "Coal",
+      "path": [
+       "Energy",
+       "Oil, Gas & Consumable Fuels",
+       "Consumable Fuels",
+       "Coal"
+      ],
+      "text": "Coal mine safety enforcement (editorial)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p25-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 25,
+     "unit": "text_section",
+     "printed_page": 13
+    },
+    "fact": {
+     "page": 25,
+     "kind": "GLOBAL",
+     "subject_text": "G20 Doral summit outcomes (editorial)",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Business Standard editorial",
+     "summary": "Editorial says the Doral G20 showed global fragmentation and transactional deal-making, omitting climate, tariffs and Ukraine; for India the highlight was the interim US trade deal."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 26,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p25-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 25,
+     "unit": "text_section",
+     "printed_page": 13
+    },
+    "fact": {
+     "page": 25,
+     "kind": "POLICY",
+     "subject_text": "Directions to depositories to freeze securities",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": "M S Sahoo and Sumit Agrawal",
+     "firm": null,
+     "summary": "Op-ed urges the Securities Markets Code to set a framework for freezing securities: named competent authorities, written authenticated orders, depository immunity and compensation for investors when directions are reversed."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "kind": "SECTOR",
+     "subject_text": "Export-oriented sectors after US trade deal",
+     "stance": "BULLISH",
+     "horizon_text": "long term",
+     "expert_name": null,
+     "firm": "Motilal Oswal Financial Services",
+     "summary": "Auto and components, capital goods, EMS, gems and jewellery, textiles and apparel, and cables and wires seen as key long-term beneficiaries of the US trade deal."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Export-oriented sectors after US trade deal"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 26,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "kind": "CURRENCY",
+     "subject_text": "Rupee and current account",
+     "stance": "BEARISH",
+     "horizon_text": "Q3FY27",
+     "expert_name": null,
+     "firm": "BofA Securities",
+     "summary": "Trade pacts help allay concerns on the widening goods deficit at the margin, but a large Q3FY27 deficit may create headwinds for rupee stability."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "kind": "SECTOR",
+     "subject_text": "IT stocks",
+     "stance": "BEARISH",
+     "horizon_text": "short term",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Nifty IT fell 2.71 per cent on Fed rate-hike fears and a rising rupee; HCLTech and Infosys led losses; the index lost 6.24 per cent in a week."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_SYNONYM",
+      "level": "sector",
+      "code": "IN0801",
+      "name": "Information Technology",
+      "path": [
+       "Information Technology",
+       "Information Technology"
+      ],
+      "text": "IT stocks"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "kind": "SECTOR",
+     "subject_text": "Public sector banks",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Dnyanada Vaidya",
+     "firm": "Axis Securities",
+     "summary": "Maharashtra's Rs 57,557 crore farm relief raises collection and asset-quality concerns for PSBs with state exposure, which could lift credit costs and hurt earnings."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_SYNONYM",
+      "level": "basic_industry",
+      "code": "IN050102001",
+      "name": "Public Sector Bank",
+      "path": [
+       "Financial Services",
+       "Financial Services",
+       "Banks",
+       "Public Sector Bank"
+      ],
+      "text": "Public sector banks"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "kind": "SECTOR",
+     "subject_text": "Public sector banks - pension liability",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Karan Gupta",
+     "firm": "India Ratings & Research",
+     "summary": "Says the SC's December 11 ruling on retrospective pension revision for retired bank staff could hit PSBs more than the drought relief, as reimbursement from the government may take time."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN050102001",
+      "name": "Public Sector Bank",
+      "path": [
+       "Financial Services",
+       "Financial Services",
+       "Banks",
+       "Public Sector Bank"
+      ],
+      "text": "Public sector banks - pension liability"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 30,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "kind": "SECTOR",
+     "subject_text": "Banks with microfinance exposure",
+     "stance": "BEARISH",
+     "horizon_text": "near term",
+     "expert_name": "Siddhartha Khemka",
+     "firm": "Motilal Oswal",
+     "summary": "Weakening microfinance collections in drought-hit areas could keep lenders with rural microfinance exposure under pressure."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0501",
+      "name": "Financial Services",
+      "path": [
+       "Financial Services",
+       "Financial Services"
+      ],
+      "text": "Banks with microfinance exposure"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "kind": "SECTOR",
+     "subject_text": "Jefferies sector allocation India",
+     "stance": "MIXED",
+     "horizon_text": "FY28",
+     "expert_name": null,
+     "firm": "Jefferies",
+     "summary": "Overweight financials, power, hospitals, travel, consumer tech, property; underweight IT, staples, energy, materials; expects auto earnings growth to accelerate to 20 per cent and cement to 29 per cent in FY28."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Jefferies sector allocation India"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 31,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-view-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "kind": "POLICY",
+     "subject_text": "Sebi framework for electronic gold receipts",
+     "stance": "NOT_STATED",
+     "horizon_text": "from January 7",
+     "expert_name": null,
+     "firm": "Sebi",
+     "summary": "Sebi issued a comprehensive framework for electronic gold receipts and SOPs for vault managers storing bullion, effective January 7."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 19,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p32-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 32,
+     "unit": "text_section",
+     "printed_page": 17
+    },
+    "fact": {
+     "page": 32,
+     "kind": "SECTOR",
+     "subject_text": "Two-wheelers",
+     "stance": "BEARISH",
+     "horizon_text": "near term",
+     "expert_name": null,
+     "firm": "Kotak Research / Axis Securities / Nomura Research",
+     "summary": "Industry may grow about 14 per cent in FY27, but near-term risks include weak monsoon, a 75 bps repo hike, January price hikes and ABS rules from April 2028 that may cut volumes 3-4 per cent."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_SYNONYM",
+      "level": "basic_industry",
+      "code": "IN020101002",
+      "name": "2/3 Wheelers",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components",
+       "Automobiles",
+       "2/3 Wheelers"
+      ],
+      "text": "Two-wheelers"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 36,
+     "detail": null
+    }
+   }
+  ],
+  "stock_calls": [
+   {
+    "id": "BS-p30-call-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "company_text": "IndusInd Bank",
+     "ticker_text": null,
+     "action_text": "upgraded to buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "some brokerages (unnamed)",
+     "call_type": "fundamental",
+     "summary": "Column notes some brokerages upgraded IndusInd Bank to buy and raised target prices after its PACE strategy targeting 1.5 per cent RoA by FY30."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INDUSINDBK",
+      "matched_name": "IndusInd Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "HDFC Bank",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HDFCBANK",
+      "matched_name": "HDFC Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Bharti",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "AMBIGUOUS: Bharti could be BHARTIARTL (Bharti Airtel Ltd.) | BHARTIHEXA (Bharti Hexacom Ltd.)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Eternal",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ETERNAL",
+      "matched_name": "Eternal Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Adani Energy",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "SHORT_NAME",
+      "nse_symbol": "ADANIENSOL",
+      "matched_name": "Adani Energy Solutions Ltd.",
+      "in_master": true,
+      "detail": "short form of the listed name, unique in the master"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Max Health",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.70, runner-up 0.59)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "TVS",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks (printed as TVS)."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "AMBIGUOUS: TVS could be TVSMOTOR (TVS Motor Company Ltd.)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 10,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "GMR",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.44)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Lodha",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "LODHA",
+      "matched_name": "Lodha Developers Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Groww",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "GROWW",
+      "matched_name": "Billionbrains Garage Ventures Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-call-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Welspun Corp",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Named among Jefferies' top 10 India picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "WELCORP",
+      "matched_name": "Welspun Corp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p32-call-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 32,
+     "unit": "text_section",
+     "printed_page": 17
+    },
+    "fact": {
+     "page": 32,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "action_text": "sell",
+     "action": "SELL",
+     "entry_text": null,
+     "target_text": "5,000",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Kotak Research",
+     "call_type": "fundamental",
+     "summary": "Kotak sees Hero losing share in shrinking 110cc commuter segment, from 27.4 per cent in FY26 to about 25.6 per cent by FY30; stock at Rs 5,270."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "5,000",
+      "parse": "SINGLE",
+      "value": 5000.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 27,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p32-call-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 32,
+     "unit": "text_section",
+     "printed_page": 17
+    },
+    "fact": {
+     "page": 32,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "action_text": "neutral",
+     "action": "HOLD",
+     "entry_text": null,
+     "target_text": "5,258",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": "Kapil Singh",
+     "firm": "Nomura Research",
+     "call_type": "fundamental",
+     "summary": "Nomura says Hero, with 99 per cent of domestic volumes below 125cc, faces the highest impact from ABS and safety rules effective April 2028."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "5,258",
+      "parse": "SINGLE",
+      "value": 5258.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   }
+  ],
+  "company_news": [
+   {
+    "id": "BS-p4-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "HDFC Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised term deposit rates on select tenures by up to 35 bps (45 bps for seniors) effective December 16; top rate 6.90 per cent general, 7.50 per cent seniors."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HDFCBANK",
+      "matched_name": "HDFC Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 29,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Larsen and Toubro (L&T)",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "Former long-serving chairman A M Naik died aged 84 after prolonged illness; he led L&T as CEO from 1999 and chairman till 2023."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "LT",
+      "matched_name": "Larsen & Toubro Ltd.",
+      "in_master": true,
+      "detail": "part 'Larsen and Toubro' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 23,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Ajax Engineering",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "POSITIVE",
+     "summary": "Board approved acquisition of Veerya Attachments (stocks in the news panel)."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.90, runner-up 0.88)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Bhageria Industries",
+     "ticker_text": null,
+     "category": "REGULATORY",
+     "sentiment": "POSITIVE",
+     "summary": "Received GMP compliance certificate from a Swedish agency for its Vapi API facility."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.82, runner-up 0.81)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 13,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "One Mobikwik Systems",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Partnered with HDBFS to expand credit access across India."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.56, runner-up 0.49)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 9,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Paisalo Digital",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "POSITIVE",
+     "summary": "Its Rs 200 crore NCD Tranche II was oversubscribed 1.6 times."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALL_NSE_NAME",
+      "nse_symbol": "PAISALO",
+      "matched_name": "Paisalo Digital Ltd.",
+      "in_master": false,
+      "detail": "exact listed name; outside the Nifty 500 (NSE equity list, series EQ)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Premier Energies",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Signed a strategic partnership with US solar manufacturer Heliene."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "PREMIERENE",
+      "matched_name": "Premier Energies Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 9,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p7-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 7,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 7,
+     "company_text": "VIP Industries",
+     "ticker_text": null,
+     "category": "PRODUCT_LAUNCH",
+     "sentiment": "NEUTRAL",
+     "summary": "Launched premium luggage brand Savoy Paris priced Rs 10,000-22,000 to lift margins after an EBITDA-level loss in Q2 FY27; reviewing costs; no revenue target set for the brand."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.89, runner-up 0.86)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p7-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 7,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 7,
+     "company_text": "Samvardhana Motherson International",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "POSITIVE",
+     "summary": "Announced acquisitions of Philippines-based IMI (52.7 per cent stake, aiming up to 100 per cent) and Japan's Akebono Brake Industry; targets valued at up to $533 million combined, entering EMS and braking."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "MOTHERSON",
+      "matched_name": "Samvardhana Motherson International Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 32,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p7-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 7,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 7,
+     "company_text": "TVS Motor",
+     "ticker_text": null,
+     "category": "LEGAL",
+     "sentiment": "NEUTRAL",
+     "summary": "Madras High Court assured Lakshmi Venu, daughter of chairman emeritus Venu Srinivasan, protection of rights in her suit seeking partition of family assets held mainly via VS Trust."
+    },
+    "derived": {
+     "resolution": {
+      "status": "SHORT_NAME",
+      "nse_symbol": "TVSMOTOR",
+      "matched_name": "TVS Motor Company Ltd.",
+      "in_master": true,
+      "detail": "short form of the listed name, unique in the master"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p7-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 7,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 7,
+     "company_text": "Tata Motors Passenger Vehicles (TMPV)",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "Plans about Rs 4,000 crore new unit at Sanand, Gujarat, starting 2028, as it targets capacity of 1.3 million by FY31; November retail sales grew 16.6 per cent to 67,252 units."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TMPV",
+      "matched_name": "Tata Motors Passenger Vehicles Ltd.",
+      "in_master": true,
+      "detail": "part 'Tata Motors Passenger Vehicles' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 31,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "Maruti Suzuki",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Seen well placed to use India's new EU vehicle quota; exported a record 447,774 vehicles in FY26, over half of India's PV exports, and says EV exports will become more attractive as duty falls."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALIAS",
+      "nse_symbol": "MARUTI",
+      "matched_name": "Maruti Suzuki India Ltd.",
+      "in_master": true,
+      "detail": "aliases.csv"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p14-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 14,
+     "unit": "text_section",
+     "printed_page": 8
+    },
+    "fact": {
+     "page": 14,
+     "company_text": "Tata Consultancy Services (TCS)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "CTO Harrick Vin says TCS has worked on quantum-safe cryptography since 2016 and is building a platform-led approach to help enterprises migrate."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TCS",
+      "matched_name": "Tata Consultancy Services Ltd.",
+      "in_master": true,
+      "detail": "part 'Tata Consultancy Services' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 22,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p15-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 15,
+     "unit": "text_section",
+     "printed_page": 8
+    },
+    "fact": {
+     "page": 15,
+     "company_text": "Swiggy (Instamart)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Instamart's 2026 annual trends report notes rising high-value orders, AI-assisted shopping and its first LPG delivery."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": "part 'Swiggy' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 16,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "IndusInd Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Investor presentation targets doubling mid-market and supply-chain share of wholesale book to 40 per cent and RoA above 1.5 per cent by FY30, from 0.87 per cent in Q2FY27; plans 110 branches in FY27."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INDUSINDBK",
+      "matched_name": "IndusInd Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 34,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "HDFC Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised term deposit rates by up to 35 bps (45 bps for seniors) from December 16; rates now 3-6.90 per cent for general citizens."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HDFCBANK",
+      "matched_name": "HDFC Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 24,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "AU Small Finance Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised peak FD and RD rates by 20 bps to 7.60 per cent for general and 8.10 per cent for senior citizens from December 16."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "AUBANK",
+      "matched_name": "AU Small Finance Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "State Bank of India (SBI)",
+     "ticker_text": null,
+     "category": "PRODUCT_LAUNCH",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised retail term deposit rates on select tenures and launched a 777-day deposit at 6.75 per cent from December 15."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SBIN",
+      "matched_name": "State Bank of India",
+      "in_master": true,
+      "detail": "part 'State Bank of India' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "ICICI Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Raised retail term deposit rates by 15-35 bps; senior citizen rates up 5-45 bps, top rate 7.50 per cent."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ICICIBANK",
+      "matched_name": "ICICI Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 19,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p19-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "company_text": "IDFC First Bank",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board approved Durgesh Pandey and Joydeep Dutta as independent directors for four years from December 17, subject to shareholder approval."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "IDFCFIRSTB",
+      "matched_name": "IDFC First Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "company_text": "Bank of Maharashtra",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Shares fell 9.03 per cent to 94.85 after Maharashtra announced a Rs 57,557 crore drought relief package for farmers, raising asset-quality concerns."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "MAHABANK",
+      "matched_name": "Bank of Maharashtra",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 22,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "company_text": "State Bank of India (SBI)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Shares dropped 4.06 per cent to Rs 1,074 amid PSU bank selloff over Maharashtra farm relief and pension liability concerns."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SBIN",
+      "matched_name": "State Bank of India",
+      "in_master": true,
+      "detail": "part 'State Bank of India' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Svatantra Microfin",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Its Rs 2,115 crore IPO was subscribed 37 per cent on day one; QIB portion 1.07 times, retail 11 per cent."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.54, runner-up 0.54)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 21,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "Sillverton Industries",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "POSITIVE",
+     "summary": "Paper maker's Rs 425 crore IPO was fully subscribed (1.06 times) on day one."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.71, runner-up 0.70)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 14,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p32-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 32,
+     "unit": "text_section",
+     "printed_page": 17
+    },
+    "fact": {
+     "page": 32,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "category": "RESULTS",
+     "sentiment": "NEGATIVE",
+     "summary": "November wholesale volumes fell 7.8 per cent year-on-year; exports down 16.8 per cent, declining for the fifth straight month; motorcycle sales fell 9.5 per cent."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "company_text": "Data Patterns India",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Top gainer among F&O stocks on NSE, closing at Rs 5,049, up 8.7 per cent; hit a 52-week high."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "DATAPATTNS",
+      "matched_name": "Data Patterns (India) Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 19,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "company_text": "Wakefit Innovations",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Volume surged 245x over its two-week average on NSE; stock closed at Rs 152.7, up 17.4 per cent."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.61, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "company_text": "Bajaj Auto",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Snapped a seven-day winning streak on BSE, closing at Rs 10,490.0, down 2.9 per cent."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "BAJAJ-AUTO",
+      "matched_name": "Bajaj Auto Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "company_text": "Leela Palaces Hotels & Resorts",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Hit a fresh high of Rs 781; stock has surged 88 per cent this fiscal."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.49, runner-up 0.46)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p35-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 35,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 35,
+     "company_text": "Jenburkt Pharmaceuticals",
+     "ticker_text": null,
+     "category": "DIVIDEND_BUYBACK",
+     "sentiment": "POSITIVE",
+     "summary": "Board meets December 17 to consider an open-market buyback of equity shares via stock exchange route."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.83, runner-up 0.83)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 16,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p35-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 35,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 35,
+     "company_text": "Kotak Mahindra Bank",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets December 19 to consider enabling resolution for private placement of unsecured NCDs/bonds during FY 2027-28."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "KOTAKBANK",
+      "matched_name": "Kotak Mahindra Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 17,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p35-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 35,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 35,
+     "company_text": "Refex Renewable",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets December 17 to consider raising funds through a rights issue of equity shares."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.53)"
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   }
+  ],
+  "red_flags": [
+   {
+    "id": "BS-p4-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Coal India (Eastern Coalfields Ltd)",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Methane blast at Chinakuri 3 mine owned by state-run ECL killed at least 18 workers, with around 40 still trapped; West Bengal government and Coal India to pay Rs 97 lakh to each deceased miner's family."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "COALINDIA",
+      "matched_name": "Coal India Ltd.",
+      "in_master": true,
+      "detail": "part 'Coal India' of the printed text"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 36,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p25-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 25,
+     "unit": "text_section",
+     "printed_page": 13
+    },
+    "fact": {
+     "page": 25,
+     "company_text": "Eastern Coalfields Ltd (ECL)",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Editorial: methane explosion at ECL's Chinakuri No 3 mine killed 18; workers reportedly warned of gas leak; allegations of excessive blasting and poor ventilation warrant an independent probe."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.45, runner-up 0.44)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 28,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "company_text": "CreditAccess Grameen",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "declining collection efficiency in Maharashtra",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Latest business update points to falling collection efficiency in Maharashtra, raising possibility of higher credit costs and near-term earnings pressure, per Motilal Oswal's Siddhartha Khemka."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "CREDITACC",
+      "matched_name": "CreditAccess Grameen Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 25,
+     "detail": null
+    }
+   }
+  ],
+  "macro_figures": [
+   {
+    "id": "BS-p4-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Sensex close",
+     "value_text": "83,537.3",
+     "unit_text": null,
+     "period_text": "Wednesday",
+     "summary": "Down 922.6 over previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "83,537.3",
+      "parse": "SINGLE",
+      "value": 83537.3,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 5,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Nifty close",
+     "value_text": "25,666.7",
+     "unit_text": null,
+     "period_text": "Wednesday",
+     "summary": "Down 233.9 over previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "25,666.7",
+      "parse": "SINGLE",
+      "value": 25666.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 5,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Rupee vs dollar",
+     "value_text": "92.1",
+     "unit_text": "Rs per $",
+     "period_text": "Wednesday",
+     "summary": "Previous close 92.0."
+    },
+    "derived": {
+     "value": {
+      "text": "92.1",
+      "parse": "SINGLE",
+      "value": 92.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 3,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Brent crude",
+     "value_text": "88.1",
+     "unit_text": "$/bbl",
+     "period_text": "Wednesday, 9pm IST",
+     "summary": "Previous close 86.0."
+    },
+    "derived": {
+     "value": {
+      "text": "88.1",
+      "parse": "SINGLE",
+      "value": 88.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 3,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Gold (10gm)",
+     "value_text": "1,24,396.0",
+     "unit_text": "Rs",
+     "period_text": "Wednesday",
+     "summary": "Down Rs 792.0; IBJA market rate excluding GST."
+    },
+    "derived": {
+     "value": {
+      "text": "1,24,396.0",
+      "parse": "SINGLE",
+      "value": 124396.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 8,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "US crude oil flows to India",
+     "value_text": "126,000",
+     "unit_text": "barrels per day",
+     "period_text": "January-November 2026",
+     "summary": "Down 48 per cent from 242,000 bpd in the same period last year, per S&P Global Commodities at Sea."
+    },
+    "derived": {
+     "value": {
+      "text": "126,000",
+      "parse": "SINGLE",
+      "value": 126000.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 19,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p4-macro-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 4,
+     "name": "Mining accidents in India",
+     "value_text": "279",
+     "unit_text": "accidents",
+     "period_text": "2025",
+     "summary": "Up from 214 in 2023; coal mines accounted for 61-82 per cent of accidents."
+    },
+    "derived": {
+     "value": {
+      "text": "279",
+      "parse": "SINGLE",
+      "value": 279.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 14,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p5-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 5,
+     "unit": "text_section",
+     "printed_page": 3
+    },
+    "fact": {
+     "page": 5,
+     "name": "India LNG imports",
+     "value_text": "over 25 million tonnes",
+     "unit_text": "tonnes",
+     "period_text": "2025",
+     "summary": "India is among the world's largest LNG buyers, per CERA data."
+    },
+    "derived": {
+     "value": {
+      "text": "over 25 million tonnes",
+      "parse": "SINGLE",
+      "value": 25.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p6-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 6,
+     "name": "Auto component exports to North America",
+     "value_text": "$4.07 billion",
+     "unit_text": "USD",
+     "period_text": "H1 FY27",
+     "summary": "Up 11.8 per cent year-on-year, outpacing overall component export growth of 4.6 per cent."
+    },
+    "derived": {
+     "value": {
+      "text": "$4.07 billion",
+      "parse": "SINGLE",
+      "value": 4.07,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 14,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p7-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 7,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 7,
+     "name": "Standalone auto component exports",
+     "value_text": "$12.7 billion",
+     "unit_text": "USD",
+     "period_text": "H1 FY27",
+     "summary": "Up 4.6 per cent; imports rose 6.3 per cent to $13.1 billion, giving a trade deficit of nearly $400 million."
+    },
+    "derived": {
+     "value": {
+      "text": "$12.7 billion",
+      "parse": "SINGLE",
+      "value": 12.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p8-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "text_section",
+     "printed_page": 4
+    },
+    "fact": {
+     "page": 8,
+     "name": "Domestic passenger vehicle retail sales",
+     "value_text": "473,673",
+     "unit_text": "units",
+     "period_text": "November 2026",
+     "summary": "Highest ever for November, per Fada data."
+    },
+    "derived": {
+     "value": {
+      "text": "473,673",
+      "parse": "SINGLE",
+      "value": 473673.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 7,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "name": "India passenger vehicle exports",
+     "value_text": "860,000",
+     "unit_text": "vehicles",
+     "period_text": "FY26",
+     "summary": "Out of 5.38 million PVs produced in FY26, per commerce ministry."
+    },
+    "derived": {
+     "value": {
+      "text": "860,000",
+      "parse": "SINGLE",
+      "value": 860000.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p10-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 10,
+     "name": "EU imports of pharmaceuticals and medical devices",
+     "value_text": "$642.1 billion",
+     "unit_text": "USD",
+     "period_text": "CY25",
+     "summary": "India's exports of these to the EU were $4.6 billion against global exports of $31.5 billion."
+    },
+    "derived": {
+     "value": {
+      "text": "$642.1 billion",
+      "parse": "SINGLE",
+      "value": 642.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 16,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "name": "India-EU goods trade",
+     "value_text": "about $136 billion",
+     "unit_text": "USD",
+     "period_text": "FY25",
+     "summary": "Exports around $76 billion and imports $60 billion; the EU is India's largest goods trading partner."
+    },
+    "derived": {
+     "value": {
+      "text": "about $136 billion",
+      "parse": "SINGLE",
+      "value": 136.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 16,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "name": "India steel export quota in EU",
+     "value_text": "1.94 million tonnes",
+     "unit_text": "tonnes",
+     "period_text": "new EU regime from July 1, 2026",
+     "summary": "Above 1.64 mt in FTA text, below 2.79 mt under previous safeguard; out-of-quota duty is 50 per cent."
+    },
+    "derived": {
+     "value": {
+      "text": "1.94 million tonnes",
+      "parse": "SINGLE",
+      "value": 1.94,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 18,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p11-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "text_section",
+     "printed_page": 6
+    },
+    "fact": {
+     "page": 11,
+     "name": "EU marine imports",
+     "value_text": "$64.6 billion",
+     "unit_text": "USD",
+     "period_text": "CY2025",
+     "summary": "India's share only $1.3 billion; India's global marine exports $7.8 billion."
+    },
+    "derived": {
+     "value": {
+      "text": "$64.6 billion",
+      "parse": "SINGLE",
+      "value": 64.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p18-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 18,
+     "name": "HSBC Flash India Composite PMI Output Index",
+     "value_text": "58.2",
+     "unit_text": "points",
+     "period_text": "December 2026 (flash)",
+     "summary": "Up from 56.6 in November; seven-month high, 65th consecutive month above 50, led by manufacturing."
+    },
+    "derived": {
+     "value": {
+      "text": "58.2",
+      "parse": "SINGLE",
+      "value": 58.2,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p19-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 19,
+     "unit": "text_section",
+     "printed_page": 10
+    },
+    "fact": {
+     "page": 19,
+     "name": "India exports to EU in key FTA beneficiary sectors",
+     "value_text": "33,497.6",
+     "unit_text": "$ mn",
+     "period_text": "CY24",
+     "summary": "Total for sectors such as chemicals, apparel, base metals, gems, leather getting duty-free entry; commerce department data."
+    },
+    "derived": {
+     "value": {
+      "text": "33,497.6",
+      "parse": "SINGLE",
+      "value": 33497.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 17,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p21-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 21,
+     "name": "India sugar production estimate",
+     "value_text": "around 27.5 mt",
+     "unit_text": "million tonnes",
+     "period_text": "2026-27 season",
+     "summary": "NFCSF expects output not to cross 28 mt; India may need to import 2.5-2.7 mt to keep closing stock of 4.7-4.9 mt."
+    },
+    "derived": {
+     "value": {
+      "text": "around 27.5 mt",
+      "parse": "SINGLE",
+      "value": 27.5,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 22,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p21-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "text_section",
+     "printed_page": 11
+    },
+    "fact": {
+     "page": 21,
+     "name": "Tourism share of GDP (official)",
+     "value_text": "5.22",
+     "unit_text": "per cent",
+     "period_text": "FY24",
+     "summary": "Of this, 2.72 percentage points came from goods and services sold to tourists."
+    },
+    "derived": {
+     "value": {
+      "text": "5.22",
+      "parse": "SINGLE",
+      "value": 5.22,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 13,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p24-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 24,
+     "unit": "text_section",
+     "printed_page": 12
+    },
+    "fact": {
+     "page": 24,
+     "name": "IMF tranche to Pakistan",
+     "value_text": "$1.2 billion",
+     "unit_text": "USD",
+     "period_text": "December 2026",
+     "summary": "Disbursed under EFF and RSF programmes, per State Bank of Pakistan."
+    },
+    "derived": {
+     "value": {
+      "text": "$1.2 billion",
+      "parse": "SINGLE",
+      "value": 1.2,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 11,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p25-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 25,
+     "unit": "text_section",
+     "printed_page": 13
+    },
+    "fact": {
+     "page": 25,
+     "name": "Coal mine fatalities (DGMS)",
+     "value_text": "54",
+     "unit_text": "deaths",
+     "period_text": "2025",
+     "summary": "In 44 accidents, versus 49 deaths in 38 accidents in 2024; DGMS had 87 vacancies against 269 sanctioned inspecting posts."
+    },
+    "derived": {
+     "value": {
+      "text": "54",
+      "parse": "SINGLE",
+      "value": 54.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 20,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "name": "Rupee vs US dollar (Tuesday close)",
+     "value_text": "91.99",
+     "unit_text": "Rs per $",
+     "period_text": "Tuesday",
+     "summary": "Nine-month high, up from 92.18."
+    },
+    "derived": {
+     "value": {
+      "text": "91.99",
+      "parse": "SINGLE",
+      "value": 91.99,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 5,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "name": "Nifty PSU Bank index",
+     "value_text": "9,231.45",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Fell 3.75 per cent, worst sector on NSE."
+    },
+    "derived": {
+     "value": {
+      "text": "9,231.45",
+      "parse": "SINGLE",
+      "value": 9231.45,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 8,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "name": "Nifty IT index",
+     "value_text": "32,949.80",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Down 2.71 per cent."
+    },
+    "derived": {
+     "value": {
+      "text": "32,949.80",
+      "parse": "SINGLE",
+      "value": 32949.8,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 4,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p30-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 30,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 30,
+     "name": "Nifty Bank index",
+     "value_text": "63,250.95",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Down 1.3 per cent."
+    },
+    "derived": {
+     "value": {
+      "text": "63,250.95",
+      "parse": "SINGLE",
+      "value": 63250.95,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 4,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "name": "Nifty Midcap 100",
+     "value_text": "61,866.15",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Down 0.78 per cent; Nifty Smallcap 100 fell 0.84 per cent to 19,659.15."
+    },
+    "derived": {
+     "value": {
+      "text": "61,866.15",
+      "parse": "SINGLE",
+      "value": 61866.15,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 13,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p31-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 31,
+     "unit": "text_section",
+     "printed_page": 16
+    },
+    "fact": {
+     "page": 31,
+     "name": "Maharashtra farm relief package",
+     "value_text": "57,557",
+     "unit_text": "Rs crore",
+     "period_text": "December 2026",
+     "summary": "Drought relief for farmers announced by CM Devendra Fadnavis."
+    },
+    "derived": {
+     "value": {
+      "text": "57,557",
+      "parse": "SINGLE",
+      "value": 57557.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 9,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "name": "FII net equity investment",
+     "value_text": "14569",
+     "unit_text": "Rs crore",
+     "period_text": "Dec till date",
+     "summary": "FIIs net buyers in December so far; 2026 till date net equity is -109445 crore."
+    },
+    "derived": {
+     "value": {
+      "text": "14569",
+      "parse": "SINGLE",
+      "value": 14569.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 15,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "name": "MF net equity investment",
+     "value_text": "7007",
+     "unit_text": "Rs crore",
+     "period_text": "December till date",
+     "summary": "Mutual funds' 2026 till date net equity investment shown as 451156 crore."
+    },
+    "derived": {
+     "value": {
+      "text": "7007",
+      "parse": "SINGLE",
+      "value": 7007.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 12,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "name": "India VIX",
+     "value_text": "14.6",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Up 2.3 per cent from 14.2."
+    },
+    "derived": {
+     "value": {
+      "text": "14.6",
+      "parse": "SINGLE",
+      "value": 14.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 6,
+     "detail": null
+    }
+   },
+   {
+    "id": "BS-p34-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 34,
+     "unit": "text_section",
+     "printed_page": 18
+    },
+    "fact": {
+     "page": 34,
+     "name": "Nifty put-call ratio (market)",
+     "value_text": "0.5",
+     "unit_text": null,
+     "period_text": "December 16",
+     "summary": "Market put open interest 3826.5 mn versus call 7509.6 mn."
+    },
+    "derived": {
+     "value": {
+      "text": "0.5",
+      "parse": "SINGLE",
+      "value": 0.5,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "PASS",
+     "words": 10,
+     "detail": null
+    }
+   }
+  ]
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}

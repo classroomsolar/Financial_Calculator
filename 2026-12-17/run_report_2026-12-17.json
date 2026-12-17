@@ -1,0 +1,3040 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-17",
+ "generated_at_ist": "2026-12-17T10:20:58+05:30",
+ "mode": "claude_session",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no file for today in the folder"
+  },
+  {
+   "paper": "BS",
+   "status": "PARTIAL",
+   "pages_total": 36,
+   "pages_read": 36,
+   "pages_unconfirmed": [],
+   "note": "text route (Drive file over 10 MB): page = text section, not printed page; pictures/charts not read; last page not provable (text route has no page count); identified by upload time (drive); no date in the file name",
+   "pages_unreadable": 0,
+   "verify": {
+    "verified_by": "sub-agent",
+    "checked": 124,
+    "fixed": 4,
+    "deleted": 0
+   },
+   "partial_reasons": [
+    "TEXT_ROUTE",
+    "PAGES_UNPROVEN"
+   ],
+   "uploaded_at_ist": "2026-12-17T08:53:17+05:30",
+   "unit": "text sections"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 36,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "paper": "BS",
+   "file_name": "BS ● Delhi ● 17‹12‹2026.pdf",
+   "route": "text",
+   "status": "OPENED",
+   "pages": 36,
+   "created_time": "2026-12-17T03:23:17.691Z",
+   "time_source": "drive",
+   "printed_page_headers": 18
+  }
+ ],
+ "items_kept": {
+  "market_views": 6,
+  "views": 38,
+  "stock_calls": 13,
+  "company_news": 32,
+  "red_flags": 3,
+  "macro_figures": 32
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "PASS": 124
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_NAME": 27,
+   "UNRESOLVED": 15,
+   "SHORT_NAME": 2,
+   "EXACT_SYMBOL": 2,
+   "ALL_NSE_NAME": 1,
+   "ALIAS": 1
+  }
+ },
+ "pdfs_downloaded": 1,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": {
+  "date": "2026-12-17",
+  "sources": [
+   {
+    "paper": "FE",
+    "name": "Financial Express",
+    "status": "MISSING",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   },
+   {
+    "paper": "ET",
+    "name": "Economic Times",
+    "status": "MISSING",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   },
+   {
+    "paper": "Mint",
+    "name": "Mint",
+    "status": "MISSING",
+    "pages_read": 0,
+    "pages_total": null,
+    "pages_unreadable": 0,
+    "unit": "pages",
+    "verify": null,
+    "uploaded_at_ist": null,
+    "items": 0
+   },
+   {
+    "paper": "BS",
+    "name": "Business Standard",
+    "status": "PARTIAL",
+    "pages_read": 36,
+    "pages_total": 36,
+    "pages_unreadable": 0,
+    "unit": "text sections",
+    "verify": {
+     "verified_by": "sub-agent",
+     "checked": 124,
+     "fixed": 4,
+     "deleted": 0
+    },
+    "uploaded_at_ist": "2026-12-17T08:53:17+05:30",
+    "items": 124
+   }
+  ],
+  "red_flags": {
+   "total": 3,
+   "by_source": {
+    "BS": 3
+   }
+  },
+  "expert_calls": 13,
+  "expert_stocks": 8,
+  "expert_calls_unresolved": 4,
+  "themes": [
+   "auto_ev",
+   "banking",
+   "coal",
+   "crude_oil",
+   "fmcg",
+   "gold",
+   "infrastructure",
+   "it_services",
+   "metals",
+   "natural_gas",
+   "nbfc",
+   "pharma",
+   "real_estate",
+   "shipping_ports",
+   "steel",
+   "sugar",
+   "textiles"
+  ],
+  "theme_mentions": 28
+ },
+ "expert_theme_table": {
+  "note": "Facts only (paper, page, date); ranks and decisions are added by the morning engine run (engine/news/themes.analyse). Not for the chat reply.",
+  "experts": [
+   {
+    "id": "BS-p30-call-1",
+    "symbol": "INDUSINDBK",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "IndusInd Bank",
+    "action": "BUY",
+    "call": "BUY",
+    "expert": null,
+    "firm": "some brokerages (unnamed)",
+    "source_id": "none--some-brokerages-unnamed",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Column notes some brokerages upgraded IndusInd Bank to buy and raised target prices after its PACE strategy targeting 1.5 per cent RoA by FY30.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-1",
+    "symbol": "HDFCBANK",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "HDFC Bank",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-10",
+    "symbol": "WELCORP",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Welspun Corp",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-2",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Bharti",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-3",
+    "symbol": "ETERNAL",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Eternal",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-4",
+    "symbol": "ADANIENSOL",
+    "resolved": true,
+    "resolution": "SHORT_NAME",
+    "company_text": "Adani Energy",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-5",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "Max Health",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-6",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "TVS",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks (printed as TVS).",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-7",
+    "symbol": null,
+    "resolved": false,
+    "resolution": "UNRESOLVED",
+    "company_text": "GMR",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-8",
+    "symbol": "LODHA",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "Lodha",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p31-call-9",
+    "symbol": "GROWW",
+    "resolved": true,
+    "resolution": "EXACT_SYMBOL",
+    "company_text": "Groww",
+    "action": "OTHER",
+    "call": null,
+    "expert": null,
+    "firm": "Jefferies",
+    "source_id": "none--jefferies",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": null,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": null,
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Named among Jefferies' top 10 India picks.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p32-call-1",
+    "symbol": "HEROMOTOCO",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Hero MotoCorp",
+    "action": "SELL",
+    "call": "SELL",
+    "expert": null,
+    "firm": "Kotak Research",
+    "source_id": "none--kotak-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 5000.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "5,000",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 32,
+    "page_label": "p.17",
+    "date": "2026-12-17",
+    "summary": "Kotak sees Hero losing share in shrinking 110cc commuter segment, from 27.4 per cent in FY26 to about 25.6 per cent by FY30; stock at Rs 5,270.",
+    "scorecard": null
+   },
+   {
+    "id": "BS-p32-call-2",
+    "symbol": "HEROMOTOCO",
+    "resolved": true,
+    "resolution": "EXACT_NAME",
+    "company_text": "Hero MotoCorp",
+    "action": "HOLD",
+    "call": "HOLD",
+    "expert": "Kapil Singh",
+    "firm": "Nomura Research",
+    "source_id": "kapil-singh--nomura-research",
+    "call_type": "fundamental",
+    "entry": null,
+    "target": 5258.0,
+    "stop_loss": null,
+    "entry_text": null,
+    "target_text": "5,258",
+    "stop_loss_text": null,
+    "horizon": null,
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 32,
+    "page_label": "p.17",
+    "date": "2026-12-17",
+    "summary": "Nomura says Hero, with 99 per cent of domestic volumes below 125cc, faces the highest impact from ABS and safety rules effective April 2028.",
+    "scorecard": null
+   }
+  ],
+  "themes": [
+   {
+    "theme": "crude_oil",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "India energy imports from US (LNG, LPG vs light crude)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-17",
+    "summary": "Under the India-US interim trade framework, LNG and LPG rather than light crude are likely to dominate US energy imports, since Indian refineries suit medium-sour grades.",
+    "expert": "Harshraj Aggarwal",
+    "firm": "Yes Securities",
+    "item_id": "BS-p4-view-2",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "natural_gas",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "India energy imports from US (LNG, LPG vs light crude)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-17",
+    "summary": "Under the India-US interim trade framework, LNG and LPG rather than light crude are likely to dominate US energy imports, since Indian refineries suit medium-sour grades.",
+    "expert": "Harshraj Aggarwal",
+    "firm": "Yes Securities",
+    "item_id": "BS-p4-view-2",
+    "label": "Natural gas",
+    "stocks": [
+     {
+      "symbol": "ATGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PETRONET",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GAIL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "coal",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Coal mining safety",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-17",
+    "summary": "Analysis shows leading coal miners spend under 1 per cent of revenue on safety and rescue; mining accidents rose to 279 in 2025 from 214 in 2023.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p4-view-3",
+    "label": "Coal",
+    "stocks": [
+     {
+      "symbol": "BHARATCOAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COALINDIA",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "metals",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Coal mining safety",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 4,
+    "page_label": "p.3",
+    "date": "2026-12-17",
+    "summary": "Analysis shows leading coal miners spend under 1 per cent of revenue on safety and rescue; mining accidents rose to 279 in 2025 from 214 in 2023.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p4-view-3",
+    "label": "Metals and mining (general)",
+    "stocks": [
+     {
+      "symbol": "ADANIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GMDCLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GRAVITA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HINDALCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HINDCOPPER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HINDZINC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JAINREC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JINDALSTEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWSTEEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LLOYDSME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NATIONALUM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NMDC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NSLNISP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SARDAEN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VAML",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VEDL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VISL",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "natural_gas",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "India LPG and LNG sourcing from the US",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 5,
+    "page_label": "p.3",
+    "date": "2026-12-17",
+    "summary": "US LNG filled the gap while Qatar was under force majeure; state oil marketers contracted 2.75 MT of US LPG for next year, about 13 per cent of imports, aiming for 25 per cent.",
+    "expert": "Harshraj Aggarwal",
+    "firm": "Yes Securities",
+    "item_id": "BS-p5-view-1",
+    "label": "Natural gas",
+    "stocks": [
+     {
+      "symbol": "ATGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "PETRONET",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GAIL",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Auto components",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 6,
+    "page_label": "p.4",
+    "date": "2026-12-17",
+    "summary": "Acma expects the auto component industry to grow over 10 per cent in FY27 on domestic demand and exports, though geopolitics and raw material prices weigh on margins.",
+    "expert": null,
+    "firm": "Automotive Component Manufacturers Association of India (Acma)",
+    "item_id": "BS-p6-view-2",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Passenger vehicle and auto component exports to EU under FTA",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 10,
+    "page_label": "p.6",
+    "date": "2026-12-17",
+    "summary": "FTA gives India an EU vehicle quota starting at 250,000 and reaching up to 625,000 from year 14, plus full CKD kit liberalisation; component makers also expected to gain.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p10-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "pharma",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Pharmaceuticals and medical devices exports to EU",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 10,
+    "page_label": "p.6",
+    "date": "2026-12-17",
+    "summary": "Generic drugmakers gain mainly through regulatory cooperation as they already have zero-duty access; FTA removes medtech tariffs up to 6.7 per cent and adds no IP obligations beyond TRIPS.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p10-view-2",
+    "label": "Pharma and API",
+    "stocks": [
+     {
+      "symbol": "ABBOTINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AJANTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ALKEM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AUROPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BIOCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIPLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DIVISLAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DRREDDY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLAND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GLENMARK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IPCALAB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LAURUSLABS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LUPIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANKIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PPLPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAILIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TORNTPHARM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WOCKPHARMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSLIFE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CAPLIPOINT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COHANCE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CONCORDBIO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EMCURE",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GLAXO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NATCOPHARM",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NEULANDLAB",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONESOURCE",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "steel",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Steel exports to EU",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 11,
+    "page_label": "p.6",
+    "date": "2026-12-17",
+    "summary": "India got a 1.94 mt country-specific EU steel quota, highest among allocations but below the 2.79 mt under the old safeguard regime; CBAM gets only a dialogue annex, no exemption.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p11-view-1",
+    "label": "Steel",
+    "stocks": [
+     {
+      "symbol": "GALLANTT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GPIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JINDALSTEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWSTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NSLNISP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VISL",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "IT/ITeS services and GCCs",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 11,
+    "page_label": "p.6",
+    "date": "2026-12-17",
+    "summary": "EU commitments across 144 services subsectors and business mobility provisions are expected to help IT firms such as TCS, Infosys and Wipro diversify and boost GCCs and digital payments links.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p11-view-2",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "textiles",
+    "direction": "MIXED",
+    "kind": "SECTOR",
+    "subject_text": "Agri and marine exports to EU (shrimp, basmati, textiles)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 11,
+    "page_label": "p.6",
+    "date": "2026-12-17",
+    "summary": "FTA gives preferential access on about 87 per cent of agri tariff lines and should lift marine and food exports, but strict EU phytosanitary and non-tariff barriers remain a concern.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p11-view-3",
+    "label": "Textiles",
+    "stocks": [
+     {
+      "symbol": "KPRMILL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PAGEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TRIDENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VTL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WELSPUNLIV",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "fmcg",
+    "direction": "BULLISH",
+    "kind": "THEME",
+    "subject_text": "Quick commerce consumption trends",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 15,
+    "page_label": "p.8",
+    "date": "2026-12-17",
+    "summary": "Instamart's annual report shows quick commerce used for high-value and unusual purchases: matcha orders up 455 per cent, protein orders up nearly 50 per cent, gold and silver orders surged 41X on Dhanteras.",
+    "expert": null,
+    "firm": "Swiggy Instamart",
+    "item_id": "BS-p15-view-1",
+    "label": "FMCG and consumption",
+    "stocks": [
+     {
+      "symbol": "ABDL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AVANTIFEED",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AWL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BRITANNIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COLPAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CUPID",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DABUR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EMAMILTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GILLETTE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GODFRYPHLP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GODREJCP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HINDUNILVR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HONASA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ITC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTFOODS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARICO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NESTLEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PATANJALI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RADICO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACONSUM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UBL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNITDSPR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "VBL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZYDUSWELL",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "India-EU FTA tariff terms (autos, wine, spirits, agri)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.10",
+    "date": "2026-12-17",
+    "summary": "India keeps phased cuts in sensitive sectors: EU car quota of 100,000 ICE vehicles rising to 160,000, EV tariff cuts only from year five, wine duty cut from 150 per cent to 75 per cent initially; dairy, cereals protected.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p17-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "steel",
+    "direction": "BULLISH",
+    "kind": "SECTOR",
+    "subject_text": "Steel industry ferrous scrap supply",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.10",
+    "date": "2026-12-17",
+    "summary": "EU will scrap restrictions on ferrous scrap exports to India, which imports about 1.1 million tonnes of scrap from Europe, helping steelmakers cut carbon footprint.",
+    "expert": "Rajesh Agrawal",
+    "firm": "Commerce Secretary",
+    "item_id": "BS-p17-view-2",
+    "label": "Steel",
+    "stocks": [
+     {
+      "symbol": "GALLANTT",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GPIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JINDALSTEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWSTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "NSLNISP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SAIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TATASTEEL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VISL",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "crude_oil",
+    "direction": "NEUTRAL",
+    "kind": "COMMODITY",
+    "subject_text": "India crude oil sourcing and refining",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 17,
+    "page_label": "p.10",
+    "date": "2026-12-17",
+    "summary": "India-US energy partnership could strengthen crude supply security and invite US investment in strategic reserves; refining capacity expansion of over 600,000 bpd by 2027 may lift product exports.",
+    "expert": "Abhishek Ranjan",
+    "firm": "S&P Global Energy CERA",
+    "item_id": "BS-p17-view-3",
+    "label": "Crude oil and fuels",
+    "stocks": [
+     {
+      "symbol": "BPCL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "CHENNPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "HINDPETRO",
+      "match": "NAME"
+     },
+     {
+      "symbol": "IOC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "MRPL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "OIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "ONGC",
+      "match": "NAME"
+     },
+     {
+      "symbol": "VOGL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "RELIANCE",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "NOT_STATED",
+    "kind": "RATES",
+    "subject_text": "Bank deposit rates",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 18,
+    "page_label": "p.10",
+    "date": "2026-12-17",
+    "summary": "HDFC Bank, AU Small Finance Bank, SBI and ICICI Bank have raised term deposit rates in recent days, signalling rising deposit costs.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p18-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "infrastructure",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Dredging and port infrastructure",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 20,
+    "page_label": "p.11",
+    "date": "2026-12-17",
+    "summary": "NITI Aayog suggests infrastructure status and incentives for dredgers, estimating Rs 11,500 crore investment needed in large dredgers over the next decade.",
+    "expert": null,
+    "firm": "NITI Aayog",
+    "item_id": "BS-p20-view-1",
+    "label": "Infrastructure",
+    "stocks": [
+     {
+      "symbol": "AFCONS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEMPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENGINERSIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IRCON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NBCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NCC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RITES",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RVNL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHNOE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCHNEIDER",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "shipping_ports",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Dredging and port infrastructure",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 20,
+    "page_label": "p.11",
+    "date": "2026-12-17",
+    "summary": "NITI Aayog suggests infrastructure status and incentives for dredgers, estimating Rs 11,500 crore investment needed in large dredgers over the next decade.",
+    "expert": null,
+    "firm": "NITI Aayog",
+    "item_id": "BS-p20-view-1",
+    "label": "Shipping and ports",
+    "stocks": [
+     {
+      "symbol": "ADANIPORTS",
+      "match": "NAME"
+     },
+     {
+      "symbol": "GESHIP",
+      "match": "NAME"
+     },
+     {
+      "symbol": "SCI",
+      "match": "NAME"
+     },
+     {
+      "symbol": "JSWINFRA",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "real_estate",
+    "direction": "NEUTRAL",
+    "kind": "SECTOR",
+    "subject_text": "Delhi residential real estate circle rates",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 20,
+    "page_label": "p.11",
+    "date": "2026-12-17",
+    "summary": "Delhi raised residential circle rates by 20 per cent (A-G) and 10 per cent (H), first revision since 2014; experts say little impact as deals already exceed benchmarks.",
+    "expert": "Bhupendra Pratap Singh",
+    "firm": "Mortgage Valuation Experts",
+    "item_id": "BS-p20-view-2",
+    "label": "Real estate",
+    "stocks": [
+     {
+      "symbol": "ABREL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ANANTRAJ",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAGMANE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BIRET",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BRIGADE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "DLF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EMBASSY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GODREJPROP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LODHA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OBEROIRLTY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PHOENIXLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PRESTIGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SIGNATURE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SOBHA",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "sugar",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Sugar sector 2027-28 season",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 21,
+    "page_label": "p.11",
+    "date": "2026-12-17",
+    "summary": "Drought has left only 30 per cent of cane planted in Maharashtra, Gujarat and Karnataka; 2027-28 output may struggle to cross 20 mt versus consumption of about 28 mt; ethanol allocation to cane feedstock just 8 per cent.",
+    "expert": "Harshwardhan Shahajirao Patil",
+    "firm": "National Federation of Cooperative Sugar Factories (NFCSF)",
+    "item_id": "BS-p21-view-1",
+    "label": "Sugar and ethanol",
+    "stocks": [
+     {
+      "symbol": "BALRAMCHIN",
+      "match": "NAME"
+     },
+     {
+      "symbol": "EIDPARRY",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "coal",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Coal mine safety enforcement (editorial)",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 25,
+    "page_label": "p.13",
+    "date": "2026-12-17",
+    "summary": "Editorial says the ECL Chinakuri blast exposes weak enforcement, an understaffed DGMS and risks of the mine developer-operator model; owners stay jointly liable and an independent inquiry is needed.",
+    "expert": null,
+    "firm": "Business Standard editorial",
+    "item_id": "BS-p25-view-1",
+    "label": "Coal",
+    "stocks": [
+     {
+      "symbol": "BHARATCOAL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "COALINDIA",
+      "match": "NAME"
+     }
+    ]
+   },
+   {
+    "theme": "it_services",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "IT stocks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 30,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Nifty IT fell 2.71 per cent on Fed rate-hike fears and a rising rupee; HCLTech and Infosys led losses; the index lost 6.24 per cent in a week.",
+    "expert": null,
+    "firm": null,
+    "item_id": "BS-p30-view-3",
+    "label": "IT services",
+    "stocks": [
+     {
+      "symbol": "AFFLE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BBOX",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BSOFT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "COFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CYIENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FRACTAL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HCLTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEXT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IKS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INFY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INTELLECT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KPITTECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTTS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MPHASIS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "NETWEB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OFSS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PERSISTENT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAGILITY",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATAELXSI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATATECH",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TCS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TECHM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "WIPRO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZENSARTECH",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Public sector banks",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Maharashtra's Rs 57,557 crore farm relief raises collection and asset-quality concerns for PSBs with state exposure, which could lift credit costs and hurt earnings.",
+    "expert": "Dnyanada Vaidya",
+    "firm": "Axis Securities",
+    "item_id": "BS-p31-view-1",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Public sector banks - pension liability",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Says the SC's December 11 ruling on retrospective pension revision for retired bank staff could hit PSBs more than the drought relief, as reimbursement from the government may take time.",
+    "expert": "Karan Gupta",
+    "firm": "India Ratings & Research",
+    "item_id": "BS-p31-view-2",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "banking",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Banks with microfinance exposure",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Weakening microfinance collections in drought-hit areas could keep lenders with rural microfinance exposure under pressure.",
+    "expert": "Siddhartha Khemka",
+    "firm": "Motilal Oswal",
+    "item_id": "BS-p31-view-3",
+    "label": "Banking and credit growth",
+    "stocks": [
+     {
+      "symbol": "AUBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AXISBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANDHANBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKBARODA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BANKINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CENTRALBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FEDERALBNK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDFCBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ICICIBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IDFCFIRSTB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDIANB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "INDUSINDBK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IOB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "KOTAKBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MAHABANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNB",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RBLBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UCOBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNIONBANK",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "YESBANK",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "nbfc",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Banks with microfinance exposure",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Weakening microfinance collections in drought-hit areas could keep lenders with rural microfinance exposure under pressure.",
+    "expert": "Siddhartha Khemka",
+    "firm": "Motilal Oswal",
+    "item_id": "BS-p31-view-3",
+    "label": "NBFCs and housing finance",
+    "stocks": [
+     {
+      "symbol": "AADHARHFC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AAVAS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "AIIL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "APTUS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJHFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJFINANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CANFINHOME",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CGCL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CHOLAFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FIVESTAR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HDBFS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HOMEFIRST",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "IIFL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LICHSGFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "LTF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&MFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MANAPPURAM",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MUTHOOTFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PIRAMALFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "PNBHOUSING",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "POONAWALLA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SAMMAANCAP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SBICARD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIRAMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SUNDARMFIN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TATACAP",
+      "match": "EXACT"
+     }
+    ]
+   },
+   {
+    "theme": "gold",
+    "direction": "NOT_STATED",
+    "kind": "POLICY",
+    "subject_text": "Sebi framework for electronic gold receipts",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 31,
+    "page_label": "p.16",
+    "date": "2026-12-17",
+    "summary": "Sebi issued a comprehensive framework for electronic gold receipts and SOPs for vault managers storing bullion, effective January 7.",
+    "expert": null,
+    "firm": "Sebi",
+    "item_id": "BS-p31-view-5",
+    "label": "Gold",
+    "stocks": [
+     {
+      "symbol": "KALYANKJIL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "THANGAMAYL",
+      "match": "NAME"
+     },
+     {
+      "symbol": "TITAN",
+      "match": "EXPLICIT"
+     }
+    ]
+   },
+   {
+    "theme": "auto_ev",
+    "direction": "BEARISH",
+    "kind": "SECTOR",
+    "subject_text": "Two-wheelers",
+    "paper": "BS",
+    "paper_name": "Business Standard",
+    "page": 32,
+    "page_label": "p.17",
+    "date": "2026-12-17",
+    "summary": "Industry may grow about 14 per cent in FY27, but near-term risks include weak monsoon, a 75 bps repo hike, January price hikes and ABS rules from April 2028 that may cut volumes 3-4 per cent.",
+    "expert": null,
+    "firm": "Kotak Research / Axis Securities / Nomura Research",
+    "item_id": "BS-p32-view-1",
+    "label": "Automobiles and EVs",
+    "stocks": [
+     {
+      "symbol": "APOLLOTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ARE&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ASAHIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ATHERENERG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BAJAJ-AUTO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BALKRISIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BELRISE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BHARATFORG",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "BOSCHLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CEATLTD",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CIEINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "CRAFTSMAN",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EICHERMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ENDURANCE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "EXIDEIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "FORCEMOT",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "GABRIEL",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HEROMOTOCO",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "HYUNDAI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JBMA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "JKTYRE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "M&M",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MARUTI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MINDACORP",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MOTHERSON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MRF",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "MSUMI",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLAELEC",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "OLECTRA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "RKFORGE",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SANSERA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SCHAEFFLER",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SHRIPISTON",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "SONACOMS",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TENNIND",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TIINDIA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TMPV",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "TVSMOTOR",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "UNOMINDA",
+      "match": "EXACT"
+     },
+     {
+      "symbol": "ZFCVINDIA",
+      "match": "EXACT"
+     }
+    ]
+   }
+  ]
+ },
+ "papers_kept": null
+}
