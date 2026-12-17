@@ -83,3 +83,55 @@ def test_probe_runs_only_by_hand_from_the_probe_workflow():
     assert on["workflow_dispatch"]["inputs"]["sector_map_check"]["default"] is False
     step = next(s for s in wf["jobs"]["probe"]["steps"] if "sector_map_check.py" in str(s.get("run")))
     assert step["if"] == "github.event_name == 'workflow_dispatch' && inputs.sector_map_check"
+
+
+def test_g246_the_seven_indices_use_the_links_read_from_their_pages():
+    """G246: the 7 indices not found under the derived pattern use the 'Index Constituent' link read from each
+    index's own niftyindices page on 17 Dec 2026; every mapped index has a URL with its basis said."""
+    m = sector_trend.load_map()
+    rows = smc.universe_rows(ENGINE / "config" / "universe" / "nifty500.csv")
+    names = {g["index"] for g in smc.groups(m, rows)}
+    seven = {"Nifty Capital Goods", "Nifty Chemicals", "Nifty Construction", "Nifty Consumer Services",
+             "Nifty Financial Services", "Nifty Power", "Nifty Telecommunications"}
+    assert seven <= names and {n.lower() for n in seven} == set(smc.PAGE_READ)
+    for n in seven:
+        url, basis = smc.url_for(n, smc.known_urls())
+        assert url.startswith(smc.BASE) and url.endswith(".csv") and url != smc.derived_url(n)
+        assert "niftyindices page" in basis and smc.PAGE_READ_ON in basis and smc.page_url(n) in basis
+    assert smc.url_for("Nifty Power", {})[0] == smc.BASE + "ind_niftyPower_list.csv"
+    assert smc.url_for("Nifty Financial Services", {})[0] == smc.BASE + "ind_niftyfinancelist.csv"
+    assert smc.page_url("Nifty Auto") is None
+
+
+def test_g246_page_fallback_reads_the_current_link_once():
+    m = {"schema": "sector-index-map-1.0", "map": {"Power": {"index": "Nifty Power", "basis": "b"}}}
+    rows = [{"symbol": s, "sector": "Power", "basic_industry": None, "bank": False} for s in ("P1", "P2")]
+    good = b"Company Name,Industry,Symbol,Series,ISIN Code\nP1 Ltd,Power,P1,EQ,INE000000001\n"
+    moved = smc.BASE + "ind_niftyPowerNew_list.csv"
+    page = ('<a href="#">csv</a><a href="' + moved + '">Index Constituent</a>').encode()
+    calls = []
+
+    def fetch(u):
+        calls.append(u)
+        if u == smc.page_url("Nifty Power"):
+            return 200, page
+        if u == moved:
+            return 200, good
+        return 200, b"<!DOCTYPE html><html></html>"           # the listed link now answers with an HTML page
+    rec = smc.check(m, rows, fetch, known={}, today="2026-12-17")
+    p = rec["indices"]["Nifty Power"]
+    assert p["status"] == "ok" and p["url"] == moved and "read on the runner from" in p["url_basis"]
+    assert calls == [smc.BASE + "ind_niftyPower_list.csv", smc.page_url("Nifty Power"), moved]
+    g = rec["groups"][0]
+    assert (g["in_index"], g["share"], g["verdict"]) == (1, 0.5, "keep the index")
+    # page without a link (or unreachable): the first error is kept, nothing concluded, never a guess
+    for pg in (lambda: (200, b"<html>no link</html>"), None):
+        def f2(u, pg=pg):
+            if u == smc.page_url("Nifty Power"):
+                if pg is None:
+                    raise RuntimeError(f"{u}: HTTP 404")
+                return pg()
+            return 200, b"<!DOCTYPE html><html></html>"
+        r2 = smc.check(m, rows, f2, known={}, today="2026-12-17")
+        assert r2["indices"]["Nifty Power"]["status"] == "URL_NOT_FOUND" and "HTML page" in r2["indices"]["Nifty Power"]["error"]
+        assert r2["indices"]["Nifty Power"]["url"] == smc.BASE + "ind_niftyPower_list.csv" and r2["proxy_candidates"] == []
