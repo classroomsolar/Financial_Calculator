@@ -648,7 +648,9 @@ def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str |
     out = [by[k] for k in sorted(by)]
     hi = max(use, key=lambda b: (b["close"], b["date"]))
     last = out[-1]
-    return {"months": out, "last_partial": last[0] == asof[:7] and last[2] < _last_weekday(last[0]),
+    # last_partial (M4, lead review): the last month's close is from before that month's last weekday - the month is
+    # still running (data date inside it) or the stock did not trade at its end
+    return {"months": out, "last_partial": last[2] < _last_weekday(last[0]),
             "high": (round(hi["close"], 2), hi["date"]), "from": use[0]["date"]}
 
 
@@ -679,9 +681,11 @@ def lows_and_atr(bars: list[dict], asof: str) -> dict:
     Wilder ATR(14) over the whole series (engine/algo/indicators.atr, as backtest.swing_atr_stop's input).
     -> {"lows_10", "atr14", "store_date"} with a key left out and its reason in "skipped" {field: reason}."""
     from algo import indicators as I
-    use = [b for b in bars if isinstance(b, dict) and str(b.get("date") or "") <= asof and _good(b.get("close"))]
+    # M2 (lead review): a bar with a bad close is kept, never silently dropped: it skips lows_10 when it is one of the
+    # last 11 bars (the 10 lows and the close before them) and atr14 when it is anywhere (true range needs each close)
+    use = [b for b in bars if isinstance(b, dict) and b.get("date") and str(b["date"]) <= asof]
     out: dict = {"skipped": {}}
-    if not use or use[-1]["date"] != asof:
+    if not use or use[-1]["date"] != asof or not _good(use[-1].get("close")):
         why = f"no adjusted bar on the data date {asof} in the store"
         out["skipped"] = {"lows_10": why, "atr14": why}
         return out
@@ -691,6 +695,8 @@ def lows_and_atr(bars: list[dict], asof: str) -> dict:
         out["skipped"]["lows_10"] = f"short history ({len(lows)} of {LOWS_N} sessions)"
     elif not all(_good(x) for x in lows):
         out["skipped"]["lows_10"] = "a low is missing in the last 10 adjusted bars"
+    elif not all(_good(b.get("close")) for b in use[-(LOWS_N + 1):]):
+        out["skipped"]["lows_10"] = "a close is missing in the last 11 adjusted bars"
     else:
         out["lows_10"] = [round(x, 2) for x in lows]
     hl = [(b.get("high"), b.get("low")) for b in use]
@@ -698,6 +704,8 @@ def lows_and_atr(bars: list[dict], asof: str) -> dict:
         out["skipped"]["atr14"] = f"short history ({len(use)} bars; {ATR_N + 1} needed for ATR({ATR_N}))"
     elif not all(_good(h) and _good(lo) for h, lo in hl):
         out["skipped"]["atr14"] = "high / low missing on a bar in the store"
+    elif not all(_good(b.get("close")) for b in use):
+        out["skipped"]["atr14"] = "a close is missing on a bar in the store"
     else:
         a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in use], ATR_N)[-1]
         if _good(a):
@@ -733,7 +741,7 @@ def order_helper_data(ps: PriceStore, symbols: list[str], asof: str, calendar: l
     session of the month before it (tick table: costs_tax.json nse_tick_size in force on order_day)."""
     import costs_tax
     table, tinfo = (None, {"reason": "the next NSE session after the signal close is not known (holiday list)"}) \
-        if not order_day else costs_tax.nse_tick_table_on(order_day, costs if costs is not None else None)
+        if not order_day else costs_tax.nse_tick_table_on(order_day, costs)
     out = {}
     for sym in sorted(set(symbols)):
         e = ps.entry(sym) or {}

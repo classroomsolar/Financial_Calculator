@@ -3013,6 +3013,11 @@
         },
         "expired": {
          "type": "boolean"
+        },
+        "resolved_for": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+         "description": "DH-2b (I2): the order day (the next NSE session) the table was resolved for - the same table every BUY row's nse_tick used; expired is judged on it. Absent when resolved on tax_constants.resolved_for."
         }
        },
        "required": [

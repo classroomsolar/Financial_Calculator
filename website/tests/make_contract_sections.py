@@ -421,7 +421,10 @@ NSE_TICK_SIZE = obj({
                   "basis": STR, "review": STR, "applies_to": STR, "band_rule": STR}, ["bands", "basis"]),
     "effective_from": DATE, "status": {"type": "string", "enum": ["VERIFIED", "SECONDARY", "ASSUMPTION", "VERIFY",
                                                                   "UNVERIFIED"]},
-    "source": STR, "review_by": DATE, "valid_until": DATE, "expired": BOOL},
+    "source": STR, "review_by": DATE, "valid_until": DATE, "expired": BOOL,
+    "resolved_for": dict(DATE, description="DH-2b (I2): the order day (the next NSE session) the table was resolved "
+                                           "for - the same table every BUY row's nse_tick used; expired is judged on "
+                                           "it. Absent when resolved on tax_constants.resolved_for.")},
     ["value", "effective_from", "status", "source"],
     "Optional (DH-2b, G150): the NSE tick-size bands of NSE circular NSE/CMTR/67133 (13 Mar 2025, effective 15 Apr "
     "2025), copied from engine/config/costs_tax.json trading_costs_equity_delivery_nse.nse_tick_size. A band covers "

@@ -1260,3 +1260,104 @@ def test_validator_refuses_a_malformed_month_end_block(base):
     assert any("month_end_closes" in e for e in _mut(base, lambda d: s0(d).update(last_partial="yes")))
     assert any("rank-model candidate" in e for e in _mut(base, lambda d: m(d)["symbols"].update(NOTABUY=s0(d))))
     assert _mut(base, lambda d: d.pop("month_end_closes")) == []              # optional block
+
+
+# ---------------------------------------------------------------- DH-2b lead review fixes (I2, M1-M4)
+def test_a_tick_table_that_starts_on_the_order_day_is_used_by_rows_and_tax_constants_alike(env):
+    """I2: a new table effective Monday 7 Dec (the order day of the Friday 4 Dec close): every row's tick and the
+    published table are the NEW one, and the validator accepts the doc; a row left on the old table is refused."""
+    import costs_tax
+    c = _tick_costs()
+    old = c["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]
+    new = copy.deepcopy(old)
+    new.update(effective_from="2026-12-07", status="VERIFY", source="https://example.invalid/TEST_ONLY_tick_table")
+    new["value"]["bands"] = [{"up_to": 250, "upper_inclusive": False, "tick": 0.02},
+                             {"up_to": 1000, "upper_inclusive": True, "tick": 0.25},
+                             {"up_to": None, "tick": 1.0}]               # FIXTURE values, never a real table
+    c["trading_costs_equity_delivery_nse"]["nse_tick_size"] = [old, new]
+    mp = pytest.MonkeyPatch()
+    mp.setattr(H, "COSTS", c)
+    try:
+        doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
+    finally:
+        mp.undo()
+    tbl = doc["tax_constants"]["values"]["nse_tick_size"]
+    assert tbl["effective_from"] == "2026-12-07" and tbl["resolved_for"] == "2026-12-07"
+    assert doc["tax_constants"]["resolved_for"] == "2026-12-04"         # every other key stays on the data date
+    for r in doc["todays_list"]["buy"]:
+        assert r["nse_tick"]["effective_from"] == "2026-12-07"
+        assert r["nse_tick"]["tick"] == costs_tax.nse_tick_for(r["nse_tick"]["basis_close"], new["value"])
+    ok(doc)
+    r0 = doc["todays_list"]["buy"][0]["nse_tick"]
+    errs = _mut(doc, lambda d: d["todays_list"]["buy"][0]["nse_tick"].update(
+        effective_from="2025-04-15", tick=costs_tax.nse_tick_for(r0["basis_close"], old["value"])))
+    assert any("not the published" in e for e in errs)
+
+
+def test_tick_basis_holiday_at_month_end_and_first_session_signal():
+    """M1 (a): 31 Mar holiday -> the 30 Mar close; a signal on the first session of April (1 Apr, order 2 Apr) -> the
+    30 Mar close too; the store calendar is the market's, so a stock missing 30 Mar gets no tick."""
+    from decision import prices
+    cal = ["2027-03-26", "2027-03-29", "2027-03-30", "2027-04-01", "2027-04-02"]      # 31 Mar not a session
+    raw = [{"date": d, "close": 500.0 + i} for i, d in enumerate(cal)]
+    assert prices.tick_basis(raw, cal, "2027-03-30", "2027-04-01") == (("2027-03-30", 502.0), None)
+    assert prices.tick_basis(raw, cal, "2027-04-01", "2027-04-02") == (("2027-03-30", 502.0), None)
+
+
+def test_validator_refuses_a_wrong_band_tick_at_an_edge_and_a_wrong_basis_month(tick_doc):
+    """M1 (b) + M3: basis 1000.00 is in the 0.05 band (upper end inclusive), so 0.10 is refused; a basis two months
+    before for_month, and a for_month that is not the data date's month or the next, are refused."""
+    b0 = lambda d: d["todays_list"]["buy"][0]["nse_tick"]                       # noqa: E731
+    assert any("not the NSE band tick" in e for e in _mut(tick_doc, lambda d: b0(d).update(basis_close=1000.0, tick=0.1)))
+    assert _mut(tick_doc, lambda d: b0(d).update(basis_close=1000.0, tick=0.05)) == []
+    assert any("month just before" in e for e in _mut(tick_doc, lambda d: b0(d).update(basis_date="2026-09-30")))
+    assert any("month just before" in e for e in _mut(tick_doc, lambda d: b0(d).update(
+        for_month="2027-02", basis_date="2027-01-29")))
+
+
+def test_an_over_cap_month_end_block_is_left_out_with_its_status(env, monkeypatch):
+    """M1 (c): over the size cap -> no block, pipeline_status.sources.month_end_closes failed, the doc validates."""
+    from decision import latest21
+    monkeypatch.setattr(latest21, "MONTH_END_MAX_BYTES", 100)
+    doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
+    assert "month_end_closes" not in doc
+    st = doc["pipeline_status"]["sources"]["month_end_closes"]
+    assert st["status"] == "failed" and "over the cap" in st["error"]
+    ok(doc)
+
+
+def test_no_tick_when_the_next_session_is_not_in_the_holiday_list(env, monkeypatch):
+    """M1 (d): the order day is unknown (holiday list without that year) -> no nse_tick, the reason says so."""
+    from decision import pipeline as pl
+    monkeypatch.setattr(H, "COSTS", _tick_costs())
+    monkeypatch.setattr(pl, "_case_sessions", lambda asof, holidays, n=None: None)
+    doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
+    for r in doc["todays_list"]["buy"]:
+        assert "nse_tick" not in r and "not known" in r["order_helper_skipped"]["nse_tick"]
+    assert doc["pipeline_status"]["sources"]["order_helpers"]["order_day"] is None
+    ok(doc)
+
+
+def test_a_bad_close_is_never_dropped_silently():
+    """M2: a close missing in the last 11 bars skips lows_10; one anywhere skips atr14 (true range needs each close)."""
+    from decision import prices
+    days = [d for d in (dt.date(2026, 8, 3) + dt.timedelta(days=i) for i in range(140)) if d.weekday() < 5]
+    bars = [{"date": d.isoformat(), "high": 101.0, "low": 97.0, "close": 99.0} for d in days]
+    asof = bars[-1]["date"]
+    b = copy.deepcopy(bars)
+    b[-5]["close"] = None
+    sk = prices.lows_and_atr(b, asof)["skipped"]
+    assert "close is missing" in sk["lows_10"] and "close is missing" in sk["atr14"]
+    b = copy.deepcopy(bars)
+    b[20]["close"] = 0
+    r = prices.lows_and_atr(b, asof)
+    assert len(r["lows_10"]) == 10 and "close is missing" in r["skipped"]["atr14"]
+
+
+def test_month_end_last_month_partial_when_the_stock_missed_its_end():
+    """M4: a stock with no bar after 20 Nov on a 4 Dec data date: November is flagged partial, not shown complete."""
+    from decision import prices
+    days = [d for d in (dt.date(2026, 9, 1) + dt.timedelta(days=i) for i in range(81)) if d.weekday() < 5]
+    bars = [{"date": d.isoformat(), "close": 100.0} for d in days if d.isoformat() <= "2026-11-20"]
+    s = prices.month_end_series(bars, "2026-12-04")
+    assert s["months"][-1][0] == "2026-11" and s["last_partial"] is True

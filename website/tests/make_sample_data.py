@@ -55,17 +55,19 @@ TAX_KEYS = {
 }
 
 
-def tax_constants_for(day: str, costs: dict | None = None) -> dict:
-    """Resolve every website tax/cost key in force on `day` from costs_tax.json (no other source)."""
+def tax_constants_for(day: str, costs: dict | None = None, order_day: str | None = None) -> dict:
+    """Resolve every website tax/cost key in force on `day` from costs_tax.json (no other source); nse_tick_size on
+    order_day when given (same rule as engine/decision/latest21.py, DH-2b I2)."""
     costs = costs or json.loads(COSTS.read_text(encoding="utf-8"))
     values = {}
     for section, keys in TAX_KEYS.items():
         for key in keys:
             # same rule as engine/decision/latest21.py OPTIONAL_TAX_KEYS (DH-2b): an optional key the file lacks is left out
-            if key in ("nse_tick_size",) and not any(e["effective_from"] <= day for e in (costs.get(section) or {}).get(key) or []):
+            kday = order_day if (order_day and key in ("nse_tick_size",)) else day
+            if key in ("nse_tick_size",) and not any(e["effective_from"] <= kday for e in (costs.get(section) or {}).get(key) or []):
                 continue      # optional: absent when the file has no entry in force on day (never the earliest)
             entries = sorted(costs[section][key], key=lambda e: e["effective_from"])
-            chosen = [e for e in entries if e["effective_from"] <= day] or entries[:1]
+            chosen = [e for e in entries if e["effective_from"] <= kday] or entries[:1]
             e = chosen[-1]
             values[key] = {"value": e["value"], "effective_from": e["effective_from"],
                            "status": e.get("status"), "source": e.get("source")}
@@ -76,9 +78,11 @@ def tax_constants_for(day: str, costs: dict | None = None) -> dict:
             for end_key in ("valid_until", "review_by"):
                 if e.get(end_key):
                     values[key][end_key] = e[end_key]
+            if kday != day:
+                values[key]["resolved_for"] = kday
             ends = [e[k] for k in ("valid_until", "review_by") if e.get(k)]
             if ends:
-                values[key]["expired"] = day > min(ends)
+                values[key]["expired"] = kday > min(ends)
     sm = costs.get("section_map_1961_to_2025", {})
     return {"source_file": "engine/config/costs_tax.json", "reviewed_on": costs.get("_reviewed_on"),
             "resolved_for": day, "values": values,

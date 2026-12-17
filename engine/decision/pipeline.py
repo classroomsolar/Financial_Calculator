@@ -866,7 +866,7 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
         "scorecard_rules": sc["rules"],
         "performance": perf,
         "sell_rules": latest21.sell_rules(model),
-        "tax_constants": latest21.tax_constants_for(asof, costs),
+        "tax_constants": latest21.tax_constants_for(asof, costs, order_day=(_case_sessions(asof, holidays, n=1) or [None])[0]),
         "watchlist": watch,
         "price_history": prices.price_history(ps, sorted(set(closes_by) | history_syms), calendar, asof,
                                               int(model.get("price_history_sessions", 260))),
@@ -945,6 +945,8 @@ def _order_data(ps, doc, asof, holidays, costs, status):
                       and isinstance(top_n, int) and w["rank"] <= top_n)
         nxt = _case_sessions(asof, holidays, n=1)
         order_day = nxt[0] if nxt else None
+        # ps.calendar is cached from the whole universe earlier in run() (the argument is then ignored), so one
+        # stock's missing bar can never remove a session from the month-end search
         data = prices.order_helper_data(ps, syms, asof, ps.calendar(syms), order_day, costs)
         status["order_helpers"] = {"status": "ok", "error": None, "asof": asof, "order_day": order_day,
                                    "symbols": len(data), "with_tick": sum(1 for d in data.values() if "nse_tick" in d)}

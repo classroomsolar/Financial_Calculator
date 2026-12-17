@@ -190,8 +190,14 @@ OPTIONAL_DISPLAY_FIELDS = {
     "case_against": ("case_against_skipped", "case_against"),
     "filing_match": ("filing_match_reason", "filing_match", "filing_ref"),
     "live_prices": ("live_prices",),
+    # DH-2b (lead review I1): the order-helper data. nse_tick_size (the tick table in tax_constants) comes before
+    # order_helpers so that a message naming the table (its key contains 'nse_tick') is about the table itself.
+    "nse_tick_size": ("nse_tick_size",),
+    "order_helpers": ("order_helper_skipped", "order_helpers", "lows_10", "atr14", "store_date", "nse_tick"),
+    "month_end_closes": ("month_end_closes",),
 }
-_SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices"}
+_SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
+                    "order_helpers": "order_helpers", "month_end_closes": "month_end_closes"}
 
 
 def display_field_of(err: str) -> str | None:
@@ -215,8 +221,12 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
     fails (no field, no rule line, its source 'failed')."""
     t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
     keys = list(OPTIONAL_DISPLAY_FIELDS[field])
-    if field == "live_prices":
-        doc.pop("live_prices", None)
+    if field in ("live_prices", "month_end_closes"):
+        doc.pop(field, None)
+    elif field == "nse_tick_size":
+        vals = (doc.get("tax_constants") or {}).get("values")
+        if isinstance(vals, dict):
+            vals.pop("nse_tick_size", None)
     elif field == "filing_match":
         for r in doc.get("red_flags") or []:
             for k in keys:
@@ -235,7 +245,7 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
                     r.pop(k, None)
         if isinstance(t.get("rules"), dict):
             t["rules"].pop(field, None)
-    if t is not None and field in ("sector_trend", "case_against"):
+    if t is not None and field in ("sector_trend", "case_against", "order_helpers"):
         from decision import todays_list as tl_mod
         t["list_hash"] = tl_mod.recompute_hash(t)
         st_tl = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("todays_list")

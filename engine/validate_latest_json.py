@@ -1073,7 +1073,8 @@ def _check_order_helpers(doc, t, buy, watch) -> list[str]:
     moved = [r for r in watch if (r.get("blocked_by") or []) == [tl.PRICE_MOVED_CODE]]
     for r in watch:
         if r not in moved and any(k in r for k in _ORDER_KEYS):
-            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: order-helper fields only on BUY candidates (DH-2b)")
+            errors.append(f"FAIL todays_list.watch {r.get('symbol')}: order_helper_skipped / lows_10 / atr14 / nse_tick "
+                          "fields only on BUY candidates (DH-2b)")
     tbl = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size")
     table = tbl.get("value") if isinstance(tbl, dict) and tbl.get("expired") is not True else None
     rule_on = bool((t.get("rules") or {}).get("order_helpers"))
@@ -1106,9 +1107,22 @@ def _check_order_helpers(doc, t, buy, watch) -> list[str]:
                     or not isinstance(nt.get("for_month"), str) or not _YM.fullmatch(nt["for_month"]):
                 errors.append(f"FAIL {p}: nse_tick needs tick, basis_close, basis_date, for_month and source")
                 continue
-            if (asof and nt["basis_date"] > asof) or nt["basis_date"][:7] >= nt["for_month"]:
-                errors.append(f"FAIL {p}: nse_tick.basis_date {nt['basis_date']} must be in a month before "
-                              f"for_month {nt['for_month']} and not after the data date {asof}")
+            # M3 (lead review): basis = the month just before for_month; for_month = the data date's month or the next
+            fm = nt["for_month"]
+            prev_m = f"{int(fm[:4]) - (fm[5:7] == '01')}-{(int(fm[5:7]) - 2) % 12 + 1:02d}"
+            next_m = (f"{int(asof[:4]) + (asof[5:7] == '12')}-{int(asof[5:7]) % 12 + 1:02d}") if asof else None
+            if (asof and nt["basis_date"] > asof) or nt["basis_date"][:7] != prev_m \
+                    or (asof and fm not in (asof[:7], next_m)):
+                errors.append(f"FAIL {p}: nse_tick.basis_date {nt['basis_date']} must be in the month just before "
+                              f"for_month {fm} (the data date's month or the next) and not after the data date {asof}")
+            if isinstance(tbl, dict) and table is not None:
+                # I2 (lead review): the rows and tax_constants must use the SAME table - the one in force on the order day
+                if nt.get("effective_from") is not None and nt["effective_from"] != tbl.get("effective_from"):
+                    errors.append(f"FAIL {p}: nse_tick.effective_from {nt['effective_from']} is not the published "
+                                  f"tax_constants.values.nse_tick_size entry ({tbl.get('effective_from')})")
+                if isinstance(tbl.get("resolved_for"), str) and tbl["resolved_for"][:7] != fm:
+                    errors.append(f"FAIL {p}: nse_tick.for_month {fm} is not the month the published tick table is "
+                                  f"resolved for ({tbl['resolved_for']})")
             if table is not None and costs_tax.nse_tick_for(nt["basis_close"], table) != nt["tick"]:
                 errors.append(f"FAIL {p}: nse_tick.tick {nt['tick']} is not the NSE band tick of basis_close "
                               f"{nt['basis_close']} (tax_constants.values.nse_tick_size)")
@@ -1402,10 +1416,11 @@ def _check_batch3(doc) -> list[str]:
         has_until, has_exp = bool(ends), "expired" in v
         if has_until != has_exp:
             errors.append(f"FAIL tax_constants.values.{key}: valid_until / review_by and expired must come together")
-        elif has_until and isinstance(day, str) and all(isinstance(x, str) for x in ends) \
-                and v["expired"] is not (day > min(ends)):
+        elif has_until and isinstance(v.get("resolved_for", day), str) and all(isinstance(x, str) for x in ends) \
+                and v["expired"] is not (v.get("resolved_for", day) > min(ends)):
+            kday = v.get("resolved_for", day)        # DH-2b (I2): nse_tick_size is resolved on the order day
             errors.append(f"FAIL tax_constants.values.{key}: expired is {v['expired']} but valid_until/review_by "
-                          f"{min(ends)} vs resolved_for {day} says {day > min(ends)}")
+                          f"{min(ends)} vs resolved_for {kday} says {kday > min(ends)}")
     fr = doc.get("freshness") or {}
     src = (doc.get("pipeline_status") or {}).get("sources") or {}
     codes = [n.get("code") for n in fr.get("notes") or [] if isinstance(n, dict)]
