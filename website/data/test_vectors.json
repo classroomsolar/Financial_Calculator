@@ -15456,5 +15456,1384 @@
     ]
    }
   }
+ ],
+ "planner_switch_on": [
+  {
+   "id": "PS1",
+   "note": "switch_on MET: the satellite share goes to the DIY stock model with the staged suggestion",
+   "profile": {
+    "investable_cash": 1000000,
+    "equity_split": {
+     "index_pct": 70,
+     "flexi_pct": 20,
+     "satellite_pct": 10
+    }
+   },
+   "tax": {
+    "slabRatePct": 30,
+    "cessPct": 4,
+    "stcgRatePct": 20,
+    "ltcgRatePct": 12.5,
+    "longTermMonths": 12,
+    "ppfAnnualCap": 150000,
+    "source": "TEST",
+    "asof": "2026-12-01"
+   },
+   "today": "2026-12-17",
+   "switch_on": {
+    "status": "MET",
+    "asof": "2026-12-16",
+    "tests": [
+     {
+      "id": 1,
+      "status": "MET"
+     },
+     {
+      "id": 2,
+      "status": "MET"
+     },
+     {
+      "id": 3,
+      "status": "MET"
+     }
+    ],
+    "satellite_until_met": "EQUITY_SATELLITE_FACTOR_INDEX"
+   },
+   "expect": {
+    "buckets": {
+     "EQUITY_SATELLITE_STOCK_MODEL": {
+      "amount": 100000,
+      "staged": {
+       "first_pct": 25,
+       "first_amount": 25000,
+       "rest_amount": 75000
+      }
+     },
+     "EQUITY_SATELLITE_FACTOR_INDEX": null
+    },
+    "warning_switch_on_not_met": false
+   }
+  },
+  {
+   "id": "PS2",
+   "note": "switch_on NOT_MET (today's real state): 0% real money in the stock model; the share goes to the 50/50 Momentum 30 + Quality 30 factor index funds (D39, D66)",
+   "profile": {
+    "investable_cash": 1000000,
+    "equity_split": {
+     "index_pct": 70,
+     "flexi_pct": 20,
+     "satellite_pct": 10
+    }
+   },
+   "tax": {
+    "slabRatePct": 30,
+    "cessPct": 4,
+    "stcgRatePct": 20,
+    "ltcgRatePct": 12.5,
+    "longTermMonths": 12,
+    "ppfAnnualCap": 150000,
+    "source": "TEST",
+    "asof": "2026-12-01"
+   },
+   "today": "2026-12-17",
+   "switch_on": {
+    "status": "NOT_MET",
+    "asof": "2026-12-16",
+    "tests": [
+     {
+      "id": 1,
+      "status": "NOT_MET"
+     },
+     {
+      "id": 2,
+      "status": "TOO_EARLY"
+     },
+     {
+      "id": 3,
+      "status": "TOO_EARLY"
+     }
+    ],
+    "satellite_until_met": "EQUITY_SATELLITE_FACTOR_INDEX"
+   },
+   "expect": {
+    "buckets": {
+     "EQUITY_SATELLITE_STOCK_MODEL": null,
+     "EQUITY_SATELLITE_FACTOR_INDEX": {
+      "amount": 100000,
+      "model_capital": 100000,
+      "switch_on": "NOT_MET",
+      "switch_on_reason": "switch_on status NOT_MET",
+      "split": {
+       "momentum_pct": 50,
+       "quality_pct": 50
+      }
+     },
+     "EQUITY_INDEX_SIP": {
+      "amount": 700000
+     }
+    },
+    "warning_switch_on_not_met": true
+   }
+  },
+  {
+   "id": "PS3",
+   "note": "switch_on missing from the file: fail closed, as NOT_MET",
+   "profile": {
+    "investable_cash": 1000000,
+    "equity_split": {
+     "index_pct": 70,
+     "flexi_pct": 20,
+     "satellite_pct": 10
+    }
+   },
+   "tax": {
+    "slabRatePct": 30,
+    "cessPct": 4,
+    "stcgRatePct": 20,
+    "ltcgRatePct": 12.5,
+    "longTermMonths": 12,
+    "ppfAnnualCap": 150000,
+    "source": "TEST",
+    "asof": "2026-12-01"
+   },
+   "today": "2026-12-17",
+   "switch_on": null,
+   "expect": {
+    "buckets": {
+     "EQUITY_SATELLITE_STOCK_MODEL": null,
+     "EQUITY_SATELLITE_FACTOR_INDEX": {
+      "amount": 100000,
+      "model_capital": 100000,
+      "switch_on": "NOT_MET",
+      "switch_on_reason": "switch_on block missing or not an object",
+      "split": {
+       "momentum_pct": 50,
+       "quality_pct": 50
+      }
+     },
+     "EQUITY_INDEX_SIP": {
+      "amount": 700000
+     }
+    },
+    "warning_switch_on_not_met": true
+   }
+  },
+  {
+   "id": "PS4",
+   "note": "status MET but test 2 TOO_EARLY (a malformed block): fail closed",
+   "profile": {
+    "investable_cash": 1000000,
+    "equity_split": {
+     "index_pct": 70,
+     "flexi_pct": 20,
+     "satellite_pct": 10
+    }
+   },
+   "tax": {
+    "slabRatePct": 30,
+    "cessPct": 4,
+    "stcgRatePct": 20,
+    "ltcgRatePct": 12.5,
+    "longTermMonths": 12,
+    "ppfAnnualCap": 150000,
+    "source": "TEST",
+    "asof": "2026-12-01"
+   },
+   "today": "2026-12-17",
+   "switch_on": {
+    "status": "MET",
+    "asof": "2026-12-16",
+    "tests": [
+     {
+      "id": 1,
+      "status": "MET"
+     },
+     {
+      "id": 2,
+      "status": "TOO_EARLY"
+     },
+     {
+      "id": 3,
+      "status": "MET"
+     }
+    ],
+    "satellite_until_met": "EQUITY_SATELLITE_FACTOR_INDEX"
+   },
+   "expect": {
+    "buckets": {
+     "EQUITY_SATELLITE_STOCK_MODEL": null,
+     "EQUITY_SATELLITE_FACTOR_INDEX": {
+      "amount": 100000,
+      "model_capital": 100000,
+      "switch_on": "NOT_MET",
+      "switch_on_reason": "switch_on test 2 TOO_EARLY",
+      "split": {
+       "momentum_pct": 50,
+       "quality_pct": 50
+      }
+     },
+     "EQUITY_INDEX_SIP": {
+      "amount": 700000
+     }
+    },
+    "warning_switch_on_not_met": true
+   }
+  },
+  {
+   "id": "PS5",
+   "note": "no satellite share in Jay's split: no stock-model or factor bucket, no switch-on warning",
+   "profile": {
+    "investable_cash": 1000000,
+    "equity_split": {
+     "index_pct": 80,
+     "flexi_pct": 20,
+     "satellite_pct": 0
+    }
+   },
+   "tax": {
+    "slabRatePct": 30,
+    "cessPct": 4,
+    "stcgRatePct": 20,
+    "ltcgRatePct": 12.5,
+    "longTermMonths": 12,
+    "ppfAnnualCap": 150000,
+    "source": "TEST",
+    "asof": "2026-12-01"
+   },
+   "today": "2026-12-17",
+   "switch_on": null,
+   "expect": {
+    "buckets": {
+     "EQUITY_SATELLITE_STOCK_MODEL": null,
+     "EQUITY_SATELLITE_FACTOR_INDEX": null,
+     "EQUITY_INDEX_SIP": {
+      "amount": 800000
+     }
+    },
+    "warning_switch_on_not_met": false
+   }
+  }
+ ],
+ "peak_staircase_high": [
+  {
+   "id": "trailing_old_peak",
+   "note": "G073: the peak (420, 2023) is older than price_history (from 2026-01-01): the staircase finds it; price_history alone gave 280, partly checked",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2023-01-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2022-01-03",
+      "last": "2026-12-16",
+      "p": [
+       [
+        0,
+        500
+       ],
+       [
+        1,
+        420
+       ],
+       [
+        2,
+        300
+       ],
+       [
+        3,
+        280
+       ],
+       [
+        4,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "expect": {
+    "value": 420,
+    "partial": false,
+    "source": "peak_staircase",
+    "peak_date": "2023-05-10",
+    "from": "2023-01-01",
+    "to": "2026-12-16"
+   }
+  },
+  {
+   "id": "PSH2",
+   "note": "buy after the 300 point: the first point dated on or after the buy date is the highest close since it",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2024-03-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2022-01-03",
+      "last": "2026-12-16",
+      "p": [
+       [
+        0,
+        500
+       ],
+       [
+        1,
+        420
+       ],
+       [
+        2,
+        300
+       ],
+       [
+        3,
+        280
+       ],
+       [
+        4,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "expect": {
+    "value": 280,
+    "partial": false,
+    "source": "peak_staircase",
+    "peak_date": "2026-06-01"
+   }
+  },
+  {
+   "id": "PSH3",
+   "note": "staircase values already carry the factors (cash_factors_applied): a read dividend after the buy date is NOT applied again",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2023-01-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2022-01-03",
+      "last": "2026-12-16",
+      "p": [
+       [
+        0,
+        500
+       ],
+       [
+        1,
+        420
+       ],
+       [
+        2,
+        300
+       ],
+       [
+        3,
+        280
+       ],
+       [
+        4,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "factors": true,
+   "factors_row": {
+    "symbol": "SYN_A",
+    "asof": "2026-12-16",
+    "flags": [
+     "CASH_EVENT_FACTOR 2024-08-14 DIVIDEND 0.975000"
+    ]
+   },
+   "expect": {
+    "value": 420,
+    "source": "peak_staircase"
+   }
+  },
+  {
+   "id": "PSH4",
+   "note": "buy date before the staircase's 'from' (store start / unadjusted event): not answered there; price_history, partly checked",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2021-06-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2022-01-03",
+      "last": "2026-12-16",
+      "p": [
+       [
+        0,
+        500
+       ],
+       [
+        1,
+        420
+       ],
+       [
+        2,
+        300
+       ],
+       [
+        3,
+        280
+       ],
+       [
+        4,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "expect": {
+    "value": 280,
+    "partial": true,
+    "from": "2026-01-01",
+    "source": "price_history",
+    "staircase_reason": "PEAK_STAIRCASE_STARTS_2022-01-03"
+   }
+  },
+  {
+   "id": "PSH5",
+   "note": "symbol skipped by the engine (untrusted series): price_history with the reason",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2023-01-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {},
+    "skipped": {
+     "SYN_A": "CORPORATE_ACTIONS_UNVERIFIED"
+    }
+   },
+   "expect": {
+    "value": 280,
+    "partial": true,
+    "source": "price_history",
+    "staircase_reason": "PEAK_STAIRCASE_SKIPPED: CORPORATE_ACTIONS_UNVERIFIED"
+   }
+  },
+  {
+   "id": "PSH6",
+   "note": "a block without cash_factors_applied true is not trusted: price_history",
+   "history": {
+    "dates": [
+     "2026-01-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      260,
+      280,
+      250
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2023-01-01",
+   "staircase": {
+    "asof": "2026-12-16",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": false,
+    "rule": "strict suffix maxima",
+    "note": null,
+    "dates": [
+     "2022-01-03",
+     "2023-05-10",
+     "2024-02-01",
+     "2026-06-01",
+     "2026-12-16"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2022-01-03",
+      "last": "2026-12-16",
+      "p": [
+       [
+        0,
+        500
+       ],
+       [
+        1,
+        420
+       ],
+       [
+        2,
+        300
+       ],
+       [
+        3,
+        280
+       ],
+       [
+        4,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "expect": {
+    "value": 280,
+    "source": "price_history",
+    "staircase_reason": "PEAK_STAIRCASE_MALFORMED"
+   }
+  },
+  {
+   "id": "PSH7",
+   "note": "a close in price_history after the staircase's asof is still looked at: a newer high is never missed",
+   "history": {
+    "dates": [
+     "2026-12-14",
+     "2026-12-15",
+     "2026-12-16"
+    ],
+    "closes": {
+     "SYN_A": [
+      240,
+      250,
+      600
+     ]
+    }
+   },
+   "symbol": "SYN_A",
+   "since": "2025-01-01",
+   "staircase": {
+    "asof": "2026-12-15",
+    "basis": "SYNTHETIC",
+    "cash_factors_applied": true,
+    "rule": "x",
+    "note": null,
+    "dates": [
+     "2024-02-01",
+     "2026-12-15"
+    ],
+    "symbols": {
+     "SYN_A": {
+      "from": "2024-02-01",
+      "last": "2026-12-15",
+      "p": [
+       [
+        0,
+        300
+       ],
+       [
+        1,
+        250
+       ]
+      ]
+     }
+    },
+    "skipped": {}
+   },
+   "expect": {
+    "value": 600,
+    "partial": false,
+    "source": "peak_staircase",
+    "peak_date": "2026-12-16",
+    "to": "2026-12-16"
+   }
+  }
+ ],
+ "sell_live_limit": [
+  {
+   "id": "SL1",
+   "note": "CHECKED, today's quote: sell limit = live 200 x 0.995 = 199.00 (paise, rounded down; holdings have no row tick)",
+   "live_prices": {
+    "status": "CHECKED",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.995,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 200,
+      "prev_close": 210,
+      "quote_ts": "2026-12-17 10:21:05",
+      "series": "EQ",
+      "tool": "cm_get_equity_stocks"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": true,
+     "live": 200,
+     "reason": null
+    },
+    "limit_price": 199.0
+   }
+  },
+  {
+   "id": "SL2",
+   "note": "PARTIAL and no price for this symbol: no limit printed, with the reason",
+   "live_prices": {
+    "status": "PARTIAL",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.995,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 200,
+      "prev_close": 210,
+      "quote_ts": "2026-12-17 10:21:05",
+      "series": "EQ",
+      "tool": "cm_get_equity_stocks"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_T",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": false,
+     "live": null,
+     "reason": "NO_LIVE_PRICE"
+    },
+    "limit_price": null
+   }
+  },
+  {
+   "id": "SL3",
+   "note": "NOT_APPLICABLE (published outside market hours): no live price",
+   "live_prices": {
+    "status": "NOT_APPLICABLE",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.995,
+     "rule": "live x factor"
+    },
+    "prices": {},
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": false,
+     "live": null,
+     "reason": "LIVE_PRICES_NOT_APPLICABLE"
+    },
+    "limit_price": null
+   }
+  },
+  {
+   "id": "SL4",
+   "note": "a quote from yesterday (an old list opened today): never used",
+   "live_prices": {
+    "status": "CHECKED",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.995,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 200,
+      "prev_close": 210,
+      "quote_ts": "2026-12-16 15:29:00",
+      "series": "EQ",
+      "tool": "cm_get_stock_quote"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": false,
+     "live": null,
+     "reason": "QUOTE_NOT_TODAY"
+    },
+    "limit_price": null
+   }
+  },
+  {
+   "id": "SL5",
+   "note": "the DD-Mon-YYYY quote time is read too: 123.45 x 0.995 = 122.83",
+   "live_prices": {
+    "status": "CHECKED",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.995,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 123.45,
+      "prev_close": 124,
+      "quote_ts": "17-Dec-2026 10:21:05",
+      "series": "EQ",
+      "tool": "cm_get_stock_quote"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 124,
+   "expect": {
+    "quote": {
+     "ok": true,
+     "live": 123.45
+    },
+    "limit_price": 122.83
+   }
+  },
+  {
+   "id": "SL6",
+   "note": "no live_prices block in the file",
+   "live_prices": null,
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": false,
+     "live": null,
+     "reason": "LIVE_PRICES_NOT_PUBLISHED"
+    },
+    "limit_price": null
+   }
+  },
+  {
+   "id": "SL7",
+   "note": "a sell factor above 1 is refused: no limit",
+   "live_prices": {
+    "status": "CHECKED",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 1.2,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 200,
+      "prev_close": 210,
+      "quote_ts": "2026-12-17 10:21:05",
+      "series": "EQ",
+      "tool": "cm_get_equity_stocks"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "SELL",
+   "quantity": 10,
+   "prev_close": 210,
+   "expect": {
+    "quote": {
+     "ok": false,
+     "reason": "SELL_LIMIT_RULE_MISSING"
+    },
+    "limit_price": null
+   }
+  },
+  {
+   "id": "SL8",
+   "note": "TRIM: the file's own factor is used (0.99), not a built-in one: 1000 x 0.99 = 990.00",
+   "live_prices": {
+    "status": "CHECKED",
+    "reason": null,
+    "source": "NSE cm-market MCP (SYNTHETIC vector)",
+    "checked_ist": "2026-12-17T10:24:00+05:30",
+    "signal_close": "2026-12-16",
+    "asked": 3,
+    "calls": 2,
+    "not_checked_count": 0,
+    "not_checked_examples": {},
+    "config": {
+     "basis": "judgement",
+     "as_of": "2026-12-16",
+     "review_by": "2027-06-30",
+     "max_quote_age_s": 900
+    },
+    "sell_limit": {
+     "basis": "judgement",
+     "sell_live_factor": 0.99,
+     "rule": "live x factor"
+    },
+    "prices": {
+     "SYN_S": {
+      "ltp": 1000,
+      "prev_close": 1005,
+      "quote_ts": "2026-12-17 11:02:00",
+      "series": "EQ",
+      "tool": "cm_get_equity_stocks"
+     }
+    },
+    "note": null
+   },
+   "symbol": "SYN_S",
+   "today": "2026-12-17",
+   "side": "TRIM",
+   "quantity": 3,
+   "prev_close": 1005,
+   "expect": {
+    "quote": {
+     "ok": true,
+     "live": 1000
+    },
+    "limit_price": 990.0
+   }
+  }
+ ],
+ "tickets_budget_held": [
+  {
+   "id": "TH1",
+   "note": "G241: stocks held for Rs 40,000 leave Rs 60,000 of the Rs 1,00,000 capital; the second ticket is cut from 300 to 200 shares",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "SYN_H1",
+      "quantity": 100,
+      "avg_cost": 200
+     },
+     {
+      "type": "STOCK",
+      "id": "SYN_H2",
+      "quantity": 50,
+      "avg_cost": 400
+     },
+     {
+      "type": "MF",
+      "id": "SYN_F",
+      "quantity": 10,
+      "avg_cost": 50
+     }
+    ]
+   },
+   "expect": {
+    "held": {
+     "state": "OK",
+     "value": 40000,
+     "count": 2
+    },
+    "budget": {
+     "ok": true,
+     "budget": 60000,
+     "budget_by": "CAPITAL_LEFT",
+     "held_inr": 40000,
+     "capital_left": 60000,
+     "cut": true,
+     "total_inr": 60000,
+     "rows": {
+      "0": {
+       "quantity": 400,
+       "cut": false
+      },
+      "1": {
+       "quantity": 200,
+       "cut": true,
+       "reason": "SUM_OVER_CAPITAL_LEFT"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "TH2",
+   "note": "no holdings file: nothing subtracted (said on the card); both tickets fit the capital",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "holdings": null
+   },
+   "expect": {
+    "held": {
+     "state": "NOT_LOADED",
+     "value": null
+    },
+    "budget": {
+     "ok": true,
+     "budget": 100000,
+     "budget_by": "CAPITAL",
+     "held_state": "NOT_LOADED",
+     "cut": false,
+     "total_inr": 70000
+    }
+   }
+  },
+  {
+   "id": "TH3",
+   "note": "free cash Rs 30,000 is below the capital left Rs 60,000: the lower wins",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": {
+     "state": "OK",
+     "value": 30000,
+     "asof": "2026-12-16"
+    },
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "SYN_H1",
+      "quantity": 100,
+      "avg_cost": 200
+     },
+     {
+      "type": "STOCK",
+      "id": "SYN_H2",
+      "quantity": 50,
+      "avg_cost": 400
+     },
+     {
+      "type": "MF",
+      "id": "SYN_F",
+      "quantity": 10,
+      "avg_cost": 50
+     }
+    ]
+   },
+   "expect": {
+    "held": {
+     "state": "OK",
+     "value": 40000
+    },
+    "budget": {
+     "ok": true,
+     "budget": 30000,
+     "budget_by": "FREE_CASH",
+     "cut": true,
+     "total_inr": 30000,
+     "rows": {
+      "0": {
+       "quantity": 300,
+       "cut": true,
+       "reason": "SUM_OVER_FREE_CASH"
+      },
+      "1": {
+       "quantity": 0,
+       "cut": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "TH4",
+   "note": "stocks held for more than the capital: no capital left, every ticket 0 shares",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "SYN_H1",
+      "quantity": 1200,
+      "avg_cost": 100
+     }
+    ]
+   },
+   "expect": {
+    "held": {
+     "state": "OK",
+     "value": 120000,
+     "count": 1
+    },
+    "budget": {
+     "ok": true,
+     "budget": 0,
+     "budget_by": "CAPITAL_LEFT",
+     "capital_left": 0,
+     "total_inr": 0,
+     "rows": {
+      "0": {
+       "quantity": 0,
+       "cut": true
+      },
+      "1": {
+       "quantity": 0,
+       "cut": true
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "TH5",
+   "note": "a held stock without a readable cost: the capital left is not known -> no quantity (fail closed)",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "holdings": [
+     {
+      "type": "STOCK",
+      "id": "SYN_H1",
+      "quantity": 100,
+      "avg_cost": 0
+     }
+    ]
+   },
+   "expect": {
+    "held": {
+     "state": "NOT_VALUED",
+     "missing": [
+      "SYN_H1"
+     ]
+    },
+    "budget": {
+     "ok": false,
+     "reason": "HELD_NOT_VALUED",
+     "rows": {
+      "0": {
+       "quantity": null,
+       "reason": "HELD_NOT_VALUED"
+      },
+      "1": {
+       "quantity": null
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "TH6",
+   "note": "only funds held: nothing subtracted",
+   "input": {
+    "rows": [
+     {
+      "symbol": "SYN_B1",
+      "quantity": 400,
+      "buy_limit": 100
+     },
+     {
+      "symbol": "SYN_B2",
+      "quantity": 300,
+      "buy_limit": 100
+     }
+    ],
+    "capital": 100000,
+    "free_cash": null,
+    "holdings": [
+     {
+      "type": "MF",
+      "id": "SYN_F",
+      "quantity": 10,
+      "avg_cost": 50
+     }
+    ]
+   },
+   "expect": {
+    "held": {
+     "state": "OK",
+     "value": 0,
+     "count": 0
+    },
+    "budget": {
+     "ok": true,
+     "budget": 100000,
+     "budget_by": "CAPITAL",
+     "held_inr": 0,
+     "capital_left": 100000,
+     "cut": false
+    }
+   }
+  }
  ]
 }

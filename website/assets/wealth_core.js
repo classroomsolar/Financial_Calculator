@@ -282,6 +282,7 @@
   /* ---------- allocator (cash waterfall, spec section 7) ---------- */
   var SATELLITE_DEFAULT_CAP_PCT = 20;   // PROJECT_MASTER section 2 principle 1 (planner default, not a tax or cost rate)
   var SATELLITE_STAGE_PCT = 25;         // D13 staged plan: a suggestion, never a lock
+  var SATELLITE_UNTIL_MET = 'EQUITY_SATELLITE_FACTOR_INDEX';   // latest.json switch_on.satellite_until_met (engine/decision/latest21.py)
   function allocate(profile, rates, tax, opts) {
     opts = opts || {};
     var p = profile || {}, out = { buckets: [], warnings: [], remaining: 0 };
@@ -359,8 +360,20 @@
         take('EQUITY_FLEXI_SIP', total * fp / 100, fp + '% of remainder');
         if (satUsed > 0) {
           var satAmt = total * satUsed / 100;
-          take('EQUITY_SATELLITE_STOCK_MODEL', satAmt, satUsed + '% of remainder (your own split; cap ' + capPct + '%); max 5% per stock, 20 stocks',
+          // SW-3 (G070 planner part; D39, D66, P1, D115 (5)): real money goes to the DIY stock model only while latest.json
+          // switch_on is MET (status MET and tests 1-3 MET - switchOnGate, the same rule the BUY tickets use). NOT_MET,
+          // missing or malformed = fail closed: the satellite share goes to the factor index funds named by the block's
+          // satellite_until_met (EQUITY_SATELLITE_FACTOR_INDEX), the stock model stays model only (paper). model_capital
+          // keeps the amount the model is sized on, so the tickets can say 'model only' (they give no quantity).
+          var sw = switchOnGate(opts.switch_on);
+          if (sw.met) take('EQUITY_SATELLITE_STOCK_MODEL', satAmt, satUsed + '% of remainder (your own split; cap ' + capPct + '%); max 5% per stock, 20 stocks; switch-on rule MET (D39)',
             { staged: { first_pct: SATELLITE_STAGE_PCT, first_amount: round2(satAmt * SATELLITE_STAGE_PCT / 100), rest_amount: round2(satAmt * (100 - SATELLITE_STAGE_PCT) / 100) } });
+          else {
+            out.warnings.push('SWITCH_ON_NOT_MET');
+            take(SATELLITE_UNTIL_MET, satAmt, satUsed + '% of remainder (your own split; cap ' + capPct + '%): ' + SWITCH_ON_OFF_TEXT +
+              ' - this share goes to factor index funds, 50/50 NIFTY200 Momentum 30 and NIFTY200 Quality 30 (D66), until the switch-on rule is MET (' + sw.reason + ')',
+              { switch_on: 'NOT_MET', switch_on_reason: sw.reason, model_capital: round2(satAmt), split: { momentum_pct: 50, quality_pct: 50 } });
+          }
         }
       }
     }
@@ -609,7 +622,53 @@
   // Highest close since a date from latest.json price_history ({dates:[...], closes:{SYM:[...]}}). G158: with
   // factors (cashEventFactors) each close on date d is multiplied by the factors with ex_date after d (up to the
   // last history date), so a dividend drop is no fall from the peak; without factors: unchanged.
-  function highestCloseSince(history, symbol, sinceDate, factors) {
+  // SW-3 (G073; D22b, AB2-7, D115 (1)-(4)): latest.json peak_staircase first. Its points are the strict suffix maxima of
+  // the whole 5-year store (each higher than every later close), so the highest close since ANY buy date is the value of
+  // the first point dated on or after it. The values already carry the read dividend / rights factors
+  // (cash_factors_applied true): never multiplied again here. A buy date before the symbol's 'from' (store start, or the
+  // latest unadjusted-demerger / CA-residual date) or after its 'last', a skipped symbol or a malformed block is not
+  // answered: price_history as before (partly checked when it is shorter than the holding). Closes in price_history
+  // dated after the staircase's asof (none on a normal file) are still looked at, so a newer close is never missed.
+  function staircaseHigh(st, symbol, sinceDate) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) return { value: null, reason: 'PEAK_STAIRCASE_NOT_PUBLISHED' };
+    if (st.cash_factors_applied !== true || !Array.isArray(st.dates) || !st.symbols || typeof st.symbols !== 'object' || !isDate(st.asof))
+      return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+    if (st.skipped && typeof st.skipped === 'object' && st.skipped[symbol] !== undefined) return { value: null, reason: 'PEAK_STAIRCASE_SKIPPED: ' + String(st.skipped[symbol]) };
+    var s = st.symbols[symbol];
+    if (!s || typeof s !== 'object' || !Array.isArray(s.p) || !s.p.length || !isDate(s.from) || !isDate(s.last)) return { value: null, reason: 'PEAK_STAIRCASE_NO_SYMBOL' };
+    if (sinceDate < s.from) return { value: null, reason: 'PEAK_STAIRCASE_STARTS_' + s.from };
+    if (sinceDate > s.last) return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
+    var prevD = null;
+    for (var i = 0; i < s.p.length; i++) {
+      var pt = s.p[i], ix = Array.isArray(pt) && pt.length === 2 ? pt[0] : null, v = Array.isArray(pt) ? num(pt[1]) : null;
+      var d = Number.isInteger(ix) && ix >= 0 && ix < st.dates.length ? st.dates[ix] : null;
+      if (!isDate(d) || v === null || !(v > 0) || (prevD !== null && d <= prevD)) return { value: null, reason: 'PEAK_STAIRCASE_MALFORMED' };
+      prevD = d;
+      if (d >= sinceDate) return { value: v, date: d, asof: st.asof };
+    }
+    return { value: null, reason: 'PEAK_STAIRCASE_ENDS_' + s.last };
+  }
+  function highestCloseSince(history, symbol, sinceDate, factors, staircase) {
+    if (staircase !== undefined && staircase !== null && isDate(sinceDate)) {
+      var sh = staircaseHigh(staircase, symbol, sinceDate);
+      if (sh.value !== null) {
+        var best2 = sh.value, bestDate = sh.date, h = history && history.dates && history.closes ? history : null, c2 = h && h.closes[symbol];
+        if (c2) {
+          var lastH = h.dates[h.dates.length - 1];
+          for (var j = 0; j < h.dates.length && j < c2.length; j++) {
+            if (h.dates[j] > sh.asof && h.dates[j] >= sinceDate && num(c2[j]) !== null) {
+              var v2 = factors && factors.length ? c2[j] * factorProduct(factors, h.dates[j], lastH) : c2[j];
+              if (v2 > best2) { best2 = v2; bestDate = h.dates[j]; }
+            }
+          }
+        }
+        var to = c2 && h.dates[h.dates.length - 1] > sh.asof ? h.dates[h.dates.length - 1] : sh.asof;
+        return { value: best2, partial: false, from: sinceDate, to: to, source: 'peak_staircase', peak_date: bestDate };
+      }
+      var fb = highestCloseSince(history, symbol, sinceDate, factors);
+      fb.staircase_reason = sh.reason;
+      return fb;
+    }
     if (!history || !history.dates || !history.closes || !history.closes[symbol] || !isDate(sinceDate)) return { value: null, reason: 'PRICE_HISTORY_NOT_AVAILABLE' };
     var d = history.dates, c = history.closes[symbol], best = null, last = d[d.length - 1];
     for (var i = 0; i < d.length && i < c.length; i++) {
@@ -622,7 +681,7 @@
     // partial = the holding is older than the published history (about 260 sessions): the true highest close
     // since entry may be higher, so the trailing stop is only partly checked (audit WEB-09).
     var partial = d[0] > sinceDate;
-    return { value: best, partial: partial, from: partial ? d[0] : sinceDate, to: d[d.length - 1] };
+    return { value: best, partial: partial, from: partial ? d[0] : sinceDate, to: d[d.length - 1], source: 'price_history' };
   }
 
   /* ---------- sell alerts on a held stock (D22) ---------- */
@@ -1293,6 +1352,37 @@
       'prev close ' + p.toFixed(2) + ' x ' + f(pf) + ' (live price not known: previous close only)') + ' - judgement';
     return { ok: true, price: price, uses_live: useLive, basis: c.basis || 'judgement', text: text };
   }
+  // SW-3 (G074 browser part; PLAN-V057, AUD-A-04, D115 (6)): the live price for YOUR SELL / TRIM ticket comes from
+  // latest.json live_prices (the morning run's universe snapshot in market hours; holdings never leave the browser).
+  // Used only when: status CHECKED or PARTIAL, a price row for the symbol with ltp > 0, its quote time readable and on
+  // the same IST day as the ticket (the engine already kept only quotes at most max_quote_age_s old when it published),
+  // and sell_limit.basis 'judgement' with a factor 0 < f <= 1. Anything else -> no live price, the reason in words, and
+  // the ticket prints no limit (SELL_NO_LIVE_TEXT) - never a limit guessed from the previous close. Holdings carry no
+  // row tick (nse_tick is on BUY rows only, DH-2b), so the sell limit stays in paise, rounded down (safeLimit).
+  function quoteDay(ts) {
+    if (typeof ts !== 'string') return null;
+    var s = ts.trim(), m = /^(\d{4}-\d{2}-\d{2})[ T]\d{2}:\d{2}(:\d{2})?/.exec(s);
+    if (m && isDate(m[1])) return m[1];
+    var M = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
+    m = /^(\d{2})-([A-Za-z]{3})-(\d{4}) \d{2}:\d{2}(:\d{2})?$/.exec(s);
+    if (m && M[m[2].toUpperCase()]) { var d = m[3] + '-' + M[m[2].toUpperCase()] + '-' + m[1]; return isDate(d) ? d : null; }
+    return null;
+  }
+  function liveSellQuote(block, symbol, todayIst) {
+    var no = function (code, why) { return { ok: false, live: null, reason: code, text: 'Live price not checked: ' + why + '.' }; };
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return no('LIVE_PRICES_NOT_PUBLISHED', 'this list has no live-price snapshot (live_prices)');
+    if (block.status !== 'CHECKED' && block.status !== 'PARTIAL')
+      return no('LIVE_PRICES_' + String(block.status || 'MISSING'), 'the live-price snapshot is ' + String(block.status || 'missing') + (block.reason ? ' (' + String(block.reason) + ')' : ''));
+    var sl = block.sell_limit, f = sl && typeof sl === 'object' ? num(sl.sell_live_factor) : null;
+    if (!sl || sl.basis !== 'judgement' || f === null || !(f > 0) || f > 1) return no('SELL_LIMIT_RULE_MISSING', 'the sell-limit rule (live_prices.sell_limit) is missing or invalid');
+    var p = block.prices && typeof block.prices === 'object' ? block.prices[symbol] : null;
+    if (!p || typeof p !== 'object' || !(num(p.ltp) > 0)) return no('NO_LIVE_PRICE', 'no live price for ' + symbol + ' in this list');
+    var day = quoteDay(p.quote_ts);
+    if (!day) return no('QUOTE_TIME_UNREADABLE', 'the quote time of ' + symbol + ' is not readable');
+    if (!isDate(todayIst) || day !== todayIst) return no('QUOTE_NOT_TODAY', 'the live price of ' + symbol + ' is from ' + day + ', not today');
+    return { ok: true, live: num(p.ltp), quote_ts: p.quote_ts, tool: p.tool || null, cfg: { basis: 'judgement', sell_live_factor: f },
+      reason: null, text: 'Live price ' + num(p.ltp).toFixed(2) + ' at ' + String(p.quote_ts) + ' IST (' + String(block.source || 'NSE') + '); it moves - check it in your broker app.' };
+  }
   // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
   function trimQuantity(quantity, weightPct, trimToPct) {
     var q = num(quantity), w = num(weightPct), t = num(trimToPct);
@@ -1300,11 +1390,15 @@
     return Math.floor(q * (w - t) / w + 1e-9);
   }
   // DH-5: budget rows that give no BUY quantity at all (fail closed): an invalid free_cash, or a plan that failed (review M3)
-  var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1 };
+  var NO_QTY_BUDGET = { FREE_CASH_INVALID: 1, PLAN_FAILED: 1, HELD_NOT_VALUED: 1 };
   function orderTicket(o) {
     o = o || {};
     var side = o.side, out = { side: side, symbol: o.symbol, ok: false, notes: [] };
     if (side !== 'BUY' && side !== 'SELL' && side !== 'TRIM') { out.reason = 'SIDE_INVALID'; return out; }
+    // G074: a SELL / TRIM ticket given o.live_quote (liveSellQuote) takes its live price and the file's sell factor from it;
+    // a refused quote means no live price (no limit printed) and its reason goes on the ticket.
+    var lq = side !== 'BUY' && o.live_quote && typeof o.live_quote === 'object' ? o.live_quote : null;
+    if (lq) { o = Object.assign({}, o, { live: lq.ok ? lq.live : null, limit_cfg: lq.ok ? lq.cfg : o.limit_cfg }); out.live_quote = lq; out.notes.push(lq.text); }
     var lim = safeLimit(side === 'BUY' ? 'BUY' : 'SELL', o.prev_close, o.live, o.limit_cfg);
     if (!lim.ok) { out.reason = lim.reason; return out; }
     out.limit = lim;
@@ -1771,18 +1865,45 @@
   // capital, or Jay's free cash when that is lower. Tickets are kept in rank order while they fit; the first that does
   // not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money.
   // A row without a quantity is passed through and not counted.
-  var BUDGET_REASON_TEXT = { SUM_OVER_CAPITAL: 'the stock-model capital', SUM_OVER_FREE_CASH: 'your free cash' };
-  function buyTicketsBudget(rows, capital, freeCash) {
+  var BUDGET_REASON_TEXT = { SUM_OVER_CAPITAL: 'the stock-model capital', SUM_OVER_FREE_CASH: 'your free cash', SUM_OVER_CAPITAL_LEFT: 'the stock-model capital left after the stocks you hold' };
+  // G241 (DH-5 gap C; S9, S15, D128 (9)): the stock positions Jay already holds use part of the stock-model capital, so
+  // the BUY tickets' budget is the capital LEFT: capital - what was paid for the stocks held (quantity x avg_cost from
+  // holdings.csv - the money that left the capital; a price move does not give it back or take more). Every STOCK row
+  // counts (the site has no 'model / not model' tag on a holding). A stock row without a usable quantity or cost ->
+  // NOT_VALUED: the budget cannot be known, so no BUY quantity (fail closed, as an invalid free_cash). No holdings file ->
+  // NOT_LOADED: nothing subtracted, and the card says so. Free cash, when set, still caps the budget (the lower wins).
+  function heldStockCost(holdings) {
+    if (!Array.isArray(holdings) || !holdings.length) return { state: 'NOT_LOADED', value: null, count: 0, missing: [],
+      text: 'No holdings file loaded: stocks you already hold are not subtracted from the stock-model capital.' };
+    var sum = 0, n = 0, missing = [];
+    holdings.forEach(function (h) {
+      if (!h || h.type !== 'STOCK') return;
+      var q = num(h.quantity), c = num(h.avg_cost);
+      if (q === null || !(q > 0) || c === null || !(c > 0)) { missing.push(h.id || '?'); return; }
+      sum += q * c; n++;
+    });
+    if (missing.length) return { state: 'NOT_VALUED', value: null, count: n, missing: missing,
+      text: 'No quantity: the cost of ' + missing.join(', ') + ' (quantity x avg_cost in your holdings file) is not readable, so the stock-model capital left is not known.' };
+    return { state: 'OK', value: round2(sum), count: n, missing: [],
+      text: n ? 'The ' + n + ' stock(s) you hold cost Rs ' + round2(sum).toFixed(2) + ' (quantity x avg_cost): subtracted from the stock-model capital.' : 'You hold no stocks: nothing subtracted.' };
+  }
+  function buyTicketsBudget(rows, capital, freeCash, held) {
     var rs = Array.isArray(rows) ? rows : [], c = num(capital), fc = freeCash && typeof freeCash === 'object' ? freeCash : null;
+    var hd = held && typeof held === 'object' ? held : null;
     var nothing = function (reason, text) {
       return { ok: false, reason: reason, text: text, rows: rs.map(function (r) { return { symbol: r && r.symbol, quantity_before: r ? num(r.quantity) : null, quantity: null, cut: false, reason: reason, text: text }; }) };
     };
     if (c === null || !(c > 0)) return nothing('CAPITAL', 'No capital (the planner stock-model amount): no tickets to add up.');
     if (fc && fc.state === 'INVALID') return nothing('FREE_CASH_INVALID', 'No quantity: ' + (fc.text || 'your free cash is invalid') );
-    var useCash = fc && (fc.state === 'OK' || fc.state === 'STALE') && num(fc.value) !== null && num(fc.value) < c;
-    var budget = useCash ? num(fc.value) : c, by = useCash ? 'FREE_CASH' : 'CAPITAL', reason = useCash ? 'SUM_OVER_FREE_CASH' : 'SUM_OVER_CAPITAL';
+    if (hd && hd.state === 'NOT_VALUED') return nothing('HELD_NOT_VALUED', hd.text);
+    var heldInr = hd && hd.state === 'OK' && num(hd.value) !== null ? num(hd.value) : 0;
+    var capLeft = round2(Math.max(0, c - heldInr)), useLeft = heldInr > 0;
+    var useCash = fc && (fc.state === 'OK' || fc.state === 'STALE') && num(fc.value) !== null && num(fc.value) < capLeft;
+    var budget = useCash ? num(fc.value) : capLeft, by = useCash ? 'FREE_CASH' : useLeft ? 'CAPITAL_LEFT' : 'CAPITAL';
+    var reason = useCash ? 'SUM_OVER_FREE_CASH' : useLeft ? 'SUM_OVER_CAPITAL_LEFT' : 'SUM_OVER_CAPITAL';
     var left = budget, before = 0, after = 0, sized = 0, cutAny = false, full = false;
-    var budgetText = useCash ? 'your free cash Rs ' + budget.toFixed(2) + ' (as of ' + fc.asof + ')' : 'the stock-model capital Rs ' + c.toFixed(2);
+    var budgetText = useCash ? 'your free cash Rs ' + budget.toFixed(2) + ' (as of ' + fc.asof + ')' :
+      useLeft ? 'the stock-model capital left Rs ' + capLeft.toFixed(2) + ' (capital Rs ' + c.toFixed(2) + ' - Rs ' + heldInr.toFixed(2) + ' paid for the stocks you hold)' : 'the stock-model capital Rs ' + c.toFixed(2);
     var out = rs.map(function (r) {
       var q = r ? num(r.quantity) : null, b = r ? num(r.buy_limit) : null;
       if (q === null || b === null || !(b > 0) || q < 0) return { symbol: r && r.symbol, quantity_before: q, quantity: q === null ? null : q, cut: false, reason: 'NOT_SIZED', text: 'No quantity on this ticket: not counted in the sum.' };
@@ -1795,10 +1916,12 @@
         text: (q2 > 0 ? 'Cut from ' + q + ' to ' + q2 + ' shares' : 'No shares left (was ' + q + ')') + ': the BUY tickets above it in rank order use the rest of ' + budgetText + ' (G205).' };
     });
     var res = { ok: true, capital: c, budget: round2(budget), budget_by: by, sized_count: sized, total_before_inr: round2(before), total_before_pct: round2(before / c * 100),
-      total_inr: round2(after), total_pct: round2(after / c * 100), cut: cutAny, rows: out };
+      total_inr: round2(after), total_pct: round2(after / c * 100), cut: cutAny, rows: out,
+      held_state: hd ? hd.state : 'NOT_GIVEN', held_inr: hd && hd.state === 'OK' ? heldInr : null, capital_left: hd && hd.state === 'OK' ? capLeft : null };
     res.text = sized ? 'The ' + sized + ' BUY ticket(s) add up to Rs ' + res.total_before_inr.toFixed(2) + ' = ' + res.total_before_pct + '% of the stock-model capital Rs ' + c.toFixed(2) +
       (cutAny ? '; each is sized on the full capital, so in rank order they were cut to fit ' + budgetText + ': now Rs ' + res.total_inr.toFixed(2) + ' = ' + res.total_pct + '% of the capital.'
-        : (useCash ? '; inside ' + budgetText + '.' : '; they fit inside it.')) : 'No BUY ticket has a quantity: nothing to add up.';
+        : (useCash || useLeft ? '; inside ' + budgetText + '.' : '; they fit inside it.')) : 'No BUY ticket has a quantity: nothing to add up.';
+    if (hd && (hd.state === 'NOT_LOADED' || (hd.state === 'OK' && !useLeft))) res.text += ' ' + hd.text;
     return res;
   }
   // Jay's caps (S9): caps.max_stock_pct (DH-2, D119 (4)) and caps.max_sector_pct (DH-5) - each optional. A cap set to 0,
@@ -1953,7 +2076,7 @@
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
-    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
+    profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
     HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };

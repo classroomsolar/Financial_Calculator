@@ -400,17 +400,18 @@ test('papers read: never "4 of 4" when the papers were only partly read; a clipp
 test('Planner: the satellite follows Sir\'s own split (D13: the backtest is a quality score, not a lock); default cap 20%', () => {
   const SRC = { source: 'TEST', asof: '2026-12-01' }, TAX = { slabRatePct: 30, cessPct: 4, stcgRatePct: 20, ltcgRatePct: 12.5, longTermMonths: 12, ppfAnnualCap: 150000, ...SRC };
   const base = { investable_cash: 1000000, equity_split: { index_pct: 70, flexi_pct: 20, satellite_pct: 10 } };
+  const SW_ON = { status: 'MET', tests: [{ id: 1, status: 'MET' }, { id: 2, status: 'MET' }, { id: 3, status: 'MET' }] };   // G070: these cases are about the split, with switch-on MET
   const by = r => Object.fromEntries(r.buckets.map(b => [b.bucket, b]));
   for (const flag of [undefined, false, true]) {
-    const r = W.allocate({ ...base, satellite_backtest_pass: flag }, {}, TAX, { today: '2026-12-07' });
+    const r = W.allocate({ ...base, satellite_backtest_pass: flag }, {}, TAX, { today: '2026-12-07', switch_on: SW_ON });
     assert.equal(by(r).EQUITY_SATELLITE_STOCK_MODEL.amount, 100000, `satellite_backtest_pass ${flag}`);
     assert.ok(!r.warnings.some(w => /BACKTEST/.test(w)), r.warnings.join());
     assert.deepEqual(by(r).EQUITY_SATELLITE_STOCK_MODEL.staged, { first_pct: 25, first_amount: 25000, rest_amount: 75000 });
   }
-  const capped = W.allocate({ ...base, equity_split: { index_pct: 50, flexi_pct: 20, satellite_pct: 30 } }, {}, TAX, { today: '2026-12-07' });
+  const capped = W.allocate({ ...base, equity_split: { index_pct: 50, flexi_pct: 20, satellite_pct: 30 } }, {}, TAX, { today: '2026-12-07', switch_on: SW_ON });
   assert.ok(capped.warnings.includes('SATELLITE_CAPPED_AT_20PCT')); assert.equal(by(capped).EQUITY_SATELLITE_STOCK_MODEL.amount, 200000);
   assert.equal(by(capped).EQUITY_INDEX_SIP.amount, 600000);
-  const own = W.allocate({ ...base, satellite_cap_pct: 30, equity_split: { index_pct: 50, flexi_pct: 20, satellite_pct: 30 } }, {}, TAX, { today: '2026-12-07' });
+  const own = W.allocate({ ...base, satellite_cap_pct: 30, equity_split: { index_pct: 50, flexi_pct: 20, satellite_pct: 30 } }, {}, TAX, { today: '2026-12-07', switch_on: SW_ON });
   assert.equal(by(own).EQUITY_SATELLITE_STOCK_MODEL.amount, 300000); assert.ok(!own.warnings.some(w => /SATELLITE/.test(w)));
 });
 
@@ -1103,4 +1104,61 @@ test('DH-5 review M3: a failed plan gives no BUY quantity (fail closed)', () => 
     budget: { quantity: null, cut: false, reason: 'PLAN_FAILED', text: 'No quantity: the BUY tickets could not be added up (x), so none is sized.' } });
   assert.equal(t.quantity, null);
   assert.ok(t.notes.join(' ').includes('could not be added up'));
+});
+
+// ---------- SW-3b (G070 planner part, G073 peak_staircase, G074 SELL / TRIM live limit, G241 budget minus holdings) ----------
+for (const v of V.planner_switch_on) {
+  test(`G070 ${v.id}: ${v.note}`, () => {
+    const r = W.allocate(v.profile, {}, v.tax, { today: v.today, switch_on: v.switch_on });
+    const by = Object.fromEntries(r.buckets.map(b => [b.bucket, b]));
+    for (const [k, e] of Object.entries(v.expect.buckets)) {
+      if (e === null) { assert.ok(!(k in by), `${v.id}: no ${k}`); continue; }
+      for (const f of Object.keys(e)) assert.deepEqual(by[k][f], e[f], `${v.id} ${k}.${f}`);
+    }
+    assert.equal(r.warnings.includes('SWITCH_ON_NOT_MET'), v.expect.warning_switch_on_not_met, `${v.id} warning`);
+    assert.equal(r.total_allocated, v.profile.investable_cash, 'the whole remainder is still placed');
+  });
+}
+for (const v of V.peak_staircase_high) {
+  test(`G073 ${v.id}: ${v.note}`, () => {
+    const r = W.highestCloseSince(v.history, v.symbol, v.since, v.factors ? W.cashEventFactors(v.factors_row) : undefined, v.staircase);
+    for (const k of Object.keys(v.expect)) {
+      if (typeof v.expect[k] === 'number') assert.ok(Math.abs(r[k] - v.expect[k]) < 1e-9, `${v.id} ${k} ${r[k]}`);
+      else assert.deepEqual(r[k], v.expect[k], `${v.id} ${k}`);
+    }
+  });
+}
+for (const v of V.sell_live_limit) {
+  test(`G074 ${v.id}: ${v.note}`, () => {
+    const q = W.liveSellQuote(v.live_prices, v.symbol, v.today);
+    for (const k of Object.keys(v.expect.quote)) assert.deepEqual(q[k], v.expect.quote[k], `${v.id} quote.${k}`);
+    const t = W.orderTicket({ side: v.side, symbol: v.symbol, quantity: v.quantity, prev_close: v.prev_close, live: null, live_quote: q, tc: V.constants['2026-12-04'] });
+    assert.equal(t.limit.price, v.expect.limit_price, `${v.id} limit`);
+    assert.ok(t.notes.includes(q.text), 'the ticket says where its live price came from, or why there is none');
+    if (v.expect.limit_price === null) assert.match(t.limit.text, /not set/);
+  });
+}
+for (const v of V.tickets_budget_held) {
+  test(`G241 ${v.id}: ${v.note}`, () => {
+    const h = W.heldStockCost(v.input.holdings);
+    for (const k of Object.keys(v.expect.held)) assert.deepEqual(h[k], v.expect.held[k], `${v.id} held.${k}`);
+    const r = W.buyTicketsBudget(v.input.rows, v.input.capital, v.input.free_cash, h), e = v.expect.budget;
+    for (const k of Object.keys(e)) {
+      if (k === 'rows') for (const j of Object.keys(e.rows)) for (const f of Object.keys(e.rows[j])) assert.deepEqual(r.rows[Number(j)][f], e.rows[j][f], `${v.id} row ${j} ${f}`);
+      else assert.deepEqual(r[k], e[k], `${v.id} ${k}`);
+    }
+    if (r.ok) assert.ok(r.total_inr <= r.budget + 1e-6, 'never more than the budget');
+  });
+}
+test('G241: a NOT_VALUED holding gives the BUY ticket no quantity (fail closed, as an invalid free cash)', () => {
+  const h = W.heldStockCost([{ type: 'STOCK', id: 'SYN_X', quantity: 10, avg_cost: null }]);
+  const b = W.buyTicketsBudget([{ symbol: 'SYN_B', quantity: 10, buy_limit: 100 }], 100000, null, h);
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_B', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 100000, risk_pct: 1 }, switch_on: SW_MET, budget: b.rows[0], tc: V.constants['2026-12-04'] });
+  assert.equal(t.quantity, null); assert.equal(t.ok, false); assert.deepEqual(t.sizing.missing, ['HELD_NOT_VALUED']);
+});
+test('G074: a BUY ticket ignores live_quote (the BUY guard has its own quote)', () => {
+  const lp = { status: 'CHECKED', sell_limit: { basis: 'judgement', sell_live_factor: 0.995, rule: 'x' }, prices: { X: { ltp: 50, prev_close: 51, quote_ts: '2026-12-17 10:20:00', tool: 'cm_get_equity_stocks' } } };
+  const t = W.orderTicket({ side: 'BUY', symbol: 'X', prev_close: 100, live: null, live_quote: W.liveSellQuote(lp, 'X', '2026-12-17'), rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 }, sizing: { capital: 1000000, risk_pct: 1 }, switch_on: SW_MET, tc: V.constants['2026-12-04'] });
+  assert.equal(t.limit.uses_live, false);
 });
