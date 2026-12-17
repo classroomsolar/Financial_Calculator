@@ -1876,6 +1876,17 @@ does not).
 
 * Open SW-3 tail: G030, G035, G072, G075. Live proof: the next daily run's file size and the page reading the side file.
 
+### 3A.31 DH-4 setup grade (17 Dec 2026, #172; register D131)
+
+* What it is: plan item DH-4 (S16 part 5, S17 of D85), one builder, reviewed by the lead, merged on Jay's explicit yes (D85 overrides the standing yes for this item). Gate P8 passed the same evening (20 sectoral indices in the store).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | DH-4 setup grade | #172 | `9b6e1ed` | `setup_grade.py` (five fixed checks, A+ / B / WATCH / INCOMPLETE, display only), ledger tag, A+ / B / WATCH split, replay check (2) + family 8 ignore / half / skip, ticket halving switch OFF, G225 cut, G182 probe; fresh clone `3089 passed, 2 skipped in 541.95s`, node 435/435, dry run PASS schema 2.1; GitHub checks green |
+
+* G182 probe (run 50113036651, 17 Dec 2026 about 22:53 IST): 9 groups keep their index; Auto 0.35, Healthcare 0.45, IT 0.40 are PROXY candidates; 7 index CSVs not found (G246). Map unchanged until the full check.
+* Live proof: the first list with BUY rows. Until about 18 Jan 2027 most rows read 'INCOMPLETE - results date data missing' (D131 (1)). Open: G246-G250.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
