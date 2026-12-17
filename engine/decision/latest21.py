@@ -84,7 +84,13 @@ def tax_constants_for(day: str, costs: dict, order_day: str | None = None) -> di
 
 def sell_rules(model: dict) -> dict:
     sr = model["sell_rules"]
-    return {k: sr[k] for k in SELL_RULE_KEYS if k in sr}
+    out = {k: sr[k] for k in SELL_RULE_KEYS if k in sr}
+    # G035 (SW-3 tail): the D22e goal is published so the browser's "Review this profit" prompt uses the engine's
+    # number (model.json profit_review.goal_daily_pct), never one typed in the page; absent -> the page says so.
+    goal = (model.get("profit_review") or {}).get("goal_daily_pct")
+    if isinstance(goal, (int, float)) and not isinstance(goal, bool) and goal > 0:
+        out["profit_review_goal_daily_pct"] = goal
+    return out
 
 
 def benchmark_tri(folder, asof: str | None = None) -> dict:

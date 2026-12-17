@@ -831,6 +831,49 @@
         ' (' + (tt.term === 'LONG_TERM' ? 'LTCG ' : 'STCG ') + rate + '% x ' + (1 + tax.cessPct / 100) + ' on ' + round2(Math.max(0, gain - exempt)) + ') = ' + round2(net) };
   }
 
+  /* ---------- D22e profit sell-review (G035, SW-3 tail) = engine/decision/rules.py profit_review ----------
+   * The browser half of the engine's WATCH D22e: on one of Jay's STOCK holdings, net = gain - buy charges - sell
+   * charges - tax, tax = max(0, gain) x (STCG or LTCG rate) x (1 + cess) (costs not deducted from the taxable gain,
+   * no LTCG exemption assumed - conservative, exactly as the engine); goal = (1 + goalDailyPct / 100) ^ calendar
+   * days since the buy date - 1. meets = net > 0 AND net % of cost >= goal %. goalDailyPct comes from latest.json
+   * sell_rules.profit_review_goal_daily_pct (engine/config/model.json profit_review.goal_daily_pct) and is never typed
+   * here: absent -> GOAL_NOT_IN_FILE, no prompt. A prompt only ("Review this profit"), never an order or a forced
+   * sale (D23). An out-of-date constant is null in tcv, so the costs fail closed (COSTS_NOT_AVAILABLE). */
+  function profitReview(holding, close, today, tc, goalDailyPct, opts) {
+    opts = opts || {};
+    var goal = num(goalDailyPct);
+    if (goal === null || goal <= 0) return { ok: false, reason: 'GOAL_NOT_IN_FILE' };
+    if (!holding || holding.type !== 'STOCK') return { ok: false, reason: 'NOT_A_STOCK' };
+    var c = num(close);
+    if (c === null || c <= 0) return { ok: false, reason: 'CLOSE_MISSING' };
+    if (holding.cost_basis === 'original') {
+      var pos = position(holding, opts.row);
+      if (!pos.ok) return { ok: false, reason: 'COST_BASIS_CHECK:' + pos.cb.reason };
+      holding = pos.holding;
+    }
+    if (!isDate(holding.buy_date) || !isDate(today) || today < holding.buy_date) return { ok: false, reason: 'BUY_DATE_MISSING' };
+    var q = num(holding.quantity), ac = num(holding.avg_cost);
+    if (q === null || q <= 0 || ac === null || ac <= 0) return { ok: false, reason: 'COST_MISSING' };
+    var tax = taxFromConstants(tc);
+    if (!tax || tax.stcgRatePct === null || tax.ltcgRatePct === null || tax.cessPct === null || tax.longTermMonths === null) return { ok: false, reason: 'TAX_CONSTANTS_NOT_AVAILABLE' };
+    var cost = q * ac, value = q * c, gain = value - cost;
+    var bk = { bucket: opts.bucket || 'top_100' };
+    var buy = tradeCost('buy', cost, tc, bk), sell = tradeCost('sell', value, tc, bk);
+    if (!buy.ok || !sell.ok) return { ok: false, reason: 'COSTS_NOT_AVAILABLE' };
+    var tt = taxTerm(holding.buy_date, today, tax.longTermMonths);
+    var lt = tt.term === 'LONG_TERM', rate = lt ? tax.ltcgRatePct : tax.stcgRatePct;
+    var taxAmt = Math.max(0, gain) * rate / 100 * (1 + tax.cessPct / 100);
+    var net = gain - buy.total_inr - sell.total_inr - taxAmt, netPct = net / cost * 100;
+    var days = daysBetween(holding.buy_date, today), goalPct = (Math.pow(1 + goal / 100, days) - 1) * 100;
+    var meets = net > 0 && netPct >= goalPct;
+    return { ok: true, days: days, term: lt ? 'LTCG' : 'STCG', cost: round2(cost), value: round2(value), gain: round2(gain),
+      buy_cost: round2(buy.total_inr), sell_cost: round2(sell.total_inr), tax: round2(taxAmt), net: round2(net),
+      net_pct: round2(netPct), goal_daily_pct: goal, goal_pct: round4(goalPct), meets: meets, order: null,
+      text: meets ? 'Review this profit: net gain after buy and sell charges and ' + (lt ? 'LTCG' : 'STCG') + ' ' + round2(net) +
+        ' (' + round2(netPct) + '%) is at or above your ' + goal + '%/day goal since ' + holding.buy_date + ' (' + round4(goalPct) +
+        '% over ' + days + ' days). A review prompt only - no order, no forced sale (D22e, D23).' : null };
+  }
+
   /* ---------- portfolio totals and the weight base (D22d; audit 9 Dec 2026, WEB-08) ----------
    * rows: [{ type: 'STOCK' | 'MF', mf_kind, cost (total paid, always known), value (null when there is no price) }]
    * Weight base (the denominator of every weight and of the TRIM rule) = stocks + equity funds. A holding
@@ -853,7 +896,50 @@
     });
     o.pnl = o.priced_value - o.priced_cost;
     o.pnl_pct = o.priced_cost > 0 ? o.pnl / o.priced_cost * 100 : null;
+    // G072 (Dec2, AB2-5; SW-3 tail): weight and TRIM per INSTRUMENT, not per holdings row. Rows with the same
+    // (type, id) are one instrument: group_weight = the sum of its rows' weights (null if any row is outside the base),
+    // group_unpriced = any of its rows counted at cost (the TRIM rule is then not checked), group_first = the first row
+    // of the group in file order (the TRIM and the weight are shown there), group_rows = the row indexes in file order.
+    // A row without an id is its own group. P&L and the cost-basis checks stay per row (lots differ).
+    var keyOf = function (r, i) { return r && r.id !== undefined && r.id !== null && r.id !== '' ? String(r.type) + '|' + String(r.id) : '#' + i; };
+    var gmap = {};
+    (rows || []).forEach(function (r, i) { var k = keyOf(r, i); (gmap[k] = gmap[k] || []).push(i); });
+    o.group_weight = []; o.group_unpriced = []; o.group_first = []; o.group_rows = [];
+    (rows || []).forEach(function (r, i) {
+      var idx = gmap[keyOf(r, i)], w = 0, unpriced = false;
+      idx.forEach(function (j) {
+        if (w === null || o.weights[j] === null) { w = null; return; }
+        w += o.weights[j];
+        if (num(rows[j].value) === null) unpriced = true;
+      });
+      o.group_weight.push(w); o.group_unpriced.push(unpriced); o.group_first.push(idx[0] === i); o.group_rows.push(idx.slice());
+    });
     return o;
+  }
+
+  // G072: the TRIM of one instrument held in several lots (rows). The quantity comes from the SUMMED weight and the
+  // summed share count (trimQuantity, D22d / D125: back to trim_to_weight_pct), and is taken from the lots oldest-first
+  // (FIFO, so the tax view matches the broker's): one ticket with one line per lot. lots: [{ index, quantity, buy_date }].
+  // A lot with no valid quantity or buy date -> fail closed (no ticket quantity). holdings.csv has no demat column,
+  // so every lot is taken as held in one demat: one sell of one ISIN in one demat on one day = ONE DP charge.
+  function trimLots(lots, weightPct, trimToPct) {
+    lots = Array.isArray(lots) ? lots : [];
+    if (!lots.length) return { ok: false, reason: 'NO_LOTS', quantity: null, lines: [] };
+    var bad = lots.filter(function (l) { return !l || num(l.quantity) === null || num(l.quantity) <= 0 || !isDate(l.buy_date); });
+    if (bad.length) return { ok: false, reason: 'LOT_INVALID', quantity: null, lines: [] };
+    var total = lots.reduce(function (a, l) { return a + num(l.quantity); }, 0);
+    var qty = trimQuantity(total, weightPct, trimToPct);
+    var order = lots.map(function (l, k) { return { l: l, k: k }; }).sort(function (x, y) {
+      return x.l.buy_date < y.l.buy_date ? -1 : x.l.buy_date > y.l.buy_date ? 1 : x.k - y.k; });
+    var left = qty, lines = [];
+    order.forEach(function (x) {
+      if (left <= 0) return;
+      var take = Math.min(left, num(x.l.quantity)); left -= take;
+      lines.push({ index: x.l.index, buy_date: x.l.buy_date, quantity: take });
+    });
+    return { ok: true, quantity: qty, total_quantity: total, lots: lots.length, lines: lines, dp_charges: qty > 0 ? 1 : 0,
+      text: qty > 0 ? 'Trim ' + qty + ' of ' + total + ' shares, oldest lot first (FIFO): ' + lines.map(function (l) { return l.quantity + ' from the lot of ' + l.buy_date; }).join('; ') +
+        '. One sell order of one stock in one demat on one day: one DP charge.' : 'The trim is less than one share: no order.' };
   }
 
   /* ---------- one yearly LTCG exemption, shared out once (audit WEB-13) ----------
@@ -2250,7 +2336,7 @@
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,
-    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
+    HOLDINGS_COLUMNS: HOLDINGS_COLUMNS, GOAL_DAILY_PCT: GOAL_DAILY_PCT, profitReview: profitReview, trimLots: trimLots, SUSPECTED_FLAG_NOTE: SUSPECTED_FLAG_NOTE, TRIAGE_LOSS_PCT: TRIAGE_LOSS_PCT, TRIAGE_LOSS_INR: TRIAGE_LOSS_INR };
   root.WealthCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

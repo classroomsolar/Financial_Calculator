@@ -1795,3 +1795,110 @@ def test_sw3d_price_history_file_and_no_cache_fetches():
     assert "phDoc.data_asof !== latest.data_asof || phDoc.generated_at_ist !== latest.generated_at_ist" in core
     assert "price_history_file" in GLOSSARY
     assert CONTRACT["x-size-budget"]["warn_bytes"] == 2_400_000      # G237
+
+
+# ---------------- SW-3 tail (17 Dec 2026): G030, G035, G072, G075 ----------------
+def test_profit_review_vectors_equal_the_engine():
+    """G035: the browser's "Review this profit" (wealth_core.profitReview, node vectors) = engine rules.profit_review."""
+    from decision import rules
+    model = json.loads((ROOT / "engine" / "config" / "model.json").read_text(encoding="utf-8"))
+    consts = costs_tax.load_constants()
+    for v in V["profit_review"]:
+        h, e = v["holding"], v["expect"]
+        if e.get("ok") is False:
+            continue
+        assert v["goal_daily_pct"] == model["profit_review"]["goal_daily_pct"]
+        r = rules.profit_review({"invested_inr": h["quantity"] * h["avg_cost"], "fraction": 1.0, "entry_date": h["buy_date"]},
+                                {"value": h["quantity"] * v["close"]}, v["today"], v["today"], consts,
+                                {"goal_daily_pct": v["goal_daily_pct"]}, "top_100")
+        assert r["meets"] == e["meets"] and r["term"] == e["term"] and r["days"] == e["days"], v["id"]
+        for k in ("gain", "buy_cost", "sell_cost", "tax", "net"):
+            assert abs(r[k] - e[k]) < 0.01, (v["id"], k, r[k], e[k])
+        assert abs(r["goal_pct"] - e["goal_pct"]) < 1e-4, v["id"]
+    assert {v["id"] for v in V["profit_review"]} >= {"PR1", "PR6", "PR7", "PR8"}
+    assert "W.profitReview(it.h, it.close, today, T.tc, goalDaily" in APP and "profit_review_goal_daily_pct" in APP
+    assert "Review this profit" in GLOSSARY["profit_review"]["title"]
+
+
+def test_trim_two_lots_vector_is_per_instrument():
+    """G072: two lots of one symbol at 6% + 6% -> one TRIM on the summed weight; FIFO split, one DP charge."""
+    tl = {v["id"]: v for v in V["trim_two_lots"]}
+    t1 = tl["TL1"]
+    assert t1["expect"]["weights"] == [6, 6, 88] and t1["expect"]["group_weight"][0] == 12
+    sr = json.loads((ROOT / "engine" / "config" / "model.json").read_text(encoding="utf-8"))["sell_rules"]
+    assert t1["rules"]["trim_to_weight_pct"] == sr["trim_to_weight_pct"]          # D125: back to 10%
+    for v in tl.values():                                                         # independent FIFO arithmetic
+        e = v["expect"]
+        if e.get("ok") is False:
+            continue
+        total = sum(l["quantity"] for l in v["lots"])
+        w, to = e["group_weight"][0], v["rules"]["trim_to_weight_pct"]
+        q = math.floor(total * (w - to) / w + 1e-9)
+        assert q == e["quantity"] and sum(l["quantity"] for l in e["lines"]) == q, v["id"]
+        dates = [l["buy_date"] for l in e["lines"]]
+        assert dates == sorted(dates), v["id"]
+    assert "W.trimLots(" in APP and "groupWeight" in APP
+
+
+def test_every_term_has_definition_formula_example():
+    """G075 (D29): every glossary term has a definition, a formula (or 'No formula - rule: <rule>') and an example."""
+    bad = []
+    for k, t in GLOSSARY.items():
+        for f in ("definition", "formula", "example"):
+            if not (isinstance(t.get(f), str) and t[f].strip()):
+                bad.append(f"{k}.{f}")
+        f = (t.get("formula") or "").strip()
+        if f.startswith("No formula") and not (f.startswith("No formula - rule: ") and len(f) > len("No formula - rule: ") + 10):
+            bad.append(f"{k}.formula form")
+    assert not bad, bad[:40]
+    src = (SITE / "tests" / "make_glossary.py").read_text(encoding="utf-8")
+    assert "formula is required" in src
+
+
+class _FieldScan(__import__("html.parser").parser.HTMLParser):
+    """Every <input>/<select> inside an element with class 'field': the field (or one of its ancestors, or a
+    sibling inside the same field) must carry data-term, so the control has an "i"."""
+    VOID = {"input", "br", "img", "hr", "meta", "link", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
+
+    def __init__(self):
+        super().__init__()
+        self.stack, self.fields, self.missing = [], [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        node = {"tag": tag, "term": "data-term" in a, "field": "field" in (a.get("class") or "").split(), "id": a.get("id"),
+                "has_term_inside": False}
+        if node["term"]:
+            for n in self.stack:
+                n["has_term_inside"] = True
+        if tag in ("input", "select"):
+            if (a.get("type") or "").lower() != "hidden":
+                self.fields.append((node, list(self.stack)))
+        if tag not in self.VOID:
+            self.stack.append(node)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i]["tag"] == tag:
+                del self.stack[i:]
+                break
+
+
+def test_every_input_has_term():
+    """G075 (D29, all 9 pages - D43's narrowing NOT CUT): every <input>/<select> control has an "i"."""
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    p = _FieldScan()
+    p.feed(html)
+    assert len(p.fields) >= 20, "too few controls found - parser broken?"
+    bad = []
+    for node, anc in p.fields:
+        if node["term"] or any(n["term"] for n in anc):
+            continue
+        fld = next((n for n in reversed(anc) if n["field"]), None)
+        if fld is not None and fld["has_term_inside"]:
+            continue                                   # a sibling inside the same .field has the term
+        bad.append(node["id"] or node["tag"])
+    assert not bad, f"controls without an 'i' (data-term): {bad}"
+    tools = (SITE / "assets" / "tools.js").read_text(encoding="utf-8")
+    for m in re.finditer(r"<(input|select)\b[^>]*>", tools):
+        assert "data-term" in m.group(0), m.group(0)
