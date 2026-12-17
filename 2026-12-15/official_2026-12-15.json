@@ -2,13 +2,13 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-15",
- "updated_at_ist": "2026-12-16T19:21:58+05:30",
+ "updated_at_ist": "2026-12-17T19:22:12+05:30",
  "counts": {
-  "items": 15,
+  "items": 19,
   "by_source": {
    "ibbi_public_announcements": 4,
    "rbi_press_releases": 7,
-   "sebi_rss": 4
+   "sebi_rss": 8
   }
  },
  "items": [
@@ -63,6 +63,58 @@
    "category": "public announcement of voluntary liquidation process",
    "subject": "HUNTKEY INDIA PRIVATE LIMITED",
    "first_seen_ist": "2026-12-16T19:21:58+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15933 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Proprietor of C...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15933-of-2026-dated-december-15-2026-against-meenu-sharma-defaulter-pan-kxyps9957r-in-the-matter-of-unregistered-investment-advisory-service-_106324.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank and Post Office Accounts 15933 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Proprietor of Commodity Pandit: under Recovery Certificate No. 9326 of 2026.",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Bank and Post Office Accounts 15935 of 2026 dated December 15, 2026 against Manish Mishra (PAN:[PAN removed]), Dipak Dwiwedi (PAN:[PAN removed]), Vivek Chauhan (PAN:[PAN removed]), Ankur Sharma (PAN:[PAN removed])...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-bank-and-post-office-accounts-15935-of-2026-dated-december-15-2026-against-manish-mishra-pan-amppm6823l-dipak-dwiwedi-pan-atdpd4055c-vivek-chauhan-pan-ahppc9620a-anku-_106326.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Bank and Post Office Accounts 15935 of 2026 dated December 15, 2026 against Manish Mishra (PAN:[PAN removed]), Dipak Dwiwedi (PAN:[PAN removed]), Vivek Chauhan (PAN:[PAN removed]), Ankur Sharma (PAN:[PAN removed]) and Neetu Dwivedi (PAN:[PAN removed]) [Defaulters], jointly...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15934 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Propri...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-account-and-mutual-fund-folio-s-15934-of-2026-dated-december-15-2026-against-meenu-sharma-defaulter-pan-kxyps9957r-in-the-matter-of-unregistered-investment-advisor-_106328.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15934 of 2026 dated December 15, 2026 against Meenu Sharma [Defaulter] (PAN: [PAN removed]) in the matter of Unregistered Investment Advisory Services by Meenu Sharma, Proprietor of Commodity Pandit: under Recovery Certificate No. 932...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15936 of 2026 dated December 15, 2026 against Manish Mishra (PAN:[PAN removed]), Dipak Dwiwedi (PAN:[PAN removed]), Vivek Chauhan (PAN:[PAN removed]), Ankur Sharma (PAN:[PAN...",
+   "link": "https://www.sebi.gov.in/enforcement/recovery-proceedings/dec-2026/notice-of-attachment-of-demat-account-and-mutual-fund-folio-s-15936-of-2026-dated-december-15-2026-against-manish-mishra-pan-amppm6823l-dipak-dwiwedi-pan-atdpd4055c-vivek-chauhan-pan-ahppc962-_106330.html",
+   "published_ist": "2026-12-15T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Notice of Attachment of Demat Account and Mutual Fund Folio(s) 15936 of 2026 dated December 15, 2026 against Manish Mishra (PAN:[PAN removed]), Dipak Dwiwedi (PAN:[PAN removed]), Vivek Chauhan (PAN:[PAN removed]), Ankur Sharma (PAN:[PAN removed]) and Neetu Dwivedi (PAN:[PAN removed]) [Defaulters]...",
+   "category": "enforcement/recovery-proceedings",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
   },
   {
    "source": "sebi_rss",
