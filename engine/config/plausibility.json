@@ -1,0 +1,91 @@
+{
+ "_about": "OH-4 A (G100, AUD-B-01): per-key plausibility bounds for the numeric constants in engine/config/costs_tax.json (the four expiry families). Used only by engine/tests/test_audit_b_f1_config_rules.py: a value typed with a slipped decimal (0.2 for 0.02, x10) fails CI. The bounds are NOT rates and the engine never reads this file. They are not invented: each min/max is derived from the values already in costs_tax.json on 17 Dec 2026 (the `basis` line of each key lists them): lowest value / 3 and highest value x 3, so a routine renewal to a nearby real value passes; a key whose values are 0 uses a ceiling taken from another value in the same file (stated per key). A real change outside a bound = Jay decides, then widens the bound here with its source in `basis`. Keys with a dict value (slippage, nse_tick_size, fd_tds_threshold) and booleans are not single rates and are not bounded.",
+ "reviewed_against": "costs_tax.json _reviewed_on 2026-12-06",
+ "bounds": {
+  "trading_costs_equity_delivery_nse.brokerage_rate": {
+   "min": 0,
+   "max": 0.001,
+   "basis": "file value 0.0 (zero brokerage on delivery, 2020-01-01 entry); ceiling = the STT rate in the same file (0.001): a delivery brokerage above STT is a typo"
+  },
+  "trading_costs_equity_delivery_nse.stt_buy_rate": {
+   "min": 0.000333,
+   "max": 0.003,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.001; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.stt_sell_rate": {
+   "min": 0.000333,
+   "max": 0.003,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.001; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.exchange_txn_rate": {
+   "min": 9.9e-06,
+   "max": 0.000103,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 3.45e-05, 3.25e-05, 2.97e-05, 3.07e-05; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.sebi_fee_rate": {
+   "min": 1.67e-07,
+   "max": 3e-06,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 1e-06, 5e-07, 1e-06; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.stamp_duty_buy_rate": {
+   "min": 5e-05,
+   "max": 0.00045,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.00015; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.gst_rate": {
+   "min": 0.06,
+   "max": 0.54,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.18; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "trading_costs_equity_delivery_nse.dp_charge_per_scrip_sell_inr": {
+   "min": 5.11,
+   "max": 46.0,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 15.34; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.long_term_if_held_more_than_months": {
+   "min": 4.0,
+   "max": 36.0,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 12; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.stcg_rate": {
+   "min": 0.05,
+   "max": 0.6,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.15, 0.2; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.ltcg_rate": {
+   "min": 0.0333,
+   "max": 0.375,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.1, 0.125; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.ltcg_annual_exemption_inr": {
+   "min": 33300.0,
+   "max": 375000.0,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 100000, 125000; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.health_education_cess": {
+   "min": 0.0133,
+   "max": 0.12,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.04; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.surcharge_cap_on_these_gains": {
+   "min": 0.05,
+   "max": 0.45,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.15; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "capital_gains_listed_equity_and_equity_mf.loss_carry_forward_years": {
+   "min": 2.67,
+   "max": 24.0,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 8; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "other_instruments.ppf_rate": {
+   "min": 0.0237,
+   "max": 0.213,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.071; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  },
+  "risk_free_and_cash_yield.tbill_91d_cutoff_yield": {
+   "min": 0.0184,
+   "max": 0.184,
+   "basis": "entries in costs_tax.json on 17 Dec 2026: 0.055199, 0.061449; min = lowest / 3, max = highest x 3 (a x10 slip falls outside)"
+  }
+ }
+}

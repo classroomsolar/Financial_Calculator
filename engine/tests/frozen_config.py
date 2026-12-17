@@ -5,9 +5,14 @@ the benchmark files end 2026-12-08 ...) turned CI red the day Sir added a routin
 and a red CI says "do not merge" - so a constant could never be renewed. Now:
   * tests of BEHAVIOUR (expiry, notes, blocking) read this frozen copy - the files exactly as on main 298ca24
     (11 Dec 2026), never edited: engine/tests/fixtures/frozen_config_2026-12-11/;
-  * tests of the LIVE files check RULES only (every entry in force has an end date, entries never overlap, a
-    holiday is a weekday of its own year ...), engine/tests/test_audit_b_f1_config_rules.py, which also proves that
-    a future-dated new entry (obvious PLACEHOLDER values, never a real rate or date) keeps the suite green.
+  * tests of the LIVE files check RULES only (the newest entry of every dated key has an end date; effective_from is
+    strictly ascending with one entry per date, so any date resolves to exactly one in-force entry - the latest
+    effective_from on or before it - and a superseded entry's own end date is ignored once the next entry starts;
+    a holiday is a weekday of its own year; every numeric constant lies inside engine/config/plausibility.json ...),
+    engine/tests/test_audit_b_f1_config_rules.py, which also proves that a future-dated new entry (obvious
+    PLACEHOLDER values, never a real rate or date) keeps the suite green;
+  * the frozen folder itself is pinned file by file (sha256, engine/tests/fixtures/frozen_config_2026-12-11.sha256.json,
+    OH-4 A / G100): an edited fixture fails test_frozen_fixture_sha256 - restore it from git, never re-pin it.
 
 use(monkeypatch) points every loader a dry run touches at the frozen folder: costs_tax.CONFIG_PATH (and so the
 T-bill history file next to it), expiry.report's default config folder (holiday list, benchmark manifest,

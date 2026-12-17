@@ -172,3 +172,103 @@ def test_case_against_new_fixed_order_6_to_9(base):
         r["case_against"] = [dict(_line("NEGATIVE_NEWS", 1), check=8)]
         r["case_against_skipped"] = [k for k in r.get("case_against_skipped") or [] if k["code"] != "NEGATIVE_NEWS"]
     assert "check number" in errs(old_numbers)
+
+
+# ---------------------------------------------------------------- OH-4 A (G082 part 1 + size budget)
+import json as _json
+from pathlib import Path as _Path
+
+_CONTRACT = _json.loads((_Path(__file__).resolve().parents[2] / "website" / "data" / "contract_latest_2_1.json")
+                        .read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("bad", ["/home/runner/work/Financial_Calculator/Financial_Calculator/engine/config/x",
+                                 "snapshot (/tmp/ql_refresh_ab12/2026-12-08)", "/Users/jay/engine/config",
+                                 "folder C:\\Users\\jay\\x", "see D:/a/repo/repo/engine"])
+def test_no_absolute_paths_runner_path_is_rejected(base, bad):
+    d = copy.deepcopy(base)
+    d["watchlist"][0]["components"]["quality_source"] = bad
+    errs = V.validate(d, "2.1")
+    assert any("absolute file path" in e and "watchlist[0]" in e for e in errs), errs
+
+
+def test_no_absolute_paths_ordinary_text_and_urls_pass(base):
+    d = copy.deepcopy(base)
+    d["watchlist"][0]["components"]["quality_source"] = ("NSE Indices quality lists snapshot 2026-12-08 "
+                                                          "(engine/config/quality_lists/2026-12-08); 5/10 and https://www.niftyindices.com/home/x")
+    assert not [e for e in V.validate(d, "2.1") if "absolute file path" in e]
+
+
+def test_scrub_makes_paths_repo_relative_and_leaves_the_rest(base):
+    d = copy.deepcopy(base)
+    root = str(V.Path(V.__file__).resolve().parents[1])
+    d["watchlist"][0]["components"]["quality_source"] = (
+        "NSE Indices quality lists snapshot 2026-12-08 (/home/runner/work/Financial_Calculator/Financial_Calculator/"
+        "engine/config/quality_lists/2026-12-08)")
+    d["pipeline_status"]["sources"]["quality_lists"]["error"] = f"FileNotFoundError: {root}/engine/x.json and /tmp/ql_ab/z.csv; https://a.b/home/c"
+    assert any("absolute file path" in e for e in V.validate(d, "2.1"))
+    n = V.scrub_absolute_paths(d)
+    assert n == 2
+    assert d["watchlist"][0]["components"]["quality_source"].endswith("(engine/config/quality_lists/2026-12-08)")
+    assert d["pipeline_status"]["sources"]["quality_lists"]["error"] == \
+        "FileNotFoundError: engine/x.json and <path>; https://a.b/home/c"
+    assert not [e for e in V.validate(d, "2.1") if "absolute file path" in e]
+    assert V.scrub_absolute_paths(d) == 0                          # nothing left to change
+
+
+def test_publish_gate_scrubs_a_stray_path_with_a_warning_never_a_failed_list(base):
+    import run_daily
+    d = copy.deepcopy(base)
+    d["pipeline_status"]["sources"]["quality_lists"]["error"] = "boom at /home/runner/work/Financial_Calculator/Financial_Calculator/engine/q.py"
+    errors, lines = run_daily.publish_gate(d)
+    assert errors == [] and any("absolute file path" in ln and "repo-relative" in ln for ln in lines)
+    assert "/home/" not in _json.dumps(d)
+
+
+def test_size_status_levels_and_numbers_are_in_the_contract():
+    assert V.LATEST_JSON_WARN_BYTES < V.LATEST_JSON_FAIL_BYTES
+    assert V.size_status(V.LATEST_JSON_WARN_BYTES)[0] == "OK" and V.size_status(V.LATEST_JSON_WARN_BYTES + 1)[0] == "WARN"
+    assert V.size_status(V.LATEST_JSON_FAIL_BYTES)[0] == "WARN" and V.size_status(V.LATEST_JSON_FAIL_BYTES + 1)[0] == "FAIL"
+    b = _CONTRACT["x-size-budget"]                                   # the contract states the same two numbers
+    assert (b["warn_bytes"], b["fail_bytes"]) == (V.LATEST_JSON_WARN_BYTES, V.LATEST_JSON_FAIL_BYTES)
+    assert "never stops" in b["description"] and "SW-3" in b["description"]
+
+
+def test_the_committed_latest_json_is_inside_the_budget():
+    size = (_Path(__file__).resolve().parents[2] / "website" / "data" / "latest.json").stat().st_size
+    assert V.size_status(size)[0] in ("OK", "WARN") and size < V.LATEST_JSON_FAIL_BYTES
+
+
+def _small_file(tmp_path, doc):
+    f = tmp_path / "latest.json"
+    f.write_text(_json.dumps(doc, separators=(",", ":")), encoding="utf-8")
+    return f
+
+
+def test_cli_over_warn_prints_warning_and_still_passes(base, tmp_path, monkeypatch, capsys):
+    f = _small_file(tmp_path, base)
+    monkeypatch.setattr(V, "LATEST_JSON_WARN_BYTES", f.stat().st_size - 1)
+    assert V.main(["--require", "2.1", str(f)]) == 0
+    out = capsys.readouterr().out
+    assert "WARNING latest.json is" in out and "PASS " in out
+
+
+def test_cli_over_ceiling_never_fails_a_real_publish_unless_strict(base, tmp_path, monkeypatch, capsys):
+    """The daily run's last step is this CLI: a FAIL there would stop Jay's list for a size problem. Without
+    --strict-size an over-ceiling file is a loud WARNING with a note (exit 0); CI / tests ask for --strict-size."""
+    f = _small_file(tmp_path, base)
+    monkeypatch.setattr(V, "LATEST_JSON_WARN_BYTES", 10)
+    monkeypatch.setattr(V, "LATEST_JSON_FAIL_BYTES", f.stat().st_size - 1)
+    assert V.main(["--require", "2.1", str(f)]) == 0
+    out = capsys.readouterr().out
+    assert "OVER THE HARD CEILING" in out and "still published" in out and "PASS " in out
+    assert V.main(["--require", "2.1", "--strict-size", str(f)]) == 1
+    assert "FAIL latest.json is" in capsys.readouterr().out
+
+
+def test_publish_gate_ignores_size(base, monkeypatch):
+    import run_daily
+    monkeypatch.setattr(V, "LATEST_JSON_FAIL_BYTES", 10)
+    monkeypatch.setattr(V, "LATEST_JSON_WARN_BYTES", 5)
+    assert V.validate(copy.deepcopy(base), "2.1") == []
+    assert run_daily.publish_gate(copy.deepcopy(base))[0] == []

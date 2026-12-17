@@ -1517,3 +1517,14 @@ def test_mf_review_card_on_a_real_file_without_the_block_shows_no_sample(tmp_pat
     smp = json.loads(_planner_html({"real": real, "sample": s, "realMode": False, "holdings": rows}, tmp_path,
                                    fn="mfInputsHtml"))
     assert smp["review_o"] == "SAMPLE" and "badge sample" in smp["html"]
+
+
+def test_data_cache_header_is_private_no_cache():
+    """OH-4 A / G082 (3), Jay's decision (register D-row 'G082 CHANGE AGREED'): /data/* keeps a browser copy but must
+    revalidate on every visit, and no shared cache keeps a copy of the SSO-protected file. Was 'no-store, max-age=0'."""
+    v = json.loads((SITE / "vercel.json").read_text(encoding="utf-8"))
+    rules = [h for h in v["headers"] if h["source"] == "/data/(.*)"]
+    assert len(rules) == 1
+    hdr = {x["key"]: x["value"] for x in rules[0]["headers"]}
+    assert hdr == {"Cache-Control": "private, no-cache"}
+    assert "no-store" not in hdr["Cache-Control"] and "public" not in hdr["Cache-Control"]

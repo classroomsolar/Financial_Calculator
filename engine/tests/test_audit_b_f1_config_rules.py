@@ -6,6 +6,7 @@ Behaviour tests (expiry, notes, blocking) read the frozen copy of 11 Dec 2026 (e
 The planted renewals below use obvious PLACEHOLDER values in a temp copy (status PLACEHOLDER, example.invalid
 sources, status UNVERIFIED, notes "TEST PLACEHOLDER"): never a real rate, yield, index level or holiday date, and nothing is written to engine/config/."""
 import datetime as dt
+import hashlib
 import json
 import shutil
 import sys
@@ -309,3 +310,100 @@ def test_benchmark_rules_still_catch_an_edited_long_file_and_a_cut_five_year_fil
     m2["files"]["nifty50_tri.csv"]["sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()  # even with a matching sha
     (d2 / "manifest.json").write_text(json.dumps(m2), encoding="utf-8")
     assert "NIFTY 50: the history committed on 9 Dec 2026 is not intact" in benchmark_rule_errors(d2)
+
+
+# ------------------------------------------------------------------ OH-4 A (G100, AUD-B-01 note)
+PLAUSIBILITY = LIVE / "plausibility.json"
+FROZEN_PINS = ENGINE / "tests" / "fixtures" / "frozen_config_2026-12-11.sha256.json"
+
+
+def plausibility_errors(costs: dict, bounds_doc: dict) -> list[str]:
+    """G100 (3): every numeric entry of every bounded key of the costs file must lie inside engine/config/plausibility.json
+    [min, max] (a typo such as 0.2 for 0.02 or a x10 value fails); every numeric key of the four families must HAVE a
+    bound (a new key needs one, with its basis). Bounds are wide on purpose: a routine renewal passes."""
+    errs, bounds = [], bounds_doc["bounds"]
+    seen = set()
+    for section in expiry.COSTS_FAMILIES:
+        for key, entries in (costs.get(section) or {}).items():
+            if not isinstance(entries, list):
+                continue
+            for e in entries:
+                v = e.get("value") if isinstance(e, dict) else None
+                if isinstance(v, bool) or not isinstance(v, (int, float)):
+                    continue                                      # dict / list / bool values are not single rates
+                name = f"{section}.{key}"
+                seen.add(name)
+                b = bounds.get(name)
+                if b is None:
+                    errs.append(f"{name}: no bound in plausibility.json (add min, max and basis)")
+                elif not b["min"] <= v <= b["max"]:
+                    errs.append(f"{name} {e.get('effective_from')}: {v} outside [{b['min']}, {b['max']}]")
+    errs += [f"{n}: bound for a key the costs file no longer has" for n in bounds if n not in seen]
+    return errs
+
+
+def test_live_costs_inside_plausibility_bounds():
+    doc = json.loads(PLAUSIBILITY.read_text(encoding="utf-8"))
+    assert plausibility_errors(json.loads((LIVE / "costs_tax.json").read_text(encoding="utf-8")), doc) == []
+
+
+def test_a_planted_x10_value_fails_the_plausibility_bounds():
+    """0.001 STT typed as 0.01, a 15% STCG typed as 150%, exchange fee x10: each is caught; the real values pass."""
+    doc = json.loads(PLAUSIBILITY.read_text(encoding="utf-8"))
+    live = json.loads((LIVE / "costs_tax.json").read_text(encoding="utf-8"))
+    assert plausibility_errors(live, doc) == []
+    hit = 0
+    for section in expiry.COSTS_FAMILIES:
+        for key, entries in live[section].items():
+            if not isinstance(entries, list) or isinstance(entries[-1].get("value"), (bool, dict, list)):
+                continue
+            if not entries[-1]["value"]:
+                continue                                          # a true zero (brokerage, surcharge) has no x10
+            bad = json.loads(json.dumps(live))
+            bad[section][key][-1]["value"] = entries[-1]["value"] * 10
+            errs = plausibility_errors(bad, doc)
+            assert errs and f"{section}.{key}" in errs[0], (section, key)
+            hit += 1
+    assert hit >= 15
+    bad = json.loads(json.dumps(live))
+    bad["trading_costs_equity_delivery_nse"]["brokerage_rate"][-1]["value"] = 0.05      # a zero typed as 5%
+    assert plausibility_errors(bad, doc)
+
+
+def test_plausibility_file_is_sourced_and_says_what_it_is():
+    doc = json.loads(PLAUSIBILITY.read_text(encoding="utf-8"))
+    assert "costs_tax.json" in doc["_about"] and "not invented" in doc["_about"] and "17 Dec 2026" in doc["_about"]
+    for name, b in doc["bounds"].items():
+        assert b["min"] <= b["max"] and str(b["basis"]).strip(), name
+
+
+def _tree_sha256(folder: Path) -> dict:
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def test_frozen_fixture_sha256():
+    """G100 (2): the frozen copy is byte for byte what was committed on 11 Dec 2026 - every file, a sha256 each
+    (the old check read 4 fields). A fixture edited, added or removed fails here; restore it from git, never re-pin
+    it to make a test pass."""
+    pins = json.loads(FROZEN_PINS.read_text(encoding="utf-8"))
+    assert pins["folder"] == "frozen_config_2026-12-11" and pins["files"]
+    assert _tree_sha256(frozen.FROZEN) == pins["files"]
+
+
+def test_frozen_fixture_sha256_catches_an_edit(tmp_path):
+    copy = tmp_path / "f"
+    shutil.copytree(frozen.FROZEN, copy)
+    (copy / "nse_holidays.json").write_text((copy / "nse_holidays.json").read_text(encoding="utf-8") + " ", encoding="utf-8")
+    assert _tree_sha256(copy) != json.loads(FROZEN_PINS.read_text(encoding="utf-8"))["files"]
+
+
+def test_frozen_helper_docstring_states_the_rule_that_is_enforced():
+    """G100 (1): the helper claimed 'entries never overlap' (no such rule). The rule that IS checked: effective_from
+    strictly ascending, one entry per date - so a date resolves to exactly one in-force entry."""
+    text = (ENGINE / "tests" / "frozen_config.py").read_text(encoding="utf-8")
+    assert "never overlap" not in text and "one in-force entry" in text
+    dup = json.loads((LIVE / "costs_tax.json").read_text(encoding="utf-8"))
+    rows = dup["capital_gains_listed_equity_and_equity_mf"]["stcg_rate"]
+    rows.append(dict(rows[-1]))                                    # a second entry for the same date
+    assert any("strictly ascending" in e for e in costs_rule_errors(dup))
