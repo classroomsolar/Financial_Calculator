@@ -114,6 +114,13 @@
       if (el.tagName === 'OPTION' || el.tagName === 'TD' || el.hasAttribute('data-noi')) return;
       if (AFTER[el.tagName] && labelSpan(el)) return;   // the label's own text already carries this i
       var b = makeButton(key);
+      var sum = el.closest && el.closest('summary');
+      if (sum) {   // OH-4 B (axe nested-interactive): a <summary> is itself a control, so its "i" sits first inside the opened panel, not in it
+        if (sum.nextElementSibling && sum.nextElementSibling.classList.contains('ibtn')) return;
+        b.classList.add('ibtn-sum');
+        sum.insertAdjacentElement('afterend', b);
+        return;
+      }
       if (AFTER[el.tagName]) el.insertAdjacentElement('afterend', b); else el.appendChild(b);
     });
   }

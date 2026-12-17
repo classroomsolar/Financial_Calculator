@@ -241,7 +241,8 @@ COVERAGE_JS = """(glossary) => {
   const scope = [page, document.querySelector('.topbar'), document.querySelector('#sampleStrip'), document.querySelector('#banners'), document.querySelector('.footer')].filter(Boolean);
   const missingEntry = new Set(), uncovered = [];
   let total = 0;
-  const hasBtn = (e) => e.querySelector(':scope > .ibtn') || (e.nextElementSibling && e.nextElementSibling.classList.contains('ibtn'));
+  const hasBtn = (e) => e.querySelector(':scope > .ibtn') || (e.nextElementSibling && e.nextElementSibling.classList.contains('ibtn'))
+    || (() => { const sm = e.closest('summary'); return !!(sm && sm.nextElementSibling && sm.nextElementSibling.classList.contains('ibtn')); })();   // OH-4 B: a summary's i sits right after it
   for (const root of scope) for (const e of root.querySelectorAll('[data-term]')) {
     if (!e.getClientRects().length && e.tagName !== 'OPTION') continue;      // hidden (e.g. collapsed details)
     total++;

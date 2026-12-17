@@ -50,3 +50,22 @@ def test_missing_package_is_a_clear_fail_not_a_crash():
         assert msg and "axe-playwright-python" in msg and "not installed" in msg
     finally:
         pwc.Axe = saved
+
+
+def test_summaries_hold_no_control_and_their_i_sits_after_the_summary():
+    """OH-4 B (axe nested-interactive): no <summary> in index.html or in the strings app.js renders contains a
+    button / a / input / select / textarea; help.js puts the 'i' of a term inside a summary right after the summary."""
+    import re
+    site = ROOT / "website"
+    sources = [(site / "index.html").read_text(encoding="utf-8"), (site / "assets" / "app.js").read_text(encoding="utf-8")]
+    seen = 0
+    for src in sources:
+        for m in re.finditer(r"<summary\b[^>]*>(.*?)</summary>", src, re.S):
+            seen += 1
+            inner = m.group(1)
+            assert not re.search(r"<(button|a|input|select|textarea)\b", inner), inner[:120]
+    assert seen >= 5
+    help_js = (site / "assets" / "help.js").read_text(encoding="utf-8")
+    assert "el.closest('summary')" in help_js and "sum.insertAdjacentElement('afterend', b)" in help_js
+    assert "ibtn-sum" in (site / "assets" / "app.css").read_text(encoding="utf-8")
+    assert "sm.nextElementSibling" in (site / "tests" / "playwright_check.py").read_text(encoding="utf-8")
