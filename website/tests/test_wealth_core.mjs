@@ -887,13 +887,14 @@ for (const v of V.tick_for_edges) {
 }
 for (const v of V.row_tick_table) {
   test(`${v.id}: ${v.note}`, () => {
-    if (v.nse_ticks) for (const x of v.nse_ticks) assert.equal(W.rowTickTable(x), v.expect, JSON.stringify(x));
-    else assert.deepEqual(W.rowTickTable(v.nse_tick), v.expect);
+    if (v.nse_ticks) for (const x of v.nse_ticks) assert.equal(W.rowTickTable(x, v.today), v.expect, JSON.stringify(x));
+    else if (v.cases) for (const c of v.cases) assert.equal(W.rowTickTable(c.nse_tick, c.today), v.expect, JSON.stringify(c));
+    else assert.deepEqual(W.rowTickTable(v.nse_tick, v.today), v.expect);
   });
 }
 for (const v of V.gtt_row_tick) {
   test(`${v.id}: ${v.note}`, () => {
-    const g = W.gttNumbers(v.prev_close, v.live, W.LIMIT_CFG, v.stop_pct, W.rowTickTable(v.nse_tick));
+    const g = W.gttNumbers(v.prev_close, v.live, W.LIMIT_CFG, v.stop_pct, W.rowTickTable(v.nse_tick, v.today), W.rowTickNote(v.nse_tick, v.today));
     for (const [k, x] of Object.entries(v.expect)) assert.deepEqual(g[k], x, k);
     for (const s of v.note_includes || []) assert.ok(g.note.includes(s), `note lacks "${s}": ${g.note}`);
     for (const s of v.note_excludes || []) assert.ok(!g.note.includes(s), `note has "${s}": ${g.note}`);
