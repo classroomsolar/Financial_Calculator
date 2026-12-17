@@ -947,9 +947,20 @@ for (const v of V.fund_portfolio_csv) {
     const r = W.parseFundPortfolioCsv(v.text), e = v.expect;
     assert.deepEqual(r.errors, e.errors);
     assert.equal(r.skipped, e.skipped); assert.equal(r.weighted, e.weighted); assert.equal(r.total_weight_pct, e.total_weight_pct);
+    if ('status' in e) assert.equal(r.status, e.status);
+    if ('weight_unreadable' in e) assert.equal(r.weight_unreadable, e.weight_unreadable);
+    if ('warnings' in e) assert.deepEqual(r.warnings, e.warnings);
     assert.equal(r.rows.length, e.rows.length);
     e.rows.forEach((x, i) => { for (const [k, val] of Object.entries(x)) assert.equal(r.rows[i][k], val, k); });
-    if (v.text2) assert.deepEqual(W.parseFundPortfolioCsv(v.text2).errors, v.expect2_errors);
+    if (v.text2) {
+      const r2 = W.parseFundPortfolioCsv(v.text2);
+      assert.deepEqual(r2.errors, v.expect2_errors);
+      for (const [k, val] of Object.entries(v.expect2 || {})) assert.equal(r2[k], val, k);
+    }
+    if (v.overlap_with) {
+      const o = W.fundOverlap({ label: 'file', members: r.rows, weighted: r.weighted }, v.overlap_with);
+      for (const [k, val] of Object.entries(v.overlap_expect)) assert.deepEqual(o[k], val, k);
+    }
   });
 }
 test('RN-5 overlap: an empty side is refused with the reason, never 0% overlap', () => {

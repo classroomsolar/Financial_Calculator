@@ -1234,6 +1234,9 @@ def check_mf_review(doc) -> list[str]:
         if code not in tracked or not isinstance(f, dict) or f.get("tracks") != tracked[code]:
             errors.append(f"FAIL {p}: not a published mf_navs row with the same tracks")
             continue
+        con = f.get("computed_on")
+        if con is not None and not (isinstance(con, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", con)):
+            errors.append(f"FAIL {p}: computed_on must be YYYY-MM-DD or null")
         for key, yrs in (("rolling_3y", 3), ("rolling_5y", 5)):
             r = f.get(key)
             if not isinstance(r, dict) or r.get("years") != yrs or r.get("status") not in MF_ROLL_STATUS | {f"NEW_FUND_LT_{yrs}Y"}:
@@ -1249,6 +1252,21 @@ def check_mf_review(doc) -> list[str]:
             sh = r.get("beat_index_share_pct")
             if sh is not None and not (_is_num(sh) and 0 <= sh <= 100):
                 errors.append(f"FAIL {p} {key}: beat_index_share_pct must be null or 0..100")
+            # lead ruling I1 + review M7: the index line only over the fund's own windows (same dates), numbers ordered
+            ix = r.get("index")
+            cmp_n = r.get("compared")
+            if not isinstance(cmp_n, int) or not isinstance(r.get("windows"), int) or not 0 <= cmp_n <= r["windows"]:
+                errors.append(f"FAIL {p} {key}: compared must be an integer from 0 to windows")
+            if ix is not None:
+                iv = [ix.get("min_pct"), ix.get("median_pct"), ix.get("max_pct")] if isinstance(ix, dict) else []
+                if (not isinstance(ix, dict) or r["status"] != "OK" or ix.get("same_windows") is not True
+                        or ix.get("windows") != cmp_n or not (len(iv) == 3 and all(_is_num(v) for v in iv)
+                                                               and iv[0] <= iv[1] <= iv[2])
+                        or not (isinstance(ix.get("first_start"), str) and isinstance(ix.get("last_end"), str)
+                                and isinstance(r.get("first_start"), str) and r["first_start"] <= ix["first_start"]
+                                and ix["last_end"] <= str(r.get("last_end")))):
+                    errors.append(f"FAIL {p} {key}: index line must be the fund's own windows (same_windows, windows "
+                                  "= compared, dates inside the fund's, min <= median <= max)")
         fc = f.get("fall_capture")
         if not isinstance(fc, dict) or fc.get("status") not in MF_FALL_STATUS or not isinstance(fc.get("episodes"), list):
             errors.append(f"FAIL {p} fall_capture: needs a known status and an episodes list")

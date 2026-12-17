@@ -19020,7 +19020,7 @@
   ],
   "core_basis": "D66 (11 Dec 2026): real money = a NIFTY200 Momentum 30 + NIFTY200 Quality 30 index-fund core",
   "rules": {
-   "rolling": "Rolling N-year return: for every NAV date with a start N calendar years earlier (the newest NAV on or before it, at most 7 days before), (NAV end / NAV start) ^ (365 / days) - 1. Min, median, max over all such windows; compared with the fund's own index TRI on the same two dates. A fund younger than N years shows no fund number - only its index's own windows, labelled as the index.",
+   "rolling": "Rolling N-year return: for every NAV date with a start N calendar years earlier (the newest NAV on or before it, at most 7 days before), (NAV end / NAV start) ^ (365 / days) - 1. Min, median, max over all such windows (shown with the first window start and last window end); compared with the fund's own index TRI on the same two dates - the index line uses only the fund's own windows, never the index's history from before the fund existed. A fund younger than N years shows no number at all.",
    "fall_capture": "Each fall of the Nifty 50 TRI of 10% or more from its high since the fund's first NAV (peak -> lowest close before it closes at the peak again): Nifty's fall, the fund's NAV change over the same dates and capture = fund fall / Nifty fall x 100.",
    "overlap": "Index funds: the niftyindices constituent list of the index (names only, no weights). Any fund: the portfolio file you load in your browser (never sent anywhere). An active fund with no file: no allowed source, no overlap shown.",
    "guidance": "CORE_HOLD = an index fund on the D66 core (NIFTY200 Momentum 30 / Quality 30); REVIEW = anything else, with its reasons. No reduce / stop rule is decided yet: never shown as an instruction."
@@ -19033,6 +19033,7 @@
      "status": "OK",
      "years": 3,
      "windows": 1009,
+     "first_start": "2021-03-01",
      "first_end": "2024-03-01",
      "last_end": "2026-12-04",
      "min_pct": 11.5,
@@ -19043,17 +19044,21 @@
      "median_diff_pct": -2.14,
      "index": {
       "same_windows": true,
-      "label": "the fund's own index TRI over the same start and end dates",
+      "label": "the fund's own index TRI over the same start and end dates as the fund's windows",
       "windows": 1009,
+      "first_start": "2021-03-01",
+      "last_end": "2026-12-04",
       "min_pct": 13.56,
       "median_pct": 18.1,
       "max_pct": 22.89
-     }
+     },
+     "index_note": null
     },
     "rolling_5y": {
      "status": "OK",
      "years": 5,
      "windows": 279,
+     "first_start": "2021-03-01",
      "first_end": "2026-03-01",
      "last_end": "2026-12-04",
      "min_pct": 13.72,
@@ -19064,12 +19069,15 @@
      "median_diff_pct": -2.12,
      "index": {
       "same_windows": true,
-      "label": "the fund's own index TRI over the same start and end dates",
+      "label": "the fund's own index TRI over the same start and end dates as the fund's windows",
       "windows": 279,
+      "first_start": "2021-03-01",
+      "last_end": "2026-12-04",
       "min_pct": 15.81,
       "median_pct": 17.02,
       "max_pct": 19.25
-     }
+     },
+     "index_note": null
     },
     "fall_capture": {
      "status": "OK",
@@ -19099,6 +19107,7 @@
      "status": "OK",
      "years": 3,
      "windows": 187,
+     "first_start": "2023-06-01",
      "first_end": "2026-06-01",
      "last_end": "2026-12-04",
      "min_pct": 13.29,
@@ -19109,17 +19118,21 @@
      "median_diff_pct": -2.12,
      "index": {
       "same_windows": true,
-      "label": "the fund's own index TRI over the same start and end dates",
+      "label": "the fund's own index TRI over the same start and end dates as the fund's windows",
       "windows": 187,
+      "first_start": "2023-06-01",
+      "last_end": "2026-12-04",
       "min_pct": 15.38,
       "median_pct": 17.07,
       "max_pct": 19.56
-     }
+     },
+     "index_note": null
     },
     "rolling_5y": {
      "status": "NEW_FUND_LT_5Y",
      "years": 5,
      "windows": 0,
+     "first_start": null,
      "first_end": null,
      "last_end": null,
      "min_pct": null,
@@ -19128,16 +19141,8 @@
      "compared": 0,
      "beat_index_share_pct": null,
      "median_diff_pct": null,
-     "index": {
-      "same_windows": false,
-      "label": "the index itself, not the fund: the fund is younger than the window; a fund proxy (index TRI less its TER) waits for an allowed TER source (MB-1, G050)",
-      "windows": 1069,
-      "first_end": "2024-01-01",
-      "last_end": "2026-12-04",
-      "min_pct": 7.83,
-      "median_pct": 13.44,
-      "max_pct": 16.25
-     }
+     "index": null,
+     "index_note": "no index line: it is shown only over the fund's own windows, and the fund is younger than the window; a fund proxy (index TRI less its TER) waits for an allowed TER source (MB-1, G050)"
     },
     "fall_capture": {
      "status": "NO_FALL",

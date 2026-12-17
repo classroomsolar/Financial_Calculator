@@ -436,11 +436,13 @@ NSE_TICK_SIZE = obj({
 MF_ROLLING = obj({
     "status": {"type": "string", "description": "OK, NEW_FUND_LT_3Y / NEW_FUND_LT_5Y (fund younger than the window: no "
                                                 "fund number) or NO_DATA"},
-    "years": {"type": "integer", "enum": [3, 5]}, "windows": {"type": "integer"}, "first_end": DATE_N,
-    "last_end": DATE_N, "min_pct": NUM_N, "median_pct": NUM_N, "max_pct": NUM_N, "compared": {"type": "integer"},
-    "beat_index_share_pct": NUM_N, "median_diff_pct": NUM_N,
-    "index": {"type": ["object", "null"], "description": "same_windows true: the fund's own index TRI over the same "
-              "windows; false: the index's own windows, labelled as the index, never the fund (young fund)"}},
+    "years": {"type": "integer", "enum": [3, 5]}, "windows": {"type": "integer"},
+    "first_start": DATE_N, "first_end": DATE_N, "last_end": DATE_N, "min_pct": NUM_N, "median_pct": NUM_N,
+    "max_pct": NUM_N, "compared": {"type": "integer"}, "beat_index_share_pct": NUM_N, "median_diff_pct": NUM_N,
+    "index": {"type": ["object", "null"], "description": "The fund's own index TRI over the SAME windows as the fund "
+              "(identical start and end dates; windows = compared, first_start .. last_end); null when the fund has "
+              "no window (young fund) - never the index's history from before the fund existed (lead ruling I1)"},
+    "index_note": STR_N},
     ["status", "years", "windows", "min_pct", "median_pct", "max_pct"])
 MF_FALL = obj({
     "status": {"type": "string", "enum": ["OK", "NO_FALL", "NO_DATA"]}, "min_fall_pct": {"type": "number"},

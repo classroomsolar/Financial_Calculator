@@ -1487,6 +1487,9 @@ def test_mf_review_card_renders_the_sample_and_escapes_file_text(tmp_path):
                           "portfolios": {"999903": {"label": "<script>x</script>", "weighted": False,
                                                     "rows": [{"isin": "INE9000SMP00", "symbol": "SMPL_ALPHA"}]}}}, tmp_path)
     assert 'class="tablewrap rt"' in html and "CORE_HOLD" in html and "median " in html
+    # lead ruling I1: the index line names its windows and dates (the fund's own windows only); a young fund: no number
+    assert re.search(r"Index, same \d+ windows \(\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}\)", html)
+    assert "younger than 5 years: no number" in html and "back" not in html.split("NEW_FUND_LT_5Y")[1][:300]
     assert "<b>Active</b>" not in html and "&lt;b&gt;Active&lt;/b&gt;" in html and "<script>" not in html
     assert "Your portfolio file (stays in this browser)" in html and "in common" in html     # overlap (c) with list (a)
     for term in set(re.findall(r'data-term="([a-z0-9_]+)"', html)):

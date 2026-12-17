@@ -302,3 +302,5 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 }
 /* DH-2b (fix round 2): the GTT note and the chart-stop line wrap anywhere, so a long word never widens a phone cell */
 .gtt,.gtt small,.chartstop{overflow-wrap:anywhere;word-break:normal}
+/* RN-5 review M9: a long file name or fund text never pushes past the card on a phone */
+#mfReviewCard .loadstatus p,#mfReviewCard table.rt td,#mfReviewCard li{overflow-wrap:anywhere}

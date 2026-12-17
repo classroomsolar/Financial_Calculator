@@ -13732,12 +13732,200 @@
     ],
     "pairs": []
    }
+  },
+  {
+   "id": "mf_review_rank_same_dates_same_origin",
+   "note": "review M10 + M8: the same-index rank counts only funds whose tracking difference ends on the SAME date and that come from the same file (a SAMPLE row never joins the peers of a REAL row): 150591 (other date) and 999901 (SAMPLE) are left out -> rank 1 of 2",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6,
+       "to": "2026-12-18"
+      },
+      "origin": "REAL"
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4,
+       "to": "2026-12-11"
+      },
+      "origin": "REAL"
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     },
+     {
+      "scheme_code": "999901",
+      "scheme_name": "SAMPLE NIFTY200 Momentum 30 Index Fund",
+      "nav": 1,
+      "nav_date": "2026-12-18",
+      "source": "SAMPLE",
+      "tracks": "NIFTY200 Momentum 30",
+      "origin": "SAMPLE",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.1,
+       "to": "2026-12-18"
+      }
+     },
+     {
+      "scheme_code": "152430",
+      "scheme_name": "TEST3 NIFTY200 Momentum 30 Index Fund",
+      "nav": 1,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "origin": "REAL",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.9,
+       "to": "2026-12-18"
+      }
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "148703",
+      "guidance_code": "CORE_HOLD",
+      "same_index": {
+       "funds": 2,
+       "rank": 1,
+       "best_code": "148703",
+       "lag_vs_best_pp": 0
+      }
+     }
+    ],
+    "pairs": []
+   }
   }
  ],
  "fund_portfolio_csv": [
   {
    "id": "fund_csv_aliases_cash_and_duplicates",
-   "note": "AMC-style headers; a TREPS line without ISIN is skipped; the same ISIN on two lines is summed",
+   "note": "AMC-style headers; a TREPS line without ISIN is skipped; the same ISIN on two lines is summed; this 2-stock test sheet adds up to 8%, so it carries the status WEIGHT_TOTAL_OUT_OF_RANGE (kept, weights still used)",
    "text": "Name of the Instrument,ISIN Code,% to NAV\nTest A Ltd,INE000A01011,4.5\nTREPS,,1.2\nTest B Ltd,ine000b01011,3%\nTest A Ltd (partly paid),INE000A01011,0.5\n",
    "expect": {
     "errors": [],
@@ -13753,7 +13941,10 @@
       "isin": "INE000B01011",
       "weight_pct": 3
      }
-    ]
+    ],
+    "status": "WEIGHT_TOTAL_OUT_OF_RANGE",
+    "weight_unreadable": 0,
+    "warnings": []
    }
   },
   {
@@ -13774,21 +13965,30 @@
       "symbol": "TSTB",
       "weight_pct": null
      }
-    ]
+    ],
+    "status": "NO_WEIGHTS",
+    "weight_unreadable": 0
    }
   },
   {
    "id": "fund_csv_bad_weight_and_missing_columns",
-   "note": "a weight above 100 is an error line (never clipped); a file without ISIN or symbol is refused",
+   "note": "a weight above 100 is unreadable: the holding is KEPT with no weight, the file turns names-only (lead ruling I2); a file without ISIN or symbol is refused",
    "text": "isin,weight\nINE000A01011,150\nINE000B01011,2\n",
    "expect": {
-    "errors": [
-     "LINE_2_INVALID:weight_pct"
+    "errors": [],
+    "warnings": [
+     "LINE_2_UNREADABLE_WEIGHT"
     ],
     "skipped": 0,
-    "weighted": true,
-    "total_weight_pct": 2,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 1,
     "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": null
+     },
      {
       "isin": "INE000B01011",
       "weight_pct": 2
@@ -13799,6 +13999,97 @@
    "expect2_errors": [
     "MISSING_COLUMNS:isin_or_symbol"
    ]
+  },
+  {
+   "id": "fund_csv_unreadable_weight_cells_keep_the_holding",
+   "note": "lead ruling I2: '-', '1,2' (comma: 1.2 or 12? never guessed), 'NIL', blank and '1e1' are unreadable - every holding is kept with no weight, the status is WEIGHTS_INCOMPLETE (5 rows) and the file is names-only",
+   "text": "Name of the Instrument,ISIN Code,% to NAV\nA Ltd,INE000A01011,9.5\nB Ltd,INE000B01011,-\nC Ltd,INE000C01011,\"1,2\"\nD Ltd,INE000D01011,NIL\nE Ltd,INE000E01011,\nF Ltd,INE000F01011,1e1\n",
+   "expect": {
+    "errors": [],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 5,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": 9.5
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000C01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000D01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000E01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000F01011",
+      "weight_pct": null
+     }
+    ]
+   },
+   "overlap_with": {
+    "label": "other",
+    "weighted": true,
+    "members": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": 4
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": 3
+     },
+     {
+      "isin": "INE000Z01011",
+      "weight_pct": 5
+     }
+    ]
+   },
+   "overlap_expect": {
+    "ok": true,
+    "common_count": 2,
+    "basis": "NAMES_ONLY",
+    "weight_overlap_pct": null,
+    "a_weight_in_common_pct": null,
+    "share_of_smaller_pct": 66.67
+   }
+  },
+  {
+   "id": "fund_csv_summed_weight_over_100_and_fraction_sheet",
+   "note": "the same ISIN summing past 100 is unreadable (kept, no weight); a sheet in fractions (0.095 = 9.5%) adds up to 0.18%: kept as written, with the warning WEIGHT_TOTAL_OUT_OF_RANGE (outside 50-101%)",
+   "text": "isin,weight\nINE000A01011,60\nINE000A01011,60\n",
+   "expect": {
+    "errors": [],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 1,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": null
+     }
+    ]
+   },
+   "text2": "isin,weight\nINE000A01011,0.095\nINE000B01011,0.085\n",
+   "expect2_errors": [],
+   "expect2": {
+    "weighted": true,
+    "total_weight_pct": 0.18,
+    "status": "WEIGHT_TOTAL_OUT_OF_RANGE"
+   }
   }
  ]
 }

@@ -1596,16 +1596,22 @@
     name: ['name', 'company', 'company name', 'name of the instrument', 'instrument', 'issuer'],
     weight_pct: ['weight_pct', 'weight', 'weight %', '% to nav', '% of nav', '% to net assets', 'percentage to nav'] };
   var ISIN_RE = /^IN[A-Z0-9]{10}$/, SYMBOL_RE = /^[A-Z0-9&\-_.]{1,20}$/;
+  // A weight is read only when it is a plain number (digits, one optional decimal point, an optional trailing %) from 0
+  // to 100. '-', 'NIL', a blank cell, '1,2' (1.2 or 12? never guessed), '1e1' or '0x10' are UNREADABLE: the holding is
+  // KEPT with no weight and the whole file becomes names-only (lead ruling I2) - a weighted total is never worked out
+  // on a cut-down list. A sheet whose weights add up to outside 50-101% (e.g. written as fractions) is kept as written
+  // with the status WEIGHT_TOTAL_OUT_OF_RANGE.
+  var WEIGHT_RE = /^\d+(\.\d+)?$/, WEIGHT_TOTAL_RANGE = [50, 101];
   function parseFundPortfolioCsv(text) {
     var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
-    var out = { rows: [], errors: [], skipped: 0, weighted: false, total_weight_pct: null };
+    var out = { rows: [], errors: [], warnings: [], skipped: 0, weighted: false, total_weight_pct: null, weight_unreadable: 0, status: 'REFUSED' };
     if (!lines.length) { out.errors.push('EMPTY_FILE'); return out; }
     var head = splitCsvLine(lines[0]).map(function (h) { return h.toLowerCase().replace(/\s+/g, ' ').trim(); }), col = {};
     Object.keys(FUND_COLS).forEach(function (k) {
       for (var i = 0; i < head.length; i++) if (FUND_COLS[k].indexOf(head[i]) >= 0) { col[k] = i; break; }
     });
     if (col.isin === undefined && col.symbol === undefined) { out.errors.push('MISSING_COLUMNS:isin_or_symbol'); return out; }
-    var byKey = {}, order = [];
+    var hasW = col.weight_pct !== undefined, byKey = {}, order = [];
     for (var i = 1; i < lines.length; i++) {
       var c = splitCsvLine(lines[i]);
       var isin = col.isin === undefined ? '' : String(c[col.isin] || '').toUpperCase().trim();
@@ -1613,20 +1619,26 @@
       if (!ISIN_RE.test(isin)) isin = '';
       if (!SYMBOL_RE.test(sym)) sym = '';
       if (!isin && !sym) { out.skipped++; continue; }
-      var w = null;
-      if (col.weight_pct !== undefined) {
-        var raw = String(c[col.weight_pct] || '').replace('%', '').trim();
-        w = raw === '' ? null : num(raw);
-        if (raw !== '' && (w === null || w < 0 || w > 100)) { out.errors.push('LINE_' + (i + 1) + '_INVALID:weight_pct'); continue; }
+      var w = null, bad = false;
+      if (hasW) {
+        var raw = String(c[col.weight_pct] || '').trim().replace(/\s*%$/, '');
+        if (WEIGHT_RE.test(raw) && Number(raw) <= 100) w = Number(raw); else bad = true;
       }
-      var key = isin || sym;
-      if (!byKey[key]) { byKey[key] = { isin: isin || null, symbol: sym || null, name: col.name === undefined ? '' : String(c[col.name] || ''), weight_pct: w }; order.push(key); }
-      else if (w !== null) byKey[key].weight_pct = byKey[key].weight_pct === null ? w : round4(byKey[key].weight_pct + w);   // same stock on two lines
+      var key = isin || sym, ex = byKey[key];
+      if (!ex) { byKey[key] = ex = { isin: isin || null, symbol: sym || null, name: col.name === undefined ? '' : String(c[col.name] || ''), weight_pct: w, bad: false }; order.push(key); }
+      else if (!ex.bad && !bad && hasW) {                       // the same stock on two lines: added up
+        var sum = round4(ex.weight_pct + w);
+        if (sum > 100) bad = true; else ex.weight_pct = sum;
+      }
+      if (bad && hasW) { if (!ex.bad) out.warnings.push('LINE_' + (i + 1) + '_UNREADABLE_WEIGHT'); ex.bad = true; ex.weight_pct = null; }
     }
-    out.rows = order.map(function (k) { return byKey[k]; });
-    out.weighted = col.weight_pct !== undefined && out.rows.length > 0 && out.rows.every(function (r) { return r.weight_pct !== null; });
+    out.rows = order.map(function (k) { var r = byKey[k]; return { isin: r.isin, symbol: r.symbol, name: r.name, weight_pct: r.bad ? null : r.weight_pct }; });
+    out.weight_unreadable = order.filter(function (k) { return byKey[k].bad; }).length;
+    out.weighted = hasW && out.rows.length > 0 && out.weight_unreadable === 0;
     if (out.weighted) out.total_weight_pct = round2(out.rows.reduce(function (a, r) { return a + r.weight_pct; }, 0));
-    if (!out.rows.length && !out.errors.length) out.errors.push('NO_HOLDINGS_FOUND');
+    if (!out.rows.length) { out.errors.push('NO_HOLDINGS_FOUND'); return out; }
+    out.status = !hasW ? 'NO_WEIGHTS' : out.weight_unreadable ? 'WEIGHTS_INCOMPLETE' :
+      (out.total_weight_pct < WEIGHT_TOTAL_RANGE[0] || out.total_weight_pct > WEIGHT_TOTAL_RANGE[1]) ? 'WEIGHT_TOTAL_OUT_OF_RANGE' : 'OK';
     return out;
   }
   // Overlap of two member lists ({label, members: [{isin, symbol, weight_pct}], weighted}). A member matches on the
@@ -1656,7 +1668,7 @@
     return res;
   }
   var MF_GUIDANCE_TEXT = {
-    CORE_HOLD: 'Hold: part of the D66 core (an index fund on NIFTY200 Momentum 30 or Quality 30). Compare its tracking difference with the other funds on the same index.',
+    CORE_HOLD: 'Core (D66): an index fund on NIFTY200 Momentum 30 or Quality 30, the core you decided. Compare its tracking difference with the other funds on the same index; this is not an instruction.',
     REVIEW: 'Review: not part of the D66 core - see the reasons. No reduce / stop rule is decided yet, so this is not an instruction.',
     REVIEW_NOT_PUBLISHED: 'Review: today\'s file has no MF review block, so the D66 core check cannot be made here.'
   };
@@ -1677,12 +1689,15 @@
       r.tracking = n && n.tracking_diff_1y ? n.tracking_diff_1y : null;
       r.same_index = null;
       if (tracks) {
-        var peers = navs.filter(function (x) { return x && x.tracks === tracks && td(x) !== null; });
+        // review M10 + M8: peers = funds on the same index whose tracking difference ends on the SAME date, from the
+        // same file (a SAMPLE row never ranks against a REAL one)
+        var toOf = function (x) { return (x.tracking_diff_1y && x.tracking_diff_1y.to) || null; };
+        var peers = navs.filter(function (x) { return x && x.tracks === tracks && td(x) !== null && toOf(x) === toOf(n) && (x.origin || null) === (n.origin || null); });
         if (peers.length && td(n) !== null) {
           var best = peers.reduce(function (m, x) { return td(x) > td(m) ? x : m; }, peers[0]);
           var rank = 1 + peers.filter(function (x) { return td(x) > td(n); }).length;
           r.same_index = { funds: peers.length, rank: rank, best_code: String(best.scheme_code), best_pct: td(best), lag_vs_best_pp: round2(td(best) - td(n)),
-            text: 'Rank ' + rank + ' of ' + peers.length + ' funds on ' + tracks + ' by 1-year tracking difference' + (rank === 1 ? ' (the best on the list)' : '; the best (scheme ' + best.scheme_code + ') is ' + round2(td(best) - td(n)) + ' points better') };
+            text: 'Rank ' + rank + ' of ' + peers.length + ' funds on ' + tracks + ' by 1-year tracking difference (same dates)' + (rank === 1 ? ' (the best on the list)' : '; the best (scheme ' + best.scheme_code + ') is ' + round2(td(best) - td(n)) + ' points better') };
         }
       }
       r.check = checks[code] || null;

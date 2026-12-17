@@ -7559,6 +7559,13 @@
          "windows": {
           "type": "integer"
          },
+         "first_start": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
          "first_end": {
           "type": [
            "string",
@@ -7611,7 +7618,13 @@
            "object",
            "null"
           ],
-          "description": "same_windows true: the fund's own index TRI over the same windows; false: the index's own windows, labelled as the index, never the fund (young fund)"
+          "description": "The fund's own index TRI over the SAME windows as the fund (identical start and end dates; windows = compared, first_start .. last_end); null when the fund has no window (young fund) - never the index's history from before the fund existed (lead ruling I1)"
+         },
+         "index_note": {
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
         "required": [
@@ -7640,6 +7653,13 @@
          "windows": {
           "type": "integer"
          },
+         "first_start": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
          "first_end": {
           "type": [
            "string",
@@ -7692,7 +7712,13 @@
            "object",
            "null"
           ],
-          "description": "same_windows true: the fund's own index TRI over the same windows; false: the index's own windows, labelled as the index, never the fund (young fund)"
+          "description": "The fund's own index TRI over the SAME windows as the fund (identical start and end dates; windows = compared, first_start .. last_end); null when the fund has no window (young fund) - never the index's history from before the fund existed (lead ruling I1)"
+         },
+         "index_note": {
+          "type": [
+           "string",
+           "null"
+          ]
          }
         },
         "required": [

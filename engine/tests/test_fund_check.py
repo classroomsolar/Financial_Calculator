@@ -59,7 +59,9 @@ def test_rolling_window_start_gap_and_no_index_pair():
     assert r2["windows"] < r["windows"]
 
 
-def test_young_fund_gets_no_fund_number_and_a_labelled_index_line():
+def test_young_fund_index_line_only_over_the_funds_own_windows():
+    """Lead ruling I1: the index line is worked out ONLY over the fund's own windows (same start and end dates); a fund
+    younger than N years has no window, so no index line - never the TRI's history from before the fund existed."""
     days = _days("2024-06-03", 600)
     fund = {d: 10.0 for d in days}
     idx_days = _days("2015-01-01", 4400)
@@ -67,11 +69,21 @@ def test_young_fund_gets_no_fund_number_and_a_labelled_index_line():
     r = fund_check.rolling_returns(fund, 3, idx)
     assert r["status"] == "NEW_FUND_LT_3Y"
     assert r["min_pct"] is None and r["median_pct"] is None and r["max_pct"] is None and r["windows"] == 0
-    # the index's own windows, labelled as the index - never as the fund (a fund proxy = TRI less TER waits for an
-    # allowed TER source, MB-1 / G050)
-    assert r["index"]["same_windows"] is False and r["index"]["windows"] > 0
-    assert "not the fund" in r["index"]["label"] and "TER" in r["index"]["label"]
-    assert r["index"]["median_pct"] == pytest.approx(round(100 * (1.0003 ** 365 - 1), 2), abs=0.01)
+    assert r["index"] is None and r["compared"] == 0 and r["first_start"] is None
+    assert "own windows" in r["index_note"]
+
+
+def test_index_windows_equal_the_fund_windows_with_their_dates():
+    # 4 years of fund NAVs inside 10 years of index history: the index line covers exactly the fund's windows
+    idx_days = _days("2016-01-01", 3700)
+    idx = {d: 1000.0 * (1.0003 ** k) for k, d in enumerate(idx_days)}
+    fund = {d: v / 100 for d, v in idx.items() if d >= "2022-01-03"}
+    r = fund_check.rolling_returns(fund, 3, idx)
+    assert r["status"] == "OK" and r["first_start"] == "2022-01-03"
+    i = r["index"]
+    assert i["same_windows"] is True and i["windows"] == r["windows"] == r["compared"]
+    assert (i["first_start"], i["last_end"]) == (r["first_start"], r["last_end"])
+    assert i["first_start"] >= min(fund)                       # never before the fund's first NAV
 
 
 def test_rolling_no_data():
@@ -172,11 +184,13 @@ import validate_latest_json as vlj  # noqa: E402
 
 
 def _review_doc():
-    ok_roll = {"status": "OK", "years": 3, "windows": 10, "first_end": "2026-01-01", "last_end": "2026-12-18",
+    ok_roll = {"status": "OK", "years": 3, "windows": 10, "first_start": "2023-01-01", "first_end": "2026-01-01",
+               "last_end": "2026-12-18",
                "min_pct": 10.0, "median_pct": 12.0, "max_pct": 15.0, "compared": 10, "beat_index_share_pct": 0.0,
                "median_diff_pct": -0.4, "index": {"same_windows": True, "label": "x", "windows": 10,
+                                                  "first_start": "2023-01-01", "last_end": "2026-12-18",
                                                   "min_pct": 10.5, "median_pct": 12.4, "max_pct": 15.5}}
-    young = {"status": "NEW_FUND_LT_5Y", "years": 5, "windows": 0, "first_end": None, "last_end": None,
+    young = {"status": "NEW_FUND_LT_5Y", "years": 5, "windows": 0, "first_start": None, "first_end": None, "last_end": None,
              "min_pct": None, "median_pct": None, "max_pct": None, "compared": 0, "beat_index_share_pct": None,
              "median_diff_pct": None, "index": None}
     falls = {"status": "OK", "min_fall_pct": 10.0, "since": "2021-03-01", "to": "2026-12-18", "episodes_total": 1,
@@ -212,6 +226,12 @@ def test_validator_accepts_a_good_mf_review_and_no_block():
     (lambda d: d["mf_review"]["index_lists"]["NIFTY200 Momentum 30"].update(members=[{"symbol": "X", "isin": ""}]),
      "members"),
     (lambda d: d["mf_review"].update(status="NOT_COMPUTED", reason=None), "NOT_COMPUTED"),
+    (lambda d: d["mf_review"]["funds"]["148703"]["rolling_3y"]["index"].update(min_pct=20.0), "index"),
+    (lambda d: d["mf_review"]["funds"]["148703"]["rolling_3y"]["index"].update(windows=11), "index"),
+    (lambda d: d["mf_review"]["funds"]["148703"]["rolling_3y"]["index"].update(same_windows=False), "index"),
+    (lambda d: d["mf_review"]["funds"]["148703"]["rolling_5y"].update(
+        index={"same_windows": True, "windows": 1, "min_pct": 1, "median_pct": 1, "max_pct": 1}), "index"),
+    (lambda d: d["mf_review"]["funds"]["148703"].update(computed_on="19-12-2026"), "computed_on"),
 ])
 def test_validator_rejects_a_bad_mf_review(break_it, word):
     d = copy.deepcopy(_review_doc())

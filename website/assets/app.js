@@ -1043,8 +1043,9 @@
   // NAV rows as findNav sees them: the real file first, then SAMPLE rows when SAMPLE rows are allowed.
   function mfNavRows() {
     var out = [], seen = {};
-    if (useReal()) (S.real.mf_navs || []).forEach(function (n) { out.push(n); seen[String(n.scheme_code)] = 1; });
-    if (S.sample && sampleRowsAllowed()) (S.sample.mf_navs || []).forEach(function (n) { if (!seen[String(n.scheme_code)]) out.push(n); });
+    // origin on a copy: the same-index rank never mixes SAMPLE and REAL rows (review M8)
+    if (useReal()) (S.real.mf_navs || []).forEach(function (n) { out.push(Object.assign({}, n, { origin: 'REAL' })); seen[String(n.scheme_code)] = 1; });
+    if (S.sample && sampleRowsAllowed()) (S.sample.mf_navs || []).forEach(function (n) { if (!seen[String(n.scheme_code)]) out.push(Object.assign({}, n, { origin: 'SAMPLE' })); });
     return out;
   }
   function mfReviewSource() {
@@ -1055,19 +1056,21 @@
   function rollingHtml(r) {
     if (!r) return '<small>not in the weekly file</small>';
     if (r.status !== 'OK') {
-      var t = r.status === 'NO_DATA' ? 'no NAV history' : 'fund younger than ' + r.years + ' years: no fund number';
-      if (r.index && isNum(r.index.median_pct)) t += '<br><small>Index (' + esc(r.index.label) + '): median ' + pc(r.index.median_pct) + ', ' + pc(r.index.min_pct) + ' to ' + pc(r.index.max_pct) + ' over ' + r.index.windows + ' windows</small>';
-      return '<span' + tm('rolling_return') + '>' + esc(r.status) + '</span><br><small>' + t + '</small>';
+      var t = r.status === 'NO_DATA' ? 'no NAV history' : 'fund younger than ' + r.years + ' years: no number';
+      return '<span' + tm('rolling_return') + '>' + esc(r.status) + '</span><br><small>' + t + (r.index_note ? '; ' + esc(r.index_note) : '') + '</small>';
     }
-    return '<b>median ' + pc(r.median_pct) + '</b> a year<br><small>' + pc(r.min_pct) + ' to ' + pc(r.max_pct) + ' over ' + r.windows + ' windows ending ' + esc(r.first_end) + ' to ' + esc(r.last_end) + '</small>' +
-      (r.compared ? '<br><small>vs its index (same dates): ' + (isNum(r.median_diff_pct) ? (r.median_diff_pct > 0 ? '+' : '') + nf(r.median_diff_pct) + ' points median' : 'n/a') + '; beat it in ' + pc(r.beat_index_share_pct, 1) + ' of ' + r.compared + ' windows</small>' : '<br><small>index comparison not available</small>');
+    var ix = r.index;
+    return '<b>median ' + pc(r.median_pct) + '</b> a year<br><small>' + pc(r.min_pct) + ' to ' + pc(r.max_pct) + ' over ' + r.windows + ' windows, ' + esc(r.first_start) + ' to ' + esc(r.last_end) + '</small>' +
+      (ix ? '<br><small>Index, same ' + ix.windows + ' windows (' + esc(ix.first_start) + ' to ' + esc(ix.last_end) + '): median ' + pc(ix.median_pct) + '; fund vs index ' +
+        (isNum(r.median_diff_pct) ? (r.median_diff_pct > 0 ? '+' : '') + nf(r.median_diff_pct) + ' points median' : 'n/a') + '; fund beat it in ' + pc(r.beat_index_share_pct, 1) + ' of them</small>' :
+        '<br><small>index comparison not available' + (r.index_note ? ': ' + esc(r.index_note) : '') + '</small>');
   }
   function fallsHtml(f) {
     if (!f) return '<small>not in the weekly file</small>';
     if (f.status !== 'OK') return '<span' + tm('fall_capture') + '>' + esc(f.status) + '</span><br><small>' + (f.status === 'NO_FALL' ? 'no Nifty 50 fall of ' + f.min_fall_pct + '% or more since ' + esc(f.since) : 'no data') + '</small>';
     return (f.episodes_total > f.episodes.length ? '<small>last ' + f.episodes.length + ' of ' + f.episodes_total + ' falls</small><br>' : '') + f.episodes.map(function (e) {
       return '<small>' + esc(e.peak) + ' to ' + esc(e.trough) + (e.ongoing ? ' (still below the peak)' : '') + ': Nifty ' + pc(e.nifty_fall_pct) + ', fund ' + (isNum(e.fund_fall_pct) ? pc(e.fund_fall_pct) : 'n/a') +
-        (isNum(e.capture_pct) ? ' = <b>' + nf(e.capture_pct, 1) + '%</b> of the fall' : '') + (e.note ? ' (' + esc(e.note) + ')' : '') + '</small>';
+        (isNum(e.fund_fall_pct) && e.fund_fall_pct >= 0 ? ' (the fund did not fall)' : isNum(e.capture_pct) ? ' = <b>' + nf(e.capture_pct, 1) + '%</b> of the fall' : '') + (e.note ? ' (' + esc(e.note) + ')' : '') + '</small>';
     }).join('<br>');
   }
   function renderMfReview() {
@@ -1088,7 +1091,8 @@
     var rows = r.rows.map(function (x) {
       var nv = findNav(x.code), t = x.tracking;
       var tdh = t ? (t.status === 'OK' && isNum(t.pct) ? '<b>' + (t.pct > 0 ? '+' : '') + nf(t.pct) + ' points</b><br><small>fund ' + pc(t.fund_return_pct) + ' vs index ' + pc(t.tri_return_pct) + ', ' + esc(t.from) + ' to ' + esc(t.to) + (t.stale ? '; stale' : '') + '</small>' : '<span' + tm('tracking_difference') + '>' + esc(t.status) + '</span>' + (t.reason ? '<br><small>' + esc(t.reason) + '</small>' : '')) : '<small>not computed for this fund</small>';
-      return [esc(x.name || x.code) + '<br><small>scheme ' + esc(x.code) + '</small> ' + (nv ? badge(nv.o) : ''),
+      var older = x.check && x.check.computed_on && rs.v && x.check.computed_on !== rs.v.computed_on;   // review M5
+      return [esc(x.name || x.code) + '<br><small>scheme ' + esc(x.code) + '</small> ' + (nv ? badge(nv.o) : '') + (older ? '<br><small class="warntxt">fund check of ' + esc(x.check.computed_on) + ' (older)</small>' : ''),
         '<span' + tm('mf_category') + '>' + esc(x.category_text) + '</span>',
         tdh + (x.same_index ? '<br><small' + tm('same_index_rank') + '>' + esc(x.same_index.text) + '</small>' : ''),
         rollingHtml(x.check && x.check.rolling_3y), rollingHtml(x.check && x.check.rolling_5y), fallsHtml(x.check && x.check.fall_capture),
@@ -1102,15 +1106,28 @@
       r.no_members.map(function (x) { return '<li><small>' + esc(x.label) + ': ' + esc(x.text) + '</small></li>'; }).join('') + '</ul>';
     return head + tbl + pairs + '<p class="tiny pad">Display only: no fund is picked by expense ratio (no allowed source for it yet) and no reduce / stop rule is decided. Your fund files never leave this browser.</p>';
   }
+  var MF_FILE_MAX_BYTES = 2000000;                    // review M3: a monthly portfolio CSV is a few kB
+  var MF_FILE_STATUS = { OK: ['good', ''], NO_WEIGHTS: ['good', ' (no weight column: names-only overlap)'],
+    WEIGHTS_INCOMPLETE: ['warntxt', ''], WEIGHT_TOTAL_OUT_OF_RANGE: ['warntxt', ''] };
   function setMfPortfolio(text, name) {
     var code = el('mfPortfolioFund').value;
     if (!code) { el('mfReviewStatus').innerHTML = '<p class="bad">Pick the fund this file belongs to first, then choose the file again.</p>'; return; }
-    var r = W.parseFundPortfolioCsv(text);
+    var r = W.parseFundPortfolioCsv(text), had = !!(S.mfPortfolios && S.mfPortfolios[code]);
     S.mfPortfolios = S.mfPortfolios || {};
-    if (r.rows.length) S.mfPortfolios[code] = { rows: r.rows, weighted: r.weighted, label: name };
-    el('mfReviewStatus').innerHTML = '<p class="' + (r.rows.length ? 'good' : 'bad') + '">' + esc(name) + ': ' + r.rows.length + ' holdings read for scheme ' + esc(code) +
-      (r.weighted ? ' (weights add up to ' + esc(r.total_weight_pct) + '%)' : ' (no weights: names-only overlap)') + (r.skipped ? '; ' + r.skipped + ' line(s) without an ISIN or symbol skipped (cash, TREPS)' : '') +
-      (r.errors.length ? '; problems: ' + esc(r.errors.join(', ')) : '') + '. Kept in this tab only.</p>';
+    if (!r.rows.length) {                              // review M4: a failed load never leaves the old file in use
+      delete S.mfPortfolios[code];
+      el('mfReviewStatus').innerHTML = '<p class="bad">' + esc(name) + ': no holdings read for scheme ' + esc(code) + ' (' + esc(r.errors.join(', ')) + ')' +
+        (r.errors.indexOf('MISSING_COLUMNS:isin_or_symbol') >= 0 ? '. The first line must be the header row with an ISIN or Symbol column - delete any title rows above it' : '') +
+        (had ? '. The earlier file for this fund is no longer used' : '') + '.</p>';
+      return;
+    }
+    S.mfPortfolios[code] = { rows: r.rows, weighted: r.weighted, label: name };
+    var st = MF_FILE_STATUS[r.status] || ['warntxt', ''];
+    var msg = r.status === 'WEIGHTS_INCOMPLETE' ? 'weights incomplete (' + r.weight_unreadable + ' row' + (r.weight_unreadable === 1 ? '' : 's') + ' unreadable: kept, names-only overlap for this file)' :
+      r.status === 'WEIGHT_TOTAL_OUT_OF_RANGE' ? 'weights add up to ' + r.total_weight_pct + '% - outside 50-101%: check the sheet (fractions instead of %?)' :
+      r.weighted ? 'weights add up to ' + r.total_weight_pct + '%' : '';
+    el('mfReviewStatus').innerHTML = '<p class="' + st[0] + '">' + esc(name) + ': ' + r.rows.length + ' holdings read for scheme ' + esc(code) +
+      (msg ? '; ' + esc(msg) : '') + st[1] + (r.skipped ? '; ' + r.skipped + ' line(s) without an ISIN or symbol skipped (cash, TREPS)' : '') + '. Kept in this tab only.</p>';
   }
   function renderPlanner() {
     var T = taxCtx(), p = S.profile, today = todayIst();
@@ -1891,7 +1908,11 @@
     el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
     el('profileFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
-    el('mfPortfolioFile').addEventListener('change', function (e) { readFile(e.target, function (t, name) { setMfPortfolio(t, name); renderMfReview(); }); });
+    el('mfPortfolioFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f && f.size > MF_FILE_MAX_BYTES) { el('mfReviewStatus').innerHTML = '<p class="bad">' + esc(f.name) + ' is larger than 2 MB: not read (a fund\'s monthly portfolio CSV is a few kB).</p>'; e.target.value = ''; return; }
+      readFile(e.target, function (t, name) { setMfPortfolio(t, name); renderMfReview(); });
+    });
     el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; renderPage(S.page); });
     el('backupFiles').addEventListener('click', downloadBackup);
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });

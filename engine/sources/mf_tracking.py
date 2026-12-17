@@ -45,8 +45,9 @@ CORE_INDICES = ("NIFTY200 Momentum 30", "NIFTY200 Quality 30")      # D66: the r
 REVIEW_RULES = {
     "rolling": "Rolling N-year return: for every NAV date with a start N calendar years earlier (the newest NAV on or "
                "before it, at most 7 days before), (NAV end / NAV start) ^ (365 / days) - 1. Min, median, max over "
-               "all such windows; compared with the fund's own index TRI on the same two dates. A fund younger than "
-               "N years shows no fund number - only its index's own windows, labelled as the index.",
+               "all such windows (shown with the first window start and last window end); compared with the fund's "
+               "own index TRI on the same two dates - the index line uses only the fund's own windows, never the "
+               "index's history from before the fund existed. A fund younger than N years shows no number at all.",
     "fall_capture": "Each fall of the Nifty 50 TRI of 10% or more from its high since the fund's first NAV (peak -> "
                     "lowest close before it closes at the peak again): Nifty's fall, the fund's NAV change over the "
                     "same dates and capture = fund fall / Nifty fall x 100.",

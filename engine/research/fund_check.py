@@ -14,9 +14,11 @@ Definitions (Jay, read these on the site under "i"):
   (NAV_E / NAV_S) ^ (365 / days(S..E)) - 1, in percent. Reported: the number of windows, the first and last end
   date, min / median / max. Compared with the fund's own index TRI on the SAME S and E (both dates must be in the
   TRI file, else that window is not compared): the share of windows where the fund beat its index and the median
-  of (fund - index). A fund younger than N years gets NO fund number (NEW_FUND_LT_<N>Y); its index's own rolling
-  returns are shown instead, labelled as the index and not the fund. The planned fund proxy (TRI less the expense
-  ratio, labelled PROXY) waits for an allowed TER source (MB-1, G050) - never a guessed TER.
+  of (fund - index). The index line is worked out ONLY over the fund's own windows (identical start and end
+  dates), with their date range (first window start - last window end) and count - never over the index's history
+  from before the fund existed (NSE Indices' back-calculated values; lead ruling I1, 17 Dec 2026). A fund younger
+  than N years gets NO fund number (NEW_FUND_LT_<N>Y) and so no index line either. The planned fund proxy (TRI less
+  the expense ratio, labelled PROXY) waits for an allowed TER source (MB-1, G050) - never a guessed TER.
 * fall capture: a Nifty 50 TRI fall = the index closing at least `min_fall_pct` (default 10%) below its highest
   close since the fund's first NAV (or since the last recovery). The fall's peak = that high, its trough = the
   lowest close before the index closes at or above the peak again (`recovered`); a fall not recovered by the last
@@ -37,9 +39,9 @@ from pathlib import Path
 
 MAX_GAP_DAYS = 7
 MAX_EPISODES = 12                  # newest falls kept in the published block (episodes_total counts all)
-YOUNG_INDEX_LABEL = ("the index itself, not the fund: the fund is younger than the window; a fund proxy (index TRI "
-                     "less its TER) waits for an allowed TER source (MB-1, G050)")
-INDEX_SAME_LABEL = "the fund's own index TRI over the same start and end dates"
+YOUNG_INDEX_NOTE = ("no index line: it is shown only over the fund's own windows, and the fund is younger than the "
+                    "window; a fund proxy (index TRI less its TER) waits for an allowed TER source (MB-1, G050)")
+INDEX_SAME_LABEL = "the fund's own index TRI over the same start and end dates as the fund's windows"
 
 
 def _d(s: str) -> dt.date:
@@ -98,31 +100,32 @@ def rolling_returns(navs: dict, years: int, index: dict | None = None, max_gap_d
     last_end, min_pct, median_pct, max_pct, compared, beat_index_share_pct, median_diff_pct, index}."""
     dates, vals = _clean(navs)
     idates, ivals = _clean(index)
-    out = {"status": "NO_DATA", "years": years, "windows": 0, "first_end": None, "last_end": None,
-           **_stats([]), "compared": 0, "beat_index_share_pct": None, "median_diff_pct": None, "index": None}
+    out = {"status": "NO_DATA", "years": years, "windows": 0, "first_start": None, "first_end": None, "last_end": None,
+           **_stats([]), "compared": 0, "beat_index_share_pct": None, "median_diff_pct": None, "index": None,
+           "index_note": None}
     if not dates:
         return out
     win = _windows(dates, vals, years, max_gap_days)
     if not win:
-        out["status"] = f"NEW_FUND_LT_{years}Y"
-        own = _windows(idates, ivals, years, max_gap_days) if idates else []
-        if own:
-            out["index"] = {"same_windows": False, "label": YOUNG_INDEX_LABEL, "windows": len(own),
-                            "first_end": own[0][1], "last_end": own[-1][1], **_stats([w[2] for w in own])}
+        out.update(status=f"NEW_FUND_LT_{years}Y", index_note=YOUNG_INDEX_NOTE)
         return out
-    out.update(status="OK", windows=len(win), first_end=win[0][1], last_end=win[-1][1],
+    out.update(status="OK", windows=len(win), first_start=win[0][0], first_end=win[0][1], last_end=win[-1][1],
                **_stats([w[2] for w in win]))
-    diffs, idx_r = [], []
-    for s, e, f in win:
+    diffs, idx_r, used = [], [], []
+    for s, e, f in win:                            # the fund's own windows only (ruling I1)
         if s in ivals and e in ivals:
             i = _cagr(ivals[s], ivals[e], (_d(e) - _d(s)).days)
             idx_r.append(i)
             diffs.append(f - i)
+            used.append((s, e))
     out["compared"] = len(diffs)
     if diffs:
         out["beat_index_share_pct"] = round(100 * sum(1 for x in diffs if x > 0) / len(diffs), 1)
         out["median_diff_pct"] = round(statistics.median(diffs), 2)
-        out["index"] = {"same_windows": True, "label": INDEX_SAME_LABEL, "windows": len(idx_r), **_stats(idx_r)}
+        out["index"] = {"same_windows": True, "label": INDEX_SAME_LABEL, "windows": len(idx_r),
+                        "first_start": used[0][0], "last_end": used[-1][1], **_stats(idx_r)}
+    elif idates:
+        out["index_note"] = "no fund window has both of its dates in the index TRI file: no index line"
     return out
 
 
