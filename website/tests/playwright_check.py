@@ -466,9 +466,14 @@ def buy_row_helper_scenario(browser, base_doc: dict, problems: list[str]) -> lis
         if [r["sym"] for r in rows] != [r["symbol"] for r in t["buy"]]:
             bad.append(f"{w}: BUY rows on screen {[r['sym'] for r in rows][:4]} differ from the file")
         for r in rows:
-            miss = [k for k in ("chart", "nse", "gtt", "chip") if not r[k]]
+            # NSE's quote link only for a real symbol: nseQuoteUrl gives none for a SAMPLE symbol (SMPL_), so a
+            # SAMPLE row must show NO NSE link (never a link to a made-up symbol) and a real row must show one.
+            sample_sym = str(r["sym"]).startswith("SMPL_")
+            miss = [k for k in ("chart", "gtt", "chip") if not r[k]] + ([] if sample_sym or r["nse"] else ["nse"])
             if miss:
                 bad.append(f"{w}: BUY row {r['sym']} lacks {miss}")
+            if sample_sym and r["nse"]:
+                bad.append(f"{w}: SAMPLE BUY row {r['sym']} shows an NSE quote link to a made-up symbol")
         fault = page.evaluate("(document.getElementById('tlCaseFault') || {}).innerText || ''")
         if "not checked today" not in fault or fault_sym not in fault:
             bad.append(f"{w}: the case-against fault line is missing or does not name {fault_sym}")
