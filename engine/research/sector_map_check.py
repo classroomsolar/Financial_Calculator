@@ -13,7 +13,9 @@ Source rules (CLAUDE.md rule 3; AD10): niftyindices.com lists only, fetched with
 niftyindices.com is blocked from the build sandbox and reachable from GitHub runners, so this runs only from
 .github/workflows/probe_sources.yml (manual dispatch with sector_map_check = true; never on a schedule).
 URLs: an index whose constituent CSV is already in engine/config/universe/sources.json (read from the index's own
-niftyindices page on 7 Dec 2026) uses that URL; every other one uses the same file-name pattern
+niftyindices page on 7 Dec 2026) uses that URL; the 7 indices of G246 use the link read from their own niftyindices
+page on 17 Dec 2026 (PAGE_READ; if it fails on the runner, the page is read once for its current link); every other
+one uses the same file-name pattern
 (https://www.niftyindices.com/IndexConstituent/ind_nifty<name>list.csv) and is marked "derived - to verify on the
 runner": a 404 or an HTML page is recorded as URL_NOT_FOUND with the derived URL, never guessed further.
 
@@ -65,13 +67,44 @@ def known_urls(path=None) -> dict:
 
 ALIASES: dict = {}       # map name -> sources.json page name, when they differ (none known on 17 Dec 2026)
 
+# G246 (17 Dec 2026): the 7 indices whose derived file name was not found on the runner (run 50113036651). Their
+# constituent links were read from each index's own niftyindices page (the "Index Constituent" link under Downloads)
+# on 17 Dec 2026; the names do not follow the old pattern (mixed case, '_list'). The runner checks each with the
+# 5-column parser; if one has moved again, the page is read once on the runner for its current link (page_link).
+PAGE_SECTORAL = "https://www.niftyindices.com/indices/equity/sectoral-indices/"
+PAGE_READ: dict = {
+    "nifty capital goods": ("nifty-capital-goods", "ind_niftyCapitalGoods_list.csv"),
+    "nifty chemicals": ("nifty-chemicals", "ind_niftyChemicals_list.csv"),
+    "nifty construction": ("nifty-construction", "ind_niftyConstruction_list.csv"),
+    "nifty consumer services": ("nifty-consumer-services", "ind_niftyConsumerServices_list.csv"),
+    "nifty financial services": ("nifty-financial-services", "ind_niftyfinancelist.csv"),
+    "nifty power": ("nifty-power", "ind_niftyPower_list.csv"),
+    "nifty telecommunications": ("nifty-telecommunications", "ind_niftyTelecommunications_list.csv"),
+}
+PAGE_READ_ON = "2026-12-17"
+LINK_RE = re.compile(r"""https?://(?:www\.)?niftyindices\.com/IndexConstituent/[A-Za-z0-9_\-]+\.csv""", re.I)
+
+
+def page_url(index: str) -> str | None:
+    hit = PAGE_READ.get(index.lower())
+    return PAGE_SECTORAL + hit[0] if hit else None
+
 
 def url_for(index: str, known: dict) -> tuple[str, str]:
     """-> (url, basis) for one mapped index name."""
     k = ALIASES.get(index.lower(), index.lower())
     if k in known:
         return known[k], "engine/config/universe/sources.json (read from the index's niftyindices page, 7 Dec 2026)"
+    if k in PAGE_READ:
+        return (BASE + PAGE_READ[k][1], f"read from the index's niftyindices page ({page_url(index)}, 'Index "
+                f"Constituent' link) on {PAGE_READ_ON} - checked on the runner")
     return derived_url(index), "derived from the repo's niftyindices file-name pattern - to verify on the runner"
+
+
+def page_link(page: bytes) -> str | None:
+    """The first constituent-CSV link on an index page (G246: the runner reads the page when the listed link fails)."""
+    m = LINK_RE.search(page.decode("utf-8", "replace"))
+    return m.group(0).replace("http://", "https://") if m else None
 
 
 def universe_rows(path) -> list[dict]:
@@ -118,8 +151,23 @@ def check(m: dict, rows: list[dict], fetch, known: dict | None = None, *, today:
         url, basis = url_for(name, known)
         rec = {"url": url, "url_basis": basis}
         try:
-            code, data = fetch(url)
-            parsed = constituents.parse(data)
+            try:
+                code, data = fetch(url)
+                parsed = constituents.parse(data)
+            except Exception as first:  # noqa: BLE001 - G246: one look at the index page for its current link
+                page = page_url(name)
+                if not page:
+                    raise
+                try:
+                    link = page_link(fetch(page)[1])
+                except Exception:  # noqa: BLE001 - the page did not answer: the record keeps the first error
+                    link = None
+                if not link or link == url:
+                    raise first
+                code, data = fetch(link)
+                parsed = constituents.parse(data)
+                rec.update(url=link, url_basis=f"read on the runner from {page} (the listed link failed: "
+                                                f"{type(first).__name__}: {str(first)[:120]})")
             syms = sorted({p["symbol"] for p in parsed})
             rec.update(status="ok", http=code, constituents=len(syms),
                        in_nifty500=sorted(s for s in syms if s in universe), sha256=constituents.sha256(data))
