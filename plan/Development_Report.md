@@ -1896,19 +1896,29 @@ does not).
 | 1 | SW-3 tail | #174 | `0e8df8a` | G030 glossary and Learn module 9: VWAP of the first session after publication, Nifty 500 leg at (H+L+C)/3; G035 'Review this profit' on My Portfolio (`wealth_core.profitReview` = `rules.profit_review`, goal from `latest.json` `sell_rules.profit_review_goal_daily_pct`, vectors PR1-PR9); G072 weight and TRIM per stock (`portfolioTotals` groups lots, `trimLots` FIFO, one ticket, vectors TL1-TL5); G075 `data-term` on every input and select, formula on all 460 terms; fresh clone `3093 passed, 2 skipped in 536.95s`, node 450/450, dry run PASS schema 2.1 (0 BUY, 20 WATCH); GitHub checks green |
 
 * Choices (D132): the browser prompt runs every day, the engine row weekly [Medium - Jay may want weekly]; buy charges at today's rates in the browser (PR4 tolerance Rs 0.25) [Medium]; all lots = one demat (no demat column); an unpriced lot or a demerger check stops the TRIM check for the whole stock [High]; buttons are not counted as options for the 'i' [Medium].
-* Open: G251 (`newsfeed.py:339` `tracked_from` still says 'next open'). Live proof: the next list carries `profit_review_goal_daily_pct`.
+* G251 DONE 18 Dec 2026 (#178 `14df167`, section 3A.34). Live proof: the next list carries `profit_review_goal_daily_pct`.
 
-### 3A.33 G246 sector-map check and map change (17 Dec 2026, #176, #177; register D133)
+### 3A.33 G246 sector-map check and map change (17 Dec 2026, #176, #177 `79cf864`; register D133)
 
 * What it is: the DH-4 follow-up G246, built by the lead, merged on green fresh-clone and GitHub checks; the map PR on Jay's explicit yes (D85, "Merge whatever is required", 17 Dec 2026 about 23:52 IST).
 
 | Order | Item | PR | main sha | What |
 |---|---|---|---|---|
 | 1 | G246 links | #176 | `be4fc9d` | `sector_map_check.py`: the 7 indices use the 'Index Constituent' link read from their own niftyindices page (e.g. `ind_niftyCapitalGoods_list.csv`, `ind_niftyfinancelist.csv`); a failed link -> the page is read once on the runner; tests 2 new. Fresh clone: 3095 passed, 2 skipped; dry run PASS, schema 2.1 |
-| 2 | G246 map | #177 | (this PR) | `sector_index_map.json`: Auto, Financial Services, Healthcare, IT -> PROXY (index null, basis names run 50125640617, share and old index); `sector_trend.RULE` text; glossary illustration (Nifty Metal); sample file regenerated; tests 2 new, bank tests pinned to the old FS row |
+| 2 | G246 map | #177 | `79cf864` | `sector_index_map.json`: Auto, Financial Services, Healthcare, IT -> PROXY (index null, basis names run 50125640617, share and old index); `sector_trend.RULE` text; glossary illustration (Nifty Metal); sample file regenerated; tests 2 new, bank tests pinned to the old FS row |
 
 * Probe run 50125640617 (17 Dec 2026 about 23:54 IST): all 20 indices read; shares in D133 (2).
 * Live proof: the next evening run fetches 13 sector indices + 3 bank indices; BUY rows in the four industries show kind PROXY.
+
+### 3A.34 G251 expert-call 'tracked from' text (18 Dec 2026, #178 `14df167`; register Dec10)
+
+* What it is: the SW-3 tail follow-up G251, built by the lead; merged on green fresh-clone and GitHub checks with Jay's yes (18 Dec 2026 about 00:51 IST).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | G251 | #178 | `14df167` | `newsfeed.entry_session(doc, holidays)` = `scorecard.first_session_after_publication` on the NSE calendar; `tracked_from` 'VWAP of <date>, the first session after publication' (was 'next open <date>'); `views_for_day(doc, holidays)` in both pipeline calls; sample regenerated (4 rows); contract unchanged; tests 3 new. Fresh clone: 3100 passed, 2 skipped in 781.52s; dry run PASS, schema 2.1 |
+
+* Live proof: the next list with a resolved expert call reads 'VWAP of <T+1>'.
 
 
 ### 3B.0 The news engine in one picture (plain words)
