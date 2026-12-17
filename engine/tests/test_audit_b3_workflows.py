@@ -340,11 +340,11 @@ def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
                  ".github/workflows/ci.yml", "plan.py"):
         assert not re.match(pattern, code), code
     test = job(CI, "test")
-    assert test.startswith("\n  test:\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n") or \
-        "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in test
+    assert test.startswith("\n  test:\n    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}") or \
+        "    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}" in test
     assert "python engine/ops/secret_scan.py" in test               # the full test job still scans too
-    assert "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in job(CI + "\n  end:\n", "website")
-    assert "if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'" in job(CI + "\n  end:\n", "live-check")
+    assert "    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}" in job(CI + "\n  end:\n", "website")
+    assert "if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}" in job(CI + "\n  end:\n", "live-check")
     assert 'base="" ;;' in ch and "code=true" in ch                 # unknown base = run everything
 
 

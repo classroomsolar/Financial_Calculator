@@ -107,7 +107,7 @@ jobs:
           fi
   test:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
     runs-on: ubuntu-latest
     timeout-minutes: 30          # AUD-A-13: pytest took 6:16 -> 7:58 on GitHub in two days; headroom
     permissions:
@@ -186,7 +186,7 @@ jobs:
     # Pinned: Playwright 1.63.0, which fixes the Chromium build it downloads. Node is the runner's own (18+).
     # No secrets, nothing committed, read-only token. Skipped for a documents-only change (job changes, G116).
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -244,7 +244,7 @@ jobs:
     # run_daily.py exit 3 (no price store) = warning, PR not blocked; validator FAIL (exit 1) = failure.
     # Skipped for a documents-only change (job changes, G116).
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

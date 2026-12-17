@@ -66,3 +66,15 @@ def test_website_job_installs_the_pinned_axe_package_without_running_it():
     runs = [s.get("run", "") for s in doc["jobs"]["website"]["steps"]]
     assert any("pip install -q playwright==1.63.0 axe-playwright-python==0.1.10" in r for r in runs)
     assert not any("Axe(" in r or "axe_" in r for r in runs), "no axe run in CI yet (OH-4)"
+
+
+def test_every_job_needing_changes_uses_not_cancelled():
+    """OH-1: the direct-push step (G102) can turn job `changes` red; test / website / live-check must still run then
+    (an untested direct push is the worst case). Outputs of earlier steps of a failed job stay readable."""
+    doc = yaml.safe_load((WF / "ci.yml").read_text())
+    users = {n: j for n, j in doc["jobs"].items()
+             if "changes" in ([j["needs"]] if isinstance(j.get("needs"), str) else j.get("needs", []))}
+    assert {"test", "website", "live-check", "log"} <= set(users)
+    for name, job in users.items():
+        cond = str(job["if"])
+        assert "!cancelled()" in cond or "always()" in cond, f"job {name}: needs changes but would be skipped when it is red"
