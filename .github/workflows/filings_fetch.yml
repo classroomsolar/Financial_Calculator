@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: write        # branch filings-facts only (engine/news/filings_build.py refuses any other file)
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the NSE equity symbol master (NF-3, G018; outside-Nifty-500 names)
         continue-on-error: true
         timeout-minutes: 2       # a slow fetch of branch market-data must not eat the job's 5 minutes

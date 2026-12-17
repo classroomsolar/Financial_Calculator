@@ -40,11 +40,11 @@ jobs:
         run: |
           [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::benchmarks-weekly never runs on pull_request"; exit 1; }
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::benchmarks-weekly runs only on main (got $GITHUB_REF)"; exit 1; }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Discover the Historical Data endpoints (niftyindices.com)
@@ -70,7 +70,7 @@ jobs:
           { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
       - name: Keep the fetched files for the commit job
         if: env.DISCOVER_RC == '0' && env.FETCH_RC == '0' && env.VALIDATE_RC == '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: benchmarks-fetched
           path: |
@@ -103,13 +103,13 @@ jobs:
         run: |
           [ "$GITHUB_EVENT_NAME" != pull_request ] || { echo "::error::benchmarks-weekly never runs on pull_request"; exit 1; }
           [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::benchmarks-weekly runs only on main (got $GITHUB_REF)"; exit 1; }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: benchmarks-fetched
           path: /tmp/bm

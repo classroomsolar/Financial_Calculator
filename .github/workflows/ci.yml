@@ -34,12 +34,13 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read      # G102 (OH-1): the direct-push step lists the pull requests of the pushed commit
     outputs:
       code: ${{ steps.final.outputs.code }}
       pr_log_b64: ${{ steps.tested.outputs.pr_log_b64 }}
       pr_run: ${{ steps.tested.outputs.pr_run }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Privacy and secret scan on every change (engine/ops/secret_scan.py)
         run: python3 engine/ops/secret_scan.py
       - name: Code or documents only?
@@ -81,9 +82,32 @@ jobs:
           if [ "$EVENT" = "push" ] && [ "$TESTED" = "true" ]; then code=false; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "run test/website: $code (tree already tested by a green pull_request run: ${TESTED:-no})"
+      # G102 (OH-1, AD16): GitHub Free cannot block a direct push to main, so detect it. Last step, on a push to main
+      # only (a PR run, a manual run and the data-branch pushes never reach it). A squash or merge commit lists its
+      # merged PR here, so a normal merge is green; the bot's own pushes (actor github-actions[bot]) are allowed.
+      # An API or network error is a warning, never a red run: only a successful call that lists no PR fails.
+      - name: Direct push to main without a PR? (G102, AD16)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if ! out="$(curl -fsS --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+                 -H "Accept: application/vnd.github+json" "${GITHUB_API_URL}/repos/${REPO}/commits/${SHA}/pulls")"; then
+            echo "::warning::direct-push check skipped: the pulls API call failed (not a red run)"; exit 0
+          fi
+          n="$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' <<< "$out")" || n=""
+          if [ -z "$n" ]; then echo "::warning::direct-push check skipped: unreadable API answer"; exit 0; fi
+          echo "pull requests listing commit ${SHA}: ${n}; actor: ${ACTOR}"
+          if [ "$n" = "0" ] && [ "$ACTOR" != "github-actions[bot]" ]; then
+            echo "::error::direct push to main without a PR (AD16): commit ${SHA} pushed by ${ACTOR} is in no pull request"
+            exit 1
+          fi
   test:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
     runs-on: ubuntu-latest
     timeout-minutes: 30          # AUD-A-13: pytest took 6:16 -> 7:58 on GitHub in two days; headroom
     permissions:
@@ -92,8 +116,8 @@ jobs:
       log_b64: ${{ steps.log.outputs.b64 }}
       tree: ${{ steps.tree.outputs.tree }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       # Batch O (O.6, audit A1): own privacy/secret scanner (stdlib regexes; no licence, no paid action) over every
@@ -132,7 +156,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Publish log to ci-log branch
         continue-on-error: true
         env:
@@ -162,13 +186,13 @@ jobs:
     # Pinned: Playwright 1.63.0, which fixes the Chromium build it downloads. Node is the runner's own (18+).
     # No secrets, nothing committed, read-only token. Skipped for a documents-only change (job changes, G116).
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Did the website, its contract or the 2.1 writer change?
         id: changed
         env:
@@ -192,7 +216,7 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "website checks: run=$run"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.changed.outputs.run == 'true'
         with:
           python-version: "3.11"
@@ -207,7 +231,8 @@ jobs:
       - name: Install Playwright 1.63.0 and its pinned Chromium
         if: steps.changed.outputs.run == 'true'
         run: |
-          pip install -q playwright==1.63.0
+          # G076 (OH-1): install line only, pinned; the axe pass itself is OH-4 and does not run yet
+          pip install -q playwright==1.63.0 axe-playwright-python==0.1.10
           python -m playwright install --with-deps --only-shell chromium
       - name: Browser check (9 pages, 390 px and 1440 px, rendered numbers, scenarios)
         if: steps.changed.outputs.run == 'true'
@@ -219,16 +244,16 @@ jobs:
     # run_daily.py exit 3 (no price store) = warning, PR not blocked; validator FAIL (exit 1) = failure.
     # Skipped for a documents-only change (job changes, G116).
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
       - name: Read-only copies of the data branches (market-data, news-facts)
@@ -282,13 +307,13 @@ jobs:
           printf 1 > /tmp/rec/mark/tested
           echo "$LOG_B64" | base64 -d > /tmp/rec/log/ci_log.txt
           test -s /tmp/rec/log/ci_log.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tested-tree-${{ needs.test.outputs.tree }}
           path: /tmp/rec/mark/tested
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tested-log-${{ needs.test.outputs.tree }}
           path: /tmp/rec/log/ci_log.txt

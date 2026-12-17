@@ -340,11 +340,11 @@ def test_ci_skips_heavy_jobs_for_documents_only_changes_g116():
                  ".github/workflows/ci.yml", "plan.py"):
         assert not re.match(pattern, code), code
     test = job(CI, "test")
-    assert test.startswith("\n  test:\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n") or \
-        "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in test
+    assert test.startswith("\n  test:\n    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}") or \
+        "    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}" in test
     assert "python engine/ops/secret_scan.py" in test               # the full test job still scans too
-    assert "    needs: changes\n    if: needs.changes.outputs.code == 'true'\n" in job(CI + "\n  end:\n", "website")
-    assert "if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'" in job(CI + "\n  end:\n", "live-check")
+    assert "    needs: changes\n    if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}" in job(CI + "\n  end:\n", "website")
+    assert "if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}" in job(CI + "\n  end:\n", "live-check")
     assert 'base="" ;;' in ch and "code=true" in ch                 # unknown base = run everything
 
 
@@ -371,7 +371,7 @@ def test_push_to_main_skips_tests_already_run_on_the_pr_tree_g116():
     assert "github.event_name == 'pull_request'" in rec and "needs.test.result == 'success'" in rec
     assert "tested-tree-${{ needs.test.outputs.tree }}" in rec and "retention-days: 3" in rec
     assert "tested-log-${{ needs.test.outputs.tree }}" in rec
-    assert "contents: write" not in rec and "actions/upload-artifact@v4" in rec
+    assert "contents: write" not in rec and "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4" in rec
     assert "tree: ${{ steps.tree.outputs.tree }}" in job(CI, "test") and "git rev-parse 'HEAD^{tree}'" in job(CI, "test")
     # the log job on a skipped push: PR run's tail into ci-log, no repository code but push_log.sh
     assert "needs: [changes, test]" in log and "PR_LOG_B64: ${{ needs.changes.outputs.pr_log_b64 }}" in log

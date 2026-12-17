@@ -40,3 +40,41 @@ def test_filings_fetch_workflow_parses_as_the_light_late_fetch():
     assert job["permissions"] == {"contents": "write"}
     runs = [s.get("run", "") for s in job["steps"]]
     assert any("filings_build.py run --slot late --publish" in r for r in runs)
+
+
+def test_ci_has_pr_check_on_push():
+    """OH-1 (G102, AD16): GitHub Free cannot block a direct push to main, so a STEP of the existing `changes` job (no
+    extra job) asks the API which pull requests contain the pushed commit; none, and the actor is not
+    github-actions[bot] -> red run. PR runs and manual runs never reach the step."""
+    doc = yaml.safe_load((WF / "ci.yml").read_text())
+    assert "pr-check" not in doc["jobs"], "G102: a step of job changes, not a separate job"
+    job = doc["jobs"]["changes"]
+    assert job["permissions"].get("pull-requests") == "read" and job["permissions"].get("contents") == "read"
+    (st,) = [s for s in job["steps"] if "direct push" in s.get("name", "").lower()]
+    assert st["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    assert job["steps"][-1] is st, "last step: the earlier steps (and their job outputs) are unaffected"
+    run = st["run"]
+    assert "commits/${SHA}/pulls" in run and "GITHUB_TOKEN" in st["env"] and "github-actions[bot]" in run
+    assert "direct push to main without a PR (AD16)" in run
+    assert "exit 1" in run and run.count("exit 1") == 1, "only the empty-list case fails"
+    assert "::warning::" in run, "an API error is a warning, never a red run"
+
+
+def test_website_job_installs_the_pinned_axe_package_without_running_it():
+    """OH-1 (G076 install line only): the axe pass itself is OH-4; installing the package changes nothing today."""
+    doc = yaml.safe_load((WF / "ci.yml").read_text())
+    runs = [s.get("run", "") for s in doc["jobs"]["website"]["steps"]]
+    assert any("pip install -q playwright==1.63.0 axe-playwright-python==0.1.10" in r for r in runs)
+    assert not any("Axe(" in r or "axe_" in r for r in runs), "no axe run in CI yet (OH-4)"
+
+
+def test_every_job_needing_changes_uses_not_cancelled():
+    """OH-1: the direct-push step (G102) can turn job `changes` red; test / website / live-check must still run then
+    (an untested direct push is the worst case). Outputs of earlier steps of a failed job stay readable."""
+    doc = yaml.safe_load((WF / "ci.yml").read_text())
+    users = {n: j for n, j in doc["jobs"].items()
+             if "changes" in ([j["needs"]] if isinstance(j.get("needs"), str) else j.get("needs", []))}
+    assert {"test", "website", "live-check", "log"} <= set(users)
+    for name, job in users.items():
+        cond = str(job["if"])
+        assert "!cancelled()" in cond or "always()" in cond, f"job {name}: needs changes but would be skipped when it is red"
