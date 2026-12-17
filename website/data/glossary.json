@@ -335,9 +335,9 @@
    "title": "TRIM (research label)",
    "category": "today",
    "plain": "Cut a position that grew too big back to its normal size.",
-   "definition": "When one holding grows above 10% of the portfolio it is trimmed back to 5% (D22d).",
+   "definition": "When one holding grows above {rule:trim_above_weight_pct}% of the portfolio it is trimmed back to {rule:trim_to_weight_pct}% (D22d, D125). A trim worth less than one share is only a WATCH note.",
    "formula": null,
-   "example": "Illustration: a stock that doubled is 11.4% of the portfolio: trim to 5%.",
+   "example": "Illustration: a stock that doubled is 12.4% of the portfolio: trim back to the target weight.",
    "why": "Stops one stock from dominating your results.",
    "india": null,
    "learn": "learn-sells"
@@ -1280,10 +1280,10 @@
   "trim_rule": {
    "title": "Trim rule (D22d)",
    "category": "portfolio",
-   "plain": "A holding above 10% of the portfolio is cut back to 5%.",
+   "plain": "A holding above {rule:trim_above_weight_pct}% of the portfolio is cut back to {rule:trim_to_weight_pct}%.",
    "definition": "sell_rules.trim_above_weight_pct and trim_to_weight_pct, measured on the weight base: stocks + equity funds, a holding without a price at cost, cash not counted. The rule is not checked on a holding that has no price.",
    "formula": null,
-   "example": "Illustration: weight 22.8% -> trim to 5%.",
+   "example": "Illustration: weight 22.8% -> trim back to the target weight.",
    "why": "Concentration risk control.",
    "india": null,
    "learn": "learn-sells"

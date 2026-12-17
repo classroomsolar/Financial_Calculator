@@ -293,7 +293,7 @@
    "name": "Sample Alpha Ltd (fictional)",
    "action": "TRIM",
    "rule": "D22d",
-   "reason": "The position grew above 10% of the model portfolio; trim back to 5%.",
+   "reason": "The position grew above 10% of the model portfolio; trim back to 10%.",
    "evidence": [
     {
      "kind": "RULE",
@@ -2657,7 +2657,7 @@
   "stop_loss_from_entry_pct": 18,
   "stop_loss_from_high_pct": 20,
   "trim_above_weight_pct": 10,
-  "trim_to_weight_pct": 5,
+  "trim_to_weight_pct": 10,
   "ltcg_delay_rank_band": [
    41,
    50

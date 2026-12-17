@@ -694,13 +694,14 @@ def default_settings(model: dict) -> Settings:
                     past_members=True,
                     # RN-2 research settings (D44 families, S4 / S6 / S11 / S14); these defaults ARE the model
                     score="model", buy_top=None, stop_mode="fixed", atr_mult=3.0, trend="off", near_pct=0.10,
-                    trim_to=None, trim_check_only=False, winner="today")
+                    trim_to=sr["trim_to_weight_pct"] / 100, trim_check_only=False, winner="today")
 
 
 # =====================================================================================  RN-2: research families
 # Fixed settings registered 16 Dec 2026 before any run on the real store (D44 "every trial counted"; D85: registered
 # before the run, never tuned after). Research only: no family changes the live model or the paper ledger.
-# Settings not listed keep the model's values (weights, 20 positions, 5% each, 25% sector cap, weekly check, regime).
+# Settings not listed keep the model's values (weights, 20 positions, 5% each, 25% sector cap, weekly check, regime,
+# trim above 10% back to 10% since D125).
 FAMILIES = {
     "f1_nse_exact": {
         "family": 1, "settings": {"score": "nse_exact"}, "variant_id": "V1_NSE_EXACT_MOMENTUM",
@@ -758,11 +759,8 @@ FAMILIES = {
         "label": "family 6 (S4): skip long downtrends + prefer stocks within 10% of their 5-year monthly high",
         "rule": "as f6_skip_downtrend; among the top-N candidates NEAR_HIGH ones are bought first (5-year high, store "
                 "limit, not all-time)"},
-    "f7_trim_to_10": {
-        "family": 7, "settings": {"trim_to": 0.10},
-        "label": "family 7 (S11) (1)+(2): trim above 10% back to 10% (not 5%)",
-        "rule": "G154 proposal (2): D22d trims back to 10%; proposal (1) changes only the D22e WATCH row, which "
-                "places no order, so in a simulation (1) alone equals today's rules (no separate run)"},
+    # "f7_trim_to_10" retired 17 Dec 2026 (TR-1, D125): Jay chose 'trim back to 10%', so it is now the base rule
+    # (default_settings trim_to = model.json trim_to_weight_pct) and the variant would repeat the base run.
     "f7_half_at_1r": {
         "family": 7, "settings": {"winner": "half_at_1r"},
         "label": "family 7 (S14) setting (4): sell half at 1R (18% of entry), trail the rest up-only",
@@ -770,7 +768,7 @@ FAMILIES = {
                 "decides): close >= entry x 1.18 -> sell 50% at the next open; then stop = max(previous stop, entry, "
                 "highest close - 2 x ATR14), never lowered, in place of 18% / 20%"},
     "s610f_cap_5pct": {
-        "family": "6.10f", "settings": {"trim_above": 0.05, "trim_check_only": True},
+        "family": "6.10f", "settings": {"trim_above": 0.05, "trim_to": 0.05, "trim_check_only": True},
         "label": "setting 6.10f: 5% single-stock cap at each rank check",
         "rule": "at each rank check a holding above 5% of the book is trimmed back to 5%"},
 }
@@ -986,7 +984,7 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             order("trim", s, "scale_out_1r", fraction=0.5)          # S14: 1R = entry x stop_entry (18%, D22b)
             continue
         if (is_check or not st.get("trim_check_only")) and total > 0 and p["value"] / total > st["trim_above"]:
-            keep_w = weight if trim_to is None else float(trim_to)
+            keep_w = weight if trim_to is None else float(trim_to)       # base: model.json trim_to_weight_pct (D125)
             order("trim", s, "trim", fraction=round(1 - keep_w / (p["value"] / total), 6))
     if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
@@ -2156,7 +2154,7 @@ MODEL_COVERAGE = [
     ("weekly_check_d40", "TESTED", "ranks acted on only at the week's last session (D40: midweek = WATCH)"),
     ("buy_top_n_hold_rank", "TESTED", "model.json sell_rules buy_top_n / hold_rank"),
     ("stop_loss_entry_and_high", "TESTED", "18% from entry, 20% from high, on the close, filled at the next open"),
-    ("trim_above_weight", "TESTED", "trim above 10% back to 5%"),
+    ("trim_above_weight", "TESTED", "trim above trim_above_weight_pct back to trim_to_weight_pct (10%, D125), default_settings"),
     ("sector_cap", "TESTED", "25% of positions per sector"),
     ("ltcg_delay_band", "TESTED", "ranks 41-50 wait up to 30 days for LTCG"),
     ("costs_and_fy_tax", "TESTED", "costs_tax.trade_cost on every fill, fy_tax at each FY end"),
@@ -2171,7 +2169,7 @@ MODEL_COVERAGE = [
     ("algo_exit_blocks_buy", "NOT_IN_MODEL_TEST", "decision 25: algo strategies are research-only (6A.3)"),
 ]
 MODEL_JSON_KEYS_USED = ("buy_top_n", "hold_rank", "positions", "position_weight_pct", "sector_cap_pct",
-                        "stop_loss_from_entry_pct", "stop_loss_from_high_pct", "trim_above_weight_pct",
+                        "stop_loss_from_entry_pct", "stop_loss_from_high_pct", "trim_above_weight_pct", "trim_to_weight_pct",
                         "ltcg_delay_rank_band", "ltcg_delay_days")
 
 
@@ -2876,7 +2874,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
                    "max_weight": sr["position_weight_pct"] / 100,
                    "stop_loss": {"from_entry": sr["stop_loss_from_entry_pct"] / 100,
                                  "trailing_from_high": sr["stop_loss_from_high_pct"] / 100},
-                   "trim_above_weight": sr["trim_above_weight_pct"] / 100, "sector_cap": sr["sector_cap_pct"] / 100,
+                   "trim_above_weight": sr["trim_above_weight_pct"] / 100,
+                   "trim_to_weight": sr["trim_to_weight_pct"] / 100, "sector_cap": sr["sector_cap_pct"] / 100,
                    "tax_delay_ranks": sr["ltcg_delay_rank_band"], "tax_delay_days": sr["ltcg_delay_days"],
                    "liquidity_screen": "drop bottom 10% by 6-month average traded value (point-in-time, data up to T)",
                    "universe_source": "niftyindices_press_release_reconstruction",

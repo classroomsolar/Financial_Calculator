@@ -174,8 +174,8 @@ t("action_buy", "BUY (research label)", "today", "learn-ranks",
   "Buys need every check to pass; one failure blocks them.")
 t("action_trim", "TRIM (research label)", "today", "learn-sells",
   "Cut a position that grew too big back to its normal size.",
-  "When one holding grows above 10% of the portfolio it is trimmed back to 5% (D22d).",
-  "Illustration: a stock that doubled is 11.4% of the portfolio: trim to 5%.",
+  "When one holding grows above {rule:trim_above_weight_pct}% of the portfolio it is trimmed back to {rule:trim_to_weight_pct}% (D22d, D125). A trim worth less than one share is only a WATCH note.",
+  "Illustration: a stock that doubled is 12.4% of the portfolio: trim back to the target weight.",
   "Stops one stock from dominating your results.")
 t("action_watch", "WATCH", "today", "learn-sells",
   "Something needs attention, but there is no trade yet.",
@@ -628,9 +628,9 @@ t("ltcg_delay", "Tax-aware delay (D22f)", "portfolio", "learn-sells",
   "Illustration: rank 45, long-term in 21 days -> wait, then exit.",
   "Saves tax when the signal is mild.")
 t("trim_rule", "Trim rule (D22d)", "portfolio", "learn-sells",
-  "A holding above 10% of the portfolio is cut back to 5%.",
+  "A holding above {rule:trim_above_weight_pct}% of the portfolio is cut back to {rule:trim_to_weight_pct}%.",
   "sell_rules.trim_above_weight_pct and trim_to_weight_pct, measured on the weight base: stocks + equity funds, a holding without a price at cost, cash not counted. The rule is not checked on a holding that has no price.",
-  "Illustration: weight 22.8% -> trim to 5%.",
+  "Illustration: weight 22.8% -> trim back to the target weight.",
   "Concentration risk control.")
 t("profit_alert", "Profit alert (D22e)", "portfolio", "learn-goal",
   "A note that a holding is ahead of your goal after costs and tax; there is no forced sale.",

@@ -1298,7 +1298,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1369,7 +1369,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1447,7 +1447,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1525,7 +1525,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1598,7 +1598,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1672,7 +1672,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1734,7 +1734,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1813,7 +1813,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1887,7 +1887,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -1953,7 +1953,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2020,7 +2020,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2076,7 +2076,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2143,7 +2143,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2203,7 +2203,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2270,7 +2270,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2346,7 +2346,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2413,7 +2413,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2476,7 +2476,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2546,7 +2546,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2611,7 +2611,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -2670,7 +2670,7 @@
      "stop_loss_from_entry_pct": 18,
      "stop_loss_from_high_pct": 20,
      "trim_above_weight_pct": 10,
-     "trim_to_weight_pct": 5,
+     "trim_to_weight_pct": 10,
      "ltcg_delay_rank_band": [
       41,
       50
@@ -3288,7 +3288,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3364,7 +3364,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3446,7 +3446,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3522,7 +3522,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3602,7 +3602,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3682,7 +3682,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -3759,7 +3759,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
      41,
      50
@@ -9694,6 +9694,30 @@
    "weight_pct": 9,
    "trim_to_pct": 10,
    "expect": 0
+  },
+  {
+   "id": "TQ4",
+   "note": "TR-1 (D125): 12.4% back to 10%: floor(100 x 2.4 / 12.4) = 19 shares (whole shares rounded down: the weight can stay up to one share above 10%)",
+   "quantity": 100,
+   "weight_pct": 12.4,
+   "trim_to_pct": 10,
+   "expect": 19
+  },
+  {
+   "id": "TQ5",
+   "note": "TR-1 churn guard: 10.04% of a 7-share holding is 0.03 of a share -> 0 shares, so no TRIM ticket",
+   "quantity": 7,
+   "weight_pct": 10.04,
+   "trim_to_pct": 10,
+   "expect": 0
+  },
+  {
+   "id": "TQ6",
+   "note": "TR-1: 10.04% of 1000 shares -> floor(1000 x 0.04 / 10.04) = 3 shares",
+   "quantity": 1000,
+   "weight_pct": 10.04,
+   "trim_to_pct": 10,
+   "expect": 3
   }
  ],
  "order_ticket": [
