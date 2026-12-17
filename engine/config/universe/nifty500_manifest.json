@@ -1,10 +1,10 @@
 {
- "file": "lists_2026-12-07/ind_nifty500list.csv",
+ "file": "lists_2026-12-16/ind_nifty500list.csv",
  "source_url": "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
  "page_url": "https://niftyindices.com/indices/equity/broad-based-indices/nifty-500",
- "retrieved_at_ist": "2026-12-07T14:10:29+05:30",
+ "retrieved_at_ist": "2026-12-16T19:01:48+05:30",
  "retrieved_how": "GitHub Actions workflow market-data: plain HTTPS GET, User-Agent 'Financial_Calculator-research/1.0 (private personal research)', HTTP 200; exact bytes copied from branch market-data-log",
- "sha256": "27031da08986536fd0b7f9a7ec6ae6271a4f4716d5aa85e5bd939b8479769a66",
+ "sha256": "f010a10a22caf7cf7fbf7c61fa75a50976b568e0f5cea1bb485744aa1d818c23",
  "bytes": 32711,
  "rows": 500,
  "columns": [
@@ -19,8 +19,8 @@
   "problems": [],
   "notes": [],
   "series": {
-   "BE": 2,
-   "EQ": 495,
+   "BE": 1,
+   "EQ": 496,
    "RR": 3
   },
   "industries": {
@@ -110,24 +110,48 @@
    "members": 30,
    "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyfinancialservicesexbank_list.csv",
    "sha256": "e73f93c32c412f38d28375d41bb95029e530c69b6b5d692820efc9bbd7b177a6"
+  },
+  "nifty_cement": {
+   "file": "ind_NiftyCement_list.csv",
+   "members": 12,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_NiftyCement_list.csv",
+   "sha256": "316acb534d400d00439fb04663dafdf4f0937c6fbc1e9dd7fdb95a60506ca981"
+  },
+  "nifty_hospitals": {
+   "file": "ind_niftyHospitals_list.csv",
+   "members": 11,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyHospitals_list.csv",
+   "sha256": "d25210fe9a0120e50824654056dea1a658f650a8325e729e36f9863ddc9e04a2"
+  },
+  "nifty_pharma": {
+   "file": "ind_niftypharmalist.csv",
+   "members": 20,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftypharmalist.csv",
+   "sha256": "9013c84ddc85388dae3554d0e0cef4c56114e622d72ca2b0fdb3e544137a9f89"
+  },
+  "nifty_retail": {
+   "file": "ind_niftyRetail_list.csv",
+   "members": 24,
+   "url": "https://www.niftyindices.com/IndexConstituent/ind_niftyRetail_list.csv",
+   "sha256": "d4a27a5683be9dff9f904469a5f78dff391e2aa0d2c9a9b7da0bc666dc230bf4"
   }
  },
  "classification_summary": {
   "filled": {
    "sector": 500,
-   "industry": 143,
-   "basic_industry": 44,
+   "industry": 195,
+   "basic_industry": 63,
    "macro_sector": 500
   },
   "financial": {
    "is_financial_yes": 98,
    "by_type": {
-    "bank": 22,
-    "nbfc": 26,
+    "bank": 26,
+    "nbfc": 38,
     "insurer": 10,
-    "other_financial": 17
+    "other_financial": 24
    },
-   "type_unresolved": 23
+   "type_unresolved": 0
   },
   "conflicts": 0
  },

@@ -303,3 +303,31 @@ def test_symbol_master_merges_duplicate_rows_when_every_row_is_covered(tmp_path)
     assert "duplicate" in st["count_check"]
     st = sm.refresh(tmp_path, FakeMcp(syms, count=len(syms) + 1), now=NOW)     # a row really missing: refused
     assert st["status"] == "FAILED" and "first characters seen" in st["detail"]
+
+
+def test_committed_snapshot_has_the_nf3_industry_coverage():
+    """G017 (Jay's NF-3): the committed nifty500.csv was rebuilt from the market-data job's list bytes
+    (lists_2026-12-16, run 49808423448): industry 195 of 500 rows, basic industry 63 (before: 143 / 44)."""
+    rows = classify.read_universe(constituents.CONFIG_DIR / "nifty500.csv")
+    assert len(rows) == 500
+    assert sum(1 for r in rows if r["industry"]) >= 195
+    assert sum(1 for r in rows if r["basic_industry"]) >= 63
+    cov = json.loads((constituents.CONFIG_DIR / "classification_coverage.json").read_text(encoding="utf-8"))
+    assert cov["filled"]["industry"] == sum(1 for r in rows if r["industry"])
+    assert cov["filled"]["basic_industry"] == sum(1 for r in rows if r["basic_industry"])
+    assert cov["conflicts"] == []
+
+
+def test_committed_snapshot_is_reproducible_from_its_list_bytes(tmp_path):
+    """Regenerating from the dated lists folder named in the manifest gives the committed csv byte for byte."""
+    man = json.loads((constituents.CONFIG_DIR / "nifty500_manifest.json").read_text(encoding="utf-8"))
+    raw = constituents.CONFIG_DIR / man["file"]
+    out = tmp_path / "nifty500.csv"
+    rc = classify.main(["build", "--nifty500", str(raw), "--lists-dir", str(raw.parent), "--asof",
+                        rows_asof(), "--out", str(out), "--coverage", str(tmp_path / "cov.json")])
+    assert rc == 0
+    assert out.read_bytes() == (constituents.CONFIG_DIR / "nifty500.csv").read_bytes()
+
+
+def rows_asof() -> str:
+    return classify.read_universe(constituents.CONFIG_DIR / "nifty500.csv")[0]["asof"]
