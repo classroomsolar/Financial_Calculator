@@ -1,0 +1,65 @@
+probe run Thu Dec 17 18:24:55 UTC 2026 on GitHub Actions
+pytest: 
+NSE_UDIFF_20261204 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_SEC_BHAVDATA_FULL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_IND_CLOSE_ALL_04122026 | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_RSS_ANNOUNCEMENTS | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_UDIFF_20261204_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
+NSE_IND_CLOSE_ALL_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
+NSE_RSS_ANNOUNCEMENTS_HTTP11 | HTTP 000ERR | 0 bytes | curl: (28) Operation timed out after 30002 milliseconds with 0 bytes received | 
+BS_RSS_MARKETS_HTTP11 | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+AMFI_NAVALL_PORTAL | HTTP 200 | 1539407 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
+AMFI_NAVALL_WWW | HTTP 200 | 1539407 bytes |  | Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date   Open End
+MFAPI_SEARCH | HTTP 200 | 1214 bytes |  | [{"schemeCode":113062,"schemeName":"IDBI Nifty 50  Index Fund IDCW"},{"schemeCode":113063,"schemeName":"IDBI NIFTY 50 In
+BS_RSS_MARKETS | HTTP 403 | 414 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+BS_RSS_COMPANIES | HTTP 403 | 416 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+BS_RSS_LATEST | HTTP 403 | 405 bytes |  | <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1>   You don't have permission to access "ht
+NSE_RSS_CORP_ACTION | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_RSS_RESULTS | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_RSS_ENCUMBRANCE | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+NSE_RSS_INSIDER | HTTP 000ERR | 0 bytes | curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR (err 2) | 
+ET_RSS_MARKETS | HTTP 200 | 49614 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Market
+ET_RSS_STOCKS | HTTP 200 | 47676 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stocks
+ET_RSS_DEFAULT | HTTP 200 | 58489 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Econom
+MINT_RSS_MARKETS | HTTP 200 | 41030 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
+MINT_RSS_COMPANIES | HTTP 200 | 36273 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.c
+FE_FEED_MARKET | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+FE_FEED_BUSINESS | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+FE_FEED_ALL | HTTP 403 | 919 bytes |  | <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd"> <HTML><HEAD><META
+CNBCTV18_RSS_MARKET | HTTP 200 | 223235 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+CNBCTV18_RSS_LATEST | HTTP 200 | 216396 bytes |  | <?xml version="1.0" encoding="UTF-8"?> <rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/20
+HBL_RSS_MARKETS | HTTP 200 | 47328 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com
+FT_RSS_MARKETS | HTTP 200 | 11835 bytes |  | <?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rs
+GNEWS_ET_1D | HTTP 200 | 205489 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MINT_1D | HTTP 200 | 250435 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_BS_1D | HTTP 200 | 226348 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_FE_1D | HTTP 200 | 217446 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+GNEWS_MC_1D | HTTP 200 | 225824 bytes |  | <?xml version="1.0" encoding="UTF-8" standalone="yes"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><c
+NSE_MCP_INITIALIZE | HTTP 200 | session=no | {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{"completions":{},"p
+NSE_MCP_BULK_QUOTE | HTTP 200 | {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"count\":3,\"quotes\":[{\"symbol\":\"RELIANCE\",\"close\":1244.0,\"open\":1241.1,\"high\":1247.2,\"low\":1227.3,\"prev_close\":1240.0,\"pct_change\":0
+NSE_MCP_INDEX_SNAPSHOT | HTTP 200 | {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"{\"date\":\"2026-12-17\",\"requested_date\":\"2026-12-17\",\"total_indices\":153,\"count\":2,\"indices\":[{\"indexName\":\"Nifty 50\",\"open\":25596.2,\
+CM_EQUITY_STOCKS {"limit":2,"symbolFilter":"RELI"} | {"segment":"EQUITY","updatedAt":"2026-12-17T18:27:26.828706597Z","returned":2,"stocks":[{"type":"CM","symbol":"RELIABLE","series":"EQ","openPrice":119.0,"highPrice":121.51,"lowPrice":117.5,"preClosePrice":117.65,"lastTradedPrice":118.0,"indicativeClosePrice":0.0,"change":0.35,"perChange":0.3,"volume":5598,"value":0.06658821,"fiftyTwoWeekHigh":175.0,"fiftyTwoWeekLow":104.74,"perChange30d":-3.99,"latestTimestamp":"2026-12-17 16:00:28"},{"type":"CM","symbol":"RELINFRA","series":"BE","openPrice":59.3,"highPrice":59.3,"lowPrice":59.3,"preClosePrice":60.51,"lastTradedPrice":59.3,"indicativeClosePrice":0.0,"change":-1.21,"perChange":-2.0,"volume":28593,"value":0.16955649,"fiftyTwoWeekHigh":173.2,"fiftyTwoWeekLow":42.56,"perChange30d":2.47,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_EQUITY_STOCKS {"limit":5,"symbolFilter":"RELIANCE"} | {"segment":"EQUITY","updatedAt":"2026-12-17T18:27:26.875953877Z","returned":1,"stocks":[{"type":"CM","symbol":"RELIANCE","series":"EQ","openPrice":1241.1,"highPrice":1247.2,"lowPrice":1227.3,"preClosePrice":1240.0,"lastTradedPrice":1244.0,"indicativeClosePrice":0.0,"change":4.0,"perChange":0.32,"volume":18112153,"value":2241.324597291,"fiftyTwoWeekHigh":1611.8,"fiftyTwoWeekLow":1152.2,"perChange30d":-9.0,"latestTimestamp":"2026-12-17 16:00:28"}]}
+CM_ALLSTOCKS_STATUS | {"available":true,"lastCrawled":"2026-12-17T18:27:26.875953877Z","crawlIntervalMinutes":1,"segmentCounts":{"EQUITY":3179,"SME":597,"CALL_AUCTION":764,"BONDS":6592,"TOTAL":10368}}
+SECTOR_MAP_CHECK 2026-12-17 | share = the group's Nifty 500 stocks inside the mapped index / the group's Nifty 500 stocks; under 0.5 -> PROXY candidate. purity = the index's Nifty 500 constituents in the group / the index's Nifty 500 constituents. The map is NOT edited here: the lead makes a reviewed change (G182).
+SECTOR_MAP_CHECK | Automobile and Auto Components -> Nifty Auto | share 14/40 = 0.35 | purity 0.9333 | -> PROXY candidate
+SECTOR_MAP_CHECK | Capital Goods -> Nifty Capital Goods | share 47/69 = 0.6812 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Chemicals -> Nifty Chemicals | share 20/26 = 0.7692 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Construction -> Nifty Construction | share 13/13 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Construction Materials -> Nifty Cement | share 11/11 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Consumer Durables -> Nifty Consumer Durables | share 14/16 = 0.875 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Consumer Services -> Nifty Consumer Services | share 23/23 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Fast Moving Consumer Goods -> Nifty FMCG | share 15/28 = 0.5357 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Financial Services -> Nifty Financial Services | share 15/77 = 0.1948 | purity 0.75 | -> PROXY candidate
+SECTOR_MAP_CHECK | Healthcare -> Nifty Healthcare Index | share 20/44 = 0.4545 | purity 1.0 | -> PROXY candidate
+SECTOR_MAP_CHECK | Information Technology -> Nifty IT | share 10/25 = 0.4 | purity 1.0 | -> PROXY candidate
+SECTOR_MAP_CHECK | Media, Entertainment & Publication -> Nifty Media | share 4/4 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Metals & Mining -> Nifty Metal | share 14/20 = 0.7 | purity 0.9333 | keep the index
+SECTOR_MAP_CHECK | Oil, Gas & Consumable Fuels -> Nifty Oil & Gas | share 15/19 = 0.7895 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Power -> Nifty Power | share 19/19 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Realty -> Nifty Realty | share 10/14 = 0.7143 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Telecommunication -> Nifty Telecommunications | share 11/11 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Financial Services / Private Sector Bank -> Nifty Private Bank | share 10/10 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Financial Services / Public Sector Bank -> Nifty PSU Bank | share 11/11 = 1.0 | purity 1.0 | keep the index
+SECTOR_MAP_CHECK | Financial Services / other bank sub-class -> Nifty Bank | share 0/0 = None | purity 0.0 | no Nifty 500 member in the group
+SECTOR_MAP_CHECK | PROXY candidates: Automobile and Auto Components, Financial Services, Healthcare, Information Technology | not read: none
