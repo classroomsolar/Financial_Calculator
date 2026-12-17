@@ -224,3 +224,19 @@ def test_the_script_makes_no_network_call(tmp_path, monkeypatch):
     src = (Path(pc_backfill.__file__)).read_text()
     for bad in ("urllib.request", "http.client", "requests", "NseMcpClient", "Fetcher("):
         assert bad not in src
+
+
+def test_verify_report_lists_every_rights_ex_date_for_review(tmp_path):
+    """Ruling 5: RIGHTS_UNADJUSTED has no live or backtest consumer yet (a recorded choice for Jay); the store's
+    verify report lists every such date so the D15 human review sees them."""
+    raw = [_bar("2026-03-05", 100.0, 100.0), _bar("2026-03-06", 99.0, 100.0)]
+    entry = {"status": "ok", "first_date": raw[0]["date"], "last_date": raw[-1]["date"], "rows": 2}
+    acts = [{"exDate": "2026-03-06", "actionType": "OTHER", "purpose": "Rights 1:10 @ Premium Rs 95/-",
+             "adjustmentFactor": 1.0}]
+    store.write_gz(store.raw_path(tmp_path, "RSYM"), store.to_csv_bytes(raw, store.RAW_COLUMNS))
+    backfill._adjusted(tmp_path, "RSYM", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
+    store.save_json(tmp_path / "manifest.json", {"symbols": {"RSYM": entry}})
+    rep = backfill.verify(tmp_path, ["RSYM"], None)
+    assert rep["rights_unadjusted"]["count"] == 1
+    assert rep["rights_unadjusted"]["rows"] == [{"symbol": "RSYM", "ex_date": "2026-03-06", "status": "UNADJUSTED",
+                                                 "purpose": "Rights 1:10 @ Premium Rs 95/-"}]

@@ -882,7 +882,7 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                                     "last_stored": {s: (man["symbols"].get(s) or {}).get("last_date")
                                                     for s in man.get("no_bar_for_target") or []}}}
     per, jump_rows, missing_syms, unverified, demergers = {}, [], [], [], []
-    cov_rows, gated, residual_rows, override_rows = [], [], [], []
+    cov_rows, gated, residual_rows, override_rows, rights_rows = [], [], [], [], []
     extra_sessions = sessions_without_source_bars(cal)
     pos = {d: i for i, d in enumerate(cal)}
     raw_jumps_explained = 0
@@ -909,6 +909,8 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
             residual_rows.append({"symbol": sym, **r})
         for r in (e.get("corporate_actions") or {}).get("overrides") or []:
             override_rows.append({"symbol": sym, **r})
+        for r in (e.get("corporate_actions") or {}).get("rights") or []:
+            rights_rows.append({"symbol": sym, **r})
         ca = e.get("corporate_actions", {})
         demergers += [{"symbol": sym, "flag": fl} for fl in e.get("flags") or [] if fl.startswith("DEMERGER")]
         if ca.get("status") != "ok":
@@ -987,6 +989,11 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
                 "human / the reviewed override file; the series is not changed. Moves on dates with no corporate "
                 f"action stay in jump_check (limit {store.JUMP_LIMIT:.0%}).",
         "limit_pct": store.RESIDUAL_LIMIT * 100, "count": len(residual_rows), "rows": residual_rows}
+    report["rights_unadjusted"] = {
+        "rule": "G211 (MB-5, lead's flag-only ruling 17 Dec 2026): every rights ex-date (actionType RIGHTS or a strict "
+                "rights text) is left unadjusted (factor 1.0) and flagged RIGHTS_UNADJUSTED <date> for the D15 human "
+                "review; no live or backtest gate reads the flag yet (a recorded choice for Jay)",
+        "count": len(rights_rows), "rows": rights_rows}
     report["corporate_action_overrides"] = {
         "file": "engine/config/corporate_action_overrides.json", "rows": override_rows,
         "rejected_rows": [{"symbol": (r["row"] or {}).get("symbol") if isinstance(r["row"], dict) else None,
