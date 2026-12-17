@@ -878,3 +878,37 @@ test('AR-W21 profileMaxStockPct: the raw caps.max_stock_pct reaches riskQuantity
     assert.deepEqual(q.missing, ['MAX_STOCK_PCT_INVALID']);
   }
 });
+
+// ---------------- DH-2b fix round 2 (lead ruling): the BUY helpers use the stock's own NSE tick (todays_list.buy[].nse_tick) ----------------
+for (const v of V.tick_for_edges) {
+  test(`${v.id}: ${v.note}`, () => {
+    for (const [price, tick] of v.cases) assert.equal(W.tickFor(price, v.table), tick, String(price));
+  });
+}
+for (const v of V.row_tick_table) {
+  test(`${v.id}: ${v.note}`, () => {
+    if (v.nse_ticks) for (const x of v.nse_ticks) assert.equal(W.rowTickTable(x), v.expect, JSON.stringify(x));
+    else assert.deepEqual(W.rowTickTable(v.nse_tick), v.expect);
+  });
+}
+for (const v of V.gtt_row_tick) {
+  test(`${v.id}: ${v.note}`, () => {
+    const g = W.gttNumbers(v.prev_close, v.live, W.LIMIT_CFG, v.stop_pct, W.rowTickTable(v.nse_tick));
+    for (const [k, x] of Object.entries(v.expect)) assert.deepEqual(g[k], x, k);
+    for (const s of v.note_includes || []) assert.ok(g.note.includes(s), `note lacks "${s}": ${g.note}`);
+    for (const s of v.note_excludes || []) assert.ok(!g.note.includes(s), `note has "${s}": ${g.note}`);
+    if (g.ok && g.tick) {
+      const lim = W.safeLimit('BUY', v.prev_close, v.live).price;
+      assert.ok(g.buy_limit <= lim + 1e-9 && lim - g.buy_limit < g.tick, 'buy limit = the safe ceiling rounded DOWN to the row tick');
+      const raw = g.buy_limit * (1 - v.stop_pct / 100);
+      assert.ok(g.stop_trigger >= raw - 1e-9 && g.stop_trigger - raw < g.tick, 'stop trigger = rounded UP to the row tick');
+      assert.ok(Math.abs(g.buy_limit / g.tick - Math.round(g.buy_limit / g.tick)) < 1e-6 && Math.abs(g.stop_trigger / g.tick - Math.round(g.stop_trigger / g.tick)) < 1e-6, 'both on the tick grid');
+    }
+  });
+}
+test('DH-2b: tick source labels are short (never the long URL in a phone cell)', () => {
+  assert.equal(W.tickSourceLabel('https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf'), 'NSE/CMTR/67133');
+  assert.equal(W.tickSourceLabel('https://example.invalid/a/b/table.json?x=1'), 'table.json');
+  assert.equal(W.tickSourceLabel('TEST INPUT - not NSE'), 'TEST INPUT - not NSE');
+  assert.equal(W.tickSourceLabel(null), '');
+});
