@@ -36,6 +36,18 @@ PNB_TEXT_WITH_FV = "Rights 29:54 @ Premium Rs 265/- (Face Value Rs 10/-)"     # 
 PNB_TEXT_NSE = "Rights 29:54 @ Premium Rs 265/-"
 
 
+def test_rights_text_is_parsed_strictly_not_any_text_with_the_word_right():
+    for t in ("Rights 29:54 @ Premium Rs 265/-", "Rights Issue", "RIGHTS 1:4 @ Rs 20/-", "Right Issue Of Equity Shares",
+              "Bonus 1:1/Rights 1:5 @ Rs 10/-", "Rights @ Rs 20/-", "Rights"):
+        assert store.is_rights_text(t), t
+    for t in ("Buy Back", "Demerger", "Scheme Of Arrangement - copyright transfer", "Rights Entitlement listing",
+              "Demerger with rights to shareholders", "Interim Dividend - Rs 5 Per Share", None):
+        assert not store.is_rights_text(t), t
+    assert store.is_rights_event({"actionType": "RIGHTS", "purpose": "anything"})
+    assert store.is_rights_event({"actionType": "OTHER", "purpose": "Rights 3:8 @ Premium Rs 267/-"})
+    assert not store.is_rights_event({"actionType": "OTHER", "purpose": "Reduction of capital - rights of holders"})
+
+
 def test_rights_terms_reads_ratio_and_issue_price_only_when_complete():
     t = store.rights_terms(PNB_TEXT_WITH_FV)
     assert (t["new"], t["held"], t["issue_price"], t["price_basis"]) == (29, 54, 275.0, "PREMIUM_PLUS_FACE_VALUE")
@@ -48,12 +60,15 @@ def test_rights_terms_reads_ratio_and_issue_price_only_when_complete():
     assert store.rights_terms("Interim Dividend - Rs 5 Per Share") is None
     assert store.rights_terms("Rights 3:8 @ Premium Rs 267 FV Re 1")["issue_price"] == 268.0
     assert store.rights_terms("Rights 1:5 @ Premium of Rs 40/- Face Value of Rs 2")["issue_price"] == 42.0
+    # review M-6: two different face values in one text (old and new) -> no issue price
+    t = store.rights_terms("Rights 1:5 @ Premium Rs 40/- (Face Value Rs 10 split to Face Value Rs 2)")
+    assert t["issue_price"] is None and any("face_value" in m for m in t["missing"])
 
 
-def test_rights_factor_pnbhousing_shape_is_about_0828_and_leaves_no_residual(tmp_path):
-    """G211 fixture: 29:54 rights at premium 265 + face value 10 (as given in the fixture text) -> TERP
-    (54 x 540.90 + 29 x 275) / 83 = 448.00, factor 448.00 / 540.90 = 0.8282; the adjusted series then has no
-    residual on the ex-date (close 463.15 vs 540.90 x 0.8282 = 448.00 -> +3.4%)."""
+def test_terp_function_pnbhousing_shape_is_about_0828_and_would_leave_no_residual():
+    """The PURE TERP function (not called by the store - flag-only ruling): 29:54 rights at premium 265 + face value
+    10 (as given in the fixture text) -> TERP (54 x 540.90 + 29 x 275) / 83 = 448.00, factor 0.8282; with that factor
+    the ex-date would show no residual (close 463.15 vs 448.00 -> +3.4%)."""
     raw = _pnb_raw()
     ev = [{"exDate": "2023-04-05", "actionType": "OTHER", "purpose": PNB_TEXT_WITH_FV}]
     events, rows = store.rights_factor_events(raw, ev)
@@ -61,43 +76,56 @@ def test_rights_factor_pnbhousing_shape_is_about_0828_and_leaves_no_residual(tmp
     assert events[0]["factor"] == pytest.approx(0.8282, abs=0.0005)
     assert rows[0]["status"] == "ADJUSTED" and rows[0]["terp"] == pytest.approx(448.00, abs=0.01)
     assert store.residuals(raw, events, ev) == []
-    # through the store's own adjust path (backfill._adjusted): no CA residual flag, no RIGHTS_UNADJUSTED flag
-    entry = {}
-    acts = [dict(ev[0], adjustmentFactor=1.0)]
-    backfill._adjusted(tmp_path, "PNBX", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
-    assert entry["flags"] == []
-    adj = store.read_bars(store.adj_path(tmp_path, "PNBX"))
-    assert adj[1]["close"] == pytest.approx(540.90 * events[0]["factor"], abs=0.01)
-    assert adj[1]["volume"] == 1000.0                        # price-only: the rights do not rescale volume
-    assert adj[2]["close"] == 463.15                          # bars on / after the ex-date unchanged
-    assert entry["corporate_actions"]["rights"][0]["status"] == "ADJUSTED"
-    # the decision engine skips dates the store already adjusted (decision/prices.py reads price_factors)
-    assert [p["exDate"] for p in entry["corporate_actions"]["price_factors"]] == ["2023-04-05"]
 
 
-def test_rights_without_face_value_keep_factor_one_and_are_flagged_for_review(tmp_path):
-    """NSE's real text gives only the premium: no factor (1.0) and RIGHTS_UNADJUSTED <date> for review (D15);
-    the old CA residual flag stays (the fall is still unadjusted)."""
+def test_store_applies_no_rights_factor_and_flags_every_rights_ex_date(tmp_path, monkeypatch):
+    """Lead's ruling (MB-5 review): flag-only. Even a text with every input (ratio, premium, face value) gets no
+    factor: prices unchanged, nothing in price_factors, RIGHTS_UNADJUSTED <date> flagged; the store never calls the
+    TERP function."""
+    monkeypatch.setattr(store, "rights_factor_events", lambda *a, **k: (_ for _ in ()).throw(AssertionError("called")))
     raw = _pnb_raw()
-    events, rows = store.rights_factor_events(raw, [{"exDate": "2023-04-05", "actionType": "OTHER",
-                                                     "purpose": PNB_TEXT_NSE}])
-    assert events == [] and rows[0]["status"] == "UNADJUSTED" and "face_value" in rows[0]["reason"]
+    for text in (PNB_TEXT_WITH_FV, PNB_TEXT_NSE):
+        entry = {}
+        acts = [{"exDate": "2023-04-05", "actionType": "OTHER", "purpose": text, "adjustmentFactor": 1.0}]
+        backfill._adjusted(tmp_path, "PNBX", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
+        assert "RIGHTS_UNADJUSTED 2023-04-05" in entry["flags"]
+        assert "CA_RESIDUAL_ABOVE_12PCT 2023-04-05" in entry["flags"]          # the fall stays unadjusted
+        assert store.read_bars(store.adj_path(tmp_path, "PNBX"))[1]["close"] == 540.90
+        assert not entry["corporate_actions"].get("price_factors")
+        assert entry["corporate_actions"]["rights"] == [{"ex_date": "2023-04-05", "status": "UNADJUSTED",
+                                                         "purpose": text}]
+
+
+def test_every_rights_ex_date_is_flagged_not_only_residuals_above_12pct(tmp_path):
+    """A small rights (fall far below 12%) is flagged all the same; a non-rights OTHER text is not."""
+    raw = [_bar("2026-03-05", 100.0, 100.0), _bar("2026-03-06", 99.0, 100.0), _bar("2026-03-09", 99.0, 99.0)]
+    acts = [{"exDate": "2026-03-06", "actionType": "OTHER", "purpose": "Rights 1:10 @ Premium Rs 95/-",
+             "adjustmentFactor": 1.0},
+            {"exDate": "2026-03-09", "actionType": "OTHER", "purpose": "Buy Back", "adjustmentFactor": 1.0}]
     entry = {}
-    acts = [{"exDate": "2023-04-05", "actionType": "OTHER", "purpose": PNB_TEXT_NSE, "adjustmentFactor": 1.0}]
-    backfill._adjusted(tmp_path, "PNBX", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
-    assert "RIGHTS_UNADJUSTED 2023-04-05" in entry["flags"]
-    assert "CA_RESIDUAL_ABOVE_12PCT 2023-04-05" in entry["flags"]
-    assert store.read_bars(store.adj_path(tmp_path, "PNBX"))[1]["close"] == 540.90
-    assert not entry["corporate_actions"].get("price_factors")
+    backfill._adjusted(tmp_path, "SMALL", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
+    assert entry["flags"] == ["RIGHTS_UNADJUSTED 2026-03-06"]
 
 
-def test_every_unadjusted_rights_date_is_flagged_not_only_residuals_above_12pct():
-    """A small rights (fall far below 12%) with an unreadable price is flagged all the same."""
-    raw = [_bar("2026-03-05", 100.0, 100.0), _bar("2026-03-06", 99.0, 100.0)]
-    _, rows = store.rights_factor_events(raw, [{"exDate": "2026-03-06", "actionType": "RIGHTS",
-                                                "purpose": "Rights 1:10 @ Premium Rs 95/-"}])
-    assert rows[0]["status"] == "UNADJUSTED"
-    assert store.residuals(raw, [], [{"exDate": "2026-03-06", "purpose": "Rights"}]) == []   # no 12% flag
+def test_decision_cash_adjustment_still_reads_a_rights_issue_the_store_flags(tmp_path):
+    """Review I-2 / M-5: with flag-only, the live stop-loss reader keeps reading an exact-price rights issue
+    (actionType RIGHTS) - the browser still gets its CASH_EVENT_FACTOR - because the store put no date in
+    price_factors."""
+    from decision import prices
+    raw = [_bar("2026-03-05", 100.0, 100.0), _bar("2026-03-06", 90.0, 100.0)]
+    acts = [{"exDate": "2026-03-06", "actionType": "RIGHTS", "purpose": "Rights 1:4 @ Rs 20/-", "adjustmentFactor": 1.0},
+            {"exDate": "2026-03-06", "actionType": "DIVIDEND", "purpose": "Dividend - Rs 5 Per Share",
+             "adjustmentFactor": 1.0}]
+    entry = {}
+    backfill._adjusted(tmp_path, "RX", raw, acts, entry, {"checked_from": raw[0]["date"]}, raw[-1]["date"])
+
+    class PS:
+        def raw(self, sym):
+            return raw
+    out = prices.cash_adjustments(PS(), "RX", entry)
+    kinds = {(r["kind"], r["factor"]) for r in out["read"]}
+    assert any(k == "RIGHTS" and abs(f - 0.84) < 1e-6 for k, f in kinds)
+    assert any(k == "DIVIDEND" for k, _ in kinds)                              # the same-day dividend is kept
 
 
 def test_rights_exact_price_and_no_discount_and_missing_bars():

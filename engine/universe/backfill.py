@@ -426,17 +426,12 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     # an adjusted demerger keeps a flag of its own (G134: the browser still checks Sir's cost basis of an old lot)
     flags += [f"DEMERGER_ADJUSTED {d}" if d in pf_dates else f"DEMERGER_UNADJUSTED {d}" for d in demergers]
     if ca.get("status") == "ok":
-        # G211 (MB-5, D15/D122): rights-issue factor TERP / P from NSE's text (issue price whole, or premium + a printed
-        # face value); without every input the factor stays 1.0 and EVERY such ex-date is flagged for review
-        rights_ev, rights_rows = store.rights_factor_events(raw, ca.get("other_events"))
+        # G211 (MB-5, D15; lead's flag-only ruling 17 Dec 2026): every rights ex-date is flagged for review; NO rights
+        # factor is applied and nothing goes into price_factors (store.rights_factor_events stays unused here)
+        rights_rows = store.rights_ex_dates(raw, ca.get("other_events"))
         if rights_rows:
             ca["rights"] = rights_rows
-        flags += [f"RIGHTS_UNADJUSTED {r['ex_date']}" for r in rights_rows if r["status"] == "UNADJUSTED"]
-        if rights_ev:
-            # price_factors = dates the store adjusted: decision/prices.py then leaves them out of its own cash-event
-            # stop-loss adjustment (no double count)
-            pf = pf + [{"exDate": e["exDate"], "actionType": e["actionType"], "factor": e["factor"]} for e in rights_ev]
-            ca["price_factors"] = pf
+        flags += [f"RIGHTS_UNADJUSTED {r['ex_date']}" for r in rights_rows]
         # DATA-08: an ex-date whose move is still above 12% after the applied factor is flagged for a human
         res = store.residuals(raw, ca["applied"] + pf, ca.get("other_events"))
         ca["residual_check"] = {"limit_pct": store.RESIDUAL_LIMIT * 100,
