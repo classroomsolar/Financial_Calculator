@@ -410,6 +410,17 @@ def _adjusted(st: Path, sym: str, raw: list[dict], actions: list[dict] | None, e
     # an adjusted demerger keeps a flag of its own (G134: the browser still checks Sir's cost basis of an old lot)
     flags += [f"DEMERGER_ADJUSTED {d}" if d in pf_dates else f"DEMERGER_UNADJUSTED {d}" for d in demergers]
     if ca.get("status") == "ok":
+        # G211 (MB-5, D15/D122): rights-issue factor TERP / P from NSE's text (issue price whole, or premium + a printed
+        # face value); without every input the factor stays 1.0 and EVERY such ex-date is flagged for review
+        rights_ev, rights_rows = store.rights_factor_events(raw, ca.get("other_events"))
+        if rights_rows:
+            ca["rights"] = rights_rows
+        flags += [f"RIGHTS_UNADJUSTED {r['ex_date']}" for r in rights_rows if r["status"] == "UNADJUSTED"]
+        if rights_ev:
+            # price_factors = dates the store adjusted: decision/prices.py then leaves them out of its own cash-event
+            # stop-loss adjustment (no double count)
+            pf = pf + [{"exDate": e["exDate"], "actionType": e["actionType"], "factor": e["factor"]} for e in rights_ev]
+            ca["price_factors"] = pf
         # DATA-08: an ex-date whose move is still above 12% after the applied factor is flagged for a human
         res = store.residuals(raw, ca["applied"] + pf, ca.get("other_events"))
         ca["residual_check"] = {"limit_pct": store.RESIDUAL_LIMIT * 100,
@@ -945,6 +956,20 @@ def verify(st: Path, symbols: list[str], f: Fetcher | None, n_checks: int = 20) 
         "symbols": len(gated), "sessions": sum(r["sessions"] for r in gated),
         "by_cause": {c: sum(r[c] for r in gated) for c in GATED_CAUSES},
         "rows": sorted(gated, key=lambda r: (-r["sessions"], r["symbol"]))}
+    # G042 (MB-5): bars rebuilt from NSE CM bhavcopy files on Jay's PC (engine/universe/pc_backfill.py)
+    pcb = [{"symbol": s, "sessions": len((man["symbols"][s].get("pc_backfill") or {}).get("dates") or []),
+            "first": min((man["symbols"][s]["pc_backfill"].get("dates") or [None])),
+            "last": max((man["symbols"][s]["pc_backfill"].get("dates") or [None])),
+            "files": len(man["symbols"][s]["pc_backfill"].get("files") or []),
+            "applied_at_ist": man["symbols"][s]["pc_backfill"].get("applied_at_ist")}
+           for s in symbols if (man["symbols"].get(s) or {}).get("pc_backfill")]
+    report["pc_backfill"] = {
+        "provenance": "PC_BACKFILL",
+        "rule": "sessions NSE's MCP could not give back (SOURCE_SERIES_COLLISION / NO_ROW_FROM_SOURCE), rebuilt from "
+                "NSE CM bhavcopy files Jay downloaded on his PC (G042, PLAN-PC, D69) by engine/universe/pc_backfill.py "
+                "after the store's checks (overlap close, prev_close join 0.01, factor check, residuals); per symbol "
+                "the dates and files (format, sha256) are in manifest symbols.<SYM>.pc_backfill",
+        "symbols": len(pcb), "sessions": sum(r["sessions"] for r in pcb), "rows": pcb}
     report["residual_check"] = {
         "rule": f"corporate-action ex-dates whose close-to-close move after the applied split/bonus factor is still "
                 f"above {store.RESIDUAL_LIMIT:.0%} (adjacent bars only; batch 6C step 6.4, DATA-08). Flag for a "

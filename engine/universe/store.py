@@ -2,7 +2,8 @@
 
 Layout of a store directory:
   raw/<SYM>.csv.gz      unadjusted daily bars exactly as NSE's MCP returned them
-  adj/<SYM>.csv.gz      split/bonus back-adjusted with NSE's adjustmentFactor (decision D15).
+  adj/<SYM>.csv.gz      split/bonus back-adjusted with NSE's adjustmentFactor (decision D15); rights issues with
+                        TERP / P when NSE's text gives the whole issue price (G211, MB-5), else RIGHTS_UNADJUSTED.
                         "daily-use adjusted, not backtest-approved": the store alone is not approved
                         for backtests; engine/backtest.py approves history by review-by-exception
                         (D15, ST7-7, G046): every flagged symbol-date is cleared by a reviewed row in
@@ -208,7 +209,9 @@ def merge_refetch(old: list[dict], new: list[dict]) -> tuple[list[dict], int]:
     return [by[d] for d in sorted(by)], sum(1 for b in old if b["date"] not in got)
 
 
-PRICE_ONLY_EVENTS = ("DEMERGER_PRICE_FACTOR",)     # G044: scale open/high/low/close, never volume
+# G044: scale open/high/low/close, never volume. G211 (MB-5): a rights issue too - its new shares are R per N held,
+# not 1 / factor, so no volume rescaling is exact; traded value (rupees) is never changed anyway.
+PRICE_ONLY_EVENTS = ("DEMERGER_PRICE_FACTOR", "RIGHTS_PRICE_FACTOR")
 
 
 def adjust(raw: list[dict], applied_events: list[dict]) -> list[dict]:
@@ -493,6 +496,102 @@ def rights_issue_exact(purpose: str | None) -> bool:
     stop-loss automatically; any other rights text is left unread (WATCH DATA for a limited time)."""
     m, pm = RIGHTS_RATIO_RE.search(purpose or ""), RIGHTS_PRICE_RE.search(purpose or "")
     return bool(m and pm and not pm.group(1))
+
+
+# ===================================================================== rights-issue price factor (G211, MB-5)
+# D15 / D122: a rights issue sold below the market price lowers the price on the ex-date the way a part-bonus does,
+# so the adjusted series gets the factor TERP / P (theoretical ex-rights price over the T-1 close). The issue price S
+# must come from NSE's own text: the price itself ('Rights 1:4 @ Rs 20/-'), or the premium PLUS a face value printed
+# in the same text ('... Face Value Rs 10'). NSE's usual text prints only the premium (face value not given): then no
+# factor is applied (1.0) and the ex-date is flagged RIGHTS_UNADJUSTED <date> for review - never guessed.
+RIGHTS_WORD_RE = re.compile(r"\brights?\b", re.IGNORECASE)
+RIGHTS_FACE_VALUE_RE = re.compile(r"(?:face\s*value|\bf\.?\s*v\.?)\s*(?:of\s*)?(?:-\s*)?(?:Rs\.?|Re\.?|INR|₹)\s*"
+                                  r"([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
+RIGHTS_EVENT = "RIGHTS_PRICE_FACTOR"      # price-only event in store.adjust (volume unchanged, see PRICE_ONLY_EVENTS)
+
+
+def is_rights_event(a: dict) -> bool:
+    """A corporate-action row that is a rights issue: NSE's MCP lists them as actionType OTHER (or RIGHTS) with a
+    purpose text starting 'Rights ...'; the word decides (a text that cannot be read is flagged, fail closed)."""
+    return str(a.get("actionType") or "").upper() == "RIGHTS" or bool(RIGHTS_WORD_RE.search(str(a.get("purpose") or "")))
+
+
+def rights_terms(purpose: str | None) -> dict | None:
+    """Ratio and issue price of one NSE rights text. -> None when the text is not about rights, else
+    {"new": R, "held": N, "issue_price": S or None, "price_basis": ISSUE_PRICE | PREMIUM_PLUS_FACE_VALUE | None,
+     "missing": [...]} - S only when the text gives it whole (never a premium alone)."""
+    text = purpose or ""
+    if not RIGHTS_WORD_RE.search(text):
+        return None
+    m, pm, fv = RIGHTS_RATIO_RE.search(text), RIGHTS_PRICE_RE.search(text), RIGHTS_FACE_VALUE_RE.search(text)
+    out = {"new": None, "held": None, "issue_price": None, "price_basis": None, "missing": []}
+    if m and int(m.group(1)) > 0 and int(m.group(2)) > 0:
+        out["new"], out["held"] = int(m.group(1)), int(m.group(2))
+    else:
+        out["missing"].append("ratio")
+    if not pm:
+        out["missing"].append("issue_price")
+    elif not pm.group(1):
+        out["issue_price"], out["price_basis"] = float(pm.group(2)), "ISSUE_PRICE"
+    elif fv:
+        out["issue_price"], out["price_basis"] = float(pm.group(2)) + float(fv.group(1)), "PREMIUM_PLUS_FACE_VALUE"
+    else:
+        out["missing"].append("face_value")
+    if out["missing"]:
+        out["issue_price"] = out["price_basis"] = None
+    return out
+
+
+def rights_factor_events(raw: list[dict], other_events: list[dict] | None,
+                         tol: float = PREV_CLOSE_TOL) -> tuple[list[dict], list[dict]]:
+    """G211: the rights-issue price factors of one stored raw series.
+
+    For each rights ex-date T inside (first, last] of the bars: P = the last raw close before T; the bar on T must
+    exist and its own previous close must equal P (adjacent bars, as store.residuals); R:N and S from rights_terms.
+    TERP = (N x P + R x S) / (N + R); factor = TERP / P. S >= P: the rights take nothing off the price (NO_DISCOUNT,
+    no factor, no flag). Any missing input, or two different texts on one ex-date: UNADJUSTED (factor 1.0; the
+    caller flags RIGHTS_UNADJUSTED <T>). -> (events [{"exDate", "actionType": RIGHTS_PRICE_FACTOR, "factor",
+    "purpose"}] for store.adjust / store.residuals, rows [{"ex_date", "status", "factor", "terp", "t1_close",
+    "issue_price", "price_basis", "ratio", "purpose", "reason"}])."""
+    if not raw:
+        return [], []
+    by: dict[str, list[str]] = {}
+    for a in other_events or []:
+        ex = str(a.get("exDate") or "")[:10]
+        if ex and is_rights_event(a) and raw[0]["date"] < ex <= raw[-1]["date"]:
+            p = " ".join(str(a.get("purpose") or "").split())
+            if p not in by.setdefault(ex, []):
+                by[ex].append(p)
+    events, rows = [], []
+    for ex, purposes in sorted(by.items()):
+        row = {"ex_date": ex, "status": "UNADJUSTED", "factor": 1.0, "terp": None, "t1_close": None,
+               "issue_price": None, "price_basis": None, "ratio": None, "purpose": "; ".join(purposes)[:200],
+               "reason": None}
+        rows.append(row)
+        if len(purposes) > 1:
+            row["reason"] = "two different rights texts on one ex-date"
+            continue
+        t = rights_terms(purposes[0]) or {"missing": ["ratio", "issue_price"]}
+        if t["missing"]:
+            row["reason"] = "not in NSE's text: " + ", ".join(t["missing"])
+            continue
+        prev = next((b for b in reversed(raw) if b["date"] < ex), None)
+        cur = next((b for b in raw if b["date"] >= ex), None)
+        p = _num(prev.get("close")) if prev else None
+        pc = _num(cur.get("prev_close")) if cur else None
+        row.update(ratio=f"{t['new']}:{t['held']}", issue_price=t["issue_price"], price_basis=t["price_basis"], t1_close=p)
+        if not p or p <= 0 or pc is None or abs(pc - p) > tol:
+            row["reason"] = "no adjacent bars around the ex-date (the ex-date bar's previous close is not the T-1 close)"
+            continue
+        s, r, n = t["issue_price"], t["new"], t["held"]
+        if s >= p:
+            row.update(status="NO_DISCOUNT", reason="issue price at or above the T-1 close")
+            continue
+        terp = (n * p + r * s) / (n + r)
+        f = terp / p
+        row.update(status="ADJUSTED", factor=round(f, 6), terp=round(terp, 4))
+        events.append({"exDate": ex, "actionType": RIGHTS_EVENT, "factor": f, "purpose": purposes[0]})
+    return events, rows
 
 
 def unadjusted_cash_events(raw: list[dict], dividend_events: list[dict] | None, other_events: list[dict] | None,
