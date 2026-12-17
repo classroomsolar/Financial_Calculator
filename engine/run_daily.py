@@ -214,6 +214,9 @@ OPTIONAL_DISPLAY_FIELDS = {
     "order_helpers": ("order_helper_skipped", "order_helpers", "lows_10", "atr14", "store_date", "nse_tick"),
     "month_end_closes": ("month_end_closes",),
     "mf_review": ("mf_review",),                      # RN-5 (G155, G071 page, G132): the MF review block
+    # DH-4 (G167): the setup grade (re-derived from sector_trend / case_against, so a drop of either above can expose
+    # it - the next round drops the grade too; the site then shows no grade and the switch reads OFF)
+    "setup_grade": ("setup_grade_config", "setup_grade"),
 }
 _SOURCE_OF_FIELD = {"sector_trend": "sector_trend", "filing_match": "filings_link", "live_prices": "live_prices",
                     "order_helpers": "order_helpers", "month_end_closes": "month_end_closes",
@@ -277,7 +280,9 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
                     r.pop(k, None)
         if isinstance(t.get("rules"), dict):
             t["rules"].pop(field, None)
-    if t is not None and field in ("sector_trend", "case_against", "order_helpers"):
+        if field == "setup_grade":
+            t.pop("setup_grade_config", None)
+    if t is not None and field in ("sector_trend", "case_against", "order_helpers", "setup_grade"):
         _rehash_todays_list(doc)
     src = _SOURCE_OF_FIELD.get(field)
     sources = (doc.get("pipeline_status") or {}).get("sources")

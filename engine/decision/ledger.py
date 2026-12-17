@@ -21,6 +21,8 @@ Events
            the health report (G063); an exit of a holding still gated by an unadjusted demerger is valued on the
            pre-ex basis and carries value_status ESTIMATED_DEMERGER <ex-date> and value_note (G156)}
   CANCEL  {order_id, symbol, reason}
+  DH-4 (G167, additive): a BUY ORDER recorded since DH-4 and its FILL carry setup_grade {grade, weak, missing,
+  incomplete} - the grade of its row on that day's list (information only; older lines have none and stay valid).
 Nothing is ever rewritten; append() refuses when the file on disk no longer matches what was loaded, and writes
 the longer file through a temporary file + os.replace, so a crash cannot leave half a line (audit 9 Dec 2026,
 CODE-08).
@@ -242,7 +244,8 @@ def _apply_fill(ev: dict, st: dict) -> None:
         st["cash"] -= ev["value_inr"] + ev["cost_inr"]
         positions[sym] = {"entry_date": ev["date"], "invested_inr": ev["value_inr"], "fraction": 1.0,
                           "order_id": ev["order_id"], "raw_open": ev["raw_open"],
-                          "sector": ev.get("sector"), "buy_cost_inr": ev["cost_inr"]}
+                          "sector": ev.get("sector"), "buy_cost_inr": ev["cost_inr"],
+                          **({"setup_grade": ev["setup_grade"]} if ev.get("setup_grade") else {})}   # DH-4 (G167)
         return
     st["cash"] += ev["value_inr"] - ev["cost_inr"]
     p = positions.get(sym)

@@ -33,6 +33,9 @@ _SR = json.loads((ROOT / "engine" / "config" / "model.json").read_text())["sell_
 TRIM_ABOVE, TRIM_TO = _SR["trim_above_weight_pct"], _SR["trim_to_weight_pct"]
 if str(ROOT / "engine") not in sys.path:
     sys.path.insert(0, str(ROOT / "engine"))
+from decision import setup_grade  # noqa: E402  (DH-4, G167)
+from decision import todays_list as tl  # noqa: E402
+
 DATA = ROOT / "website" / "data"
 COSTS = ROOT / "engine" / "config" / "costs_tax.json"
 
@@ -537,7 +540,10 @@ def news_sections(doc: dict) -> dict:
     todays = tl.build({**doc, "stock_news": stock_news, "experts_themes": experts_themes}, mode="morning",
                       finished_ist=GENERATED, stock_news=stock_news,
                       themes_by_symbol=tl.theme_index(analysis), news=status, verdict=tl.load_verdict(),
-                      sector_trends=sample_sector_trends(doc), order_data=sample_order_data(doc))
+                      sector_trends=sample_sector_trends(doc), order_data=sample_order_data(doc),
+                      case_stats=sample_case_stats(doc), case_events=SAMPLE_EVENTS, case_sessions=SAMPLE_SESSIONS,
+                      grade_config=setup_grade.load_config())
+    sample_incomplete_grade(todays)              # DH-4 (G167): one INCOMPLETE example for the layout
     # batch B3 (L.2): the morning run's live-price guard; this SAMPLE list is published before the open (PRE_OPEN),
     # so the guard records NOT_APPLICABLE and asks for no quote (no live price is ever made up here)
     from decision import live_quotes
@@ -595,6 +601,54 @@ def sample_month_end(doc) -> dict:
     blk = latest21.month_end_block(st, ASOF)
     blk["source"] = SAMPLE_LABEL + " - " + blk["source"]
     return blk
+
+
+# DH-4 (G167): SAMPLE results / board-meeting record for case-against check 2 (made-up, labelled): one dated
+# notice inside the next five sample sessions, so one row shows the results check weak.
+SAMPLE_SESSIONS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
+SAMPLE_EVENTS = {"SMPL_ETA": [{"kind": "RESULTS", "date": "2026-12-09", "source": SAMPLE_LABEL + " (made-up notice)"}]}
+
+
+def sample_case_stats(doc) -> dict:
+    """DH-4 (G167): SAMPLE price statistics for case-against checks 3 / 4 and the grade's trend check, worked out by
+    the engine's own case_against.price_stats from the sample bars. The sample publishes about a year of closes and
+    check 3 needs 250 sessions of history after the 50-day average, so 120 made-up flat sessions (the first sample
+    close, labelled) are put before them for these statistics only."""
+    from decision import case_against
+    out = {}
+    for w in doc["watchlist"]:
+        bars = _sample_bars(doc, w["symbol"])
+        if not bars:
+            continue
+        d0, pre = dt.date.fromisoformat(bars[0]["date"]), []
+        while len(pre) < 120:
+            d0 -= dt.timedelta(days=1)
+            if d0.weekday() < 5:
+                pre.append({"date": d0.isoformat(), "high": bars[0]["high"], "low": bars[0]["low"],
+                            "close": bars[0]["close"]})
+        out[w["symbol"]] = pre[::-1] + bars
+    return case_against.price_stats(out, ASOF, source=SAMPLE_LABEL + " (sample closes + 120 made-up flat sessions)")
+
+
+def sample_incomplete_grade(todays) -> None:
+    """DH-4 (G167): the first BUY row with no sector trend shows how a list-wide sector outage looks - graded again by
+    the engine's own setup_grade.grade with that outage (labelled SAMPLE); the list hash is worked out again."""
+    for r in todays["buy"]:
+        g = r.get("setup_grade") or {}
+        if (g.get("checks") or {}).get("sector", {}).get("state") == "MISSING":
+            chk = {k: v for k, v in g["checks"].items()}
+            r["setup_grade"] = setup_grade.grade(r, {
+                "trend": {"state": chk["trend"].get("trend_state"), "close": chk["trend"].get("close"),
+                          "sma200": chk["trend"].get("sma200")} if chk["trend"]["state"] != "MISSING" else None,
+                "case_against": {"applied": [setup_grade.CA_CODE[k] for k in setup_grade.CA_CODE
+                                             if chk[k]["state"] == "WEAK"],
+                                 "skipped": [{"code": setup_grade.CA_CODE[k], "reason": chk[k]["reason"]}
+                                             for k in setup_grade.CA_CODE if chk[k]["state"] == "MISSING"]},
+                "numbers": {k: {kk: chk[k][kk] for kk in ("pct", "p95", "cut") if kk in chk[k]}
+                            for k in ("stretch", "volatility")},
+                "outages": {"sector": SAMPLE_LABEL + ": shows how a list-wide sector-data outage looks"}})
+            break
+    todays["list_hash"] = tl.recompute_hash(todays)
 
 
 def sample_sector_trends(doc) -> dict:

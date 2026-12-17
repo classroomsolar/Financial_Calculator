@@ -1244,3 +1244,30 @@ test('DH-3: sector trend chip words', () => {
     assert.equal(r.ok, true); assert.equal(r.source, 'latest.json');
   });
 }
+// DH-4 (G167): the setup-grade chip words and the ticket's grade step behind the published switch.
+test('DH-4: setup grade chip names the weak / missing checks; INCOMPLETE names the outage; junk gives null', () => {
+  assert.equal(W.setupGradeView(null), null);
+  assert.equal(W.setupGradeView({ grade: 'Z' }), null);
+  const b = W.setupGradeView({ grade: 'B', weak: ['sector'], missing: [], text: 'B - one check not passing (weak: sector)' });
+  assert.equal(b.label, 'B (weak: sector)'); assert.equal(b.term, 'setup_grade'); assert.match(b.text, /Information only/);
+  const w = W.setupGradeView({ grade: 'WATCH', weak: ['trend'], missing: ['results'] });
+  assert.equal(w.label, 'WATCH (weak: trend; missing: results date)');
+  const i = W.setupGradeView({ grade: 'INCOMPLETE', incomplete: ['sector'], weak: [], missing: ['sector'] });
+  assert.equal(i.label, 'INCOMPLETE - sector data missing'); assert.equal(i.term, 'grade_incomplete');
+  assert.equal(W.setupGradeView({ grade: 'INCOMPLETE', fault: true, reason: 'RuntimeError' }).label, 'INCOMPLETE - not graded today');
+  assert.equal(W.setupGradeView({ grade: 'A+' }).label, 'A+');
+});
+test('DH-4: orderTicket halves a B quantity only with the switch ON; OFF shows the grade and the full quantity', () => {
+  const sw = SW_MET;
+  const base = { side: 'BUY', symbol: 'SYN_A', prev_close: 100, live: null, rules: { stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10 }, switch_on: sw, setup_grade: 'B' };
+  const off = W.orderTicket(Object.assign({}, base, { halve_b_on_tickets: false }));
+  const on = W.orderTicket(Object.assign({}, base, { halve_b_on_tickets: true }));
+  assert.ok(off.quantity > 1); assert.equal(on.quantity, Math.floor(off.quantity / 2));
+  assert.equal(off.sizing.grade_effect, 'INFO_ONLY'); assert.equal(on.sizing.grade_effect, 'HALVED');
+  assert.deepEqual(off.setup_grade, { grade: 'B', switch_on: false });
+  const watch = W.orderTicket(Object.assign({}, base, { setup_grade: 'WATCH', halve_b_on_tickets: true }));
+  assert.equal(watch.quantity, null); assert.ok(watch.notes.some((n) => /WATCH, no quantity/.test(n)));
+  const plain = W.orderTicket(Object.assign({}, base, { setup_grade: undefined }));
+  assert.equal(plain.quantity, off.quantity); assert.equal(plain.sizing.grade_effect, undefined);
+});

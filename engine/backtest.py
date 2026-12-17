@@ -190,6 +190,7 @@ class Data:
     def __init__(self, store_dir: Path, universe_csv: Path = UNIVERSE_CSV, symbols: list[str] | None = None,
                  past_members: bool = True, industry_dirs=None):
         self.root = Path(store_dir)
+        self.universe_csv = Path(universe_csv)              # DH-4: the bank sub-classes of the family 8 sector replay
         mf = self.root / "manifest.json"
         if not mf.exists():
             raise FileNotFoundError(f"no market-data store at {self.root} (manifest.json missing)")
@@ -694,7 +695,9 @@ def default_settings(model: dict) -> Settings:
                     past_members=True,
                     # RN-2 research settings (D44 families, S4 / S6 / S11 / S14); these defaults ARE the model
                     score="model", buy_top=None, stop_mode="fixed", atr_mult=3.0, trend="off", near_pct=0.10,
-                    trim_to=sr["trim_to_weight_pct"] / 100, trim_check_only=False, winner="today")
+                    trim_to=sr["trim_to_weight_pct"] / 100, trim_check_only=False, winner="today",
+                    # DH-4 (S16 part 5, G166): family 8 sector-against buys - "ignore" (full size) IS the model
+                    sector_against="ignore")
 
 
 # =====================================================================================  RN-2: research families
@@ -767,12 +770,26 @@ FAMILIES = {
         "rule": "G165 model setting, paper only (the core rule 'no fixed take-profit' is unchanged until Jay "
                 "decides): close >= entry x 1.18 -> sell 50% at the next open; then stop = max(previous stop, entry, "
                 "highest close - 2 x ATR14), never lowered, in place of 18% / 20%"},
+    # DH-4 (S16 part 5, G166; registered 17 Dec 2026 before any real-store run, D85): family 8 - a buy whose sector view
+    # (decision/sector_trend: the mapped NSE sectoral index or PROXY, the same map and bank sub-map as the live tag) is
+    # FALLING on the signal day, read only from bars up to that day. 'ignore' = full size = the model (no entry here).
+    "f8_sector_half": {
+        "family": 8, "settings": {"sector_against": "half"},
+        "label": "family 8 (S16): sector-against buys at half size",
+        "rule": "a BUY whose sector index (or PROXY) closed below a falling 50-session average on the signal day is "
+                "bought at half the usual position value (5% -> 2.5% of the book); every other buy unchanged"},
+    "f8_sector_skip": {
+        "family": 8, "settings": {"sector_against": "skip"},
+        "label": "family 8 (S16): sector-against buys skipped",
+        "rule": "a BUY whose sector index (or PROXY) closed below a falling 50-session average on the signal day is "
+                "not bought; the next candidate in rank order takes the slot (as the family 6 trend filter does)"},
     "s610f_cap_5pct": {
         "family": "6.10f", "settings": {"trim_above": 0.05, "trim_to": 0.05, "trim_check_only": True},
         "label": "setting 6.10f: 5% single-stock cap at each rank check",
         "rule": "at each rank check a holding above 5% of the book is trimmed back to 5%"},
 }
 RANK_CHECK_MONTHS = {"monthly": None, "quarterly": ("03", "06", "09", "12"), "half_yearly": ("06", "12")}
+SECTOR_AGAINST_MODES = ("ignore", "half", "skip")          # DH-4 family 8 (S16 part 5); "ignore" = the model
 
 
 def nse_rebalance_month(cal: list, day: str) -> tuple[int, int]:
@@ -896,7 +913,7 @@ def _bucket(rank):
 
 
 def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_ok, sector_of, today_ok=None,
-           excluded=None, cash=None, rate_flags=None, trend_of=None) -> list:
+           excluded=None, cash=None, rate_flags=None, trend_of=None, against_of=None, against_hits=None) -> list:
     """Orders at the close of `day` for the next open (mirror of engine/decision/rules.decide, tested against it).
 
     view: {symbol: {entry_date, entry_open, high, value, close, fresh, sector}} (rupees / adjusted prices)
@@ -912,7 +929,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
     RN-2 research settings (defaults = the model, so the mirror of rules.decide is unchanged): buy_top (buy from the
     top N, family 2), stop_mode none / atr_trailing (view atr) / swing_atr (view stop_px) (family 3), trim_to /
     trim_check_only (family 7, 6.10f), winner half_at_1r (view scaled / trail, S14), trend skip_downtrend /
-    prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6)."""
+    prefer_near_high with trend_of(symbol, day) -> research/trend_filter state (family 6); sector_against half / skip
+    with against_of(symbol, day) -> True when the stock's sector view is FALLING on `day` (family 8, DH-4; every buy it
+    touched is appended to against_hits); "ignore" (default) never calls it."""
     n_pos = int(st["positions"])
     stop_mode = st.get("stop_mode", "fixed")
     winner = st.get("winner", "today")
@@ -1018,7 +1037,18 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             sec = sector_of(s)
             if sec is None or sectors.get(sec, 0) + 1 > cap_n:
                 continue
-            order("buy", s, None, value=value, sector=sec, qasof=rows["qasof"])
+            v_ = value
+            mode = st.get("sector_against", "ignore")
+            if mode != "ignore":
+                if mode not in SECTOR_AGAINST_MODES:
+                    raise ValueError(f"unknown sector_against {mode!r}")
+                if against_of is not None and against_of(s, day):
+                    if against_hits is not None:
+                        against_hits.append((s, day))
+                    if mode == "skip":
+                        continue
+                    v_ = round(value / 2.0, 2)
+            order("buy", s, None, value=v_, sector=sec, qasof=rows["qasof"])
             sectors[sec] = sectors.get(sec, 0) + 1
             free -= 1
     return out
@@ -1468,6 +1498,12 @@ class Engine:
 
             def trend_of(sym, d):
                 return trend_filter.trend_state(d_.monthly_closes(sym, d), near_pct)
+        against_of, against_hits = None, []
+        if st.get("sector_against", "ignore") != "ignore":       # DH-4 family 8: the live sector rule, no look-ahead
+            if getattr(self, "_sector_replay", None) is None:
+                from research import grade_replay
+                self._sector_replay = grade_replay.SectorReplay.from_data(d_)
+            against_of = self._sector_replay.against
         interest = overdraft_interest = 0.0
         rate_flags: set[str] = set()            # G062: EXPIRED_RATE flags of every cost / tax constant used
         dividends_inr, div_credits = 0.0, []
@@ -1683,7 +1719,8 @@ class Engine:
             pending += decide(day=day, nxt=nxt, total=total, view=view, rows=rows, is_check=is_check, st=st,
                               pending=pending, costs=costs, regime_ok=regime_ok, sector_of=d_.sector.get,
                               today_ok=today_ok, excluded=lambda sym, d: self.in_demerger_window(sym, d) is not None,
-                              cash=cash, rate_flags=rate_flags, trend_of=trend_of)
+                              cash=cash, rate_flags=rate_flags, trend_of=trend_of, against_of=against_of,
+                              against_hits=against_hits)
         held_gaps += list(gap_open.values())
         st_g = lt_g = 0.0                                   # RN-2 family 2: STCG / LTCG of the realised sales
         for r in realised:
@@ -1704,7 +1741,8 @@ class Engine:
                 "demerger_window_exits": dem_exits,
                 "member_share_avg": round(statistics.fmean(v for _, v in member_share), 4) if member_share else None,
                 "member_share_series": member_share,
-                "tax_shortfalls": tax_shortfalls, "open_positions": len(pos)}
+                "tax_shortfalls": tax_shortfalls, "open_positions": len(pos),
+                **({"sector_against_buys": len(against_hits)} if st.get("sector_against", "ignore") != "ignore" else {})}
 
 
 # =====================================================================================  run summaries
@@ -2353,7 +2391,8 @@ def families_study(eng: "Engine", S, regime: str, pit_row: dict, summarize) -> d
                       "post_tax_max_drawdown": pt["max_drawdown"], "post_tax_sharpe": pt["sharpe"],
                       "annual_turnover": r["annual_turnover"], "costs_inr": r["costs_inr"],
                       "tax_paid_inr": r["tax_paid_inr"], "gains_split": r.get("gains_split"),
-                      "buys": r["buys"], "sells": r["sells"], "exit_reasons": r["exit_reasons"]}
+                      "buys": r["buys"], "sells": r["sells"], "exit_reasons": r["exit_reasons"],
+                      **({"sector_against_buys": r["sector_against_buys"]} if "sector_against_buys" in r else {})}
     # AR-D33 (Check 2, D116 (8)): family 5 is compared with its own TRI when the manifest has it (#127), MISSING only
     # when the file is absent or does not cover the window
     table["f5_alpha_lowvol"]["nifty_alpha_low_volatility_30_tri"] = tri_comparator(
@@ -2433,6 +2472,29 @@ def walk_forward(eng, candidates: dict, start: str, end: str, step_years: int = 
             "model_chained_test_return": _r(chain_model - 1.0, 6) if folds else None}
 
 
+def family8_block(fam: dict | None) -> dict:
+    """DH-4 (S16 part 5, G166): family 8 'ignore / half / skip' for sector-against buys, beside each other - the same
+    backtest (verdict basis: regime on, PIT lists, next open, all costs and tax), only the sector-against buys differ.
+    'ignore' = the model's own row; 'half' / 'skip' = FAMILIES f8_sector_half / f8_sector_skip. Research only."""
+    if not isinstance(fam, dict) or not isinstance(fam.get("table"), dict):
+        return {"status": "MISSING", "reason": "the families study did not run"}
+    m, t = fam.get("model_row") or {}, fam["table"]
+    rows = {"ignore": {"label": "sector-against buys at full size (the model)", "post_tax_cagr": m.get("post_tax_cagr"),
+                       "post_tax_cagr_minus_model": 0.0, "post_tax_max_drawdown": m.get("post_tax_max_drawdown"),
+                       "post_tax_sharpe": m.get("post_tax_sharpe"), "annual_turnover": m.get("annual_turnover")}}
+    for mode, key in (("half", "f8_sector_half"), ("skip", "f8_sector_skip")):
+        r = t.get(key) or {}
+        rows[mode] = {k: r.get(k) for k in ("label", "post_tax_cagr", "post_tax_cagr_minus_model",
+                                            "post_tax_max_drawdown", "post_tax_sharpe", "annual_turnover",
+                                            "costs_inr", "tax_paid_inr", "buys", "sector_against_buys")}
+    return {"status": "ok", "variants": rows, "research_only": True,
+            "rule": "sector against = the stock's sector view FALLING on the signal day (decision/sector_trend.build on "
+                    "index bars up to that day; the live map incl. bank_sub_map); every run counted in the deflated "
+                    "Sharpe; nothing is adopted without Jay's decision (D85)",
+            "note": "days before the sectoral index history in the store give NO_DATA: no buy is 'against' then, so the "
+                    "three variants differ only from the back-fill's first usable session (gate P8)"}
+
+
 def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list) -> dict:
     """RN-2 report block: walk-forward over the model + every family (regime on), the family 8 grade replay of the
     verdict run's buys, and the 6.12 circuit-hit list on the end date (PROXY unless a band source exists)."""
@@ -2443,6 +2505,7 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
     st = S()
     grades = grade_replay.replay(eng, st, verdict_trades)
     sp = grade_replay.split(verdict_trades, grades)
+    sp_price = grade_replay.split(verdict_trades, grades, key="grade_price_only")
     raw = {}
     for s_ in eng.d.live_symbols:
         bars = store.read_bars(store.raw_path(eng.d.root, s_))
@@ -2451,8 +2514,13 @@ def research_extras(eng: "Engine", S, start: str, end: str, verdict_trades: list
             "grade_replay": {"label": grade_replay.LABEL, "not_replayed": grade_replay.NOT_REPLAYED,
                              "graded_buys": len(grades),
                              "grade_counts": {g: sum(1 for v in grades.values() if v["grade"] == g)
-                                              for g in ("A+", "B", "WATCH")},
-                             "split": sp, "min_trades_per_grade": 30},
+                                              for g in ("A+", "B", "WATCH", "INCOMPLETE")},
+                             "sector_outage_buys": sum(1 for v in grades.values() if v.get("sector_outage")),
+                             "split": sp, "split_price_only": sp_price,
+                             "grade_counts_price_only": {g: sum(1 for v in grades.values()
+                                                                if v["grade_price_only"] == g)
+                                                         for g in ("A+", "B", "WATCH")},
+                             "min_trades_per_grade": 30, "adopt_min_closed_trades_per_grade": 60},
             "circuit_hits": circuit_hits.hit_list(raw, end),
             "research_only": True}
 
@@ -2560,6 +2628,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
         # every trial on the observed basis (monthly excess vs the NIFTY 50 TRI; research/backtest_evidence.py)
         row["monthly_return_post_tax"] = monthly_returns_of(res["post"]["curve"])
         row["gains_split"] = res["post"].get("gains_split")                 # RN-2: STCG / LTCG shown
+        if "sector_against_buys" in res["post"]:                             # DH-4 family 8: buys the rule touched
+            row["sector_against_buys"] = res["post"]["sector_against_buys"]
         rate_flags_all.update(res["post"].get("rate_flags") or [])          # G062
         row["_series"] = res["post"]["member_share_series"]
         return row
@@ -2958,6 +3028,8 @@ def run(store_dir: Path, out_dir: Path, *, grid: str = "full", bench_dir: Path |
     if families:
         log("RN-2 walk-forward, grade replay, circuit-hit list")
         report["research_rn2"] = research_extras(eng, S, start, end, d_post["trades"])
+        report["research_rn2"]["family8_sector_against"] = family8_block(
+            (sections.get("verdict_config") or {}).get("families"))
     # AR-D31 (Check 2, D44 'every trial'): the cumulative trial inventory - this report's distinct runs + every earlier
     # report in --trial-history (identical monthly series once) + the Step 4 floor (only without its file) + the 17
     # algo strategies. Information for the deflated Sharpe; it never changes the verdict above.

@@ -554,9 +554,34 @@ def build(report: dict, placebo: dict | None, earlier_report: dict | None = None
         "last_12_months_in_sample": last_12_months(report),
         "long_history": long_history(report),
     }
+    doc["setup_grade_split"] = grade_split_block(report)
     if w4:
         doc["vs_w4"] = compare_w4(report, w4)
     return doc
+
+
+def grade_split_block(report: dict) -> dict:
+    """DH-4 (G167, Jay's S17, D85 choice 1): the setup-grade scorecard split from the report's family 8 grade replay
+    (research_rn2.grade_replay, a --families report): A+ vs B vs WATCH (and INCOMPLETE on sector-outage days) - closed
+    trades, win rate, average net return, profit factor, after all costs - with the evidence bar per grade ('too few
+    trades' below 30, 'information only' from 30, 'enough trades to propose' from 60). The halving line is shown only at 60+ closed trades in A+ and B, never adopted here. MISSING with the reason when the report has none."""
+    from decision import setup_grade
+    gr = (report.get("research_rn2") or {}).get("grade_replay")
+    if not isinstance(gr, dict) or not isinstance(gr.get("split"), dict):
+        return {"status": "MISSING", "reason": "this report has no family 8 grade replay (run backtest.py --families)"}
+    lo = int(gr.get("min_trades_per_grade") or setup_grade.SETTINGS["show_min_closed_trades_per_grade"])
+    hi = int(gr.get("adopt_min_closed_trades_per_grade") or setup_grade.SETTINGS["adopt_min_closed_trades_per_grade"])
+    line = setup_grade.evidence_line(gr["split"], show_min=lo, adopt_min=hi)
+    split = {g: {k: v.get(k) for k in ("trades", "open", "win_rate", "avg_net_return_pct", "profit_factor",
+                                       "too_few_trades")}
+             for g, v in gr["split"].items() if isinstance(v, dict)}
+    for g, v in split.items():
+        v["evidence"] = line["per_grade"].get(g, "too few trades" if (v.get("trades") or 0) < lo else "information only")
+    return {"status": "ok", "label": gr.get("label"), "basis": "history replay of the verdict run's buys (family 8), "
+            "closed round trips after all costs, pre-tax per trade", "not_replayed": gr.get("not_replayed"),
+            "grades": split, "price_only": gr.get("split_price_only"), "min_trades_per_grade": lo,
+            "adopt_min_closed_trades_per_grade": hi, "halving_line": line["halving_line"],
+            "proposal_ready": line["proposal_ready"]}
 
 
 def compare_w4(new: dict, old: dict) -> dict:
@@ -662,7 +687,11 @@ def site_json(doc: dict, report_location: str) -> dict:
             "per_year_returns": _round_years(doc.get("per_year_returns") or {}, r),
             "last_12_months_in_sample": {k: ({a: r(b) for a, b in v.items()} if k in ("post_tax", "pre_tax") else v)
                                          for k, v in (doc.get("last_12_months_in_sample") or {}).items()},
-            "long_history": doc.get("long_history") or {"status": "MISSING", "reason": "not in the evidence doc"}}
+            "long_history": doc.get("long_history") or {"status": "MISSING", "reason": "not in the evidence doc"},
+            # DH-4 (G167): the setup-grade split for the Performance page (no trades, only per-grade totals)
+            "setup_grade_split": _clean({k: v for k, v in (doc.get("setup_grade_split") or
+                                                           {"status": "MISSING", "reason": "not in the evidence doc"}).items()
+                                         if k != "price_only"})}
 
 
 def _round_years(t: dict, r) -> dict:

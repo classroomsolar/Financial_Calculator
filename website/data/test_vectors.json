@@ -12143,6 +12143,137 @@
     "cap_pct": 10,
     "binding": "RISK"
    }
+  },
+  {
+   "id": "b_grade_quantity_halved_once",
+   "note": "DH-4 (G167, D85 choice 1): switch ON, grade B -> the risk-sized 547 shares are halved ONCE: floor(547 / 2) = 273",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "B",
+    "halve_b_on_tickets": true
+   },
+   "expect": {
+    "ok": true,
+    "quantity": 273,
+    "quantity_before_grade": 547,
+    "grade": "B",
+    "grade_effect": "HALVED",
+    "binding": "RISK",
+    "value_inr": 27709.5,
+    "risk_inr": 4987.71
+   }
+  },
+  {
+   "id": "b_grade_switch_off_information_only",
+   "note": "switch OFF (the default in engine/config/model.json): grade B is information only - the quantity stays 547",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "B",
+    "halve_b_on_tickets": false
+   },
+   "expect": {
+    "ok": true,
+    "quantity": 547,
+    "grade": "B",
+    "grade_effect": "INFO_ONLY",
+    "value_inr": 55520.5
+   }
+  },
+  {
+   "id": "watch_grade_no_quantity_when_switch_on",
+   "note": "switch ON, grade WATCH -> 'WATCH, no quantity' (D85 choice 2)",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "WATCH",
+    "halve_b_on_tickets": true
+   },
+   "expect": {
+    "ok": false,
+    "quantity": null,
+    "quantity_before_grade": 547,
+    "missing": [
+     "SETUP_GRADE_WATCH"
+    ],
+    "grade_effect": "WATCH_NO_QUANTITY"
+   }
+  },
+  {
+   "id": "watch_grade_switch_off_keeps_quantity",
+   "note": "switch OFF, grade WATCH -> the normal quantity; the grade is shown as information",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "WATCH",
+    "halve_b_on_tickets": false
+   },
+   "expect": {
+    "ok": true,
+    "quantity": 547,
+    "grade_effect": "INFO_ONLY"
+   }
+  },
+  {
+   "id": "incomplete_grade_unchanged_when_switch_on",
+   "note": "switch ON, grade INCOMPLETE (a data outage) -> quantity unchanged: an outage never changes a quantity by itself",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "INCOMPLETE",
+    "halve_b_on_tickets": true
+   },
+   "expect": {
+    "ok": true,
+    "quantity": 547,
+    "grade_effect": "NONE"
+   }
+  },
+  {
+   "id": "a_plus_grade_unchanged_when_switch_on",
+   "note": "switch ON, grade A+ -> quantity unchanged",
+   "input": {
+    "capital": 1000000,
+    "risk_pct": 1,
+    "buy_limit": 101.5,
+    "stop_price": 83.23,
+    "max_stock_pct": null,
+    "d22d_cap_pct": 10,
+    "free_cash": null,
+    "setup_grade": "A+",
+    "halve_b_on_tickets": true
+   },
+   "expect": {
+    "ok": true,
+    "quantity": 547,
+    "grade_effect": "NONE"
+   }
   }
  ],
  "chart_stop": [

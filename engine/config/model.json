@@ -85,5 +85,9 @@
   "paper_ledger": {
     "start_value_inr": 1000000,
     "note": "Model portfolio (paper ledger) notional starting value. A model parameter, not a market number; results are reported in percent. Costs from costs_tax.trade_cost (engine/decision/rules.py); slippage bucket by the stock's liquidity rank (top_100 if rank 1-100 by 6-month traded value, else rank_101_200; assumptions in costs_tax.json)."
+  },
+  "setup_grade": {
+    "halve_b_on_tickets": false,
+    "note": "DH-4 (G167, S17), D85 choice 1: OFF. A B grade halves the risk-sized ticket quantity once (and a WATCH grade gives no quantity) only after the scorecard shows 60+ closed trades per grade (the activation bar of engine/config/algo.json) AND Jay says yes. The website reads this switch from latest.json todays_list.setup_grade_config; it is never typed in the site or the profile."
   }
 }

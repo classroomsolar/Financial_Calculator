@@ -13763,23 +13763,45 @@
       "asof": "2026-12-04"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "A+",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 1840.0,
+       "sma200": 1731.69
+      },
+      "sector": {
+       "check": 2,
+       "state": "PASS",
+       "sector_state": "UP"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -1.84,
+       "p95": 13.23
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.61,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [],
+     "missing": [],
+     "incomplete": [],
+     "text": "A+ - all five checks pass",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_BETA",
@@ -13932,23 +13954,45 @@
       "asof": "2026-12-04"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "A+",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 612.5,
+       "sma200": 495.05
+      },
+      "sector": {
+       "check": 2,
+       "state": "PASS",
+       "sector_state": "UP"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 7.94,
+       "p95": 10.47
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.6,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [],
+     "missing": [],
+     "incomplete": [],
+     "text": "A+ - all five checks pass",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_GAMMA",
@@ -14102,23 +14146,47 @@
       "asof": "2026-12-04"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "B",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 955.0,
+       "sma200": 821.55
+      },
+      "sector": {
+       "check": 2,
+       "state": "WEAK",
+       "sector_state": "FALLING"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 4.12,
+       "p95": 13.32
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.59,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [
+      "sector"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "B - one check not passing (weak: sector)",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_ARC",
@@ -14275,23 +14343,47 @@
       "asof": "2026-11-28"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "B",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 410.2,
+       "sma200": 406.32
+      },
+      "sector": {
+       "check": 2,
+       "state": "WEAK",
+       "sector_state": "FALLING"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -5.92,
+       "p95": 10.27
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.8,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [
+      "sector"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "B - one check not passing (weak: sector)",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_ZETA",
@@ -14447,26 +14539,56 @@
     ],
     "case_against_skipped": [
      {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
-     },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
       "code": "SECTOR_AGAINST",
       "check": 7,
       "reason": "SAMPLE Financial Services index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
      }
-    ]
+    ],
+    "setup_grade": {
+     "grade": "INCOMPLETE",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 1222.0,
+       "sma200": 1124.93
+      },
+      "sector": {
+       "check": 2,
+       "state": "MISSING",
+       "sector_state": "SHORT_HISTORY",
+       "reason": "SAMPLE DATA - not real: shows how a list-wide sector-data outage looks",
+       "outage": true
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 11.1,
+       "p95": 14.45
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.67,
+       "cut": 2.93
+      }
+     },
+     "weak": [],
+     "missing": [
+      "sector"
+     ],
+     "incomplete": [
+      "sector"
+     ],
+     "text": "INCOMPLETE - sector data missing",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_BAY",
@@ -14607,31 +14729,56 @@
     },
     "case_against": [
      {
-      "code": "MARKET_FALL",
-      "check": 0,
-      "text": "Main risk: a broad market fall; stop-loss at Rs 1,812.20 (D22b, 18% below the last close).",
-      "number": 1812.2,
-      "source": "sell_rules.stop_loss_from_entry_pct (D22b) on the last close",
+      "code": "HIGH_VOLATILITY",
+      "check": 4,
+      "text": "High volatility: ATR(14) Rs 67.62 = 3.06% of the close, in the top fifth of the universe (cut-off 2.93%, 30 stocks); the D22b stop Rs 1,812.20 is Rs 397.80 below the close, about 5.9 days' average range.",
+      "number": 3.06,
+      "source": "SAMPLE DATA - not real (sample closes + 120 made-up flat sessions)",
       "asof": "2026-12-04"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "WATCH",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "WEAK",
+       "trend_state": "LONG_DOWNTREND",
+       "close": 2210.0,
+       "sma200": 2360.91
+      },
+      "sector": {
+       "check": 2,
+       "state": "PASS",
+       "sector_state": "UP"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -7.37,
+       "p95": 6.72
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "WEAK",
+       "pct": 3.06,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [
+      "trend",
+      "volatility"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "WATCH - 2 checks not passing (weak: trend, volatility); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_EPSILON",
@@ -14790,26 +14937,55 @@
     ],
     "case_against_skipped": [
      {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
-     },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
       "code": "SECTOR_AGAINST",
       "check": 7,
       "reason": "SAMPLE Power index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
      }
-    ]
+    ],
+    "setup_grade": {
+     "grade": "WATCH",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "WEAK",
+       "trend_state": "LONG_DOWNTREND",
+       "close": 188.4,
+       "sma200": 201.09
+      },
+      "sector": {
+       "check": 2,
+       "state": "MISSING",
+       "sector_state": "SHORT_HISTORY",
+       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": -6.91,
+       "p95": 6.95
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.72,
+       "cut": 2.93
+      }
+     },
+     "weak": [
+      "trend"
+     ],
+     "missing": [
+      "sector"
+     ],
+     "incomplete": [],
+     "text": "WATCH - 2 checks not passing (weak: trend; missing: sector); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_COVE",
@@ -14968,26 +15144,53 @@
     ],
     "case_against_skipped": [
      {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
-     },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
       "code": "SECTOR_AGAINST",
       "check": 7,
       "reason": "SAMPLE Financial Services index: short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
      }
-    ]
+    ],
+    "setup_grade": {
+     "grade": "B",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 765.0,
+       "sma200": 628.47
+      },
+      "sector": {
+       "check": 2,
+       "state": "MISSING",
+       "sector_state": "SHORT_HISTORY",
+       "reason": "short history (30 of 70 sessions needed for the 50-session average and its 20-session slope)"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 6.61,
+       "p95": 9.92
+      },
+      "results": {
+       "check": 4,
+       "state": "PASS"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.55,
+       "cut": 2.93
+      }
+     },
+     "weak": [],
+     "missing": [
+      "sector"
+     ],
+     "incomplete": [],
+     "text": "B - one check not passing (missing: sector)",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    },
    {
     "symbol": "SMPL_ETA",
@@ -15128,39 +15331,64 @@
     },
     "case_against": [
      {
+      "code": "RESULTS_SOON",
+      "check": 2,
+      "text": "Results on 2026-12-09, 3 session(s) after the signal close: the price can jump either way on the day.",
+      "number": 3,
+      "source": "SAMPLE DATA - not real (made-up notice)",
+      "asof": "2026-12-04"
+     },
+     {
       "code": "SECTOR_AGAINST",
       "check": 7,
       "text": "Sector against: SAMPLE Metals & Mining index below a falling 50-day average - close 90.00 vs average 99.80, which was 108.00 20 sessions earlier; a weak sector can pull the stock down with it.",
       "number": -9.82,
       "source": "SAMPLE DATA - not real (made-up index levels)",
       "asof": "2026-12-04"
-     },
-     {
-      "code": "MOMENTUM_ONLY",
-      "check": 9,
-      "text": "Momentum-only pick: in none of the NSE quality lists that apply (quality score 0 of 1); the rank comes from momentum (percentile 1.00), which can turn fast.",
-      "number": 0.0,
-      "source": "SAMPLE (fictional) membership of NSE Indices quality lists",
-      "asof": "2026-11-28"
      }
     ],
-    "case_against_skipped": [
-     {
-      "code": "RESULTS_SOON",
-      "check": 2,
-      "reason": "the NSE filings facts carry no results or board-meeting dates yet"
+    "setup_grade": {
+     "grade": "WATCH",
+     "checks": {
+      "trend": {
+       "check": 1,
+       "state": "PASS",
+       "trend_state": "NEAR_HIGH",
+       "close": 142.7,
+       "sma200": 135.35
+      },
+      "sector": {
+       "check": 2,
+       "state": "WEAK",
+       "sector_state": "FALLING"
+      },
+      "stretch": {
+       "check": 3,
+       "state": "PASS",
+       "pct": 2.05,
+       "p95": 9.25
+      },
+      "results": {
+       "check": 4,
+       "state": "WEAK"
+      },
+      "volatility": {
+       "check": 5,
+       "state": "PASS",
+       "pct": 2.59,
+       "cut": 2.93
+      }
      },
-     {
-      "code": "STRETCHED",
-      "check": 3,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     },
-     {
-      "code": "HIGH_VOLATILITY",
-      "check": 4,
-      "reason": "the store's price statistics were not passed to the list in this run"
-     }
-    ]
+     "weak": [
+      "sector",
+      "results"
+     ],
+     "missing": [],
+     "incomplete": [],
+     "text": "WATCH - 2 checks not passing (weak: sector, results date); D85 'WATCH, no quantity' applies to tickets only once the halving switch is adopted",
+     "display_only": true,
+     "basis": "five fixed checks (G167, D85); information only - never changes the BUY row or the paper ledger"
+    }
    }
   ],
   "watch": [
@@ -15671,7 +15899,8 @@
    "order_helpers": "DH-2b (G149, G150; D119, D116 (6)): display data for the website's order helpers, BUY rows only (a row the live-price guard moved to WATCH keeps it); it never changes a label, a block or the order. lows_10 = the last 10 split/bonus-adjusted daily lows up to store_date (= the signal close), oldest first; atr14 = ATR(14) of the same adjusted bars, Wilder smoothing (engine/algo/indicators.atr, the input of backtest family 3 swing_atr): suggested stop = min(min(lows_10) - atr14, entry - atr14), research only beside the D22b stop. nse_tick = the NSE tick for the order month (for_month = the month of the next NSE session): NSE sets it from the stock's RAW close on the last trading day of the previous month (basis_close, basis_date), with the bands of tax_constants.values.nse_tick_size (NSE/CMTR/67133; a price exactly at 1,000 / 5,000 / 10,000 / 20,000 takes the lower band's tick, 250 the upper's). A field that could not be worked out is absent and order_helper_skipped says why - never guessed.",
    "expert_called": "G016 (D65, NF-3 register D103): every stock with an expert call in today's edition (newspaper or magazine stock_calls, resolved to an NSE symbol) that is NOT a rank-model candidate gets its own analysed row here: rank, the same hard-rule gates and global blocks as the list, news, checks, the calls with paper, page and date, and the themes that link it. Label at most WATCH: a stock outside the buy band can never be a BUY (AD11, D21); expert calls earn rank weight only through the scorecard (D18, D19). A called stock inside the band is already on buy[] or watch[].",
    "case_against": "Case against each BUY (G145, Jay's addition S2, D85): one or two lines on why the pick could go wrong - the first two of nine checks in a fixed order: (1) a red flag or an expert SELL call on the stock; (2) results or a board meeting within 5 sessions; (3) price stretched - its distance above the 50-day average in the top 5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. Display only: the lines never block, size or change a BUY.",
-   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services index, and the basis line says why); an industry without an index uses the median daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first."
+   "sector_trend": "Sector against (G166, Jay's addition S16, D85): a BUY whose sector index closed below its 50-session average while that average is lower than 20 sessions earlier is tagged 'sector against' (sector_trend.tag). The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial Services index, and the basis line says why); an industry without an index uses the median daily return of its member stocks, labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a BUY; a quantity effect can come only through the S17 setup grade, on paper first.",
+   "setup_grade": "Setup grade (G167, Jay's addition S17, D85): five fixed checks per BUY, each PASS / WEAK / MISSING - (1) trend clean: the monthly trend is not a long downtrend and the close is above its 200-day average; (2) sector aligned: the sector trend is UP or FLAT (FALLING = weak; short history or no data = missing); (3) not stretched (case-against check 3); (4) no results or board meeting within 5 sessions (check 2); (5) volatility not in the universe's top fifth (check 4). A+ = all pass; B = exactly one weak or missing; two or more = WATCH. A check missing because its source is down for the whole list gives INCOMPLETE on every pick, never WATCH. Information only: the grade never removes, reorders or resizes a BUY and never changes the paper ledger. Halving a B quantity on a ticket (and no quantity for WATCH) waits for 60+ closed trades per grade and Jay's yes (switch setup_grade.halve_b_on_tickets, OFF)."
   },
   "hard_rules_evidence": {
    "rule": "AD11, D12, D20, D26, D40, S4, S12, 6A.7",
@@ -16027,6 +16256,13 @@
    },
    "checks": "The checks are facts about the stock and the data on the signal close - not a probability of profit and not a forecast. A pill can only warn or block; nothing upgrades a row."
   },
+  "setup_grade_config": {
+   "halve_b_on_tickets": false,
+   "show_min_closed_trades_per_grade": 30,
+   "adopt_min_closed_trades_per_grade": 60,
+   "source": "engine/config/model.json setup_grade (D85 choice 1)",
+   "note": "DH-4 (G167, S17), D85 choice 1: OFF. A B grade halves the risk-sized ticket quantity once (and a WATCH grade gives no quantity) only after the scorecard shows 60+ closed trades per grade (the activation bar of engine/config/algo.json) AND Jay says yes. The website reads this switch from latest.json todays_list.setup_grade_config; it is never typed in the site or the profile."
+  },
   "unresolved_red_flags": {
    "shown": 0,
    "total": 0,
@@ -16052,7 +16288,7 @@
     "Checks passed: the same pills as the list rows, from the public sections (CHECKS_RULE)."
    ]
   },
-  "list_hash": "sha256:jlkidobkkoblkbbbnffgnlicoflmhmokcceeegjmbenpahndiedaajlakdgndije",
+  "list_hash": "sha256:hlekjbjccnlooohaaidigbmmkdlnaominhhkebglnkibphfbninmggkllncgfpao",
   "real_trading_authorized": false,
   "note": "SAMPLE DATA - not real. Research list only: you decide and place every order yourself in your broker app. Signals use the close of 2026-12-04; prices have moved since - check the live price before ordering.",
   "live_guard": {

@@ -134,6 +134,9 @@ def test_drop_display_fields_cascades_and_recomputes_the_hash(res):
     t = doc["todays_list"]
     assert all("case_against" not in x and "case_against_skipped" not in x for x in t["buy"] + t["watch"])
     assert "case_against" not in t["rules"]
+    # DH-4: the grade re-derived from the dropped fields is dropped too (display only), never a core error
+    assert any("setup_grade dropped" in ln for ln in lines)
+    assert all("setup_grade" not in x for x in t["buy"] + t["watch"]) and "setup_grade" not in t["rules"]
     assert V.validate(doc, "2.1") == []
 
 
@@ -160,7 +163,8 @@ def test_a_clean_doc_passes_untouched(res):
 
 def test_optional_display_fields_constant_cites_the_audit():
     assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
-                                                      "nse_tick_size", "order_helpers", "month_end_closes", "mf_review"}
+                                                      "nse_tick_size", "order_helpers", "month_end_closes", "mf_review",
+                                                      "setup_grade"}      # DH-4 (G167)
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")
     assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]

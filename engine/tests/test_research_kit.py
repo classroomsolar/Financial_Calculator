@@ -209,3 +209,24 @@ def test_one_lakh_round_trip_statutory_cost_matches_research():
     statutory = b["total_inr"] + s["total_inr"] - s["parts_inr"]["dp_charge"]
     assert statutory == pytest.approx(222.4812, abs=1e-3)
     assert b["parts_inr"]["exchange_txn"] == pytest.approx(3.07)
+
+
+# ------------------------------------------------------------------ DH-4 (G167): the setup-grade scorecard split
+def test_grade_split_says_too_few_below_30():
+    from decision import setup_grade as sg
+    from research import backtest_evidence as be
+    split = {"A+": {"trades": 29, "open": 2, "win_rate": 0.4, "avg_net_return_pct": 1.2, "profit_factor": 1.4,
+                    "too_few_trades": True},
+             "B": {"trades": 30, "open": 0, "win_rate": 0.3, "avg_net_return_pct": -0.4, "profit_factor": 0.9,
+                   "too_few_trades": False},
+             "WATCH": {"trades": 61, "open": 0, "win_rate": 0.2, "avg_net_return_pct": -2.0, "profit_factor": 0.6,
+                       "too_few_trades": False}}
+    blk = be.grade_split_block({"research_rn2": {"grade_replay": {"split": split, "label": "L", "min_trades_per_grade": 30,
+                                                                  "adopt_min_closed_trades_per_grade": 60}}})
+    assert blk["status"] == "ok"
+    assert blk["grades"]["A+"]["evidence"] == "too few trades"
+    assert blk["grades"]["B"]["evidence"] == "information only"
+    assert blk["grades"]["WATCH"]["evidence"] == "enough trades to propose"
+    assert blk["proposal_ready"] is False and "60+" in blk["halving_line"]     # A+ and B both need 60+
+    assert be.grade_split_block({})["status"] == "MISSING"
+    assert sg.evidence_line({"A+": {"trades": 60}, "B": {"trades": 60}})["proposal_ready"] is True

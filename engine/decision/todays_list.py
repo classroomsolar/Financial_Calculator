@@ -61,6 +61,7 @@ from pathlib import Path
 
 from decision import case_against  # noqa: E402  (DH-1, G145)
 from decision import sector_trend  # noqa: E402  (DH-3, G166)
+from decision import setup_grade  # noqa: E402  (DH-4, G167)
 
 ENGINE = Path(__file__).resolve().parents[1]
 VERDICT_FILE = ENGINE / "config" / "backtest_verdict.json"
@@ -1167,7 +1168,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
           news: dict, verdict: dict | None = None, case_stats: dict | None = None,
           case_events: dict | None = None, case_sessions: list | None = None,
           case_events_note: str | None = None, sector_trends: dict | None = None,
-          order_data: dict | None = None) -> dict:
+          order_data: dict | None = None, grade_config: dict | None = None) -> dict:
     """latest.json todays_list from the assembled 2.1 doc (watchlist, algo EXIT signals, red_flags, regime,
     freshness, actions, actions_valid_from, sell_rules, pipeline_status) + stock_news + theme index + news_status.
     Deterministic: the same inputs give the same object and list_hash (published_ist and the valid_* fields are
@@ -1181,7 +1182,11 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
     the list is decided; None -> no field, check 7 skipped with its reason.
     DH-2b (G149, G150): order_data = prices.order_helper_data of the run ({symbol: {lows_10, atr14, store_date,
     nse_tick, skipped}}); every BUY row gets the fields it has and order_helper_skipped {field: reason} for the rest
-    - display only, after the list is decided; None -> no field and no rules.order_helpers."""
+    - display only, after the list is decided; None -> no field and no rules.order_helpers.
+    DH-4 (G167): every BUY row gets setup_grade (engine/decision/setup_grade.py) after case_against and sector_trend -
+    display only; a fault gives that row INCOMPLETE with the reason (fault: true) and a ::warning::, never a stopped
+    list. grade_config = setup_grade.load_config() (the published ticket-halving switch, OFF), as
+    setup_grade_config."""
     asof = doc.get("data_asof")
     top_n = (doc.get("model") or {}).get("top_n")
     rows_by = {w["symbol"]: w for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")}
@@ -1284,6 +1289,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         ca_fault = case_against_fault("CONTEXT_FAILED", type(e).__name__, [r.get("symbol") for r in buy])
     else:
         ca_fault = None
+    ca_details: dict = {}
     for r in buy if cctx is not None else []:
         try:
             d = case_against.case_against_detail(r, cctx)
@@ -1293,9 +1299,32 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
                 ca_fault = case_against_fault("ROW_FAILED", type(e).__name__, [])
             ca_fault["symbols"].append(r.get("symbol"))
             continue
+        ca_details[r["symbol"]] = d
         r["case_against"] = d["lines"]
         if d["skipped"]:
             r["case_against_skipped"] = d["skipped"]
+    # DH-4 (G167, S17): the setup grade of each BUY, after the case against and the sector trend (display only, D85
+    # paper-first: it never removes, reorders or resizes a row and never changes a count, a label or the ledger). It
+    # reads each check's own result (ca_details: applied / skipped), never the two-line display list.
+    grade_cfg = grade_config if grade_config is not None else setup_grade.load_config()
+    try:
+        g_out = setup_grade.outages(ctx=cctx, sector_trends=sector_trends,
+                                    ctx_fault=ca_fault is not None and ca_fault.get("reason") == "CONTEXT_FAILED")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::setup grade outages failed ({type(e).__name__}: {e}); every BUY row is INCOMPLETE")
+        g_out = None
+    for r in buy:
+        try:
+            if g_out is None:
+                raise RuntimeError("the list-wide outage check faulted")
+            if r["symbol"] not in ca_details and cctx is not None:
+                # the case against faulted on THIS row: its checks 2-5 cannot be read - a fault, not a weak setup
+                r["setup_grade"] = setup_grade.fault("the case against faulted on this row")
+                continue
+            r["setup_grade"] = setup_grade.grade(r, setup_grade.inputs(r, ca_details.get(r["symbol"]), cctx, g_out))
+        except Exception as e:  # noqa: BLE001 - a display-only step never stops the list
+            print(f"::warning::setup grade failed for {r.get('symbol')} ({type(e).__name__}: {e})")
+            r["setup_grade"] = setup_grade.fault(f"{type(e).__name__}")
 
     v = doc.get("actions_valid_from") or {}
     status = "FINAL" if mode == "morning" else "PROVISIONAL"
@@ -1377,6 +1406,8 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
         rules["case_against"] = case_against.RULE
     if sector_trends is not None:
         rules["sector_trend"] = sector_trend.RULE
+    if buy:
+        rules["setup_grade"] = setup_grade.RULE
     ec_rows, ec_total = expert_called_rows(doc, rows_by=rows_by, top_n=top_n, flags=flags, exits=exits, gblock=gblock,
                                            news_syms=news_syms, themes_by_symbol=themes_by_symbol, overall=overall,
                                            edition=edition, doc_news=doc_news, news=news)
@@ -1392,6 +1423,7 @@ def build(doc: dict, *, mode: str, finished_ist: str, stock_news: dict | None, t
             "expert_called": ec_rows, "expert_called_total": ec_total,
             "honesty": honesty_block(verdict),
             **({"case_against_fault": ca_fault} if ca_fault else {}),
+            "setup_grade_config": grade_cfg,
             "unresolved_red_flags": unresolved, "browser_side": browser,
             "list_hash": canonical_hash(core), "real_trading_authorized": False,
             "note": ("Research list only: you decide and place every order yourself in your broker app. "

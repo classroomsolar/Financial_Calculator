@@ -1,17 +1,27 @@
 """RN-2 (G167, Jay's addition S17, D85): family 8 - the setup-grade history replay (research only).
 
-The live grade (engine/decision/setup_grade.py, plan item F4-6 / DH) has five fixed checks. Only the price-only ones
-can be replayed on the store's history:
+The live grade (engine/decision/setup_grade.py, plan item DH-4) has five fixed checks. Four can be replayed on the
+store's history:
   (1) trend clean    - research/trend_filter.trend_state of the monthly closes is not LONG_DOWNTREND AND the close is
-                       above its 200-day simple average (SHORT_HISTORY / fewer than 200 closes -> MISSING);
+                       above its 200-day simple average (case_against.trend_stat, the live arithmetic; SHORT_HISTORY /
+                       fewer than 200 closes -> MISSING);
+  (2) sector aligned - DH-4 (G166 part 5): the SAME rule and the SAME map as the live tag (decision/sector_trend.build
+                       with engine/config/sector_index_map.json and its bank_sub_map) on the store's sectoral index
+                       history, with NO look-ahead: build() reads only index (and PROXY member) bars dated on or before
+                       the signal day. UP / FLAT = PASS, FALLING = WEAK, SHORT_HISTORY / NO_DATA = MISSING. A day on
+                       which no sector has a usable trend (before the evening job's back-fill reaches back that far) is
+                       a list-wide outage: the buy's 4-check grade is INCOMPLETE, as the live list does (D85 choice 2);
   (3) not stretched  - G145 line 3 (engine/decision/case_against.py check 3): close / SMA(50) - 1 in the top 5% of the
                        stock's own store history (at most 1,260 sessions, at least 250) -> WEAK;
   (5) volatility     - G145 line 4 (check 4): ATR(14) / close in the top fifth of the universe that day -> WEAK.
-NOT replayed: (2) sector aligned - needs the NSE sectoral index history of G166 (not in the store yet); (4) results /
-board meeting within 5 sessions - no history of results dates in the store. So the replay grades on the three
-price-only checks: A+ = all PASS; B = exactly one WEAK or MISSING (a MISSING check is never a PASS); two or more =
-WATCH. It is labelled "price-only grade" and is never the live grade. The thresholds are case_against.SETTINGS (the
-same registered values, read, not copied); the arithmetic equals case_against.price_stats (parity test).
+NOT replayed: (4) results / board meeting within 5 sessions - no history of results dates in the store.
+G225 (DH-4): checks (1), (3) and (5) start on prices.series_cut (an unadjusted demerger / corporate-action residual,
+G001) exactly as the live price_stats does; with no cut the arithmetic is unchanged (parity test).
+
+Two grades per buy: `grade` over checks (1), (2), (3), (5) (INCOMPLETE on a sector-outage day) and `grade_price_only`
+over (1), (3), (5) - the RN-2 grade, kept so the 16 Dec 2026 result stays comparable. A+ = all PASS; B = exactly one
+WEAK or MISSING (a MISSING check is never a PASS); two or more = WATCH. Never the live grade. The thresholds are
+case_against.SETTINGS (the same registered values, read, not copied).
 
 The split scorecard (A+ vs B vs WATCH) uses closed round trips of a backtest run, after all costs: net return =
 (sell values - sell charges) / (buy value + buy charges) - 1; "too few trades" below 30 per grade (D85).
@@ -21,39 +31,125 @@ from __future__ import annotations
 import bisect
 import statistics
 
-CHECKS = ("trend", "stretch", "volatility")
-NOT_REPLAYED = {"sector": "check (2) not replayed - no NSE sectoral index history in the store (G166 not built)",
-                "results": "check (4) not replayed - no history of results dates in the store"}
-LABEL = ("price-only grade over checks (1) trend, (3) stretch, (5) volatility; checks (2) sector and (4) results not "
-         "replayed - never the live grade")
+CHECKS = ("trend", "sector", "stretch", "volatility")
+PRICE_CHECKS = ("trend", "stretch", "volatility")
+NOT_REPLAYED = {"results": "check (4) not replayed - no history of results dates in the store"}
+LABEL = ("grade over checks (1) trend, (2) sector (the live sector_trend rule and map on the store's sectoral index "
+         "history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = "
+         "checks (1), (3), (5) as in RN-2 - never the live grade")
 PARTIAL_EXITS = ("trim", "scale_out_1r")
 
 
 def price_grade(checks: dict) -> str:
+    """RN-2 price-only grade over checks (1), (3), (5)."""
+    n = sum(1 for k in PRICE_CHECKS if checks.get(k) != "PASS")
+    return "A+" if n == 0 else ("B" if n == 1 else "WATCH")
+
+
+def grade4(checks: dict, sector_outage: bool = False) -> str:
+    """DH-4 replay grade over checks (1), (2), (3), (5); INCOMPLETE when the sector check is MISSING for a list-wide
+    outage on that day (D85 choice 2: an outage never makes WATCH by itself)."""
+    if sector_outage and checks.get("sector") == "MISSING":
+        return "INCOMPLETE"
     n = sum(1 for k in CHECKS if checks.get(k) != "PASS")
     return "A+" if n == 0 else ("B" if n == 1 else "WATCH")
 
 
-class Universe:
-    """Cached per-symbol series of a backtest Data object (no look-ahead: every value uses bars up to the day)."""
+class SectorReplay:
+    """The live sector_trend.build on the store's history, one signal day at a time (no look-ahead: build() keeps only
+    bars dated on or before the day). index_bars = {index name: [{date, close}]} (store index/ folder); members =
+    {sector: [symbols]} (every stock of the industry in the backtest data - current and past members, labelled: not
+    point-in-time membership); member_bars = {symbol: [{date, close}]} adjusted (only PROXY sectors read them);
+    banks = sector_trend.bank_sub_classes of the universe file; m = the map (default engine/config/sector_index_map.json)."""
 
-    def __init__(self, data):
+    def __init__(self, index_bars: dict, members: dict, member_bars: dict, sector_of: dict, m: dict | None = None,
+                 banks: dict | None = None):
+        from decision import sector_trend
+        self.st = sector_trend
+        self.m = m if m is not None else sector_trend.load_map()
+        self.idx, self.members, self.mb = index_bars, members, member_bars
+        self.sector_of, self.banks = sector_of, banks or {}
+        self._day: dict = {}
+
+    @classmethod
+    def from_data(cls, d, m: dict | None = None, universe_csv=None):
+        """From a backtest Data object: the map's index files from the store, the adjusted closes of PROXY members."""
+        from decision import sector_trend
+        from universe import store
+        m = m if m is not None else sector_trend.load_map()
+        rows = m.get("map") or {}
+        members: dict = {}
+        for s in d.symbols:
+            sec = d.sector.get(s)
+            if sec:
+                members.setdefault(sec, []).append(s)
+        names = sorted({(rows.get(sec) or {}).get("index") for sec in members} - {None})
+        banks, _ = sector_trend.bank_sub_classes(universe_csv or getattr(d, "universe_csv", None), set(d.symbols))
+        if banks:
+            names += [n for n in sector_trend.bank_index_names(m) if n not in names]
+        idx = {}
+        for n in names:
+            bars = [b for b in store.read_bars(store.index_path(d.root, n)) if b.get("date") and b.get("close")]
+            idx[n] = [{"date": b["date"], "close": float(b["close"])} for b in bars]
+        proxy = [sec for sec in members if not (rows.get(sec) or {}).get("index")]
+        mb = {s: [{"date": x, "close": c} for x, c in zip(d.adj_dates[s], d.adj_close[s])]
+              for sec in proxy for s in members[sec]}
+        return cls(idx, members, mb, dict(d.sector), m, banks)
+
+    def trends(self, day: str) -> dict:
+        if day not in self._day:
+            self._day[day] = self.st.build(self.idx, self.members, self.mb, day, self.m,
+                                           source="market-data store index/ (history replay)", banks=self.banks)
+        return self._day[day]
+
+    def view(self, sym: str, day: str) -> dict | None:
+        return self.st.row_view(self.sector_of.get(sym), self.trends(day), sym)
+
+    def outage(self, day: str) -> bool:
+        tr = self.trends(day)
+        vs = list((tr.get("sectors") or {}).values()) + list((tr.get("groups") or {}).values())
+        return not any(isinstance(v, dict) and v.get("state") in ("UP", "FLAT", "FALLING") for v in vs)
+
+    def check(self, sym: str, day: str) -> str:
+        v = self.view(sym, day)
+        st = (v or {}).get("state")
+        return "PASS" if st in ("UP", "FLAT") else ("WEAK" if st == "FALLING" else "MISSING")
+
+    def against(self, sym: str, day: str) -> bool:
+        """family 8 'sector against' on the signal day: the stock's sector view is FALLING (tag 'against')."""
+        return (self.view(sym, day) or {}).get("tag") == self.st.TAG
+
+
+class Universe:
+    """Cached per-symbol series of a backtest Data object (no look-ahead: every value uses bars up to the day).
+    G225: a series_cut on or before the day starts checks (1), (3), (5) there (the live price_stats rule)."""
+
+    def __init__(self, data, sectors: SectorReplay | None = None):
         from decision import case_against as ca
         self.d, self.ca = data, ca
         self.S = ca.SETTINGS
+        self.sectors = sectors
         self._dist: dict = {}
 
-    def _dist_series(self, s):
-        if s not in self._dist:
+    def cut(self, s, day):
+        from decision import prices
+        entry = (getattr(self.d, "entry", None) or {}).get(s) or {}
+        return prices.series_cut(entry, day)
+
+    def _dist_series(self, s, start=None):
+        key = (s, start)
+        if key not in self._dist:
             c, ma = self.d.adj_close[s], self.S["stretch_ma"]
-            out, run = [], 0.0
-            for i, x in enumerate(c):
+            k0 = bisect.bisect_left(self.d.adj_dates[s], start) if start else 0
+            out, run = [None] * k0, 0.0
+            for i in range(k0, len(c)):
+                x = c[i]
                 run += x
-                if i >= ma:
+                if i - k0 >= ma:
                     run -= c[i - ma]
-                out.append(x / (run / ma) - 1.0 if i >= ma - 1 else None)
-            self._dist[s] = out
-        return self._dist[s]
+                out.append(x / (run / ma) - 1.0 if i - k0 >= ma - 1 else None)
+            self._dist[key] = out
+        return self._dist[key]
 
     def _idx(self, s, day):
         k = bisect.bisect_right(self.d.adj_dates[s], day)
@@ -64,8 +160,10 @@ class Universe:
         e = self._idx(s, day)
         if e is None:
             return None
-        ds = self._dist_series(s)
-        lo = max(self.S["stretch_ma"] - 1, e + 1 - self.S["stretch_history_max"])
+        start = self.cut(s, day)
+        k0 = bisect.bisect_left(self.d.adj_dates[s], start) if start else 0
+        ds = self._dist_series(s, start)
+        lo = max(k0 + self.S["stretch_ma"] - 1, e + 1 - self.S["stretch_history_max"])
         hist = ds[lo:e + 1]
         if len(hist) < self.S["stretch_history_min"]:
             return None
@@ -75,6 +173,15 @@ class Universe:
         e = self._idx(s, day)
         if e is None or e < self.S["atr_n"]:
             return None
+        start = self.cut(s, day)
+        if start:
+            # G225: the live rule after a cut - prices.atr_window over the bars on / after the cut only
+            from decision import prices
+            k0 = bisect.bisect_left(self.d.adj_dates[s], start)
+            use = [{"date": self.d.adj_dates[s][i], "high": self.d.adj_high[s][i], "low": self.d.adj_low[s][i],
+                    "close": self.d.adj_close[s][i]} for i in range(k0, e + 1)]
+            a, why = prices.atr_window(use, start, self.S["atr_n"])
+            return round(a / self.d.adj_close[s][e] * 100, 2) if why is None else None
         a = self.d.atr(s, day, self.S["atr_n"])
         return round(a / self.d.adj_close[s][e] * 100, 2) if a is not None else None
 
@@ -84,15 +191,18 @@ class Universe:
             return None
         return self.ca._rank_value(vals, self.S["atr_top_share"])
 
+    def trend(self, s, day):
+        """Check (1) by the live arithmetic (case_against.trend_stat -> setup_grade.trend_check)."""
+        from decision import setup_grade
+        k = bisect.bisect_right(self.d.adj_dates[s], day)
+        start = self.cut(s, day)
+        k0 = bisect.bisect_left(self.d.adj_dates[s], start) if start else 0
+        st = self.ca.trend_stat(self.d.adj_dates[s][k0:k], self.d.adj_close[s][k0:k], day, start)
+        return setup_grade.trend_check(st)["state"]
+
     def checks(self, s, day, cut):
-        from research import trend_filter
-        out = {}
-        st = trend_filter.trend_state(self.d.monthly_closes(s, day), 0.10)
-        closes = self.d.closes_upto(s, day)
-        if st == "SHORT_HISTORY" or len(closes) < 200:
-            out["trend"] = "MISSING"
-        else:
-            out["trend"] = "WEAK" if st == "LONG_DOWNTREND" or closes[-1] <= statistics.fmean(closes[-200:]) else "PASS"
+        out = {"trend": self.trend(s, day)}
+        out["sector"] = self.sectors.check(s, day) if self.sectors is not None else "MISSING"
         sp = self.stretch(s, day)
         out["stretch"] = "MISSING" if sp is None else ("WEAK" if sp[0] > 0 and sp[0] >= sp[1] else "PASS")
         a = self.atr_pct(s, day)
@@ -100,9 +210,17 @@ class Universe:
         return out
 
 
-def replay(eng, st, trades: list[dict]) -> dict:
-    """Grade every BUY of a backtest run on its signal date. -> {(symbol, signal_date): {grade, checks}}."""
-    u = Universe(eng.d)
+def replay(eng, st, trades: list[dict], sectors: SectorReplay | None = None) -> dict:
+    """Grade every BUY of a backtest run on its signal date. -> {(symbol, signal_date): {grade, grade_price_only,
+    checks, sector_outage}}. sectors None -> SectorReplay.from_data(eng.d) (a fault there -> the sector check MISSING
+    as a list-wide outage, said in sector_error)."""
+    if sectors is None:
+        try:
+            sectors = SectorReplay.from_data(eng.d)
+        except Exception as e:  # noqa: BLE001 - research only: the price-only grade still runs
+            print(f"::warning::sector replay not built ({type(e).__name__}: {e}); check (2) is MISSING (outage)")
+            sectors = None
+    u = Universe(eng.d, sectors)
     out, cuts = {}, {}
     for t in trades:
         if t.get("side") != "buy":
@@ -111,15 +229,18 @@ def replay(eng, st, trades: list[dict]) -> dict:
         if day not in cuts:
             cuts[day] = u.atr_cut(list(eng.rows(day, st)["feats"]), day)
         ck = u.checks(t["symbol"], day, cuts[day])
-        out[(t["symbol"], day)] = {"grade": price_grade(ck), "checks": ck}
+        outage = sectors is None or sectors.outage(day)
+        out[(t["symbol"], day)] = {"grade": grade4(ck, outage), "grade_price_only": price_grade(ck), "checks": ck,
+                                   "sector_outage": outage}
     return out
 
 
 MIN_BUY_INR = 1000.0
 
 
-def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr: float = MIN_BUY_INR) -> dict:
-    """Closed round trips per grade, after all costs. grades: {(symbol, signal_date): grade}. A buy below
+def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr: float = MIN_BUY_INR,
+          key: str = "grade") -> dict:
+    """Closed round trips per grade, after all costs. grades: {(symbol, signal_date): grade or {key: grade}}. A buy below
     `min_buy_inr` (leftover cash in a Rs 10 lakh book, not a pick: its charges swamp the return) is left out and
     counted in dust_excluded."""
     buys = {(t["symbol"], t["trade_date"]): t for t in trades if t.get("side") == "buy"}
@@ -127,14 +248,14 @@ def split(trades: list[dict], grades: dict, *, min_trades: int = 30, min_buy_inr
     for t in trades:
         if t.get("side") == "sell":
             legs.setdefault((t["symbol"], t.get("buy_date")), []).append(t)
-    res = {g: {"rets": [], "gains": [], "open": 0, "dust": 0} for g in ("A+", "B", "WATCH", "UNGRADED")}
-    for key, b in sorted(buys.items()):
+    res = {g: {"rets": [], "gains": [], "open": 0, "dust": 0} for g in ("A+", "B", "WATCH", "INCOMPLETE", "UNGRADED")}
+    for _k, b in sorted(buys.items()):
         g = grades.get((b["symbol"], b.get("signal_date")), "UNGRADED")
-        g = g["grade"] if isinstance(g, dict) else g
+        g = g.get(key, "UNGRADED") if isinstance(g, dict) else g
         if float(b["value_inr"]) < min_buy_inr:
             res[g]["dust"] += 1
             continue
-        ls = legs.get(key) or []
+        ls = legs.get(_k) or []
         if not any(lg.get("exit_reason") not in PARTIAL_EXITS for lg in ls):
             res[g]["open"] += 1
             continue
