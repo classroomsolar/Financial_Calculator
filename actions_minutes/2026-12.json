@@ -3009,6 +3009,10 @@
    "milli_usd": 24,
    "minutes": 4
   },
+  "49988873775": {
+   "milli_usd": 88,
+   "minutes": 16
+  },
   "49989210453": {
    "milli_usd": 0,
    "minutes": 0
@@ -3016,6 +3020,90 @@
   "49989732207": {
    "milli_usd": 4,
    "minutes": 2
+  },
+  "49990513314": {
+   "milli_usd": 6,
+   "minutes": 1
+  },
+  "49990522737": {
+   "milli_usd": 74,
+   "minutes": 13
+  },
+  "49991249689": {
+   "milli_usd": 76,
+   "minutes": 14
+  },
+  "49991290131": {
+   "milli_usd": 18,
+   "minutes": 3
+  },
+  "49991290200": {
+   "milli_usd": 88,
+   "minutes": 16
+  },
+  "49991597048": {
+   "milli_usd": 0,
+   "minutes": 0
+  },
+  "49992473180": {
+   "milli_usd": 88,
+   "minutes": 16
+  },
+  "49993099318": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49993127301": {
+   "milli_usd": 70,
+   "minutes": 13
+  },
+  "49994468875": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49994501807": {
+   "milli_usd": 94,
+   "minutes": 17
+  },
+  "49996300217": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49996351875": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "49996542069": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "49998213417": {
+   "milli_usd": 106,
+   "minutes": 19
+  },
+  "49998273298": {
+   "milli_usd": 106,
+   "minutes": 19
+  },
+  "50043732508": {
+   "milli_usd": 24,
+   "minutes": 6
+  },
+  "50043756473": {
+   "milli_usd": 34,
+   "minutes": 7
+  },
+  "50044060924": {
+   "milli_usd": 2,
+   "minutes": 1
+  },
+  "50044312019": {
+   "milli_usd": 4,
+   "minutes": 2
+  },
+  "50046511781": {
+   "milli_usd": 6,
+   "minutes": 1
   }
  },
  "schema": "actions_minutes 1"
