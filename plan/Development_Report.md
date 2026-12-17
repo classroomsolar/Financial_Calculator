@@ -1854,6 +1854,17 @@ State words used below: **WORKING** (built and proven by a real run), **PARTIAL*
 or with a known gap), **BUILT-NOT-USED** (built, tested, not in the live path), **BROKEN** (should work,
 does not).
 
+### 3A.29 SW-3a + SW-3b (17 Dec 2026, #166, #167; register D129)
+
+* What it is: the first two of four SW-3 parts, built on separate branches in parallel (separate files), each reviewed by the lead and merged on Jay's yes (17 Dec 2026 17:06 IST; auto mode had blocked the merge until then).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | SW-3b money logic (G070, G073, G074, G241) | #166 | `01fe9b9` | planner switch-on bucket, peak staircase first, SELL / TRIM live limit, budget minus held stocks; vectors PS, PSH, SL, TH; fresh clone q18 `3043 passed, 2 skipped in 525.98s`, node 399/399, dry run PASS 2.1 |
+| 2 | SW-3a contract and SAMPLE (glossary, G176, G178, SW-1 note, G221) | #167 | `21cea74` | 13 glossary terms (430 -> 443), live-guard `tool` in contract + validator, SAMPLE paper clock, SAMPLE hit rates null below 20 calls, `case_against_fault`; fresh clone q19 (with #166) `3052 passed, 2 skipped in 528.40s`, node 399/399, dry run PASS 2.1 |
+
+* Open in SW-3: SW-3c (display parts, G221 Today line, G245) and SW-3d (price-history split). Playwright cannot run in the workspace; the GitHub `website` check passed on both PRs.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
