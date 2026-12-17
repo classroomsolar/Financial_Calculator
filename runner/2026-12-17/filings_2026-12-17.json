@@ -2,22 +2,24 @@
  "schema_version": "filings-facts-1.0",
  "kind": "nse_filing_facts",
  "date": "2026-12-17",
- "generated_at_ist": "2026-12-16T19:21:18+05:30",
+ "generated_at_ist": "2026-12-17T05:35:58+05:30",
  "mode": "runner_rss",
  "synthetic": false,
  "status": "OK",
  "feeds": {
   "Announcements": "ok",
-  "Board Meetings": "ok",
+  "Board Meetings": "quiet",
   "Corporate Actions": "quiet",
   "Financial Results": "stale_source",
-  "Insider Trading": "ok",
+  "Insider Trading": "quiet",
   "Reason For Encumbrance": "undated"
  },
  "feed_notes": {
+  "Board Meetings": "0 items in the feed",
   "Corporate Actions": "newest item 2026-12-16T06:12+05:30 is before the window",
   "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
-  "Reason For Encumbrance": "20 item(s) without pubDate: no previous fetch (--prev), so all 20 treated as new, dated by the fetch time"
+  "Insider Trading": "0 items in the feed",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
  },
  "items": [
   {
@@ -33,5 +35,7 @@
    "date_kind": "fetched"
   }
  ],
+ "events": [],
+ "events_skipped": [],
  "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
 }
