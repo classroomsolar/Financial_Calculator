@@ -420,6 +420,30 @@ key is deleted ("No keys"); then, with Sir's yes, the unused service account was
 
 ## 12. Verification
 
+**Batch Q1 batch audit (17 Dec 2026, Jay's request).** One independent read-only auditor (Opus, started 07:58 IST, written about 08:10 IST) that built none of it, in its own clone at `main` `7afa3ae` plus the G212 diff: NF-3 #143, OH-1 #144, G214 #146, PF-1 #148, DH-2b #147, G212 #149. Single test files only (`test_clock_guard.py` 2 passed, `test_pf1_spotcheck.py` 11 passed, `test_workflows_pinned.py` 2 passed, `node --test website/tests/test_wealth_core.mjs` 303 pass, 0 fail), direct probes of the tick, basis, ATR and month-end code, the NF-3 snapshot rebuilt with the repo's own `classify.py` (byte-identical csv, coverage file and manifest), the four action SHAs re-read with `git ls-remote` (all match). **Result: 0 Critical, 3 Important, 11 Minor, 5 records items.** Per PR: #147 issues (I1, I2, M1-M5), #144 issue (I3, M6), #148 OK (M7, M8), #143 OK (M11, information), #146 OK (M9), #149 OK (M10).
+
+| ID | Finding | Result |
+|---|---|---|
+| I1 | DH-2b: `lows_10` / `atr14` ignored the unadjusted-demerger / CA-residual cut that `month_end_closes` and `peak_staircases` already respect (probe: a demerger 5 sessions back gave ATR 38.45 for about 12, a chart stop about 4.5% too wide) | Fixed in #152 (`series_cut` shared by the three readers; short-history reason until enough bars exist after the cut); the same cut and window for the case-against ATR (check 4); check 3 and the replay: G225 |
+| I2 | DH-2b website: the row tick was used without checking `nse_tick.for_month` against the month the page is used in | Fixed in #151 (`rowTickTable(nt, todayIst)` null otherwise, `rowTickNote`, paise with a note) |
+| I3 | OH-1: two tests hard-coded the action SHAs, so every Dependabot bump (including #145) would go red | Fixed in #150 (shape-only asserts; proved on a scratch branch with #145's pins: red before, green after) |
+| M1 | `atr14` skipped for ever when any bar of the whole 5-year store was bad | Fixed in #152 (`ATR_WINDOW` 250 bars) |
+| M2 | `month_end_series`: a missing month is silently absent; earlier months not flagged when short | Gap G216 |
+| M3 | `nse_holidays.json` lists 2026 only: from the 31 Dec evening run no order day, so no `nse_tick` (fail closed) | Gap G218 (joins gate D-1) |
+| M4 | The published tick table was never validated by itself | Fixed in #152 (dropped alone by the gate) |
+| M5 | Only 2 vectors for the row tick | Fixed in #151 (1.0 and 5.0 ticks, the month case) |
+| M6 | A fresh squash commit not yet linked to its PR could turn the direct-push check red once | Fixed in #150 (second look after 30 s) |
+| M7 | The planted failure left no `daily-log` record | Fixed in #150 (step-summary line); the record is the run id in the Z.1 record |
+| M8 | `checked_by "claude-session\n"` passed the spot-check pattern | Fixed in #150 (`fullmatch`) |
+| M9 | The clock guard covers only `ff.run(`; other clock defaults unguarded | Gap G220 |
+| M10 | G212 writes no skip reason in the doc (log line only) | Gap G221 (Jay's call) |
+| M11 | The G017 refresh makes the news theme map match more retail and cement names EXACT (information, no rank effect) | Gap G223 |
+
+* Records items: R1 the order-helper and month-end code has never run on the real store or with real BUY rows (every fresh dry run is the synthetic one with 0 BUY): say "built and unit-tested", the first real exercise is the first live list with BUY rows; R2 the NSE tick circular and the note on NSE/CMTR/76441 could not be re-read (NSE hosts refused by the proxy): label [Medium-High] kept, not upgraded; R3 the NF-3 note's "440 passed" was a hand-picked file set that excluded `test_w6_news_engine` (fresh run before the lead fix: 1 failed, 2826 passed, 2 skipped), the quoted figure is the fresh run after the fix, 2832 passed; R4 times in the records are IST only (a builder note carried another zone; converted); R5 the fresh lines q1-q7 are in `plan/Development_Report.md` 3A.27 and the PR bodies must match them.
+* Not checked by the auditor: GitHub check status of the merged heads and PR bodies (GitHub refused for that session), the NSE circular PDFs, a real 390 px browser render, the full suite. The lead's fresh clones and GitHub's `website` job cover the last two.
+* Also found by the Fix A builder, not by the audit: the case-against ATR (check 4) had the same two faults (whole-store bad-bar check, no demerger cut): fixed in #152; check 3 and the research grade replay still read across a cut (G225). Other points from the DH-2b review parked as gaps: G217.
+
+
 **Check 2 fixes (17 Dec 2026, `main` `4f23730`).** Each of the seven fix PRs was built test-first on its own branch (the reproducing test failed before the fix), reviewed by the lead and checked in a fresh clone on the exact tree that went to `main`, stacked in merge order (`python -m pytest -q`: #135 `2738 passed, 2 skipped`, #134 `2752`, #136 `2768`, #137 `2771`, #138 `2807`, #139 `2812`, #140 `2825 passed, 2 skipped in 538.19s (0:08:58)`; `python engine/run_daily.py --dry-run` PASS, schema 2.1, every time); GitHub checks green before each merge. The two backtest reports were re-run after the merge (engine `4f23730`, market-data `bbf7a36`) and pushed to `backtest-log` `1d292a0`; the builder's own runs on the same tree gave identical numbers. Re-audit of the two re-run reports (india-backtest-auditor, fresh session, 17 Dec 2026 about 03:10 IST): AUDIT_CONFIRMED for both - re-runs byte-identical (71 s / 100 s); CAGR 0.11549912, max drawdown -0.24897911, Sharpe 0.400416, Sortino 0.529241, costs Rs 59,045.42, tax Rs 36,633.38 recomputed; verdict FAIL [C1] only (C1 needs 12.41%, misses by 0.86 points; C2 passes by 0.41, C3 by 0.54, C4 0.549, C5 gap 1.15); M4 passes; all 12 series-review rows supported (PNBHOUSING theoretical ex-rights 448.00, MAHLOG 372.02); deflated Sharpe 0.1825 at 920 / 0.1856 at 943 trials - fails at any count; findings low only.
 
 **Check 2 (16 Dec 2026, `main` `586f063`, D46).** Scope: every item merged since A1 - NF-1, NF-2, NF-3, GR-1, GR-2, GR-3,
