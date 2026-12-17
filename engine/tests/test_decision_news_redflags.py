@@ -10,7 +10,7 @@ import pytest
 from decision_helpers import ENGINE, NOW, RF_CFG, env, run
 from sources.nse_mcp import IST
 import build_latest as bl
-from decision import calendar as cal, latest21, newsfeed, redfeed, synthetic
+from decision import calendar as cal, latest21, newsfeed, redfeed, scorecard, synthetic
 from news import validate as news_validate
 
 
@@ -65,11 +65,12 @@ def test_wrong_kind_or_date_is_rejected(tmp_path):
 
 def test_views_map_to_the_contract(syn):
     doc, _, _ = newsfeed.load_day(syn["news"], "2026-12-07")
-    v = {x["id"]: x for x in newsfeed.views_for_day(doc, "2026-12-07")}
+    v = {x["id"]: x for x in newsfeed.views_for_day(doc, HOL)}
     c = v["ET-p5-call-1"]
     assert (c["kind"], c["symbol"], c["resolved"], c["call"], c["target"], c["stop_loss"]) == \
         ("STOCK_CALL", "SYN012", True, "SELL", 90.0, 140.0)
-    assert c["tracked_from"] == "next open 2026-12-07" and c["source_id"] == "b-example--example-securities"
+    # G251: published 07:05 on Mon 7 Dec -> the 09:15 open that day is after publication
+    assert c["tracked_from"] == "VWAP of 2026-12-07, the first session after publication" and c["source_id"] == "b-example--example-securities"
     u = v["Mint-p7-call-1"]
     assert u["symbol"] is None and u["resolved"] is False and u["tracked_from"] is None   # never guessed
     assert v["FE-p3-view-1"]["kind"] == "SECTOR_VIEW" and v["BS-p2-macro-1"]["kind"] == "MACRO"
@@ -82,7 +83,7 @@ def test_call_enum_mapping_keeps_the_original():
     doc = copy.deepcopy(synthetic.facts_doc("2026-12-07"))
     doc["items"]["stock_calls"][0]["fact"]["action"] = "ADD"
     doc["items"]["stock_calls"][1]["fact"]["action"] = "AVOID"
-    v = newsfeed.views_for_day(doc, "2026-12-07")
+    v = newsfeed.views_for_day(doc, HOL)
     assert (v[0]["call"], v[0]["call_text"]) == ("ACCUMULATE", "ADD")
     assert (v[1]["call"], v[1]["call_text"]) == (None, "AVOID")
     calls = newsfeed.calls_from([("2026-12-07", doc)])
@@ -253,3 +254,45 @@ def test_non_session_day_never_reads_an_older_edition_than_the_last_session():
     assert cal.edition_date("2026-12-13", ["2026-12-10"], HOLIDAYS) == dt.date(2026, 12, 11)
     assert cal.edition_date("2026-12-12", ["2026-12-10", "2026-12-11"], HOLIDAYS) == dt.date(2026, 12, 11)
     assert cal.edition_date("2026-12-25", ["2026-12-23"], HOLIDAYS) == dt.date(2026, 12, 24)    # holiday Friday
+
+
+HOL = {"status": "ok", "years": [2026], "dates": {dt.date(2026, 12, 25): "Christmas"}}   # load_holidays keys are dates
+
+
+def _call_doc(published):
+    doc = copy.deepcopy(synthetic.facts_doc("2026-12-07"))
+    doc["generated_at_ist"] = published
+    return doc
+
+
+def test_g251_tracked_from_names_the_scorecard_session_never_next_open():
+    """G251 (Dec10, D109, D132): tracked_from names the session scorecard.first_session_after_publication picks."""
+    cases = [("2026-12-07T10:03:00+05:30", "2026-12-08"),        # read at 10:03 -> T+1
+             ("2026-12-07T09:14:59+05:30", "2026-12-07"),        # before the 09:15 open -> the edition day
+             ("2026-12-07T09:15:00+05:30", "2026-12-08"),        # at the open is not before it
+             ("2026-12-24T10:00:00+05:30", "2026-12-28"),        # skips the 25 Dec holiday and the weekend
+             ("2026-12-07T04:33:00+00:00", "2026-12-08"),        # 10:03 IST written in UTC
+             (None, "2026-12-08"),                               # no time -> the session after the edition date
+             ("not a time", "2026-12-08")]
+    for pub, want in cases:
+        doc = _call_doc(pub)
+        if pub and pub.startswith("2026-12-24"):
+            doc["date"] = "2026-12-24"
+        rows = [r for r in newsfeed.views_for_day(doc, HOL) if r["kind"] == "STOCK_CALL" and r["symbol"]]
+        assert rows, pub
+        for r in rows:
+            assert r["tracked_from"] == f"VWAP of {want}, the first session after publication", (pub, r)
+            assert "next open" not in r["tracked_from"]
+        cal = [d for d in ("2026-12-07", "2026-12-08", "2026-12-24", "2026-12-28")]
+        assert scorecard.first_session_after_publication(cal, doc["date"], pub) == want, pub
+
+
+def test_g251_unresolved_or_directionless_calls_stay_untracked():
+    v = {x["id"]: x for x in newsfeed.views_for_day(_call_doc("2026-12-07T10:03:00+05:30"), HOL)}
+    assert v["Mint-p7-call-1"]["tracked_from"] is None                   # unresolved: never guessed
+
+
+def test_g251_views_for_day_rejects_the_old_next_open_argument():
+    import pytest
+    with pytest.raises(TypeError):
+        newsfeed.views_for_day(_call_doc(None), "2026-12-07")

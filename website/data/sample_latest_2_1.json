@@ -2458,7 +2458,7 @@
    "firm": "Sample Securities (fictional)",
    "source_id": "s1",
    "summary": "Analyst sees steady export growth and new launches; suggests buying near current levels (sample, own words).",
-   "tracked_from": "next open 2026-12-07"
+   "tracked_from": "VWAP of 2026-12-07, the first session after publication"
   },
   {
    "id": "v2",
@@ -2477,7 +2477,7 @@
    "firm": "Sample Broking (fictional)",
    "source_id": "s2",
    "summary": "Weak steel prices and rising debt; analyst prefers to exit on bounces (sample, own words).",
-   "tracked_from": "next open 2026-12-07"
+   "tracked_from": "VWAP of 2026-12-07, the first session after publication"
   },
   {
    "id": "v3",
@@ -2516,7 +2516,7 @@
    "firm": "Sample Broking (fictional)",
    "source_id": "s2",
    "summary": "Analyst suggests staying away until the regulator's order is clear (sample, own words).",
-   "tracked_from": "next open 2026-12-07"
+   "tracked_from": "VWAP of 2026-12-07, the first session after publication"
   },
   {
    "id": "v7",
@@ -2536,7 +2536,7 @@
    "firm": "Sample Capital (fictional)",
    "source_id": "s4",
    "summary": "Analyst would add on dips; rural demand seen recovering (sample, own words).",
-   "tracked_from": "next open 2026-12-07"
+   "tracked_from": "VWAP of 2026-12-07, the first session after publication"
   },
   {
    "id": "v4",

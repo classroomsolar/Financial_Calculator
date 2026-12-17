@@ -310,7 +310,7 @@ def test_newsfeed_keeps_extra_sources_out_of_contract_sections_but_scores_their_
     (tmp_path / DATE / f"facts_{DATE}.json").write_text(json.dumps(doc))
     loaded, _, err = newsfeed.load_day(tmp_path, DATE)
     assert err is None and loaded["schema_version"] == "news-facts-1.1"
-    rows = newsfeed.views_for_day(loaded, "2026-12-10")
+    rows = newsfeed.views_for_day(loaded)
     assert {r["paper"] for r in rows} == {"FE", "ET"}                      # contract C1 only
     assert {c["paper"] for c in newsfeed.calls_from([(DATE, loaded)])} == {"FE", "MAG1"}   # scorecard sees both
     sec = newsfeed.newspapers_section(DATE, loaded, None, None)
