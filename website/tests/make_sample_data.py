@@ -28,6 +28,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# TR-1 (D125): the trim numbers come from the live model file, never typed here
+_SR = json.loads((ROOT / "engine" / "config" / "model.json").read_text())["sell_rules"]
+TRIM_ABOVE, TRIM_TO = _SR["trim_above_weight_pct"], _SR["trim_to_weight_pct"]
 if str(ROOT / "engine") not in sys.path:
     sys.path.insert(0, str(ROOT / "engine"))
 DATA = ROOT / "website" / "data"
@@ -278,8 +281,8 @@ def build() -> dict:
         act("SMPL_DELTA", "SELL", "D22b", "Close is more than 20% below the highest close since entry (trailing stop-loss).",
             [ev("PRICE", "Highest close since entry vs today's close (sample series)."),
              ev("RULE", "Stop-loss: 18% below entry or 20% below the highest close since entry; sell at the next open.")]),
-        act("SMPL_ALPHA", "TRIM", "D22d", "The position grew above 10% of the model portfolio; trim back to 5%.",
-            [ev("RULE", "Trim when a holding is above 10% of the portfolio (sample weight 11.4%)."),
+        act("SMPL_ALPHA", "TRIM", "D22d", f"The position grew above {TRIM_ABOVE}% of the model portfolio; trim back to {TRIM_TO}%.",
+            [ev("RULE", f"Trim when a holding is above {TRIM_ABOVE}% of the portfolio (sample weight 11.4%)."),
              ev("RANK", "Still rank 1: the trim is about risk, not a weaker view.")]),
         act("SMPL_GAMMA", "BUY", "D21", "Entered the top 20 (rank 3, up from 24); all gates pass; sector below the 25% cap.",
             [ev("RANK", "Rank 24 -> 3 (sample)."),
@@ -414,7 +417,7 @@ def build() -> dict:
         "scorecard_rules": {"min_resolved_calls": 30, "cost_pct": 0.22, "prior": "Beta(10,10)", "max_rank_move": 5, "eligible_rank_band": [1, 60], "expiry_trading_days": 30},
         "performance": performance,
         "sell_rules": {"hold_rank": 40, "buy_top_n": 20, "stop_loss_from_entry_pct": 18, "stop_loss_from_high_pct": 20,
-                       "trim_above_weight_pct": 10, "trim_to_weight_pct": 5, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
+                       "trim_above_weight_pct": TRIM_ABOVE, "trim_to_weight_pct": TRIM_TO, "ltcg_delay_rank_band": [41, 50], "ltcg_delay_days": 30,
                        "positions": 20, "position_weight_pct": 5, "sector_cap_pct": 25, "source": "PROJECT_MASTER.md D21-D22"},
         "tax_constants": tax_constants_for(ASOF),
         "watchlist": watch,

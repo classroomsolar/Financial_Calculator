@@ -110,7 +110,7 @@ test('Planner waterfall: emergency -> short-term -> PPF room -> NPS -> equity sp
 });
 
 test('Sell alerts: stop-loss, rank exit, LTCG delay, trim', () => {
-  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 5, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
+  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
   const h = { id: 'S', type: 'STOCK', quantity: 1, avg_cost: 100, buy_date: '2025-12-27' };
   const ca = { checked_from: '2021-12-01', checked_to: '2026-12-04', events: [] };
   const row = r => ({ symbol: 'S', rank: r, decision: r > 40 ? 'AVOID' : 'HOLD', asof: '2026-12-04', corporate_actions: ca, triage_inputs: { red_flags: [] } });
@@ -123,6 +123,26 @@ test('Sell alerts: stop-loss, rank exit, LTCG delay, trim', () => {
   assert.ok(codes(45, 80, 3, 100).includes('STOP_LOSS_ENTRY'));
   assert.ok(codes(45, 80, 3, 100).includes('RANK_EXIT'), 'no LTCG delay when a stop-loss fired');
   assert.deepEqual(codes(5, 120, 11, 120), ['TRIM']);
+});
+
+// TR-1 (D125, Jay 17 Dec 2026): trim back to 10%. The target is read from sell_rules (latest.json), never typed in the
+// code; a trim that sells 0 whole shares gives no TRIM verdict and no ticket (a WATCH note only).
+test('TR-1 trim back to 10%: text from sell_rules, 12.4% sells down, 10.04% of 7 shares is a WATCH note (no ticket)', () => {
+  const rules = { trim_above_weight_pct: 10, trim_to_weight_pct: 10 }, h = { type: 'STOCK', id: 'S', quantity: 100, avg_cost: 100, buy_date: '2026-01-01' };
+  const al = (w, quantity) => W.sellAlerts(h, null, 100, { today: '2026-12-09', weightPct: w, quantity, rules });
+  const big = al(12.4, 100).find(a => a.rule === 'D22d');
+  assert.equal(big.code, 'TRIM');
+  assert.ok(big.text.includes('trim back to 10%') && !/to 5%/.test(big.text), big.text);
+  assert.equal(W.trimQuantity(100, 12.4, rules.trim_to_weight_pct), 19);
+  // no quantity given (older callers): unchanged, TRIM
+  assert.equal(al(10.04, undefined).find(a => a.rule === 'D22d').code, 'TRIM');
+  // 7 shares at 10.04%: 0 whole shares to sell -> WATCH note, never a TRIM verdict or a ticket
+  const tiny = al(10.04, 7).find(a => a.rule === 'D22d');
+  assert.equal(tiny.code, 'TRIM_BELOW_ONE_SHARE'); assert.equal(tiny.severity, 'WATCH');
+  assert.equal(W.holdingVerdict(al(10.04, 7), { holdingType: 'STOCK' }).verdict, 'WATCH');
+  assert.equal(W.holdingVerdict(al(12.4, 100), { holdingType: 'STOCK' }).verdict, 'TRIM');
+  // the ticket itself: 0 shares is not a usable ticket
+  assert.equal(W.orderTicket({ side: 'TRIM', symbol: 'S', quantity: 0, prev_close: 100, live: 94, tc: V.constants['2026-12-04'] }).ok, false);
 });
 
 // Review fixes (PR #8): red-flag levels (D20 / D22c / D22f) and stop-loss vs split/bonus (D22b).
@@ -340,7 +360,7 @@ for (const v of V.portfolio_totals) {
   });
 }
 test('PT1 through the TRIM rule: 8.35% of the full base is not a trim; the old priced-only 10.02% was', () => {
-  const rules = { trim_above_weight_pct: 10, trim_to_weight_pct: 5 }, h = { type: 'STOCK', id: 'S', quantity: 1, avg_cost: 90000, buy_date: '2026-01-01' };
+  const rules = { trim_above_weight_pct: 10, trim_to_weight_pct: 10 }, h = { type: 'STOCK', id: 'S', quantity: 1, avg_cost: 90000, buy_date: '2026-01-01' };
   const t = W.portfolioTotals(V.portfolio_totals[0].rows);
   const codes = w => W.sellAlerts(h, null, 100200, { today: '2026-12-09', weightPct: w, rules }).map(a => a.code);
   assert.ok(!codes(Math.round(t.weights[0] * 100) / 100).includes('TRIM'));
@@ -513,7 +533,7 @@ test('Holding verdict: no alert that is not one of the sell rules can ever give 
   for (const bad of [null, undefined, [], [null, 7, 'x'], [{}]]) assert.notEqual(W.holdingVerdict(bad).verdict, 'SELL');
 });
 test('Holding verdict end to end from sellAlerts: the existing D22 alerts are used, not written twice', () => {
-  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 5, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
+  const rules = { hold_rank: 40, stop_loss_from_entry_pct: 18, stop_loss_from_high_pct: 20, trim_above_weight_pct: 10, trim_to_weight_pct: 10, ltcg_delay_rank_band: [41, 50], ltcg_delay_days: 30 };
   const h = { type: 'STOCK', id: 'SYNTH_A', quantity: 10, avg_cost: 100, buy_date: '2026-06-01', cost_basis: 'broker_adjusted' };
   const row = (rank, decision) => ({ symbol: 'SYNTH_A', rank, decision, reasons: [], flags: [], asof: '2026-12-04', triage_inputs: { red_flags: [] } });
   const run = (r, close, ctx) => W.holdingVerdict(W.sellAlerts(h, r, close, { today: '2026-12-07', rules, tax: { longTermMonths: 12 }, highest: { value: 110 }, redFlags: [], ...ctx }), { ranked: r && r.rank !== null });

@@ -22,7 +22,7 @@
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
-  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
+  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
@@ -901,7 +901,7 @@
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
            it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
-        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
+        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100, quantity: it.pos.ok ? it.pos.quantity : null, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
       } else it.alerts = [];
       it.tri = W.triage(h, it.price, it.row, today, tot.weight_base, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf });
       it.goal0 = W.afterCostCheck(h, it.close, today, T.tc, { row: it.row });            // before any exemption

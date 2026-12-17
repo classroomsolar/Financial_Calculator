@@ -38,6 +38,7 @@
   "min_store_coverage_note": "Store coverage gate (audit 9 Dec 2026, CODE-01). Share of the universe symbols that must have a RAW bar on the data date (engine/decision/prices.py store_coverage). Below it the run marks the data stale with reason 'STORE_INCOMPLETE: <n> of <N> symbols have the <date> bar', adds the no-new-buys reason STORE_INCOMPLETE and publishes no BUY (engine/validate_latest_json.py checks it). 0.97 of 500 = 485: a few suspended or source-gap stocks do not block the list (the worst session of the last 260 in the 9 Dec 2026 store had 481 of 500, on symbols not yet listed), a half-finished market_data job does. The manifest's 'pending' list alone never blocks (one suspended stock stays pending by design); its length is reported in pipeline_status.sources.market_data_store.pending. Design choice, not a market number.",
   "price_history_sessions": 260,
   "price_history_note": "latest.json price_history: adjusted closes for the last 260 store sessions (about 12 months) so the browser can find the highest close since Sir's buy date (D22b); older buy dates show 'at least'.",
+  "trim_to_weight_note": "D125 (Jay, 17 Dec 2026, S11 / G154): a holding above trim_above_weight_pct of the model portfolio is trimmed back to trim_to_weight_pct = 10 (it was 5 until 17 Dec 2026). Both numbers are read from here by engine/decision/rules.py, the backtest (engine/backtest.py default_settings) and the website (latest.json sell_rules); never typed elsewhere. A trim worth less than one share gives a WATCH row, no order (TR-1).",
   "sell_rules": {
     "buy_top_n": 20,
     "hold_rank": 40,
@@ -47,7 +48,7 @@
     "stop_loss_from_entry_pct": 18,
     "stop_loss_from_high_pct": 20,
     "trim_above_weight_pct": 10,
-    "trim_to_weight_pct": 5,
+    "trim_to_weight_pct": 10,
     "ltcg_delay_rank_band": [
       41,
       50

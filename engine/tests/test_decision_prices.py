@@ -131,7 +131,7 @@ def test_model_json_step3_keys_documented():
     assert (sr["buy_top_n"], sr["hold_rank"], sr["positions"], sr["position_weight_pct"], sr["sector_cap_pct"]) == \
         (20, 40, 20, 5, 25)
     assert (sr["stop_loss_from_entry_pct"], sr["stop_loss_from_high_pct"], sr["trim_above_weight_pct"],
-            sr["trim_to_weight_pct"], sr["ltcg_delay_rank_band"], sr["ltcg_delay_days"]) == (18, 20, 10, 5, [41, 50], 30)
+            sr["trim_to_weight_pct"], sr["ltcg_delay_rank_band"], sr["ltcg_delay_days"]) == (18, 20, 10, 10, [41, 50], 30)
     sc = m["scorecard"]
     assert (sc["min_resolved_calls"], sc["cost_pct"], sc["prior_alpha"], sc["prior_beta"], sc["max_rank_move"],
             sc["eligible_rank_band"], sc["expiry_trading_days"]) == (30, 0.22, 10, 10, 5, [1, 60], 30)

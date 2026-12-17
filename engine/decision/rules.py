@@ -28,8 +28,9 @@ Signals use the close of the signal session T (data_asof); every action executes
   SELL D22a  rank worse than 40 (or no rank: left the universe / liquidity screen) at the weekly check
   WATCH D22f a D22a exit for a stock ranked 41-50 that turns long-term within 30 days waits for LTCG
              (never for D22b or D22c)
-  TRIM D22d  a holding above 10% of the model portfolio -> back to 5%            (daily; not ordered again while
-             an earlier TRIM of the same stock is still waiting for its fill)
+  TRIM D22d  a holding above 10% of the model portfolio -> back to 10% (D125, Jay 17 Dec 2026; both numbers read
+             from model.json sell_rules). Daily; not ordered again while an earlier TRIM of the same stock is still
+             waiting for its fill; a trim worth less than one share (at the close) is a WATCH row, never an order (TR-1)
   BUY  D21   at the weekly check: watchlist decision BUY (top 20, every gate passed, no red flag of either
              level), a free slot of the 20, and the sector at or below 25% (5 positions x 5%) after the buy.
              A symbol with ANY row in the run's red flags (ctx flags, the same rows the SELL/WATCH logic uses)
@@ -628,12 +629,21 @@ def decide(ctx: dict) -> tuple[list[dict], list[dict]]:
             # hides a SELL: the red-flag, stop-loss and rank-exit checks above have already run.
             if w > sr["trim_above_weight_pct"] and (sym, "TRIM") not in pending:
                 frac = 1 - sr["trim_to_weight_pct"] / w
-                emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
-                     f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
-                     [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close).", src, asof),
-                      _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
-                     order={"side": "TRIM", "fraction": round(frac, 6)})
-                continue
+                if m["value"] * frac < m["close"]:
+                    # TR-1 churn guard: back to 10% a holding just above the line would be trimmed by a sliver over
+                    # and over. Less than one share to sell -> information only (G174 / MB-1 owns a minimum order)
+                    emit(sym, "WATCH", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
+                         f"{sr['trim_above_weight_pct']}%, but the trim back to {sr['trim_to_weight_pct']}% is less than "
+                         "one share: no order.",
+                         [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close): "
+                                      f"worth Rs {m['value'] * frac:,.0f}, one share is {m['close']:.2f}.", src, asof)])
+                else:
+                    emit(sym, "TRIM", "D22d", f"The position is {_pct(w)} of the model portfolio, above "
+                         f"{sr['trim_above_weight_pct']}%: trim back to {sr['trim_to_weight_pct']}%.",
+                         [_ev("RULE", f"Trim above {sr['trim_above_weight_pct']}% (weight {_pct(w)} at the close).", src, asof),
+                          _ev("RANK", f"Rank {(r or {}).get('rank')}: the trim is about risk, not a weaker view.", src, asof)],
+                         order={"side": "TRIM", "fraction": round(frac, 6)})
+                    continue
         if ctx["weekly"] and isinstance(ctx.get("profit_review"), dict):
             # D22e (ST7-8, G035): weekly profit sell-review; never an order. SELL / TRIM rows above `continue` first
             pr = profit_review(pos, m, asof, ex, ctx["costs"], ctx["profit_review"],

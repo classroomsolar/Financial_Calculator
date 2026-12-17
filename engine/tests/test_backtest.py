@@ -15,6 +15,7 @@ import pytest
 
 import backtest as bt
 import costs_tax
+from pathlib import Path
 import index_history
 import scoring
 from tests import backtest_fixtures as fx
@@ -746,7 +747,7 @@ def test_families_registered_before_the_run():
     assert {1, 2, 3, 4, 5, 6, 7} <= fams
     d = bt.default_settings(MODEL)
     assert d["score"] == "model" and d["stop_mode"] == "fixed" and d["trend"] == "off" and d["winner"] == "today"
-    assert d["buy_top"] is None and d["trim_to"] is None and d["trim_check_only"] is False
+    assert d["buy_top"] is None and d["trim_to"] == 0.10 and d["trim_check_only"] is False   # D125: base trim target 10%
     for key, f in bt.FAMILIES.items():
         assert set(f["settings"]) <= set(d), key
         assert f["label"] and f["rule"]
@@ -861,17 +862,29 @@ def test_family6_trend_filter_blocks_long_downtrend_buys():
     assert [o["symbol"] for o in out if o["kind"] == "buy"] == ["N2"]
 
 
-def test_family7_winner_handling_known_answer():
-    # (1)+(2): trim above 10% back to 10% (not 5%): a 15% holding sells one third
-    st = settings(trim_to=0.10)
+def test_trim_back_to_ten_percent_is_the_backtest_base_rule():
+    """TR-1 (D125, Jay 17 Dec 2026): the backtest base trims above 10% back to 10%, read from the same model.json key
+    the live rules use (trim_to_weight_pct), so live and backtest agree. A 15% holding sells one third; the old
+    5% rule (trim_to=0.05) is still reachable as a setting and sells two thirds. The old family-7 variant
+    'f7_trim_to_10' is retired because it now equals the base."""
+    model = json.loads((Path(bt.ENGINE) / "config" / "model.json").read_text())
+    sr = model["sell_rules"]
+    assert (sr["trim_above_weight_pct"], sr["trim_to_weight_pct"]) == (10, 10)
+    assert bt.default_settings(model)["trim_to"] == sr["trim_to_weight_pct"] / 100
+    assert "f7_trim_to_10" not in bt.FAMILIES
+    st = settings()
+    assert st["trim_to"] == 0.10
     out = _decide({"W": _held(value=150_000.0)}, _rows({"W": 1}), st)
     t = [o for o in out if o["kind"] == "trim"]
     assert len(t) == 1 and math.isclose(t[0]["fraction"], 1 - 0.10 / 0.15, rel_tol=1e-6)
-    # today's rule trims the same holding back to 5%
-    t0 = [o for o in _decide({"W": _held(value=150_000.0)}, _rows({"W": 1}), settings()) if o["kind"] == "trim"]
+    t0 = [o for o in _decide({"W": _held(value=150_000.0)}, _rows({"W": 1}), settings(trim_to=0.05)) if o["kind"] == "trim"]
     assert math.isclose(t0[0]["fraction"], 1 - 0.05 / 0.15, rel_tol=1e-6)
+
+
+def test_family7_winner_handling_known_answer():
+    # (the old trim-to-10 variant is now the base rule: test_trim_back_to_ten_percent_is_the_backtest_base_rule)
     # 6.10f cap at the checks only: no trim between checks
-    cap = settings(trim_above=0.05, trim_check_only=True)
+    cap = settings(trim_above=0.05, trim_to=0.05, trim_check_only=True)
     assert [o for o in _decide({"W": _held(value=60_000.0)}, _rows({"W": 1}), cap, is_check=False)
             if o["kind"] == "trim"] == []
     assert [o["kind"] for o in _decide({"W": _held(value=60_000.0)}, _rows({"W": 1}), cap, is_check=True)] == ["trim"]

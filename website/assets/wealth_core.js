@@ -691,7 +691,13 @@
       if (row.decision === 'INSUFFICIENT_DATA') alerts.push({ code: 'NEEDS_DATA', rule: 'data', severity: 'INFO', text: 'Model inputs missing: ' + (row.missing || []).join(', ') });
     } else if (!row) alerts.push({ code: 'NOT_IN_MODEL_DATA', rule: 'data', severity: 'INFO', text: 'Not in latest.json: add it to the engine universe to get a rank.' });
     var trimAbove = num(r.trim_above_weight_pct), trimTo = num(r.trim_to_weight_pct), w = num(ctx.weightPct);
-    if (w !== null && trimAbove !== null && w > trimAbove) alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
+    if (w !== null && trimAbove !== null && w > trimAbove) {
+      // TR-1 (D125): back to trimTo (sell_rules.trim_to_weight_pct from latest.json). When the caller gives the share count
+      // and the trim is 0 whole shares there is nothing to order: a WATCH note, never a TRIM verdict or ticket.
+      var tq = num(ctx.quantity) !== null && trimTo !== null ? trimQuantity(ctx.quantity, w, trimTo) : null;
+      if (tq === 0) alerts.push({ code: 'TRIM_BELOW_ONE_SHARE', rule: 'D22d', severity: 'WATCH', text: 'Weight ' + w + '% is above ' + trimAbove + '%, but the trim back to ' + trimTo + '% is less than one share: no order.' });
+      else alerts.push({ code: 'TRIM', rule: 'D22d', severity: 'TRIM', text: 'Weight ' + w + '% is above ' + trimAbove + '%: trim back to ' + trimTo + '%.' });
+    }
     return alerts;
   }
 
@@ -1092,7 +1098,7 @@
    * written twice), plus the three small alert makers below. */
   var SELL_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, RED_FLAG_CONFIRMED: 1, RANK_EXIT: 1 };
   var ALGO_SELL_CODES = { ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
-  var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1 };       // not applied across a demerger (CODE-03)
+  var PRICE_RULE_CODES = { STOP_LOSS_ENTRY: 1, STOP_LOSS_TRAIL: 1, TRIM: 1, TRIM_BELOW_ONE_SHARE: 1 };       // not applied across a demerger (CODE-03)
   // not applied while an unadjusted demerger is in the engine's lookback, bought before or after it (G001 / G125)
   var LOOKBACK_RULE_CODES = { RANK_EXIT: 1, ALGO_EXIT: 1, ALGO_STOPPED: 1, ALGO_TARGET_HIT: 1, ALGO_EXITED: 1, ALGO_EXPIRED: 1 };
   var DATA_CODES = { NEEDS_DATA: 1, NOT_IN_MODEL_DATA: 1, COST_BASIS_CHECK: 1, DEMERGER_CHECK: 1, PRICE_MISSING: 1, CASH_EVENT_CHECK: 1 };

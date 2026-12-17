@@ -220,7 +220,7 @@ def test_price_coverage_drops_member_rows_before_a_proven_listing():
 def test_every_live_sell_rule_key_is_used_by_the_backtest():
     """A new key in model.json sell_rules must be replayed by the backtest (or listed on purpose) - BT-07."""
     model = json.loads((Path(backtest.ENGINE) / "config" / "model.json").read_text())
-    keys = {k for k in model["sell_rules"] if k not in ("source", "trim_to_weight_pct")}
+    keys = {k for k in model["sell_rules"] if k != "source"}
     src = Path(backtest.__file__).read_text()
     assert keys <= set(backtest.MODEL_JSON_KEYS_USED)
     assert all(f'sr["{k}"]' in src for k in backtest.MODEL_JSON_KEYS_USED)

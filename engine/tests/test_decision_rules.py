@@ -152,14 +152,34 @@ def test_left_universe_exits_but_insufficient_data_does_not():
 
 
 # ---------------- trim D22d ----------------
-def test_trim_above_10pct_back_to_5pct():
+def test_trim_back_to_ten_percent():
+    """TR-1 (D125, Jay 17 Dec 2026): a holding above 10% of the model portfolio is trimmed back to 10%, not 5%.
+    Both numbers are read from model.json (never typed in the rule); 15% -> sell one third of the position."""
+    assert (SR["trim_above_weight_pct"], SR["trim_to_weight_pct"]) == (10, 10)
     series = flat(50, lambda i, n: 100.0 if i < n - 1 else 300.0)            # 50,000 -> 150,000
     state = {"cash": 850_000.0, "positions": {"AAA": pos(50)}, "pending": []}  # value 1,000,000 -> 15%
     acts, orders = rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 3)}, state=state,
                                     weekly=False))
     a = acts[0]
     assert (a["action"], a["rule"]) == ("TRIM", "D22d") and "15.0%" in a["reason"]
-    assert orders[0]["side"] == "TRIM" and orders[0]["fraction"] == pytest.approx(1 - 5 / 15, abs=1e-6)
+    assert "trim back to 10%" in a["reason"] and "5%" not in a["reason"].replace("15.0%", "")
+    assert orders[0]["side"] == "TRIM" and orders[0]["fraction"] == pytest.approx(1 - 10 / 15, abs=1e-6)
+
+
+def test_trim_below_one_share_is_watch_not_an_order():
+    """TR-1 churn guard: with 'back to 10%' a holding that drifts just above 10% would be trimmed by a sliver again
+    and again. A trim worth less than one share (at the close) gives a WATCH row and NO order; the same holding at
+    12.4% still gets its order. Rs 5,000 a share: 10.04% of Rs 10 lakh = 20 shares, the trim is 0.4% = Rs 400."""
+    def run(invested):
+        series = flat(50, lambda i, n: 5000.0)
+        state = {"cash": 1_000_000.0 - invested, "positions": {"AAA": pos(50, invested=invested)}, "pending": []}
+        return rules.decide(ctx(ps=FakeStore({"AAA": series}), rows={"AAA": row("AAA", 3)}, state=state, weekly=False))
+    acts, orders = run(100_400.0)                                             # 10.04%: trim Rs 400 < one share
+    assert orders == [] and [(a["action"], a["rule"]) for a in acts] == [("WATCH", "D22d")]
+    assert "less than one share" in acts[0]["reason"] and "10.0" in acts[0]["reason"]
+    acts, orders = run(124_000.0)                                             # 12.4%: trim Rs 24,000 = 4.8 shares
+    assert [(a["action"], a["rule"]) for a in acts] == [("TRIM", "D22d")]
+    assert orders[0]["fraction"] == pytest.approx(1 - 10 / 12.4, abs=1e-6)
 
 
 # ---------------- unadjusted demerger (G001 phase 1, B1-1): fail closed, never a false rank exit ----------------
