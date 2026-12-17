@@ -1,0 +1,6217 @@
+{
+ "schema_version": "news-facts-1.1",
+ "kind": "newspaper_facts",
+ "date": "2026-12-17",
+ "generated_at_ist": "2026-12-17T10:22:57+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "BS",
+   "status": "READ",
+   "pages_total": 24,
+   "pages_read": 24,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "items": {
+  "market_views": [
+   {
+    "id": "BS-p16-market-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "market_text": "Nifty 50 and BSE Sensex",
+     "stance": "BEARISH",
+     "levels_text": "Nifty 50: 25,666.70 (-0.9%); BSE Sensex: 83,537.32 (-1.09%)",
+     "horizon_text": "December 16, 2026",
+     "expert_name": null,
+     "firm": null,
+     "summary": "Indian benchmark indices fell on Wednesday as fears of Federal Reserve rate hikes, a firmer rupee, and microfinance concerns triggered selling across IT and banking stocks."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-market-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "market_text": "Indian stock market (Nifty 50, Sensex)",
+     "stance": "NEUTRAL",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Sham Chandak",
+     "firm": "Elios Financial Services",
+     "summary": "Chandak stated the EU trade pact was already factored in, while investors remain cautious on pricing the interim US trade deal until finer details emerge."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-market-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "market_text": "Indian equity market",
+     "stance": "BULLISH",
+     "levels_text": null,
+     "horizon_text": "by mid-January",
+     "expert_name": "Narinder Wadhwa",
+     "firm": "SKI Capital Services",
+     "summary": "Wadhwa expects a lag effect, with Indian equities likely to react positively to the US, Canada, and EU trade agreements by mid-January as offshore managers return."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-market-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "market_text": "Tech sector and equity markets",
+     "stance": "MIXED",
+     "levels_text": null,
+     "horizon_text": null,
+     "expert_name": "Aneeka Gupta",
+     "firm": "WisdomTree",
+     "summary": "Gupta noted investors want confidence that the AI boom can persist despite elevated borrowing costs, needing either lower US rates or clearer tech sector signals."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-market-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "market_text": "Nifty 50",
+     "stance": "BULLISH",
+     "levels_text": "29,500",
+     "horizon_text": "by December 2027",
+     "expert_name": null,
+     "firm": "Jefferies",
+     "summary": "Jefferies projects Indian corporate earnings growth will beat emerging market peers, helping sustain premium valuations and taking the Nifty 50 to 29,500 by December 2027."
+    },
+    "derived": {},
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "views": [
+   {
+    "id": "BS-p1-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 1,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 1,
+     "kind": "POLICY",
+     "subject_text": "India-EU trade agreement",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "India and the European Union signed a landmark trade pact unlocking a $25 trillion market."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "kind": "POLICY",
+     "subject_text": "India-EU free trade agreement",
+     "stance": "BULLISH",
+     "horizon_text": "three to four months",
+     "expert_name": null,
+     "firm": null,
+     "summary": "India and the EU signed a major bilateral trade pact covering nearly two billion people and a market exceeding $25 trillion, easing tariff disadvantages for Indian exporters."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 27,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "kind": "COMMODITY",
+     "subject_text": "India-US LNG, LPG and crude oil trade",
+     "stance": "MIXED",
+     "horizon_text": "next five years",
+     "expert_name": "Harshraj Aggarwal",
+     "firm": "Yes Securities",
+     "summary": "LNG and LPG, rather than light crude oil, will drive India-US energy trade because Indian refineries favour medium-sour grades and US crude freight economics softened."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "kind": "RATES",
+     "subject_text": "Bank term deposit interest rates",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Major Indian banks including HDFC Bank, SBI, and ICICI Bank raised interest rates on retail term deposits across select tenures."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "kind": "SECTOR",
+     "subject_text": "Indian auto component industry",
+     "stance": "BULLISH",
+     "horizon_text": "FY27",
+     "expert_name": "Anjali Singh",
+     "firm": "Automotive Component Manufacturers Association of India (Acma)",
+     "summary": "Acma expects domestic auto component growth to exceed 10% in FY27, backed by local demand, capacity expansion, and upcoming trade agreements despite raw material and tariff pressures."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Indian auto component industry"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 27,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "kind": "POLICY",
+     "subject_text": "Medical device import duties and GST ahead of Budget 2027-28",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": "Pavan Choudary; Rajiv Nath; Himanshu Baid",
+     "firm": "MTaI; AiMeD; Poly Medicure",
+     "summary": "Multinational medtech firms want lower customs duties and cess removal for affordability, while domestic makers oppose finished-import duty cuts and seek raw-material duty and GST reductions."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Indian automobiles and auto component exports to EU",
+     "stance": "BULLISH",
+     "horizon_text": "14 years",
+     "expert_name": "Sriram Viji",
+     "firm": "ACMA / Brakes India",
+     "summary": "The India-EU FTA grants an annual quota rising to 625,000 Indian vehicles and full CKD liberalisation, strengthening India's export manufacturing and component sourcing case."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Indian automobiles and auto component exports to EU"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Pharmaceuticals and medical devices under India-EU FTA",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Rajiv Nath",
+     "firm": "Association of Indian Medical Device Industry (AiMeD)",
+     "summary": "Indian generic drugmakers gain from EU regulatory alignment without extra IP obligations, while medical devices benefit from tariff elimination up to 6.7% across 99.1% of lines."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN060101",
+      "name": "Pharmaceuticals & Biotechnology",
+      "path": [
+       "Healthcare",
+       "Healthcare",
+       "Pharmaceuticals & Biotechnology"
+      ],
+      "text": "Pharmaceuticals and medical devices under India-EU FTA"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Indian steel exports and EU CBAM",
+     "stance": "MIXED",
+     "horizon_text": "two years",
+     "expert_name": null,
+     "firm": null,
+     "summary": "India obtained a 1.94 mt EU steel quota and MFN treatment on CBAM flexibilities plus €500 million climate support, though no carbon border tax exemption was granted."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "basic_industry",
+      "code": "IN010301004",
+      "name": "Iron & Steel",
+      "path": [
+       "Commodities",
+       "Metals & Mining",
+       "Ferrous Metals",
+       "Iron & Steel"
+      ],
+      "text": "Indian steel exports and EU CBAM"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 27,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "GLOBAL",
+     "subject_text": "India global trade agreements",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "India now has trade pacts concluded or under negotiation with partners representing half of global GDP, including recent milestones with Canada, the US, and the EU."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "THEME",
+     "subject_text": "Indian student and skilled professional mobility to Europe",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Aritra Ghosal; Madhur Gujar; Saurabh Arora",
+     "firm": "OneStep Global; amber; University Living",
+     "summary": "The EU pact creates facilitative frameworks for student entry, post-study work, and professional mobility across 144 subsectors, though member-state visa rules still apply."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Electronic payments, IT/ITeS and Global Capability Centres",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "India-EU FTA commitments on digitally delivered services across 144 subsectors and fast-payment linking like UPI will boost Indian IT firms and GCC expansion."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0801",
+      "name": "Information Technology",
+      "path": [
+       "Information Technology",
+       "Information Technology"
+      ],
+      "text": "Electronic payments, IT/ITeS and Global Capability Centres"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-view-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "kind": "SECTOR",
+     "subject_text": "Agriculture, marine and textile exports to EU",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Preferential EU access across 87% of farm tariff lines should aid shrimp, rice, coffee, spices, and textiles, though strict phytosanitary non-tariff barriers remain."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0203",
+      "name": "Textiles",
+      "path": [
+       "Consumer Discretionary",
+       "Textiles"
+      ],
+      "text": "Agriculture, marine and textile exports to EU"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "kind": "THEME",
+     "subject_text": "Enterprise IT budgets and post-quantum cryptography",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": "Harrick Vin",
+     "firm": "Tata Consultancy Services (TCS)",
+     "summary": "Post-quantum cryptography migration is turning cybersecurity into a transformation expense that will compete directly with AI projects and force enterprise tech budget reviews."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "kind": "POLICY",
+     "subject_text": "Indian accounting and audit firms",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Nirmala Sitharaman",
+     "firm": "Ministry of Finance",
+     "summary": "Finance Minister Sitharaman urged Indian audit and accounting firms to consolidate, invest in AI and Big Data, and expand internationally to serve global markets."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "kind": "MACRO",
+     "subject_text": "International financing for Indian issuers",
+     "stance": "BULLISH",
+     "horizon_text": "longer term",
+     "expert_name": "Wendy Cheong",
+     "firm": "Moody's Ratings",
+     "summary": "Infrastructure, energy transition, banks, and large Indian firms will drive overseas financing demand as global investors seek diversification into solid Indian credits."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "kind": "MACRO",
+     "subject_text": "India private sector activity (HSBC Flash PMI)",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Pranjul Bhandari",
+     "firm": "HSBC",
+     "summary": "India's private sector growth hit a seven-month high in December with the Flash Composite PMI rising to 58.2 on strong domestic sales and manufacturing momentum."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "kind": "COMMODITY",
+     "subject_text": "India-US crude oil, strategic reserves and refining",
+     "stance": "BULLISH",
+     "horizon_text": "by 2027",
+     "expert_name": "Abhishek Ranjan",
+     "firm": "S&P Global Energy CERA",
+     "summary": "Bilateral energy cooperation could diversify India's crude slate including Venezuelan supplies, enable US participation in strategic reserves, and expand refined product export opportunities."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-view-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "kind": "RATES",
+     "subject_text": "Retail term deposit rates across Indian banks",
+     "stance": "NOT_STATED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "HDFC Bank, SBI, ICICI Bank, and AU Small Finance Bank raised retail fixed deposit interest rates by 15 to 45 basis points across select tenures."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "POLICY",
+     "subject_text": "India-US interim bilateral trade agreement",
+     "stance": "MIXED",
+     "horizon_text": "five years",
+     "expert_name": "Mallikarjun Kharge; Jairam Ramesh; Sambit Patra; Vikram Misri",
+     "firm": null,
+     "summary": "Trump's remarks that India will cut industrial tariffs and buy US coal sparked Opposition criticism over farm and MSME risks, while officials cited broader bilateral progress."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "COMMODITY",
+     "subject_text": "Indian sugar production and ethanol feedstock",
+     "stance": "BEARISH",
+     "horizon_text": "2026-27 and 2027-28 seasons",
+     "expert_name": "Harshwardhan Shahajirao Patil",
+     "firm": "National Federation of Cooperative Sugar Factories (NFCSF)",
+     "summary": "Drought left only 30% sugarcane planting in three key states, threatening sub-20 mt sugar output in 2027-28, while low ethanol allocation strains mills."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "POLICY",
+     "subject_text": "Infrastructure status for dredging vessels",
+     "stance": "BULLISH",
+     "horizon_text": "next decade",
+     "expert_name": null,
+     "firm": "NITI Aayog",
+     "summary": "NITI Aayog proposed granting infrastructure status to dredgers, five-year security clearances, and ₹11,500 crore investment over ten years to boost domestic dredging and shipbuilding."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "SECTOR",
+     "subject_text": "Indian tourism sector economic contribution",
+     "stance": "BULLISH",
+     "horizon_text": null,
+     "expert_name": "Bhuvnesh Kumar",
+     "firm": "Ministry of Tourism",
+     "summary": "Tourism's true GDP contribution is much higher than the outdated 5.22% FY24 figure, prompting revival of the tourism satellite account and passenger surveys."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Indian tourism sector economic contribution"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "POLICY",
+     "subject_text": "Delhi residential circle rate revision",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "Bhupendra Pratap Singh; Santhosh Kumar; Harsh Vardhan Bansal; Amit Goyal",
+     "firm": "Mortgage Valuation Experts; Anarock; Naredco Delhi; India Sotheby's International Realty",
+     "summary": "Delhi's 10-20% residential circle rate hike after 12 years is unlikely to raise costs for most buyers since transactions already occur above notified benchmarks."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-view-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "kind": "POLICY",
+     "subject_text": "Industry-aligned higher education curricula and apprenticeships",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "Anandrao Patil",
+     "firm": "Department of Higher Education",
+     "summary": "Eight sectoral task forces are shaping new IIT and IIM courses, while officials urged companies to deepen university research ties and expand MSME apprenticeships."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "kind": "GLOBAL",
+     "subject_text": "G20 summit, global trade realignment and US-China ties",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Brazil, Canada, and Mexico launched a trade and climate pact without the US at G20 Florida, while Trump and Xi agreed to chip cooperation without clarity on extending their trade truce."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 31,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "kind": "GLOBAL",
+     "subject_text": "Cuba economy under US sanctions and fuel leverage",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Mauricio Claver-Carone",
+     "firm": null,
+     "summary": "US sanctions and oil cutoffs made Washington Cuba's largest trade partner and main fuel supplier, deepening a humanitarian crisis while forcing capitalist concessions."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "kind": "POLICY",
+     "subject_text": "UK universal household fee for BBC funding",
+     "stance": "NEUTRAL",
+     "horizon_text": "from 2028",
+     "expert_name": "Andy Burnham",
+     "firm": "UK Government",
+     "summary": "UK Prime Minister Burnham proposed replacing the £180 TV licence fee with a compulsory £150 annual household charge from 2028, drawing opposition criticism."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "kind": "POLICY",
+     "subject_text": "Mining safety regulation and enforcement",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Editorial flags DGMS staffing shortages and private operator risks after the Chinakuri mine blast, urging independent inquiries, mandatory methane audits, and joint owner-contractor accountability."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "kind": "GLOBAL",
+     "subject_text": "G20 Doral Summit and global diplomacy",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "summary": "Editorial observes that the Doral G20 summit sidelined climate, tariff, and Ukraine issues in favour of bilateral US deal-making and pragmatic self-interest."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "kind": "POLICY",
+     "subject_text": "Depository account freezes under Securities Markets Code",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "M S Sahoo & Sumit Agrawal",
+     "firm": null,
+     "summary": "Authors explain why securities freezes cannot be treated like cash freezes and advocate a statutory framework in the Securities Markets Code protecting depositories and compensating investors."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "PSU banks and rural lenders",
+     "stance": "BEARISH",
+     "horizon_text": "near-term",
+     "expert_name": "Pabitro Mukherjee",
+     "firm": "Bajaj Broking",
+     "summary": "Mukherjee noted Maharashtra's ₹57,557 crore drought-relief package raised loan recovery and asset quality worries for PSU banks, alongside El Niño risks to rural demand."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN050102",
+      "name": "Banks",
+      "path": [
+       "Financial Services",
+       "Financial Services",
+       "Banks"
+      ],
+      "text": "PSU banks and rural lenders"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "Banking stocks with rural microfinance exposure",
+     "stance": "BEARISH",
+     "horizon_text": "near-term",
+     "expert_name": "Siddhartha Khemka",
+     "firm": "Motilal Oswal",
+     "summary": "Khemka warned weaker Maharashtra collection efficiency flagged by CreditAccess Grameen could lift credit costs and keep lenders exposed to rural microfinance under pressure."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0501",
+      "name": "Financial Services",
+      "path": [
+       "Financial Services",
+       "Financial Services"
+      ],
+      "text": "Banking stocks with rural microfinance exposure"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "Public-sector banks (PSBs)",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Dnyanada Vaidya",
+     "firm": "Axis Securities",
+     "summary": "Vaidya cautioned that Maharashtra's farm relief package may weaken repayment discipline, hurt agricultural loan quality, increase credit costs, and weigh on PSB earnings."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN050102",
+      "name": "Banks",
+      "path": [
+       "Financial Services",
+       "Financial Services",
+       "Banks"
+      ],
+      "text": "Public-sector banks (PSBs)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "Public-sector banks (PSBs)",
+     "stance": "BEARISH",
+     "horizon_text": null,
+     "expert_name": "Karan Gupta",
+     "firm": "India Ratings & Research",
+     "summary": "Gupta said the Supreme Court's retrospective pension revision ruling could impact PSBs more heavily than farm relief, potentially causing a temporary rise in non-performing assets."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "industry",
+      "code": "IN050102",
+      "name": "Banks",
+      "path": [
+       "Financial Services",
+       "Financial Services",
+       "Banks"
+      ],
+      "text": "Public-sector banks (PSBs)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "CURRENCY",
+     "subject_text": "Indian Rupee and trade deficit",
+     "stance": "BEARISH",
+     "horizon_text": "Q3FY27",
+     "expert_name": null,
+     "firm": "BofA Securities",
+     "summary": "BofA Securities analysts expect recent trade deals to marginally ease trade deficit concerns, though a wide Q3FY27 goods deficit could pose headwinds to rupee stability."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "Auto and auto parts, capital goods, EMS, gems & jewellery, textiles & apparel, cables & wires",
+     "stance": "BULLISH",
+     "horizon_text": "long-term",
+     "expert_name": null,
+     "firm": "Motilal Oswal Financial Services",
+     "summary": "Motilal Oswal analysts expect US-exposed export sectors like auto, capital goods, EMS, jewellery, textiles, and cables to be key long-term beneficiaries of tariff concessions."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Auto and auto parts, capital goods, EMS, gems & jewellery, textiles & apparel, cables & wires"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "SECTOR",
+     "subject_text": "Financials, power, hospitals, travel, consumer tech, property (Overweight); IT, staples, energy, mat",
+     "stance": "MIXED",
+     "horizon_text": "FY28",
+     "expert_name": null,
+     "firm": "Jefferies",
+     "summary": "Jefferies is overweight financials, power, hospitals, travel, consumer tech, and property, underweight IT, staples, energy, and materials, and expects strong FY28 earnings acceleration in auto, cement, and telecom."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "UNMAPPED",
+      "level": null,
+      "code": null,
+      "name": null,
+      "path": [],
+      "text": "Financials, power, hospitals, travel, consumer tech, property (Overweight); IT, staples, energy, mat"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 28,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-view-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "kind": "POLICY",
+     "subject_text": "Electronic gold receipts (EGRs) and bullion vault managers",
+     "stance": "NEUTRAL",
+     "horizon_text": "effective January 7",
+     "expert_name": null,
+     "firm": "Sebi",
+     "summary": "Sebi updated norms and standard operating procedures for electronic gold receipts and bullion vault managers, effective January 7, to strengthen storage safety and transparency."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "kind": "SECTOR",
+     "subject_text": "Two-wheeler sector",
+     "stance": "MIXED",
+     "horizon_text": "FY27",
+     "expert_name": null,
+     "firm": "Kotak Research",
+     "summary": "While projecting 14% FY27 industry volume growth, Kotak Research keeps a cautious sector stance citing weak monsoon risk, potential rate hikes, January price hikes, and a high H2FY27 base."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Two-wheeler sector"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 29,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "kind": "SECTOR",
+     "subject_text": "Two-wheeler sector",
+     "stance": "NEUTRAL",
+     "horizon_text": "H2FY27",
+     "expert_name": null,
+     "firm": "Axis Securities",
+     "summary": "Axis Securities believes uneven rural cash flows, high financing costs, post-festival inventory normalisation, and a high FY26 base could moderate two-wheeler demand in H2FY27."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Two-wheeler sector"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "kind": "SECTOR",
+     "subject_text": "Domestic two-wheeler industry (sub-125cc segment)",
+     "stance": "BEARISH",
+     "horizon_text": "effective April 1, 2028",
+     "expert_name": "Kapil Singh",
+     "firm": "Nomura Research",
+     "summary": "Nomura estimates mandatory ABS and helmet rules from April 2028 could raise prices 6-7% and trim domestic two-wheeler volumes 3-4%, impacting entry-level models most."
+    },
+    "derived": {
+     "nse_industry": {
+      "status": "MAPPED_KEYWORD",
+      "level": "sector",
+      "code": "IN0201",
+      "name": "Automobile and Auto Components",
+      "path": [
+       "Consumer Discretionary",
+       "Automobile and Auto Components"
+      ],
+      "text": "Domestic two-wheeler industry (sub-125cc segment)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-view-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "kind": "POLICY",
+     "subject_text": "Priority Sector Lending (PSL) framework",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": "Jayanth Varma",
+     "firm": "Dhirubhai Ambani University",
+     "summary": "Varma noted PSL certificates encourage specialisation and argued a framework review should first measure actual credit gaps before choosing quotas over subsidies or guarantees."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-view-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "kind": "POLICY",
+     "subject_text": "Green finance taxonomy under PSL",
+     "stance": "NEUTRAL",
+     "horizon_text": null,
+     "expert_name": "Sachin Sachdeva",
+     "firm": "Icra",
+     "summary": "Sachdeva said adding climate and transition finance to PSL requires a formal, audited green taxonomy to prevent inconsistent standards and maintain investor confidence."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-view-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "kind": "POLICY",
+     "subject_text": "Priority Sector Lending (PSL) targets and reviews",
+     "stance": "MIXED",
+     "horizon_text": null,
+     "expert_name": "Pratik Shah",
+     "firm": "EY India",
+     "summary": "Shah suggested shifting PSL from uniform compliance toward outcome-based differentiation aligned with bank models, combined with periodic sunset-and-review mechanisms."
+    },
+    "derived": {
+     "nse_industry": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "stock_calls": [
+   {
+    "id": "BS-p16-call-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "HDFC Bank",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies named HDFC Bank among its top 10 India stock picks while remaining overweight on financials."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HDFCBANK",
+      "matched_name": "HDFC Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Bharti",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Bharti among its top 10 India stock picks, expecting telecom earnings acceleration in FY28."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "AMBIGUOUS: Bharti could be BHARTIARTL (Bharti Airtel Ltd.) | BHARTIHEXA (Bharti Hexacom Ltd.)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Eternal",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Eternal among its top 10 India stock picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ETERNAL",
+      "matched_name": "Eternal Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 10,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Adani Energy",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Adani Energy among its top 10 India stock picks while maintaining an overweight stance on power."
+    },
+    "derived": {
+     "resolution": {
+      "status": "SHORT_NAME",
+      "nse_symbol": "ADANIENSOL",
+      "matched_name": "Adani Energy Solutions Ltd.",
+      "in_master": true,
+      "detail": "short form of the listed name, unique in the master"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Max Health",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies named Max Health among its top 10 India stock picks alongside an overweight view on hospitals."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.70, runner-up 0.59)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "TVS",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included TVS among its top 10 India stock picks, projecting strong FY28 auto sector earnings growth."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "AMBIGUOUS: TVS could be TVSMOTOR (TVS Motor Company Ltd.)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "GMR",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included GMR among its top 10 India stock picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.44)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 10,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Lodha",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Lodha among its top 10 India stock picks while remaining overweight on property."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "LODHA",
+      "matched_name": "Lodha Developers Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Groww",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Groww among its top 10 India stock picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "GROWW",
+      "matched_name": "Billionbrains Garage Ventures Ltd.",
+      "in_master": true,
+      "detail": "company text equals the NSE symbol (any letter case)"
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 10,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Welspun Corp.",
+     "ticker_text": null,
+     "action_text": "top 10 picks",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Jefferies",
+     "call_type": "fundamental",
+     "summary": "Jefferies included Welspun Corp. among its top 10 India stock picks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "WELCORP",
+      "matched_name": "Welspun Corp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 11,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-call-11",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "IndusInd Bank",
+     "ticker_text": null,
+     "action_text": "buy",
+     "action": "BUY",
+     "entry_text": null,
+     "target_text": null,
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": null,
+     "call_type": "fundamental",
+     "summary": "Some brokerages upgraded IndusInd Bank to buy and raised target prices after its PACE growth strategy announcement."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INDUSINDBK",
+      "matched_name": "IndusInd Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": null,
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-call-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "action_text": "sell",
+     "action": "SELL",
+     "entry_text": null,
+     "target_text": "₹5,000",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": null,
+     "firm": "Kotak Research",
+     "call_type": "fundamental",
+     "summary": "Kotak Research holds a sell rating on Hero MotoCorp with a ₹5,000 target, forecasting market share loss as buyers upgrade beyond 110cc motorcycles."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹5,000",
+      "parse": "SINGLE",
+      "value": 5000.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-call-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "action_text": "neutral",
+     "action": "OTHER",
+     "entry_text": null,
+     "target_text": "₹5,258",
+     "stop_loss_text": null,
+     "horizon_text": null,
+     "expert_name": "Kapil Singh",
+     "firm": "Nomura Research",
+     "call_type": "fundamental",
+     "summary": "Nomura Research maintains a neutral rating on Hero MotoCorp with a ₹5,258 target price, noting sub-125cc exposure leaves it heavily exposed to upcoming ABS regulations."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     },
+     "entry": null,
+     "target": {
+      "text": "₹5,258",
+      "parse": "SINGLE",
+      "value": 5258.0,
+      "low": null,
+      "high": null
+     },
+     "stop_loss": null
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "company_news": [
+   {
+    "id": "BS-p1-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 1,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 1,
+     "company_text": "Larsen & Toubro (L&T)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Former chairman A M Naik, who led L&T's transformation, passed away."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "LT",
+      "matched_name": "Larsen & Toubro Ltd.",
+      "in_master": true,
+      "detail": "part 'Larsen & Toubro' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 11,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "HDFC Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "HDFC Bank raised term deposit interest rates by up to 35 bps for general citizens and 45 bps for senior citizens, peaking at 6.90% and 7.50%."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HDFCBANK",
+      "matched_name": "HDFC Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 26,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Larsen and Toubro (L&T)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Long-serving former L&T chairman Anilkumar Manibhai Naik died on Wednesday at age 84 after a prolonged illness."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "LT",
+      "matched_name": "Larsen & Toubro Ltd.",
+      "in_master": true,
+      "detail": "part 'Larsen and Toubro' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Reliance Industries",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Reliance Industries uses cost-advantaged US ethane to feed its petrochemical crackers."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "RELIANCE",
+      "matched_name": "Reliance Industries Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 11,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "GAIL and Oil and Natural Gas Corporation (ONGC)",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "GAIL and ONGC are building shipping and cracker capacity to import cost-advantaged US ethane for petrochemicals."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_SYMBOL",
+      "nse_symbol": "ONGC",
+      "matched_name": "Oil & Natural Gas Corporation Ltd.",
+      "in_master": true,
+      "detail": "part 'ONGC' of the printed text (company text in capitals)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Ajax Engineering",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "POSITIVE",
+     "summary": "Ajax Engineering's board approved acquiring Veerya Attachments; shares closed 1.6% higher at ₹676.2."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.90, runner-up 0.88)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 13,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Bhageria Industries",
+     "ticker_text": null,
+     "category": "REGULATORY",
+     "sentiment": "POSITIVE",
+     "summary": "Bhageria Industries received a Swedish agency's GMP compliance certificate for its Vapi API plant; shares closed 3.5% lower at ₹309.7."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.82, runner-up 0.81)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "One Mobikwik Systems",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "One Mobikwik Systems partnered with HDBFS to widen credit access nationwide; shares closed 0.1% lower at ₹220.7."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.56, runner-up 0.49)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Paisalo Digital",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "POSITIVE",
+     "summary": "Paisalo Digital's ₹200 crore Tranche II NCD issue was oversubscribed 1.6 times; shares closed 0.1% higher at ₹74.0."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALL_NSE_NAME",
+      "nse_symbol": "PAISALO",
+      "matched_name": "Paisalo Digital Ltd.",
+      "in_master": false,
+      "detail": "exact listed name; outside the Nifty 500 (NSE equity list, series EQ)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Premier Energies",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Premier Energies formed a strategic partnership with US solar firm Heliene; shares closed 1.7% lower at ₹775.1."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "PREMIERENE",
+      "matched_name": "Premier Energies Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "TVS Motor",
+     "ticker_text": null,
+     "category": "LEGAL",
+     "sentiment": "NEUTRAL",
+     "summary": "Madras High Court assured Lakshmi Venu protection of rights till next hearing in her partition suit over ₹1 trillion TVS family branch assets."
+    },
+    "derived": {
+     "resolution": {
+      "status": "SHORT_NAME",
+      "nse_symbol": "TVSMOTOR",
+      "matched_name": "TVS Motor Company Ltd.",
+      "in_master": true,
+      "detail": "short form of the listed name, unique in the master"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Starlink",
+     "ticker_text": null,
+     "category": "REGULATORY",
+     "sentiment": "NEUTRAL",
+     "summary": "Elon Musk's Starlink applied for two-year experimental spectrum to test made-in-India satcom user terminals."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.57, runner-up 0.57)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Samvardhana Motherson International",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "POSITIVE",
+     "summary": "Motherson announced acquisitions of majority stakes in Philippines-based Integrated Micro-Electronics ($269-291 million equity value) and Japan's Akebono Brake Industry (~$242 million equity value)."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "MOTHERSON",
+      "matched_name": "Samvardhana Motherson International Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Tata Motors Passenger Vehicles (TMPV)",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "TMPV signed a Gujarat MoU to invest ₹4,000 crore in a new Sanand unit, targeting 53% capacity expansion to 1.3 million units by FY31."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TMPV",
+      "matched_name": "Tata Motors Passenger Vehicles Ltd.",
+      "in_master": true,
+      "detail": "part 'Tata Motors Passenger Vehicles' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Air India SATS Airport Services (AISATS)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "AISATS targets at least 10% savings against projected FY27 costs using IoT tracking, procurement controls, and its Ground Data system."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-11",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "VIP Industries",
+     "ticker_text": null,
+     "category": "PRODUCT_LAUNCH",
+     "sentiment": "POSITIVE",
+     "summary": "VIP Industries launched premium luggage brand Savoy Paris (₹10,000-₹22,000) under its VIP 2.0 turnaround plan to lift margins after Q2FY27 EBITDA loss."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.89, runner-up 0.86)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-news-12",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "company_text": "Poly Medicure",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Poly Medicure requested a GST reduction from 18% to 5% on eligible medical device job work and specified parts to ease working capital."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "POLYMED",
+      "matched_name": "Poly Medicure Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Maruti Suzuki",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "India's top passenger vehicle exporter Maruti Suzuki (447,774 exports in FY26) is well positioned to gain from progressive EU tariff cuts on cars and EVs."
+    },
+    "derived": {
+     "resolution": {
+      "status": "ALIAS",
+      "nse_symbol": "MARUTI",
+      "matched_name": "Maruti Suzuki India Ltd.",
+      "in_master": true,
+      "detail": "aliases.csv"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "Renault",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "French automaker Renault confirmed plans earlier this week to manufacture hybrid engines in India for global markets."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.57)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "company_text": "TCS, Infosys and Wipro",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "TCS, Infosys, and Wipro stand to gain from India-EU FTA services market access across 144 subsectors given their existing European footprint."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.48)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Meta",
+     "ticker_text": null,
+     "category": "PRODUCT_LAUNCH",
+     "sentiment": "POSITIVE",
+     "summary": "Meta launched its personalised AI agent Muse in India on iOS with a free tier and paid plans from ₹1,099 to ₹10,900 monthly."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "VyomIC",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "POSITIVE",
+     "summary": "Satellite navigation startup VyomIC raised $11.5 million (about ₹106.5 crore) led by Rainmatter to build an indigenous 250-satellite LEO-PNT constellation."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.44)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Inspur Group / ByteDance",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Firms linked to US-blacklisted Chinese server maker Inspur Group shipped at least $4 billion of servers to ByteDance in Southeast Asia since 2022."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.47, runner-up 0.45)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Emergent",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "SMB AI platform Emergent crossed 13 million users and 14 million projects this year, with India ranking as its second-largest market."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.62, runner-up 0.56)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Anaptyss",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "Anaptyss plans a 200-seater delivery centre in Kolkata before March-end next year and aims to add over 1,000 skilled staff by 2027-end."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Tata Consultancy Services (TCS)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "TCS published a point of view on cyber resilience and is building a platform-led post-quantum cryptography transition approach using its IP."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TCS",
+      "matched_name": "Tata Consultancy Services Ltd.",
+      "in_master": true,
+      "detail": "part 'Tata Consultancy Services' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Rapido (Ownly)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Rapido's zero-commission food delivery platform Ownly crossed 10 million Bengaluru orders, onboarded 100,000 restaurants, and targets 10-fold order growth in 2027."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.46, runner-up 0.44)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Swiggy (Instamart)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Swiggy Instamart's 2026 annual report showed strong quick-commerce demand, including a 455% jump in matcha orders and 41x Dhanteras bullion orders."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SWIGGY",
+      "matched_name": "Swiggy Ltd.",
+      "in_master": true,
+      "detail": "part 'Swiggy' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p8-news-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 8,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 8,
+     "company_text": "Apple and Micron Technology",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "Apple and Micron formed an $8.5 billion memory partnership for 5G modems; Micron will invest $1 billion in Virginia, lifting its shares 7%."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.63, runner-up 0.62)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "Moody's Ratings",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "POSITIVE",
+     "summary": "Moody's Ratings announced opening its sixth India office in GIFT City on January 1, 2027 to provide global-scale credit ratings."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.50, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "IndusInd Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "IndusInd Bank unveiled its PACE roadmap targeting 40% mid-market/supply-chain wholesale share, 65% retail loan share, >1.5% RoA, and ~310 new branches by FY30."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INDUSINDBK",
+      "matched_name": "IndusInd Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "AU Small Finance Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "AU Small Finance Bank hiked peak FD and RD interest rates by 20 bps to 7.60% (general) and 8.10% (senior citizens) effective December 16."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "AUBANK",
+      "matched_name": "AU Small Finance Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "State Bank of India (SBI)",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "SBI raised retail term deposit rates across select tenures and launched a 777-day deposit scheme offering 6.75% interest from December 15."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "SBIN",
+      "matched_name": "State Bank of India",
+      "in_master": true,
+      "detail": "part 'State Bank of India' of the printed text"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "ICICI Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "ICICI Bank increased retail term deposit rates by 15-35 bps for general citizens and 5-45 bps for senior citizens, reaching 7.50%."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "ICICIBANK",
+      "matched_name": "ICICI Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-news-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "company_text": "IDFC First Bank",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "IDFC First Bank's board approved appointing Durgesh Pandey and Joydeep Dutta as additional non-executive independent directors for four years from December 17."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "IDFCFIRSTB",
+      "matched_name": "IDFC First Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "company_text": "OpenAI, Anthropic, Alphabet's Google, Meta, SpaceX, Alibaba and DeepSeek",
+     "ticker_text": null,
+     "category": "LEGAL",
+     "sentiment": "NEGATIVE",
+     "summary": "Five US states sued major American and Chinese AI firms in Rhode Island seeking an injunction against releasing high-risk AI models without independent safety oversight."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.34, runner-up 0.34)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "company_text": "Nvidia Corp",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "California police recovered stolen trucks carrying Nvidia chips valued at over $200 million and arrested two suspects."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.76, runner-up 0.69)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p14-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 14,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 14,
+     "company_text": "Govindam Nutrition Limited",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Published IPO basis of allotment for 40,49,600 shares at ₹178 each, raising ₹7,208.29 lakhs, with BSE SME listing proposed on December 18, 2026."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.54, runner-up 0.53)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p15-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 15,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 15,
+     "company_text": "Sagar Cements Limited",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "NEUTRAL",
+     "summary": "Called NCLT-directed meetings of equity shareholders and unsecured creditors on January 22, 2027 to approve the amalgamation of Andhra Cements with Sagar Cements."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.74, runner-up 0.72)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p15-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 15,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 15,
+     "company_text": "Andhra Cements Limited",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "NEUTRAL",
+     "summary": "Called NCLT-directed meetings of equity shareholders and unsecured creditors on January 21, 2027 to consider its amalgamation into Sagar Cements."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.81, runner-up 0.74)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p15-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 15,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 15,
+     "company_text": "Kinara Capital Private Limited",
+     "ticker_text": null,
+     "category": "MERGER_ACQUISITION",
+     "sentiment": "NEUTRAL",
+     "summary": "Issued public notice for a proposed 100% stake transfer to Harsha Sharda and promoter-led investors, as Patellar, MSDF, BII, and Nuveen propose to exit."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.59, runner-up 0.57)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 24,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "IndusInd Bank",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Unveiled PACE roadmap targeting 1% RoA by FY27-end and 1.5% by FY30, lifting retail loan share to 65%, and adding over 300 branches across FY27-FY28."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "INDUSINDBK",
+      "matched_name": "IndusInd Bank Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "CreditAccess Grameen",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Latest business update showed declining collection efficiency in Maharashtra, sparking concerns over elevated credit costs and pressure on near-term earnings."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "CREDITACC",
+      "matched_name": "CreditAccess Grameen Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Svatantra Microfin",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Ananya Birla-led Svatantra Microfin's ₹2,115 crore IPO received 37% subscription on Day 1, with the qualified institutional buyers portion subscribed 1.07 times."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.54, runner-up 0.54)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "company_text": "Sillverton Industries",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "POSITIVE",
+     "summary": "Paper maker Sillverton Industries' ₹425 crore IPO was fully subscribed at 1.06 times on its opening day, led by 2.47 times subscription from non-institutional investors."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.71, runner-up 0.70)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p17-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 17,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 17,
+     "company_text": "Hero MotoCorp",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Posted a 7.8% Y-o-Y decline in November wholesale volumes as domestic sales fell 7.3% and exports dropped 16.8%, marking five straight months of export declines."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "HEROMOTOCO",
+      "matched_name": "Hero MotoCorp Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 25,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Data Patterns India",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Stock rose 8.7% to close at ₹5,049 on the NSE, emerging as the top gainer among F&O traded stocks."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "DATAPATTNS",
+      "matched_name": "Data Patterns (India) Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Wakefit Innovations",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Shares surged 17.4% to ₹152.7 on the NSE as trading volume jumped 245 times above its two-week average."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.61, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Bajaj Auto",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEGATIVE",
+     "summary": "Stock fell 2.9% to close at ₹10,490.0 on the BSE, snapping a seven-day winning streak."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "BAJAJ-AUTO",
+      "matched_name": "Bajaj Auto Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Leela Palaces Hotels & Resorts",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "POSITIVE",
+     "summary": "Shares hit a fresh high of ₹781, extending their gain to 88% in the current fiscal year."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.49, runner-up 0.46)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "A.K. Spintex",
+     "ticker_text": null,
+     "category": "CAPEX_EXPANSION",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to review a proposal to set up a new food products manufacturing facility in Madhya Pradesh."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.52, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "BPL",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider and approve renewal of bank borrowing limits."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.57)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Dipna Pharma",
+     "ticker_text": null,
+     "category": "RESULTS",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to approve unaudited financial results for the quarter and half year ended September 30, 2026."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.75, runner-up 0.69)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Jenburkt Ph",
+     "ticker_text": null,
+     "category": "DIVIDEND_BUYBACK",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider and approve an open-market buyback of fully paid-up equity shares."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.43, runner-up 0.42)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Jindal Cap",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider increasing authorised share capital and raising funds via preferential equity shares or convertible warrants."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.80, runner-up 0.70)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Maruti Global",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider raising funds through a rights issue of equity shares."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.61, runner-up 0.53)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-11",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Onelife Cap",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider raising funds via an equity rights issue to eligible shareholders."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.52, runner-up 0.52)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-12",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Refex Renewable",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider raising capital through a rights issue of ₹10 face-value equity shares."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.55, runner-up 0.53)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-13",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Standard Cap",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 17 to consider issuing equity shares or convertible securities."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.58, runner-up 0.57)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 13,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-14",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Desco",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 18 to consider issuing equity shares or share warrants on a preferential private placement basis."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.55)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-15",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "IEL",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 18 to consider raising funds via preferential issue or private placement of securities."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.57, runner-up 0.50)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-16",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Riddhi Steel",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 18 to consider raising funds in one or more tranches."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.64)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-17",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Kotak Mah Bank",
+     "ticker_text": null,
+     "category": "FUNDRAISE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 19 to consider an enabling resolution to issue unsecured NCDs, bonds, or debt securities via private placement in FY27-28."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.85, runner-up 0.60)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 23,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-18",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Sam Ind",
+     "ticker_text": null,
+     "category": "MANAGEMENT_CHANGE",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 19 to consider appointing Devraj Singh Badgara as an Additional Non-Executive Non-Independent Director."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.62, runner-up 0.59)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-news-19",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "company_text": "Bandaram",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Board meets on December 21 to consider increasing authorised share capital and amending Clause V of its Memorandum of Association."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.60, runner-up 0.60)"
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-news-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "company_text": "TBO Tek Limited",
+     "ticker_text": null,
+     "category": "OTHER",
+     "sentiment": "NEUTRAL",
+     "summary": "Published postal ballot notice for remote e-voting on special business from December 17, 2026 to January 15, 2027."
+    },
+    "derived": {
+     "resolution": {
+      "status": "EXACT_NAME",
+      "nse_symbol": "TBOTEK",
+      "matched_name": "TBO Tek Ltd.",
+      "in_master": true,
+      "detail": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "red_flags": [
+   {
+    "id": "BS-p3-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "company_text": "Coal India / Eastern Coalfields Ltd",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "A methane blast at ECL's Chinakuri 3 coal mine killed at least 18 workers with 40 trapped, while coal PSUs spent just 0.01-0.04% of FY26 revenue on safety."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.51)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 28,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "company_text": "Nvidia",
+     "ticker_text": null,
+     "type": "other",
+     "other_text": "State Attorney General probe into board oversight, CEO conduct, and customer sus",
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "NY Attorney General subpoenaed Nvidia over board knowledge of CEO Jensen Huang's affairs and dealings with Megaspeed, suspected by US officials of smuggling AI chips to China."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.67, runner-up 0.62)"
+     },
+     "hard_event": false,
+     "adverse_type_known": false
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 27,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "company_text": "Eastern Coalfields Ltd (Coal India Ltd subsidiary)",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "Methane explosion at ECL's Chinakuri No 3 underground coal mine in West Bengal killed 18 workers, amid allegations of unaddressed gas-leak warnings, excessive blasting, and poor ventilation."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.44, runner-up 0.43)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 27,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p22-flag-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 22,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 22,
+     "company_text": "Coal India / Eastern Coalfields",
+     "ticker_text": null,
+     "type": "plant_shutdown_or_major_accident",
+     "other_text": null,
+     "below_investment_grade_or_default": null,
+     "alleged_by_regulator": null,
+     "summary": "All 18 bodies were recovered after the December 13 Chinakuri No. 3 mine blast while about 40 miners remain trapped; CIL and the state announced ₹97 lakh aid per deceased worker."
+    },
+    "derived": {
+     "resolution": {
+      "status": "UNRESOLVED",
+      "nse_symbol": null,
+      "matched_name": null,
+      "in_master": null,
+      "detail": "no clear match (best 0.53, runner-up 0.51)"
+     },
+     "hard_event": false,
+     "adverse_type_known": true
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 31,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ],
+  "macro_figures": [
+   {
+    "id": "BS-p3-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Sensex close",
+     "value_text": "83,537.3",
+     "unit_text": "points",
+     "period_text": "Wednesday",
+     "summary": "BSE Sensex closed at 83,537.3, down 922.6 points over the previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "83,537.3",
+      "parse": "SINGLE",
+      "value": 83537.3,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 12,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Nifty close",
+     "value_text": "25,666.7",
+     "unit_text": "points",
+     "period_text": "Wednesday",
+     "summary": "Nifty closed at 25,666.7, down 233.9 points over the previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "25,666.7",
+      "parse": "SINGLE",
+      "value": 25666.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 11,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Nifty Futures (Dec)",
+     "value_text": "25,733.2",
+     "unit_text": "points",
+     "period_text": "Wednesday",
+     "summary": "December Nifty Futures stood at 25,733.2, a 66.5-point premium on Nifty Spot."
+    },
+    "derived": {
+     "value": {
+      "text": "25,733.2",
+      "parse": "SINGLE",
+      "value": 25733.2,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 12,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "US Dollar spot rate",
+     "value_text": "₹92.1",
+     "unit_text": "per USD",
+     "period_text": "Wednesday 6 pm IST",
+     "summary": "The US dollar stood at ₹92.1 at 6 pm IST compared with ₹92.0 at previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "₹92.1",
+      "parse": "SINGLE",
+      "value": 92.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Euro spot rate",
+     "value_text": "₹98.7",
+     "unit_text": "per Euro",
+     "period_text": "Wednesday 6 pm IST",
+     "summary": "The Euro stood at ₹98.7 at 6 pm IST compared with ₹98.8 at previous close."
+    },
+    "derived": {
+     "value": {
+      "text": "₹98.7",
+      "parse": "SINGLE",
+      "value": 98.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Brent Crude",
+     "value_text": "88.1",
+     "unit_text": "$/bbl",
+     "period_text": "Wednesday 9 pm IST",
+     "summary": "Brent crude traded at $88.1 per barrel at 9 pm IST versus $86.0 previously."
+    },
+    "derived": {
+     "value": {
+      "text": "88.1",
+      "parse": "SINGLE",
+      "value": 88.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Gold price (10gm)",
+     "value_text": "₹1,24,396.0",
+     "unit_text": "per 10gm",
+     "period_text": "Wednesday",
+     "summary": "Gold market rate exclusive of GST stood at ₹1,24,396.0 per 10 grams, down ₹792.0."
+    },
+    "derived": {
+     "value": {
+      "text": "₹1,24,396.0",
+      "parse": "SINGLE",
+      "value": 124396.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "India-EU FTA combined market size",
+     "value_text": "more than $25 trillion",
+     "unit_text": "USD",
+     "period_text": null,
+     "summary": "The India-EU trade deal brings together nearly two billion people in a combined market worth over $25 trillion."
+    },
+    "derived": {
+     "value": {
+      "text": "more than $25 trillion",
+      "parse": "SINGLE",
+      "value": 25.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-9",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "India US goods purchase commitment",
+     "value_text": "up to $500 billion",
+     "unit_text": "USD",
+     "period_text": "over the next five years",
+     "summary": "India committed to buying up to $500 billion in US goods over five years, including oil and gas."
+    },
+    "derived": {
+     "value": {
+      "text": "up to $500 billion",
+      "parse": "SINGLE",
+      "value": 500.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-10",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "US crude oil flows to India",
+     "value_text": "126,000",
+     "unit_text": "barrels per day (bpd)",
+     "period_text": "January-November",
+     "summary": "US crude oil shipments to India averaged 126,000 bpd during January-November, down 48% from 242,000 bpd last year."
+    },
+    "derived": {
+     "value": {
+      "text": "126,000",
+      "parse": "SINGLE",
+      "value": 126000.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-11",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "India LNG imports",
+     "value_text": "over 25 million tonnes",
+     "unit_text": "million tonnes",
+     "period_text": "2025",
+     "summary": "India imported over 25 million tonnes of LNG in 2025, with US LNG reaching 1.5 MT in March-May 2026."
+    },
+    "derived": {
+     "value": {
+      "text": "over 25 million tonnes",
+      "parse": "SINGLE",
+      "value": 25.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-12",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "India West Asia LPG dependence",
+     "value_text": "90 per cent",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "India traditionally depends on West Asia for 90% of its LPG supplies, while OMCs plan to raise US share to 25%."
+    },
+    "derived": {
+     "value": {
+      "text": "90 per cent",
+      "parse": "SINGLE",
+      "value": 90.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p3-macro-13",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 3,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 3,
+     "name": "Mining accidents in India",
+     "value_text": "279",
+     "unit_text": "accidents",
+     "period_text": "2025",
+     "summary": "Mining accidents rose to 279 in 2025 from 214 in 2023, with coal mines accounting for 61-82%."
+    },
+    "derived": {
+     "value": {
+      "text": "279",
+      "parse": "SINGLE",
+      "value": 279.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "name": "India auto component exports to North America",
+     "value_text": "$4.07 billion",
+     "unit_text": "USD",
+     "period_text": "first half of FY27",
+     "summary": "Auto component exports to North America grew 11.8% year-on-year to $4.07 billion in H1 FY27."
+    },
+    "derived": {
+     "value": {
+      "text": "$4.07 billion",
+      "parse": "SINGLE",
+      "value": 4.07,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "name": "India standalone auto component exports and trade deficit",
+     "value_text": "$12.7 billion",
+     "unit_text": "USD",
+     "period_text": "H1 FY27",
+     "summary": "Standalone auto component exports rose 4.6% to $12.7 billion against $13.1 billion imports, leaving a nearly $400 million deficit."
+    },
+    "derived": {
+     "value": {
+      "text": "$12.7 billion",
+      "parse": "SINGLE",
+      "value": 12.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "name": "Indian auto component industry revenue",
+     "value_text": "₹4.43 trillion",
+     "unit_text": "INR",
+     "period_text": "first half of FY27",
+     "summary": "Domestic auto component industry revenue rose 24.4% year-on-year to ₹4.43 trillion in H1 FY27."
+    },
+    "derived": {
+     "value": {
+      "text": "₹4.43 trillion",
+      "parse": "SINGLE",
+      "value": 4.43,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "name": "India domestic passenger vehicle retail sales",
+     "value_text": "473,673",
+     "unit_text": "units",
+     "period_text": "November",
+     "summary": "Domestic passenger vehicle retail sales hit a November record of 473,673 units, growing 10.7% year-on-year."
+    },
+    "derived": {
+     "value": {
+      "text": "473,673",
+      "parse": "SINGLE",
+      "value": 473673.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p4-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 4,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 4,
+     "name": "Import share in domestic medical device consumption",
+     "value_text": "around 60 per cent",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "Imports account for roughly 60% of India's domestic medical device consumption, according to the Department of Pharmaceuticals."
+    },
+    "derived": {
+     "value": {
+      "text": "around 60 per cent",
+      "parse": "SINGLE",
+      "value": 60.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "India passenger vehicle production and exports",
+     "value_text": "5.38 million",
+     "unit_text": "vehicles",
+     "period_text": "FY26",
+     "summary": "India produced 5.38 million passenger vehicles in FY26, of which 860,000 units were exported."
+    },
+    "derived": {
+     "value": {
+      "text": "5.38 million",
+      "parse": "SINGLE",
+      "value": 5.38,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "EU pharmaceuticals and medical device imports",
+     "value_text": "$642.1 billion",
+     "unit_text": "USD",
+     "period_text": "CY25",
+     "summary": "The EU imported $642.1 billion of pharmaceuticals and medical devices in CY25, while India's exports to the bloc stood at $4.6 billion."
+    },
+    "derived": {
+     "value": {
+      "text": "$642.1 billion",
+      "parse": "SINGLE",
+      "value": 642.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "India EU steel tariff-rate quota (TRQ)",
+     "value_text": "1.94 million tonnes (mt)",
+     "unit_text": "million tonnes",
+     "period_text": null,
+     "summary": "India received a 1.94 mt country-specific steel quota under the EU's new import regime, compared with 2.79 mt previously."
+    },
+    "derived": {
+     "value": {
+      "text": "1.94 million tonnes (mt)",
+      "parse": "SINGLE",
+      "value": 1.94,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "EU climate support for India",
+     "value_text": "€500 million",
+     "unit_text": "EUR",
+     "period_text": "next two years",
+     "summary": "The EU announced €500 million over two years to support Indian greenhouse gas reductions and industrial decarbonisation."
+    },
+    "derived": {
+     "value": {
+      "text": "€500 million",
+      "parse": "SINGLE",
+      "value": 500.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "India GCC annual export revenue",
+     "value_text": "almost $100 billion",
+     "unit_text": "USD",
+     "period_text": "annually",
+     "summary": "India hosts over 2,000 global capability centres generating nearly $100 billion in export revenue each year."
+    },
+    "derived": {
+     "value": {
+      "text": "almost $100 billion",
+      "parse": "SINGLE",
+      "value": 100.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "India-EU bilateral goods trade",
+     "value_text": "about $136 billion",
+     "unit_text": "USD",
+     "period_text": "FY25",
+     "summary": "India's goods trade with the EU totalled roughly $136 billion in FY25, with exports at $76 billion and imports at $60 billion."
+    },
+    "derived": {
+     "value": {
+      "text": "about $136 billion",
+      "parse": "SINGLE",
+      "value": 136.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-7",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "EU marine imports",
+     "value_text": "$64.6 billion",
+     "unit_text": "USD",
+     "period_text": "CY25",
+     "summary": "EU marine imports reached $64.6 billion in CY25, with India holding a $1.3 billion share out of $7.8 billion global exports."
+    },
+    "derived": {
+     "value": {
+      "text": "$64.6 billion",
+      "parse": "SINGLE",
+      "value": 64.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p6-macro-8",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 6,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 6,
+     "name": "EU agri-food imports",
+     "value_text": "nearly €171.8 billion",
+     "unit_text": "EUR",
+     "period_text": "2024",
+     "summary": "The EU imported nearly €171.8 billion of agri-food products in 2024, where India's share stands around $4 billion."
+    },
+    "derived": {
+     "value": {
+      "text": "nearly €171.8 billion",
+      "parse": "SINGLE",
+      "value": 171.8,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "name": "HSBC Flash India Composite PMI Output Index",
+     "value_text": "58.2",
+     "unit_text": "points",
+     "period_text": "December",
+     "summary": "The HSBC Flash India Composite PMI Output Index rose to a seven-month high of 58.2 in December from 56.6 in November."
+    },
+    "derived": {
+     "value": {
+      "text": "58.2",
+      "parse": "SINGLE",
+      "value": 58.2,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "name": "India ferrous metal scrap imports from Europe",
+     "value_text": "around 1.1 million tonnes",
+     "unit_text": "million tonnes",
+     "period_text": null,
+     "summary": "India imports about 1.1 million tonnes of ferrous scrap from Europe, where the EU has scrapped export restrictions."
+    },
+    "derived": {
+     "value": {
+      "text": "around 1.1 million tonnes",
+      "parse": "SINGLE",
+      "value": 1.1,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p10-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 10,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 10,
+     "name": "India planned refining capacity expansion",
+     "value_text": "more than 600,000 barrels per day",
+     "unit_text": "barrels per day",
+     "period_text": "by 2027",
+     "summary": "India plans to expand nameplate oil refining capacity by over 600,000 barrels per day by 2027."
+    },
+    "derived": {
+     "value": {
+      "text": "more than 600,000 barrels per day",
+      "parse": "SINGLE",
+      "value": 600000.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "India sugar production forecast and consumption",
+     "value_text": "around 27.5 mt",
+     "unit_text": "million tonnes",
+     "period_text": "2026-27 season",
+     "summary": "NFCSF projects 2026-27 sugar output at around 27.5 mt against annual consumption of 28 mt, requiring 2.5-2.7 mt imports."
+    },
+    "derived": {
+     "value": {
+      "text": "around 27.5 mt",
+      "parse": "SINGLE",
+      "value": 27.5,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "India sugar crushing output (Oct-Dec 15)",
+     "value_text": "9.55 mt",
+     "unit_text": "million tonnes",
+     "period_text": "Oct to Dec 15, 2026-27",
+     "summary": "Indian sugar mills produced 9.55 mt of sugar from 102.30 mt of cane crushed up to December 15 at 9.34% average recovery."
+    },
+    "derived": {
+     "value": {
+      "text": "9.55 mt",
+      "parse": "SINGLE",
+      "value": 9.55,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "Tourism share of India GDP",
+     "value_text": "5.22 per cent",
+     "unit_text": "% of GDP",
+     "period_text": "FY24",
+     "summary": "Official estimates peg tourism's share of India's FY24 GDP at 5.22%, including 2.72 percentage points direct contribution."
+    },
+    "derived": {
+     "value": {
+      "text": "5.22 per cent",
+      "parse": "SINGLE",
+      "value": 5.22,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "India coal mine fatalities (DGMS)",
+     "value_text": "54",
+     "unit_text": "fatalities",
+     "period_text": "2025",
+     "summary": "The Directorate General of Mines Safety recorded 54 fatalities in 44 coal mine accidents in 2025, up from 49 deaths in 2024."
+    },
+    "derived": {
+     "value": {
+      "text": "54",
+      "parse": "SINGLE",
+      "value": 54.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "NITI Aayog estimated dredger investment",
+     "value_text": "₹11,500 crore",
+     "unit_text": "INR",
+     "period_text": "over the next decade",
+     "summary": "NITI Aayog estimated ₹11,500 crore investment is needed over ten years to procure eight large TSHDs and three heavy-duty CSDs."
+    },
+    "derived": {
+     "value": {
+      "text": "₹11,500 crore",
+      "parse": "SINGLE",
+      "value": 11500.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p11-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 11,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 11,
+     "name": "Delhi residential circle rate hike",
+     "value_text": "20 per cent",
+     "unit_text": "%",
+     "period_text": null,
+     "summary": "Delhi Cabinet approved a 20% circle rate hike in Category A to G colonies and 10% in Category H colonies."
+    },
+    "derived": {
+     "value": {
+      "text": "20 per cent",
+      "parse": "SINGLE",
+      "value": 20.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "name": "US exports to Cuba",
+     "value_text": "$1.3 billion",
+     "unit_text": "USD",
+     "period_text": "Through October",
+     "summary": "US exports to Cuba doubled to a record $1.3 billion through October, with US fuel shipments supplying 80% of Cuba's energy."
+    },
+    "derived": {
+     "value": {
+      "text": "$1.3 billion",
+      "parse": "SINGLE",
+      "value": 1.3,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p12-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 12,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 12,
+     "name": "Pakistan IMF disbursement tranche",
+     "value_text": "$1.2 billion",
+     "unit_text": "USD",
+     "period_text": null,
+     "summary": "Pakistan's central bank received a $1.2 billion (SDR 913.8 million) tranche from the IMF under its EFF and RSF programmes."
+    },
+    "derived": {
+     "value": {
+      "text": "$1.2 billion",
+      "parse": "SINGLE",
+      "value": 1.2,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 20,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "name": "Coal mine fatalities (India)",
+     "value_text": "54",
+     "unit_text": "fatalities in 44 accidents",
+     "period_text": "2025",
+     "summary": "DGMS recorded 54 fatalities in 44 coal mine accidents in 2025, rising from 49 deaths in 2024 and 28 in 2022."
+    },
+    "derived": {
+     "value": {
+      "text": "54",
+      "parse": "SINGLE",
+      "value": 54.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "name": "DGMS inspecting position vacancies",
+     "value_text": "87",
+     "unit_text": "vacancies out of 269 sanctioned position",
+     "period_text": "January 2025",
+     "summary": "Directorate General of Mines Safety had 87 unfilled positions out of 269 sanctioned inspecting posts, including 51 in mining."
+    },
+    "derived": {
+     "value": {
+      "text": "87",
+      "parse": "SINGLE",
+      "value": 87.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p13-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 13,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 13,
+     "name": "Global deaths linked to loneliness (WHO)",
+     "value_text": "871,000",
+     "unit_text": "deaths per year",
+     "period_text": "2025",
+     "summary": "World Health Organization linked loneliness to an estimated 871,000 deaths annually in 2025."
+    },
+    "derived": {
+     "value": {
+      "text": "871,000",
+      "parse": "SINGLE",
+      "value": 871000.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 13,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "BSE Sensex close",
+     "value_text": "83,537.32",
+     "unit_text": "points (-1.09%)",
+     "period_text": "December 16, 2026",
+     "summary": "BSE Sensex closed 1.09% lower at 83,537.32 on Wednesday."
+    },
+    "derived": {
+     "value": {
+      "text": "83,537.32",
+      "parse": "SINGLE",
+      "value": 83537.32,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 9,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "Nifty 50 close",
+     "value_text": "25,666.70",
+     "unit_text": "points (-0.9%)",
+     "period_text": "December 16, 2026",
+     "summary": "Nifty 50 declined 0.9% to close at 25,666.70 on Wednesday."
+    },
+    "derived": {
+     "value": {
+      "text": "25,666.70",
+      "parse": "SINGLE",
+      "value": 25666.7,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 10,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "Nifty PSU Bank index close",
+     "value_text": "9,231.45",
+     "unit_text": "points (-3.75%)",
+     "period_text": "December 16, 2026",
+     "summary": "Nifty PSU Bank index fell 3.75% to 9,231.45 following Maharashtra's agricultural loan waiver announcement."
+    },
+    "derived": {
+     "value": {
+      "text": "9,231.45",
+      "parse": "SINGLE",
+      "value": 9231.45,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "Indian Rupee vs US Dollar",
+     "value_text": "₹91.99",
+     "unit_text": "per US dollar",
+     "period_text": "Tuesday (December 15, 2026)",
+     "summary": "Rupee closed at a nine-month high of ₹91.99 per US dollar on Tuesday, up 18-19 paise."
+    },
+    "derived": {
+     "value": {
+      "text": "₹91.99",
+      "parse": "SINGLE",
+      "value": 91.99,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 16,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "Maharashtra drought-relief package",
+     "value_text": "₹57,557 crore",
+     "unit_text": "₹ crore",
+     "period_text": "December 2026",
+     "summary": "Maharashtra Chief Minister announced a ₹57,557 crore relief package for farmers in drought-hit regions."
+    },
+    "derived": {
+     "value": {
+      "text": "₹57,557 crore",
+      "parse": "SINGLE",
+      "value": 57557.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p16-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 16,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 16,
+     "name": "MSCI India earnings growth (Jefferies)",
+     "value_text": "16% / 15%",
+     "unit_text": "%",
+     "period_text": "CY26",
+     "summary": "Jefferies expects MSCI India earnings growth to stay broadly stable at 16%/15% in CY26."
+    },
+    "derived": {
+     "value": {
+      "text": "16% / 15%",
+      "parse": "UNPARSED",
+      "value": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 14,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "name": "FII net equity flows (2026 till date)",
+     "value_text": "-109445",
+     "unit_text": "₹ crore",
+     "period_text": "2026 till date",
+     "summary": "Foreign institutional investors recorded cumulative net equity outflows of ₹109,445 crore in 2026 till date."
+    },
+    "derived": {
+     "value": {
+      "text": "-109445",
+      "parse": "SINGLE",
+      "value": -109445.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "name": "Mutual Fund net equity flows (2026 till date)",
+     "value_text": "451156",
+     "unit_text": "₹ crore",
+     "period_text": "2026 till date",
+     "summary": "Domestic mutual funds posted cumulative net equity inflows of ₹451,156 crore in 2026 till date."
+    },
+    "derived": {
+     "value": {
+      "text": "451156",
+      "parse": "SINGLE",
+      "value": 451156.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 15,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p18-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 18,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 18,
+     "name": "India VIX close",
+     "value_text": "14.6",
+     "unit_text": "points (+2.3%)",
+     "period_text": "December 16, 2026",
+     "summary": "India VIX rose 2.3% to close at 14.6 on December 16, 2026."
+    },
+    "derived": {
+     "value": {
+      "text": "14.6",
+      "parse": "SINGLE",
+      "value": 14.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 12,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "Priority Sector Lending (PSL) target",
+     "value_text": "40%",
+     "unit_text": "of adjusted net bank credit (ANBC)",
+     "period_text": "annual",
+     "summary": "Indian banks must allocate at least 40% of ANBC annually to priority sectors, including 18% to agriculture and 12% to weaker sections."
+    },
+    "derived": {
+     "value": {
+      "text": "40%",
+      "parse": "SINGLE",
+      "value": 40.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 22,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-2",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "Scheduled commercial banks PSL advances",
+     "value_text": "43.6%",
+     "unit_text": "of ANBC",
+     "period_text": "FY25",
+     "summary": "Reported priority sector advances hit 43.6% of ANBC in FY25, though direct lending was estimated at 34.4% excluding certificates and RIDF."
+    },
+    "derived": {
+     "value": {
+      "text": "43.6%",
+      "parse": "SINGLE",
+      "value": 43.6,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-3",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "PSU banks priority sector advances",
+     "value_text": "19.89",
+     "unit_text": "₹ trn (39.5% of ANBC/CEOBE)",
+     "period_text": "FY25*",
+     "summary": "PSU banks' priority sector advances stood at ₹19.89 trillion, or 39.5% of ANBC/CEOBE, in FY25 provisional data."
+    },
+    "derived": {
+     "value": {
+      "text": "19.89",
+      "parse": "SINGLE",
+      "value": 19.89,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-4",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "Private sector banks priority sector advances",
+     "value_text": "7.11",
+     "unit_text": "₹ trn (42.5% of ANBC/CEOBE)",
+     "period_text": "FY25*",
+     "summary": "Private sector banks' priority sector advances stood at ₹7.11 trillion, or 42.5% of ANBC/CEOBE, in FY25 provisional data."
+    },
+    "derived": {
+     "value": {
+      "text": "7.11",
+      "parse": "SINGLE",
+      "value": 7.11,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 18,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-5",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "Foreign banks priority sector advances",
+     "value_text": "1.24",
+     "unit_text": "₹ trn (36.4% of ANBC/CEOBE)",
+     "period_text": "FY25*",
+     "summary": "Foreign banks' priority sector advances stood at ₹1.24 trillion, or 36.4% of ANBC/CEOBE, in FY25 provisional data."
+    },
+    "derived": {
+     "value": {
+      "text": "1.24",
+      "parse": "SINGLE",
+      "value": 1.24,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 17,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p21-macro-6",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 21,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 21,
+     "name": "India annual blood requirement",
+     "value_text": "15 million",
+     "unit_text": "units",
+     "period_text": "annual",
+     "summary": "India requires roughly 15 million units of blood yearly while collecting about 11-12 million units, with 1% regular donors."
+    },
+    "derived": {
+     "value": {
+      "text": "15 million",
+      "parse": "SINGLE",
+      "value": 15.0,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 19,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   },
+   {
+    "id": "BS-p22-macro-1",
+    "source": {
+     "paper": "BS",
+     "date": "2026-12-17",
+     "page": 22,
+     "unit": "pdf_page",
+     "reader": "gemini"
+    },
+    "fact": {
+     "page": 22,
+     "name": "Compressed Biogas (CBG) projects capital assistance",
+     "value_text": "₹993.25 crore",
+     "unit_text": "for 59 CBG projects (over ₹5,000 crore i",
+     "period_text": "December 16, 2026",
+     "summary": "Petroleum Ministry gave in-principle approval for ₹993.25 crore capital support to 59 CBG projects under GOBARdhan representing over ₹5,000 crore investment."
+    },
+    "derived": {
+     "value": {
+      "text": "₹993.25 crore",
+      "parse": "SINGLE",
+      "value": 993.25,
+      "low": null,
+      "high": null
+     }
+    },
+    "copy_check": {
+     "status": "NO_PAPER_TEXT",
+     "words": 21,
+     "detail": "Gemini reader: no stored page text, so copied runs are checked only inside quotes"
+    }
+   }
+  ]
+ },
+ "note": "Facts and own-words summaries extracted from newspapers Sir uploads; no newspaper text or PDF is stored. Research only; not investment advice; no orders."
+}

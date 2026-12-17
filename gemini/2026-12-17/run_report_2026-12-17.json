@@ -1,0 +1,100 @@
+{
+ "schema_version": "news-run-report-1.0",
+ "date": "2026-12-17",
+ "generated_at_ist": "2026-12-17T10:22:57+05:30",
+ "mode": "gemini_script",
+ "synthetic": false,
+ "status": "PARTIAL",
+ "papers": [
+  {
+   "paper": "FE",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "ET",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "Mint",
+   "status": "MISSING",
+   "pages_total": null,
+   "pages_read": 0,
+   "pages_unconfirmed": [],
+   "note": "no PDF of this paper in the Drive folder today"
+  },
+  {
+   "paper": "BS",
+   "status": "READ",
+   "pages_total": 24,
+   "pages_read": 24,
+   "pages_unconfirmed": [],
+   "note": null,
+   "pages_unreadable": 0,
+   "verify": null,
+   "partial_reasons": [],
+   "uploaded_at_ist": null,
+   "unit": "pages"
+  }
+ ],
+ "extra_sources": [],
+ "ignored_files": [],
+ "pages_read": 24,
+ "pages_unreadable": 0,
+ "files": [
+  {
+   "name": "BS ● Delhi ● 17‹12‹2026.pdf",
+   "paper": "BS",
+   "file_index": 1,
+   "status": "READ"
+  }
+ ],
+ "items_kept": {
+  "market_views": 5,
+  "views": 45,
+  "stock_calls": 13,
+  "company_news": 66,
+  "red_flags": 4,
+  "macro_figures": 56
+ },
+ "items_dropped": [],
+ "copy_check": {
+  "counts": {
+   "NO_PAPER_TEXT": 189
+  },
+  "log": []
+ },
+ "resolver": {
+  "master_loaded": true,
+  "equity_list_loaded": true,
+  "counts": {
+   "EXACT_NAME": 27,
+   "UNRESOLVED": 49,
+   "SHORT_NAME": 2,
+   "EXACT_SYMBOL": 3,
+   "ALL_NSE_NAME": 1,
+   "ALIAS": 1
+  }
+ },
+ "pdfs_downloaded": 0,
+ "pdfs_deleted": true,
+ "temp_dir_removed": true,
+ "errors": [],
+ "reader_summary": null,
+ "expert_theme_table": null,
+ "papers_kept": null,
+ "reader": "gemini",
+ "gemini_state": "DONE",
+ "gemini_requests": {
+  "used": 3,
+  "budget": 18
+ },
+ "unread_blocks": []
+}
