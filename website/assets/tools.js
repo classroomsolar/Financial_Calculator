@@ -34,7 +34,7 @@
     flowCount++;
     var div = document.createElement('div');
     div.className = 'flowrow';
-    div.innerHTML = '<input type="date" class="input flowDate" aria-label="Cash flow date"><input type="number" step="0.01" class="input flowValue" placeholder="Signed Rs amount" aria-label="Signed cash flow amount"><button type="button" class="iconbtn removeFlow" aria-label="Remove row">&#10005;</button>';
+    div.innerHTML = '<input type="date" class="input flowDate" data-term="xirr_flow_date" aria-label="Cash flow date"><input type="number" step="0.01" class="input flowValue" data-term="xirr_flow_amount" placeholder="Signed Rs amount" aria-label="Signed cash flow amount"><button type="button" class="iconbtn removeFlow" aria-label="Remove row">&#10005;</button>';
     div.querySelector('.removeFlow').addEventListener('click', function () { div.remove(); flowCount--; });
     el('flowRows').appendChild(div);
   }

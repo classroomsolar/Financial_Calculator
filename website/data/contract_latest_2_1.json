@@ -2050,6 +2050,10 @@
     },
     "source": {
      "type": "string"
+    },
+    "profit_review_goal_daily_pct": {
+     "type": "number",
+     "description": "G035: model.json profit_review.goal_daily_pct (D7 goal, % per calendar day, compounded since entry) - the D22e profit review test the engine (WATCH D22e) and the browser ('Review this profit') share. Optional: absent -> the page shows no prompt and says why."
     }
    },
    "required": [

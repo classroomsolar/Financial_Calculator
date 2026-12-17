@@ -1271,3 +1271,49 @@ test('DH-4: orderTicket halves a B quantity only with the switch ON; OFF shows t
   const plain = W.orderTicket(Object.assign({}, base, { setup_grade: undefined }));
   assert.equal(plain.quantity, off.quantity); assert.equal(plain.sizing.grade_effect, undefined);
 });
+
+// SW-3 tail (17 Dec 2026). G035: the "Review this profit" prompt = the engine's WATCH D22e test (engine/decision/rules.py
+// profit_review); expected values in the vectors were produced by the engine function and are re-checked in Python
+// (engine/tests/test_website_v4.py). PR4: the engine prices the buy charges at the buy date's rates, the browser at
+// today's -> paise apart, so its buy_cost / net get a 0.25 tolerance.
+for (const v of V.profit_review) {
+  test(`${v.id}: profit review - ${v.note}`, () => {
+    const r = W.profitReview(v.holding, v.close, v.today, V.constants[v.constants_date], v.goal_daily_pct);
+    const e = v.expect;
+    if (e.ok === false) { assert.equal(r.ok, false); assert.equal(r.reason, e.reason); return; }
+    assert.equal(r.ok, true, r.reason);
+    const tol = v.id === 'PR4' ? 0.25 : 0.01;
+    assert.equal(r.term, e.term); assert.equal(r.days, e.days); assert.equal(r.meets, e.meets);
+    for (const k of ['gain', 'sell_cost', 'tax']) assert.ok(close(r[k], e[k]), `${k} ${r[k]} vs ${e[k]}`);
+    for (const k of ['buy_cost', 'net']) assert.ok(close(r[k], e[k], tol), `${k} ${r[k]} vs ${e[k]}`);
+    assert.ok(close(r.goal_pct, e.goal_pct, 1e-4), `goal ${r.goal_pct}`);
+    assert.equal(r.order, null);                           // never an order (AD8, D23)
+    if (e.meets) assert.match(r.text, /^Review this profit: .*no order, no forced sale/); else assert.equal(r.text, null);
+  });
+}
+test('profit review: the goal is never typed in the page - GOAL_DAILY_PCT is only the old MF chip fallback and equals model.json', () => {
+  const model = JSON.parse(readFileSync(join(here, '..', '..', 'engine', 'config', 'model.json'), 'utf8'));
+  assert.equal(W.GOAL_DAILY_PCT, model.profit_review.goal_daily_pct);
+  const sample = JSON.parse(readFileSync(join(here, '..', 'data', 'sample_latest_2_1.json'), 'utf8'));
+  assert.equal(sample.sell_rules.profit_review_goal_daily_pct, model.profit_review.goal_daily_pct);
+});
+
+// G072: weight and TRIM per instrument (type, id), FIFO lot split, one DP charge per ISIN per demat per day.
+for (const v of V.trim_two_lots) {
+  test(`${v.id}: trim two lots - ${v.note}`, () => {
+    const o = W.portfolioTotals(v.rows), e = v.expect;
+    assert.deepEqual(o.weights.map((w) => w === null ? null : Math.round(w * 1e4) / 1e4), e.weights);
+    assert.deepEqual(o.group_weight.map((w) => w === null ? null : Math.round(w * 1e4) / 1e4), e.group_weight);
+    assert.deepEqual(o.group_first, e.group_first);
+    assert.deepEqual(o.group_unpriced, e.group_unpriced);
+    const h = { type: 'STOCK', id: 'SYN_A', quantity: 60, avg_cost: 1000, buy_date: '2026-01-10' };
+    const qty = v.lots.reduce((a, l) => a + l.quantity, 0);
+    const trimOf = (w, q) => W.sellAlerts(h, null, 1000, { today: '2026-12-04', weightPct: w, quantity: q, rules: v.rules, tax: {} }).some((a) => a.code === 'TRIM');
+    assert.equal(trimOf(o.weights[0], 60), e.row_trim, 'per row');
+    assert.equal(trimOf(o.group_weight[0], qty), e.group_trim, 'per instrument');
+    const t = W.trimLots(v.lots, o.group_weight[0], v.rules.trim_to_weight_pct);
+    if (e.ok === false) { assert.equal(t.ok, false); assert.equal(t.reason, e.reason); assert.equal(t.quantity, null); return; }
+    assert.equal(t.quantity, e.quantity); assert.deepEqual(t.lines, e.lines); assert.equal(t.dp_charges, e.dp_charges);
+    assert.match(t.text, /oldest lot first \(FIFO\)/);
+  });
+}

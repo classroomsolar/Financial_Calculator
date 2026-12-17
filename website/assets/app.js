@@ -23,7 +23,7 @@
   var ACTION_TERM = { SELL: 'action_sell', BUY: 'action_buy', TRIM: 'action_trim', WATCH: 'action_watch' };
   var DECISION_TERM = { BUY: 'decision_buy', HOLD: 'decision_hold', AVOID: 'decision_avoid', INSUFFICIENT_DATA: 'decision_insufficient' };
   var TRIAGE_TERM = { EXIT_HARVEST: 'exit_harvest', TURNAROUND_HOLD: 'turnaround_hold', NEEDS_DATA: 'needs_data', REVIEW_MANUALLY: 'review_manually', NOT_TRIGGERED: 'not_triggered' };
-  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
+  var ALERT_TERM = { RED_FLAG_CONFIRMED: 'red_flag_confirmed', RED_FLAG_SUSPECTED: 'red_flag_suspected', STOP_LOSS_ENTRY: 'stop_loss_entry', STOP_LOSS_TRAIL: 'stop_loss_trailing', RANK_EXIT: 'rank_exit', RANK_EXIT_PENDING: 'rank_exit_pending', RANK_EXIT_DELAYED_FOR_LTCG: 'ltcg_delay', TRIM: 'trim_rule', TRIM_BELOW_ONE_SHARE: 'trim_rule', NEEDS_DATA: 'needs_data', NOT_IN_MODEL_DATA: 'needs_data', PROFIT_ALERT: 'profit_alert', PROFIT_REVIEW: 'profit_review', TRIM_PER_STOCK: 'trim_per_stock', COST_BASIS_CHECK: 'cost_basis_check', COST_BASIS_AS_BROKER: 'cost_basis_convention',
     ALGO_EXIT: 'alert_algo_exit', ALGO_EXIT_INFO: 'alert_algo_exit_info', ALGO_STOPPED: 'alert_algo_closed', ALGO_TARGET_HIT: 'alert_algo_closed', ALGO_EXITED: 'alert_algo_closed', ALGO_EXPIRED: 'alert_algo_closed',
     NEWS_NEGATIVE: 'alert_news_negative', DEMERGER_CHECK: 'alert_demerger_check', CASH_EVENT_CHECK: 'alert_cash_event_check', CASH_FACTOR_NO_BUY_DATE: 'alert_cash_factor_no_buy_date', TRIAGE_REVIEW: 'alert_triage_review', PRICE_MISSING: 'needs_data', TRAIL_PARTLY_CHECKED: 'trail_partial' };
   // Today's list (W7, audit batch 5): literal term keys (the glossary test reads these maps).
@@ -771,7 +771,7 @@
     return rows.map(function (x) {
       var it = x.it, h = it.h, row = it.row, v = x.v;
       var basis = x.alerts.filter(function (a) { return v.basis.indexOf(a.code) >= 0; });
-      var rest = x.alerts.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || a.code !== 'PROFIT_ALERT' || v.verdict === 'HOLD'); });
+      var rest = x.alerts.filter(function (a) { return v.basis.indexOf(a.code) < 0 && (a.severity !== 'INFO' || (a.code !== 'PROFIT_ALERT' && a.code !== 'PROFIT_REVIEW') || v.verdict === 'HOLD'); });
       var line = function (a, strong) { return (strong ? '<b>' : '<small>') + '<span class="rule"' + tm(ALERT_TERM[a.code] || 'sell_alert') + '>' + esc(a.rule) + '</span> ' + esc(a.text) + (strong ? '</b>' : '</small>'); };
       var why = basis.map(function (a) { return line(a, true); }).concat(rest.map(function (a) { return line(a, false); })).join('<br>') ||
         (h.type !== 'STOCK' ? 'Mutual fund: the stock sell rules do not apply to it; see My Portfolio.' : 'No sell, trim or watch rule fired' + (row && isNum(row.rank) ? ' (rank ' + esc(row.rank) + ', quant label ' + esc(row.decision) + ')' : '') + '.');
@@ -801,10 +801,16 @@
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
       var v = x.v.verdict, it = x.it;
       if ((v !== 'SELL' && v !== 'TRIM') || x.it.h.type !== 'STOCK' || !it.pos || !it.pos.ok) return;
-      var qty = v === 'SELL' ? it.pos.quantity : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
+      // G072: a TRIM of a stock held in several lots = one ticket on the summed weight, split oldest lot first (FIFO)
+      var lots = v === 'TRIM' && it.groupRows && it.groupRows.length > 1 ? W.trimLots(it.groupRows.map(function (j) {
+        var o = pf.items[j]; return { index: j, quantity: o.pos && o.pos.ok ? o.pos.quantity : null, buy_date: o.h.buy_date }; }), it.groupWeight, rules.trim_to_weight_pct) : null;
+      var qty = v === 'SELL' ? it.pos.quantity : lots ? (lots.ok ? lots.quantity : null) : W.trimQuantity(it.pos.quantity, it.weight, rules.trim_to_weight_pct);
       // G074: the live price from latest.json live_prices (same IST day only); none -> no limit printed, with the reason
-      out.push(W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null, buy_date: it.h.buy_date,
-        live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) })));
+      var tkt = W.orderTicket(Object.assign({}, common, { side: v, symbol: it.h.id, quantity: qty, prev_close: it.close, live: null,
+        buy_date: lots && lots.ok && lots.lines.length ? lots.lines[0].buy_date : it.h.buy_date,
+        live_quote: W.liveSellQuote(sec('live_prices').v, it.h.id, today) }));
+      if (lots && tkt.notes) tkt.notes.unshift(lots.ok ? lots.text : 'Lots of this stock could not be split (a lot has no valid quantity or buy date): no quantity.');
+      out.push(tkt);
     });
     return out;
   }
@@ -1092,7 +1098,18 @@
       return it;
     });
     // WEB-08: weight base = stocks + equity funds; a holding without a price counts at cost (and is flagged).
-    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value }; }));
+    var tot = W.portfolioTotals(items.map(function (it) { return { type: it.h.type, id: it.h.id, mf_kind: it.h.mf_kind, cost: it.cost, value: it.value }; }));
+    // G072: weight and TRIM per instrument (type, id), not per row. The group's first row (file order) carries the summed
+    // weight and the TRIM check on the summed share count; any lot with a demerger check keeps the TRIM off for the
+    // whole stock (fail closed, per instrument); any lot counted at cost keeps it off too.
+    items.forEach(function (it, i) {
+      var g = tot.group_rows[i] || [i];
+      it.groupRows = g; it.groupFirst = tot.group_first[i]; it.groupWeight = tot.group_weight[i]; it.groupUnpriced = tot.group_unpriced[i];
+      it.groupAllPos = g.every(function (j) { return items[j].pos && items[j].pos.ok; });
+      it.groupQty = it.groupAllPos ? g.reduce(function (a, j) { return a + items[j].pos.quantity; }, 0) : null;
+      it.groupDemerger = it.h.type === 'STOCK' && g.length > 1 && g.some(function (j) { return !!W.demergerAlert(items[j].h, items[j].row); });
+    });
+    var goalDaily = (rules.v || {}).profit_review_goal_daily_pct;
     var triTax = T.tax ? { stcgRatePct: T.tax.stcgRatePct, ltcgRatePct: T.tax.ltcgRatePct, cessPct: T.tax.cessPct, longTermMonths: T.tax.longTermMonths, lossCarryForwardYears: T.tax.lossCarryForwardYears, source: T.tax.source, asof: T.tax.asof } : {};
     items.forEach(function (it, i) {
       var h = it.h;
@@ -1109,7 +1126,15 @@
         it.stop = W.stopDistance(it.cb.usable ? it.cb.entry * W.cashEntryFactor(h, it.row) : null, it.close,   // G158: same entry as STOP_LOSS_ENTRY
            it.cb.trail_ok ? it.high.value : null, rules.v || {});
         // an unpriced holding has only an at-cost weight: the TRIM rule is not checked on it
-        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100, quantity: it.pos.ok ? it.pos.quantity : null, highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
+        // G072: in a group of lots only the first row checks the TRIM, on the summed weight and share count
+        var multi = it.groupRows.length > 1;
+        var wTrim = multi ? (it.groupFirst && !it.groupUnpriced && !it.groupDemerger && it.groupWeight !== null ? Math.round(it.groupWeight * 100) / 100 : null)
+          : (it.weight === null || it.unpriced ? null : Math.round(it.weight * 100) / 100);
+        it.alerts = W.sellAlerts(h, it.row, it.close, { today: today, weightPct: wTrim, quantity: multi ? it.groupQty : (it.pos.ok ? it.pos.quantity : null), highest: it.high, rules: rules.v || {}, tax: T.tax || {}, redFlags: rf, weeklyCheck: weekly });
+        if (multi) it.alerts.push({ code: 'TRIM_PER_STOCK', rule: 'D22d', severity: 'INFO', text: it.groupFirst ?
+          (it.groupDemerger ? 'TRIM not checked: one of the ' + it.groupRows.length + ' lots of this stock has a demerger check (the weight is per stock).' :
+            'Weight and TRIM are per stock: ' + it.groupRows.length + ' lots together' + (it.groupWeight === null ? '' : ' = ' + (Math.round(it.groupWeight * 100) / 100) + '%') + (it.groupUnpriced ? ' (a lot has no price: TRIM not checked)' : '') + '.') :
+          'Weight and TRIM are per stock: this lot is counted with the first ' + h.id + ' row.' });
       } else it.alerts = [];
       it.tri = W.triage(h, it.price, it.row, today, tot.weight_base, { holdRank: holdRank(), gainsAvailable: gains, tax: triTax, redFlags: rf });
       it.goal0 = W.afterCostCheck(h, it.close, today, T.tc, { row: it.row });            // before any exemption
@@ -1119,9 +1144,14 @@
     items.forEach(function (it, i) {
       it.exemption = ex.shares[i];
       it.goal = it.goal0.ok && ex.shares[i] > 0 ? W.afterCostCheck(it.h, it.close, today, T.tc, { row: it.row, ltcgExemptionRemaining: ex.shares[i] }) : it.goal0;
-      if (it.goal.ok && it.goal.net_gain > 0 && it.goal.meets_compound) it.alerts.push({ code: 'PROFIT_ALERT', rule: 'D22e', severity: 'INFO', text: 'Ahead of the compound 0.033%/day goal after costs and tax (' + it.goal.net_pct + '% vs ' + it.goal.goal_compound_pct + '%). Information only; no forced sale.' });
+      if (it.h.type === 'STOCK') {
+        // G035: "Review this profit" = the engine's WATCH D22e test (rules.py profit_review), goal from latest.json
+        it.review = W.profitReview(it.h, it.close, today, T.tc, goalDaily, { row: it.row });
+        if (it.review.ok && it.review.meets) it.alerts.push({ code: 'PROFIT_REVIEW', rule: 'D22e', severity: 'INFO', text: it.review.text });
+      } else if (it.goal.ok && it.goal.net_gain > 0 && it.goal.meets_compound) it.alerts.push({ code: 'PROFIT_ALERT', rule: 'D22e', severity: 'INFO', text: 'Ahead of the compound 0.033%/day goal after costs and tax (' + it.goal.net_pct + '% vs ' + it.goal.goal_compound_pct + '%). Information only; no forced sale.' });
     });
-    return { items: items, total: tot.total, cost: tot.cost, tot: tot, exemption: ex, exemptionKnown: isNum(exempt), weekly: weekly, T: T, rulesO: rules.o, today: today };
+    var goalMissing = items.some(function (it) { return it.review && it.review.reason === 'GOAL_NOT_IN_FILE'; });
+    return { items: items, total: tot.total, cost: tot.cost, tot: tot, exemption: ex, profitGoalMissing: goalMissing, exemptionKnown: isNum(exempt), weekly: weekly, T: T, rulesO: rules.o, today: today };
   }
   function alertsHtml(pf, compact) {
     var list = [];
@@ -1189,7 +1219,8 @@
         td(it.value !== null ? inr(it.value) : '<small>at cost ' + inr(it.cost) + '</small>', 'market_value', 'num') +
         td(inr(pnlv), 'unrealised_pnl', 'num ' + sgn(pnlv)) +
         td(pc(it.value !== null ? (it.value / it.cost - 1) * 100 : null), 'pnl_pct', 'num ' + sgn(pnlv)) +
-        td(it.weight === null ? '<small>not in the base</small>' : pc(it.weight) + (it.unpriced ? '<br><small>at cost</small>' : ''), 'weight', 'num') +
+        td(it.groupRows && it.groupRows.length > 1 ? (it.groupFirst ? (it.groupWeight === null ? '<small>not in the base</small>' : pc(it.groupWeight) + '<br><small' + tm('trim_per_stock') + '>' + it.groupRows.length + ' lots together</small>' + (it.groupUnpriced ? '<br><small>a lot at cost</small>' : '')) : '<small' + tm('trim_per_stock') + '>in the first ' + esc(h.id) + ' row</small>') :
+          it.weight === null ? '<small>not in the base</small>' : pc(it.weight) + (it.unpriced ? '<br><small>at cost</small>' : ''), 'weight', 'num') +
         td(termTxt, 'tax_term') +
         td(it.term.term ? (it.term.term === 'LONG_TERM' ? '0' : esc(it.term.days_to_long_term) + '<br><small>from ' + esc(it.term.long_term_from) + '</small>') : 'n/a', 'days_to_ltcg', 'num') +
         td(entryTxt, 'stop_loss_entry', 'num') +
@@ -1201,7 +1232,8 @@
       ['Value', 'market_value', 'num'], ['P&L', 'unrealised_pnl', 'num'], ['P&L %', 'pnl_pct', 'num'], ['Weight', 'weight', 'num'], ['Tax status', 'tax_term'], ['Days to LTCG', 'days_to_ltcg', 'num'],
       ['Room to entry stop', 'stop_loss_entry', 'num'], ['Room to trailing stop', 'stop_loss_trailing', 'num'], ['Rank', 'rank', 'num'], ['Alerts', 'sell_alert', 'num']], rows, 'wide');
     el('sellAlerts').innerHTML = (pf.weekly === true ? '<p class="hint">This file is the weekly check (the week\'s last close): the rank exit (D22a) applies today.</p>'
-      : '<p class="hint"><span' + tm('rank_exit_pending') + '>Rank exit is a weekly rule</span>: this file is ' + (pf.weekly === false ? 'not the weekly check' : 'not marked as the weekly check') + ', so a rank worse than the hold rank is a WATCH today, not a SELL.</p>') + alertsHtml(pf, false);
+      : '<p class="hint"><span' + tm('rank_exit_pending') + '>Rank exit is a weekly rule</span>: this file is ' + (pf.weekly === false ? 'not the weekly check' : 'not marked as the weekly check') + ', so a rank worse than the hold rank is a WATCH today, not a SELL.</p>') + alertsHtml(pf, false) +
+      (pf.profitGoalMissing ? '<p class="hint"><span' + tm('profit_review') + '>Review this profit: not checked</span> - this data file has no profit-review goal (sell_rules.profit_review_goal_daily_pct); the goal is never typed in the page.</p>' : '');
     el('triageTable').innerHTML = table([['Holding', 'triage'], ['P&L %', 'pnl_pct', 'num'], ['Term', 'tax_term'], ['Result', 'triage'], ['Step', 'triage_step', 'num'], ['Harvest value', 'harvest_value', 'num'], ['Reasons and notes', 'triage']],
       pf.items.map(function (it) {
         var t = it.tri;

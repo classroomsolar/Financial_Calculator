@@ -228,12 +228,12 @@
           <div class="card">
             <div class="section-title"><h2><span data-term="position_sizing">Position sizing</span></h2></div>
             <div class="formgrid">
-              <label class="field"><span>Capital (Rs)</span><input class="input" id="szCash" type="number" min="0" step="1" inputmode="decimal"></label>
-              <label class="field"><span>Reserve kept aside (Rs)</span><input class="input" id="szReserve" type="number" min="0" step="1" inputmode="decimal"></label>
-              <label class="field"><span>Entry price</span><input class="input" id="szEntry" type="number" min="0" step="0.05" inputmode="decimal"></label>
-              <label class="field"><span>Review / exit price</span><input class="input" id="szExit" type="number" min="0" step="0.05" inputmode="decimal"></label>
-              <label class="field"><span>Cap per stock %</span><input class="input" id="szCap" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
-              <label class="field"><span>Risk per trade %</span><input class="input" id="szRisk" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_capital">Capital (Rs)</span><input class="input" id="szCash" type="number" min="0" step="1" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_reserve">Reserve kept aside (Rs)</span><input class="input" id="szReserve" type="number" min="0" step="1" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_entry">Entry price</span><input class="input" id="szEntry" type="number" min="0" step="0.05" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_exit">Review / exit price</span><input class="input" id="szExit" type="number" min="0" step="0.05" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_cap_pct">Cap per stock %</span><input class="input" id="szCap" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+              <label class="field"><span data-term="sizing_risk_pct">Risk per trade %</span><input class="input" id="szRisk" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
             </div>
             <button type="button" class="btn" id="sizeButton">Calculate</button>
             <div class="resultbox" id="szResult" aria-live="polite">Enter your numbers. Not an order or a recommendation.</div>
@@ -253,7 +253,7 @@
           <div class="section-title"><h2><span data-term="indicator_analyser">Indicator analyser</span></h2></div>
           <p class="hint">Choose a CSV with Date, Open, High, Low, Close, Volume (200+ rows). It is read in this tab only and treated as UNVERIFIED.</p>
           <div class="filegrid">
-            <label class="field"><span>Price CSV</span><input type="file" id="ohlcvFile" accept=".csv,text/csv"></label>
+            <label class="field"><span data-term="ohlcv_file">Price CSV</span><input type="file" id="ohlcvFile" accept=".csv,text/csv"></label>
           </div>
           <button type="button" class="btn" id="analyzeFile">Analyse</button>
           <div class="resultbox" id="indicatorResult" aria-live="polite">No CSV loaded.</div>
@@ -530,7 +530,7 @@
             <h2><span data-term="scorecard">9. Newspaper experts and the scorecard</span></h2>
             <ol>
               <li>The reader reads every page of the four papers (FE, ET, Mint, BS) and any magazine you add, each market morning from 09:30, and keeps only facts and short own-words summaries.</li>
-              <li>Every stock call is shown with its paper, page and expert, and tracked from the next open.</li>
+              <li>Every stock call is shown with its paper, page and expert, and priced at the average traded price (VWAP) of the first session that starts after the facts were published - in practice the next session (T+1); the Nifty 500 at that session's typical price (H+L+C)/3.</li>
               <li>An expert can nudge a rank (at most 5 places) only after 30+ resolved calls, a positive return over the Nifty 500 after costs, and a shrunk hit rate above 50%.</li>
               <li>Market and sector views explain moves; they never create a buy on their own.</li>
             </ol>
@@ -599,7 +599,7 @@
 <div class="overlay" id="palette" hidden role="dialog" aria-modal="true" aria-labelledby="paletteTitle">
   <div class="sheet">
     <div class="sheethead"><h2 id="paletteTitle"><span data-term="command_palette">Go to a page or term</span></h2><button type="button" class="iconbtn" id="paletteClose" aria-label="Close search">&#10005;</button></div>
-    <input class="input wide" id="paletteInput" type="search" placeholder="Type a page or a term, then Enter" aria-label="Search pages and terms" aria-controls="paletteItems">
+    <input class="input wide" id="paletteInput" data-term="command_palette" type="search" placeholder="Type a page or a term, then Enter" aria-label="Search pages and terms" aria-controls="paletteItems">
     <div id="paletteItems" class="paletteitems" role="listbox" aria-label="Results"></div>
   </div>
 </div>
