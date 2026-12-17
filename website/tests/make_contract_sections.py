@@ -441,7 +441,7 @@ MF_ROLLING = obj({
     "max_pct": NUM_N, "compared": {"type": "integer"}, "beat_index_share_pct": NUM_N, "median_diff_pct": NUM_N,
     "index": {"type": ["object", "null"], "description": "The fund's own index TRI over the SAME windows as the fund "
               "(identical start and end dates; windows = compared, first_start .. last_end); null when the fund has "
-              "no window (young fund) - never the index's history from before the fund existed (lead ruling I1)"},
+              "no window (young fund); the index's history before the fund's first window is not used (lead ruling I1)"},
     "index_note": STR_N},
     ["status", "years", "windows", "min_pct", "median_pct", "max_pct"])
 MF_FALL = obj({

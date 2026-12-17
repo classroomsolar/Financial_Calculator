@@ -1040,18 +1040,23 @@
 
   /* ---------- PLANNER ---------- */
   /* ---------- RN-5: MF review card (Planner) - Jay's MF rows stay in this tab ---------- */
-  // NAV rows as findNav sees them: the real file first, then SAMPLE rows when SAMPLE rows are allowed.
-  function mfNavRows() {
-    var out = [], seen = {};
-    // origin on a copy: the same-index rank never mixes SAMPLE and REAL rows (review M8)
-    if (useReal()) (S.real.mf_navs || []).forEach(function (n) { out.push(Object.assign({}, n, { origin: 'REAL' })); seen[String(n.scheme_code)] = 1; });
-    if (S.sample && sampleRowsAllowed()) (S.sample.mf_navs || []).forEach(function (n) { if (!seen[String(n.scheme_code)]) out.push(Object.assign({}, n, { origin: 'SAMPLE' })); });
-    return out;
+  // The card's data, from ONE file only (fix round 2, lead ruling): with the real file in use, only the real
+  // mf_review and mf_navs - a real file without mf_review shows MF_REVIEW_NOT_PUBLISHED, never the SAMPLE block or
+  // SAMPLE NAV rows; the SAMPLE block only when the real file is not in use (Sample only mode, or it did not load).
+  // Each NAV row is a copy tagged with its origin (the same-index rank never mixes files, review M8).
+  function mfInputs(real, sample, realMode) {
+    var tag = function (o) { return function (n) { return Object.assign({}, n, { origin: o }); }; };
+    if (realMode) return { review: real && real.mf_review ? { v: real.mf_review, o: 'REAL' } : { v: null, o: 'NONE',
+        why: 'The engine\'s file has no "mf_review" section yet (it comes with the first weekly fund check, benchmarks-weekly on Saturdays).' },
+      navs: ((real && real.mf_navs) || []).map(tag('REAL')) };
+    return { review: sample && sample.mf_review ? { v: sample.mf_review, o: 'SAMPLE' } : { v: null, o: 'NONE', why: 'No file loaded.' },
+      navs: ((sample && sample.mf_navs) || []).map(tag('SAMPLE')) };
   }
-  function mfReviewSource() {
-    if (useReal() && S.real.mf_review) return { v: S.real.mf_review, o: 'REAL' };
-    if (S.sample && sampleRowsAllowed() && S.sample.mf_review) return { v: S.sample.mf_review, o: 'SAMPLE' };
-    return { v: null, o: 'NONE', why: useReal() ? 'The engine\'s file has no "mf_review" section yet (it comes with the first weekly fund check, benchmarks-weekly on Saturdays).' : 'No file loaded.' };
+  // read-only test hook (window.MM.planner.mfInputsHtml): the inputs the card picks and the HTML it then shows
+  function mfInputsHtml(d) {
+    var inp = mfInputs(d.real, d.sample, !!d.realMode);
+    return JSON.stringify({ review_o: inp.review.o, navs: inp.navs.map(function (n) { return { scheme_code: n.scheme_code, origin: n.origin }; }),
+      html: mfReviewHtml({ holdings: d.holdings || [], review: inp.review, navs: inp.navs, portfolios: {} }) });
   }
   function rollingHtml(r) {
     if (!r) return '<small>not in the weekly file</small>';
@@ -1076,11 +1081,11 @@
   function renderMfReview() {
     var out = el('mfReviewOut');
     if (!out) return;
-    var rs = mfReviewSource(), mf = (S.holdings || []).filter(function (h) { return h.type === 'MF'; });
+    var inp = mfInputs(S.real, S.sample, useReal()), rs = inp.review, mf = (S.holdings || []).filter(function (h) { return h.type === 'MF'; });
     setBadge('mfReviewBadge', rs.o);
     var sel = el('mfPortfolioFund'), cur = sel.value;
     sel.innerHTML = '<option value="">Pick one of your funds</option>' + mf.map(function (h) { return '<option value="' + esc(h.id) + '"' + (h.id === cur ? ' selected' : '') + '>' + esc(h.name || h.id) + ' (' + esc(h.id) + ')</option>'; }).join('');
-    out.innerHTML = mfReviewHtml({ holdings: mf, review: rs, navs: mfNavRows(), portfolios: S.mfPortfolios || {} });
+    out.innerHTML = mfReviewHtml({ holdings: mf, review: rs, navs: inp.navs, portfolios: S.mfPortfolios || {} });
   }
   // The card's HTML from its inputs (read-only test hook window.MM.planner.mfReviewHtml; display only).
   function mfReviewHtml(d) {
@@ -1089,10 +1094,10 @@
     var r = W.mfReview(mf, { navs: d.navs || [], review: rs.v, portfolios: d.portfolios || {} });
     var head = '<p class="pad"><span' + tm('mf_review') + '>Weekly fund check:</span> ' + (rs.v ? esc(rs.v.status) + (rs.v.computed_on ? ' (' + esc(rs.v.computed_on) + ')' : '') + (rs.v.stale ? ' <b class="warntxt">stale</b>' : '') + (rs.v.reason ? ' - ' + esc(rs.v.reason) : '') : esc(rs.why)) + '</p>';
     var rows = r.rows.map(function (x) {
-      var nv = findNav(x.code), t = x.tracking;
+      var t = x.tracking;
       var tdh = t ? (t.status === 'OK' && isNum(t.pct) ? '<b>' + (t.pct > 0 ? '+' : '') + nf(t.pct) + ' points</b><br><small>fund ' + pc(t.fund_return_pct) + ' vs index ' + pc(t.tri_return_pct) + ', ' + esc(t.from) + ' to ' + esc(t.to) + (t.stale ? '; stale' : '') + '</small>' : '<span' + tm('tracking_difference') + '>' + esc(t.status) + '</span>' + (t.reason ? '<br><small>' + esc(t.reason) + '</small>' : '')) : '<small>not computed for this fund</small>';
       var older = x.check && x.check.computed_on && rs.v && x.check.computed_on !== rs.v.computed_on;   // review M5
-      return [esc(x.name || x.code) + '<br><small>scheme ' + esc(x.code) + '</small> ' + (nv ? badge(nv.o) : '') + (older ? '<br><small class="warntxt">fund check of ' + esc(x.check.computed_on) + ' (older)</small>' : ''),
+      return [esc(x.name || x.code) + '<br><small>scheme ' + esc(x.code) + '</small> ' + (x.nav && x.nav.origin ? badge(x.nav.origin) : '') + (older ? '<br><small class="warntxt">fund check of ' + esc(x.check.computed_on) + ' (older)</small>' : ''),
         '<span' + tm('mf_category') + '>' + esc(x.category_text) + '</span>',
         tdh + (x.same_index ? '<br><small' + tm('same_index_rank') + '>' + esc(x.same_index.text) + '</small>' : ''),
         rollingHtml(x.check && x.check.rolling_3y), rollingHtml(x.check && x.check.rolling_5y), fallsHtml(x.check && x.check.fall_capture),
@@ -2001,7 +2006,7 @@
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
-    planner: { mfReviewHtml: mfReviewHtml },
+    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -1461,7 +1461,7 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
 _PLANNER_HARNESS = _PERF_HARNESS.replace("ctx.window.MM.perf[arg.fn](arg.data)", "ctx.window.MM.planner[arg.fn](arg.data)")
 
 
-def _planner_html(data, tmp_path):
+def _planner_html(data, tmp_path, fn="mfReviewHtml"):
     import shutil
     import subprocess
     node = shutil.which("node")
@@ -1469,7 +1469,7 @@ def _planner_html(data, tmp_path):
         import pytest
         pytest.skip("node not available")
     arg = tmp_path / "mf.json"
-    arg.write_text(json.dumps({"fn": "mfReviewHtml", "data": data}), encoding="utf-8")
+    arg.write_text(json.dumps({"fn": fn, "data": data}), encoding="utf-8")
     wc = json.dumps(str(SITE / "assets" / "wealth_core.js"))
     harness = _PLANNER_HARNESS.replace("vm.createContext(ctx);", "vm.createContext(ctx); vm.runInContext(fs.readFileSync(" + wc + ", 'utf8'), ctx);")
     r = subprocess.run([node, "-e", harness, str(SITE / "assets" / "app.js"), str(arg)], capture_output=True, text=True, timeout=60)
@@ -1498,3 +1498,22 @@ def test_mf_review_card_renders_the_sample_and_escapes_file_text(tmp_path):
     assert "No mutual-fund rows loaded" in empty_html
     none_html = _planner_html({"holdings": rows[:1], "review": {"v": None, "o": "NONE", "why": "no block"}, "navs": s["mf_navs"]}, tmp_path)
     assert "MF_REVIEW_NOT_PUBLISHED" in none_html and "no block" in none_html
+
+
+def test_mf_review_card_on_a_real_file_without_the_block_shows_no_sample(tmp_path):
+    """RN-5 fix round 2 (playwright 'SAMPLE badge(s) although the real 2.1 file has every section'): a REAL latest.json
+    without mf_review never borrows the SAMPLE block or SAMPLE NAV rows - the card shows MF_REVIEW_NOT_PUBLISHED with
+    its reason; only the SAMPLE view (real file not in use) reads the SAMPLE block."""
+    s = _load("sample_latest_2_1.json")
+    real = {"schema_version": "2.1", "mf_navs": [{"scheme_code": "120716", "scheme_name": "UTI Nifty 50 Index Fund - "
+             "Direct Plan - Growth", "nav": 150.0, "nav_date": "2026-12-16", "source": "amfi_navall", "tracks": "NIFTY 50"}]}
+    rows = [{"type": "MF", "id": "999901", "name": "Sample Momentum Fund (fictional)"},
+            {"type": "MF", "id": "120716", "name": "UTI Nifty 50 (SYNTHETIC units)"}]
+    out = json.loads(_planner_html({"real": real, "sample": s, "realMode": True, "holdings": rows}, tmp_path,
+                                   fn="mfInputsHtml"))
+    assert out["review_o"] == "NONE" and all(n["origin"] == "REAL" for n in out["navs"])
+    assert "badge sample" not in out["html"] and "SAMPLE" not in out["html"].replace("SAMPLE holdings", "")
+    assert "MF_REVIEW_NOT_PUBLISHED" in out["html"] and "has no &quot;mf_review&quot; section yet" in out["html"]
+    smp = json.loads(_planner_html({"real": real, "sample": s, "realMode": False, "holdings": rows}, tmp_path,
+                                   fn="mfInputsHtml"))
+    assert smp["review_o"] == "SAMPLE" and "badge sample" in smp["html"]

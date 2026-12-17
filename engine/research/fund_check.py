@@ -15,8 +15,8 @@ Definitions (Jay, read these on the site under "i"):
   date, min / median / max. Compared with the fund's own index TRI on the SAME S and E (both dates must be in the
   TRI file, else that window is not compared): the share of windows where the fund beat its index and the median
   of (fund - index). The index line is worked out ONLY over the fund's own windows (identical start and end
-  dates), with their date range (first window start - last window end) and count - never over the index's history
-  from before the fund existed (NSE Indices' back-calculated values; lead ruling I1, 17 Dec 2026). A fund younger
+  dates), with their date range (first window start - last window end) and count; the index's history before the
+  fund's first window is not used (lead ruling I1, 17 Dec 2026). A fund younger
   than N years gets NO fund number (NEW_FUND_LT_<N>Y) and so no index line either. The planned fund proxy (TRI less
   the expense ratio, labelled PROXY) waits for an allowed TER source (MB-1, G050) - never a guessed TER.
 * fall capture: a Nifty 50 TRI fall = the index closing at least `min_fall_pct` (default 10%) below its highest
