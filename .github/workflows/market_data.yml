@@ -45,7 +45,7 @@
 #
 # TWO WEEKDAY SLOTS, EACH WITH TWO TRIGGERS (W2, Sir 9 Dec 2026; batch O, D41, 10 Dec 2026). GitHub delivers
 # schedules late (8 Dec: 11-12 h), so the OUTSIDE TIMER (Google Apps Script in Sir's own Google account, fine-grained
-# token for this repo only, Actions: write; script in PROJECT_MASTER section 5) dispatches each slot first with input
+# token for this repo only, Actions: write; script .github/scripts/outside_timer.gs) dispatches each slot first with input
 # trigger=timer; GitHub's own cron is the idempotent fallback about 20 minutes later on an odd minute:
 #   timer 19:05 IST + "57 13 * * 1-5" 19:27 IST  the main run.
 #   timer 22:05 IST + "57 16 * * 1-5" 22:27 IST  the retry slot.
@@ -62,6 +62,9 @@
 # Every completed run on main triggers daily-run (workflow_run) -> evening run, which skips itself when an evening
 # run already succeeded on the same store; so a skipped slot does not repeat the evening run.
 name: market-data
+# G085 (OH-2): the run title names its trigger (timer / manual / schedule / pull_request), so a weekday timer run of
+# each slot is visible in the Actions list and to the health check's timer_slots check.
+run-name: "market-data trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}"
 on:
   pull_request:
     paths:

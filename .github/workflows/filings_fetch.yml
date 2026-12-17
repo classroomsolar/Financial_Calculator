@@ -5,15 +5,24 @@
 # It only fetches the six NSE filings RSS feeds (nsearchives.nseindia.com, engine/config/nse_filings_feeds.json),
 # builds the facts by code and publishes to branch filings-facts - never main, no engine run, no secrets.
 # Proof mode (runner_route.mode "proof", until gate P4 passes): files under runner/ only, a fault is a warning.
-# Triggers: GitHub cron 23:43 IST Mon-Fri (GitHub crons can start late; a late or skipped run is covered by the
-# seen-set merge and the morning fetch) and workflow_dispatch (Sir by hand; later the outside timer's filingsLate
-# trigger, OH-2).
+# Triggers: the outside timer's filingsLate (workflow_dispatch trigger=timer, about 23:20 IST Mon-Fri, window
+# 23:05-23:35; .github/scripts/outside_timer.gs, OH-2, D108 (3)), GitHub's cron 23:43 IST Mon-Fri as the fallback
+# (GitHub crons can start hours late; a late or skipped run is covered by the seen-set merge and the morning fetch)
+# and workflow_dispatch by hand (trigger=manual, the default). One late fetch a night: the cron run skips when a
+# timer run succeeded in the last 3 hours (step gate), so gate P4's strict proof rule is not met twice per slot.
 name: filings-fetch
-run-name: "filings-fetch slot late trigger ${{ github.event_name }}"
+run-name: "filings-fetch slot late trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}"
 on:
   schedule:
     - cron: "13 18 * * 1-5"     # 23:43 IST Mon-Fri
   workflow_dispatch:
+    inputs:
+      trigger:
+        description: "manual (by hand) | timer (the outside timer's filingsLate)"
+        required: false
+        type: choice
+        options: [manual, timer]
+        default: manual
 permissions:
   contents: read
 concurrency:
@@ -25,11 +34,45 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write        # branch filings-facts only (engine/news/filings_build.py refuses any other file)
+      actions: read          # OH-2: the cron's gate reads this workflow's recent runs (no write)
     steps:
+      - name: Skip the cron when the timer's late fetch already ran (OH-2, D108 (3))
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Skip when a run titled "... trigger timer" of this workflow succeeded in the last 3 hours. Any fault here
+          # = fail open (skip=no: the fetch runs; a second late fetch is merged by the seen-set, never doubled).
+          python3 - <<'PY'
+          import datetime as d, json, os, urllib.request
+          ans = "no"
+          try:
+              url = ("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"]
+                     + "/actions/workflows/filings_fetch.yml/runs?event=workflow_dispatch&status=success&per_page=20")
+              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                                                         "Accept": "application/vnd.github+json"})
+              runs = json.load(urllib.request.urlopen(req, timeout=20)).get("workflow_runs") or []
+              now = d.datetime.now(d.timezone.utc)
+              for r in runs:
+                  t = d.datetime.fromisoformat(str(r.get("created_at")).replace("Z", "+00:00"))
+                  if ("trigger timer" in (r.get("display_title") or "") and r.get("conclusion") == "success"
+                          and now - t <= d.timedelta(hours=3)):
+                      ans = "yes"
+                      print(f"timer run {r.get('id')} succeeded at {r.get('created_at')}: this cron run skips")
+                      break
+          except Exception as e:  # fail open
+              print(f"gate check failed ({type(e).__name__}); fail open: the fetch runs")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("skip=yes\n" if ans == "yes" else "skip=no\n")
+          PY
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.gate.outputs.skip != 'yes'
       - name: Install the NSE equity symbol master (NF-3, G018; outside-Nifty-500 names)
+        if: steps.gate.outputs.skip != 'yes'
         continue-on-error: true
         timeout-minutes: 2       # a slow fetch of branch market-data must not eat the job's 5 minutes
         run: python3 engine/universe/symbol_master.py install --git
       - name: Fetch, build and publish the NSE filings facts (late slot)
+        if: steps.gate.outputs.skip != 'yes'
         run: python3 engine/news/filings_build.py run --slot late --publish --run-id "$GITHUB_RUN_ID"

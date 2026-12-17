@@ -8,21 +8,42 @@
 # record to health/<IST date>.json on branch daily-log (never main; the log branch never deploys:
 # website/vercel.json deploymentEnabled false) and fails RED when an OPERATIONAL problem exists, so GitHub e-mails
 # Sir. DEV_GAP items (a feature not live yet, e.g. NSE filings MISSING) are listed, never red.
-# engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5 ("Daily health check") says how to read it.
+# engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
+# OH-2 (G085, G008, G089): the outside timer (.github/scripts/outside_timer.gs) starts it with inputs trigger=timer and
+# slot = daily (healthCheck, ~11:45 IST) or reader_1030 (readerAlert, first tick after 10:30 IST: ONLY today's
+# news-facts line, red when missing - D64 item 7). The run title names both. A daily record also checks that the timer
+# started every slot (timer_slots, Actions API; a missing slot is a note). Every new OPERATIONAL problem opens one
+# issue in review/issues.jsonl on daily-log, committed with the record (Claude closes it: investigate / fix / verify).
 name: health-check
+run-name: "health-check trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }} slot ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}"
 on:
   workflow_run:
     workflows: [market-data, daily-run]
     types: [completed]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      trigger:
+        description: "manual (by hand) | timer (the outside timer)"
+        required: false
+        type: choice
+        options: [manual, timer]
+        default: manual
+      slot:
+        description: "daily (the full record) | reader_1030 (G008: only today's newspaper facts line, red when missing)"
+        required: false
+        type: choice
+        options: [daily, reader_1030]
+        default: daily
   schedule:
     - cron: "11 6 * * 1-5"
 permissions:
   contents: read
-  actions: read              # G092: the jobs API for the month-to-date Actions minutes
+  actions: read              # G092: the jobs API for the month-to-date Actions minutes; G085: the timer's runs
+# One group per slot: a pending reader_1030 run is never replaced by a daily record queued behind it (GitHub keeps one
+# pending run per group). Two groups may run at once; each daily-log push re-clones and retries (5 tries).
 concurrency:
-  group: health-check
+  group: ${{ format('health-check-{0}', github.event_name == 'workflow_dispatch' && inputs.slot || 'daily') }}
   cancel-in-progress: false
 jobs:
   health:
@@ -62,7 +83,8 @@ jobs:
         id: report
         env:
           TOKEN: ${{ github.token }}
-          TRIGGER: ${{ github.event_name }}${{ github.event.workflow_run.name && format(' {0} {1} run {2}', github.event.workflow_run.name, github.event.workflow_run.conclusion, github.event.workflow_run.id) || '' }}
+          TRIGGER: ${{ github.event_name }}${{ inputs.trigger && format(' {0}', inputs.trigger) || '' }}${{ github.event.workflow_run.name && format(' {0} {1} run {2}', github.event.workflow_run.name, github.event.workflow_run.conclusion, github.event.workflow_run.id) || '' }}
+          SLOT: ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}
         run: |
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           rc=1; pushed=no
@@ -74,11 +96,14 @@ jobs:
                 --md-manifest /tmp/h/md_manifest.json --md-subject /tmp/h/md_subject.txt \
                 --md-index-dates /tmp/h/md_index_dates.txt --actions-minutes-root /tmp/dl \
                 --latest website/data/latest.json --run-status website/data/run_status.json --tags /tmp/h/tags.txt \
-                --trigger "$TRIGGER" --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?
+                --trigger "$TRIGGER" --slot "$SLOT" --timer-slots --run-id "$GITHUB_RUN_ID" \
+                --append-to /tmp/dl > /tmp/h/report.txt 2>&1 || rc=$?
               mkdir -p /tmp/dl/website && echo '{"git":{"deploymentEnabled":false}}' > /tmp/dl/website/vercel.json
-              git -C /tmp/dl add -A health actions_minutes website/vercel.json
+              # a path that does not exist makes `git add` stage NOTHING (the record would be lost): make sure both exist
+              mkdir -p /tmp/dl/actions_minutes /tmp/dl/review
+              git -C /tmp/dl add -A health actions_minutes review website/vercel.json
               git -C /tmp/dl -c user.name="log-bot" -c user.email="log-bot@users.noreply.github.com" \
-                commit -qm "health check run ${GITHUB_RUN_ID} (${TRIGGER})" || true
+                commit -qm "health check run ${GITHUB_RUN_ID} (${TRIGGER}, slot ${SLOT})" || true
               if git -C /tmp/dl push -q origin HEAD:refs/heads/daily-log; then pushed=yes; break; fi
             fi
             echo "health: try $i of 5 to update daily-log failed"; sleep $((10 * i))

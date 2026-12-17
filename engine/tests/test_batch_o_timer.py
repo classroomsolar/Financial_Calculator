@@ -16,7 +16,10 @@ from ops import schedule_guard as g  # noqa: E402
 WF = REPO / ".github" / "workflows"
 DAILY = (WF / "daily_run.yml").read_text(encoding="utf-8")
 MD = (WF / "market_data.yml").read_text(encoding="utf-8")
-MASTER = (REPO / "PROJECT_MASTER.md").read_text(encoding="utf-8")
+TIMER_FILE = REPO / ".github" / "scripts" / "outside_timer.gs"     # G108: the Apps Script is a real file (OH-2)
+TIMER = TIMER_FILE.read_text(encoding="utf-8") if TIMER_FILE.exists() else ""
+HEALTH_WF = (WF / "health_check.yml").read_text(encoding="utf-8")
+FILINGS_WF = (WF / "filings_fetch.yml").read_text(encoding="utf-8")
 IST = g.IST
 
 
@@ -188,36 +191,193 @@ def test_concurrency_groups_queue_the_second_trigger_instead_of_running_twice():
     assert "    needs: gate\n    if: needs.gate.outputs.run == 'true'" in DAILY.split("\n  run:\n")[1]
 
 
-# ---------------------------------------------------------------- (d) the Apps Script text in section 5
+# ---------------------------------------------------------------- (d) the Apps Script file (G108, OH-2)
 def apps_script():
-    m = re.search(r"```javascript\n(// MarketMind outside timer.*?)```", MASTER, flags=re.S)
-    assert m, "the Apps Script text must be in PROJECT_MASTER.md section 5"
+    assert TIMER_FILE.exists(), "G108: the outside timer must be the real file .github/scripts/outside_timer.gs"
+    return TIMER
+
+
+def fn(js, name):
+    """The body of `function name(...) { ... }`: a one-line function, or a block ending with a line that is exactly '}'."""
+    m = re.search(r"^function " + re.escape(name) + r"\([^)]*\) \{(.*)\}$", js, flags=re.M)        # one line
+    m = m or re.search(r"^function " + re.escape(name) + r"\([^)]*\)\s*\{\n(.*?)^\}", js, flags=re.S | re.M)
+    assert m, f"function {name}() missing from outside_timer.gs"
     return m.group(1)
 
 
-def test_apps_script_in_section_5_dispatches_the_four_slots_through_the_gates():
+def test_apps_script_file_matches_rules():
+    """G108: the script is a real code file next to push_log.sh (GitHub never runs it); its setup steps are the file's
+    header comment; no token is ever in it; the dispatch reads the token from Script Properties."""
     js = apps_script()
-    sec5 = MASTER.split("\n## 5. How to run things")[1].split("\n## 6. ")[0]
-    assert js in sec5
+    assert js.startswith("// MarketMind outside timer")
+    header = js.split("\nvar API")[0]
+    for p in ("Fine-grained", "Actions", "Read and write", "Script Properties", "GH_TOKEN", "MarketMind timer",
+              "install", "checkSetup", "Triggers", "Asia/Kolkata"):
+        assert p in header, p
     assert "PropertiesService.getScriptProperties().getProperty('GH_TOKEN')" in js
-    assert not re.search(r"(ghp_|github_pat_|gho_)[A-Za-z0-9_]{10,}", js)            # never a token in the code
+    assert not re.search(r"(ghp_|github_pat_|gho_|AIza)[A-Za-z0-9_-]{10,}", js)      # never a token / key in the code
+    assert "GEMINI" not in js.upper().replace("GEMINI READER", "")                 # D93: the reader is another project
     assert "UrlFetchApp.fetch" in js and "muteHttpExceptions: true" in js
-    assert "https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/" in js
+    assert "var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';" in js
     assert "/dispatches" in js and "ref: 'main'" in js
-    assert "Asia/Kolkata" in js and ".atHour(" in js and ".nearMinute(" in js and ".everyDays(1)" in js
+    assert "var TZ = 'Asia/Kolkata';" in js and ".atHour(" in js and ".nearMinute(" in js and ".everyDays(1)" in js
     assert "getResponseCode()" in js and "Logger.log" in js
-    # the four slots, each sending trigger=timer (so the gates apply)
-    for wf, hhmm, inputs in (("market_data.yml", "19:05", "{ trigger: 'timer' }"),
-                             ("market_data.yml", "22:05", "{ trigger: 'timer' }"),
-                             ("daily_run.yml", "10:45", "{ mode: 'morning', trigger: 'timer' }"),
-                             ("daily_run.yml", "09:05", "{ mode: 'weekly', trigger: 'timer' }")):
-        assert f"'{wf}'" in js and inputs in js, (wf, hhmm)
-    for h, m in ((19, 5), (22, 5), (10, 45), (9, 5)):
+    # every timer slot sends trigger=timer (so the gates apply and the run titles show it, G085)
+    for wf, inputs in (("market_data.yml", "{ trigger: 'timer' }"),
+                       ("daily_run.yml", "{ mode: 'morning', trigger: 'timer' }"),
+                       ("daily_run.yml", "{ mode: 'weekly', trigger: 'timer' }"),
+                       ("health_check.yml", "{ trigger: 'timer', slot: 'daily' }"),
+                       ("health_check.yml", "{ trigger: 'timer', slot: 'reader_1030' }"),
+                       ("filings_fetch.yml", "{ trigger: 'timer' }")):
+        assert f"dispatch_('{wf}', {inputs})" in js, (wf, inputs)
+    for h, m in ((19, 5), (22, 5), (10, 45), (9, 5), (11, 45), (23, 20)):
         assert f".atHour({h}).nearMinute({m})" in js
-    # weekday checks: Mon-Fri for three slots, Saturday for the weekly one
     assert "day >= 1 && day <= 5" in js and "day === 6" in js
-    for p in ("Fine-grained", "Actions", "Read and write", "Script Properties", "GH_TOKEN"):
-        assert p in sec5
+
+
+def test_no_test_reads_project_master_for_the_timer():
+    """G108: the tests read the .gs file; no test reads PROJECT_MASTER.md (it is an old record to be trimmed, D49)."""
+    me = Path(__file__).name
+    for f in sorted((ENGINE / "tests").glob("test_*.py")):
+        text = f.read_text(encoding="utf-8")
+        if f.name == me:
+            text = text.split("def test_no_test_reads_project_master_for_the_timer")[0]
+        code = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
+        assert not re.search(r"""["']PROJECT_MASTER\.md["']\s*\)\s*\.read_text""", code), f.name
+
+
+def test_dispatch_accepts_200_and_204():
+    """G118: GitHub's REST docs now answer a workflow dispatch with 200 (with the run id); 204 is the older answer.
+    Both count as accepted; the function says so with its return value."""
+    body = fn(apps_script(), "dispatch_")
+    assert "code === 200 || code === 204" in body
+    assert "return true" in body and "return false" in body
+    assert "204 = GitHub accepted" not in apps_script()                      # the old one-code comment is gone
+    assert "200 or 204" in apps_script()
+
+
+def test_non_2xx_dispatch_emails_sir_once_a_day():
+    """G135 (name kept from the gap row; the owner is Jay): any other answer e-mails Jay ONCE a day (MailApp, under his
+    own Google login, to the script owner's address - no address in the repo), naming the workflow and the HTTP code;
+    401 = the token expired. The once-a-day flag lives in Script Properties under its own key."""
+    js = apps_script()
+    disp = fn(js, "dispatch_")
+    assert "mailOnce_(" in disp
+    mail = fn(js, "mailOnce_")
+    assert "MailApp.sendEmail(" in mail and "Session.getEffectiveUser().getEmail()" in mail
+    assert "'TIMER_MAIL_DAY'" in mail and "today_()" in mail
+    assert "getProperty('TIMER_MAIL_DAY') === day" in mail and "setProperty('TIMER_MAIL_DAY', day)" in mail
+    assert "workflow" in mail and "code" in mail and "401" in mail
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", js)                       # no e-mail address in the code
+    # a missing token is also mailed (the timer would otherwise do nothing, silently)
+    assert "mailOnce_(" in disp.split("if (!token)")[1].split("}")[0]
+
+
+def test_health_check_slots_send_trigger_timer():
+    """G085: healthCheck sends trigger=timer so its run title shows the timer; G008: readerAlert dispatches the 10:30
+    reader slot once per weekday at the first 5-minute tick after 10:30 IST (flag in Script Properties)."""
+    js = apps_script()
+    hc = fn(js, "healthCheck")
+    assert "isWeekday_()" in hc and "dispatch_('health_check.yml', { trigger: 'timer', slot: 'daily' })" in hc
+    ra = fn(js, "readerAlert")
+    assert "isWeekday_()" in ra and "'READER_ALERT_DAY'" in ra
+    assert "minutesIst_() < 10 * 60 + 30" in ra                            # nothing before 10:30 IST
+    assert "getProperty('READER_ALERT_DAY') === day" in ra                 # once a day
+    assert "if (dispatch_('health_check.yml', { trigger: 'timer', slot: 'reader_1030' }))" in ra
+    assert "setProperty('READER_ALERT_DAY', day)" in ra.split("if (dispatch_(")[1]   # flag only after an accepted dispatch
+
+
+def test_install_creates_seven_triggers_and_never_touches_another_project():
+    """Six slots + readerAlert's 5-minute trigger = 7 triggers (limit 20 per user per script). install() deletes only
+    THIS project's triggers (ScriptApp.getProjectTriggers is per project), so the Gemini reader's triggers, in its own
+    Apps Script project (D93), are never touched."""
+    js = apps_script()
+    inst = fn(js, "install")
+    names = re.findall(r"newTrigger\('(\w+)'\)", inst)
+    assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "weeklySaturday", "healthCheck",
+                     "readerAlert", "filingsLate"]
+    assert ".newTrigger('readerAlert').timeBased().everyMinutes(5).create()" in inst
+    assert "ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });" in inst
+    assert inst.count(".inTimezone(TZ)") == 6
+    assert "7 triggers" in js.split("\nvar API")[0]
+    for name in names:
+        assert re.search(r"^function " + name + r"\(\)", js, flags=re.M), name
+    assert "probeNse" not in inst                                          # the probes are never on a trigger
+
+
+def test_filings_late_dispatch_and_the_workflow_takes_the_trigger():
+    """D108 (3): the outside timer's filingsLate dispatches filings_fetch.yml at about 23:20 IST Mon-Fri (window
+    23:05-23:35), before GitHub's 23:43 cron; the workflow shows the trigger in its run title and its cron run skips
+    when a timer run already succeeded (one late fetch a night, so the P4 proof rule is not doubled)."""
+    js = apps_script()
+    fl = fn(js, "filingsLate")
+    assert "isWeekday_()" in fl and "dispatch_('filings_fetch.yml', { trigger: 'timer' })" in fl
+    on = FILINGS_WF.split("\non:\n")[1].split("\npermissions:")[0]
+    assert "workflow_dispatch:\n    inputs:\n      trigger:" in on and "options: [manual, timer]" in on
+    assert "default: manual" in on
+    rn = next(ln for ln in FILINGS_WF.splitlines() if ln.startswith("run-name:"))
+    assert "trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}" in rn
+    gate = FILINGS_WF.split("- name: Skip the cron when the timer's late fetch already ran")[1].split("\n      - ")[0]
+    assert "if: github.event_name == 'schedule'" in gate
+    assert "trigger timer" in gate and "success" in gate and "skip=yes" in gate
+    assert "fail open" in gate.lower()
+    for step in ("Install the NSE equity symbol master", "Fetch, build and publish the NSE filings facts"):
+        blk = FILINGS_WF.split(step)[1].split("\n      - ")[0]
+        assert "if: steps.gate.outputs.skip != 'yes'" in blk, step
+
+
+@pytest.mark.parametrize("title,ago_h,conclusion,expect", [
+    ("filings-fetch slot late trigger timer", 1, "success", "yes"),
+    ("filings-fetch slot late trigger timer", 4, "success", "no"),       # older than 3 hours: last night's
+    ("filings-fetch slot late trigger manual", 1, "success", "no"),      # a manual run does not stand in
+    ("filings-fetch slot late trigger timer", 1, "failure", "no"),
+    (None, 0, None, "no"),                                               # API fault: fail open
+])
+def test_filings_cron_gate_skips_only_after_a_recent_timer_success(tmp_path, monkeypatch, title, ago_h, conclusion,
+                                                                     expect):
+    """The gate step's own Python (run here with a stubbed API answer): skip=yes only for a successful timer run of the
+    last 3 hours; anything else, including any fault, gives skip=no (the fetch runs)."""
+    import io
+    import json as _json
+    import urllib.request
+    gate = FILINGS_WF.split("- name: Skip the cron when the timer's late fetch already ran")[1].split("\n      - ")[0]
+    py = "\n".join(ln[10:] for ln in gate.split("<<'PY'\n")[1].split("\n          PY")[0].splitlines())
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def fake(req, timeout=0):
+        if title is None:
+            raise OSError("no network")
+        run_ = {"id": 7, "display_title": title, "conclusion": conclusion,
+                "created_at": (now - dt.timedelta(hours=ago_h)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        return io.BytesIO(_json.dumps({"workflow_runs": [run_]}).encode())
+    out = tmp_path / "out"
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+    monkeypatch.setenv("GH_TOKEN", "x")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    exec(compile(py, "filings_fetch gate", "exec"), {})
+    assert out.read_text() == f"skip={expect}\n"
+
+
+def test_market_data_run_name_shows_trigger():
+    """G085: every market-data run title names its trigger (timer / manual / schedule), so a weekday timer run of each
+    slot is visible in the Actions list and to the health check's timer_slots check."""
+    rn = next(ln for ln in MD.splitlines() if ln.startswith("run-name:"))
+    assert "trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}" in rn
+    assert rn.startswith('run-name: "market-data trigger ')
+
+
+def test_health_check_inputs_trigger_and_slot():
+    on = HEALTH_WF.split("\non:\n")[1].split("\npermissions:")[0]
+    assert "trigger:" in on and "options: [manual, timer]" in on and "default: manual" in on
+    assert "slot:" in on and "options: [daily, reader_1030]" in on and "default: daily" in on
+    rn = next(ln for ln in HEALTH_WF.splitlines() if ln.startswith("run-name:"))
+    assert "trigger ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || github.event_name }}" in rn
+    assert "slot ${{ github.event_name == 'workflow_dispatch' && inputs.slot || 'daily' }}" in rn
+    # the reader slot is never cancelled by a pending daily record: its own concurrency group
+    conc = HEALTH_WF.split("\nconcurrency:\n")[1].split("\njobs:")[0]
+    assert "inputs.slot" in conc and "health-check" in conc
+    assert '--slot "$SLOT"' in HEALTH_WF and "--timer-slots" in HEALTH_WF
 
 
 def test_r1_read_only_probes_in_the_same_script():
@@ -234,9 +394,7 @@ def test_r1_read_only_probes_in_the_same_script():
     assert "GH_TOKEN" not in probes and "api.github.com" not in probes and "API +" not in probes
     assert "var NSE_SURVEILLANCE_LISTS = [];" in js and "not configured" in js
     assert not re.search(r"https?://[^'\s]*(asm|gsm)", js, flags=re.I)
-    install = js.split("function install()")[1]
-    assert "probeNse" not in install                                  # never on a trigger
-    assert "Step R.1 probe" in MASTER.split("\n## 5. How to run things")[1].split("\n## 6. ")[0]
+    assert "Step R.1 probe" in js
 
 
 def test_weekly_slot_wording_matches_the_weekend_window():
@@ -245,3 +403,27 @@ def test_weekly_slot_wording_matches_the_weekend_window():
     assert "skips if a weekly run succeeded today" not in DAILY
     assert "this weekend (Sat 00:00 - Mon 09:00 IST)" in DAILY
     assert "A weekend\n#                      run publishes no list" in DAILY
+
+
+def test_health_check_slot_windows_match_the_script_install_times():
+    """The health check's timer_slots windows (engine/ops/health_report.py) and the script's triggers cannot drift: every
+    nearMinute slot's time +/-15 minutes lies inside its window, on the same workflow; readerAlert's window starts at
+    10:30; and schedule_guard's slot list names the same times."""
+    from ops import health_report as H
+    inst = fn(apps_script(), "install")
+    times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
+    assert len(times) == 6
+    names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
+             "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
+             "filings_late": "filingsLate"}
+    for slot, wf, _marker, _days, (h1, m1), (h2, m2) in H.TIMER_SLOTS:
+        if slot == "reader_alert":
+            assert (h1, m1) == (10, 30) and wf == "health_check.yml"
+            continue
+        h, m = times[names[slot]]
+        t = h * 60 + m
+        assert h1 * 60 + m1 <= t - 15 and t + 15 <= h2 * 60 + m2, slot
+        assert f"function {names[slot]}()" in apps_script() and f"dispatch_('{wf}'" in fn(apps_script(), names[slot])
+    sg = {f"{h:02d}:{m:02d}" for n, (h, m) in times.items() if n in ("marketDataMain", "marketDataRetry",
+                                                                     "morningBackup", "weeklySaturday")}
+    assert sg == {s[1] for v in g.TIMER_SLOTS.values() for s in v}
