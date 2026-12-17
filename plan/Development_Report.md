@@ -1887,6 +1887,17 @@ does not).
 * G182 probe (run 50113036651, 17 Dec 2026 about 22:53 IST): 9 groups keep their index; Auto 0.35, Healthcare 0.45, IT 0.40 are PROXY candidates; 7 index CSVs not found (G246). Map unchanged until the full check.
 * Live proof: the first list with BUY rows. Until about 18 Jan 2027 most rows read 'INCOMPLETE - results date data missing' (D131 (1)). Open: G246-G250.
 
+### 3A.32 SW-3 tail (17 Dec 2026, #174; register D132)
+
+* What it is: the last four SW-3 rows, one builder, reviewed by the lead, merged on green fresh-clone and GitHub checks (standing yes D83). SW-3 is now fully built (#166, #167, #169, #170, #174).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | SW-3 tail | #174 | `0e8df8a` | G030 glossary and Learn module 9: VWAP of the first session after publication, Nifty 500 leg at (H+L+C)/3; G035 'Review this profit' on My Portfolio (`wealth_core.profitReview` = `rules.profit_review`, goal from `latest.json` `sell_rules.profit_review_goal_daily_pct`, vectors PR1-PR9); G072 weight and TRIM per stock (`portfolioTotals` groups lots, `trimLots` FIFO, one ticket, vectors TL1-TL5); G075 `data-term` on every input and select, formula on all 460 terms; fresh clone `3093 passed, 2 skipped in 536.95s`, node 450/450, dry run PASS schema 2.1 (0 BUY, 20 WATCH); GitHub checks green |
+
+* Choices (D132): the browser prompt runs every day, the engine row weekly [Medium - Jay may want weekly]; buy charges at today's rates in the browser (PR4 tolerance Rs 0.25) [Medium]; all lots = one demat (no demat column); an unpriced lot or a demerger check stops the TRIM check for the whole stock [High]; buttons are not counted as options for the 'i' [Medium].
+* Open: G251 (`newsfeed.py:339` `tracked_from` still says 'next open'). Live proof: the next list carries `profit_review_goal_daily_pct`.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
