@@ -98,6 +98,71 @@ _NOT_IN_LINKS = ("long digit", "NSDL", "PAN-like (any", "Indian mobile", "Aadhaa
 REPORT_NAME = re.compile(r"backtest_\d{4}-\d{2}-\d{2}_[0-9a-f]{10}_[0-9a-f]{8}\.json")
 MAX_SUMMARY_WORDS = 60
 
+# OH-4 A (G082 part 1, 9 Dec 2026 audit WEB-20): latest.json is public and must name no folder of the machine that
+# wrote it (it published '/home/runner/work/Financial_Calculator/Financial_Calculator/engine/config/quality_lists/...'
+# on every watchlist row). Any string holding an absolute path of a runner, a temp folder or a user's home fails; the
+# look-behind keeps 'https://host/home/x', 'and/home/' and 'http://' out. Windows drive letters count too.
+ABSOLUTE_PATH = re.compile(
+    r"(?<![\w.~:-])/(?:home|tmp|Users|root|github/workspace|var/folders)/|(?<!\w)[A-Za-z]:(?:\\|/(?!/))")
+_RUNNER_CHECKOUT = re.compile(r"/home/runner/work/[^/\s]+/[^/\s]+/")
+_ABS_TOKEN = re.compile(r"(?<![\w.~:-])/(?:home|tmp|Users|root|github/workspace|var/folders)/[^\s)\]\"',;]*"
+                        r"|(?<!\w)[A-Za-z]:(?:\\|/(?!/))[^\s)\]\"',;]*")
+
+# OH-4 A (size budget, numbers in the contract's x-size-budget; see its description for how they were chosen).
+# Measured 17 Dec 2026: website/data/latest.json on main 2,879,578 bytes (price_history 1,017,076 of it, peak_staircase
+# 262,622, watchlist 868,524); the dry run on the small test store 660,930. SW-3 drops price_history from latest.json
+# (about -1.0 MB, so about 1.9 MB), DH-2b adds about 25 kB for 20 BUY rows, live_prices about 50-67 kB in market hours.
+LATEST_JSON_WARN_BYTES = 3_300_000      # today + about 15 %: above it the run prints a WARNING and says so
+LATEST_JSON_FAIL_BYTES = 5_000_000      # about 1.7 x today: above it `--strict-size` (CI, tests) FAILS; a real run only warns
+
+
+def size_status(size_bytes: int) -> tuple[str, str]:
+    """-> ("OK" | "WARN" | "FAIL", message). Pure function of the byte count; the CLI decides what FAIL does."""
+    if size_bytes > LATEST_JSON_FAIL_BYTES:
+        return "FAIL", (f"latest.json is {size_bytes:,} bytes, over the hard ceiling of {LATEST_JSON_FAIL_BYTES:,} "
+                        f"(contract x-size-budget)")
+    if size_bytes > LATEST_JSON_WARN_BYTES:
+        return "WARN", (f"latest.json is {size_bytes:,} bytes, over the budget of {LATEST_JSON_WARN_BYTES:,} "
+                        f"(hard ceiling {LATEST_JSON_FAIL_BYTES:,}; contract x-size-budget)")
+    return "OK", f"latest.json is {size_bytes:,} bytes"
+
+
+def scrub_absolute_paths(node, repo_root: Path | str | None = None) -> int:
+    """OH-4 A: make every string of a doc path-free IN PLACE and return how many strings changed. A runner checkout
+    prefix and the repo root are cut off (-> repo-relative), any other absolute path becomes '<path>'. Called by the
+    publish gate before validation so a stray path (an exception text with a file name) never stops the list; the
+    validator itself stays strict and is the backstop."""
+    root = str(Path(repo_root if repo_root is not None else Path(__file__).resolve().parents[1]).resolve()).rstrip("/") + "/"
+    changed = 0
+
+    def fix(text: str) -> str:
+        if not ABSOLUTE_PATH.search(text):
+            return text
+        text = _RUNNER_CHECKOUT.sub("", text).replace(root, "")
+        return _ABS_TOKEN.sub("<path>", text)
+
+    def walk(n):
+        nonlocal changed
+        if isinstance(n, dict):
+            for k, v in list(n.items()):
+                if isinstance(v, str):
+                    new = fix(v)
+                    if new != v:
+                        n[k], changed = new, changed + 1
+                else:
+                    walk(v)
+        elif isinstance(n, list):
+            for i, v in enumerate(n):
+                if isinstance(v, str):
+                    new = fix(v)
+                    if new != v:
+                        n[i], changed = new, changed + 1
+                else:
+                    walk(v)
+
+    walk(node)
+    return changed
+
 
 def _key_words(key) -> str:
     """'netWorth-INR' -> 'net_worth_inr' (lower case, one underscore between words)."""
@@ -124,6 +189,8 @@ def _walk(node, path, errors):
             _walk(v, f"{path}[{i}]", errors)
     elif isinstance(node, str):
         is_url = node.startswith(("https://", "http://"))
+        if ABSOLUTE_PATH.search(node):
+            errors.append(f"FAIL absolute file path in a string at {path} (latest.json names no folder of the runner; OH-4 A)")
         node = REPORT_NAME.sub("backtest_report.json", node)
         for name, rx in PATTERNS.items():
             if is_url and name.startswith(_NOT_IN_LINKS):
@@ -1665,14 +1732,29 @@ def main(argv=None) -> int:
         print(f"PASS {argv[1]}: {len(h.get('closes') or {})} symbols x {len(h.get('dates') or [])} sessions, "
               f"data_asof {ph.get('data_asof')}")
         return 0
+    strict_size = False
+    if "--strict-size" in argv:
+        strict_size = True
+        argv = [a for a in argv if a != "--strict-size"]
     if len(argv) == 3 and argv[0] == "--require":
         require, argv = argv[1], argv[2:]
     if len(argv) != 1:
-        print("usage: validate_latest_json.py [--require 2.1] latest.json")
+        print("usage: validate_latest_json.py [--require 2.1] [--strict-size] latest.json")
         return 2
     with open(argv[0], encoding="utf-8") as fh:
         doc = json.load(fh)
     errors = validate(doc, require_version=require)
+    # OH-4 A size budget. The daily run ends with this CLI and its "Validate again before commit" step, so a FAIL here
+    # would stop Jay's list over a size problem: without --strict-size even an over-ceiling file is only a loud
+    # WARNING (exit 0). CI and tests that want the hard rule pass --strict-size.
+    level, msg = size_status(Path(argv[0]).stat().st_size)
+    if level == "FAIL" and strict_size:
+        errors.append("FAIL " + msg)
+    elif level == "FAIL":
+        print(f"WARNING {msg}: OVER THE HARD CEILING - the list is still published (a size problem never stops it); "
+              f"cut the biggest section (OH-4, plan/Plan.md) before the site gets slow")
+    elif level == "WARN":
+        print(f"WARNING {msg}")
     if errors:
         print("\n".join(errors))
         print(f"RESULT FAIL {len(errors)} problem(s) in {argv[0]}")

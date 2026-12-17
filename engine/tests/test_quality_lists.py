@@ -82,6 +82,18 @@ def test_score_rule_applicable_lists_and_fraction(tmp_path):
     assert sc["AAA"]["effective_from"] == "2026-12-08" and sc["AAA"]["asof"] == "2026-12-08"
 
 
+def test_score_source_names_the_snapshot_repo_relative_never_a_runner_path(tmp_path):
+    """OH-4 A / G082 (1): latest.json published '/home/runner/work/...' in quality_source on every row (897 times).
+    The snapshot folder is shown relative to the repo; a folder outside the repo shows only its own name."""
+    sc = ql.score(["AAA"], ql.load_snapshot(SNAP, None, TODAY))
+    assert sc["AAA"]["source"].endswith("(engine/config/quality_lists/2026-12-08)")
+    assert str(ENGINE.parent) not in sc["AAA"]["source"]
+    cfg = _small_config()
+    d = _snapshot(tmp_path, cfg)                                   # a snapshot under pytest's temp folder (outside the repo)
+    src = ql.score(["AAA"], ql.load_snapshot(d, cfg, TODAY), cfg)["AAA"]["source"]
+    assert str(tmp_path) not in src and "/tmp" not in src and src.endswith("(2026-12-08)")
+
+
 def test_member_outside_current_parent_is_counted_non_member_is_not(tmp_path):
     cfg = _small_config()
     syn = {**SYN, "midcap150_quality50": ["BBB", "GGG"]}        # GGG: member, but not in Midcap 150 (SYNTHETIC)

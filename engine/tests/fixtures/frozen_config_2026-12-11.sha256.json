@@ -1,0 +1,11 @@
+{
+ "_about": "OH-4 A (G100): sha256 of every file of engine/tests/fixtures/frozen_config_2026-12-11/ as committed on main 298ca24 (11 Dec 2026). Asserted by test_frozen_fixture_sha256. A mismatch means the fixture was edited: restore it from git; never re-pin to make a test pass. Pins taken from the unedited files on main 6a9355b (git shows no change to the folder since 11 Dec).",
+ "folder": "frozen_config_2026-12-11",
+ "files": {
+  "benchmarks/manifest.json": "52840897fb936ac072861264101214246d133b70de9df6d4ea97cf234568224c",
+  "costs_tax.json": "474d46c265e3cd402144d6b513f4fce2ea5263fc4bbffcd2f04dfffcc78628b1",
+  "nse_holidays.json": "10141a80f36b8180fdcfa6485633b2cf6f41b0c4dbe5a57d100635176b173c3c",
+  "quality_lists/2026-12-08/manifest.json": "c15157d782b2c6dbf11f5510524d1ea30fa92285df01d6829e70f6e73e7bae9c",
+  "tbill_91d_history.json": "490ab769586d55fecce1ef4479165f6330a8994405c6c5dc00f9d0103c0049b1"
+ }
+}

@@ -267,6 +267,10 @@ def publish_gate(doc: dict) -> tuple[list[str], list[str]]:
     round per field. -> (errors left, warning lines). errors [] = publish; any core error -> returned unchanged,
     nothing dropped in that round."""
     lines, dropped = [], set()
+    n_paths = validate_latest_json.scrub_absolute_paths(doc, REPO)      # OH-4 A: never a runner path in the public file
+    if n_paths:
+        lines.append(f"WARNING {n_paths} text(s) held an absolute file path (a runner or temp folder); made repo-relative "
+                     f"before publishing (OH-4 A, G082)")
     for _ in range(len(OPTIONAL_DISPLAY_FIELDS) + 1):
         errors = validate_latest_json.validate(doc, require_version="2.1")
         if not errors:

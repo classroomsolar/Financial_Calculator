@@ -528,12 +528,25 @@ def refresh(store_ql: Path, *, now: dt.datetime | None = None, run_id=None, conf
                                    + ", ".join(changed))
 
 
+def _display_dir(snap_dir) -> str | None:
+    """G082 (1), OH-4 A: the snapshot folder as published in latest.json - relative to the repo root
+    ('engine/config/quality_lists/2026-12-08'), never the runner's absolute path ('/home/runner/work/...').
+    A folder outside the repo (a temporary work folder) shows only its own name (the snapshot date)."""
+    if not snap_dir:
+        return None
+    p = Path(snap_dir)
+    try:
+        return p.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return p.name
+
+
 def score(symbols: list[str], snap: dict, config: dict | None = None) -> dict[str, dict]:
     """{SYM: {"score": float|None, "status", "members": [...], "applicable": [...], "source", "asof",
     "effective_from"}} for every symbol. A bad snapshot gives score None with its status for all."""
     config = config or load_config()
     man = snap.get("manifest") or {}
-    src = f"NSE Indices quality lists snapshot {man.get('snapshot_date')} ({snap.get('dir')})"
+    src = f"NSE Indices quality lists snapshot {man.get('snapshot_date')} ({_display_dir(snap.get('dir'))})"
     extra = {k: snap[k] for k in ("location", "verified_on", "pending_review", "unreviewed", "note") if k in snap}
     out = {}
     for sym in symbols:
