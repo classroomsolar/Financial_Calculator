@@ -245,3 +245,35 @@ def test_run_daily_never_publishes_beside_a_stale_price_history(res, tmp_path, m
     rc, out = _main(res, tmp_path, monkeypatch, lambda d: d)
     assert rc == 0 and out.exists() and not old.exists()
     assert "WARNING price_history.json not written" in capsys.readouterr().out
+
+
+def test_path_inside_a_todays_list_row_is_scrubbed_and_the_list_still_publishes(res):
+    """Audit Q1B I1: the path scrub runs before validation; it used to leave todays_list.list_hash stale, so one
+    exception text with a path in a row blocked the whole list. The hash is recomputed after the scrub."""
+    doc = copy.deepcopy(res["doc"])
+    r = (doc["todays_list"]["buy"] or doc["todays_list"]["watch"])[0]
+    r["reason"] = str(r.get("reason") or "x") + " (FileNotFoundError: No such file: '/tmp/tmpab12/sector.json')"
+    _rehash(doc)
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [] and any("absolute file path" in ln for ln in lines)
+    assert "/tmp/tmpab12" not in json.dumps(doc) and "<path>" in json.dumps(doc["todays_list"])
+    assert doc["todays_list"]["list_hash"] == tl.recompute_hash(doc["todays_list"])
+    st_tl = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("todays_list")
+    if isinstance(st_tl, dict) and "list_hash" in st_tl:
+        assert st_tl["list_hash"] == doc["todays_list"]["list_hash"]
+
+
+def test_a_url_with_a_path_in_its_query_survives_the_scrub(res):
+    """Audit Q1B M1: '?u=/home/x' inside a link is not a runner path; the scrub leaves a URL untouched."""
+    doc = copy.deepcopy(res["doc"])
+    r = (doc["todays_list"]["buy"] or doc["todays_list"]["watch"])[0]
+    url = "https://example.com/go?u=/home/x&v=/tmp/y"
+    r["reason"] = "see " + url + " for detail"
+    _rehash(doc)
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [], errors
+    assert url in json.dumps(doc["todays_list"])
+    assert not any("absolute file path" in ln for ln in lines)
+    d = {"t": url + " and /tmp/z/file.json"}
+    assert V.scrub_absolute_paths(d, "/nonexistent-root") == 1
+    assert url in d["t"] and "/tmp/z" not in d["t"]

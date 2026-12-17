@@ -46,7 +46,7 @@ def test_no_secrets_and_only_latest_json_and_data_branches_written():
 
 def test_validator_requires_2_1_before_any_commit():
     assert DAILY.index("validate_latest_json.py --require 2.1") < DAILY.index("git add website/data/latest.json")
-    assert "validate_latest_json.py --require 2.1 /tmp/live_latest.json" in CI
+    assert "validate_latest_json.py --require 2.1 --strict-size /tmp/live_latest.json" in CI
     assert "--persist" not in CI                                                 # a live check never writes the ledger
 
 

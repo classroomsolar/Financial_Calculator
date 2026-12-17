@@ -1390,7 +1390,7 @@ def recompute_hash(tl: dict) -> str:
 # mirror website/assets/wealth_core.js so that website/data/test_vectors.json gives the same answers in both.
 SELL_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "RED_FLAG_CONFIRMED", "RANK_EXIT")    # D22b, D22c, D22a
 ALGO_SELL_CODES = ("ALGO_EXIT", "ALGO_STOPPED", "ALGO_TARGET_HIT", "ALGO_EXITED", "ALGO_EXPIRED")
-PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM")        # not evaluated across a demerger (CODE-03)
+PRICE_RULE_CODES = ("STOP_LOSS_ENTRY", "STOP_LOSS_TRAIL", "TRIM", "TRIM_BELOW_ONE_SHARE")        # not evaluated across a demerger (CODE-03)
 # not applied while an unadjusted demerger is in the lookback, bought before or after it (G001 / G125, B1-1)
 LOOKBACK_RULE_CODES = ("RANK_EXIT",) + ALGO_SELL_CODES
 DATA_CODES = ("NEEDS_DATA", "NOT_IN_MODEL_DATA", "COST_BASIS_CHECK", "DEMERGER_CHECK", "PRICE_MISSING", "CASH_EVENT_CHECK")

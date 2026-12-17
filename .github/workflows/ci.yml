@@ -286,7 +286,7 @@ jobs:
             echo "::error title=Live run failed::run_daily.py exit $rc"
             exit 1
           fi
-          python engine/validate_latest_json.py --require 2.1 /tmp/live_latest.json
+          python engine/validate_latest_json.py --require 2.1 --strict-size /tmp/live_latest.json
           test -z "$(git status --porcelain -- website/data/latest.json)" || { echo "::error::website/data/latest.json was modified"; exit 1; }
   record:
     # G116 rest (B2-1): after green tests (and a website / live-check that is green or skipped), a pull_request run

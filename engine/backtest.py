@@ -985,7 +985,9 @@ def decide(*, day, nxt, total, view, rows, is_check, st, pending, costs, regime_
             continue
         if (is_check or not st.get("trim_check_only")) and total > 0 and p["value"] / total > st["trim_above"]:
             keep_w = weight if trim_to is None else float(trim_to)       # base: model.json trim_to_weight_pct (D125)
-            order("trim", s, "trim", fraction=round(1 - keep_w / (p["value"] / total), 6))
+            frac = round(1 - keep_w / (p["value"] / total), 6)
+            if p["value"] * frac >= p["close"]:     # audit Q1B M4: same sub-one-share guard as live rules.py (TR-1)
+                order("trim", s, "trim", fraction=frac)
     if regime_ok and rows is not None and rows["n_ranked"] >= st["min_universe"] and (cash is None or cash > 0):
         held_after = [s for s in view if s not in selling]
         pend_buys = [o for o in pending if o["kind"] == "buy"]

@@ -67,8 +67,8 @@ RULE = ("Case against each BUY (G145, Jay's addition S2, D85): one or two lines 
         "5% of its own history in the store (at most 5 years); (4) high volatility - ATR(14) / close in the top fifth "
         "of the universe, with the rupee distance to the D22b stop; (5) NIFTY 50 within 2% of its 200-day EMA; (6) a "
         "negative news fact on the stock; (7) sector against - the sector's NSE index (or the median of its stocks, "
-        "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver part "
-        "comes with G152); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
+        "PROXY) below a falling 50-day average (G166, S16); (8) 3 or more BUY rows in one sector (the same-driver check "
+        "uses the sector in latest.json, DH-5; a cross-sector driver map does not exist yet); (9) a momentum-only pick (in no NSE quality list). Stock and sector facts come before the "
         "concentration and model notes because only two lines show. None applies -> 'Main risk: a broad market fall' with "
         "the D22b stop. A check whose data is missing is skipped and named under case_against_skipped, never guessed. "
         "Display only: the lines never block, size or change a BUY.")

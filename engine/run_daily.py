@@ -218,6 +218,18 @@ def display_field_of(err: str) -> str | None:
     return best[1] if best else None
 
 
+def _rehash_todays_list(doc: dict) -> None:
+    """Recompute todays_list.list_hash (and its pipeline_status copy) after any in-place edit of the list's content."""
+    t = doc.get("todays_list") if isinstance(doc.get("todays_list"), dict) else None
+    if t is None:
+        return
+    from decision import todays_list as tl_mod
+    t["list_hash"] = tl_mod.recompute_hash(t)
+    st_tl = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("todays_list")
+    if isinstance(st_tl, dict) and "list_hash" in st_tl:
+        st_tl["list_hash"] = t["list_hash"]
+
+
 def _drop_display_field(doc: dict, field: str, why: str) -> None:
     """Take one optional display field out of the whole doc - the same shape the engine publishes when that step
     fails (no field, no rule line, its source 'failed')."""
@@ -248,11 +260,7 @@ def _drop_display_field(doc: dict, field: str, why: str) -> None:
         if isinstance(t.get("rules"), dict):
             t["rules"].pop(field, None)
     if t is not None and field in ("sector_trend", "case_against", "order_helpers"):
-        from decision import todays_list as tl_mod
-        t["list_hash"] = tl_mod.recompute_hash(t)
-        st_tl = ((doc.get("pipeline_status") or {}).get("sources") or {}).get("todays_list")
-        if isinstance(st_tl, dict) and "list_hash" in st_tl:
-            st_tl["list_hash"] = t["list_hash"]
+        _rehash_todays_list(doc)
     src = _SOURCE_OF_FIELD.get(field)
     sources = (doc.get("pipeline_status") or {}).get("sources")
     if src and isinstance(sources, dict):
@@ -269,6 +277,7 @@ def publish_gate(doc: dict) -> tuple[list[str], list[str]]:
     lines, dropped = [], set()
     n_paths = validate_latest_json.scrub_absolute_paths(doc, REPO)      # OH-4 A: never a runner path in the public file
     if n_paths:
+        _rehash_todays_list(doc)      # audit Q1B I1: a scrubbed row text changes the list content -> new hash, never a core FAIL
         lines.append(f"WARNING {n_paths} text(s) held an absolute file path (a runner or temp folder); made repo-relative "
                      f"before publishing (OH-4 A, G082)")
     for _ in range(len(OPTIONAL_DISPLAY_FIELDS) + 1):
