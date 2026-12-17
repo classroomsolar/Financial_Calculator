@@ -353,18 +353,18 @@ t("quality_z", "Quality z-score", "rankings", "learn-ranks",
   formula="z = (x - peer mean) / peer standard deviation")
 t("momentum_z", "Momentum z-score", "rankings", "learn-ranks",
   "How strongly the price has been rising, adjusted for how jumpy it is.",
-  "NSE Momentum 30 style: 6-month and 12-month returns each divided by 12-month volatility, z-scored and averaged 50/50.",
+  "6-month and 12-month returns, each divided by that window's own annualised volatility (6-month return / 6-month volatility, 12-month return / 12-month volatility), z-scored and averaged 50/50. NSE's Nifty200 Momentum 30 uses one 1-year volatility for both windows and month-end prices; the engine keeps its own-window form until research item R3 decides (G039).",
   "Illustration: two stocks both up 30% in a year; the calmer one gets the higher momentum score.",
   "The other half of the score; momentum has paid in India over long periods but crashes hard at times.",
-  formula="momentum = 0.5 x z(r6m / vol) + 0.5 x z(r12m / vol)")
+  formula="momentum = 0.5 x z(r6m / vol6m) + 0.5 x z(r12m / vol12m)")
 t("mom_6m", "6-month momentum", "rankings", "learn-ranks",
-  "Price change over about 6 months, divided by volatility.",
-  "components.price.mom_6m from the engine (volatility-adjusted ratio).",
+  "Price change over about 6 months, divided by how much the price swung in those same 6 months.",
+  "components.price.mom_6m from the engine: the 6-month return divided by the annualised volatility of the same 6 months (G039).",
   "Illustration: a 15% rise with 25% volatility = 0.6.",
   "Recent trend strength.")
 t("mom_12m", "12-month momentum", "rankings", "learn-ranks",
-  "Price change over about 12 months, divided by volatility.",
-  "components.price.mom_12m (volatility-adjusted ratio).",
+  "Price change over about 12 months, divided by how much the price swung in those same 12 months.",
+  "components.price.mom_12m: the 12-month return divided by the annualised volatility of the same 12 months (G039).",
   "Illustration: a 30% rise with 25% volatility = 1.2.",
   "Longer trend strength.")
 t("vol_12m", "12-month volatility", "rankings", "learn-ranks",
@@ -2254,6 +2254,11 @@ t("case_against_fault", "Case against: not checked today", "today", TL,
   "G221 (Jay's yes, 17 Dec 2026; D111, D124). The case against is display only, so a fault in it never stops the list; the engine then writes todays_list.case_against_fault: CONTEXT_FAILED (no BUY row was checked) or ROW_FAILED (only the rows named), the error's class name and a fixed note. The list, its labels and its order are unchanged. Look at the stock yourself before ordering.",
   "Illustration: 'Case against: not checked today - the step faulted before any BUY row was checked'.",
   "A missing warning must never look like a clean bill of health.")
+t("model_cash_income", "Model cash income", "performance", "learn-performance",
+  "Dividends and the idle-cash yield the model's paper ledger counts, and any it could not count.",
+  "pipeline_status.sources.paper_ledger.model_cash_income (G041, D112; shown since SW-3c, G213): NSE DIVIDEND rows per raw share held on the ex-date, and the in-force 91-day T-bill yield on idle cash. A held stock's dividend row with no readable amount is NOT counted and is named (DIVIDEND_AMOUNT_UNPARSED:<symbol>, unparsed_count); INCOME_ERROR means the income step failed in that run. Missing data shows as missing (rule 2).",
+  "Illustration: '2 held-stock dividend row(s) had no readable amount, so they are not counted: SYN_R1, SYN_R2'.",
+  "An uncounted dividend makes the model look worse than it was; the flag says so instead of hiding it.")
 t("lows_10", "Last 10 daily lows", "today", TL,
   "The stock's lowest prices of the last 10 sessions, used for a research stop below recent lows.",
   "todays_list.buy[].lows_10 (DH-2b, G149; D119, D124). The last 10 split/bonus-adjusted daily lows up to the signal close, oldest first. With atr14 they give a research stop: min(lowest of the 10 lows - ATR, entry - ATR), shown beside the D22b stop and never replacing it. Absent with a reason when the store could not give them.",

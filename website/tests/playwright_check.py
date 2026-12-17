@@ -411,6 +411,7 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
         out.append(f"freshness - {label}: stale banner {'shown' if stale else 'not shown'} {'OK' if ok else 'FAIL'}")
 
     out += todays_list_scenarios(browser, base_doc, problems)
+    out += buy_row_helper_scenario(browser, base_doc, problems)
 
     # (c) WEB-15: the ?today= hook is ignored when the host name is not localhost / 127.0.0.1 (as on the deployed site)
     try:
@@ -428,10 +429,82 @@ def extra_scenarios(browser, base_doc: dict, problems: list[str]) -> list[str]:
     return out
 
 
+
+BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).map(tr => ({
+  sym: (tr.querySelector('a.sym') || {}).textContent || '',
+  chart: !!tr.querySelector('a[href^="#/stock/"][data-term="price_chart"]'),
+  nse: !!tr.querySelector('a[href^="https://www.nseindia.com/get-quotes/equity?symbol="][rel~="noopener"]'),
+  gtt: !!tr.querySelector('.gtt') && /buy limit/.test(tr.innerText) && /stop trigger/.test(tr.innerText),
+  chip: !!tr.querySelector('.sectortrend')}))"""
+
+
+def buy_row_helper_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
+    """SW-3c (G146, G215, G221, DH-3): the served file with the SAMPLE BUY rows, the SAMPLE month_end_closes and an
+    injected case_against_fault. Every BUY row must show the chart link, NSE's quote link, the GTT numbers and its
+    sector-trend chip; the 'not checked today' line names the faulted symbol; Stock detail of a BUY stock has the
+    daily / monthly switch and its monthly view draws the 5-year view from month_end_closes. SAMPLE / SYNTHETIC only."""
+    sample = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+    doc = json.loads(json.dumps(base_doc))
+    t = json.loads(json.dumps(sample["todays_list"]))
+    if not t.get("buy"):
+        return ["BUY-row helpers: SAMPLE has no BUY row - skipped"]
+    fault_sym = t["buy"][0]["symbol"]
+    t["buy"][0].pop("case_against", None)
+    t["case_against_fault"] = {"reason": "ROW_FAILED", "error": "KeyError", "symbols": [fault_sym],
+                               "note": "Case against: not checked today for the BUY rows named - the step faulted on them "
+                                       "(the list itself is unchanged; G221)."}
+    doc["todays_list"] = t
+    doc["month_end_closes"] = sample.get("month_end_closes")
+    have = {w.get("symbol") for w in doc.get("watchlist") or []}
+    doc["watchlist"] = (doc.get("watchlist") or []) + [w for w in sample.get("watchlist") or [] if w.get("symbol") not in have]
+    srv, base = serve(json.dumps(doc).encode("utf-8"))
+    bad = []
+    for (w, h) in VIEWPORTS:
+        ctx, page, errors = open_page(browser, f"{base}/index.html?today={TODAY}#/today", w, h)
+        page.wait_for_timeout(150)
+        rows = page.evaluate(BUY_ROW_JS)
+        if [r["sym"] for r in rows] != [r["symbol"] for r in t["buy"]]:
+            bad.append(f"{w}: BUY rows on screen {[r['sym'] for r in rows][:4]} differ from the file")
+        for r in rows:
+            # NSE's quote link only for a real symbol: nseQuoteUrl gives none for a SAMPLE symbol (SMPL_), so a
+            # SAMPLE row must show NO NSE link (never a link to a made-up symbol) and a real row must show one.
+            sample_sym = str(r["sym"]).startswith("SMPL_")
+            miss = [k for k in ("chart", "gtt", "chip") if not r[k]] + ([] if sample_sym or r["nse"] else ["nse"])
+            if miss:
+                bad.append(f"{w}: BUY row {r['sym']} lacks {miss}")
+            if sample_sym and r["nse"]:
+                bad.append(f"{w}: SAMPLE BUY row {r['sym']} shows an NSE quote link to a made-up symbol")
+        fault = page.evaluate("(document.getElementById('tlCaseFault') || {}).innerText || ''")
+        if "not checked today" not in fault or fault_sym not in fault:
+            bad.append(f"{w}: the case-against fault line is missing or does not name {fault_sym}")
+        me_syms = sorted(((doc.get("month_end_closes") or {}).get("symbols") or {}))
+        if me_syms:
+            page.evaluate(f"location.hash = '#/stock/{me_syms[0]}'")
+            page.wait_for_function("() => document.querySelector('#page-stock').classList.contains('active')")
+            page.wait_for_timeout(150)
+            if not page.query_selector('[data-chartview="monthly"]') or not page.query_selector('[data-chartview="daily"]'):
+                bad.append(f"{w}: Stock detail of {me_syms[0]} has no daily / monthly switch")
+            else:
+                page.click('[data-chartview="monthly"]')
+                page.wait_for_timeout(150)
+                note = page.evaluate("(document.getElementById('monthEndNote') || {}).innerText || ''")
+                if "month-end closes" not in note or not page.query_selector("#stockBody svg.chart"):
+                    bad.append(f"{w}: the monthly view of {me_syms[0]} is not drawn from month_end_closes")
+                page.click('[data-chartview="daily"]')
+        sw, cw = page.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        if sw > cw:
+            bad.append(f"{w}: the page scrolls sideways ({sw}/{cw})")
+        if errors:
+            bad.append(f"{w}: console errors {errors[:2]}")
+        ctx.close()
+    srv.shutdown()
+    problems += [f"buy-row helpers: {b}" for b in bad]
+    return [f"BUY-row helpers (links, GTT numbers, sector chip, monthly switch, G221 line; {len(t['buy'])} SAMPLE rows): {'OK' if not bad else 'FAIL'}"]
+
 LIST_DOM_JS = """() => {
   const card = document.getElementById('todaysList'), page = document.getElementById('page-today');
   const cards = Array.from(page.querySelectorAll(':scope > .card, :scope > .kpis, :scope > .twocol'));
-  const syms = sel => Array.from(document.querySelectorAll(sel + ' tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '');
+  const syms = sel => Array.from(document.querySelectorAll(sel + ' tbody tr')).filter(tr => !tr.closest('#tlExperts')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '');   // SW-3c: expert-called rows have their own group
   const links = Array.from(card.querySelectorAll('a[href]')).map(a => a.getAttribute('href'));
   return {
     first: cards[0] === card,
@@ -449,7 +522,7 @@ LIST_DOM_JS = """() => {
       return [id, { text: h.innerText, term: (h.querySelector('[data-term]') || { dataset: {} }).dataset.term || '', help: !!h.querySelector('.ibtn, [data-term]'),
         note: h.nextElementSibling && h.nextElementSibling.classList.contains('tlgroupnote') ? h.nextElementSibling.innerText : '',
         rows: tbl ? Array.from(tbl.querySelectorAll('tbody tr')).map(tr => (tr.querySelector('a.sym') || {}).textContent || '') : [] }]; })),
-    pills: Array.from(document.querySelectorAll('#tlBuy tbody tr, #tlWatch tbody tr')).map(tr => tr.querySelectorAll('.pill.check').length),
+    pills: Array.from(document.querySelectorAll('#tlBuy tbody tr, #tlWatch tbody tr')).filter(tr => !tr.closest('#tlExperts')).map(tr => tr.querySelectorAll('.pill.check').length),
     notWeekly: !!document.getElementById('tlNotWeekly'),
     newsBanner: !!document.getElementById('tlNewsBanner'), blocked: !!document.getElementById('tlBlocked'),
   };

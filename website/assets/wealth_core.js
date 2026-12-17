@@ -1380,7 +1380,10 @@
     var day = quoteDay(p.quote_ts);
     if (!day) return no('QUOTE_TIME_UNREADABLE', 'the quote time of ' + symbol + ' is not readable');
     if (!isDate(todayIst) || day !== todayIst) return no('QUOTE_NOT_TODAY', 'the live price of ' + symbol + ' is from ' + day + ', not today');
+    // G245 (D129 (3)): the stock's own DH-2b NSE tick for this month, when the morning run published it
+    var tt = rowTickTable(p.nse_tick, todayIst), tnote = tt ? null : rowTickNote(p.nse_tick, todayIst);
     return { ok: true, live: num(p.ltp), quote_ts: p.quote_ts, tool: p.tool || null, cfg: { basis: 'judgement', sell_live_factor: f },
+      tick: tt ? tt.bands[0].tick : null, tick_table: tt, tick_note: tnote,
       reason: null, text: 'Live price ' + num(p.ltp).toFixed(2) + ' at ' + String(p.quote_ts) + ' IST (' + String(block.source || 'NSE') + '); it moves - check it in your broker app.' };
   }
   // Shares to sell so the weight comes back to trimTo (D22d), whole shares rounded down.
@@ -1401,6 +1404,15 @@
     if (lq) { o = Object.assign({}, o, { live: lq.ok ? lq.live : null, limit_cfg: lq.ok ? lq.cfg : o.limit_cfg }); out.live_quote = lq; out.notes.push(lq.text); }
     var lim = safeLimit(side === 'BUY' ? 'BUY' : 'SELL', o.prev_close, o.live, o.limit_cfg);
     if (!lim.ok) { out.reason = lim.reason; return out; }
+    // G245 (D129 (3)): a SELL / TRIM limit from a live price is rounded DOWN on the stock's NSE tick (it never rises
+    // above live x factor, so the exit still fills); without this month's tick it stays in paise, with the note.
+    if (lq && lq.ok && lim.price !== null) {
+      if (num(lq.tick) > 0) {
+        var tp = floorTo(lim.price, num(lq.tick));
+        if (tp > 0 && tp !== lim.price) lim = Object.assign({}, lim, { price: tp, text: lim.text + '; ' + tp.toFixed(2) + ' on the NSE tick ' + num(lq.tick) });
+        out.notes.push('Rounded down to the NSE tick ' + num(lq.tick) + ' (' + tickSourceLabel(lq.tick_table.source) + ', set from the close of ' + lq.tick_table.asof + ').');
+      } else out.notes.push(lq.tick_note || "The stock's NSE tick is not in this list: the sell limit is in paise; your broker app may ask for the NSE tick.");
+    }
     out.limit = lim;
     var qty = null, r0 = o.rules || {};
     if (side === 'BUY') {
@@ -1664,6 +1676,79 @@
     return { ok: true, info_only: true, stop: stop, low10: low10, atr: a, entry_bound: bound,
       text: 'Chart stop Rs ' + stop.toFixed(2) + ' = ' + (bound ? 'entry Rs ' + e.toFixed(2) + ' - ATR Rs ' + a.toFixed(2) + ' (the 10-day low Rs ' + low10.toFixed(2) + ' is closer than 1 ATR)' :
         '10-day low Rs ' + low10.toFixed(2) + ' - ATR Rs ' + a.toFixed(2)) + '; ' + rule + '. Information only.' };
+  }
+  // SW-3c (G146, G216, G217): the 5-year monthly view of one stock from latest.json month_end_closes (the BUY rows).
+  // A row is [YYYY-MM, close, date] (or [YYYY-MM, close] before SW-3c: date unknown). gaps = months with no close at
+  // all (missing - never an earlier close); early = complete months whose close is from before the month's last NSE
+  // session; the last month is partial when last_partial. -> {ok, months:[{month, close, date, partial, early}],
+  // gaps, high:{close, date}, from, asof, source} or {ok:false, reason}.
+  function monthEndView(block, symbol) {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return { ok: false, reason: 'MONTH_END_NOT_PUBLISHED' };
+    var sk = block.skipped && typeof block.skipped === 'object' ? block.skipped[symbol] : undefined;
+    if (sk !== undefined) return { ok: false, reason: 'MONTH_END_SKIPPED', text: String(sk) };
+    var s = block.symbols && typeof block.symbols === 'object' ? block.symbols[symbol] : null;
+    if (!s || typeof s !== 'object' || !Array.isArray(s.c) || !s.c.length) return { ok: false, reason: 'MONTH_END_NO_SYMBOL' };
+    var gaps = Array.isArray(s.gaps) ? s.gaps.filter(function (m) { return typeof m === 'string'; }) : [];
+    var early = Array.isArray(s.early) ? s.early : [], prev = null, months = [];
+    for (var i = 0; i < s.c.length; i++) {
+      var x = s.c[i], m = Array.isArray(x) ? x[0] : null, c = Array.isArray(x) ? num(x[1]) : null, d = Array.isArray(x) && x.length > 2 ? x[2] : null;
+      if (typeof m !== 'string' || !/^\d{4}-\d{2}$/.test(m) || c === null || !(c > 0) || (prev !== null && m <= prev) ||
+          (d !== null && (!isDate(d) || d.slice(0, 7) !== m))) return { ok: false, reason: 'MONTH_END_MALFORMED' };
+      prev = m;
+      months.push({ month: m, close: c, date: d, partial: false, early: early.indexOf(m) >= 0 });
+    }
+    var last = months[months.length - 1];
+    last.partial = s.last_partial === true;
+    if (!last.date && isDate(s.last_date)) last.date = s.last_date;
+    var hi = Array.isArray(s.high_5y) && num(s.high_5y[0]) > 0 && isDate(s.high_5y[1]) ? { close: num(s.high_5y[0]), date: s.high_5y[1] } : null;
+    return { ok: true, months: months, gaps: gaps, high: hi, from: isDate(s.from) ? s.from : null, asof: block.asof || null,
+      source: typeof block.source === 'string' ? block.source : null, dated: s.c.every(function (x) { return x.length > 2; }) };
+  }
+  // SW-3c (G019 display; NR-2, D118): one news item's filing_match / filing_ref / filing_match_reason in words.
+  // Evidence only (D20): it never changes a level. null when the item carries no filing_match.
+  var FILING_REASON_TEXT = { FILINGS_MISSING: 'no NSE filings were read in this run', FILINGS_NOT_CURRENT: 'the newest filings are older than the news (a filing may still come)',
+    NO_FILING_IN_WINDOW: 'no filing of this stock from 3 days before to 1 day after the news', NO_NEWS_DATE: 'the news item has no date',
+    NO_SYMBOL: 'the news item names no NSE symbol', LINKER_FAILED: 'the news-vs-filings check failed in this run' };
+  function filingMatchView(item) {
+    if (!item || typeof item !== 'object' || item.filing_match === undefined || item.filing_match === null) return null;
+    var st = item.filing_match, ref = item.filing_ref && typeof item.filing_ref === 'object' ? item.filing_ref : null;
+    var link = ref && typeof ref.link === 'string' && /^https:\/\//.test(ref.link) ? ref.link : null;
+    var what = ref ? [ref.type ? String(ref.type).replace(/_/g, ' ').toLowerCase() : null, ref.date || null, ref.feed || null].filter(Boolean).join(', ') : '';
+    if (st === 'MATCH') return { state: st, link: link, text: 'NSE filing matches (same event' + (what ? ': ' + what : '') + ').' };
+    if (st === 'RELATED') return { state: st, link: link, text: 'NSE filing of this stock nearby, another event' + (what ? ' (' + what + ')' : '') + '.' };
+    if (st === 'NONE') { var r = item.filing_match_reason; return { state: st, link: null, text: 'No matching NSE filing: ' + (FILING_REASON_TEXT[r] || (r ? String(r) : 'reason not given')) + '.' }; }
+    return { state: 'UNKNOWN', link: null, text: 'Filing check: unknown state ' + String(st) + '.' };
+  }
+  // SW-3c (G221; D111, D124, Jay's yes 17 Dec 2026): todays_list.case_against_fault -> the 'not checked today' line.
+  function caseAgainstFaultView(t) {
+    var f = t && typeof t === 'object' ? t.case_against_fault : null;
+    if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+    var syms = Array.isArray(f.symbols) ? f.symbols.filter(function (s) { return typeof s === 'string' && s; }) : [];
+    var note = typeof f.note === 'string' && f.note ? f.note : 'Case against: not checked today.';
+    return { reason: f.reason === 'CONTEXT_FAILED' || f.reason === 'ROW_FAILED' ? f.reason : 'UNKNOWN', symbols: syms,
+      text: note + (syms.length ? ' Not checked: ' + syms.join(', ') + '.' : '') + (typeof f.error === 'string' && f.error ? ' (fault: ' + f.error + ')' : '') };
+  }
+  function isNumW(x) { return typeof x === 'number' && isFinite(x); }
+  // SW-3c (DH-3): the sector-trend chip of a BUY row from todays_list.buy[].sector_trend (display only, D120).
+  var SECTOR_TREND_TEXT = { UP: 'sector index rising', FLAT: 'sector index flat', FALLING: 'sector index falling', SHORT_HISTORY: 'sector trend: short history', NO_DATA: 'sector trend: no data' };
+  function sectorTrendView(st) {
+    if (!st || typeof st !== 'object' || typeof st.state !== 'string') return null;
+    var by = st.index ? String(st.index) : st.kind === 'PROXY' ? 'industry proxy' : '';
+    return { state: st.state, against: st.state === 'FALLING', text: (SECTOR_TREND_TEXT[st.state] || 'sector trend ' + st.state) + (by ? ' (' + by + ')' : '') +
+      (isNumW(st.close) && isNumW(st.average) ? ': close ' + round2(st.close) + ' vs 50-day average ' + round2(st.average) : '') + (st.date ? ', ' + st.date : '') + (st.reason ? ' - ' + st.reason : '') };
+  }
+  // SW-3c (G213; D112): pipeline_status.sources.paper_ledger.model_cash_income on the Performance page - missing shows
+  // as missing. -> {state: NOT_PUBLISHED | OK | FLAGGED, lines: [text]}.
+  function cashIncomeView(paperLedger) {
+    var mc = paperLedger && typeof paperLedger === 'object' ? paperLedger.model_cash_income : null;
+    if (!mc || typeof mc !== 'object') return { state: 'NOT_PUBLISHED', lines: ['Model cash income (dividends, idle-cash yield): not in this file.'] };
+    var flags = Array.isArray(mc.flags) ? mc.flags.filter(function (f) { return typeof f === 'string'; }) : [];
+    var un = isNumW(mc.unparsed_count) ? mc.unparsed_count : null, lines = [];
+    lines.push('Model cash income: ' + (isNumW(mc.dividends_credited) ? mc.dividends_credited : '?') + ' dividend(s) credited' + (mc.from || mc.to ? ' (' + (mc.from || '?') + ' to ' + (mc.to || '?') + ')' : '') + '.');
+    if (un === null) lines.push('Unreadable dividend amounts: not published.');
+    else if (un > 0) lines.push(un + ' held-stock dividend row(s) had no readable amount, so they are not counted: ' + flags.filter(function (f) { return /^DIVIDEND_AMOUNT_UNPARSED:/.test(f); }).map(function (f) { return f.split(':')[1]; }).join(', ') + '.');
+    if (flags.indexOf('INCOME_ERROR') >= 0) lines.push('INCOME_ERROR: the cash-income step failed in this run' + (mc.error ? ' (' + String(mc.error) + ')' : '') + '; income is not counted.');
+    return { state: flags.length || (un !== null && un > 0) ? 'FLAGGED' : un === null ? 'NOT_PUBLISHED' : 'OK', lines: lines };
   }
   function ticketText(t) {
     var parts = [(t.side === 'TRIM' ? 'SELL (trim)' : t.side) + ' ' + t.symbol + ' qty ' + (t.quantity === null || t.quantity === undefined ? '?' : t.quantity),
@@ -2076,6 +2161,7 @@
     algoPositionAlerts: algoPositionAlerts, newsPositionAlerts: newsPositionAlerts, demergerAlert: demergerAlert, cashEventAlert: cashEventAlert, triageAlert: triageAlert,
     positionSizeHint: positionSizeHint, runStatusView: runStatusView, safeLimit: safeLimit, trimQuantity: trimQuantity, orderTicket: orderTicket,
     nseQuoteUrl: nseQuoteUrl, switchOnGate: switchOnGate, SWITCH_ON_OFF_TEXT: SWITCH_ON_OFF_TEXT, profileMaxStockPct: profileMaxStockPct, monthlyCloses: monthlyCloses, tickTableOf: tickTableOf, rowTickTable: rowTickTable, rowTickNote: rowTickNote, tickSourceLabel: tickSourceLabel, tickFor: tickFor, gttNumbers: gttNumbers, riskQuantity: riskQuantity, chartStopInfo: chartStopInfo,
+    monthEndView: monthEndView, filingMatchView: filingMatchView, caseAgainstFaultView: caseAgainstFaultView, sectorTrendView: sectorTrendView, cashIncomeView: cashIncomeView,
     profileFreeCash: profileFreeCash, buyTicketsBudget: buyTicketsBudget, heldStockCost: heldStockCost, liveSellQuote: liveSellQuote, quoteDay: quoteDay, staircaseHigh: staircaseHigh, SATELLITE_UNTIL_MET: SATELLITE_UNTIL_MET, capCheck: capCheck, sameDriver: sameDriver, SAME_DRIVER_MIN_COUNT: SAME_DRIVER_MIN_COUNT, pickFundOverlap: pickFundOverlap,
     ticketText: ticketText, ticketListText: ticketListText, holdingsAsOfView: holdingsAsOfView, backupDoc: backupDoc, LIMIT_CFG: LIMIT_CFG, SELL_NO_LIVE_TEXT: SELL_NO_LIVE_TEXT, HOLDINGS_MAX_AGE_DAYS: HOLDINGS_MAX_AGE_DAYS, liveQuoteOf: liveQuoteOf, expiredConstants: expiredConstants, tcv: tcv,
     OPTIONAL_HOLDINGS_COLUMNS: OPTIONAL_HOLDINGS_COLUMNS, SATELLITE_DEFAULT_CAP_PCT: SATELLITE_DEFAULT_CAP_PCT, SATELLITE_STAGE_PCT: SATELLITE_STAGE_PCT,

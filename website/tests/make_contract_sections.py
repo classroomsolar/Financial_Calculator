@@ -412,22 +412,30 @@ EXPERTS_THEMES = obj({
 MONTH_END_CLOSES = obj({
     "asof": DATE, "source": STR, "basis": STR, "months_max": {"const": 60}, "rule": STR,
     "symbols": {"type": "object", "additionalProperties": obj({
-        "c": arr({"type": "array", "minItems": 2, "maxItems": 2,
-                  "description": "[YYYY-MM, split/bonus-adjusted close of the month's last store session]"},
+        "c": arr({"type": "array", "minItems": 2, "maxItems": 3,
+                  "description": "[YYYY-MM, split/bonus-adjusted close of the month's last store session, the date "
+                                 "of that close] (G216; a 2-item row is the form before SW-3c, read by the site)"},
                  minItems=1, maxItems=60, description="Oldest first."),
         "last_date": DATE, "last_partial": BOOL,
         "high_5y": {"type": "array", "minItems": 2, "maxItems": 2,
                     "description": "[highest adjusted daily close in the window, its date]"},
-        "from": DATE}, ["c", "last_date", "last_partial", "high_5y", "from"])},
+        "from": DATE,
+        "gaps": arr({"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
+                    description="G216: months inside the window with no store bar - shown as missing, never as an "
+                                "earlier close."),
+        "early": arr({"type": "string", "pattern": r"^\d{4}-(0[1-9]|1[0-2])$"},
+                     description="G216: complete months whose close is from before the month's last NSE session "
+                                 "(the stock did not trade at the month end).")},
+        ["c", "last_date", "last_partial", "high_5y", "from"])},
     "skipped": {"type": "object", "additionalProperties": STR}},
     ["asof", "source", "basis", "months_max", "symbols", "skipped"],
     "Optional, additive (DH-2b, G146; D119 (8)): for the BUY rows of todays_list, the month-end closes of up to the "
     "last 5 years (60 months) and the 5-year high, from the market-data store (NSE official MCP, split/bonus "
-    "adjusted, not dividend adjusted - like price_history). The last month is partial (last_partial) when the data "
-    "date is before its last weekday. A series cut by an unadjusted demerger or a corporate-action residual starts at "
+    "adjusted, not dividend adjusted - like price_history). The last month is partial (last_partial) when its close is "
+    "before that month's last NSE session (NSE holidays skipped, G217). A series cut by an unadjusted demerger or a corporate-action residual starts at "
     "'from' (G001). Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could "
     "not build it (pipeline_status.sources.month_end_closes failed). Validator cap 60,000 bytes compact "
-    "(latest21.MONTH_END_MAX_BYTES, judgement: about 1.24 kB per stock). Website: Stock detail monthly view (SW-3).")
+    "(latest21.MONTH_END_MAX_BYTES, judgement: about 2.0 kB per stock with the dated months of SW-3c). Website: Stock detail monthly view (SW-3).")
 NSE_TICK_SIZE = obj({
     "value": obj({"bands": arr(obj({"up_to": NUM_N, "upper_inclusive": BOOL, "tick": {"type": "number"}},
                                    ["up_to", "tick"]), minItems=1),
@@ -513,6 +521,13 @@ def apply(contract: dict) -> dict:
         props[k] = v
     # DH-2b (G150): the optional tick table inside the hand-kept tax_constants section
     props["tax_constants"]["properties"]["values"]["properties"]["nse_tick_size"] = NSE_TICK_SIZE
+    # G245 (D129 (3)): the stock's DH-2b tick on each live price (hand-kept live_prices section), for SELL / TRIM limits
+    props["live_prices"]["properties"]["prices"]["additionalProperties"]["properties"]["nse_tick"] = dict(
+        NSE_TICK, description="Optional (G245, D129 (3)): the stock's NSE tick for for_month by the DH-2b rule (raw "
+                              "close on the last session of the month before the order day, tax_constants.values."
+                              "nse_tick_size bands), from the evening price store. The website rounds Jay's SELL / "
+                              "TRIM limit DOWN on it, only in for_month; absent = the limit stays in paise with a "
+                              "note. Re-derived by the validator.")
     reads = contract["x-website-reads"]
     for page, keys in READS.items():
         cur = [k for k in reads.get(page, []) if k not in keys]

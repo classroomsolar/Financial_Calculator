@@ -257,6 +257,35 @@ def test_month_end_series_known_answer():
     assert s3["months"][0][0] == "2024-06" and s3["high"][1] >= "2024-06-10"
 
 
+def test_month_end_series_gaps_early_and_holidays():
+    """G216: a month with no bar is a gap (never an earlier close); a complete month whose last bar is before its last
+    session is early. G217: a holiday on the last weekday does not make the month partial or early."""
+    import datetime as dt
+    from decision import prices
+    days = _weekdays("2026-01-01", "2026-12-17")
+    days = [d for d in days if not d.startswith("2026-05")]                      # no bar at all in May
+    days = [d for d in days if not ("2026-08-25" <= d <= "2026-08-31")]          # suspended at the August end
+    days = [d for d in days if d != "2026-03-31"]                                # 31 Mar 2026: an NSE holiday
+    bars = _bars([(d, 100.0 + i) for i, d in enumerate(days)])
+    s = prices.month_end_series(bars, "2026-12-17", months=12)
+    assert s["gaps"] == ["2026-05"] and "2026-05" not in [m for m, _, _ in s["months"]]
+    assert "2026-08" in s["early"] and "2026-03" in s["early"]                   # no holiday list: the safe side
+    hol = {"dates": {dt.date(2026, 3, 31): "holiday (SYNTHETIC)"}}
+    s2 = prices.month_end_series(bars, "2026-12-17", months=12, holidays=hol)
+    assert "2026-03" not in s2["early"] and "2026-08" in s2["early"]
+    s3 = prices.month_end_series(bars, "2026-03-31", months=3, holidays=hol)
+    assert s3["last_partial"] is False and s3["months"][-1][2] == "2026-03-30"   # last session = 30 Mar
+    assert prices.month_end_series(bars, "2026-03-31", months=3)["last_partial"] is True
+    blk = latest21.month_end_block({"symbols": {"AAA": s2}, "skipped": {}}, "2026-12-17")
+    assert v.check_month_end_block({"data_asof": "2026-12-17", "month_end_closes": blk}, {"AAA"}) == []
+    bad = json.loads(json.dumps(blk))
+    bad["symbols"]["AAA"]["gaps"] = ["2026-06"]                                  # June has a close
+    assert any("gaps" in e for e in v.check_month_end_block({"data_asof": "2026-12-17", "month_end_closes": bad}, {"AAA"}))
+    bad = json.loads(json.dumps(blk))
+    bad["symbols"]["AAA"]["c"][1][2] = "2026-03-30"                               # a February row dated in March
+    assert any("close date" in e for e in v.check_month_end_block({"data_asof": "2026-12-17", "month_end_closes": bad}, {"AAA"}))
+
+
 def test_month_end_block_shape_and_size():
     from decision import prices
     days = _weekdays("2020-06-01", "2026-12-17")
@@ -265,9 +294,10 @@ def test_month_end_block_shape_and_size():
     blk = latest21.month_end_block(st, "2026-12-17")
     a = blk["symbols"]["AAA"]
     assert blk["asof"] == "2026-12-17" and blk["months_max"] == 60 and "adjusted" in blk["basis"]
-    assert a["c"][0] == ["2022-01", a["c"][0][1]] and len(a["c"]) == 60
+    assert a["c"][0] == ["2022-01", a["c"][0][1], "2022-01-31"] and len(a["c"]) == 60     # G216: the close's date
+    assert a["gaps"] == [] and a["early"] == []
     assert a["last_partial"] is True and a["last_date"] == "2026-12-17"
     assert a["high_5y"][0] >= max(x[1] for x in a["c"])
     assert blk["skipped"] == {"BBB": "PRICE_SOURCE_FAILED: x"}
-    assert latest21.compact_size(a) < 1300                            # one stock: about 1.2 kB compact (60 months)
+    assert latest21.compact_size(a) < 2100                            # one stock: about 2.0 kB compact (60 dated months)
     assert v.check_month_end_block({"data_asof": "2026-12-17", "month_end_closes": blk}, {"AAA"}) == []

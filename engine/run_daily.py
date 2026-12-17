@@ -429,7 +429,7 @@ def main(argv=None) -> int:
         try:
             lp, raw_live = live_quotes.live_prices(doc, lg_cfg, checked.isoformat(timespec="seconds"),
                                                    fetch_bulk=live_quotes.fetch_bulk, fetch=live_quotes.fetch,
-                                                   dry_run=a.dry_run)
+                                                   dry_run=a.dry_run, ticks=res.get("live_ticks"))
             doc["live_prices"] = lp
             doc["pipeline_status"]["sources"]["live_prices"] = {
                 "status": {"CHECKED": "ok", "PARTIAL": "stale", "NOT_CHECKED": "failed"}.get(lp["status"], "disabled"),

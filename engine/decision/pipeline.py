@@ -902,8 +902,8 @@ def run(*, now: dt.datetime, mode: str, model: dict, holidays: dict, universe_cs
                  case_sessions=_case_sessions(asof, holidays),
                  sector_trends=_sector_trends(ps, meta, asof, status, universe_csv=universe_csv),
                  order_data=_order_data(ps, doc, asof, holidays, costs, status))
-    _month_end_closes(doc, ps, asof, status)          # G146 (DH-2b): after the list, for its BUY rows
-    return {"doc": doc, "ledger_events": to_persist, "side_files": side, "notes": notes,
+    _month_end_closes(doc, ps, asof, status, holidays)    # G146 (DH-2b): after the list, for its BUY rows
+    return {"doc": doc, "live_ticks": _live_ticks(ps, doc, asof, holidays, costs, status), "ledger_events": to_persist, "side_files": side, "notes": notes,
             "red_flags_doc": rf_doc, "archive_files": archive_files if not synthetic else {},
             "archive_root": rf_summary.get("archive_root")}
 
@@ -981,12 +981,28 @@ def _order_data(ps, doc, asof, holidays, costs, status):
         return None
 
 
-def _month_end_closes(doc, ps, asof, status):
+def _live_ticks(ps, doc, asof, holidays, costs, status):
+    """G245 (D129 (3)): the DH-2b NSE tick of every universe symbol for the morning run's live_prices rows (SELL / TRIM
+    tickets of any held stock). Not in latest.json by itself: run_daily copies a tick onto each live price it publishes.
+    Never stops the run: a fault -> {} (the tickets stay in paise with a note) and the reason in order_helpers."""
+    try:
+        syms = sorted({w["symbol"] for w in doc.get("watchlist") or [] if isinstance(w, dict) and w.get("symbol")})
+        nxt = _case_sessions(asof, holidays, n=1)
+        return prices.universe_ticks(ps, syms, asof, ps.calendar(syms), nxt[0] if nxt else None, costs)
+    except Exception as e:  # noqa: BLE001
+        oh = status.get("order_helpers")
+        if isinstance(oh, dict):
+            oh["live_ticks_error"] = f"{type(e).__name__}: {e}"[:200]
+        return {}
+
+
+def _month_end_closes(doc, ps, asof, status, holidays=None):
     """G146 (DH-2b): latest.json month_end_closes for the list's BUY rows. A fault (or a block over its size cap)
     leaves the block out with the status failed - never a crash."""
     try:
         buy = [r["symbol"] for r in (doc.get("todays_list") or {}).get("buy") or []]
-        blk = latest21.month_end_block(prices.month_end_closes(ps, buy, asof, latest21.MONTH_END_MONTHS), asof)
+        blk = latest21.month_end_block(prices.month_end_closes(ps, buy, asof, latest21.MONTH_END_MONTHS,
+                                                               holidays=holidays), asof)
         size = latest21.compact_size(blk)
         if size > latest21.MONTH_END_MAX_BYTES:
             raise ValueError(f"block is {size} bytes, over the cap {latest21.MONTH_END_MAX_BYTES}")

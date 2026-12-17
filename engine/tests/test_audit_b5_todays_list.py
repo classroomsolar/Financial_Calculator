@@ -1221,9 +1221,10 @@ def test_month_end_block_covers_the_buy_rows(base):
     assert blk["asof"] == base["data_asof"]
     assert set(blk["symbols"]) | set(blk["skipped"]) == set(syms(base["todays_list"]["buy"]))
     for sym, s in blk["symbols"].items():
-        months = [m for m, _ in s["c"]]
+        months = [x[0] for x in s["c"]]
         assert months == sorted(set(months)) and len(months) <= 60 and months[-1] == base["data_asof"][:7]
-        assert s["high_5y"][0] >= max(c for _, c in s["c"])
+        assert s["high_5y"][0] >= max(x[1] for x in s["c"])
+        assert all(len(x) == 3 and x[2][:7] == x[0] for x in s["c"]) and "gaps" in s and "early" in s     # G216
         assert s["last_partial"] is True                       # 4 Dec 2026 is before 31 Dec
     from decision import latest21
     assert latest21.compact_size(blk) <= latest21.MONTH_END_MAX_BYTES

@@ -1162,3 +1162,51 @@ test('G074: a BUY ticket ignores live_quote (the BUY guard has its own quote)', 
   const t = W.orderTicket({ side: 'BUY', symbol: 'X', prev_close: 100, live: null, live_quote: W.liveSellQuote(lp, 'X', '2026-12-17'), rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 }, sizing: { capital: 1000000, risk_pct: 1 }, switch_on: SW_MET, tc: V.constants['2026-12-04'] });
   assert.equal(t.limit.uses_live, false);
 });
+// SW-3c (17 Dec 2026)
+for (const v of V.sell_live_tick) {
+  test(`G245 ${v.id}: ${v.note}`, () => {
+    const q = W.liveSellQuote(v.live_prices, v.symbol, v.today);
+    assert.equal(q.ok, true);
+    const t = W.orderTicket({ side: v.side, symbol: v.symbol, quantity: v.quantity, prev_close: v.prev_close, live: null, live_quote: q, tc: V.constants['2026-12-04'] });
+    assert.equal(t.limit.price, v.expect.limit_price, `${v.id} limit`);
+    assert.ok(t.notes.some((n) => n.includes(v.expect.note_has)), `${v.id} note: ${t.notes.join(' / ')}`);
+    assert.ok(t.limit.price <= Math.floor(q.live * 0.995 * 100) / 100 + 1e-9, 'never above live x factor');
+  });
+}
+for (const v of V.month_end_view) {
+  test(`G146/G216 ${v.id}: ${v.note}`, () => {
+    const r = W.monthEndView(v.block, v.symbol), e = v.expect;
+    assert.equal(r.ok, e.ok);
+    if (!e.ok) { assert.equal(r.reason, e.reason); return; }
+    assert.deepEqual(r.gaps, e.gaps); assert.equal(r.months.length, e.count); assert.deepEqual(r.high, e.high); assert.equal(r.dated, e.dated);
+    assert.deepEqual(r.months.filter((m) => m.early).map((m) => m.month), e.early);
+    assert.equal(r.months[r.months.length - 1].partial, e.last_partial);
+    assert.ok(r.months.every((m) => r.gaps.indexOf(m.month) < 0), 'a gap month never has a close');
+  });
+}
+for (const v of V.filing_match_view) {
+  test(`G019 ${v.id}`, () => {
+    const r = W.filingMatchView(v.item);
+    if (v.expect === null) { assert.equal(r, null); return; }
+    assert.equal(r.state, v.expect.state); assert.equal(r.link, v.expect.link); assert.ok(r.text.includes(v.expect.text_has), r.text);
+  });
+}
+for (const v of V.case_against_fault_view) {
+  test(`G221 ${v.id}`, () => {
+    const r = W.caseAgainstFaultView(v.t);
+    if (v.expect === null) { assert.equal(r, null); return; }
+    assert.equal(r.reason, v.expect.reason); assert.deepEqual(r.symbols, v.expect.symbols); assert.ok(r.text.includes(v.expect.text_has), r.text);
+  });
+}
+for (const v of V.cash_income_view) {
+  test(`G213 ${v.id}`, () => {
+    const r = W.cashIncomeView(v.paper_ledger);
+    assert.equal(r.state, v.expect.state);
+    for (const s of v.expect.lines_have) assert.ok(r.lines.join(' ').includes(s), `${v.id}: ${s} in ${r.lines.join(' / ')}`);
+  });
+}
+test('DH-3: sector trend chip words', () => {
+  assert.equal(W.sectorTrendView(null), null);
+  const v = W.sectorTrendView({ state: 'FALLING', kind: 'INDEX', index: 'SYN index', close: 95, average: 100, date: '2026-12-04' });
+  assert.equal(v.against, true); assert.match(v.text, /falling \(SYN index\): close 95 vs 50-day average 100, 2026-12-04/);
+});

@@ -194,8 +194,10 @@ def _uniq(xs):
 
 
 def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetch=None,
-                dry_run: bool = False) -> tuple[dict, dict]:
-    """-> (latest.json live_prices block, raw quotes {symbol: record} for the BUY guard). Never raises."""
+                dry_run: bool = False, ticks: dict | None = None) -> tuple[dict, dict]:
+    """-> (latest.json live_prices block, raw quotes {symbol: record} for the BUY guard). Never raises.
+    ticks (G245, D129 (3)): {symbol: nse_tick} from the evening price store (prices.universe_ticks, the DH-2b rule);
+    a priced symbol with a tick carries it as nse_tick so the browser rounds its SELL / TRIM limit on it."""
     from decision import todays_list as tl
     cfg = cfg if isinstance(cfg, dict) else {}
     lp = cfg.get("limit_price") or {}
@@ -273,6 +275,9 @@ def live_prices(doc: dict, cfg: dict, checked_ist: str, *, fetch_bulk=None, fetc
             block["prices"][s] = {"ltp": ltp, "prev_close": prev if prev is not None and prev > 0 else None,
                                   "quote_ts": r.get("quote_ts"), "series": r.get("series"),
                                   "tool": r.get("tool") or TOOL}
+            nt = (ticks or {}).get(s) if isinstance(ticks, dict) else None
+            if isinstance(nt, dict):
+                block["prices"][s]["nse_tick"] = dict(nt)
         block["not_checked_count"] = len(nc)
         block["not_checked_examples"] = dict(list(sorted(nc.items()))[:NOT_CHECKED_EXAMPLES])
         fb = (f" (fallback {TOOL} for the BUY / SELL / TRIM rows: {bulk.get('error') or 'bulk snapshot incomplete'})"
