@@ -234,7 +234,7 @@ jobs:
       - name: Install Playwright 1.63.0 and its pinned Chromium
         if: steps.changed.outputs.run == 'true'
         run: |
-          # G076 (OH-1): install line only, pinned; the axe pass itself is OH-4 and does not run yet
+          # G076: pinned; the axe pass (WCAG 2 A/AA, serious+critical fail) runs inside the browser check (OH-4 B)
           pip install -q playwright==1.63.0 axe-playwright-python==0.1.10
           python -m playwright install --with-deps --only-shell chromium
       - name: Browser check (9 pages, 390 px and 1440 px, rendered numbers, scenarios)
