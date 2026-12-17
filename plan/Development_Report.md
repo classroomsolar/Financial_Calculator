@@ -1920,6 +1920,21 @@ does not).
 
 * Live proof: the next list with a resolved expert call reads 'VWAP of <T+1>'.
 
+### 3A.35 G248 grade chip in the browser and G250 evidence run with the families (18 Dec 2026, #180, #181; register D134)
+
+* What it is: the two DH-4 follow-ups, built by the lead; G250 checked by an independent india-backtest-auditor pass in a fresh session; merged on green fresh-clone and GitHub checks with Jay's yes (18 Dec 2026 about 03:58 IST).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | G248 | #180 | `c8c7da1` | `playwright_check.py`: every SAMPLE BUY row's grade chip checked against the file (label, colour class, term, 'Information only'); SAMPLE covers all four grades; `test_g248_grade_chip.py` (4, failed before). Fresh clone `3104 passed, 2 skipped in 551.23s`; dry run PASS schema 2.1; GitHub `website` job green |
+| 2 | G250 | #181 | `835dcbd` | `performance_evidence.json` + `backtest_verdict.json` from the families report (D134); `latest_rerun` removed; SAMPLE honesty line regenerated; page test loads the real WealthCore. Fresh clone of the stacked tree (#180 + #181) `3104 passed, 2 skipped in 535.32s`; dry run PASS schema 2.1; GitHub checks green |
+
+* Run (sandbox, 18 Dec 2026 about 03:25-03:35 IST): engine `d30661f`, market-data `9850781`, `--end 2026-12-11 --families --grid full`, 6 history reports; backtest 2m17s, evidence with 1,000 placebos (2 workers) 1m22s; files on `backtest-log` `d519253` (`backtest_2026-12-11_72ce284aea_d30661fb_g250_families.json`, report_sha256 `4992659356e94d39527540f532bd9160cec8cda9063c04b3f690dab0095d8736`, inputs_sha256 `72ce284aea49...`).
+* Numbers: post-tax CAGR 11.549912%, max drawdown -24.897911%, Sharpe 0.400, Sortino 0.529 (equal to the audited MB-2 re-run); NIFTY 50 TRI 10.41%; FAIL [C1]; t 0.207, deflated Sharpe 0.1695 at 1,068 trials, placebo percentile 31.7, bootstrap 90% -7.01% to 11.71%; tier PROVISIONAL_LT_10Y_NOT_PASSED; switch-on test 1 NOT_MET; your execution (T+1 VWAP) 10.31% a year after tax.
+* Grade split (family 8 replay, closed round trips after costs, pre-tax per trade): A+ 34 trades, win 41.2%, PF 1.56, average 2.75%; B 78, 37.2%, 1.39, 4.83%; WATCH 70, 34.3%, 1.39, 3.74%; INCOMPLETE 0. Price-only grade (RN-2 basis) kept in the report: A+ 90 (PF 1.53), B 78 (1.15), WATCH 14. Family 8: half 12.59% (+1.04 points), skip 10.14% (-1.41) - research only.
+* Independent audit (india-backtest-auditor, 18 Dec 2026 about 03:45 IST): AUDIT_CONFIRMED - re-run byte-identical (2m25s), every metric and criterion recomputed (C1 needs 12.41%; C2-C5 pass), evidence recomputed from the curves, grade split recomputed from its own replay of the 205 buys, sector check look-ahead 0 of 101, all 4 family 8 runs counted in the trials. Findings: G252 (missing sector reading counts as weak), G247 (PROXY members), D134 note (inputs moved by D125 / TR-1), G254 (low). Not checked: M10, M11.
+* Live proof: none needed (research file and page); the next Vercel deploy shows the split on the Performance page.
+
 
 ### 3B.0 The news engine in one picture (plain words)
 
