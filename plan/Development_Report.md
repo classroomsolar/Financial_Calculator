@@ -1865,6 +1865,17 @@ does not).
 
 * Open in SW-3: SW-3c (display parts, G221 Today line, G245) and SW-3d (price-history split). Playwright cannot run in the workspace; the GitHub `website` check passed on both PRs.
 
+### 3A.30 SW-3c + SW-3d (17 Dec 2026, #169, #170; register D130)
+
+* What it is: the last two SW-3 parts, one builder each in turn, reviewed by the lead, merged under Jay's standing yes of 17 Dec 2026 (17:09 IST).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | SW-3c display parts + G221 line + G245 | #169 | `7b8a765` | expert rows, filing match, sector chip, 5-year monthly view, cash-income line, momentum words, case-against fault line, sell-limit tick on every live price; browser BUY-row scenario; fresh clone q20 `3060 passed, 2 skipped in 525.04s`, node 420/420; one CI fix (SAMPLE symbols get no NSE link by rule) |
+| 2 | SW-3d price_history.json split, no-cache, size budget | #170 | `11747df` | latest.json without its price-history copy (dry run 659,071 -> 400,482 bytes), side file paired by data_asof + generated_at_ist, `no-cache`, warn 2.4 MB; fresh clone q21 `3061 passed, 2 skipped in 530.00s`, node 427/427 |
+
+* Open SW-3 tail: G030, G035, G072, G075. Live proof: the next daily run's file size and the page reading the side file.
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.
