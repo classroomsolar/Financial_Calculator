@@ -446,13 +446,45 @@ BUY_ROW_JS = """() => Array.from(document.querySelectorAll('#tlBuy tbody tr')).m
   chart: !!tr.querySelector('a[href^="#/stock/"][data-term="price_chart"]'),
   nse: !!tr.querySelector('a[href^="https://www.nseindia.com/get-quotes/equity?symbol="][rel~="noopener"]'),
   gtt: !!tr.querySelector('.gtt') && /buy limit/.test(tr.innerText) && /stop trigger/.test(tr.innerText),
-  chip: !!tr.querySelector('.sectortrend')}))"""
+  chip: !!tr.querySelector('.sectortrend'),
+  grade: (() => { const g = tr.querySelector('.pill.setupgrade');
+    return g ? {text: g.textContent || '', cls: g.className || '', title: g.getAttribute('title') || '', term: g.getAttribute('data-term') || ''} : null; })()}))"""
+
+# G248 (DH-4, D131): the setup-grade chip each BUY row must show for the grade the file gives it - the chip's
+# label start and colour class (A+ / B / WATCH / INCOMPLETE, website/assets/wealth_core.js setupGradeView).
+GRADE_CHIP = {"A+": ("Grade A+", "grade-aplus"), "B": ("Grade B (", "grade-b"), "WATCH": ("Grade WATCH (", "grade-watch"),
+              "INCOMPLETE": ("Grade INCOMPLETE - ", "grade-incomplete")}
+
+
+def grade_chip_problems(chip: dict | None, row: dict) -> list[str]:
+    """G248: what is wrong with one BUY row's grade chip against the row's setup_grade in the file ([] = right).
+    A row without a grade in the file must show no chip; a row with one must show the chip with its label, class,
+    glossary term and the 'Information only' title (the grade never changes the list, D131)."""
+    g = (row.get("setup_grade") or {}).get("grade") if isinstance(row.get("setup_grade"), dict) else None
+    if g not in GRADE_CHIP:
+        return [] if chip is None else [f"shows a grade chip ({chip.get('text')!r}) but the file has no grade"]
+    if chip is None:
+        return [f"lacks the grade chip for grade {g}"]
+    start, cls = GRADE_CHIP[g]
+    bad = []
+    if not chip.get("text", "").startswith(start):
+        bad.append(f"grade chip reads {chip.get('text')!r}, expected it to start {start!r}")
+    if cls not in chip.get("cls", "").split():
+        bad.append(f"grade chip class {chip.get('cls')!r} lacks {cls}")
+    if (g == "WATCH") != ("badpill" in chip.get("cls", "").split()):
+        bad.append(f"grade chip {g}: the warning colour is {'missing' if g == 'WATCH' else 'wrong'}")
+    want_term = "grade_incomplete" if g == "INCOMPLETE" else "setup_grade"
+    if chip.get("term") != want_term:
+        bad.append(f"grade chip term {chip.get('term')!r}, expected {want_term}")
+    if "Information only" not in chip.get("title", ""):
+        bad.append("grade chip title lacks 'Information only'")
+    return bad
 
 
 def buy_row_helper_scenario(browser, base_doc: dict, problems: list[str]) -> list[str]:
     """SW-3c (G146, G215, G221, DH-3): the served file with the SAMPLE BUY rows, the SAMPLE month_end_closes and an
-    injected case_against_fault. Every BUY row must show the chart link, NSE's quote link, the GTT numbers and its
-    sector-trend chip; the 'not checked today' line names the faulted symbol; Stock detail of a BUY stock has the
+    injected case_against_fault. Every BUY row must show the chart link, NSE's quote link, the GTT numbers, its
+    sector-trend chip and its setup-grade chip matching the file's grade (G248); the 'not checked today' line names the faulted symbol; Stock detail of a BUY stock has the
     daily / monthly switch and its monthly view draws the 5-year view from month_end_closes. SAMPLE / SYNTHETIC only."""
     sample = json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
     doc = json.loads(json.dumps(base_doc))
@@ -485,6 +517,11 @@ def buy_row_helper_scenario(browser, base_doc: dict, problems: list[str]) -> lis
                 bad.append(f"{w}: BUY row {r['sym']} lacks {miss}")
             if sample_sym and r["nse"]:
                 bad.append(f"{w}: SAMPLE BUY row {r['sym']} shows an NSE quote link to a made-up symbol")
+        for r, fr in zip(rows, t["buy"]):     # G248: the grade chip matches the file's grade on every row
+            bad += [f"{w}: BUY row {r['sym']} {p}" for p in grade_chip_problems(r.get("grade"), fr)]
+        seen = sorted({(fr.get("setup_grade") or {}).get("grade") for fr in t["buy"]} & set(GRADE_CHIP))
+        if seen != sorted(GRADE_CHIP):
+            bad.append(f"{w}: SAMPLE BUY rows cover grades {seen}, not all four {sorted(GRADE_CHIP)} (G248)")
         fault = page.evaluate("(document.getElementById('tlCaseFault') || {}).innerText || ''")
         if "not checked today" not in fault or fault_sym not in fault:
             bad.append(f"{w}: the case-against fault line is missing or does not name {fault_sym}")
@@ -510,7 +547,7 @@ def buy_row_helper_scenario(browser, base_doc: dict, problems: list[str]) -> lis
         ctx.close()
     srv.shutdown()
     problems += [f"buy-row helpers: {b}" for b in bad]
-    return [f"BUY-row helpers (links, GTT numbers, sector chip, monthly switch, G221 line; {len(t['buy'])} SAMPLE rows): {'OK' if not bad else 'FAIL'}"]
+    return [f"BUY-row helpers (links, GTT numbers, sector chip, grade chip, monthly switch, G221 line; {len(t['buy'])} SAMPLE rows): {'OK' if not bad else 'FAIL'}"]
 
 LIST_DOM_JS = """() => {
   const card = document.getElementById('todaysList'), page = document.getElementById('page-today');
