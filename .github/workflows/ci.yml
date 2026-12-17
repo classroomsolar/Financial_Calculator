@@ -94,17 +94,20 @@ jobs:
           SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
         run: |
-          if ! out="$(curl -fsS --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-                 -H "Accept: application/vnd.github+json" "${GITHUB_API_URL}/repos/${REPO}/commits/${SHA}/pulls")"; then
-            echo "::warning::direct-push check skipped: the pulls API call failed (not a red run)"; exit 0
-          fi
-          n="$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' <<< "$out")" || n=""
-          if [ -z "$n" ]; then echo "::warning::direct-push check skipped: unreadable API answer"; exit 0; fi
-          echo "pull requests listing commit ${SHA}: ${n}; actor: ${ACTOR}"
-          if [ "$n" = "0" ] && [ "$ACTOR" != "github-actions[bot]" ]; then
-            echo "::error::direct push to main without a PR (AD16): commit ${SHA} pushed by ${ACTOR} is in no pull request"
-            exit 1
-          fi
+          # M6: right after a squash merge GitHub may not have linked the commit to its PR yet; on 0, wait 30 s, ask once more
+          for attempt in 1 2; do
+            if ! out="$(curl -fsS --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+                   -H "Accept: application/vnd.github+json" "${GITHUB_API_URL}/repos/${REPO}/commits/${SHA}/pulls")"; then
+              echo "::warning::direct-push check skipped: the pulls API call failed (not a red run)"; exit 0
+            fi
+            n="$(python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' <<< "$out")" || n=""
+            if [ -z "$n" ]; then echo "::warning::direct-push check skipped: unreadable API answer"; exit 0; fi
+            echo "pull requests listing commit ${SHA}: ${n}; actor: ${ACTOR} (try ${attempt})"
+            if [ "$n" != "0" ] || [ "$ACTOR" = "github-actions[bot]" ]; then exit 0; fi
+            if [ "$attempt" = "1" ]; then sleep 30; fi
+          done
+          echo "::error::direct push to main without a PR (AD16): commit ${SHA} pushed by ${ACTOR} is in no pull request"
+          exit 1
   test:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}     # OH-1: still runs when the direct-push step (G102) turned `changes` red
