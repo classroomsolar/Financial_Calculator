@@ -434,12 +434,95 @@
     var own = isNum(a.risk_per_trade_pct) && a.risk_per_trade_pct > 0;
     return { capital: sm && isNum(sm.amount) ? sm.amount : null, risk_pct: own ? a.risk_per_trade_pct : isNum(def.risk_per_trade_pct) ? def.risk_per_trade_pct : null,
       risk_src: own ? 'your profile' : 'the default in latest.json algo.sizing', max_stock_pct: W.profileMaxStockPct(p),   // AR-W21: raw, so 0 / text is caught
-      d22d_cap_pct: isNum((rules || {}).trim_above_weight_pct) ? rules.trim_above_weight_pct : null, free_cash: null, why: sm ? sm.why : null };
+      d22d_cap_pct: isNum((rules || {}).trim_above_weight_pct) ? rules.trim_above_weight_pct : null, free_cash: freeCashValue(W.profileFreeCash(p, todayIst())), why: sm ? sm.why : null };
   }
+  // G180 (DH-5): profile free_cash {inr, asof}; only an OK or STALE figure is passed on (INVALID -> no quantity, by the plan)
+  function freeCashValue(fc) { return fc && (fc.state === 'OK' || fc.state === 'STALE') ? fc.value : null; }
+  /* ---------- DH-5 portfolio check (G152, G180, G205): one plan per render, read by the size cells, the tickets and the
+   * Portfolio check card, so all three show the same quantity. Display only (AD8); worked out in this tab. ---------- */
+  function buyPlanFrom(buy, rules, sizing, fc, swBlock, quoteOf, today) {
+    var rs = Array.isArray(buy) ? buy : [], rl = rules || {}, sz = sizing && typeof sizing === 'object' ? sizing : {}, sw = W.switchOnGate(swBlock);
+    var rows = rs.map(function (r) {
+      try {
+        var q = quoteOf(r.symbol), pcl = q && isNum(q.prev_close) ? q.prev_close : r.close, live = q ? q.ltp : null;
+        var g = W.gttNumbers(pcl, live, null, rl.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, today), W.rowTickNote(r.nse_tick, today));
+        var rq = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
+          max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
+        return { symbol: r.symbol, sector: r.sector || null, quantity: rq.quantity, buy_limit: g.ok ? g.buy_limit : null };
+      } catch (e) { return { symbol: r && r.symbol, sector: r && r.sector || null, quantity: null, buy_limit: null }; }
+    });
+    var b = sw.met ? W.buyTicketsBudget(rows, sz.capital, fc) : null, by = {};
+    if (b) b.rows.forEach(function (x) { if (x.symbol) by[x.symbol] = x; });
+    return { rows: rows, budget: b, by: by, fc: fc, sw: sw, capital: isNum(sz.capital) ? sz.capital : null };
+  }
+  // Never throws: a fault gives an empty plan (no budget row, so no ticket is cut) and the card says the check failed.
+  // Review M3 (fail closed): every BUY row then gets a PLAN_FAILED row - no quantity on the size cell or the ticket.
+  function safePlan(t, rules, sm) {
+    try { return buyPlan(t, rules, sm); } catch (e) {
+      var why = e && e.message || 'error', by = {}, txt = 'No quantity: the BUY tickets could not be added up (' + why + '), so none is sized.';
+      try { ((t && t.buy) || []).forEach(function (r) { if (r && r.symbol) by[r.symbol] = { symbol: r.symbol, quantity: null, cut: false, reason: 'PLAN_FAILED', text: txt }; }); } catch (e2) { /* no rows */ }
+      return { rows: [], budget: null, by: by, fc: { state: 'NOT_SET', text: 'Free cash not read (' + why + ').' }, sw: { met: false }, capital: null, error: why };
+    }
+  }
+  function buyPlan(t, rules, sm) {
+    var today = todayIst();
+    return buyPlanFrom((t && t.buy) || [], rules, modelSizing(sm, rules), W.profileFreeCash(S.profile, today), sec('switch_on').v, function (sym) { return guardQuote(t, sym); }, today);
+  }
+  // d = {plan (buyPlanFrom), holdings: [{symbol, sector, value}] or null, weight_base, caps (profile.caps), mf_rows (mfReview rows)}
+  function portfolioCheckHtml(d) {
+    return safeCall(function () {
+      d = d || {};
+      var plan = d.plan, b = plan.budget, fc = plan.fc || {}, out = [];
+      var sumLine = plan.error ? 'The tickets could not be added up (' + plan.error + ').' : !plan.rows.length ? 'No BUY row today: no tickets to add up.' : !plan.sw.met ? W.SWITCH_ON_OFF_TEXT + ': no quantity, so the tickets are not added up.' : b.text;
+      out.push('<li class="' + (b && b.cut ? 'warntxt' : '') + '"><b' + tm('tickets_sum') + '>BUY tickets together</b>: ' + esc(sumLine) +
+        (b && b.cut ? '<ul class="evidence">' + b.rows.filter(function (x) { return x.cut && x.quantity > 0; }).map(function (x) { return '<li>' + esc(x.symbol) + ': ' + esc(x.text) + '</li>'; }).join('') +
+          (function (z) { return z.length ? '<li>No shares left for ' + esc(z.join(', ')) + ': the tickets above them in rank order use the rest of the budget.</li>' : ''; })(b.rows.filter(function (x) { return x.cut && x.quantity === 0; }).map(function (x) { return x.symbol; })) + '</ul>' : '') + '</li>');
+      out.push('<li class="' + (fc.state === 'INVALID' || fc.state === 'STALE' ? 'warntxt' : '') + '"><b' + tm('free_cash') + '>Free cash</b>: ' + esc(fc.text || 'not known') + '</li>');
+      var sized = plan.sw.met && b && b.ok;
+      var picks = plan.rows.map(function (r, i) {
+        var x = sized ? b.rows[i] : null;
+        return { symbol: r.symbol, sector: r.sector, value: x && isNum(x.quantity) && isNum(r.buy_limit) ? x.quantity * r.buy_limit : null };
+      });
+      var hs = Array.isArray(d.holdings) ? d.holdings : null;
+      var cc = W.capCheck({ holdings: hs, weight_base_inr: d.weight_base, picks: picks, capital: plan.capital, caps: d.caps });
+      out.push('<li class="' + (cc.warnings.length || cc.stock_cap.state === 'INVALID' || cc.sector_cap.state === 'INVALID' ? 'warntxt' : '') + '"><b' + tm('your_caps') + '>Your caps</b>: ' + esc(cc.text) +
+        (cc.warnings.length ? '<ul class="evidence">' + cc.warnings.map(function (w) { return '<li>' + esc(w.text) + '</li>'; }).join('') + '</ul>' : '') + '</li>');
+      var sd = W.sameDriver(hs || [], plan.rows);
+      out.push('<li class="' + (sd.groups.length ? 'warntxt' : '') + '"><b' + tm('same_driver') + '>Same driver</b> <small>(field: sector, ' + sd.min_count + ' or more names)</small>: ' + esc(sd.text) +
+        (sd.groups.length ? '<ul class="evidence">' + sd.groups.map(function (g) { return '<li>' + esc(g.text) + '</li>'; }).join('') + '</ul>' : '') +
+        (sd.unknown.length ? ' <small>Sector not known: ' + esc(sd.unknown.join(', ')) + '.</small>' : '') + '</li>');
+      var fo = W.pickFundOverlap(plan.rows, d.mf_rows || []);
+      out.push('<li class="' + (fo.hits.length ? 'warntxt' : '') + '"><b' + tm('pick_fund_overlap') + '>Picks inside your funds</b>: ' + esc(fo.text) +
+        (fo.hits.length || fo.unchecked.length ? '<ul class="evidence">' + fo.hits.map(function (h) { return '<li>' + esc(h.text) + '</li>'; }).join('') +
+          fo.unchecked.map(function (u) { return '<li><small>' + esc(u.text) + '</small></li>'; }).join('') + '</ul>' : '') + '</li>');
+      return '<p class="hint"><span' + tm('portfolio_check') + '>Portfolio check: warnings only, worked out in this tab from the list and your own files</span>; it never blocks a BUY or places an order. Only the BUY tickets\' sum can cut a quantity, so the tickets fit the stock-model amount (positions you already hold are not subtracted: set free_cash for that).</p><ul class="pcheck">' + out.join('') + '</ul>';
+    }, 'Portfolio check');
+  }
+  // Holdings for the check: your stock rows with their sector from the engine's row; value = market value, else cost.
+  function portfolioCheckInputs(pf) {
+    if (!S.holdings.length || !pf) return { holdings: null, weight_base: null };
+    return { holdings: pf.items.filter(function (it) { return it.h.type === 'STOCK'; }).map(function (it) {
+      return { symbol: it.h.id, sector: it.row && it.row.sector || null, value: isNum(it.value) ? it.value : it.cost };
+    }), weight_base: pf.tot ? pf.tot.weight_base : null };
+  }
+  function mfRowsForCheck() {
+    var mf = (S.holdings || []).filter(function (h) { return h.type === 'MF' && W.inWeightBase(h); });   // review M6: equity funds only
+    if (!mf.length) return [];
+    var inp = mfInputs(S.real, S.sample, useReal());
+    return W.mfReview(mf, { navs: inp.navs, review: inp.review.v, portfolios: S.mfPortfolios || {} }).rows;
+  }
+  function renderPortfolioCheck(t, pf, rules, sm) {
+    var box = el('tlPortfolioCheck');
+    if (!box) return;
+    var plan = S.buyPlan || safePlan(t, rules, sm), inp = safeRows(function () { return portfolioCheckInputs(pf); });
+    if (!inp || Array.isArray(inp)) inp = { holdings: null, weight_base: null };
+    box.innerHTML = portfolioCheckHtml({ plan: plan, holdings: inp.holdings, weight_base: inp.weight_base, caps: S.profile ? S.profile.caps : null, mf_rows: safeRows(mfRowsForCheck) });
+  }
+  function safeRows(f) { try { return f(); } catch (e) { return []; } }
   function helperCtx(t, r, rules, sm) {
     var q = guardQuote(t, r.symbol);
     return { rules: rules, live: q ? q.ltp : null, prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, tc: taxCtx().tc, sizing: modelSizing(sm, rules),
-      switch_on: sec('switch_on').v };            // AR-W01 (D39): no quantity until switch_on is MET (fail closed)
+      switch_on: sec('switch_on').v, budget: S.buyPlan && S.buyPlan.by ? S.buyPlan.by[r.symbol] || null : null };   // DH-5: the tickets-sum row; AR-W01 (D39): no quantity until switch_on is MET (fail closed)
   }
   function safeCall(f, what) {
     try { return f(); } catch (e) { return '<small class="warntxt">' + esc(what) + ' could not be shown (' + esc(e && e.message || 'error') + ').</small>'; }
@@ -469,6 +552,13 @@
       var g = W.gttNumbers(c.prev_close, c.live, null, rules.stop_loss_from_entry_pct, W.rowTickTable(r.nse_tick, todayIst()), W.rowTickNote(r.nse_tick, todayIst()));   // DH-2b: the stock's own NSE tick
       var q = W.riskQuantity({ capital: sz.capital, risk_pct: sz.risk_pct, buy_limit: g.ok ? g.buy_limit : null, stop_price: g.ok ? g.stop_trigger : null,
         max_stock_pct: sz.max_stock_pct, d22d_cap_pct: sz.d22d_cap_pct, free_cash: sz.free_cash });
+      var bu = c.budget && typeof c.budget === 'object' ? c.budget : null;     // DH-5 (G205 / G180): the same plan row the ticket uses
+      if (bu && bu.quantity === null && (bu.reason === 'FREE_CASH_INVALID' || bu.reason === 'PLAN_FAILED')) return '<small class="warntxt"' + tm(bu.reason === 'PLAN_FAILED' ? 'tickets_sum' : 'free_cash') + '>' + esc(bu.text) + '</small>';
+      if (bu && bu.cut && q.quantity !== null && isNum(bu.quantity) && bu.quantity < q.quantity) {
+        var cq = bu.quantity, cv = cq * g.buy_limit;
+        return '<b>' + esc(cq) + '</b> share' + (cq === 1 ? '' : 's') + '<br><small class="warntxt"' + tm('tickets_sum') + '>' + esc(bu.text) + '</small><br><small>value ' + pc(Math.round(cv / sz.capital * 10000) / 100) + ' of capital; risk ' +
+          inr(Math.round(cq * q.risk_per_share * 100) / 100, 2) + '. Alone it would be ' + esc(q.quantity) + ' shares (' + esc(q.text) + ').</small>';
+      }
       if (q.quantity === null) return '<small' + tm('position_size_hint') + '>No quantity: ' + (q.missing.indexOf('CAPITAL') >= 0 ?
         (S.profile ? esc(sz.why || 'no stock-model amount in your profile') + '.' : 'load your profile on the Planner page (the stock-model amount is the capital).') :
         q.missing.indexOf('MAX_STOCK_PCT_INVALID') >= 0 ? esc(q.text.replace(/^No quantity: /, '')) :      // AR-W21: the reason
@@ -598,12 +688,12 @@
     return q && (q.state === 'PASS' || q.state === 'FAIL') && isNum(q.ltp) ? q : null;
   }
   function ticketRows(t, pf, rules, sm) {
-    var T = taxCtx(), today = todayIst(), out = [];
+    var T = taxCtx(), today = todayIst(), out = [], plan = S.buyPlan || safePlan(t, rules, sm);
     var dp = S.profile && S.profile.broker ? S.profile.broker.dp_charge_inr : null;
     var common = { rules: rules, tc: T.tc, today: today, long_term_months: T.tax && T.tax.longTermMonths, dp_charge_inr: isNum(dp) ? dp : null };
     ((t && t.buy) || []).forEach(function (r) {
       var q = guardQuote(t, r.symbol), ms = modelSizing(sm, rules);
-      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, tick_table: W.rowTickTable(r.nse_tick, today), tick_note: W.rowTickNote(r.nse_tick, today), switch_on: sec('switch_on').v,
+      out.push(W.orderTicket(Object.assign({}, common, { side: 'BUY', symbol: r.symbol, sizing: ms, budget: plan.by[r.symbol] || null, tick_table: W.rowTickTable(r.nse_tick, today), tick_note: W.rowTickNote(r.nse_tick, today), switch_on: sec('switch_on').v,
         prev_close: q && isNum(q.prev_close) ? q.prev_close : r.close, live: q ? q.ltp : null })));
     });
     if (S.holdings.length) holdingVerdicts(pf).forEach(function (x) {
@@ -685,7 +775,9 @@
         ' The rank table and the model actions below are still shown.</p>';
       ['tlNews', 'tlBuy', 'tlWatch', 'tlHonesty', 'tlFoot'].forEach(function (id) { el(id).innerHTML = ''; });
       el('tlWatchN').textContent = '0'; el('tlWatchBox').hidden = true; el('tlBuyHead').hidden = true;
+      S.buyPlan = null;
       renderTickets(null, pf, rules, stockModelAmount());
+      renderPortfolioCheck(null, pf, rules, stockModelAmount());
       return;
     }
     el('tlWatchBox').hidden = false; el('tlBuyHead').hidden = false;
@@ -703,6 +795,7 @@
       : '<p class="hint" id="tlNewsLine"><span' + tm('news_status') + '>News ' + esc(ns.overall || 'n/a') + '</span>: ' + esc(ns.note || '') + '</p>') +
       '<p class="srcpills">' + (ns.sources || []).map(function (x) { return '<span class="pill st-' + esc(String(x.status).toLowerCase()) + '">' + esc(String(x.source).replace(/_/g, ' ')) + ' ' + esc(x.status) + '</span>'; }).join(' ') + '</p>';
     var sm = stockModelAmount();
+    S.buyPlan = safePlan(t, rules, sm);   // DH-5: one plan for the size cells, the tickets and the Portfolio check
     var buy = t.buy || [], wl = t.watch || [], hon = t.honesty || {};
     var buyRow = function (r) {
       var hc = helperCtx(t, r, rules, sm);       // DH-2: display-only helpers; a fault shows a note, never breaks the list
@@ -730,6 +823,7 @@
       (isNum(ur.total) && ur.total > 0 ? '<li><span' + tm('red_flags_unresolved') + '>' + esc(ur.total) + ' newspaper red flag(s) on companies outside the engine\'s list</span> are shown under Red flags below. They are not attached to any stock here; check them yourself if you hold the company.</li>' : '') +
       '</ul>';
     renderTickets(t, pf, rules, sm);
+    renderPortfolioCheck(t, pf, rules, sm);
     el('tlFoot').innerHTML = '<span' + tm('research_label') + '>Research list only: you decide and place every order yourself in your broker app. The site places no order.</span> <span' + tm('list_hash') + '>List ' + esc(String(t.list_hash || '').slice(0, 19)) + '</span> · <a href="#/learn/learn-todays-list">How Today\'s list works</a>';
   }
   // Stock detail: the stock's newspaper items of the last editions (latest.json stock_news; evidence only).
@@ -2007,6 +2101,22 @@
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
     planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml },
-    today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
+    today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell,
+      planAndTickets: function (r, c) {      // review M8: one plan -> the size cells and the tickets (JSON)
+        c = c || {};
+        var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today);
+        return JSON.stringify((c.buy || []).map(function (b) {
+          var hc = { rules: c.rules, live: null, prev_close: b.close, tc: null, sizing: c.sizing, switch_on: c.switch_on, budget: plan.by[b.symbol] || null };
+          var tk = W.orderTicket({ side: 'BUY', symbol: b.symbol, rules: c.rules, sizing: c.sizing, budget: plan.by[b.symbol] || null, prev_close: b.close, live: null, switch_on: c.switch_on, today: c.today });
+          return { symbol: b.symbol, cell: sizeHelperHtml(b, hc), ticket_quantity: tk.quantity, ticket_notes: tk.notes };
+        }));
+      },
+      portfolioCheck: function (r, c) {
+        return safeCall(function () {
+          c = c || {};
+          var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today);
+          return portfolioCheckHtml({ plan: plan, holdings: c.holdings || null, weight_base: c.weight_base, caps: c.profile && c.profile.caps, mf_rows: c.mf_rows });
+        }, 'Portfolio check');
+      }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

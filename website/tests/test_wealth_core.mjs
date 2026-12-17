@@ -997,3 +997,110 @@ test('RN-5 the SAMPLE file: two fictional index funds, a fictional active fund, 
   assert.equal(by['999903'].members.reason, 'NO_ALLOWED_SOURCE');
   assert.equal(by['999901'].check.rolling_3y.status, 'OK');
 });
+
+// ---------------- DH-5 portfolio check (G152, G180, G205; Jay's S9 / S15, D85, D119 (4)-(5)) ----------------
+for (const v of V.profile_free_cash) {
+  test(`DH-5 ${v.id}`, () => {
+    const r = W.profileFreeCash(v.profile, v.today), e = v.expect;
+    for (const k of Object.keys(e)) assert.deepEqual(r[k], e[k], `${v.id} ${k}`);
+    assert.equal(typeof r.text, 'string');
+    assert.ok(r.text.length > 0);
+  });
+}
+const pick = (o, e, id) => { for (const k of Object.keys(e)) assert.deepEqual(o[k], e[k], `${id} ${k}`); };
+for (const v of V.tickets_budget) {
+  test(`DH-5 ${v.id}`, () => {
+    const i = v.input, r = W.buyTicketsBudget(i.rows, i.capital, i.free_cash), e = v.expect;
+    for (const k of Object.keys(e)) {
+      if (k === 'rows') for (const j of Object.keys(e.rows)) pick(r.rows[Number(j)], e.rows[j], `${v.id} row ${j}`);
+      else assert.deepEqual(r[k], e[k], `${v.id} ${k}`);
+    }
+    assert.equal(r.rows.length, i.rows.length);
+    assert.equal(typeof r.text, 'string');
+    for (const x of r.rows) assert.equal(typeof x.text, 'string');
+    if (r.ok) assert.ok(r.total_inr <= r.budget + 1e-6, 'the tickets never add up to more than the budget');
+  });
+}
+for (const v of V.cap_check) {
+  test(`DH-5 ${v.id}`, () => {
+    const r = W.capCheck(v.input), e = v.expect;
+    for (const k of Object.keys(e)) {
+      if (k === 'warnings') {
+        assert.equal(r.warnings.length, e.warnings.length, `${v.id} warnings ${JSON.stringify(r.warnings)}`);
+        e.warnings.forEach((w, j) => pick(r.warnings[j], w, `${v.id} warning ${j}`));
+      } else if (k === 'stock_cap' || k === 'sector_cap') assert.equal(r[k].state, e[k], `${v.id} ${k}`);
+      else assert.deepEqual(r[k], e[k], `${v.id} ${k}`);
+    }
+    for (const w of r.warnings) assert.match(w.text, /cap/);
+    assert.equal(typeof r.text, 'string');
+  });
+}
+for (const v of V.same_driver) {
+  test(`DH-5 ${v.id}`, () => {
+    const i = v.input, r = W.sameDriver(i.holdings, i.picks, i.min_count), e = v.expect;
+    assert.equal(r.driver_field, 'sector');
+    assert.equal(r.groups.length, e.groups.length, JSON.stringify(r.groups));
+    e.groups.forEach((g, j) => pick(r.groups[j], g, `${v.id} group ${j}`));
+    if (e.unknown) assert.deepEqual(r.unknown, e.unknown);
+  });
+}
+for (const v of V.pick_fund_overlap) {
+  test(`DH-5 ${v.id}`, () => {
+    const r = W.pickFundOverlap(v.input.picks, v.input.mf_rows), e = v.expect;
+    assert.equal(r.status, e.status);
+    assert.equal(r.hits.length, e.hits.length, JSON.stringify(r.hits));
+    e.hits.forEach((h, j) => {
+      assert.equal(r.hits[j].symbol, h.symbol);
+      h.funds.forEach((f, k) => pick(r.hits[j].funds[k], f, `${v.id} hit ${j} fund ${k}`));
+      assert.equal(typeof r.hits[j].text, 'string');
+    });
+    (e.unchecked || []).forEach((u, j) => { assert.equal(r.unchecked[j].code, u.code); assert.ok(r.unchecked[j].text.includes(u.text_has), r.unchecked[j].text); });
+    if (e.text_not) assert.ok(!r.text.includes(e.text_not), r.text);
+    if (e.unchecked) assert.equal(r.unchecked.length, e.unchecked.length);
+  });
+}
+test('DH-5 same-driver minimum = the engine case-against setting (3, case_against.SETTINGS sector_min_picks)', () => {
+  assert.equal(W.SAME_DRIVER_MIN_COUNT, 3);
+  assert.equal(W.sameDriver([], [{ symbol: 'A', sector: 'X' }, { symbol: 'B', sector: 'X' }]).min_count, 3);
+});
+test('DH-5 orderTicket: a BUY ticket takes the cut quantity of the tickets-sum check and says why', () => {
+  const base = { side: 'BUY', symbol: 'SYN_A', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null }, switch_on: SW_MET };
+  const full = W.orderTicket(base);
+  assert.equal(full.quantity, 547);
+  const cut = W.orderTicket(Object.assign({}, base, { budget: { quantity: 44, quantity_before: 547, cut: true, reason: 'SUM_OVER_FREE_CASH', text: 'cut from 547 to 44 shares: the tickets above it use the rest of your free cash' } }));
+  assert.equal(cut.quantity, 44);
+  assert.equal(cut.sizing.quantity, 44);
+  assert.equal(cut.sizing.binding, 'SUM_OVER_FREE_CASH');
+  assert.match(cut.sizing.text, /cut from 547 to 44/);
+  const none = W.orderTicket(Object.assign({}, base, { budget: { quantity: null, cut: false, reason: 'FREE_CASH_INVALID', text: 'No quantity: your free cash is invalid' } }));
+  assert.equal(none.quantity, null);
+  assert.ok(none.notes.join(' ').includes('free cash'));
+  const off = W.orderTicket(Object.assign({}, base, { switch_on: null, budget: { quantity: 44, cut: true, reason: 'SUM_OVER_CAPITAL', text: 'x' } }));
+  assert.equal(off.quantity, null, 'switch-on still wins: no quantity until MET');
+});
+test('DH-5 lead ruling I1: a ticket sized TO caps.max_stock_pct is not a cap breach on the card (one base: the stock-model capital)', () => {
+  const rq = W.riskQuantity({ capital: 1000000, risk_pct: 1, buy_limit: 100, stop_price: 82, max_stock_pct: 5, d22d_cap_pct: 10, free_cash: null });
+  assert.equal(rq.quantity, 500);
+  assert.equal(rq.binding, 'MAX_STOCK_PCT');
+  const cc = W.capCheck({ holdings: [], weight_base_inr: 300000, picks: [{ symbol: 'P1', sector: 'X', value: rq.value_inr }], capital: 1000000, caps: { max_stock_pct: 5 } });
+  assert.equal(cc.warnings.length, 0);
+  assert.match(cc.text, /Nothing above a cap/);
+  assert.match(cc.text, /same base the BUY quantities are sized on/);
+  assert.ok(!/above your per-stock cap/.test(cc.text));
+});
+test('DH-5 review M1: a ticket cut to 0 by the sum names the sum, not "less than one share"', () => {
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_C', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null }, switch_on: SW_MET,
+    budget: { quantity: 0, quantity_before: 547, cut: true, reason: 'SUM_OVER_CAPITAL', text: 'No shares left (was 547): the BUY tickets above it in rank order use the rest of the stock-model capital Rs 1000000.00 (G205).' } });
+  assert.equal(t.quantity, 0);
+  assert.ok(t.notes.join(' ').includes('No shares left'), t.notes.join(' '));
+  assert.ok(!t.notes.join(' ').includes('less than one share'));
+});
+test('DH-5 review M3: a failed plan gives no BUY quantity (fail closed)', () => {
+  const t = W.orderTicket({ side: 'BUY', symbol: 'SYN_C', prev_close: 100, live: 101, rules: { stop_loss_from_entry_pct: 18, trim_above_weight_pct: 10 },
+    sizing: { capital: 1000000, risk_pct: 1, max_stock_pct: null, d22d_cap_pct: 10, free_cash: null }, switch_on: SW_MET,
+    budget: { quantity: null, cut: false, reason: 'PLAN_FAILED', text: 'No quantity: the BUY tickets could not be added up (x), so none is sized.' } });
+  assert.equal(t.quantity, null);
+  assert.ok(t.notes.join(' ').includes('could not be added up'));
+});

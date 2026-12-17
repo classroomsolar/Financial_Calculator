@@ -1454,7 +1454,8 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
     live = costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"][-1]["value"]["bands"]
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
-    assert js.count("W.rowTickTable(r.nse_tick, ") == 3 and js.count("W.rowTickNote(r.nse_tick, ") == 3 and "W.tickTableOf(" not in js
+    # 4 call sites since DH-5: the BUY row helpers, the size cell, the ticket and the DH-5 buy plan (same row tick)
+    assert js.count("W.rowTickTable(r.nse_tick, ") == 4 and js.count("W.rowTickNote(r.nse_tick, ") == 4 and "W.tickTableOf(" not in js
 
 
 # ---------------- RN-5: the MF review card on the Planner (G071 page, G132, G155 / S12) ----------------
@@ -1528,3 +1529,143 @@ def test_data_cache_header_is_private_no_cache():
     hdr = {x["key"]: x["value"] for x in rules[0]["headers"]}
     assert hdr == {"Cache-Control": "private, no-cache"}
     assert "no-store" not in hdr["Cache-Control"] and "public" not in hdr["Cache-Control"]
+
+
+# ---------------- DH-5 portfolio check (G152, G180, G205; Jay's S9 / S15, D85, D119 (4)-(5)) ----------------
+def _dh5_ctx(n=3, sw=None, profile=None, holdings=None, weight_base=None, mf_rows=None):
+    buy = [{"symbol": "SYN_%02d" % (i + 1), "sector": "Financial Services" if i < 3 else "Power", "close": 100.0, "close_asof": "2026-12-04"}
+           for i in range(n)]
+    return {"buy": buy, "rules": _RULES, "switch_on": _SW_MET if sw is None else sw, "today": "2026-12-17",
+            "sizing": {"capital": 1000000, "risk_pct": 1, "max_stock_pct": None, "d22d_cap_pct": 10, "free_cash": None, "risk_src": "test"},
+            "profile": profile if profile is not None else {}, "holdings": holdings, "weight_base": weight_base, "mf_rows": mf_rows or []}
+
+
+def test_portfolio_check_sums_the_buy_tickets_and_cuts_them_to_the_capital(tmp_path):
+    """G205 (AR-W20): the card adds up the BUY tickets as % of the stock-model capital; 20 tickets of 5.55% (1% risk on
+    the 18% stop: buy limit 102.50 at prev close 100, 542 shares = 5.56%) = 111.11% -> cut in rank order to 100%, with the
+    reason."""
+    h = _today_html("portfolioCheck", None, _dh5_ctx(20), tmp_path)
+    assert "111.11%" in h and "= 100% of the capital" in h and "cut" in h.lower() and "rank order" in h
+    for bad in ("undefined", "NaN", "[object Object]"):
+        assert bad not in h, bad
+    h = _today_html("portfolioCheck", None, _dh5_ctx(3), tmp_path)
+    assert "16.67%" in h and "fit inside" in h
+
+
+def test_portfolio_check_free_cash_binds_and_an_invalid_one_fails_closed(tmp_path):
+    """G180: profile free_cash {inr, asof} is the budget when it is below the capital (binding named FREE_CASH); a
+    free_cash set without a date gives no quantity and says why."""
+    ctx = _dh5_ctx(3, profile={"free_cash": {"inr": 100000, "asof": "2026-12-16"}})
+    ctx["sizing"]["free_cash"] = 100000
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "your free cash Rs 100000.00" in h and "Cut from 542 to 433 shares" in h
+    ctx = _dh5_ctx(3, profile={"free_cash": {"inr": 100000}})
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "without a valid date" in h and "no quantity" in h.lower()
+
+
+def test_portfolio_check_caps_same_driver_and_fund_overlap(tmp_path):
+    """S9: Jay's caps.max_sector_pct beside caps.max_stock_pct (warnings only), the same-driver warning (field 'sector',
+    3 or more names with at least one pick) and the pick vs fund overlap (a fund without a list named, never guessed)."""
+    q = {"code": "999902", "name": "Sample Quality Fund (fictional)", "tracks": "NIFTY200 Quality 30",
+         "members": {"source": "INDEX_LIST", "label": "NIFTY200 Quality 30", "members": [{"symbol": "SYN_01", "isin": None}], "weighted": False, "asof": "2026-12-08"}}
+    m = {"code": "999901", "name": "Sample Momentum Fund (fictional)", "tracks": "NIFTY200 Momentum 30",
+         "members": {"source": "NONE", "members": [], "reason": "INDEX_LIST_MISSING", "text": "Overlap: no committed constituent list for NIFTY200 Momentum 30."}}
+    ctx = _dh5_ctx(4, profile={"caps": {"max_stock_pct": 8, "max_sector_pct": 20}},
+                   holdings=[{"symbol": "SYN_H", "sector": "Financial Services", "value": 50000}], weight_base=200000, mf_rows=[q, m])
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "sector Financial Services" in h and "above your sector cap 20%" in h
+    assert "names on one driver" in h and "SYN_H" in h
+    assert "SYN_01 is already in your fund" in h and "weight not known" in h
+    assert "NIFTY200 Momentum 30 list not loaded" in h
+    for term in ("portfolio_check", "tickets_sum", "free_cash", "your_caps", "same_driver", "pick_fund_overlap"):
+        assert 'data-term="' + term + '"' in h, term
+    g = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))
+    terms = g.get("terms", g)
+    for term in ("portfolio_check", "tickets_sum", "free_cash", "your_caps", "same_driver", "pick_fund_overlap"):
+        assert term in terms, term
+
+
+def test_portfolio_check_without_switch_on_shows_no_sum_but_still_the_name_checks(tmp_path):
+    """AR-W01 (D39): no quantity until switch-on, so no sum and no pick values; the same-driver and fund checks still
+    show (they need no quantity)."""
+    ctx = _dh5_ctx(3, sw={"status": "NOT_MET"})
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "model only, 0% real money until switch-on (D39)" in h and "111.11%" not in h and "16.67%" not in h
+    assert "names on one driver" in h
+
+
+def test_a_fault_in_the_portfolio_check_never_breaks_the_list(tmp_path):
+    """Review M7: a malformed context renders the card (no BUY row -> nothing added up), never an exception; a BUY
+    ticket from a failed plan has no quantity (fail closed, review M3)."""
+    h = _today_html("portfolioCheck", None, {"buy": "x", "rules": None, "sizing": 5, "profile": [], "holdings": 7, "mf_rows": "y"}, tmp_path)
+    assert "BUY tickets together" in h and "No BUY row today: no tickets to add up." in h
+    assert "undefined" not in h and "NaN" not in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "reason: 'PLAN_FAILED'" in app and "S.buyPlan = safePlan(t, rules, sm);" in app
+
+
+def test_size_cell_and_ticket_show_the_same_cut_quantity(tmp_path):
+    """G205: the BUY row's size cell shows the quantity after the tickets-sum cut (the ticket takes the same row of the
+    same plan), with the reason."""
+    row = {"symbol": "SYN_A", "close": 100.0, "close_asof": "2026-12-04"}
+    ctx = {"rules": _RULES, "live": 101.0, "prev_close": 100.0, "tc": None, "switch_on": _SW_MET,
+           "sizing": {"capital": 1000000, "risk_pct": 1, "max_stock_pct": None, "d22d_cap_pct": 10, "free_cash": None},
+           "budget": {"symbol": "SYN_A", "quantity_before": 547, "quantity": 44, "cut": True, "reason": "SUM_OVER_FREE_CASH",
+                      "text": "Cut from 547 to 44 shares: the BUY tickets above it in rank order use the rest of your free cash (G205)."}}
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert ">44<" in h and "Cut from 547 to 44" in h and ">547<" not in h
+    ctx["budget"] = {"symbol": "SYN_A", "quantity": None, "cut": False, "reason": "FREE_CASH_INVALID", "text": "No quantity: Your free cash is without a valid date."}
+    h = _today_html("sizeHelper", row, ctx, tmp_path)
+    assert "free cash" in h and ">547<" not in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "budget: plan.by[r.symbol]" in app, "the ticket gets the same plan row as the size cell"
+
+
+def test_same_driver_minimum_equals_the_engine_case_against_setting():
+    """One number, two places (the site's SAME_DRIVER_MIN_COUNT and case_against.SETTINGS sector_min_picks)."""
+    import re
+    from engine.decision import case_against
+    js = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
+    m = re.search(r"var SAME_DRIVER_MIN_COUNT = (\d+);", js)
+    assert m and int(m.group(1)) == case_against.SETTINGS["sector_min_picks"]
+
+
+def test_one_plan_gives_the_size_cell_and_the_ticket_the_same_cut_quantity(tmp_path):
+    """Review M8: from ONE context the app builds the plan, the size cells and the order tickets: with free cash
+    1,00,000 the first BUY keeps 542 shares, the second is cut to 433 on both the cell and the ticket, the third gets 0
+    on both, and the zero ticket names the sum, not 'less than one share' (review M1)."""
+    ctx = _dh5_ctx(3, profile={"free_cash": {"inr": 100000, "asof": "2026-12-16"}})
+    ctx["sizing"]["free_cash"] = 100000
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert [o["ticket_quantity"] for o in out] == [542, 433, 0]
+    assert ">542<" in out[0]["cell"] and ">433<" in out[1]["cell"] and "Cut from 542 to 433" in out[1]["cell"]
+    assert ">0<" in out[2]["cell"] and "No shares left" in out[2]["cell"]
+    assert any("No shares left" in n for n in out[2]["ticket_notes"]) and not any("less than one share" in n for n in out[2]["ticket_notes"])
+    ctx = _dh5_ctx(2, profile={"free_cash": {"inr": 100000}})
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert [o["ticket_quantity"] for o in out] == [None, None] and all("without a valid date" in o["cell"] for o in out)
+
+
+def test_portfolio_check_caps_use_the_stock_model_capital_like_the_row(tmp_path):
+    """Lead ruling I1: caps.max_stock_pct 5, capital 10,00,000, holdings Rs 3 lakh - the row sizes each ticket TO 5% and
+    the card does not call it a breach; the whole-portfolio share is information only."""
+    ctx = _dh5_ctx(3, profile={"caps": {"max_stock_pct": 5}}, holdings=[], weight_base=300000)
+    ctx["sizing"]["max_stock_pct"] = 5
+    out = json.loads(_today_html("planAndTickets", None, ctx, tmp_path))
+    assert "your per-stock cap 5%" in out[0]["cell"]
+    h = _today_html("portfolioCheck", None, ctx, tmp_path)
+    assert "Nothing above a cap" in h and "above your per-stock cap" not in h
+    assert "of your whole portfolio" in h and "information" in h.lower()
+
+
+def test_portfolio_check_an_isin_only_fund_file_is_not_checked_never_none(tmp_path):
+    """Lead ruling I2: an AMC sheet with ISINs only cannot be matched to the BUY rows -> 'overlap not checked (N rows
+    without an NSE symbol)'; the card never says 'none' unless every fund was checked."""
+    f = {"code": "999905", "name": "Sample ISIN-only Fund (fictional)", "tracks": None,
+         "members": {"source": "YOUR_FILE", "label": "x", "members": [{"symbol": None, "isin": "INE000SYNA01", "weight_pct": 5.0}], "weighted": True, "asof": None}}
+    h = _today_html("portfolioCheck", None, _dh5_ctx(3, mf_rows=[f]), tmp_path)
+    assert "overlap not checked (1 of 1 rows without an NSE symbol)" in h
+    assert "None of today" not in h and "this is not a &#39;none&#39;" in h
+    app = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
+    assert "h.type === 'MF' && W.inWeightBase(h)" in app, "review M6: only equity funds are checked"

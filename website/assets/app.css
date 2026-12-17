@@ -304,3 +304,5 @@ table.rt td{white-space:normal;min-width:90px;max-width:330px}
 .gtt,.gtt small,.chartstop{overflow-wrap:anywhere;word-break:normal}
 /* RN-5 review M9: a long file name or fund text never pushes past the card on a phone */
 #mfReviewCard .loadstatus p,#mfReviewCard table.rt td,#mfReviewCard li{overflow-wrap:anywhere}
+/* DH-5 portfolio check: long sector / fund names and rupee sums wrap on a 390 px phone */
+#portfolioCheckCard ul.pcheck{padding-left:18px;margin:6px 0}#portfolioCheckCard li{overflow-wrap:anywhere;margin:4px 0}

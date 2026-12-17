@@ -489,7 +489,7 @@ t("holdings_file", "holdings.csv", "portfolio", "learn-privacy",
   "The site reads it in this tab only; closing the tab forgets it.")
 t("profile_file", "user_profile.json", "planner", "learn-privacy",
   "Your private planner inputs: cash, expenses, rates with sources, slab.",
-  "Three blocks: allocation, rates ({value, source, asof} each), tax (your slab, what remains of the LTCG exemption, PPF cap). Read in the browser only (D11).",
+  "Three blocks: allocation, rates ({value, source, asof} each), tax (your slab, what remains of the LTCG exemption, PPF cap). Optional: broker {dp_charge_inr}; algo {capital_inr, risk_per_trade_pct, max_position_weight_pct}; caps {max_stock_pct, max_sector_pct} (your own limits, % - per stock and per NSE sector; null or absent = not set; 0 or text = invalid, said so); free_cash {inr, asof} (the cash you have for new buys, with its date - the BUY tickets together never pass it). Read in the browser only (D11).",
   "Illustration: rates.FD = {value 7.0, source: your bank's page, asof 2026-12-01}.",
   "Planner numbers are only as good as these inputs, so each rate needs a source and date.")
 t("load_sample_files", "Load SAMPLE files", "portfolio", "learn-privacy",
@@ -2178,6 +2178,39 @@ t("mf_portfolio_file", "Fund portfolio file", "planner", MF,
   "Pick the fund first, then the file. Columns: an ISIN column (ISIN, ISIN Code) or an NSE symbol column (Symbol), optional name, optional weight (% to NAV, weight). Lines with no valid ISIN or symbol (cash, TREPS, net receivables) are skipped and counted; the same stock on two lines is added up. A weight is read only as a plain number from 0 to 100 (an optional % sign): a cell like '-', 'NIL', blank or '1,2' is unreadable - the holding is kept, the file shows 'weights incomplete' and its overlap uses names only, never a weight total from part of the list. Weights adding up to outside 50-101% (for example a sheet in fractions) are flagged. Files over 2 MB are not read. The file is read with FileReader in this tab only - never uploaded, never stored - and is forgotten when you press 'Forget my files' or close the tab.",
   "Illustration: Name of the Instrument,ISIN Code,% to NAV / Sample Ltd,INE000A01011,4.5",
   "Overlap for an active fund needs its holdings, and only you have that file; it never needs to leave your device.")
+
+# ---------------- DH-5 portfolio check (G152, G180, G205; Jay's S9 / S15, D85; D119 (4)-(5)) ----------------
+t("portfolio_check", "Portfolio check", "today", TL,
+  "Warnings on today's BUY picks against your own portfolio: your caps, several names on one driver, picks already inside your funds, and whether the BUY tickets together fit your money.",
+  "Jay's S9 (D85, gap G152) with G180 and G205. Worked out in this tab from latest.json and your own files (holdings.csv, user_profile.json); nothing is sent anywhere and the site never places an order (AD8). The caps, same-driver and fund lines are warnings only: they never block, size or reorder a BUY. Only the tickets' sum can lower a quantity, so the tickets fit inside your stock-model capital or your free cash. While switch-on is not met (D39) no BUY has a quantity, so the sum and the rupee caps on the picks are not worked out; the name checks still show.",
+  "Illustration: 'Same driver: 3 names on one driver (sector Financial Services): BUY SMPL_ZETA, SMPL_COVE + your SMPL_X'.",
+  "A good pick can still be a bad buy for you if it piles more money onto what you already own.")
+t("tickets_sum", "BUY tickets together", "today", TL,
+  "What all of today's BUY tickets add up to, as a % of the stock-model capital, cut to fit when they pass it.",
+  "G205 (Check 2 issue AR-W20). Each BUY quantity is sized by risk on the FULL capital (S15: {rule:stop_loss_from_entry_pct}% stop, 1% risk = about 5.5% of capital a ticket), so 20 tickets can add up to about 111%. Budget = the stock-model capital, or your free cash when that is lower. In rank order (best first) a ticket is kept while it fits; the first that does not fit is cut to the whole shares the rest buys; every later ticket gets 0 - the higher-ranked picks use the money. The BUY row, its order ticket and this line always show the same quantity, with the reason.",
+  "Illustration: 20 tickets x 5.55% = 111% of Rs 10,00,000 -> 18 kept, the 19th cut to 10 shares, the 20th none: 100%.",
+  "Without the sum, following every ticket would need more money than you set aside.",
+  formula="kept while running total + quantity x buy limit <= budget; budget = min(capital, free cash)")
+t("free_cash", "Free cash", "today", TL,
+  "The cash you have for new buys, from your profile, with its date. Optional.",
+  "G180 (D119 (5)). user_profile.json \"free_cash\": {\"inr\": <rupees>, \"asof\": \"YYYY-MM-DD\"}. When it is below the stock-model capital it is the budget for the BUY tickets together (and caps each ticket: the row then names 'your free cash'). Not set -> the capital alone. Set but unreadable - no date, a date after today, negative, text, or a bare number without its date - is INVALID: not used, and the BUY tickets show no quantity until you fix it (fail closed, as for a cap set to 0). Older than 3 days is STALE: still used (it can only lower a quantity), with a warning to update it. It budgets Today's model BUY tickets only: Algo Lab tickets (algo.capital_inr) draw on the same broker cash and are not in this budget.",
+  "Illustration: free_cash {inr 100000, asof 2026-12-16} -> the tickets together stay within Rs 1,00,000.",
+  "Tickets you cannot pay for are not a plan.")
+t("your_caps", "Your caps", "today", TL,
+  "Your own limits per stock and per sector, as a % of the stock-model capital - the same base the BUY quantities are sized on. Warnings only.",
+  "Profile caps.max_stock_pct (DH-2, D119 (4); it also caps each risk-sized ticket, with the D22d {rule:trim_above_weight_pct}% trim level) and caps.max_sector_pct (DH-5), each optional. One base everywhere (lead ruling I1, 17 Dec 2026): the stock-model capital the planner gives from your profile, so a ticket sized to your cap is never called a breach. A stock or an NSE sector (latest.json 'sector') whose held + bought rupees pass the cap is listed; one above it before any buy is marked 'already'. Your whole portfolio after the buys (the D22d weight base: stocks + equity funds, at market value, else at cost, + the tickets) is shown as information only - your largest stock and sector there - never as a cap breach. A cap set to 0 or text is INVALID and not checked. Equity funds' own sectors are not known, so a sector's rupees cover your stocks only.",
+  "Illustration: sector cap 30%: Financial Services held Rs 1,00,000 + BUY Rs 50,000 = 37.5% of a Rs 4,00,000 stock-model capital - above your cap.",
+  "Your own limits, checked before you place the order rather than after.")
+t("same_driver", "Same driver", "today", TL,
+  "Three or more of your stocks and today's BUY picks in one NSE sector - one sector event can move them all together.",
+  "S9 (G152). Driver = the stock's NSE sector exactly as latest.json publishes it ('sector' on the BUY row and on the engine's row for your holding; the NSE Indices sector level). A warning shows when 3 or more different names - your holdings plus today's picks - share a sector and at least one is a pick; a stock you hold and that is also a pick counts once. 3 is the engine's own case-against setting (check 8, D111 (4)). A driver that crosses sectors (crude oil, interest rates, consumer spending) needs a reviewed driver map that is not built yet; until then the sector is the driver.",
+  "Illustration: 2 Power stocks you hold + 1 Power BUY pick = 3 names on one driver.",
+  "Spread across names is not spread across risks when the names share one cause.")
+t("pick_fund_overlap", "Picks inside your funds", "today", TL,
+  "Whether a BUY pick is already inside an equity fund you hold, so buying it adds to what you own through the fund.",
+  "S9 (G152), using the fund lists of the MF review (G132): an index fund's holdings = its index's committed niftyindices constituent list (names only, so the weight is not known); any fund = the portfolio file you load on the Planner (with weights when the file has them). A fund without a list is named with the reason - for example 'NIFTY200 Momentum 30 list not loaded' (its constituent list is not in the repo yet) - and never guessed. Matching is on the NSE symbol (the BUY rows carry no ISIN, and there is no ISIN-to-symbol list for the universe): a portfolio file whose rows have only an ISIN is 'not checked' for those rows, and the card says 'none' only when every fund was fully checked.",
+  "Illustration: 'SMPL_ALPHA is already in your fund Sample Quality Fund (NIFTY200 Quality 30 list of 2026-12-04; weight not known - names only)'.",
+  "A fund already holds the stock for you; buying it again raises your stake in that one company.")
 
 json.dump({"_about": "Glossary for website v4. Every data-term attribute on the site must have an entry here (engine/tests/test_website_v4.py). Examples are illustrations, never real figures. Tax and cost rates are never typed here: {tax:<key>} placeholders are filled from latest.json tax_constants (engine/config/costs_tax.json) or show 'not available'; {rule:<key>} from latest.json sell_rules.",
            "terms": G}, open(__import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "glossary.json", "w"), indent=1, ensure_ascii=True)
