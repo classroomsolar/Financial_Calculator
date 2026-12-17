@@ -414,6 +414,15 @@
     return (pos ? '<span class="tlpos">' + esc(pos) + '</span> ' : '') + '<a class="sym" href="#/stock/' + encodeURIComponent(sym) + '">' + esc(sym) + '</a>' +
       (name ? '<br><small>' + esc(name) + '</small>' : '') + (sector ? '<br><small>' + esc(sector) + '</small>' : '');
   }
+  // SW-3c (DH-3, D120): the sector-trend chip on a BUY row - display only, never a rule here (DH-4 grades it later).
+  function sectorTrendChip(st) {
+    return safeCall(function () {
+      var v = W.sectorTrendView(st);
+      if (!v) return '';
+      return '<br><span class="pill sectortrend st-' + esc(String(v.state).toLowerCase()) + (v.against ? ' badpill' : '') + '"' + tm('sector_trend') + ' title="' + esc(v.text) + '">' +
+        esc(v.state === 'UP' ? 'sector up' : v.state === 'FLAT' ? 'sector flat' : v.state === 'FALLING' ? 'sector falling' : 'sector trend n/a') + '</span>';
+    }, 'Sector trend');
+  }
   function tlRankText(r) {
     return (r.rank === null || r.rank === undefined ? 'not ranked' : 'rank <b>' + esc(r.rank) + '</b>') +
       (isNum(r.quality_pct) || isNum(r.momentum_pct) ? ' <small>Q ' + f2(r.quality_pct) + ' · M ' + f2(r.momentum_pct) + '</small>' : '');
@@ -576,8 +585,40 @@
   }
   // Stock detail monthly view (G146): month-end closes from the published ~1 year of daily closes; the 10-month
   // average when 10 complete months exist; the 5-year high and 5 years of monthly closes are not published yet.
-  function monthlyChartHtml(sym, h) {
+  // SW-3c (G146, G216, G217): the 5-year monthly view from latest.json month_end_closes (the BUY rows) with the
+  // 5-year-high line; a gap month breaks the line (missing, never an earlier close); an early month (no trade at the
+  // month end) and the partial last month are hollow dots with their date. Other stocks: the one-year view below.
+  function monthEndChartHtml(sym, v) {
+    var ms = v.months, vals = ms.map(function (x) { return x.close; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), Wd = 600, Ht = 220, P = 30;
+    if (v.high) hi = Math.max(hi, v.high.close);
+    var all = [], k = ms[0].month;                      // every calendar month from the first to the last, gaps included
+    while (k <= ms[ms.length - 1].month) { all.push(k); var y0 = Number(k.slice(0, 4)), m0 = Number(k.slice(5, 7)); k = (m0 === 12 ? y0 + 1 : y0) + '-' + String(m0 === 12 ? 1 : m0 + 1).padStart(2, '0'); }
+    function x(m) { return P + all.indexOf(m) * (Wd - 2 * P) / Math.max(1, all.length - 1); }
+    function y(val) { return Ht - P - (val - lo) / Math.max(1e-9, hi - lo) * (Ht - 2 * P); }
+    var path = '', prev = null;
+    ms.forEach(function (m) { var adj = prev !== null && all.indexOf(m.month) === all.indexOf(prev) + 1; path += (adj ? 'L' : 'M') + x(m.month).toFixed(1) + ' ' + y(m.close).toFixed(1) + ' '; prev = m.month; });
+    var dots = ms.map(function (m) {
+      var odd = m.partial || m.early;
+      return '<circle cx="' + x(m.month).toFixed(1) + '" cy="' + y(m.close).toFixed(1) + '" r="3" class="' + (odd ? 'dot partial' : 'dot') + '"><title>' + esc(m.month) + ': ' + nf(m.close) +
+        (m.date ? ' on ' + esc(m.date) : '') + (m.partial ? ' (partial month)' : '') + (m.early ? ' (no trade at the month end)' : '') + '</title></circle>';
+    }).join('');
+    var last = ms[ms.length - 1];
+    return '<svg class="chart" viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Month-end closes of ' + esc(sym) + ' from ' + esc(ms[0].month) + ' to ' + esc(last.month) + (v.high ? ', 5-year high ' + nf(v.high.close) : '') + '">' +
+      '<line x1="' + P + '" y1="' + (Ht - P) + '" x2="' + (Wd - P) + '" y2="' + (Ht - P) + '" class="axis"/>' +
+      (v.high ? '<line x1="' + P + '" y1="' + y(v.high.close).toFixed(1) + '" x2="' + (Wd - P) + '" y2="' + y(v.high.close).toFixed(1) + '" class="emaline"/><text x="' + (Wd - P) + '" y="' + (y(v.high.close) - 4).toFixed(1) + '" class="lbl" text-anchor="end">5-year high ' + nf(v.high.close) + ' (' + esc(v.high.date) + ')</text>' : '') +
+      '<path d="' + path + '" class="line"/>' + dots +
+      '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(ms[0].month) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(last.month) + (last.partial ? ' (partial)' : '') + '</text></svg>' +
+      '<p class="tiny" id="monthEndNote"><span' + tm('month_end_closes') + '>' + ms.length + ' month-end closes' + (v.from ? ' from ' + esc(v.from) : '') + ' (split/bonus adjusted, not dividend adjusted; ' + esc(v.source || 'NSE') + ', data date ' + esc(v.asof || 'n/a') + ').</span> ' +
+      (v.gaps.length ? '<span class="warntxt">Missing months (no trade at all): ' + esc(v.gaps.join(', ')) + '.</span> ' : '') +
+      (ms.some(function (m) { return m.early; }) ? 'No trade at the month end (close of an earlier day, date shown): ' + esc(ms.filter(function (m) { return m.early; }).map(function (m) { return m.month + ' (' + (m.date || '?') + ')'; }).join(', ')) + '. ' : '') +
+      (last.partial ? esc(last.month) + ' is a partial month (to ' + esc(last.date || '?') + '). ' : '') +
+      (!v.dated ? 'This file gives no date for each month-end close. ' : '') +
+      (v.high ? '<span' + tm('month_end_closes') + '>5-year high ' + nf(v.high.close) + ' on ' + esc(v.high.date) + ' (highest daily close in the window).</span>' : '') + '</p>';
+  }
+  function monthlyChartHtml(sym, h, meBlock) {
     return safeCall(function () {
+      var me = W.monthEndView(meBlock !== undefined ? meBlock : sec('month_end_closes').v, sym);
+      if (me.ok && me.months.length >= 2) return monthEndChartHtml(sym, me);
       if (!h || !h.closes || !h.closes[sym]) return empty('Price history not in the data yet (latest.json price_history, optional in 2.1).');
       var m = W.monthlyCloses(h.dates, h.closes[sym]);
       if (!m.ok || m.months.length < 2) return empty('Not enough monthly closes to draw (' + (m.reason || m.months.length + ' month') + ').');
@@ -595,7 +636,7 @@
         '<text x="' + P + '" y="' + (Ht - 8) + '" class="lbl">' + esc(ms[0].month) + '</text><text x="' + (Wd - P) + '" y="' + (Ht - 8) + '" class="lbl" text-anchor="end">' + esc(last.month) + (last.partial ? ' (partial)' : '') + '</text></svg>' +
         '<p class="tiny"><span' + tm('monthly_view') + '>' + ms.length + ' month-end closes from the published daily closes (about one year)' + (last.partial ? '; ' + esc(last.month) + ' is a partial month (to ' + esc(last.date) + ')' : '') + '.</span> ' +
         (m.ma10 ? '10-month average ' + nf(m.ma10.value) + ' (' + esc(m.ma10.from) + ' to ' + esc(m.ma10.to) + '). ' : '10-month average: not available (' + m.complete + ' complete months). ') +
-        '5-year high and 5 years of monthly closes: not available (latest.json publishes about one year of daily closes).</p>';
+        '5-year high and 5 years of monthly closes: not available here - ' + (me.reason === 'MONTH_END_SKIPPED' ? 'not published for this stock (' + esc(me.text) + ').' : 'published only for the BUY rows of Today\'s list (month_end_closes).') + '</p>';
     }, 'Monthly view');
   }
   // Position-size hint, in this tab only: D21 weight x your stock-model amount.
@@ -646,6 +687,34 @@
       '<span' + tm('todays_sources') + '>Rule, source and date</span> · <span' + tm('paper_ledger') + '>model paper ledger</span></p>';
   }
   // A small heading inside the WATCH box, with its own "i".
+  // SW-3c (G221; Jay's yes, 17 Dec 2026): the case-against step faulted today - say so above the BUY rows.
+  function caseFaultHtml(t) {
+    return safeCall(function () {
+      var caf = W.caseAgainstFaultView(t);
+      return caf ? '<p class="warntxt" role="status" id="tlCaseFault"><b' + tm('case_against_fault') + '>Case against: not checked today.</b> ' + esc(caf.text) + '</p>' : '';
+    }, 'Case-against fault');
+  }
+  // SW-3c (G016 render; D65): every stock an expert called that is outside the rank band gets its own analysed row
+  // (todays_list.expert_called[]): rank, why it is WATCH, the call with its source, news and checks. At most WATCH.
+  var TL_EXPERT_HEAD = [['Stock', 'stock_call'], ['Rank', 'layer_quant'], ['Blocked by', 'blocked_by'], ['Call and source', 'stock_call'], ['News', 'news_status'], ['Checks passed', 'checks_passed']];
+  function expertCalledHtml(t) {
+    return safeCall(function () {
+      var rows = Array.isArray(t.expert_called) ? t.expert_called : [];
+      if (!rows.length) return '';
+      var total = isNum(t.expert_called_total) ? t.expert_called_total : rows.length;
+      return '<div id="tlExperts">' + tlGroupHead('tlGroupExperts', 'stock_call', 'Stocks experts called, outside the buy band', rows.length,
+        'Analysed like any candidate; at most WATCH unless the normal BUY rules pass (D65, D18: a call never makes a buy by itself).' + (total > rows.length ? ' Showing ' + rows.length + ' of ' + total + '.' : '')) +
+        rtable(TL_EXPERT_HEAD, rows.map(function (r) {
+          var calls = (Array.isArray(r.calls) ? r.calls : []).map(function (c) {
+            return '<small><b>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') +
+              (isNum(c.target) ? ', target ' + nf(c.target) : '') + (isNum(c.stop_loss) ? ', stop ' + nf(c.stop_loss) : '') + ' ' + cite(c) + '</small>';
+          });
+          if (isNum(r.calls_total) && r.calls_total > calls.length) calls.push('<small>+' + (r.calls_total - calls.length) + ' more</small>');
+          return [tlStockCell(r.symbol, r.name, r.sector) + (r.in_universe === false ? '<br><small class="warntxt">not in the engine universe</small>' : ''),
+            tlRankCell(r), codeChips(r.blocked_by), calls.join('<br>') || '-', tlNewsCell(r.news), checksHtml(r.checks)];
+        }), 'todaystable') + '</div>';
+    }, 'Expert-called stocks');
+  }
   function tlGroupHead(id, term, text, n, note) {
     return '<h4 class="tlgroup" id="' + id + '"><span' + tm(term) + '>' + esc(text) + '</span> <small>(' + n + ')</small></h4>' + (note ? '<p class="hint tlgroupnote">' + note + '</p>' : '');
   }
@@ -806,12 +875,12 @@
     var buy = t.buy || [], wl = t.watch || [], hon = t.honesty || {};
     var buyRow = function (r) {
       var hc = helperCtx(t, r, rules, sm);       // DH-2: display-only helpers; a fault shows a note, never breaks the list
-      return [tlStockCell(r.symbol, r.name, r.sector, r.position), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
+      return [tlStockCell(r.symbol, r.name, r.sector, r.position) + sectorTrendChip(r.sector_trend), tlRankCell(r), tlEntryCell(r, rules) + '<br>' + buyHelpersHtml(r, hc),
         isNum(hc.sizing.capital) ? sizeHelperHtml(r, hc) : tlSizeCell(r, sm, rules), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)];
     };
     var watchRow = function (r) { return [tlStockCell(r.symbol, r.name, r.sector), tlRankCell(r), codeChips(r.blocked_by), tlNewsCell(r.news), checksHtml(r.checks), tlWhyCell(r)]; };
     var wm = wl.filter(onlyNextWeekly), wo = wl.filter(function (r) { return !onlyNextWeekly(r); });
-    el('tlBuy').innerHTML = (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
+    el('tlBuy').innerHTML = caseFaultHtml(t) + (t.buy_status === 'BLOCKED' ? '<p class="warntxt" role="status" id="tlBlocked"><b' + tm('buy_blocked') + '>No new buys today.</b> ' + esc(t.buy_blocked_text || '') + ' ' + codeChips(t.buy_blocked_reasons) + '</p>'
       : t.weekly_check === false ? '<p class="hint" role="status" id="tlNotWeekly"><b' + tm('code_next_weekly_check') + '>Not a weekly-check list.</b> ' + esc(t.weekly_check_text || '') + '</p>'
       : !buy.length ? '<p class="empty" id="tlNoBuy">No stock passed every rule today. Candidates that were blocked are under WATCH.</p>' : '') +
       (buy.length ? tlGroupHead('tlGroupRank', 'todays_group_rank', 'Rank model candidates', buy.length, 'Ordered by quant rank. Algo signals are research only: see the <a href="#/algo">Algo Lab</a>.') +
@@ -821,6 +890,7 @@
       tlGroupHead('tlGroupWatchMonday', 'code_next_weekly_check', 'Monday candidates (next weekly check)', wm.length,
         'Rank-model candidates that pass every other rule today. The model buys only at the weekly check, so they are listed as BUY candidates on the weekly-check lists if they still pass.') + rtable(TL_WATCH_HEAD, wm.map(watchRow), 'todaystable') +
       (wo.length ? tlGroupHead('tlGroupWatchOther', 'todays_watch', 'Other candidates blocked today', wo.length, '') + rtable(TL_WATCH_HEAD, wo.map(watchRow), 'todaystable') : '');
+    el('tlWatch').innerHTML += expertCalledHtml(t);       // SW-3c (G016 render; D65)
     var h = hon, ev = t.hard_rules_evidence || {}, ur = t.unresolved_red_flags || {};
     el('tlHonesty').innerHTML = '<ul class="evidence honesty">' +
       (h.rank_model ? '<li><b' + tm('backtest_verdict_line') + '>' + esc(h.rank_model.line) + '</b> <small>' + esc(h.rank_model.source || '') + '</small></li>' : '') +
@@ -844,7 +914,7 @@
     if (!r) return head + '<p class="hint">No newspaper item or filing on ' + esc(sym) + ' in these editions.</p></div>';
     var li = [];
     (r.expert_calls || []).forEach(function (c) { li.push('<li><b' + tm('stock_call') + '>' + esc(c.call || c.action || 'call') + '</b> ' + esc(c.expert || 'not named') + (c.firm ? ' (' + esc(c.firm) + ')' : '') + ': ' + esc(c.summary || '') + ' ' + cite(c) + '</li>'); });
-    (r.company_news || []).forEach(function (x) { li.push('<li><span class="pill news-' + esc(String(x.polarity).toLowerCase()) + '"' + tm(NEWS_TERM[x.polarity] || 'news_status') + '>' + esc(x.polarity) + '</span> ' + esc(String(x.category || '').replace(/_/g, ' ').toLowerCase()) + ': ' + esc(x.summary || '') + ' ' + cite(x) + '</li>'); });
+    (r.company_news || []).forEach(function (x) { li.push('<li><span class="pill news-' + esc(String(x.polarity).toLowerCase()) + '"' + tm(NEWS_TERM[x.polarity] || 'news_status') + '>' + esc(x.polarity) + '</span> ' + esc(String(x.category || '').replace(/_/g, ' ').toLowerCase()) + ': ' + esc(x.summary || '') + ' ' + cite(x) + filingMatchHtml(x) + '</li>'); });
     (r.filings || []).forEach(function (x) { li.push('<li><span' + tm('red_flag') + '>NSE filing</span> ' + esc(x.type || '') + ': ' + (/^https:\/\//.test(x.link || '') ? '<a href="' + esc(x.link) + '" rel="noopener noreferrer" target="_blank">' + esc(x.title || 'open the filing') + '</a>' : esc(x.title || '')) + ' <small>' + esc(String(x.published_ist || '').slice(0, 10)) + '</small></li>'); });
     return head + (li.length ? '<ul class="evidence">' + li.join('') + '</ul>' : '<p class="hint">Only red flags (shown above).</p>') + '<p class="tiny">Evidence only: news never changes a rank or creates a buy.</p></div>';
   }
@@ -887,8 +957,15 @@
       var verify = /^https:\/\//.test(f.link || '') ? ' <a href="' + esc(f.link) + '" rel="noopener noreferrer" target="_blank">Open the page to verify</a>' : '';
       return '<li><span class="pill flag-' + esc(lv.toLowerCase()) + '"' + tm(FLAG_TERM[lv] || 'red_flag') + '>' + esc(lv) + (known ? '' : ' (no level in the data)') + '</span> ' +
         (f.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(f.symbol) + '">' + esc(f.symbol) + '</a>' : '<b>company not matched</b>') + ' - ' + esc(f.summary || f.type || 'red flag') + verify +
-        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + flagEffectHtml(f) + '</li>';
+        '<br><small' + tm('evidence') + '>' + (f.evidence || []).map(evidenceHtml).join('; ') + '</small>' + filingMatchHtml(f) + flagEffectHtml(f) + '</li>';
     }).join('') + '</ul>';
+  }
+  // SW-3c (G019 display; NR-2, D118): the news-vs-filings result next to a news item - evidence only, never a level.
+  function filingMatchHtml(x) {
+    var f = W.filingMatchView(x);
+    if (!f) return '';
+    return '<br><small class="filingmatch fm-' + esc(f.state.toLowerCase()) + '"' + tm('filing_match') + '>' + esc(f.text) +
+      (f.link ? ' <a href="' + esc(f.link) + '" rel="noopener noreferrer" target="_blank">open the filing</a>' : '') + '</small>';
   }
   // D20/D22c: a CONFIRMED flag reads "SELL at the next open" only for a holder (the model portfolio or Sir).
   function flagEffectHtml(f) {
@@ -1508,7 +1585,7 @@
             td(e.symbol ? '<a class="sym" href="#/stock/' + encodeURIComponent(e.symbol) + '">' + esc(e.symbol) + '</a>' : '<span class="pill badpill"' + tm('unresolved') + '>UNRESOLVED</span><br><small>' + esc(e.company_text || '') + '</small>', 'stock_call') +
             td(esc(e.call || e.action || '-') + (isNum(e.target) ? '<br><small>target ' + f2(e.target) + '</small>' : ''), 'call_action') + td(esc(e.expert || '-') + (e.firm ? '<br><small>' + esc(e.firm) + '</small>' : ''), 'scorecard') +
             td(esc(g.rank === null || g.rank === undefined ? '-' : g.rank), 'rank', 'num') + td(esc(g.decision || 'not in the data'), 'decision') + td(f2(g.quality_pct) + ' / ' + f2(g.momentum_pct), 'quality_pct', 'num') +
-            td(esc((g.algo || []).join('; ') || '-'), 'algo_page', 'wrap') + td(rec ? esc(rec.calls_resolved) + ' resolved, shrunk hit rate ' + pc(rec.hit_rate_shrunk_pct, 0) + (rec.eligible_for_weight ? ', has rank weight' : ', no rank weight yet') : 'no record yet', 'scorecard') + '</tr>';
+            td(esc((g.algo || []).join('; ') || '-'), 'algo_page', 'wrap') + td(rec ? esc(rec.calls_resolved) + ' resolved, ' + (isNum(rec.hit_rate_shrunk_pct) ? 'shrunk hit rate ' + pc(rec.hit_rate_shrunk_pct, 0) : 'hit rate not shown yet' + (rec.hit_rate_note ? ' (' + esc(rec.hit_rate_note) + ')' : ' (too few resolved calls, SW-1)')) + (rec.eligible_for_weight ? ', has rank weight' : ', no rank weight yet') : 'no record yet', 'scorecard') + '</tr>';
         }), 'wide') + '<p class="hint">Evidence only (D18): a call moves a rank only through the scorecard, and never makes a buy by itself.' + (et.experts_total > et.experts.length ? ' Showing ' + et.experts.length + ' of ' + et.experts_total + '.' : '') + '</p>';
     el('exThemes').innerHTML = !et ? notAvailable(ET, 'Themes') : !(et.themes || []).length ? empty('No theme in the last editions maps to NSE stocks.') :
       table([['Paper', 'papers_read'], ['Theme', 'theme_mention'], ['View', 'stance'], ['Summary (own words)', 'own_words'], ['Related NSE stocks (best ranked first)', 'theme_mention']],
@@ -1525,7 +1602,7 @@
           // a call with no named expert is listed under its firm, never under the internal id (WEB-11)
           var who = s.expert || s.firm || s.source_id || 'not named';
           return '<tr>' + td(esc(who) + (s.expert && s.firm ? '<br><small>' + esc(s.firm) + '</small>' : '') + (s.window ? '<br><small>' + esc(s.window) + '</small>' : ''), 'scorecard') + td(esc(s.calls_total), 'stock_call', 'num') + td(esc(s.calls_resolved), 'resolved_calls', 'num') +
-            td(pc(s.hit_rate_raw_pct), 'hit_rate', 'num') + td(pc(s.hit_rate_shrunk_pct), 'shrunk_hit_rate', 'num') + td(pc(s.avg_excess_return_pct), 'excess_return', 'num ' + sgn(s.avg_excess_return_pct)) +
+            td(s.hit_rate_raw_pct === null && s.hit_rate_note ? '<small>' + esc(s.hit_rate_note) + '</small>' : pc(s.hit_rate_raw_pct), 'hit_rate', 'num') + td(s.hit_rate_shrunk_pct === null && s.hit_rate_note ? '<small>' + esc(s.hit_rate_note) + '</small>' : pc(s.hit_rate_shrunk_pct), 'shrunk_hit_rate', 'num') + td(pc(s.avg_excess_return_pct), 'excess_return', 'num ' + sgn(s.avg_excess_return_pct)) +
             td(s.eligible_for_weight ? '<span class="pill good">eligible</span>' : '<span class="pill">not yet</span>', 'eligible_weight') + td(esc(s.reason), 'eligible_weight', 'wrap') + '</tr>';
         }), 'wide');
     var r = sr.v;
@@ -1682,7 +1759,15 @@
     var box = el('perfClock');
     if (!box) return;
     var pf = sec('performance');
-    box.innerHTML = paperClockHtml(pf.v && pf.v.paper_clock);
+    box.innerHTML = paperClockHtml(pf.v && pf.v.paper_clock) + cashIncomeHtml(((sec('pipeline_status').v || {}).sources || {}).paper_ledger);
+  }
+  // SW-3c (G213; D112): the model's cash income and its flags - an unreadable dividend amount is shown, never hidden.
+  function cashIncomeHtml(paperLedger) {
+    return safeCall(function () {
+      var v = W.cashIncomeView(paperLedger);
+      return '<div id="perfCashIncome" class="' + (v.state === 'FLAGGED' ? 'warntxt' : 'hint') + '"><p><b' + tm('model_cash_income') + '>Model cash income</b></p><ul class="evidence">' +
+        v.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></div>';
+    }, 'Model cash income');
   }
   function renderPerformance() {
     renderPerfEvidence();
@@ -2127,6 +2212,9 @@
           var plan = buyPlanFrom(c.buy, c.rules, c.sizing, W.profileFreeCash(c.profile, c.today), c.switch_on, function () { return null; }, c.today, W.heldStockCost(c.held_rows || null));
           return portfolioCheckHtml({ plan: plan, holdings: c.holdings || null, weight_base: c.weight_base, caps: c.profile && c.profile.caps, mf_rows: c.mf_rows });
         }, 'Portfolio check');
-      }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
+      }, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history, c ? c.month_end : undefined); },
+      expertCalled: function (r, c) { return expertCalledHtml(c || {}); }, caseFault: function (r, c) { return caseFaultHtml(c || {}); },
+      cashIncome: function (r, c) { return cashIncomeHtml(c); }, filingMatch: function (r) { return filingMatchHtml(r); },
+      sectorChip: function (r) { return sectorTrendChip(r); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

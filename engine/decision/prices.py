@@ -645,11 +645,28 @@ def _good(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and x > 0
 
 
-def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str | None = None) -> dict | None:
+def _last_session(ym: str, holidays: dict | None) -> str:
+    """G217: the last NSE session of month ym - the last weekday that is not an NSE holiday (engine/config/
+    nse_holidays.json via decision.calendar.is_session). Without a holiday list: the last weekday (the safe side)."""
+    import datetime as dt
+    from decision import calendar as cal
+    y, m = int(ym[:4]), int(ym[5:7])
+    d = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1))
+    while not cal.is_session(d, holidays):
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str | None = None,
+                     holidays: dict | None = None) -> dict | None:
     """G146: from split/bonus-adjusted bars, the close of the last bar of each month for the `months` months ending
     with asof's month (bars dated after asof are never read), and the highest daily close in that window.
     start (a flagged cut date) begins the window there. -> {"months": [(YYYY-MM, close, date)], "last_partial",
-    "high": (close, date), "from"} or None when no bar is in the window. Closes rounded to 2 decimals."""
+    "high": (close, date), "from", "gaps", "early"} or None when no bar is in the window. Closes rounded to 2 decimals.
+    G216: every month keeps the date of its close; "gaps" = months between the first and the last month with no bar
+    at all (shown as missing, never as an earlier close); "early" = complete months (not the last) whose close is from
+    before that month's last NSE session (the stock did not trade at the month end). G217: the month's last session
+    skips NSE holidays (holidays = build_latest.load_holidays), so a holiday on the last weekday is not partial."""
     first_month = _month_add(asof[:7], -(months - 1))
     lo = max(first_month + "-01", start or "")
     use = [b for b in bars if isinstance(b, dict) and lo <= str(b.get("date") or "") <= asof and _good(b.get("close"))]
@@ -661,13 +678,19 @@ def month_end_series(bars: list[dict], asof: str, months: int = 60, start: str |
     out = [by[k] for k in sorted(by)]
     hi = max(use, key=lambda b: (b["close"], b["date"]))
     last = out[-1]
-    # last_partial (M4, lead review): the last month's close is from before that month's last weekday - the month is
+    gaps, k = [], out[0][0]
+    while k < last[0]:
+        if k not in by:
+            gaps.append(k)
+        k = _month_add(k, 1)
+    early = [m for m, _, d in out[:-1] if d < _last_session(m, holidays)]
+    # last_partial (M4, lead review): the last month's close is from before that month's last session - the month is
     # still running (data date inside it) or the stock did not trade at its end
-    return {"months": out, "last_partial": last[2] < _last_weekday(last[0]),
-            "high": (round(hi["close"], 2), hi["date"]), "from": use[0]["date"]}
+    return {"months": out, "last_partial": last[2] < _last_session(last[0], holidays),
+            "high": (round(hi["close"], 2), hi["date"]), "from": use[0]["date"], "gaps": gaps, "early": early}
 
 
-def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int = 60) -> dict:
+def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int = 60, holidays: dict | None = None) -> dict:
     """G146 for each symbol (the BUY rows) -> {"symbols": {sym: month_end_series}, "skipped": {sym: reason}}. The same
     trust rules as peak_staircases: no series for a failed / unreadable source or unverified corporate actions; an
     unadjusted demerger or a corporate-action residual on or before asof starts the window at that date (G001)."""
@@ -680,7 +703,7 @@ def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int 
         if "CORPORATE_ACTIONS_UNVERIFIED" in (e.get("flags") or []):
             out["skipped"][sym] = "CORPORATE_ACTIONS_UNVERIFIED: the adjusted series is not verified"
             continue
-        s = month_end_series(ps.adj(sym), asof, months, start=series_cut(e, asof))
+        s = month_end_series(ps.adj(sym), asof, months, start=series_cut(e, asof), holidays=holidays)
         if s is None:
             out["skipped"][sym] = "PRICE_SOURCE_FAILED: no bar in the last 60 months up to the data date"
             continue
@@ -760,6 +783,31 @@ def tick_basis(raw_bars: list[dict], calendar: list[str], asof: str, order_day: 
     if bar is None or not _good(bar.get("close")):
         return None, f"no raw close on {last} (the last session of {prev}) in the store"
     return (last, round(bar["close"], 2)), None
+
+
+def universe_ticks(ps: PriceStore, symbols: list[str], asof: str, calendar: list[str], order_day: str | None,
+                   costs: dict | None) -> dict:
+    """G245 (D129 (3)): the DH-2b NSE tick for every universe symbol, so a SELL / TRIM ticket (any held stock) can be
+    rounded on the stock's own tick - the same rule as buy[].nse_tick (tick_basis: the raw close on the last session of
+    the month before order_day, the costs_tax.json table in force on order_day). -> {sym: nse_tick dict}; a symbol
+    without a trustworthy raw close is left out (its ticket stays in paise, with a note)."""
+    import costs_tax
+    if not order_day:
+        return {}
+    table, tinfo = costs_tax.nse_tick_table_on(order_day, costs)
+    if table is None:
+        return {}
+    out = {}
+    for sym in sorted(set(symbols)):
+        e = ps.entry(sym) or {}
+        if e.get("status") != "ok" or ps.file_unreadable(sym):
+            continue
+        basis, _why = tick_basis(ps.raw(sym), calendar, asof, order_day)
+        if basis is None:
+            continue
+        out[sym] = {"tick": costs_tax.nse_tick_for(basis[1], table), "basis_close": basis[1], "basis_date": basis[0],
+                    "source": tinfo["source"], "effective_from": tinfo["effective_from"], "for_month": order_day[:7]}
+    return out
 
 
 def order_helper_data(ps: PriceStore, symbols: list[str], asof: str, calendar: list[str], order_day: str | None,

@@ -266,15 +266,18 @@ def staircase_highest(block: dict, sym: str, since: str):
     return None
 
 
-# G146 (DH-2b): month-end closes for the BUY rows. Size: about 1.24 kB per stock compact (60 months); at most the
-# buy band's 20 BUY rows -> about 26 kB. Cap (judgement, 17 Dec 2026): 60,000 bytes, room for 40 stocks.
+# G146 (DH-2b): month-end closes for the BUY rows. Size: about 2.0 kB per stock compact (60 dated months since SW-3c,
+# G216; was 1.24 kB undated); at most the buy band's 20 BUY rows -> about 40 kB. Cap (judgement, 17 Dec 2026): 60,000
+# bytes, room for about 29 stocks - the band is 20.
 MONTH_END_MAX_BYTES = 60_000
 MONTH_END_MONTHS = 60
 MONTH_END_RULE = ("G146 (D119 (8)): per BUY stock, the split/bonus-adjusted close of the last store session of each "
-                  "month for up to the last 60 months (c = [YYYY-MM, close], oldest first) and the highest adjusted "
-                  "daily close in that window (high_5y = [close, date]). The last month is partial (last_partial "
-                  "true) when the data date is before that month's last weekday; a holiday on it errs on the safe "
-                  "side. A stock whose series is cut by an unadjusted demerger or a corporate-action residual "
+                  "month for up to the last 60 months (c = [YYYY-MM, close, date of that close], oldest first) and the "
+                  "highest adjusted daily close in that window (high_5y = [close, date]). gaps = months inside the "
+                  "window with no store bar (missing, never filled with an earlier close; G216); early = complete "
+                  "months whose close is from before the month's last NSE session (the stock did not trade at the "
+                  "month end; G216). The last month is partial (last_partial true) when its close is before that "
+                  "month's last NSE session (NSE holidays skipped, G217). A stock whose series is cut by an unadjusted demerger or a corporate-action residual "
                   "starts at that date ('from'). Not adjusted for dividends (like price_history).")
 
 
@@ -285,9 +288,9 @@ def month_end_block(st: dict, asof: str) -> dict:
         s = st["symbols"][sym]
         if not s.get("months"):
             continue
-        syms[sym] = {"c": [[m, c] for m, c, _ in s["months"]], "last_date": s["months"][-1][2],
+        syms[sym] = {"c": [[m, c, d] for m, c, d in s["months"]], "last_date": s["months"][-1][2],
                      "last_partial": bool(s["last_partial"]), "high_5y": [s["high"][0], s["high"][1]],
-                     "from": s["from"]}
+                     "from": s["from"], "gaps": list(s.get("gaps") or []), "early": list(s.get("early") or [])}
     return {"asof": asof, "source": "NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
             "basis": "split/bonus-adjusted close of the last store session of each month", "months_max": MONTH_END_MONTHS,
             "rule": MONTH_END_RULE, "symbols": syms, "skipped": dict(sorted(((st or {}).get("skipped") or {}).items()))}

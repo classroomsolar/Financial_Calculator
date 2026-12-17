@@ -128,11 +128,27 @@ def test_config_names_the_bulk_tool_and_its_caps():
 
 # ---------------------------------------------------------------- the live_prices block
 @pytest.fixture(scope="module")
-def base(tmp_path_factory):
+def base_run(tmp_path_factory):
+    """The frozen 11 Dec 2026 costs file plus the live nse_tick_size entry (G245: so the BUY rows and the universe
+    get their DH-2b tick; everything else unchanged)."""
+    import costs_tax
     env = H.env(tmp_path_factory.mktemp("sw2_lp"), now=NOON)
-    doc = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)["doc"]
-    assert doc["todays_list"]["valid_reason"] == "MARKET_HOURS" and doc["todays_list"]["buy"]
-    return doc
+    c = copy.deepcopy(H.COSTS)
+    c["trading_costs_equity_delivery_nse"]["nse_tick_size"] = copy.deepcopy(
+        costs_tax.load_constants()["trading_costs_equity_delivery_nse"]["nse_tick_size"])
+    mp = pytest.MonkeyPatch()
+    mp.setattr(H, "COSTS", c)
+    try:
+        res = H.run(env, now=NOON, mode="morning", clock=lambda: NOON)
+    finally:
+        mp.undo()
+    assert res["doc"]["todays_list"]["valid_reason"] == "MARKET_HOURS" and res["doc"]["todays_list"]["buy"]
+    return res
+
+
+@pytest.fixture(scope="module")
+def base(base_run):
+    return base_run["doc"]
 
 
 def universe(doc):
@@ -241,6 +257,30 @@ def test_validator_catches_tampered_live_prices(base):
     bad = copy.deepcopy(block)
     bad["sell_limit"]["sell_live_factor"] = 1.2
     assert any("sell_live_factor" in e for e in V.validate(with_block(base, bad), "2.1"))
+
+
+def test_live_prices_carry_the_stock_tick_g245(base, base_run):
+    """G245 (D129 (3)): the pipeline works out the DH-2b tick for every universe symbol; a published live price
+    carries it (the browser rounds the SELL / TRIM limit DOWN on it) and the validator re-derives it."""
+    ticks = base_run["live_ticks"]
+    assert ticks and set(ticks) <= set(universe(base))
+    buy_ticks = {r["symbol"]: r["nse_tick"] for r in base["todays_list"]["buy"] if "nse_tick" in r}
+    assert buy_ticks
+    for sym, nt in buy_ticks.items():                                  # the same rule as the BUY rows' tick
+        assert ticks[sym] == nt
+    block, _ = live_quotes.live_prices(base, CFG, CHECKED, fetch_bulk=bulk_all(base), fetch=no_fetch, ticks=ticks)
+    sym = next(s for s in block["prices"] if s in ticks)
+    assert block["prices"][sym]["nse_tick"] == ticks[sym]
+    assert V.validate(with_block(base, block), "2.1") == []
+    bad = copy.deepcopy(block)
+    bad["prices"][sym]["nse_tick"]["tick"] = 0.37
+    assert any("nse_tick.tick" in e for e in V.validate(with_block(base, bad), "2.1"))
+    bad = copy.deepcopy(block)
+    del bad["prices"][sym]["nse_tick"]["for_month"]
+    assert any("nse_tick needs" in e for e in V.validate(with_block(base, bad), "2.1"))
+    # no tick map (a fault upstream) -> no nse_tick, the block still valid
+    block2, _ = live_quotes.live_prices(base, CFG, CHECKED, fetch_bulk=bulk_all(base), fetch=no_fetch, ticks=None)
+    assert not any("nse_tick" in q for q in block2["prices"].values())
 
 
 # ---------------------------------------------------------------- the BUY guard reuses the snapshot

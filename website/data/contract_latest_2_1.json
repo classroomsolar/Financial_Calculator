@@ -7397,6 +7397,52 @@
          "cm_get_equity_stocks",
          "cm_get_stock_quote"
         ]
+       },
+       "nse_tick": {
+        "type": "object",
+        "description": "Optional (G245, D129 (3)): the stock's NSE tick for for_month by the DH-2b rule (raw close on the last session of the month before the order day, tax_constants.values.nse_tick_size bands), from the evening price store. The website rounds Jay's SELL / TRIM limit DOWN on it, only in for_month; absent = the limit stays in paise with a note. Re-derived by the validator.",
+        "properties": {
+         "tick": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "The NSE tick in Rs for this stock in for_month."
+         },
+         "basis_close": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "The stock's RAW (traded, not adjusted) close on basis_date."
+         },
+         "basis_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         },
+         "for_month": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+          "description": "The month the tick is for: the month of the next NSE session after the signal close (the order day)."
+         },
+         "source": {
+          "type": "string"
+         },
+         "effective_from": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+         }
+        },
+        "required": [
+         "tick",
+         "basis_close",
+         "basis_date",
+         "for_month",
+         "source"
+        ]
        }
       },
       "required": [
@@ -7428,7 +7474,7 @@
   },
   "month_end_closes": {
    "type": "object",
-   "description": "Optional, additive (DH-2b, G146; D119 (8)): for the BUY rows of todays_list, the month-end closes of up to the last 5 years (60 months) and the 5-year high, from the market-data store (NSE official MCP, split/bonus adjusted, not dividend adjusted - like price_history). The last month is partial (last_partial) when the data date is before its last weekday. A series cut by an unadjusted demerger or a corporate-action residual starts at 'from' (G001). Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could not build it (pipeline_status.sources.month_end_closes failed). Validator cap 60,000 bytes compact (latest21.MONTH_END_MAX_BYTES, judgement: about 1.24 kB per stock). Website: Stock detail monthly view (SW-3).",
+   "description": "Optional, additive (DH-2b, G146; D119 (8)): for the BUY rows of todays_list, the month-end closes of up to the last 5 years (60 months) and the 5-year high, from the market-data store (NSE official MCP, split/bonus adjusted, not dividend adjusted - like price_history). The last month is partial (last_partial) when its close is before that month's last NSE session (NSE holidays skipped, G217). A series cut by an unadjusted demerger or a corporate-action residual starts at 'from' (G001). Stocks without a trustworthy series are in skipped with the reason. Absent when the engine could not build it (pipeline_status.sources.month_end_closes failed). Validator cap 60,000 bytes compact (latest21.MONTH_END_MAX_BYTES, judgement: about 2.0 kB per stock with the dated months of SW-3c). Website: Stock detail monthly view (SW-3).",
    "properties": {
     "asof": {
      "type": "string",
@@ -7456,8 +7502,8 @@
         "items": {
          "type": "array",
          "minItems": 2,
-         "maxItems": 2,
-         "description": "[YYYY-MM, split/bonus-adjusted close of the month's last store session]"
+         "maxItems": 3,
+         "description": "[YYYY-MM, split/bonus-adjusted close of the month's last store session, the date of that close] (G216; a 2-item row is the form before SW-3c, read by the site)"
         },
         "description": "Oldest first.",
         "minItems": 1,
@@ -7479,6 +7525,22 @@
        "from": {
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       "gaps": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "description": "G216: months inside the window with no store bar - shown as missing, never as an earlier close."
+       },
+       "early": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "description": "G216: complete months whose close is from before the month's last NSE session (the stock did not trade at the month end)."
        }
       },
       "required": [

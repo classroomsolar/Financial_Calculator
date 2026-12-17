@@ -5,9 +5,10 @@ Standard library only. Design follows RESEARCH_UPGRADE_SPEC.md (Dec 2026):
 * Default weights: 50% Quality, 50% Momentum, 0% news (news is a VETO, not a score).
   Allowed variants for the backtest: 50/40/10-low-volatility and the original
   50/40/10-news. Weights are a parameter so all three run on identical code.
-* Momentum = NSE Nifty200 Momentum 30 idea: 6-month and 12-month price return,
-  each divided by annualised volatility, turned into z-scores across the universe,
-  then averaged 50/50.
+* Momentum = the NSE Nifty200 Momentum 30 idea, in its own form (G039, words only): the 6-month and
+  the 12-month price return, each divided by that window's own annualised volatility (own-window
+  volatility; NSE's index uses one 1-year volatility for both windows and month-end prices), turned
+  into z-scores across the universe, then averaged 50/50. Research item R3 decides any change.
 * Quality (Sir's decision 8 Dec 2026, amends AD11/D16/D3; cfg quality_source="nse_quality_lists",
   which engine/config/model.json sets for the daily job): the stock's quality_score from engine/quality_lists.py = share of the NSE Indices
   quality lists that apply to it in which it is a member (0..1). With cfg rank_method "percentile"

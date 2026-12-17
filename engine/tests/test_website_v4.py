@@ -1703,3 +1703,79 @@ def test_sw3a_glossary_has_the_new_terms():
               "lows_10", "atr14", "nse_tick", "month_end_closes", "sector_trend"):
         assert k in g, k
         assert not re.search(r"\d+(\.\d+)?\s*%\s*(STT|GST|stamp|tax)", g[k]["definition"]), k   # no typed rates
+
+
+def test_g039_momentum_words_match_the_own_window_method():
+    """G039 (SW-3, words only): the docstring, the glossary and the Learn text say each window's return is divided by
+    that window's own volatility (engine/scoring.vol_adjusted_return), and that NSE's index uses one 1-year figure."""
+    import scoring
+    assert "own annualised volatility" in scoring.__doc__ and "1-year volatility" in scoring.__doc__
+    g = json.loads((SITE / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
+    assert "own annualised volatility" in g["momentum_z"]["definition"] and "vol6m" in g["momentum_z"]["formula"]
+    assert "same 6 months" in g["mom_6m"]["definition"] and "same 12 months" in g["mom_12m"]["definition"]
+    assert "over that same window" in (SITE / "index.html").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- SW-3c (17 Dec 2026): page display parts
+def _sample():
+    return json.loads((SITE / "data" / "sample_latest_2_1.json").read_text(encoding="utf-8"))
+
+
+def test_sw3c_five_year_monthly_view_from_month_end_closes(tmp_path):
+    """G146 / G216 / G217: a BUY stock with month_end_closes gets the 5-year monthly view, the 5-year-high line,
+    missing months named (never an earlier close) and the month-end dates; others keep the one-year view."""
+    s = _sample()
+    blk = s["month_end_closes"]
+    sym = next(iter(blk["symbols"]))
+    h = _today_html("monthlyChart", {"symbol": sym}, {"history": None, "month_end": blk}, tmp_path)
+    assert "<svg" in h and "5-year high" in h and 'id="monthEndNote"' in h and "split/bonus adjusted" in h
+    b2 = json.loads(json.dumps(blk))
+    s2 = b2["symbols"][sym]
+    gap = s2["c"][3][0]
+    s2["c"].pop(3)
+    s2["gaps"] = [gap]
+    h = _today_html("monthlyChart", {"symbol": sym}, {"history": None, "month_end": b2}, tmp_path)
+    assert "Missing months (no trade at all): " + gap in h
+    h = _today_html("monthlyChart", {"symbol": "NOT_A_BUY_ROW"}, {"history": None, "month_end": blk}, tmp_path)
+    assert "not in the data" in h and "<svg" not in h
+
+
+def test_sw3c_expert_called_rows_render_with_source(tmp_path):
+    """G016 render (D65): the expert-called rows outside the buy band show rank, blocked-by, the call with expert,
+    firm, paper and page, and say they are at most WATCH."""
+    t = _sample()["todays_list"]
+    assert t["expert_called"]
+    h = _today_html("expertCalled", None, t, tmp_path)
+    r0, c0 = t["expert_called"][0], t["expert_called"][0]["calls"][0]
+    assert 'id="tlGroupExperts"' in h and r0["symbol"] in h and c0["expert"] in h and "at most WATCH" in h
+    assert "OUTSIDE BUY BAND" in h.upper().replace("_", " ")
+    assert _today_html("expertCalled", None, {"buy": []}, tmp_path) == ""
+
+
+def test_sw3c_case_against_fault_line(tmp_path):
+    """G221 (Jay's yes): an injected case_against_fault shows 'not checked today' with the symbols."""
+    f = {"case_against_fault": {"reason": "ROW_FAILED", "error": "KeyError", "symbols": ["SMPL_ALPHA"],
+                                "note": "Case against: not checked today for the BUY rows named - the step faulted on them (the list itself is unchanged; G221)."}}
+    h = _today_html("caseFault", None, f, tmp_path)
+    assert 'id="tlCaseFault"' in h and "not checked today" in h and "SMPL_ALPHA" in h and "KeyError" in h
+    assert _today_html("caseFault", None, {"buy": []}, tmp_path) == ""
+
+
+def test_sw3c_cash_income_flags_on_performance(tmp_path):
+    """G213: DIVIDEND_AMOUNT_UNPARSED and INCOME_ERROR both shown; missing shows as missing."""
+    pl = {"model_cash_income": {"rule": "x", "dividends_credited": 2, "from": "2026-11-01", "to": "2026-12-04",
+                                "unparsed_count": 1, "flags": ["DIVIDEND_AMOUNT_UNPARSED:SYN_R", "INCOME_ERROR"], "error": "ValueError"}}
+    h = _today_html("cashIncome", None, pl, tmp_path)
+    assert "SYN_R" in h and "INCOME_ERROR" in h and "not counted" in h and 'data-term="model_cash_income"' in h
+    assert "not in this file" in _today_html("cashIncome", None, {}, tmp_path)
+
+
+def test_sw3c_filing_match_and_sector_chip(tmp_path):
+    """G019 display: MATCH with an https link, a javascript: link dropped; DH-3 chip FALLING marked."""
+    h = _today_html("filingMatch", {"filing_match": "MATCH", "filing_ref": {"feed": "announcements", "date": "2026-12-03",
+                                    "link": "https://nsearchives.nseindia.com/x.pdf", "type": "PLEDGE"}}, None, tmp_path)
+    assert "NSE filing matches" in h and 'href="https://nsearchives.nseindia.com/x.pdf"' in h
+    h = _today_html("filingMatch", {"filing_match": "RELATED", "filing_ref": {"link": "javascript:alert(1)"}}, None, tmp_path)
+    assert "javascript" not in h and "another event" in h
+    h = _today_html("sectorChip", {"state": "FALLING", "kind": "INDEX", "index": "SYN <b>x</b>", "close": 9, "average": 10}, None, tmp_path)
+    assert "sector falling" in h and "badpill" in h and "<b>x</b>" not in h

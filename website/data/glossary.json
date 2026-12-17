@@ -720,8 +720,8 @@
    "title": "Momentum z-score",
    "category": "rankings",
    "plain": "How strongly the price has been rising, adjusted for how jumpy it is.",
-   "definition": "NSE Momentum 30 style: 6-month and 12-month returns each divided by 12-month volatility, z-scored and averaged 50/50.",
-   "formula": "momentum = 0.5 x z(r6m / vol) + 0.5 x z(r12m / vol)",
+   "definition": "6-month and 12-month returns, each divided by that window's own annualised volatility (6-month return / 6-month volatility, 12-month return / 12-month volatility), z-scored and averaged 50/50. NSE's Nifty200 Momentum 30 uses one 1-year volatility for both windows and month-end prices; the engine keeps its own-window form until research item R3 decides (G039).",
+   "formula": "momentum = 0.5 x z(r6m / vol6m) + 0.5 x z(r12m / vol12m)",
    "example": "Illustration: two stocks both up 30% in a year; the calmer one gets the higher momentum score.",
    "why": "The other half of the score; momentum has paid in India over long periods but crashes hard at times.",
    "india": null,
@@ -730,8 +730,8 @@
   "mom_6m": {
    "title": "6-month momentum",
    "category": "rankings",
-   "plain": "Price change over about 6 months, divided by volatility.",
-   "definition": "components.price.mom_6m from the engine (volatility-adjusted ratio).",
+   "plain": "Price change over about 6 months, divided by how much the price swung in those same 6 months.",
+   "definition": "components.price.mom_6m from the engine: the 6-month return divided by the annualised volatility of the same 6 months (G039).",
    "formula": null,
    "example": "Illustration: a 15% rise with 25% volatility = 0.6.",
    "why": "Recent trend strength.",
@@ -741,8 +741,8 @@
   "mom_12m": {
    "title": "12-month momentum",
    "category": "rankings",
-   "plain": "Price change over about 12 months, divided by volatility.",
-   "definition": "components.price.mom_12m (volatility-adjusted ratio).",
+   "plain": "Price change over about 12 months, divided by how much the price swung in those same 12 months.",
+   "definition": "components.price.mom_12m: the 12-month return divided by the annualised volatility of the same 12 months (G039).",
    "formula": null,
    "example": "Illustration: a 30% rise with 25% volatility = 1.2.",
    "why": "Longer trend strength.",
@@ -4818,6 +4818,17 @@
    "why": "A missing warning must never look like a clean bill of health.",
    "india": null,
    "learn": "learn-todays-list"
+  },
+  "model_cash_income": {
+   "title": "Model cash income",
+   "category": "performance",
+   "plain": "Dividends and the idle-cash yield the model's paper ledger counts, and any it could not count.",
+   "definition": "pipeline_status.sources.paper_ledger.model_cash_income (G041, D112; shown since SW-3c, G213): NSE DIVIDEND rows per raw share held on the ex-date, and the in-force 91-day T-bill yield on idle cash. A held stock's dividend row with no readable amount is NOT counted and is named (DIVIDEND_AMOUNT_UNPARSED:<symbol>, unparsed_count); INCOME_ERROR means the income step failed in that run. Missing data shows as missing (rule 2).",
+   "formula": null,
+   "example": "Illustration: '2 held-stock dividend row(s) had no readable amount, so they are not counted: SYN_R1, SYN_R2'.",
+   "why": "An uncounted dividend makes the model look worse than it was; the flag says so instead of hiding it.",
+   "india": null,
+   "learn": "learn-performance"
   },
   "lows_10": {
    "title": "Last 10 daily lows",

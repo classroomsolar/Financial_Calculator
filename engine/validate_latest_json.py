@@ -489,6 +489,9 @@ def _check_live_prices(doc) -> list[str]:
         ok, why = tl.quote_fresh(q.get("quote_ts"), cfg, lp.get("checked_ist"))
         if not ok:
             errors.append(f"FAIL {p}: {why} - a stale price is never published as live")
+        if "nse_tick" in q:                         # G245 (D129 (3)): the DH-2b tick of the stock, optional
+            tbl, table = _published_tick_table(doc)
+            errors += _nse_tick_errors(p, q["nse_tick"], doc.get("data_asof"), tbl, table)
     n_nc, asked = lp.get("not_checked_count"), lp.get("asked")
     if isinstance(n_nc, int) and not isinstance(n_nc, bool) and isinstance(asked, int) and not isinstance(asked, bool):
         if asked == 0:
@@ -1128,6 +1131,48 @@ def _pos(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and x > 0
 
 
+
+def _nse_tick_errors(p, nt, asof, tbl, table) -> list[str]:
+    """DH-2b (G150) and G245: one nse_tick object re-derived - tick = the tax_constants nse_tick_size band of
+    basis_close, basis_date in the month just before for_month and not after the data date, for_month the data date's
+    month or the next, the same table as tax_constants (effective_from, resolved_for)."""
+    import costs_tax
+    errors = []
+    if not isinstance(nt, dict) or not _pos(nt.get("tick")) or not _pos(nt.get("basis_close")) \
+            or not isinstance(nt.get("source"), str) or not nt["source"].strip() \
+            or not isinstance(nt.get("basis_date"), str) or not _DATE.fullmatch(nt["basis_date"]) \
+            or not isinstance(nt.get("for_month"), str) or not _YM.fullmatch(nt["for_month"]):
+        return [f"FAIL {p}: nse_tick needs tick, basis_close, basis_date, for_month and source"]
+    # M3 (lead review): basis = the month just before for_month; for_month = the data date's month or the next
+    fm = nt["for_month"]
+    prev_m = f"{int(fm[:4]) - (fm[5:7] == '01')}-{(int(fm[5:7]) - 2) % 12 + 1:02d}"
+    next_m = (f"{int(asof[:4]) + (asof[5:7] == '12')}-{int(asof[5:7]) % 12 + 1:02d}") if asof else None
+    if (asof and nt["basis_date"] > asof) or nt["basis_date"][:7] != prev_m \
+            or (asof and fm not in (asof[:7], next_m)):
+        errors.append(f"FAIL {p}: nse_tick.basis_date {nt['basis_date']} must be in the month just before "
+                      f"for_month {fm} (the data date's month or the next) and not after the data date {asof}")
+    if isinstance(tbl, dict) and table is not None:
+        # I2 (lead review): the rows and tax_constants must use the SAME table - the one in force on the order day
+        if nt.get("effective_from") is not None and nt["effective_from"] != tbl.get("effective_from"):
+            errors.append(f"FAIL {p}: nse_tick.effective_from {nt['effective_from']} is not the published "
+                          f"tax_constants.values.nse_tick_size entry ({tbl.get('effective_from')})")
+        if isinstance(tbl.get("resolved_for"), str) and tbl["resolved_for"][:7] != fm:
+            errors.append(f"FAIL {p}: nse_tick.for_month {fm} is not the month the published tick table is "
+                          f"resolved for ({tbl['resolved_for']})")
+    if table is not None and costs_tax.nse_tick_for(nt["basis_close"], table) != nt["tick"]:
+        errors.append(f"FAIL {p}: nse_tick.tick {nt['tick']} is not the NSE band tick of basis_close "
+                      f"{nt['basis_close']} (tax_constants.values.nse_tick_size)")
+    return errors
+
+
+def _published_tick_table(doc):
+    import costs_tax
+    tbl = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size")
+    table = tbl.get("value") if isinstance(tbl, dict) and tbl.get("expired") is not True else None
+    if table is not None and costs_tax.tick_table_errors(table):
+        table = None
+    return tbl, table
+
 def _check_order_helpers(doc, t, buy, watch) -> list[str]:
     """DH-2b (G149, G150): todays_list.buy[] lows_10 / atr14 / store_date / nse_tick / order_helper_skipped are
     optional; when present they are checked. Only on BUY candidates (a WATCH row moved by the live-price guard keeps
@@ -1171,32 +1216,7 @@ def _check_order_helpers(doc, t, buy, watch) -> list[str]:
         if ("lows_10" in r or "atr14" in r) and r.get("store_date") != asof:
             errors.append(f"FAIL {p}: store_date {r.get('store_date')} must be the data date {asof}")
         if "nse_tick" in r:
-            nt = r["nse_tick"]
-            if not isinstance(nt, dict) or not _pos(nt.get("tick")) or not _pos(nt.get("basis_close")) \
-                    or not isinstance(nt.get("source"), str) or not nt["source"].strip() \
-                    or not isinstance(nt.get("basis_date"), str) or not _DATE.fullmatch(nt["basis_date"]) \
-                    or not isinstance(nt.get("for_month"), str) or not _YM.fullmatch(nt["for_month"]):
-                errors.append(f"FAIL {p}: nse_tick needs tick, basis_close, basis_date, for_month and source")
-                continue
-            # M3 (lead review): basis = the month just before for_month; for_month = the data date's month or the next
-            fm = nt["for_month"]
-            prev_m = f"{int(fm[:4]) - (fm[5:7] == '01')}-{(int(fm[5:7]) - 2) % 12 + 1:02d}"
-            next_m = (f"{int(asof[:4]) + (asof[5:7] == '12')}-{int(asof[5:7]) % 12 + 1:02d}") if asof else None
-            if (asof and nt["basis_date"] > asof) or nt["basis_date"][:7] != prev_m \
-                    or (asof and fm not in (asof[:7], next_m)):
-                errors.append(f"FAIL {p}: nse_tick.basis_date {nt['basis_date']} must be in the month just before "
-                              f"for_month {fm} (the data date's month or the next) and not after the data date {asof}")
-            if isinstance(tbl, dict) and table is not None:
-                # I2 (lead review): the rows and tax_constants must use the SAME table - the one in force on the order day
-                if nt.get("effective_from") is not None and nt["effective_from"] != tbl.get("effective_from"):
-                    errors.append(f"FAIL {p}: nse_tick.effective_from {nt['effective_from']} is not the published "
-                                  f"tax_constants.values.nse_tick_size entry ({tbl.get('effective_from')})")
-                if isinstance(tbl.get("resolved_for"), str) and tbl["resolved_for"][:7] != fm:
-                    errors.append(f"FAIL {p}: nse_tick.for_month {fm} is not the month the published tick table is "
-                                  f"resolved for ({tbl['resolved_for']})")
-            if table is not None and costs_tax.nse_tick_for(nt["basis_close"], table) != nt["tick"]:
-                errors.append(f"FAIL {p}: nse_tick.tick {nt['tick']} is not the NSE band tick of basis_close "
-                              f"{nt['basis_close']} (tax_constants.values.nse_tick_size)")
+            errors += _nse_tick_errors(p, r["nse_tick"], asof, tbl, table)
     return errors
 
 
@@ -1232,10 +1252,27 @@ def check_month_end_block(doc, allowed) -> list[str]:
         try:
             months = [str(x[0]) for x in c]
             vals = [x[1] for x in c]
-            assert all(len(x) == 2 for x in c)
+            assert all(len(x) in (2, 3) for x in c)
         except (TypeError, IndexError, AssertionError):
-            errors.append(f"FAIL {p}: c must be a list of [YYYY-MM, close]")
+            errors.append(f"FAIL {p}: c must be a list of [YYYY-MM, close, date]")
             continue
+        # G216: the date of each month's close (a 2-item row is the pre-SW-3c form, still read by the site)
+        for x in c:
+            if len(x) == 3 and not (isinstance(x[2], str) and _DATE.fullmatch(x[2]) and x[2][:7] == str(x[0])
+                                    and (not asof or x[2] <= asof)):
+                errors.append(f"FAIL {p}: {x[0]} close date {x[2]!r} must be a date in that month, not after the data date")
+                break
+        for key in ("gaps", "early"):
+            v = s.get(key)
+            if v is None:
+                continue
+            if not (isinstance(v, list) and all(isinstance(m, str) and _YM.fullmatch(m) for m in v)
+                    and v == sorted(set(v)) and (not months or all(months[0] < m < months[-1] for m in v))):
+                errors.append(f"FAIL {p}: {key} must be unique increasing YYYY-MM inside the window (not its ends)")
+            elif key == "gaps" and set(v) & set(months):
+                errors.append(f"FAIL {p}: a month in gaps also has a close")
+            elif key == "early" and not set(v) <= set(months):
+                errors.append(f"FAIL {p}: every month in early must have a close")
         if not months or len(months) > latest21.MONTH_END_MONTHS or not all(_YM.fullmatch(m) for m in months) \
                 or months != sorted(set(months)) or (asof and months[-1] > asof[:7]):
             errors.append(f"FAIL {p}: months must be 1-{latest21.MONTH_END_MONTHS} unique, increasing YYYY-MM, "
