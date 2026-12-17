@@ -19,8 +19,10 @@ What `apply` does, per store symbol (status ok):
   1. bars = the bhavcopy rows of the symbol (the OLD symbol's rows up to a stitched rename's last old session), one
      per date by the store's own series rule (store.bars_from_mcp + store.normal_series: EQ first, then BE/BZ/RR/IV;
      BL, T0, N1..N9 bonds dropped) - the NTPC-style collision is resolved by the same rule the MCP rows go through;
-  2. OVERLAP check: a date the store already holds must have the same close (within 0.005, the spot-check rule),
-     else the symbol is refused (OVERLAP_MISMATCH: e.g. a wrong column map);
+  2. OVERLAP check (review I-3): on a date the store already holds, EVERY mapped field must agree - open, high, low,
+     close within 0.005, volume exactly, traded value within 1e-6 relative (a field the store lacks is skipped);
+     one mismatch refuses the FILE: the whole run stops, field and values printed, nothing written (a wrong column
+     map or unit, e.g. traded value in lakhs, fails loudly);
   3. only dates the store lacks are added, never later than its last stored date (the daily job owns new sessions)
      and never before corporate_actions.checked_from (corporate actions were not checked there: BEFORE_CA_RANGE);
   4. JOIN check (prev_close join within 0.01): for every pair of neighbouring bars where one is new and no session
@@ -41,7 +43,8 @@ CLI (store = a local checkout of the `market-data` branch):
   python engine/universe/pc_backfill.py plan  --store DIR [--out dates.txt]
   python engine/universe/pc_backfill.py apply --store DIR --files FOLDER [--dry-run]
 Exit codes: 0 = done (every symbol with rows written or nothing to do); 5 = a file was refused (unknown header,
-two dates in one file, unreadable) - NOTHING written; 6 = one or more symbols refused by a check (the others
+two dates in one file, two files of one session that disagree, an overlap field mismatch, unreadable) - NOTHING
+written; 6 = one or more symbols refused by a check (the others
 written unless --dry-run); 2 = bad arguments / no manifest.
 """
 from __future__ import annotations
@@ -65,7 +68,13 @@ from universe import backfill, store  # noqa: E402
 
 PROVENANCE = "PC_BACKFILL"
 JOIN_TOL = 0.01            # rupees: G042 "prev_close join within 0.01"
-OVERLAP_TOL = 0.005        # same rule as the verify spot check (stored close vs NSE close)
+OVERLAP_TOL = 0.005        # prices: same rule as the verify spot check (stored close vs NSE close)
+VOLUME_TOL = 0.5           # shares: whole numbers must be equal
+TRADED_VALUE_REL = 1e-6    # rupees: NSE's MCP prints the value as a double with ~10 significant digits [Medium]
+# Review I-3: a wrong header map (swapped columns, another unit) must fail loudly, so on every date the store already
+# holds EVERY mapped field is compared. prev_close is not: NSE may print an adjusted base price on an ex-date in the
+# bhavcopy while the MCP keeps it unadjusted [Medium], and the join check below already reads it.
+OVERLAP_FIELDS = ("open", "high", "low", "close", "volume", "traded_value")
 MAX_MEMBER_BYTES = 300 * 1024 * 1024
 UDIFF_FROM = "2024-07-08"  # first UDiFF session (Gaps 18.7 G042) [Medium - forum report, not an NSE circular]
 
@@ -165,6 +174,24 @@ def _decode(raw: bytes, name: str) -> str:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise BhavcopyError(f"{name}: not UTF-8 text") from None
+
+
+def field_mismatches(stored: dict, got: dict) -> list[tuple[str, float | None, float | None]]:
+    """The mapped fields of two bars of one symbol and session that disagree -> [(field, stored, got)]. A field the
+    stored bar does not hold (None) is not compared."""
+    out = []
+    for k in OVERLAP_FIELDS:
+        a, b = store._num(stored.get(k)), store._num(got.get(k))
+        if a is None:
+            continue
+        if b is None:
+            out.append((k, a, b))
+            continue
+        tol = (VOLUME_TOL if k == "volume" else max(1.0, abs(a) * TRADED_VALUE_REL) if k == "traded_value"
+               else OVERLAP_TOL)
+        if abs(a - b) > tol:
+            out.append((k, a, b))
+    return out
 
 
 def folder_files(folder: Path) -> list[Path]:
@@ -278,11 +305,10 @@ def backfill_symbol(st: Path, stage: Path, man: dict, sym: str, days: dict[str, 
             bhav[d] = bars[ask]
     have = {b["date"]: b for b in old}
     ca_old = e.get("corporate_actions") or {}
-    # 2. overlap
-    for d in sorted(set(bhav) & set(have)):
-        a, b = store._num(have[d].get("close")), store._num(bhav[d].get("close"))
-        if a is None or b is None or abs(a - b) > OVERLAP_TOL:
-            res["problems"].append(f"OVERLAP_MISMATCH {d}: stored close {a} vs bhavcopy close {b}")
+    # 2. overlap: every mapped field (review I-3); a mismatch refuses the FILE (apply stops before writing)
+    res["overlap"] = [(d, k, a, b) for d in sorted(set(bhav) & set(have)) for k, a, b in field_mismatches(have[d], bhav[d])]
+    if res["overlap"]:
+        res["problems"].append(f"OVERLAP_MISMATCH on {len(res['overlap'])} field(s)")
     # 3. new dates
     ca_from = ca_old.get("checked_from") or old[0]["date"]
     new = {}
@@ -378,8 +404,10 @@ def apply(st: Path, folder: Path, dry_run: bool = False, log=print) -> int:
                 if p["date"] in days:          # two files of one session: must agree on every shared symbol
                     for s, b in bars.items():
                         o = days[p["date"]].get(s)
-                        if o and store._num(o.get("close")) != store._num(b.get("close")):
-                            raise BhavcopyError(f"{p['file']} and another file for {p['date']} disagree on {s}")
+                        bad = field_mismatches(o, b) if o else []
+                        if bad:
+                            raise BhavcopyError(f"{p['file']} and another file for {p['date']} disagree on {s}: "
+                                                + "; ".join(f"{k} {x} vs {y}" for k, x, y in bad))
                         days[p["date"]].setdefault(s, b)
                 else:
                     days[p["date"]] = bars
@@ -399,6 +427,14 @@ def apply(st: Path, folder: Path, dry_run: bool = False, log=print) -> int:
             if (man["symbols"][sym] or {}).get("status") != "ok":
                 continue
             results.append(backfill_symbol(st, stage, man, sym, days, cal, files_by_date, now))
+        over = [(r["symbol"], *o) for r in results for o in r.get("overlap") or []]
+        if over:
+            for sym, d, k, a, b in over[:50]:
+                names = ", ".join(f["file"] for f in files_by_date.get(d, []))
+                log(f"OVERLAP_MISMATCH file {names}: {sym} {d} {k} stored {a} vs file {b}")
+            log(f"REFUSED FILE(S): {len(over)} field(s) on dates the store already holds disagree with the bhavcopy - "
+                "the header map or the file is wrong. Nothing was written. Send this output to Claude.")
+            return 5
         ok = [r for r in results if r["status"] == "OK"]
         bad = [r for r in results if r["status"] == "REFUSED"]
         log(("DRY RUN - nothing written. " if dry_run else "") +

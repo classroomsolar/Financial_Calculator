@@ -691,7 +691,7 @@ class PcCollide(PrevMcp):
         return out
 
 
-def _bhav_files(folder, syms=("X", "Z"), bump=None, rename=None):
+def _bhav_files(folder, syms=("X", "Z"), bump=None, rename=None, field_bump=None):
     """SYNTHETIC bhavcopy files for PC_LOST in the right format per date (legacy before 8 Jul 2024, UDiFF from it),
     with the same numbers as the SYNTHETIC MCP's EQ rows, plus Z's bond row; one legacy day zipped."""
     import zipfile
@@ -701,18 +701,26 @@ def _bhav_files(folder, syms=("X", "Z"), bump=None, rename=None):
         for s in syms:
             c = px(s, d) + ((bump or {}).get((s, d), 0.0))
             p = px(s, _prev_weekday(d))
-            rows.append(((rename or {}).get((s, d), s), "EQ", c, p, 1000, c * 1000))
-        rows.append(("Z", "N5", 1050.0, 1049.0, 3, 3150.0))
+            fb = (field_bump or {}).get((s, d)) or {}
+            f = {k: (c * 1000 if k == "traded_value" else 1000 if k == "volume" else c) for k in
+                 ("open", "high", "low", "close", "volume", "traded_value")}
+            for k, how in fb.items():
+                f[k] = how(f[k])
+            rows.append(((rename or {}).get((s, d), s), "EQ", f, p))
+        rows.append(("Z", "N5", {"open": 1050.0, "high": 1050.0, "low": 1050.0, "close": 1050.0, "volume": 3,
+                                 "traded_value": 3150.0}, 1049.0))
+        rows = [(s, ser, f["open"], f["high"], f["low"], f["close"], p, f["volume"], f["traded_value"])
+                for s, ser, f, p in rows]
         if d < dt.date(2024, 7, 8):
             ts = d.strftime("%d-%b-%Y").upper()
-            lines = [LEGACY_HDR] + [f"{s},{ser},{c},{c},{c},{c},{c},{p},{q},{v},{ts},1,INE000SYN{i:03d},"
-                                    for i, (s, ser, c, p, q, v) in enumerate(rows)]
+            lines = [LEGACY_HDR] + [f"{s},{ser},{o},{h},{lo},{c},{c},{p},{q},{v},{ts},1,INE000SYN{i:03d},"
+                                    for i, (s, ser, o, h, lo, c, p, q, v) in enumerate(rows)]
             name = f"cm{d.strftime('%d%b%Y').upper()}bhav.csv"
         else:
             iso = d.isoformat()
             lines = [UDIFF_HDR] + [f"{iso},{iso},CM,NSE,STK,{900 + i},INE000SYN{i:03d},{s},{ser},,,,,SYNTHETIC {s},"
-                                   f"{c},{c},{c},{c},{c},{p},,{c},,,{q},{v},1,F1,1,,,,,"
-                                   for i, (s, ser, c, p, q, v) in enumerate(rows)]
+                                   f"{o},{h},{lo},{c},{c},{p},,{c},,,{q},{v},1,F1,1,,,,,"
+                                   for i, (s, ser, o, h, lo, c, p, q, v) in enumerate(rows)]
             name = f"BhavCopy_NSE_CM_0_0_0_{d.strftime('%Y%m%d')}_F_0000.csv"
         text = "\n".join(lines) + "\n"
         if d == PC_LOST[0]:
@@ -767,18 +775,33 @@ def test_pc_backfill_rows_pass_store_checks(tmp_path, capsys):
     assert store.raw_path(st, "Z").read_bytes() == snap
 
 
-def test_pc_backfill_refuses_a_symbol_whose_bhavcopy_close_disagrees_with_the_store(tmp_path, capsys):
-    """An overlap date whose bhavcopy close differs from the stored close (a wrong column map would do this) refuses
-    the symbol: nothing of it is written, exit 6."""
+@pytest.mark.parametrize("field,how", [
+    ("open", lambda v: v + 0.5), ("high", lambda v: v + 0.5), ("low", lambda v: v - 0.5), ("close", lambda v: v + 0.5),
+    ("volume", lambda v: v + 1), ("traded_value", lambda v: v / 100000.0),     # traded value in lakhs, not rupees
+    ("traded_value", lambda v: v * 1.001)])
+def test_pc_backfill_refuses_the_file_when_any_mapped_field_disagrees_with_the_store(tmp_path, capsys, field, how):
+    """Review I-3: a wrong header map (swapped columns, another unit) must fail loudly. On every date the store
+    already holds, EVERY mapped field of the bhavcopy bar (open, high, low, close, volume, traded value) must agree
+    with the stored bar; one mismatch refuses that file: exit 5, the field and both values printed, NOTHING written
+    (not even other symbols)."""
     from universe import pc_backfill
     st = tmp_path / "store"
     backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
-    files = _bhav_files(tmp_path / "bhav", bump={("X", PC_LOST[1]): 0.5})
-    raw_x = store.raw_path(st, "X").read_bytes()
-    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 6
-    assert store.raw_path(st, "X").read_bytes() == raw_x
-    assert "OVERLAP_MISMATCH" in capsys.readouterr().out
-    assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == []           # Z itself was clean: written
+    files = _bhav_files(tmp_path / "bhav", field_bump={("X", PC_LOST[2]): {field: how}})
+    before = {p: p.read_bytes() for p in st.rglob("*") if p.is_file()}
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 5
+    out = capsys.readouterr().out
+    assert "OVERLAP_MISMATCH" in out and f" {field} " in out and "cm05JUL2024bhav.csv" in out and " X " in out
+    assert {p: p.read_bytes() for p in st.rglob("*") if p.is_file()} == before
+
+
+def test_pc_backfill_overlap_skips_a_field_the_store_does_not_hold(tmp_path):
+    """Store bars without a traded value (MCP gave none) are compared on the other fields only."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide(tv_missing=("X",))), log=lambda *_: None)
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
+    assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == []
 
 
 def test_pc_backfill_refuses_a_bar_whose_prev_close_does_not_join(tmp_path, capsys):
@@ -836,11 +859,12 @@ def test_pc_backfill_refuses_two_files_of_one_session_that_disagree(tmp_path, ca
     twin = files / "BhavCopy_NSE_CM_0_0_0_20240710_F_0000.csv"
     lines = twin.read_text().splitlines()
     cells = lines[2].split(",")                       # Z's EQ row
-    cells[17] = "999.0"                               # ClsPric: a second file of the same session disagrees
+    cells[25] = str(float(cells[25]) * 2)             # TtlTrfVal: a second file of the same session disagrees
     (files / "copy_of_10jul.csv").write_text("\n".join(lines[:2] + [",".join(cells)] + lines[3:]) + "\n")
     before = store.raw_path(st, "Z").read_bytes()
     assert pc_backfill.main(["apply", "--store", str(st), "--files", str(files)]) == 5
-    assert "disagree" in capsys.readouterr().out and store.raw_path(st, "Z").read_bytes() == before
+    out = capsys.readouterr().out
+    assert "disagree" in out and "traded_value" in out and store.raw_path(st, "Z").read_bytes() == before
 
 
 def test_pc_backfill_never_fills_dates_before_the_corporate_action_check_range(tmp_path, capsys):
