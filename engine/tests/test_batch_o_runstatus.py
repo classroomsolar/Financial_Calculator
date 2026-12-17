@@ -188,3 +188,66 @@ def test_today_page_reads_the_status_file_and_shows_the_banner():
     assert "tm('run_status_failed')" in app
     gl = json.loads((REPO / "website" / "data" / "glossary.json").read_text(encoding="utf-8"))["terms"]
     assert "run_status_failed" in gl and "code_constant_out_of_date" in gl and "code_session_check" in gl
+
+
+# ---------------------------------------------------------------- PF-1 (G091): the planted failure for the rehearsal
+def _gate(event="workflow_dispatch", trigger="manual", attempt="1", mode="morning", simulate="true", schedule=""):
+    return g.daily_gate(event, schedule, mode if event == "workflow_dispatch" else "", 7, [], "",
+                        T("2026-12-18", 9, 20), trigger=trigger, attempt=attempt, simulate_failure=simulate)
+
+
+def test_simulate_failure_honoured_for_a_manual_first_attempt_morning_run():
+    r = _gate()
+    assert r["simulate"] is True and r["run"] is True and r["mode"] == "morning"
+    assert "planted failure" in r["simulate_note"].lower()
+    # off by default / when the input is false or empty
+    for off in ("", "false", "False", None):
+        assert _gate(simulate=off)["simulate"] is False
+
+
+def test_simulate_failure_refused_for_timer_reader_schedule():
+    for trig in ("timer", "reader"):
+        r = _gate(trigger=trig)
+        assert r["simulate"] is False and "refused" in r["simulate_note"].lower() and trig in r["simulate_note"]
+    r = g.daily_gate("schedule", g.CRON_MORNING_BACKUP, "", 7, [], "", T("2026-12-18", 11, 8), simulate_failure="true")
+    assert r["simulate"] is False and "refused" in r["simulate_note"].lower()
+    r = g.daily_gate("workflow_run", "", "", 7, [], "", T("2026-12-17", 19, 40), simulate_failure="true")
+    assert r["simulate"] is False
+    # only the morning run has the banner path: evening / weekly refuse too
+    for mode in ("evening", "weekly"):
+        assert _gate(mode=mode)["simulate"] is False
+    # the workflow wires the input with default false and the refusal comes from the gate
+    assert re.search(r"simulate_failure:\n(?:        .*\n)*?        type: boolean\n        default: false", DAILY)
+    assert "SIMULATE: ${{ inputs.simulate_failure }}" in job("gate")
+
+
+def test_simulate_failure_ignored_on_retry_attempt_2():
+    r = _gate(trigger="retry", attempt="2")
+    assert r["simulate"] is False and r["run"] is True and "attempt 2" in r["simulate_note"]
+    # a manual dispatch that claims attempt 2 is ignored too: only attempt 1 is ever planted
+    assert _gate(trigger="manual", attempt="2")["simulate"] is False
+    # the automatic retry is dispatched with explicit inputs and no simulate input
+    assert "-f mode=morning -f trigger=retry -f attempt=2" in job("on-failure")
+    assert "simulate_failure" not in job("on-failure")
+
+
+def test_simulate_failure_step_is_first_and_before_any_write():
+    run = job("run")
+    steps = re.split(r"\n      - ", run.split("    steps:\n", 1)[1])
+    assert steps[0].lstrip(" -").startswith("name: Planted failure (PF-1 rehearsal)")
+    first = steps[0]
+    assert "if: needs.gate.outputs.simulate == 'true'" in first and "exit 1" in first
+    assert "git push" not in first and "secrets." not in first
+    assert "simulate: ${{ steps.gate.outputs.simulate }}" in job("gate")
+    # the failed-step recorder names it, so run_status.json and the banner say what failed
+    assert "O_SIMULATE: ${{ steps.planted.outcome }}" in DAILY and "O_SIMULATE:Planted failure (PF-1 rehearsal)" in DAILY
+
+
+def test_planted_failure_flows_into_the_banner_and_the_retry():
+    doc, retry = rs.failure_status("morning", "Planted failure (PF-1 rehearsal)", "failure", "1", T("2026-12-18", 9, 21))
+    assert retry is True and doc["failed_step"] == "Planted failure (PF-1 rehearsal)" and doc["attempt"] == 1
+    assert doc["retry_at_ist"] == "2026-12-18T09:26+05:30"
+    rs.check_public_safe(doc)
+    # the retry (attempt 2, trigger retry) goes through the gate and is never a planted failure
+    r = g.daily_gate("workflow_dispatch", "", "morning", 8, [], "", T("2026-12-18", 9, 26), trigger="retry", attempt="2")
+    assert r["run"] is True and r["simulate"] is False

@@ -290,8 +290,26 @@ def evening_already_ran(runs, store_commit_time, current_run_id=None) -> tuple[b
     return False, f"no successful evening run since the store head {head.astimezone(IST).isoformat(timespec='minutes')}"
 
 
-def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now, trigger="", attempt="1") -> dict:
-    """-> {"mode", "run": bool, "reason", "trigger", "attempt"}. runs=None means the API could not be read: fail open
+def simulate_decision(event: str, mode: str, trigger: str, attempt: int, requested) -> tuple[bool, str]:
+    """PF-1 (G091): is the rehearsal's planted failure honoured? Only for Jay's own manual dispatch (trigger manual),
+    attempt 1, mode morning (the only mode with the banner and retry path). Everything else is refused: the answer
+    is (False, note) and the note is logged by the workflow. Not requested -> (False, "")."""
+    if str(requested if requested is not None else "").strip().lower() not in ("true", "1", "yes"):
+        return False, ""
+    if attempt != 1:
+        return False, f"planted failure ignored: attempt {attempt} (only attempt 1 may plant it; a retry never fails on purpose)"
+    if event != "workflow_dispatch":
+        return False, f"planted failure refused: trigger {event} (only a manual dispatch may plant it)"
+    if trigger != "manual":
+        return False, f"planted failure refused: trigger {trigger} (only a manual dispatch may plant it)"
+    if mode != "morning":
+        return False, f"planted failure refused: mode {mode} (only a morning run has the banner and retry path)"
+    return True, "planted failure requested: the first step of job run will fail before any write (PF-1 rehearsal)"
+
+
+def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now, trigger="", attempt="1",
+               simulate_failure="") -> dict:
+    """-> {"mode", "run": bool, "reason", "trigger", "attempt", "publish_latest", "simulate", "simulate_note"}. runs=None means the API could not be read: fail open
     (run). Only a dispatch carries trigger / attempt; other events report trigger = the event name, attempt 1."""
     mode = resolve_mode(event, schedule, input_mode)
     if event == "workflow_dispatch":
@@ -299,7 +317,8 @@ def daily_gate(event, schedule, input_mode, run_id, runs, store_commit_time, now
     else:
         trig, att = event, 1
     check = skip_check_for(event, schedule, trig if event == "workflow_dispatch" else "", mode)
-    extra = {"trigger": trig, "attempt": att, "publish_latest": True}
+    sim, sim_note = simulate_decision(event, mode, trig, att, simulate_failure)
+    extra = {"trigger": trig, "attempt": att, "publish_latest": True, "simulate": sim, "simulate_note": sim_note}
     if mode in ("evening", "weekly"):
         inside = market_hours_now(now)
         if inside and check == mode:
@@ -641,6 +660,8 @@ def main(argv=None) -> int:
                                        "decides the store time (store_time_from_log) instead of --store-commit-time")
     d.add_argument("--trigger", default="")
     d.add_argument("--attempt", default="1")
+    d.add_argument("--simulate-failure", default="", help="PF-1: the dispatch input simulate_failure (honoured only "
+                                                          "for manual + attempt 1 + morning)")
     d.add_argument("--now")
     m = sub.add_parser("market-data-gate")
     m.add_argument("--event", required=True)
@@ -675,7 +696,7 @@ def main(argv=None) -> int:
                 store_time = t or store_time
             a.store_commit_time = store_time
             _emit(daily_gate(a.event, a.schedule, a.input_mode, a.run_id, runs, a.store_commit_time, _now(a.now),
-                             trigger=a.trigger, attempt=a.attempt))
+                             trigger=a.trigger, attempt=a.attempt, simulate_failure=a.simulate_failure))
         elif a.cmd == "publish-check":
             live_doc = _load_json(a.live_latest)
             live_status, live_close = latest_list_facts(live_doc)
