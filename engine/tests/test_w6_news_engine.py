@@ -487,7 +487,7 @@ def test_copper_maps_to_non_ferrous_metal_stocks(real):
 
 def test_other_themes_on_the_real_map(real):
     assert stocks_of(real, "gold")["KALYANKJIL"]["match"] == "NAME" and "TATASTEEL" not in stocks_of(real, "gold")
-    assert stocks_of(real, "cement")["ULTRACEMCO"]["match"] == "NAME"
+    assert stocks_of(real, "cement")["ULTRACEMCO"]["match"] == "EXACT"           # G017 (NF-3): industry Cement & Cement Products from Nifty Cement (was NAME)
     assert stocks_of(real, "power")["NTPC"]["match"] == "EXACT"
     assert stocks_of(real, "banking")["SBIN"]["match"] == "EXACT"
     assert "SOLARINDS" not in stocks_of(real, "solar")                       # explosives maker: name filter by sector

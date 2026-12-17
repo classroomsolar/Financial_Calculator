@@ -1,10 +1,10 @@
 {
- "asof": "2026-12-07",
+ "asof": "2026-12-16",
  "rows": 500,
  "filled": {
   "sector": 500,
-  "industry": 143,
-  "basic_industry": 44,
+  "industry": 195,
+  "basic_industry": 63,
   "macro_sector": 500
  },
  "financial": {
@@ -27,10 +27,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "ACC",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
     "symbol": "AIAENG",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -45,10 +41,6 @@
    {
     "symbol": "AARTIIND",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
-   },
-   {
-    "symbol": "ABBOTINDIA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "ACE",
@@ -95,24 +87,12 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "AJANTPHARM",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "ALKEM",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "ABDL",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
    {
     "symbol": "ARE&M",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
-   },
-   {
-    "symbol": "AMBUJACEM",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
    },
    {
     "symbol": "ANTHEM",
@@ -127,10 +107,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "APOLLOHOSP",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "APOLLOTYRE",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
@@ -141,10 +117,6 @@
    {
     "symbol": "ASHOKLEY",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
-   },
-   {
-    "symbol": "ASTERDM",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "ASTRAL",
@@ -159,16 +131,8 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
    },
    {
-    "symbol": "AUROPHARMA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "AVANTIFEED",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
-   },
-   {
-    "symbol": "DMART",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "AZAD",
@@ -239,10 +203,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
    },
    {
-    "symbol": "BIOCON",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "BSOFT",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
@@ -253,10 +213,6 @@
    {
     "symbol": "BOSCHLTD",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
-   },
-   {
-    "symbol": "FIRSTCRY",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "BRITANNIA",
@@ -287,10 +243,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "CARTRADE",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
     "symbol": "CASTROLIND",
     "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
    },
@@ -317,10 +269,6 @@
    {
     "symbol": "CHOLAHLDNG",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
-    "symbol": "CIPLA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "CUB",
@@ -391,10 +339,6 @@
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
    {
-    "symbol": "DALBHARAT",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
     "symbol": "DATAPATTNS",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -415,15 +359,7 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
-    "symbol": "DIVISLAB",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "LALPATHLAB",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "DRREDDY",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
@@ -467,16 +403,8 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "ETERNAL",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
     "symbol": "EXIDEIND",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
-   },
-   {
-    "symbol": "NYKAA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "FACT",
@@ -493,10 +421,6 @@
    {
     "symbol": "FORCEMOT",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
-   },
-   {
-    "symbol": "FORTIS",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "FRACTAL",
@@ -531,19 +455,7 @@
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
    {
-    "symbol": "GLAND",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "GLAXO",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "GLENMARK",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "MEDANTA",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
@@ -565,10 +477,6 @@
    {
     "symbol": "GRAPHITE",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
-   },
-   {
-    "symbol": "GRASIM",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
    },
    {
     "symbol": "GRAVITA",
@@ -683,14 +591,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
    },
    {
-    "symbol": "INDIACEM",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
-    "symbol": "INDIAMART",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
     "symbol": "INDHOTEL",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
@@ -719,10 +619,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
    },
    {
-    "symbol": "NAUKRI",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
     "symbol": "INFY",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
@@ -747,14 +643,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "IPCALAB",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "JKCEMENT",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
     "symbol": "JBMA",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
@@ -765,10 +653,6 @@
    {
     "symbol": "JMFINANCIL",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
-   },
-   {
-    "symbol": "JSWCEMENT",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
    },
    {
     "symbol": "JSWINFRA",
@@ -847,10 +731,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "KIMS",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "LTTS",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
@@ -863,15 +743,7 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "LAURUSLABS",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "LEMONTREE",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
-    "symbol": "LENSKART",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
@@ -881,10 +753,6 @@
    {
     "symbol": "LLOYDSME",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
-   },
-   {
-    "symbol": "LUPIN",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "MMTC",
@@ -911,10 +779,6 @@
     "reason": "no allowed per-stock source (guideline has 4 industries under 'Oil, Gas & Consumable Fuels')"
    },
    {
-    "symbol": "MANKIND",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "MARICO",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
@@ -923,16 +787,8 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
    {
-    "symbol": "MAXHEALTH",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "MAZDOCK",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
-   },
-   {
-    "symbol": "MEESHO",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "MINDACORP",
@@ -959,10 +815,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
    },
    {
-    "symbol": "NH",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "NATIONALUM",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Metals & Mining')"
    },
@@ -981,10 +833,6 @@
    {
     "symbol": "NEULANDLAB",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
-    "symbol": "NUVOCO",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
    },
    {
     "symbol": "ONGC",
@@ -1063,10 +911,6 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Financial Services')"
    },
    {
-    "symbol": "PPLPHARMA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "POLYMED",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
@@ -1111,10 +955,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
    },
    {
-    "symbol": "RAINBOW",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "RKFORGE",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
@@ -1143,10 +983,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "SAILIFE",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "MOTHERSON",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
@@ -1169,10 +1005,6 @@
    {
     "symbol": "SCI",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Services')"
-   },
-   {
-    "symbol": "SHREECEM",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
    },
    {
     "symbol": "SHYAMMETL",
@@ -1207,10 +1039,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
    },
    {
-    "symbol": "SUNPHARMA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "SUNTV",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Media, Entertainment & Publication')"
    },
@@ -1225,10 +1053,6 @@
    {
     "symbol": "SWANCORP",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
-   },
-   {
-    "symbol": "SWIGGY",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "SYNGENE",
@@ -1311,10 +1135,6 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Automobile and Auto Components')"
    },
    {
-    "symbol": "RAMCOCEM",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
     "symbol": "THERMAX",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
@@ -1327,16 +1147,8 @@
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
    },
    {
-    "symbol": "TORNTPHARM",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "TARIL",
     "reason": "no allowed per-stock source (guideline has 5 industries under 'Capital Goods')"
-   },
-   {
-    "symbol": "TRENT",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "TRITURBINE",
@@ -1355,20 +1167,12 @@
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Chemicals')"
    },
    {
-    "symbol": "ULTRACEMCO",
-    "reason": "no allowed per-stock source (guideline has 2 industries under 'Construction Materials')"
-   },
-   {
     "symbol": "UBL",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
    {
     "symbol": "UNITDSPR",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
-   },
-   {
-    "symbol": "URBANCO",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
    },
    {
     "symbol": "USHAMART",
@@ -1399,10 +1203,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
-    "symbol": "VMM",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Consumer Services')"
-   },
-   {
     "symbol": "IDEA",
     "reason": "no allowed per-stock source (guideline has 2 industries under 'Telecommunication')"
    },
@@ -1417,10 +1217,6 @@
    {
     "symbol": "WIPRO",
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
-   },
-   {
-    "symbol": "WOCKPHARMA",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
    },
    {
     "symbol": "ZFCVINDIA",
@@ -1439,10 +1235,6 @@
     "reason": "no allowed per-stock source (guideline has 3 industries under 'Information Technology')"
    },
    {
-    "symbol": "ZYDUSLIFE",
-    "reason": "no allowed per-stock source (guideline has 3 industries under 'Healthcare')"
-   },
-   {
     "symbol": "ZYDUSWELL",
     "reason": "no allowed per-stock source (guideline has 7 industries under 'Fast Moving Consumer Goods')"
    },
@@ -1458,10 +1250,6 @@
    },
    {
     "symbol": "ABB",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "ACC",
     "reason": "no allowed per-stock source"
    },
    {
@@ -1577,10 +1365,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "AMBUJACEM",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "ANANDRATHI",
     "reason": "no allowed per-stock source"
    },
@@ -1605,10 +1389,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "APOLLOHOSP",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "APOLLOTYRE",
     "reason": "no allowed per-stock source"
    },
@@ -1622,10 +1402,6 @@
    },
    {
     "symbol": "ASIANPAINT",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "ASTERDM",
     "reason": "no allowed per-stock source"
    },
    {
@@ -1949,10 +1725,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "DALBHARAT",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "DATAPATTNS",
     "reason": "no allowed per-stock source"
    },
@@ -2065,10 +1837,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "FORTIS",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "FRACTAL",
     "reason": "no allowed per-stock source"
    },
@@ -2117,10 +1885,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "MEDANTA",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "GPIL",
     "reason": "no allowed per-stock source"
    },
@@ -2142,10 +1906,6 @@
    },
    {
     "symbol": "GRAPHITE",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "GRASIM",
     "reason": "no allowed per-stock source"
    },
    {
@@ -2293,10 +2053,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "INDIACEM",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "INDIAMART",
     "reason": "no allowed per-stock source"
    },
@@ -2365,10 +2121,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "JKCEMENT",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "JBMA",
     "reason": "no allowed per-stock source"
    },
@@ -2378,10 +2130,6 @@
    },
    {
     "symbol": "JMFINANCIL",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "JSWCEMENT",
     "reason": "no allowed per-stock source"
    },
    {
@@ -2485,10 +2233,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "KIMS",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "LTF",
     "reason": "no allowed per-stock source"
    },
@@ -2589,10 +2333,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "MAXHEALTH",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "MAZDOCK",
     "reason": "no allowed per-stock source"
    },
@@ -2653,10 +2393,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "NH",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "NATIONALUM",
     "reason": "no allowed per-stock source"
    },
@@ -2686,10 +2422,6 @@
    },
    {
     "symbol": "NUVAMA",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "NUVOCO",
     "reason": "no allowed per-stock source"
    },
    {
@@ -2849,10 +2581,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "RAINBOW",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "RKFORGE",
     "reason": "no allowed per-stock source"
    },
@@ -2922,10 +2650,6 @@
    },
    {
     "symbol": "SCI",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "SHREECEM",
     "reason": "no allowed per-stock source"
    },
    {
@@ -3101,10 +2825,6 @@
     "reason": "no allowed per-stock source"
    },
    {
-    "symbol": "RAMCOCEM",
-    "reason": "no allowed per-stock source"
-   },
-   {
     "symbol": "THERMAX",
     "reason": "no allowed per-stock source"
    },
@@ -3158,10 +2878,6 @@
    },
    {
     "symbol": "UTIAMC",
-    "reason": "no allowed per-stock source"
-   },
-   {
-    "symbol": "ULTRACEMCO",
     "reason": "no allowed per-stock source"
    },
    {
@@ -3311,9 +3027,25 @@
   "nifty_fin_services_ex_bank": {
    "file": "ind_niftyfinancialservicesexbank_list.csv",
    "members": 30
+  },
+  "nifty_cement": {
+   "file": "ind_NiftyCement_list.csv",
+   "members": 12
+  },
+  "nifty_hospitals": {
+   "file": "ind_niftyHospitals_list.csv",
+   "members": 11
+  },
+  "nifty_pharma": {
+   "file": "ind_niftypharmalist.csv",
+   "members": 20
+  },
+  "nifty_retail": {
+   "file": "ind_niftyRetail_list.csv",
+   "members": 24
   }
  },
- "why_levels_missing": "NSE's MCP endpoint (bhavcopy and cm-market) returns no industry fields; the niftyindices CSV gives only the sector. Industry/basic industry are filled only where an official index list or the guideline's single-child rule fixes them.",
+ "why_levels_missing": "NSE's MCP endpoint (bhavcopy and cm-market) returns no industry fields; the niftyindices CSV gives only the sector. Industry/basic industry are filled only where an official index list (financial lists; NF-3 industry lists, scope-fixed) or the guideline's single-child rule fixes them.",
  "lists_missing": [],
  "override_problems": []
 }
