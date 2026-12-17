@@ -1,0 +1,113 @@
+{
+  "_note": "placeholder",
+  "sites": [
+    {
+      "id": "et",
+      "publisher": "ET (Times Internet / Bennett Coleman)",
+      "host": "economictimes.indiatimes.com",
+      "rss_feed_ids": [
+        "et_markets",
+        "et_stocks",
+        "et_default"
+      ],
+      "robots_url": "https://economictimes.indiatimes.com/robots.txt",
+      "sample_path": "/markets/stocks/news/sample/articleshow/1.cms",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "mint",
+      "publisher": "Mint (HT Digital Streams)",
+      "host": "www.livemint.com",
+      "rss_feed_ids": [
+        "mint_markets",
+        "mint_companies"
+      ],
+      "robots_url": "https://www.livemint.com/robots.txt",
+      "sample_path": "/market/stock-market-news/sample-11700000000000.html",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "cnbctv18",
+      "publisher": "CNBC-TV18 (Network18)",
+      "host": "www.cnbctv18.com",
+      "rss_feed_ids": [
+        "cnbctv18_market",
+        "cnbctv18_latest"
+      ],
+      "robots_url": "https://www.cnbctv18.com/robots.txt",
+      "sample_path": "/market/stocks/sample-19000000.htm",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "businessline",
+      "publisher": "BusinessLine (THG Publishing)",
+      "host": "www.thehindubusinessline.com",
+      "rss_feed_ids": [
+        "businessline_markets"
+      ],
+      "robots_url": "https://www.thehindubusinessline.com/robots.txt",
+      "sample_path": "/markets/stock-markets/sample/article60000000.ece",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "ft",
+      "publisher": "Financial Times",
+      "host": "www.ft.com",
+      "rss_feed_ids": [
+        "ft_markets"
+      ],
+      "robots_url": "https://www.ft.com/robots.txt",
+      "sample_path": "/content/00000000-0000-0000-0000-000000000000",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "bs",
+      "publisher": "Business Standard",
+      "host": "www.business-standard.com",
+      "rss_feed_ids": [
+        "gnews_bs"
+      ],
+      "robots_url": "https://www.business-standard.com/robots.txt",
+      "sample_path": "/markets/news/sample-126121800001_1.html",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "fe",
+      "publisher": "Financial Express (Indian Express group)",
+      "host": "www.financialexpress.com",
+      "rss_feed_ids": [
+        "gnews_fe"
+      ],
+      "robots_url": "https://www.financialexpress.com/robots.txt",
+      "sample_path": "/market/sample/3600000/",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    },
+    {
+      "id": "moneycontrol",
+      "publisher": "Moneycontrol (Network18)",
+      "host": "www.moneycontrol.com",
+      "rss_feed_ids": [
+        "gnews_mc"
+      ],
+      "robots_url": "https://www.moneycontrol.com/robots.txt",
+      "sample_path": "/news/business/markets/sample-13000000.html",
+      "terms": {
+        "verdict": "NOT_VERIFIED"
+      }
+    }
+  ]
+}

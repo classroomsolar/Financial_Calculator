@@ -84,6 +84,11 @@ jobs:
           # NF-3 (G023, D103): Moneycontrol only via Google News site search; its two direct feeds were stale 9-12 Dec 2026
           probe GNEWS_MC_1D "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en"
           python .github/scripts/probe_nse_mcp.py >> probe_report.txt 2>&1 || true
+          # NR-1 (G130, ST9-1): every web_sources.json site's robots.txt + the robotparser verdict for one article
+          # path; G148 (DH-6): do NSE's Financial_Results.xml items link to structured (XBRL) files with NPA / NIM
+          # fields? Plain requests, nothing stored, never fails this job.
+          timeout 240 python .github/scripts/probe_web_sources.py >> probe_report.txt 2>&1 \
+            || echo "NR1_PROBE | FAILED | timeout or error" >> probe_report.txt
           # SW-2 (G074): record the runner's own reply of the cm-market bulk tool (two small pages + the cache status)
           # for engine/tests/test_live_quotes.py - public market data, at most 3 calls, never fails this job
           timeout 90 python - >> probe_report.txt 2>&1 <<'PY' || echo "CM_EQUITY_STOCKS | FAILED | timeout or error" >> probe_report.txt
