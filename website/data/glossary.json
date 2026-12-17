@@ -5012,7 +5012,7 @@
    "plain": "Whether the stock's NSE sector is rising, flat or falling - a falling sector marks the pick 'sector against'.",
    "definition": "todays_list.buy[].sector_trend (DH-3, G166, Jay's S16; D85, D120). The sector's NSE index (or for an industry without one, the median of its stocks, PROXY) is compared with its 50-session average: FALLING = below a falling average (lower than 20 sessions earlier); UP = above a rising one; FLAT = anything else; SHORT_HISTORY or NO_DATA when there is not enough data on the signal close. Display only: it never changes a label.",
    "formula": "FALLING when index < SMA50 AND SMA50 < SMA50 20 sessions ago; UP when index > SMA50 AND SMA50 rising; else FLAT",
-   "example": "Illustration: Nifty Auto below its 50-day average, and that average lower than 20 sessions ago -> FALLING, 'sector against'.",
+   "example": "Illustration: Nifty Metal below its 50-day average, and that average lower than 20 sessions ago -> FALLING, 'sector against'.",
    "why": "Buying against a falling sector means swimming against the tide.",
    "india": null,
    "learn": "learn-todays-list"
