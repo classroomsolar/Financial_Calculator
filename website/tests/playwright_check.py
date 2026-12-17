@@ -27,6 +27,10 @@ window.WealthCore, checks the "i" popover (opens, focus inside, Tab trapped, Esc
 returns focus), and loads the SAMPLE files through the page's own button. Screenshots go to
 --shots (local only, never committed). Uses SYNTHETIC/SAMPLE data only.
 
+OH-4 B (G076): after each of the 9 pages renders at both viewports in Auto mode, axe-core (axe-playwright-python, WCAG 2.0/2.1 A and
+AA tags) runs; a violation with impact serious or critical is a problem (fails RESULT), moderate/minor are "axe info" lines, and one
+summary line "axe: N serious/critical on M page-views; axe-core V" is printed. Unit-tested without a browser: engine/tests/test_axe_pass.py.
+
 Added by the audit of 9 Dec 2026 (batch 2):
   * RENDERED NUMBERS: in Sample only mode with the SAMPLE holdings, the four My Portfolio tiles must show
     exactly the rupee texts this script works out by itself from sample_holdings_SYNTHETIC.csv and
@@ -70,6 +74,10 @@ try:
     from playwright.sync_api import sync_playwright
 except ImportError:                     # the helpers (serve, check_price_history) are unit-tested without Playwright
     sync_playwright = None
+try:                                    # OH-4 B (G076): pinned in ci.yml; a missing package is a clear FAIL, not a crash
+    from axe_playwright_python.sync_playwright import Axe
+except ImportError:
+    Axe = None
 
 SITE = Path(__file__).resolve().parents[1]
 PAGES = ["today", "portfolio", "planner", "rankings", "algo", "stock", "experts", "performance", "learn"]
@@ -96,6 +104,36 @@ NO_SAMPLE_PAGES = ["today", "planner", "rankings", "algo", "stock", "experts", "
 # Text that must never reach the screen. Learn is excepted for the word "null" (the glossary explains "a null rank").
 BAD_TEXT = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]|\bnull\b")
 BAD_TEXT_LEARN = re.compile(r"\bundefined\b|\bNaN\b|\[object Object\]")
+# OH-4 B (G076): axe-core, WCAG 2.0 / 2.1 level A and AA rules only. Injected by page.evaluate (axe-playwright-python), which
+# the site's CSP (script-src 'self') does not block; add_script_tag would be blocked.
+AXE_OPTIONS = {"runOnly": {"type": "tag", "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}
+AXE_FAIL_IMPACTS = ("serious", "critical")
+
+
+def axe_unavailable() -> str | None:
+    """A clear FAIL text when axe-playwright-python is not installed (None when it is)."""
+    if Axe is None:
+        return "axe: the package axe-playwright-python is not installed (pip install axe-playwright-python==0.1.10); the accessibility pass did not run"
+    return None
+
+
+def axe_findings(response: dict, view: str) -> tuple[list[str], list[str]]:
+    """Split one axe result into (problems, info lines). Impact serious or critical = a problem (fails RESULT, the PM 8
+    criterion '0 serious accessibility issues'); moderate, minor and unrated are info lines only."""
+    problems, info = [], []
+    for v in (response or {}).get("violations") or []:
+        nodes = v.get("nodes") or []
+        where = "; ".join(" ".join(n.get("target") or []) for n in nodes[:3])
+        impact = v.get("impact")
+        if impact in AXE_FAIL_IMPACTS:
+            problems.append(f"{view}: axe {v.get('id')} ({impact}) on {len(nodes)} node(s): {v.get('help')} [{where}]")
+        else:
+            info.append(f"{view}: {v.get('id')} ({impact or 'unrated'}) on {len(nodes)} node(s) [{where}]")
+    return problems, info
+
+
+def axe_summary(n_serious: int, n_views: int, version: str | None) -> str:
+    return f"axe: {n_serious} serious/critical on {n_views} page-views; axe-core {version or 'unknown'}"
 
 
 def inr(x: float) -> str:
@@ -203,7 +241,8 @@ COVERAGE_JS = """(glossary) => {
   const scope = [page, document.querySelector('.topbar'), document.querySelector('#sampleStrip'), document.querySelector('#banners'), document.querySelector('.footer')].filter(Boolean);
   const missingEntry = new Set(), uncovered = [];
   let total = 0;
-  const hasBtn = (e) => e.querySelector(':scope > .ibtn') || (e.nextElementSibling && e.nextElementSibling.classList.contains('ibtn'));
+  const hasBtn = (e) => e.querySelector(':scope > .ibtn') || (e.nextElementSibling && e.nextElementSibling.classList.contains('ibtn'))
+    || (() => { const sm = e.closest('summary'); return !!(sm && sm.nextElementSibling && sm.nextElementSibling.classList.contains('ibtn')); })();   // OH-4 B: a summary's i sits right after it
   for (const root of scope) for (const e of root.querySelectorAll('[data-term]')) {
     if (!e.getClientRects().length && e.tagName !== 'OPTION') continue;      // hidden (e.g. collapsed details)
     total++;
@@ -727,6 +766,10 @@ def main() -> int:
     if shots:
         shots.mkdir(parents=True, exist_ok=True)
     results, problems, rendered_ok, scenario_lines = [], [], [], []
+    axe_serious = axe_views = 0
+    axe_version, axe_info = None, []
+    if axe_unavailable():
+        problems.append(axe_unavailable())
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=args.chrome) if args.chrome else p.chromium.launch()
         for (w, h) in VIEWPORTS:
@@ -780,6 +823,15 @@ def main() -> int:
                         if n_sample:
                             ok = False
                             problems.append(f"{w}x{h} auto {name}: {n_sample} SAMPLE badge(s) although the real 2.1 file has every section")
+                    if mode == "auto" and Axe is not None:       # OH-4 B (G076): the 9 pages x 2 viewports in Auto mode
+                        resp = Axe().run(page, options=AXE_OPTIONS).response
+                        axe_version = axe_version or (resp.get("testEngine") or {}).get("version")
+                        ax_p, ax_i = axe_findings(resp, f"{w}x{h} {mode} {name}")
+                        axe_views += 1
+                        axe_serious += len(ax_p)
+                        axe_info += ax_i
+                        problems += ax_p
+                        ok = ok and not ax_p
                     results.append({"viewport": f"{w}x{h}", "mode": mode, "page": name, "scrollWidth": sw, "clientWidth": cw,
                                     "terms": cov["total"], "missing_glossary": cov["missingEntry"], "uncovered": cov["uncoveredCount"], "ok": ok})
                     if not ok:
@@ -845,6 +897,9 @@ def main() -> int:
         print(f"  rendered numbers OK (SAMPLE holdings, Sample only mode): {line}")
     for line in scenario_lines:
         print(f"  scenario: {line}")
+    for line in axe_info:
+        print(f"  axe info: {line}")
+    print(axe_summary(axe_serious, axe_views, axe_version))
     print("RESULT", "PASS" if not problems else "FAIL", f"| {len(results)} page views | problems: {problems}")
     return 0 if not problems else 1
 
