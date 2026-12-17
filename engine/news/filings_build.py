@@ -465,13 +465,13 @@ def merge_state(ours: dict, theirs: dict | None) -> dict:
     return {**ours, "last_fetch_ist": last, "seen": dict(sorted(seen.items()))}
 
 
-def judge_proof(records: list[dict], *, holidays: dict | None, now: dt.datetime, days: int = 5,
+def judge_proof(records: list[dict], *, holidays: dict | None, now: dt.datetime, days: int = 3,
                 ok_states=OK_STATES_DEFAULT, morning_due: dt.time = dt.time(12, 0)) -> dict:
     """Gate P4's rule (decided in RU-2, nse_filings_feeds.json runner_route.proof_rule). A proof day = one NSE session
     (target date) from the first one with an evening fetch: ok when the evening, late and morning fetches each ran
     and published and none of their records names a feed outside ok_states; a record that failed or a fetch still
     missing after `morning_due` on that day = the day fails and the count restarts; still missing before it =
-    pending. PASS at `days` ok days in a row."""
+    pending. PASS at `days` ok days in a row (3 since Jay's fast track of 18 Dec 2026, D135; was 5)."""
     by: dict[str, dict[str, list]] = {}
     for r in records:
         if isinstance(r, dict) and r.get("slot") in SLOTS and r.get("target_date"):
@@ -732,7 +732,7 @@ def main(argv=None) -> int:
             except ValueError:
                 continue
         v = judge_proof(recs, holidays=load_holidays(ENGINE / "config" / "nse_holidays.json"), now=now,
-                        days=int(rule.get("days", 5)), ok_states=tuple(rule.get("ok_states", OK_STATES_DEFAULT)))
+                        days=int(rule.get("days", 3)), ok_states=tuple(rule.get("ok_states", OK_STATES_DEFAULT)))
         print(json.dumps(v, indent=1))
         print(f"proof-check: {v['verdict']} ({v['streak']} of {v['needed']} days in a row; {v['restarts']} restart(s))")
         return 0

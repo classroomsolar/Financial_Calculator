@@ -29,8 +29,9 @@ A day counts (days / weekdays compared, readiness) only when at least one paper 
 (AR-N38): a no-upload day (every paper MISSING) is listed, never counted.
 
 The report holds every date, the totals over the days both readers published and the count of weekdays compared;
-GR-4 needs 5 weekdays and Sir's yes (D96). `gr4_pass` (AR-N40) checks the D106 (3) pass mark over the last 5 counted
-weekdays with unrounded ratios; Jay still decides.
+GR-4 needs 3 weekdays (Jay's fast track of 18 Dec 2026, D135; was 5, D96) and Jay's yes. `gr4_pass` (AR-N40) checks
+the D106 (3) pass mark over the last 3 counted weekdays with unrounded ratios (every paper fully read on all 3 days);
+Jay still decides.
 
   python engine/research/reader_compare.py --facts-dir <news-facts checkout> [--out R.json] [--today YYYY-MM-DD]
                                            [--github-output F]
@@ -58,7 +59,7 @@ NOTE_FIELD = {"stock_calls": "action", "red_flags": "type", "views": "stance", "
 PAGE_TOL = 1
 OFFSET_MIN_PAIRS = 3
 OFFSET_SHARE = 0.6
-WEEKDAYS_TARGET = 5
+WEEKDAYS_TARGET = 3                # Jay's fast track 18 Dec 2026 (D135): 3 counted weekdays (was 5, D96 / D106 (3))
 SUMMARY_CHARS = 100
 LIST_CAP = 300
 NOT_READ = {"MISSING", "FAILED", "NOT_RUN", "AMBIGUOUS"}
@@ -68,7 +69,7 @@ COMPARED_NOTE = {"stock_calls": "action", "red_flags": "type"}
 # AR-N40 / D106 (3): the GR-4 pass mark, as integer percentages compared without rounding
 GR4_FOUND_MIN_PCT = 90
 GR4_AGREE_MIN_PCT = 95
-GR4_FULLY_READ_MIN_DAYS = 4
+GR4_FULLY_READ_MIN_DAYS = 3        # D135: every paper fully read on all 3 days (was 4 of 5)
 PAIR_BUCKETS = ("matched", "numbers_differ", "numbers_one_sided", "action_type_differs")
 LEGAL = {"the", "ltd", "limited", "pvt", "private", "plc", "inc", "co", "company", "corp", "corporation", "and",
          "of", "ipo"}
@@ -480,8 +481,8 @@ def _at_least(r: dict, pct: int) -> bool:
 
 
 def gr4_pass(days: list[dict]) -> dict:
-    """AR-N40 (Check 2; D106 (3), Plan P3): the GR-4 pass mark over the LAST 5 COUNTED weekdays only, with
-    unrounded ratios and each criterion true / false. 'met' needs 5 counted weekdays and every criterion."""
+    """AR-N40 (Check 2; D106 (3), Plan P3; D135 fast track): the GR-4 pass mark over the LAST 3 COUNTED weekdays only,
+    with unrounded ratios and each criterion true / false. 'met' needs 3 counted weekdays and every criterion."""
     window = sorted((d for d in days if d.get("counted") and d.get("weekday")), key=lambda d: d["date"])
     window = window[-WEEKDAYS_TARGET:]
     s = {k: {f: sum(d["kinds"][k].get(f, 0) for d in window) for f in ("matched", "only_claude", *PAIR_BUCKETS[1:])}
@@ -497,7 +498,7 @@ def gr4_pass(days: list[dict]) -> dict:
         "red_flags_type_differs_zero": rf["action_type_differs"] == 0,
         "stock_calls_gemini_found_ge_0_90": _at_least(gemini_found, GR4_FOUND_MIN_PCT),
         "stock_calls_number_agree_ge_0_95": _at_least(number_agree, GR4_AGREE_MIN_PCT),
-        "papers_fully_read_on_4_of_5_days": full_days >= GR4_FULLY_READ_MIN_DAYS}
+        "papers_fully_read_on_every_day": full_days >= GR4_FULLY_READ_MIN_DAYS}
     enough = len(window) >= WEEKDAYS_TARGET
     return {"window": [d["date"] for d in window], "weekdays_in_window": len(window), "enough_days": enough,
             "red_flags": {"only_claude": rf["only_claude"], "action_type_differs": rf["action_type_differs"],

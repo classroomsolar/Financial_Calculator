@@ -380,13 +380,20 @@ def full(day, **kw):
     return [rec(day, s, **kw) for s in fb.SLOTS]
 
 
-def test_proof_passes_after_five_clean_weekdays():
-    days = ["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"]
+def test_proof_passes_after_three_clean_weekdays():
+    """Jay's fast track (18 Dec 2026, D135): gate P4 = 3 NSE sessions in a row (was 5, D108), judged Mon 21 Dec."""
+    days = ["2026-12-17", "2026-12-18", "2026-12-21"]
     recs = [r for d in days for r in full(d)]
-    v = fb.judge_proof(recs, holidays=HOL, now=dt.datetime(2026, 12, 23, 10, 45, tzinfo=IST))
-    assert v["verdict"] == "PASS" and v["passed_days"] == days
-    v4 = fb.judge_proof(recs[:-3], holidays=HOL, now=dt.datetime(2026, 12, 22, 20, 0, tzinfo=IST))
-    assert v4["verdict"] == "IN_PROGRESS" and v4["streak"] == 4
+    v = fb.judge_proof(recs, holidays=HOL, now=dt.datetime(2026, 12, 21, 10, 45, tzinfo=IST))
+    assert v["verdict"] == "PASS" and v["passed_days"] == days and v["needed"] == 3
+    v2 = fb.judge_proof(recs[:-3], holidays=HOL, now=dt.datetime(2026, 12, 18, 20, 0, tzinfo=IST))
+    assert v2["verdict"] == "IN_PROGRESS" and v2["streak"] == 2
+
+
+def test_proof_rule_in_the_config_is_three_sessions():
+    import json
+    rule = json.loads((fb.ENGINE / "config" / "nse_filings_feeds.json").read_text(encoding="utf-8"))["runner_route"]["proof_rule"]
+    assert rule["days"] == 3 and "3 consecutive NSE sessions" in rule["pass"] and "D135" in rule["pass"]
 
 
 def test_proof_restarts_on_a_failed_feed_or_a_missing_fetch():
@@ -591,12 +598,14 @@ def _sample_log(extra=None):
     return "\n".join(lines) + "\nnot json\n"
 
 
-PROOF_SAMPLE_VERDICT = {"verdict": "PASS", "streak": 5, "restarts": 1, "needed": 5,
-                        "passed_days": ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]}
+# Re-pinned 18 Dec 2026 for Jay's fast track (D135: 3 sessions, was 5 under D108 (8)); the rule is otherwise unchanged:
+# the same sample log still restarts once on 17 Dec and passes on the first 3 clean sessions after it.
+PROOF_SAMPLE_VERDICT = {"verdict": "PASS", "streak": 3, "restarts": 1, "needed": 3,
+                        "passed_days": ["2026-12-18", "2026-12-21", "2026-12-22"]}
 
 
 def test_proof_check_on_a_sample_log_is_locked_in(tmp_path, capsys):
-    """AR-N44 lock-in: the D108 (8) proof-check rule is unchanged - the same verdict on the same sample log as before
+    """AR-N44 lock-in: the D108 (8) proof-check rule (3 sessions since D135) is unchanged - the same verdict on the same sample log as before
     the fix, and the new per-feed duplicates_dropped count never changes a verdict."""
     for extra in (None, {"duplicates_dropped": 14}):
         p = tmp_path / "proof.log"
@@ -606,4 +615,4 @@ def test_proof_check_on_a_sample_log_is_locked_in(tmp_path, capsys):
         v = json.loads(out[:out.rindex("}") + 1])
         assert {k: v[k] for k in PROOF_SAMPLE_VERDICT} == PROOF_SAMPLE_VERDICT
         assert v["days"][0] == {"date": "2026-12-17", "ok": False, "why": "morning: Announcements failed"}
-        assert out.rstrip().endswith("proof-check: PASS (5 of 5 days in a row; 1 restart(s))")
+        assert out.rstrip().endswith("proof-check: PASS (3 of 3 days in a row; 1 restart(s))")
