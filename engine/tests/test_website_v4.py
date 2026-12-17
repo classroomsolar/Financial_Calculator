@@ -1154,13 +1154,15 @@ _PERF_HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const ctx = { window: { WealthCore: {}, MMHelp: {} }, document: { readyState: 'loading', addEventListener() {} },
   location: { protocol: 'https:', hostname: 'site.invalid', search: '' }, console };
-vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+vm.createContext(ctx);
+if (process.argv[3]) vm.runInContext(fs.readFileSync(process.argv[3], 'utf8'), ctx);   // G250: the real WealthCore
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const arg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 process.stdout.write(ctx.window.MM.perf[arg.fn](arg.data));
 """
 
 
-def _perf_html(fn, data, tmp_path):
+def _perf_html(fn, data, tmp_path, core=False):
     import shutil
     import subprocess
     node = shutil.which("node")
@@ -1169,7 +1171,8 @@ def _perf_html(fn, data, tmp_path):
         pytest.skip("node not available")
     arg = tmp_path / f"{fn}.json"
     arg.write_text(json.dumps({"fn": fn, "data": data}), encoding="utf-8")
-    r = subprocess.run([node, "-e", _PERF_HARNESS, str(SITE / "assets" / "app.js"), str(arg)],
+    r = subprocess.run([node, "-e", _PERF_HARNESS, str(SITE / "assets" / "app.js"), str(arg)]
+                       + ([str(SITE / "assets" / "wealth_core.js")] if core else []),
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     return r.stdout
@@ -1178,9 +1181,9 @@ def _perf_html(fn, data, tmp_path):
 def test_performance_table_renders_years(tmp_path):
     """G049 + G048 + G057 + BA-3 on the committed performance_evidence.json: the per-year table (first and last
     year PARTIAL with their dates), the your-execution line beside the next-open verdict, Sharpe and Sortino, the
-    in-sample label of the last 12 months, the verdict as it is, and the newer not-audited re-run (D110)."""
+    in-sample label of the last 12 months, the verdict as it is and the setup-grade split (G250)."""
     d = _load("performance_evidence.json")
-    h = _perf_html("evidenceHtml", d, tmp_path)
+    h = _perf_html("evidenceHtml", d, tmp_path, core=True)
     for r in d["per_year_returns"]["rows"]:
         assert f">{r['year']}<" in h
         assert r["from"] in h and r["to"] in h
@@ -1188,9 +1191,14 @@ def test_performance_table_renders_years(tmp_path):
     assert "Your execution" in h and "average price" in h and "next open" in h
     assert "Sortino" in h and "Sharpe" in h
     assert "not unseen data" in h and "in-sample" in h
-    assert "FAIL [criteria 1, 2, 3]" in h and "FAIL [criterion 1]" in h and "AUDIT CONFIRMED" in h   # Check 2 re-run
+    assert "Backtest verdict: FAIL [criterion 1]" in h and d["report"] in h and d["step5_audit"] in h   # G250 run
     assert "after costs and tax" in h and "after costs, before tax" in h
-    assert "D110" in h and d["latest_rerun"]["report"] in h
+    assert "Newer re-run" not in h                                    # the superseded hand block is gone (G250)
+    # G250: the setup-grade split of the history replay (family 8, check (2) sector) - one row per grade
+    assert 'id="perfGradeSplitReplay"' in h and "Setup grade split - history replay" in h
+    for g in ("A+", "B", "WATCH"):
+        assert f"<b>{g}</b>" in h and f">{d['setup_grade_split']['grades'][g]['trades']}<" in h
+    assert "not yet" in h and "not in this file" not in h.split('id="perfGradeSplitReplay"')[1][:400]
     assert "long-history" in h.lower()
     # nothing missing turns into a number or into 'undefined'
     assert "undefined" not in h and "NaN" not in h and "[object Object]" not in h

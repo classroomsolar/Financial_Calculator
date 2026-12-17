@@ -513,25 +513,34 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_committed_performance_evidence_is_honest():
-    """The committed page file: the audited B2 report's numbers (FAIL C1-C3) with your_execution, per-year rows,
-    pre/after-tax labels and the in-sample label; the newer re-run of the Check 2 fix batch (D110, D122) shown as it is -
-    FAIL [criterion 1], AUDIT_CONFIRMED by the independent auditor, report on backtest-log - with its source named."""
+    """The committed page file (G250, 18 Dec 2026): the families evidence run of the same window as the Check 2 re-runs
+    (engine d30661f, market-data 9850781, --end 2026-12-11) written by backtest_evidence.py - FAIL [criterion 1], the
+    model numbers equal to the AUDIT_CONFIRMED MB-2 re-run (D110, D122), your_execution, per-year rows, pre/after-tax
+    labels, the in-sample label and the setup-grade split (A+ / B / WATCH, family 8 replay with check (2) sector).
+    The old hand block `latest_rerun` (the MB-2 report) is superseded by this file's own numbers and gone. The verdict
+    file names the same report with the same numbers and the same audit result."""
     d = json.loads((ROOT / "website" / "data" / "performance_evidence.json").read_text(encoding="utf-8"))
     assert d["schema"] == "performance-evidence-1.0"
-    assert d["report"] == "backtest_2026-12-08_8000129623_8356ac04.json"
-    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1", "C2", "C3"]
+    assert d["report"] == "backtest_2026-12-11_72ce284aea_d30661fb_g250_families.json"
+    assert "backtest-log" in d["report_location"] and d["window"]["to"] == "2026-12-11"
+    assert d["verdict"]["result"] == "FAIL" and d["verdict"]["failed_criteria"] == ["C1"]
+    model = next(r for r in d["rows"] if r["name"] == "Model (after costs and tax)")
+    assert model["cagr"] == 0.1155 and model["max_drawdown"] == -0.249                  # = the audited MB-2 re-run
+    assert d["model_risk_adjusted"]["sharpe"] == 0.4004 and d["model_risk_adjusted"]["sortino"] == 0.5292
     assert d["your_execution"]["status"] == "ok" and d["your_execution"]["basis"] == "t1_vwap"
-    assert "AUDIT_CONFIRMED (11 Dec 2026)" in d["step5_audit"]
+    assert d["n_trials"] == 1068 and d["switch_on_test1"]["status"] == "NOT_MET"
     yr = d["per_year_returns"]
     assert yr["compounds_to_total"] is True and yr["rows"][0]["partial"] and yr["rows"][-1]["partial"]
     assert "not unseen data" in d["last_12_months_in_sample"]["caveat"]
-    lr = d["latest_rerun"]
-    assert lr["status"] == "AUDIT_CONFIRMED" and lr["verdict"] == {"result": "FAIL", "failed_criteria": ["C1"]}
-    assert lr["report"] == "backtest_2026-12-11_758aced727_4f237304_mb2.json" and "D110" in lr["source"]
-    assert lr["report_sha256"].startswith("88b87a1c") and "backtest-log" in lr["report_location"]   # AR-D36 closed
-    assert lr["model_post_tax"]["cagr"] == 0.1155 and lr["model_post_tax"]["sortino"] == 0.529
+    gs = d["setup_grade_split"]
+    assert gs["status"] == "ok" and "(2) sector" in gs["label"] and gs["proposal_ready"] is False
+    assert {g: gs["grades"][g]["trades"] for g in ("A+", "B", "WATCH")} == {"A+": 34, "B": 78, "WATCH": 70}
+    assert "price_only" not in gs and "not yet" in gs["halving_line"]
+    assert "latest_rerun" not in d
     v = json.loads((ROOT / "engine" / "config" / "backtest_verdict.json").read_text(encoding="utf-8"))["rank_model"]
-    assert v["audit"] == "AUDIT_CONFIRMED" and v["failed_criteria"] == ["C1", "C2", "C3"]
+    assert v["report"] == d["report"] and v["report_location"] == d["report_location"]
+    assert v["failed_criteria"] == ["C1"] and v["model_return_pct_per_year_after_tax"] == 11.55
+    assert v["audit"] in d["step5_audit"] and not v["audit"].startswith("PENDING")
     assert v["your_execution"]["return_pct_per_year_after_tax"] == round(100 * d["your_execution"]["cagr"], 2)
 
 

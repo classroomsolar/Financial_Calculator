@@ -1,51 +1,51 @@
 {
  "schema": "performance-evidence-1.0",
- "report": "backtest_2026-12-08_8000129623_8356ac04.json",
- "report_location": "branch backtest-log, commit fd5e0ba",
+ "report": "backtest_2026-12-11_72ce284aea_d30661fb_g250_families.json",
+ "report_location": "branch backtest-log, commit d519253",
  "window": {
   "from": "2022-12-16",
-  "to": "2026-12-08",
-  "years": 3.9781
+  "to": "2026-12-11",
+  "years": 3.9863
  },
  "rows": [
   {
    "name": "Model (after costs and tax)",
-   "cagr": 0.1097,
-   "max_drawdown": -0.2636,
+   "cagr": 0.1155,
+   "max_drawdown": -0.249,
    "status": "ok",
    "reason": null
   },
   {
    "name": "Model (after costs, before tax)",
-   "cagr": 0.1145,
-   "max_drawdown": -0.257,
+   "cagr": 0.1211,
+   "max_drawdown": -0.2406,
    "status": "ok",
    "reason": null
   },
   {
    "name": "NIFTY 50 TRI",
-   "cagr": 0.1045,
+   "cagr": 0.1041,
    "max_drawdown": -0.1543,
    "status": "ok",
    "reason": null
   },
   {
    "name": "NIFTY200 MOMENTUM 30 TRI",
-   "cagr": 0.1257,
+   "cagr": 0.1214,
    "max_drawdown": -0.3156,
    "status": "ok",
    "reason": null
   },
   {
    "name": "NIFTY200 QUALITY 30 TRI",
-   "cagr": 0.1104,
+   "cagr": 0.1084,
    "max_drawdown": -0.2236,
    "status": "ok",
    "reason": null
   },
   {
    "name": "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI",
-   "cagr": 0.1196,
+   "cagr": 0.1165,
    "max_drawdown": -0.2686,
    "status": "ok",
    "reason": null
@@ -73,14 +73,14 @@
   }
  ],
  "bootstrap_range_yearly_excess": {
-  "lo": -0.0758,
-  "hi": 0.1143,
+  "lo": -0.0701,
+  "hi": 0.1171,
   "level": 0.9
  },
- "t_stat": 0.127,
- "placebo_percentile": 26.7,
- "deflated_sharpe": 0.1858,
- "n_trials": 370,
+ "t_stat": 0.207,
+ "placebo_percentile": 31.7,
+ "deflated_sharpe": 0.1695,
+ "n_trials": 1068,
  "evidence_label": "Insufficient history",
  "tier": "PROVISIONAL_LT_10Y_NOT_PASSED",
  "switch_on_test1": {
@@ -92,16 +92,14 @@
    "provisional_tier": false
   }
  },
- "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (11 Dec 2026)",
+ "step5_audit": "W4 report: AUDIT_CONFIRMED (9 Dec 2026); this re-run: AUDIT_CONFIRMED (18 Dec 2026; the same model numbers as the audited MB-2 re-run of 17 Dec 2026). Grade split caveat (audit): 77 of 205 buys have no sector reading (the sectoral index history in the store starts in Oct 2024), which pushes them to B or WATCH; only 128 buys had a real sector check, and B and WATCH averaged more than A+ - information only, the halving stays OFF",
  "flags_dividends": [
   "DIVIDENDS_CREDITED_PRE_SLAB_TAX"
  ],
  "verdict": {
   "result": "FAIL",
   "failed_criteria": [
-   "C1",
-   "C2",
-   "C3"
+   "C1"
   ],
   "basis": "next_open",
   "basis_note": "the published verdict fills at the next open (B8, D24)"
@@ -110,28 +108,28 @@
   "status": "ok",
   "basis": "t1_vwap",
   "label": "fills at the day's average price (T+1 VWAP) - closest to how you order from the ~10:40 list",
-  "cagr": 0.1042,
-  "max_drawdown": -0.2599,
-  "sharpe": 0.3319,
-  "costs_inr": 57451.47,
-  "buys": 204,
-  "trade_win_rate": 0.3804,
+  "cagr": 0.1031,
+  "max_drawdown": -0.2558,
+  "sharpe": 0.3247,
+  "costs_inr": 58173.02,
+  "buys": 206,
+  "trade_win_rate": 0.3763,
   "next_open": {
-   "cagr": 0.1097,
-   "max_drawdown": -0.2636,
-   "sharpe": 0.3667,
-   "costs_inr": 58391.12,
-   "buys": 204,
-   "trade_win_rate": 0.3696
+   "cagr": 0.1155,
+   "max_drawdown": -0.249,
+   "sharpe": 0.4004,
+   "costs_inr": 59045.42,
+   "buys": 205,
+   "trade_win_rate": 0.3622
   },
-  "vwap_minus_open_cagr": -0.0055,
+  "vwap_minus_open_cagr": -0.0124,
   "verdict_information_only": "FAIL",
   "verdict_basis": "next open (B8, D24): the published verdict fills at the next session's open",
   "source": "report execution_variants.default_50q_50m_post_tax.t1_vwap"
  },
  "model_risk_adjusted": {
-  "sharpe": 0.3667,
-  "sortino": null,
+  "sharpe": 0.4004,
+  "sortino": 0.5292,
   "basis": "post-tax daily returns, backtest.curve_metrics (G057)"
  },
  "per_year_returns": {
@@ -161,36 +159,36 @@
     "from": "2023-12-29",
     "to": "2024-12-31",
     "partial": false,
-    "model_post_tax": 0.187333,
+    "model_post_tax": 0.207323,
     "nifty50_tri": 0.100891,
     "blend": 0.17969,
-    "excess_vs_nifty50_points": 0.086442
+    "excess_vs_nifty50_points": 0.106432
    },
    {
     "year": 2025,
     "from": "2024-12-31",
     "to": "2025-12-31",
     "partial": false,
-    "model_post_tax": -0.11776,
+    "model_post_tax": -0.104717,
     "nifty50_tri": 0.118836,
     "blend": 0.000995,
-    "excess_vs_nifty50_points": -0.236596
+    "excess_vs_nifty50_points": -0.223553
    },
    {
     "year": 2026,
     "from": "2025-12-31",
-    "to": "2026-12-08",
+    "to": "2026-12-11",
     "partial": true,
-    "model_post_tax": 0.027039,
-    "nifty50_tri": 0.002729,
-    "blend": -0.01385,
-    "excess_vs_nifty50_points": 0.02431
+    "model_post_tax": 0.017145,
+    "nifty50_tri": 0.002207,
+    "blend": -0.024007,
+    "excess_vs_nifty50_points": 0.014938
    }
   ],
   "total": {
-   "model_post_tax": 0.512887,
-   "nifty50_tri": 0.484725,
-   "blend": 0.567607
+   "model_post_tax": 0.546063,
+   "nifty50_tri": 0.483951,
+   "blend": 0.551463
   },
   "compounds_to_total": true,
   "basis": "calendar years; each year from the last close of the year before (the window's first close for the first year); model after costs and tax, indices total return (no costs, no tax); excess = model minus NIFTY 50 TRI, in percentage points of that year",
@@ -198,54 +196,129 @@
  },
  "last_12_months_in_sample": {
   "caveat": "not unseen data (BA-3): the whole window, its last 12 months included, was seen while the model and its rules were chosen; the paper clock is the real test",
-  "last_12_months_from": "2025-12-08",
+  "last_12_months_from": "2025-12-11",
   "post_tax": {
-   "before_last_12_months": 0.1327,
-   "last_12_months": 0.0439
+   "before_last_12_months": 0.1448,
+   "last_12_months": 0.0322
   },
   "pre_tax": {
-   "before_last_12_months": 0.1392,
-   "last_12_months": 0.0441
+   "before_last_12_months": 0.1524,
+   "last_12_months": 0.0322
   },
-  "source": "report variants.default_50q_50m.in_sample_vs_oos (older name of the same split; both halves in-sample)"
+  "source": "report variants.default_50q_50m.last_12_months_in_sample"
  },
  "long_history": {
-  "status": "MISSING",
-  "reason": "this report has no long-history benchmark block (backtest.py writes it from MB-2 on); the long TRI files are not fetched yet (G051)"
+  "status": "ok",
+  "note": "information only - each index over its longest file history; the verdict uses the backtest window (benchmarks); the long-history files are fetched in plan item MB-4 (G051 files)",
+  "lines": {
+   "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": {
+    "cagr": 0.17773128,
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-11",
+    "max_drawdown": -0.61553728,
+    "rule": "50% NIFTY200 Momentum 30 TRI + 50% NIFTY200 Quality 30 TRI, reset to 50/50 at the close of the last common session of each calendar month (batch B2 design choice B2-4); no costs, no tax - an index line like the TRIs; the index-fund shadow is the after-cost, after-tax comparison",
+    "sessions": 5382,
+    "status": "ok",
+    "years": 21.6947
+   },
+   "NIFTY 50 TRI": {
+    "cagr": 0.13754863,
+    "files": [
+     "nifty50_tri.csv",
+     "nifty50_tri_long.csv"
+    ],
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-11",
+    "max_drawdown": -0.59495165,
+    "sessions": 5382,
+    "status": "ok",
+    "years": 21.6947
+   },
+   "NIFTY200 MOMENTUM 30 TRI": {
+    "cagr": 0.18282158,
+    "files": [
+     "nifty200_momentum30_tri.csv",
+     "nifty200_momentum30_tri_long.csv"
+    ],
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-11",
+    "max_drawdown": -0.67693677,
+    "sessions": 5382,
+    "status": "ok",
+    "years": 21.6947
+   },
+   "NIFTY200 QUALITY 30 TRI": {
+    "cagr": 0.16906201,
+    "files": [
+     "nifty200_quality30_tri.csv",
+     "nifty200_quality30_tri_long.csv"
+    ],
+    "first_date": "2005-04-01",
+    "last_date": "2026-12-11",
+    "max_drawdown": -0.55572511,
+    "sessions": 5382,
+    "status": "ok",
+    "years": 21.6947
+   }
+  }
  },
- "latest_rerun": {
-  "status": "AUDIT_CONFIRMED",
-  "written_by": "hand (Check 2 fix batch, 17 Dec 2026) from the re-run report and its independent audit - not computed by backtest_evidence.py",
-  "source": "plan/Decision_Register.md D110 / D122 (Check 2 fix batch, 17 Dec 2026): numbers from the report below; independent india-backtest-auditor pass 17 Dec 2026: AUDIT_CONFIRMED (re-run byte-identical)",
-  "report": "backtest_2026-12-11_758aced727_4f237304_mb2.json",
-  "report_sha256": "88b87a1c4d22e8e1e739f514ef408bb3a48adcc787040460d2ab198c899f45dd",
-  "inputs_sha256": "758aced7279261d5208b07642da4eb82e59bd10fe51acebea97520622a3e2ba3",
-  "report_location": "branch backtest-log commit 1d292a0 (engine main 4f23730, market-data bbf7a36, store to 2026-12-16, --end 2026-12-11); the RN-2 families report beside it: backtest_2026-12-11_758aced727_4f237304_rn2_families.json",
-  "window": {
-   "from": "2022-12-16",
-   "to": "2026-12-11",
-   "years": 4.0
+ "setup_grade_split": {
+  "status": "ok",
+  "label": "grade over checks (1) trend, (2) sector (the live sector_trend rule and map on the store's sectoral index history, no look-ahead), (3) stretch, (5) volatility; check (4) results not replayed; grade_price_only = checks (1), (3), (5) as in RN-2 - never the live grade",
+  "basis": "history replay of the verdict run's buys (family 8), closed round trips after all costs, pre-tax per trade",
+  "not_replayed": {
+   "results": "check (4) not replayed - no history of results dates in the store"
   },
-  "basis": "post-tax default_50q_50m, next-open fills, in-sample (the whole window was seen while the rules were chosen)",
-  "verdict": {
-   "result": "FAIL",
-   "failed_criteria": [
-    "C1"
-   ]
+  "grades": {
+   "A+": {
+    "trades": 34,
+    "open": 7,
+    "win_rate": 0.411765,
+    "avg_net_return_pct": 2.751455,
+    "profit_factor": 1.557591,
+    "too_few_trades": false,
+    "evidence": "information only"
+   },
+   "B": {
+    "trades": 78,
+    "open": 11,
+    "win_rate": 0.371795,
+    "avg_net_return_pct": 4.833759,
+    "profit_factor": 1.392568,
+    "too_few_trades": false,
+    "evidence": "enough trades to propose"
+   },
+   "INCOMPLETE": {
+    "trades": 0,
+    "open": 0,
+    "win_rate": null,
+    "avg_net_return_pct": null,
+    "profit_factor": null,
+    "too_few_trades": true,
+    "evidence": "too few trades"
+   },
+   "UNGRADED": {
+    "trades": 0,
+    "open": 0,
+    "win_rate": null,
+    "avg_net_return_pct": null,
+    "profit_factor": null,
+    "too_few_trades": true,
+    "evidence": "too few trades"
+   },
+   "WATCH": {
+    "trades": 70,
+    "open": 1,
+    "win_rate": 0.342857,
+    "avg_net_return_pct": 3.73594,
+    "profit_factor": 1.387194,
+    "too_few_trades": false,
+    "evidence": "enough trades to propose"
+   }
   },
-  "model_post_tax": {
-   "cagr": 0.1155,
-   "max_drawdown": -0.249,
-   "sharpe": 0.4,
-   "sortino": 0.529,
-   "annual_turnover": 2.17
-  },
-  "benchmarks_cagr": {
-   "NIFTY 50 TRI": 0.1041,
-   "NIFTY200 MOMENTUM 30 TRI": 0.1214,
-   "NIFTY200 QUALITY 30 TRI": 0.1084,
-   "BLEND 50/50 MOMENTUM 30 + QUALITY 30 TRI": 0.1165
-  },
-  "note": "Criterion 1 needs 12.41% a year (NIFTY 50 TRI + 2 points) and misses by 0.86 points; criteria 2-5 pass. This re-run fixes the look-ahead found in Check 2 (AR-D30: the series-review exclusion now starts at the residual date, never before) and uses 12 reviewed series rows (10 cleared, PNBHOUSING and MAHLOG excluded). Deflated Sharpe 0.19 at 943 trials (an upper bound). One 4-year in-sample path: switch-on test 1 stays NOT MET. The evidence above (bootstrap, per-year rows, your execution) is still the audited 8 Dec report."
+  "min_trades_per_grade": 30,
+  "adopt_min_closed_trades_per_grade": 60,
+  "halving_line": "Halving B quantities on tickets is proposed only at 60+ closed trades per grade (A+ and B) and Jay's yes (D85 choice 1); not yet.",
+  "proposal_ready": false
  }
 }
