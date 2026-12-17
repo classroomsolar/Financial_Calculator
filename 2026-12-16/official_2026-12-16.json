@@ -2,15 +2,55 @@
  "schema_version": 1,
  "kind": "official_redflag_items",
  "date": "2026-12-16",
- "updated_at_ist": "2026-12-16T19:21:58+05:30",
+ "updated_at_ist": "2026-12-17T19:22:12+05:30",
  "counts": {
-  "items": 9,
+  "items": 12,
   "by_source": {
+   "ibbi_public_announcements": 1,
    "rbi_press_releases": 5,
-   "sebi_rss": 4
+   "sebi_rss": 6
   }
  },
  "items": [
+  {
+   "source": "ibbi_public_announcements",
+   "source_name": "IBBI public announcements (insolvency, liquidation, pre-pack)",
+   "source_kind": "official",
+   "title": "Public Announcement of Voluntary Liquidation Process: BANSAL ASSOCIATES PRIVATE LIMITED",
+   "link": "https://ibbi.gov.in/uploads/announcement/2026-12-17-144231-bihls-12589fe765080f144a0cf433d38673dc.pdf",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Public Announcement of Voluntary Liquidation Process. Corporate debtor: BANSAL ASSOCIATES PRIVATE LIMITED.",
+   "category": "public announcement of voluntary liquidation process",
+   "subject": "BANSAL ASSOCIATES PRIVATE LIMITED",
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement order in the matter of Aavishkaar India Micro Venture Capital Fund",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-aavishkaar-india-micro-venture-capital-fund_106335.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement order in the matter of Aavishkaar India Micro Venture Capital Fund",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
+  {
+   "source": "sebi_rss",
+   "source_name": "SEBI RSS (press releases, circulars, orders)",
+   "source_kind": "official",
+   "title": "Settlement order In the matter of Stakeboat Capital Trust II",
+   "link": "https://www.sebi.gov.in/enforcement/orders/dec-2026/settlement-order-in-the-matter-of-stakeboat-capital-trust-ii_106334.html",
+   "published_ist": "2026-12-16T00:00:00+05:30",
+   "date_only": true,
+   "raw_text": "Settlement order In the matter of Stakeboat Capital Trust II",
+   "category": "enforcement/orders",
+   "subject": null,
+   "first_seen_ist": "2026-12-17T19:22:12+05:30"
+  },
   {
    "source": "sebi_rss",
    "source_name": "SEBI RSS (press releases, circulars, orders)",
