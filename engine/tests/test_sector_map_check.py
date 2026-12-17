@@ -43,17 +43,17 @@ def test_probe_record_lists_every_mapped_index_with_its_share():
     # the known URLs come from sources.json (read from the index pages); the rest are derived and say so
     psu = rec["indices"]["Nifty PSU Bank"]
     assert psu["status"] == "ok" and psu["url"].endswith("ind_niftypsubanklist.csv") and "sources.json" in psu["url_basis"]
-    auto = rec["indices"]["Nifty Auto"]
-    assert auto["url"] == "https://www.niftyindices.com/IndexConstituent/ind_niftyautolist.csv"
-    assert auto["status"] == "URL_NOT_FOUND" and "to verify on the runner" in auto["url_basis"]
+    metal = rec["indices"]["Nifty Metal"]          # G246 (D133): Nifty Auto left the map (PROXY); a derived URL
+    assert metal["url"] == "https://www.niftyindices.com/IndexConstituent/ind_niftymetallist.csv"
+    assert metal["status"] == "URL_NOT_FOUND" and "to verify on the runner" in metal["url_basis"]
     g = {x["group"]: x for x in rec["groups"]}
     pub = g["Financial Services / Public Sector Bank"]
     want_in = [r["symbol"] for r in rows if r["bank"] and r["basic_industry"] == "Public Sector Bank"]
     assert pub["nifty500_members"] == len(want_in) and pub["status"] == "ok"
     assert pub["share"] == round(pub["in_index"] / pub["nifty500_members"], 4)
     assert (pub["verdict"] == "-> PROXY candidate") == (pub["share"] < 0.5)
-    assert g["Automobile and Auto Components"]["status"] == "URL_NOT_FOUND"
-    assert "Nifty Auto" in rec["not_read"] and "Nifty Cement" not in rec["not_read"]
+    assert g["Metals & Mining"]["status"] == "URL_NOT_FOUND" and "Automobile and Auto Components" not in g
+    assert "Nifty Metal" in rec["not_read"] and "Nifty Cement" not in rec["not_read"]
     assert any("SECTOR_MAP_CHECK | Financial Services / Public Sector Bank -> Nifty PSU Bank | share" in x
                for x in smc.lines(rec))
 
@@ -93,7 +93,8 @@ def test_g246_the_seven_indices_use_the_links_read_from_their_pages():
     names = {g["index"] for g in smc.groups(m, rows)}
     seven = {"Nifty Capital Goods", "Nifty Chemicals", "Nifty Construction", "Nifty Consumer Services",
              "Nifty Financial Services", "Nifty Power", "Nifty Telecommunications"}
-    assert seven <= names and {n.lower() for n in seven} == set(smc.PAGE_READ)
+    assert {n.lower() for n in seven} == set(smc.PAGE_READ)
+    assert seven - {"Nifty Financial Services"} <= names     # Financial Services left the map after the check (D133)
     for n in seven:
         url, basis = smc.url_for(n, smc.known_urls())
         assert url.startswith(smc.BASE) and url.endswith(".csv") and url != smc.derived_url(n)

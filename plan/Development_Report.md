@@ -1898,6 +1898,19 @@ does not).
 * Choices (D132): the browser prompt runs every day, the engine row weekly [Medium - Jay may want weekly]; buy charges at today's rates in the browser (PR4 tolerance Rs 0.25) [Medium]; all lots = one demat (no demat column); an unpriced lot or a demerger check stops the TRIM check for the whole stock [High]; buttons are not counted as options for the 'i' [Medium].
 * Open: G251 (`newsfeed.py:339` `tracked_from` still says 'next open'). Live proof: the next list carries `profit_review_goal_daily_pct`.
 
+### 3A.33 G246 sector-map check and map change (17 Dec 2026, #176, #PRN; register D133)
+
+* What it is: the DH-4 follow-up G246, built by the lead, merged on green fresh-clone and GitHub checks; the map PR on Jay's explicit yes (D85, "Merge whatever is required", 17 Dec 2026 about 23:52 IST).
+
+| Order | Item | PR | main sha | What |
+|---|---|---|---|---|
+| 1 | G246 links | #176 | `be4fc9d` | `sector_map_check.py`: the 7 indices use the 'Index Constituent' link read from their own niftyindices page (e.g. `ind_niftyCapitalGoods_list.csv`, `ind_niftyfinancelist.csv`); a failed link -> the page is read once on the runner; tests 2 new. Fresh clone: 3095 passed, 2 skipped; dry run PASS, schema 2.1 |
+| 2 | G246 map | #PRN | (this PR) | `sector_index_map.json`: Auto, Financial Services, Healthcare, IT -> PROXY (index null, basis names run 50125640617, share and old index); `sector_trend.RULE` text; glossary illustration (Nifty Metal); sample file regenerated; tests 2 new, bank tests pinned to the old FS row |
+
+* Probe run 50125640617 (17 Dec 2026 about 23:54 IST): all 20 indices read; shares in D133 (2).
+* Live proof: the next evening run fetches 13 sector indices + 3 bank indices; BUY rows in the four industries show kind PROXY.
+
+
 ### 3B.0 The news engine in one picture (plain words)
 
 1. Sir uploads the four papers (FE, ET, Mint, BS) and any magazine as PDFs to his Google Drive folder.

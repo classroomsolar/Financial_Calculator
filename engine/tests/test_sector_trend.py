@@ -108,7 +108,7 @@ def test_map_covers_every_universe_industry_with_a_basis_line():
         assert v.get("basis"), k
         assert v.get("index") is None or isinstance(v["index"], str)
     names = st.index_names(m)
-    assert len(names) == len(set(names)) and "Nifty Auto" in names and "Nifty IT" in names
+    assert len(names) == len(set(names)) and "Nifty Metal" in names and "Nifty Power" in names
     assert not set(names) & set(backfill.INDICES)        # never fetched twice under two lists
 
 
@@ -319,13 +319,22 @@ def test_pipeline_tags_a_buy_when_the_store_holds_a_falling_sector_index(tmp_pat
 BANK_IDX = ("Nifty PSU Bank", "Nifty Private Bank", "Nifty Bank")
 
 
+def _fs_index_map():
+    """The live map with Financial Services still on Nifty Financial Services (its row before G246, D133): the bank
+    fallback mechanics below are tested against a sector that HAS an index. The live map's PROXY row is tested in
+    test_g246_live_map_*."""
+    m = st.load_map()
+    m["map"]["Financial Services"] = {"index": "Nifty Financial Services", "basis": "fixture: the row before G246"}
+    return m
+
+
 def _bank_trends(banks, bars_by_index=None):
     """FS index UP; PSU Bank FALLING; Private Bank UP; Nifty Bank DIP_IN_RISING (FLAT). SYNTHETIC levels."""
     shapes = {"Nifty Financial Services": UP, "Nifty PSU Bank": FALLING, "Nifty Private Bank": UP,
               "Nifty Bank": DIP_IN_RISING}
     idx = bars_by_index if bars_by_index is not None else {k: bars(v) for k, v in shapes.items()}
     members = {"Financial Services": ["SBIN", "HDFCBANK", "OTHB", "CUB", "BAJFINANCE"]}
-    return st.build(idx, members, {}, ASOF, st.load_map(), banks=banks)
+    return st.build(idx, members, {}, ASOF, _fs_index_map(), banks=banks)
 
 
 BANKS = {"SBIN": "Public Sector Bank", "HDFCBANK": "Private Sector Bank", "OTHB": "Other Bank", "CUB": None}
@@ -368,7 +377,8 @@ def test_bank_without_sub_class_keeps_the_financial_services_mapping_and_says_wh
 
 
 def test_non_bank_financial_services_row_is_unchanged():
-    old = st.build({"Nifty Financial Services": bars(UP)}, {"Financial Services": ["BAJFINANCE"]}, {}, ASOF)
+    old = st.build({"Nifty Financial Services": bars(UP)}, {"Financial Services": ["BAJFINANCE"]}, {}, ASOF,
+                   _fs_index_map())
     tr = _bank_trends(BANKS)
     assert st.row_view("Financial Services", tr, "BAJFINANCE") == st.row_view("Financial Services", old)
     assert st.row_view("Financial Services", tr) == st.row_view("Financial Services", old)
@@ -390,7 +400,7 @@ def test_a_bank_index_without_a_value_on_the_signal_close_falls_back_to_financia
 
 
 def test_a_fault_in_the_bank_lookup_never_stops_the_trends(monkeypatch):
-    m = st.load_map()
+    m = _fs_index_map()
     m["bank_sub_map"] = {"sector": "Financial Services", "rows": "broken"}
     tr = st.build({"Nifty Financial Services": bars(UP)}, {"Financial Services": ["SBIN"]}, {}, ASOF, m,
                   banks={"SBIN": "Public Sector Bank"})
@@ -465,8 +475,8 @@ def test_pipeline_tags_a_psu_bank_buy_by_nifty_psu_bank(tmp_path):
     assert any(x["code"] == "SECTOR_AGAINST" and "Nifty PSU Bank" in x["text"] for x in buy[bank]["case_against"]) \
         or len(buy[bank]["case_against"]) == 2
     others = [r for s, r in buy.items() if r["sector"] == "Financial Services" and s != bank]
-    for r in others:
-        assert r["sector_trend"]["index"] == "Nifty Financial Services" and r["sector_trend"]["tag"] is None
+    for r in others:                     # G246 (D133): Financial Services is a PROXY row; never the index again
+        assert r["sector_trend"]["kind"] == "PROXY" and r["sector_trend"]["index"] is None
     s = doc["pipeline_status"]["sources"]["sector_trend"]
     assert s["banks"] >= 1 and s["bank_error"] is None           # every bank of the universe gets a group
     # the list itself is unchanged by the bank sub-map (display only)
@@ -491,7 +501,8 @@ def test_pipeline_fault_reading_a_bank_index_keeps_financial_services_with_its_r
     doc = H.run(e, now=now, mode="morning", clock=lambda: now)["doc"]
     assert V.validate(doc, require_version="2.1") == []
     v = {r["symbol"]: r for r in doc["todays_list"]["buy"]}[bank]["sector_trend"]
-    assert v["index"] == "Nifty Financial Services" and v["state"] == "UP" and v["tag"] is None
+    # G246 (D133): the fallback is the Financial Services view, now the PROXY median, never a guessed index
+    assert v["kind"] == "PROXY" and v["index"] is None and v.get("tag") is None
     assert "Nifty PSU Bank" in v["basis"] and "not read" in v["basis"]
     s = doc["pipeline_status"]["sources"]["sector_trend"]
     assert s["status"] in ("ok", "stale") and "damaged index file" in (s["bank_error"] or "")
@@ -536,3 +547,29 @@ def test_build_docstring_names_sector_against_check_7():
     """AR-E20 (D121 (1)): since DH-3b the sector check is case-against check 7, not 9."""
     doc = tl.build.__doc__
     assert "case-against check 7" in doc and "check 9" not in doc
+
+
+# ---------------------------------------------------------------- G246 (D133): the registered one-half rule applied
+G246_PROXY = {"Automobile and Auto Components": "Nifty Auto", "Financial Services": "Nifty Financial Services",
+              "Healthcare": "Nifty Healthcare Index", "Information Technology": "Nifty IT"}
+
+
+def test_g246_live_map_proxy_rows_name_the_check_and_the_old_index():
+    m = st.load_map()
+    for sector, old in G246_PROXY.items():
+        row = m["map"][sector]
+        assert row["index"] is None and "50125640617" in row["basis"] and f"Before: index {old}." in row["basis"]
+        assert old not in st.index_names(m)
+    assert "50125640617" in m["check"] and m["asof"] == "2026-12-17"
+    kept = {k for k, v in m["map"].items() if v["index"]}
+    assert len(kept) == 13 and {"Capital Goods", "Power", "Telecommunication", "Metals & Mining"} <= kept
+    assert "PROXY median" in m["bank_sub_map"]["no_sub_class"]["basis"]
+
+
+def test_g246_live_map_bank_without_sub_class_reads_the_financial_services_proxy():
+    members = {"Financial Services": ["CUB", "BAJFINANCE", "F2", "F3"]}
+    mb = {s: bars(UP) for s in members["Financial Services"]}
+    tr = st.build({"Nifty Financial Services": bars(FALLING)}, members, mb, ASOF, st.load_map(), banks={"CUB": None})
+    v = st.row_view("Financial Services", tr, "CUB")
+    assert v["kind"] == "PROXY" and v["index"] is None and v["tag"] is None       # the old index is no longer read
+    assert "no NSE basic-industry sub-class" in v["basis"]

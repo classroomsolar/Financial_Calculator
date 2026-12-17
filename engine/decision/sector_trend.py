@@ -39,7 +39,7 @@ RULE = ("Sector against (G166, Jay's addition S16, D85): a BUY whose sector inde
         "The index is the NSE sectoral price index mapped to the stock's NSE industry (engine/config/"
         "sector_index_map.json); a bank follows its NSE sub-class (Public Sector Bank -> Nifty PSU Bank, Private "
         "Sector Bank -> Nifty Private Bank, another bank sub-class -> Nifty Bank; no sub-class -> the Financial "
-        "Services index, and the basis line says why); an industry without an index uses the median daily return of its member stocks, "
+        "Services view, and the basis line says why); an industry without an index uses the median daily return of its member stocks, "
         "labelled PROXY. No value on the signal close or fewer than 70 sessions -> no tag, and the case-against "
         "check is listed as not checked with the reason. Display only: the tag never blocks, sizes or changes a "
         "BUY; a quantity effect can come only through the S17 setup grade, on paper first.")
