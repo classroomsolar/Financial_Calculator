@@ -856,3 +856,27 @@ def test_pc_backfill_never_fills_dates_before_the_corporate_action_check_range(t
     assert "BEFORE_CA_RANGE 2024-07-03" in capsys.readouterr().out
     assert manifest(st)["symbols"]["Z"]["series_unresolved_dates"] == ["2024-07-03", "2024-07-04", "2024-07-05",
                                                                         "2024-07-08"]
+
+
+def test_pc_backfill_bars_survive_a_later_full_refetch(tmp_path):
+    """The daily job refetches a symbol in full when NSE revises a stored close (merge_refetch: the refetched bar
+    wins). On a PC_BACKFILL date the refetch brings back only the MCP's bond row; the rebuilt EQ bar must be kept
+    and the date must not return to series_unresolved_dates."""
+    from universe import pc_backfill
+    st = tmp_path / "store"
+    backfill.run(st, ["X", "Z"], F(PcCollide()), log=lambda *_: None)
+    assert pc_backfill.main(["apply", "--store", str(st), "--files", str(_bhav_files(tmp_path / "bhav"))]) == 0
+    later = dt.date(2026, 12, 7)
+
+    class Revised(PcCollide):
+        def __init__(self):
+            super().__init__(last=later, revise=("Z", LAST))
+    mcp = Revised()
+    backfill.run(st, ["X", "Z"], F(mcp), log=lambda *_: None)
+    z = manifest(st)["symbols"]["Z"]
+    assert any("REVISION" in n for n in z.get("notes") or [])                 # the full refetch did happen
+    dates = {b["date"]: b for b in store.read_bars(store.raw_path(st, "Z"))}
+    for d in PC_LOST:
+        assert dates[d.isoformat()]["series"] == "EQ" and dates[d.isoformat()]["close"] == px("Z", d)
+    assert z["series_unresolved_dates"] == []
+    assert z["pc_backfill"]["dates"] == [d.isoformat() for d in PC_LOST]

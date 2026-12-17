@@ -211,6 +211,7 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
             notes += n2
             # never replace: NSE's MCP window rolls, so the refetch may not reach the oldest stored bars (DATA-17)
             merged, kept = store.merge_refetch(old, store.bars_from_mcp(rows))
+            merged = _keep_pc_backfill(old, merged, entry)
             if kept:
                 notes.append(f"REFETCH_MERGED: {kept} stored bar(s) the refetch did not return were kept")
     elif not old:
@@ -221,6 +222,21 @@ def update_symbol(st: Path, man: dict, f: Fetcher, sym: str, target: str) -> dic
     merged = [b for b in merged if b["date"] <= target]
     merged, repairs = _repair_series(f, sym, merged, entry)
     return _store_and_adjust(st, man, f, sym, target, start, merged, entry, notes, repairs)
+
+
+def _keep_pc_backfill(old: list[dict], merged: list[dict], entry: dict) -> list[dict]:
+    """G042 (MB-5): a date rebuilt from Jay's PC bhavcopy files (manifest pc_backfill.dates) keeps its stored bar when
+    a full refetch brings back no normal-series row for it (NSE's MCP still holds only the bond / T0 row there), so a
+    revision refetch never undoes the backfill. A normal-series row from the refetch still wins (NSE's own data)."""
+    pcd = set((entry.get("pc_backfill") or {}).get("dates") or [])
+    if not pcd:
+        return merged
+    by = {b["date"]: b for b in merged}
+    stored = {b["date"]: b for b in old}
+    for d in pcd:
+        if d in stored and (d not in by or (by[d].get("series") or "EQ") not in store.NORMAL_SERIES):
+            by[d] = stored[d]
+    return [by[d] for d in sorted(by)]
 
 
 def _dividends_pending(entry: dict, target: str) -> bool:
