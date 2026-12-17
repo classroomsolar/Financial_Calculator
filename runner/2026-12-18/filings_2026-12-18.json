@@ -1,0 +1,62 @@
+{
+ "schema_version": "filings-facts-1.0",
+ "kind": "nse_filing_facts",
+ "date": "2026-12-18",
+ "generated_at_ist": "2026-12-17T19:21:43+05:30",
+ "mode": "runner_rss",
+ "synthetic": false,
+ "status": "OK",
+ "feeds": {
+  "Announcements": "ok",
+  "Board Meetings": "ok",
+  "Corporate Actions": "quiet",
+  "Financial Results": "stale_source",
+  "Insider Trading": "ok",
+  "Reason For Encumbrance": "undated"
+ },
+ "feed_notes": {
+  "Announcements": "duplicates dropped: 40",
+  "Corporate Actions": "newest item 2026-12-17T06:12+05:30 is before the window",
+  "Financial Results": "newest item 2026-11-03T10:29+05:30 is more than 7 days old (frozen feed); results flags come from the Announcements feed",
+  "Insider Trading": "duplicates dropped: 39",
+  "Reason For Encumbrance": "duplicates dropped: 14; 6 item(s) without pubDate: 0 new by the seen-set, dated by the fetch time"
+ },
+ "items": [],
+ "events": [
+  {
+   "symbol": "PARKHOSPS",
+   "company": "Park Medi World Limited",
+   "kind": "BOARD_MEETING",
+   "meeting_date": "2026-12-22",
+   "date_text": "22-Dec-2026",
+   "link": "https://nsearchives.nseindia.com/corporate/PARKMEDIWORLD2025_17122026191320_bmintimarion1712.pdf",
+   "feed_date": "2026-12-17T19:13:47+05:30",
+   "source": "NSE-RSS Board Meetings",
+   "summary": "Built by code from NSE's Board Meetings feed: the company notified a board meeting on 2026-12-22. A dated event for the case against (results soon), never a red flag. Verify on the NSE link."
+  }
+ ],
+ "events_skipped": [
+  {
+   "symbol": null,
+   "company": "Urban Enviro Waste Management Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/URBANENVIRO_17122026154914_BM_Notice_NSE.pdf",
+   "feed_date": "2026-12-17T15:49:22+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Urban Enviro Waste Management Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_21662_WebXMLFile_20261217_155358505.xml",
+   "feed_date": "2026-12-17T15:54:00+05:30",
+   "reason": "UNRESOLVED"
+  },
+  {
+   "symbol": null,
+   "company": "Ansal Properties & Infrastructure Limited",
+   "link": "https://nsearchives.nseindia.com/corporate/xbrl/PRIOR_INTIMATION_331_WebXMLFile_20261217_172144424.xml",
+   "feed_date": "2026-12-17T17:21:46+05:30",
+   "reason": "UNRESOLVED"
+  }
+ ],
+ "note": "NSE exchange-filing red flags as facts, fetched from NSE's six filings RSS feeds by the GitHub runner and built by code (plan item RU-2, engine/news/filings_build.py; type by the red-flag keyword table, level by the engine's rules). Own-words summaries; verify every item on its NSE link. Research only; no orders."
+}
