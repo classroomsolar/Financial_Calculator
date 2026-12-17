@@ -216,6 +216,14 @@ def residual_dates(entry: dict) -> list[str]:
                    if f.startswith("CA_RESIDUAL_ABOVE_12PCT ") and len(f.split()) > 1})
 
 
+def series_cut(entry: dict, asof: str) -> str | None:
+    """G001: the latest unadjusted-demerger or corporate-action-residual date on or before asof (None when there is
+    none). The adjusted series is not trusted ACROSS that date, so every reader of the series (peak_staircases,
+    month_end_closes, order_helper_data) starts there. One helper for all three (Q1 audit I1, 17 Dec 2026)."""
+    cut = [d for d in demerger_dates(entry) + residual_dates(entry) if d <= asof]
+    return max(cut) if cut else None
+
+
 CASH_EVENT_UNREAD_WATCH_SESSIONS_DEFAULT = 20   # G158: model.json cash_event_unread_watch_sessions when missing
 
 
@@ -587,14 +595,14 @@ def peak_staircases(ps: PriceStore, symbols: list[str], asof: str) -> dict:
         if not bars:
             out["skipped"][sym] = "PRICE_SOURCE_FAILED: no bar on or before the data date"
             continue
-        cut = [d for d in demerger_dates(e) + residual_dates(e) if d <= asof]
-        start = max(cut) if cut else bars[0]["date"]
+        cut = series_cut(e, asof)
+        start = cut or bars[0]["date"]
         read = cash_adjustments(ps, sym, e)["read"]
         series = [x for x in cash_adjusted_series(bars, read, asof) if x[0] >= start]
         if not series:
             out["skipped"][sym] = f"SERIES_REVIEW: no bar on or after the flagged date {start}"
             continue
-        out["symbols"][sym] = {"from": series[0][0] if not cut else start, "points": staircase(series)}
+        out["symbols"][sym] = {"from": start if cut else series[0][0], "points": staircase(series)}
     return out
 
 
@@ -611,6 +619,11 @@ def bar_on_or_after(bars: list[dict], day: str, last_allowed: str):
 ORDER_HELPER_SOURCE = "NSE official MCP get_stock_history (market-data store)"
 LOWS_N = 10           # G149 / S6: the 10-session low (D116 (6), backtest.swing_atr_stop lookback)
 ATR_N = 14            # ATR(14), Wilder (engine/algo/indicators.atr, the same code as backtest family 3 swing_atr)
+# M1 (Q1 audit, 17 Dec 2026): ATR(14) is worked out over the last ATR_WINDOW bars only, so only the bars the value
+# depends on are checked. Wilder smoothing gives the seed a weight of (13/14)^(250-14) ~ 3e-8, so the value equals the
+# whole-series ATR to the paisa; 250 bars = about one NSE trading year, short enough that an old bad bar (or a
+# 2022 gap) no longer removes the ATR for ever, long enough that the start never shows in the 2-decimal value.
+ATR_WINDOW = 250
 
 
 def _month_add(ym: str, k: int) -> str:
@@ -667,8 +680,7 @@ def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int 
         if "CORPORATE_ACTIONS_UNVERIFIED" in (e.get("flags") or []):
             out["skipped"][sym] = "CORPORATE_ACTIONS_UNVERIFIED: the adjusted series is not verified"
             continue
-        cut = [d for d in demerger_dates(e) + residual_dates(e) if d <= asof]
-        s = month_end_series(ps.adj(sym), asof, months, start=max(cut) if cut else None)
+        s = month_end_series(ps.adj(sym), asof, months, start=series_cut(e, asof))
         if s is None:
             out["skipped"][sym] = "PRICE_SOURCE_FAILED: no bar in the last 60 months up to the data date"
             continue
@@ -676,14 +688,18 @@ def month_end_closes(ps: PriceStore, symbols: list[str], asof: str, months: int 
     return out
 
 
-def lows_and_atr(bars: list[dict], asof: str) -> dict:
+def lows_and_atr(bars: list[dict], asof: str, start: str | None = None) -> dict:
     """G149: from split/bonus-adjusted bars dated on or before asof, the last 10 daily lows (oldest -> newest) and the
-    Wilder ATR(14) over the whole series (engine/algo/indicators.atr, as backtest.swing_atr_stop's input).
-    -> {"lows_10", "atr14", "store_date"} with a key left out and its reason in "skipped" {field: reason}."""
-    from algo import indicators as I
+    Wilder ATR(14) over the last ATR_WINDOW bars (engine/algo/indicators.atr, as backtest.swing_atr_stop's input).
+    start (series_cut: an unadjusted demerger / CA residual, G001) drops every bar before it; too few bars after it
+    skips the field with a SERIES_REVIEW reason naming the date (I1). -> {"lows_10", "atr14", "store_date"} with a
+    key left out and its reason in "skipped" {field: reason}."""
     # M2 (lead review): a bar with a bad close is kept, never silently dropped: it skips lows_10 when it is one of the
-    # last 11 bars (the 10 lows and the close before them) and atr14 when it is anywhere (true range needs each close)
-    use = [b for b in bars if isinstance(b, dict) and b.get("date") and str(b["date"]) <= asof]
+    # last 11 bars (the 10 lows and the close before them) and atr14 when it is in the ATR window (true range needs
+    # each close)
+    use = [b for b in bars if isinstance(b, dict) and b.get("date") and (start or "") <= str(b["date"]) <= asof]
+    short = (f"SERIES_REVIEW: unadjusted corporate action on {start} - short history after it, " if start
+             else "short history ")
     out: dict = {"skipped": {}}
     if not use or use[-1]["date"] != asof or not _good(use[-1].get("close")):
         why = f"no adjusted bar on the data date {asof} in the store"
@@ -692,27 +708,39 @@ def lows_and_atr(bars: list[dict], asof: str) -> dict:
     out["store_date"] = asof
     lows = [b.get("low") for b in use[-LOWS_N:]]
     if len(lows) < LOWS_N:
-        out["skipped"]["lows_10"] = f"short history ({len(lows)} of {LOWS_N} sessions)"
+        out["skipped"]["lows_10"] = f"{short}({len(lows)} of {LOWS_N} sessions)"
     elif not all(_good(x) for x in lows):
         out["skipped"]["lows_10"] = "a low is missing in the last 10 adjusted bars"
     elif not all(_good(b.get("close")) for b in use[-(LOWS_N + 1):]):
         out["skipped"]["lows_10"] = "a close is missing in the last 11 adjusted bars"
     else:
         out["lows_10"] = [round(x, 2) for x in lows]
-    hl = [(b.get("high"), b.get("low")) for b in use]
-    if len(use) <= ATR_N:
-        out["skipped"]["atr14"] = f"short history ({len(use)} bars; {ATR_N + 1} needed for ATR({ATR_N}))"
-    elif not all(_good(h) and _good(lo) for h, lo in hl):
-        out["skipped"]["atr14"] = "high / low missing on a bar in the store"
-    elif not all(_good(b.get("close")) for b in use):
-        out["skipped"]["atr14"] = "a close is missing on a bar in the store"
+    a, why = atr_window(use, start, ATR_N)
+    if why is None:
+        out["atr14"] = round(a, 2)
     else:
-        a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in use], ATR_N)[-1]
-        if _good(a):
-            out["atr14"] = round(a, 2)
-        else:
-            out["skipped"]["atr14"] = "ATR could not be worked out"
+        out["skipped"]["atr14"] = why
     return out
+
+
+def atr_window(use: list[dict], start: str | None = None, n: int = ATR_N) -> tuple[float | None, str | None]:
+    """M1 / I1 (Q1 audit): the one Wilder ATR(n) rule for the store's adjusted bars, used by lows_and_atr (order
+    helpers) and case_against.price_stats (check 4). `use` = the bars already limited to <= asof and >= start (the
+    series_cut date, G001; start only names it in the reason). Only the last ATR_WINDOW bars are read and checked.
+    -> (unrounded ATR, None) or (None, reason)."""
+    from algo import indicators as I
+    short = (f"SERIES_REVIEW: unadjusted corporate action on {start} - short history after it, " if start
+             else "short history ")
+    win = use[-ATR_WINDOW:]
+    hl = [(b.get("high"), b.get("low")) for b in win]
+    if len(win) <= n:
+        return None, f"{short}({len(win)} bars; {n + 1} needed for ATR({n}))"
+    if not all(_good(h) and _good(lo) for h, lo in hl):
+        return None, f"high / low missing on a bar in the last {ATR_WINDOW} bars of the store"
+    if not all(_good(b.get("close")) for b in win):
+        return None, f"a close is missing on a bar in the last {ATR_WINDOW} bars of the store"
+    a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in win], n)[-1]
+    return (a, None) if _good(a) else (None, "ATR could not be worked out")
 
 
 def tick_basis(raw_bars: list[dict], calendar: list[str], asof: str, order_day: str) -> tuple[tuple[str, float] | None, str | None]:
@@ -749,7 +777,7 @@ def order_helper_data(ps: PriceStore, symbols: list[str], asof: str, calendar: l
             why = "no trustworthy series in the store (failed, unreadable or unverified corporate actions)"
             out[sym] = {"skipped": {"lows_10": why, "atr14": why, "nse_tick": why}}
             continue
-        r = lows_and_atr(ps.adj(sym), asof)
+        r = lows_and_atr(ps.adj(sym), asof, start=series_cut(e, asof))   # I1: never across a G001 cut
         if table is None:
             r["skipped"]["nse_tick"] = tinfo["reason"]
         else:
