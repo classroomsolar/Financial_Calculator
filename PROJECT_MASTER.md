@@ -367,7 +367,7 @@ minutes later, on odd minutes (UTC crons; IST = UTC + 05:30):
 | daily-run morning backup | 10:45 Mon-Fri | `37 5 * * 1-5` | 11:07 | skip when a morning run succeeded today, or outside 09:00-15:30 IST (late slot) |
 | daily-run weekly | 09:05 Saturday | `57 3 * * 6` | 09:27 | skip when a weekly run succeeded this weekend, or outside Saturday 00:00 - Monday 09:00 IST (late slot; AUD-B-07) |
 | health check | 11:45 Mon-Fri | `11 6 * * 1-5` | 11:41 | none: one more record (AUD-B-03: the timer also starts it, so a day with no GitHub cron still gets checked) |
-| reader slot (G008) | first tick after 10:30 Mon-Fri | none | - | none: only today's news-facts line; red when missing (D64) |
+| reader slot (G008) | 10:31 Mon-Fri (one-off trigger set at ~10:15) | none | - | none: only today's news-facts line; red when missing (D64) |
 | filings late (D108) | 23:20 Mon-Fri | `13 18 * * 1-5` | 23:43 | the cron skips when a timer run succeeded in the last 3 hours |
 
 Two triggers for one slot give ONE run: the concurrency group (`market-data`, `daily-run`) queues the second
@@ -380,7 +380,7 @@ market-data `trigger` (manual | timer).
 **The script and its setup steps live in `.github/scripts/outside_timer.gs`** (plan item OH-2, G108, 17 Dec 2026; one
 copy only - the setup, the re-paste steps and the Step R.1 probes are its header comment; tests read that file). Since
 OH-2 it has 7 triggers: the five slots above (the health check now sends `trigger=timer`, `slot=daily`), `readerAlert`
-(G008: at the first 5-minute tick after 10:30 IST Mon-Fri, a `health_check.yml` run with `slot=reader_1030` that is red
+(G008: a daily ~10:15 trigger sets a one-off trigger for 10:31 IST Mon-Fri, which starts a `health_check.yml` run with `slot=reader_1030` that is red
 when news-facts has no line for today) and `filingsLate` (D108 (3): `filings_fetch.yml` at about 23:20 IST Mon-Fri; its
 23:43 cron then skips). A dispatch counts as accepted on HTTP 200 or 204 (G118); any other answer e-mails Jay once a day
 (G135).

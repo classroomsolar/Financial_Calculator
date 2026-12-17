@@ -20,7 +20,7 @@ claude_free true, a missing/FAILED/NO_PAPERS reader run is a note (state CLAUDE_
 Due times are judgement (PROJECT_MASTER 10.15, B3-8): a check is a problem only after its due time.
 
 OH-2 (G008, G085, G089):
-  slot reader_1030  the outside timer's readerAlert (first 5-minute tick after 10:30 IST, weekdays) runs ONLY the
+  slot reader_1030  the outside timer's readerAlert (a one-off trigger at 10:31 IST, weekdays) runs ONLY the
                     newspaper check: no line for today in news-facts runs.log (from either reader: the Claude 09:30
                     task, or the Gemini reader after GR-4) or a FAILED line = OPERATIONAL (D64 item 7); NO_PAPERS = note.
   timer_slots       (--timer-slots) every outside-timer slot's latest closed window must hold a run titled

@@ -13,12 +13,16 @@
 //   morningBackup   10:45 Mon-Fri (10:30-11:00)    daily_run.yml       mode=morning, trigger=timer
 //   weeklySaturday  09:05 Saturday (08:50-09:20)   daily_run.yml       mode=weekly, trigger=timer
 //   healthCheck     11:45 Mon-Fri (11:30-12:00)    health_check.yml    trigger=timer, slot=daily (G085)
-//   readerAlert     first 5-minute tick after 10:30 Mon-Fri, once a day
+//   readerAlert     10:15 Mon-Fri (10:00-10:30): sets ONE one-off trigger readerAlertFire for 10:31 IST (or
+//                   dispatches at once if it already is 10:31 or later); readerAlertFire deletes itself, then:
 //                                                  health_check.yml    trigger=timer, slot=reader_1030 (G008, D64: red
 //                                                  when today's newspaper facts line is missing - from either reader)
 //   filingsLate     23:20 Mon-Fri (23:05-23:35)    filings_fetch.yml   trigger=timer (RU-2, D108 (3); GitHub cron 23:43)
-// nearMinute is plus or minus 15 minutes, so readerAlert uses a 5-minute trigger with a once-a-day flag instead.
-// That is 7 triggers in this project (Google's limit: 20 per user per script).
+// nearMinute is plus or minus 15 minutes, so the 10:30 check uses a one-off trigger made each weekday morning (exact
+// time), not a 5-minute trigger: Google's daily trigger-runtime quota (about 90 minutes) is per USER, and the
+// Gemini reader may use up to about 70 of it (D99 (9)). A per-date flag: the alert is dispatched at most once a day.
+// That is 7 triggers in this project (Google's limit: 20 per user per script), plus the one-off readerAlertFire that
+// exists only on a weekday between about 10:00 and 10:31.
 //
 // A dispatch GitHub accepts answers HTTP 200 or 204 (GitHub's REST docs, read 12 Dec 2026, give 200 with the run id; 204 is the older
 // answer; G118). Any
@@ -41,7 +45,8 @@
 // 5. Approve once. Editor -> choose checkSetup -> Run -> Google asks to allow "connect to an external service", "send
 //    email as you" and "allow this application to run when you are not present" -> approve with your own account.
 //    The log must say HTTP 200.
-// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 7 triggers.
+// 6. Install. Choose install -> Run. The Triggers page (clock icon) shows 7 triggers (an 8th, readerAlertFire,
+//    appears only on a weekday between about 10:00 and 10:31 and deletes itself).
 // 7. Check. The next weekday: the Executions page shows "-> HTTP 200" (or 204) lines; GitHub Actions shows runs named
 //    "... trigger timer ..." (market-data, daily-run, health-check, filings-fetch) and, about 20 minutes later, the
 //    cron runs that skipped. The health record on branch daily-log lists every slot under checks.timer_slots.
@@ -49,7 +54,8 @@
 // RE-PASTE (already installed; the token in Script Properties stays as it is):
 //    open the project "MarketMind timer" (NOT the Gemini reader project - that is a different Apps Script project
 //    with its own triggers, which this script never touches) -> step 3 -> run checkSetup once (Google asks again
-//    because of the new "send email as you" permission) -> step 6 -> the Triggers page shows 7 triggers.
+//    because of the new "send email as you" permission) -> step 6 -> the Triggers page shows 7 triggers
+//    (marketDataMain, marketDataRetry, morningBackup, weeklySaturday, healthCheck, readerAlert, filingsLate).
 // To stop the timer: delete its triggers (or the project); GitHub's crons keep running on their own.
 //
 // Step R.1 probe (run once, by hand): choose probeNseFilingsRss -> Run, then probeNseSurveillanceLists -> Run, open
@@ -57,9 +63,12 @@
 // Both are read-only: no trigger, no GitHub call, nothing stored.
 var API = 'https://api.github.com/repos/classroomsolar/financial_calculator/actions/workflows/';
 var TZ = 'Asia/Kolkata';
+// The handlers of THIS script; install() deletes only triggers that run one of them.
+var HANDLERS = ['marketDataMain', 'marketDataRetry', 'morningBackup', 'weeklySaturday', 'healthCheck', 'readerAlert', 'filingsLate', 'readerAlertFire'];
 
 // Today's date in IST (yyyy-MM-dd) and the minutes since IST midnight.
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function secondsIst_() { return Number(Utilities.formatDate(new Date(), TZ, 's')); }
 function minutesIst_() { return Number(Utilities.formatDate(new Date(), TZ, 'H')) * 60 + Number(Utilities.formatDate(new Date(), TZ, 'm')); }
 
 // G135: one e-mail a day at most, to the owner of this script (no address is written here).
@@ -105,19 +114,42 @@ function weeklySaturday() { var day = istDay_(); if (day === 6) dispatch_('daily
 // AUD-B-03 / G085: the daily health check (read-only, writes one record to branch daily-log; red = GitHub e-mails Jay).
 function healthCheck() { if (isWeekday_()) dispatch_('health_check.yml', { trigger: 'timer', slot: 'daily' }); }
 
-// G008 (D64): at the first 5-minute tick after 10:30 IST on a weekday, ONE health-check run in slot reader_1030. It is
-// red when news-facts runs.log has no line for today from either reader (the Claude 09:30 task, or the Gemini reader
-// after GR-4); a NO_PAPERS line is a note. If papers were uploaded after 10:00 the reader may still be reading (wait
-// ladder to 10:20). The flag is set only after GitHub accepted the dispatch, so a failed try is repeated 5 minutes later.
+// G008 (D64): ONE health-check run in slot reader_1030 at 10:31 IST on a weekday. It is red when news-facts runs.log
+// has no line for today from either reader (the Claude 09:30 task, or the Gemini reader after GR-4); a NO_PAPERS line
+// is a note. If papers were uploaded after 10:00 the reader may still be reading (wait ladder to 10:20).
+// readerAlert runs once a day at about 10:00-10:30 (nearMinute is +/-15) and only sets the exact-time one-off trigger.
 function readerAlert() {
   if (!isWeekday_()) return;
-  if (minutesIst_() < 10 * 60 + 30) return;
-  var props = PropertiesService.getScriptProperties();
-  var day = today_();
-  if (props.getProperty('READER_ALERT_DAY') === day) return;
+  if (alertDone_()) return;
+  if (minutesIst_() >= 10 * 60 + 31) { fireReaderAlert_(); return; }
+  deleteReaderAlertFire_();
+  var ms = (10 * 60 + 31 - minutesIst_()) * 60000 - secondsIst_() * 1000;
+  ScriptApp.newTrigger('readerAlertFire').timeBased().after(ms).create();
+  Logger.log('readerAlertFire set for 10:31 IST (in ' + Math.round(ms / 1000) + ' s)');
+}
+
+// The one-off trigger's handler: deletes its own trigger first, then dispatches (once a day).
+function readerAlertFire() {
+  deleteReaderAlertFire_();
+  if (!isWeekday_()) return;
+  fireReaderAlert_();
+}
+
+// The flag is set only after GitHub accepted the dispatch; a refused one is e-mailed (mailOnce_). The 10:45 reader
+// check of the daily health record still covers the day.
+function fireReaderAlert_() {
+  if (alertDone_()) return;
   if (dispatch_('health_check.yml', { trigger: 'timer', slot: 'reader_1030' })) {
-    props.setProperty('READER_ALERT_DAY', day);
+    PropertiesService.getScriptProperties().setProperty('READER_ALERT_DAY', today_());
   }
+}
+
+function alertDone_() { return PropertiesService.getScriptProperties().getProperty('READER_ALERT_DAY') === today_(); }
+
+function deleteReaderAlertFire_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'readerAlertFire') { ScriptApp.deleteTrigger(t); }
+  });
 }
 
 // RU-2 / D108 (3): the late NSE filings fetch, before GitHub's 23:43 IST cron (which then skips: one late fetch a night).
@@ -176,15 +208,18 @@ function probeNseSurveillanceLists() {
 }
 
 // Run once by hand: (re)creates the 7 time-driven triggers of THIS project (IST). getProjectTriggers() lists only this
-// project's triggers, so the Gemini reader's own triggers (another Apps Script project, D93) are never deleted.
+// project's triggers, and only those running one of HANDLERS are deleted, so the Gemini reader's own triggers (another
+// Apps Script project, D93) are never touched.
 function install() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (HANDLERS.indexOf(t.getHandlerFunction()) >= 0) { ScriptApp.deleteTrigger(t); }
+  });
   ScriptApp.newTrigger('marketDataMain').timeBased().atHour(19).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('marketDataRetry').timeBased().atHour(22).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('morningBackup').timeBased().atHour(10).nearMinute(45).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('weeklySaturday').timeBased().atHour(9).nearMinute(5).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('healthCheck').timeBased().atHour(11).nearMinute(45).everyDays(1).inTimezone(TZ).create();
-  ScriptApp.newTrigger('readerAlert').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('filingsLate').timeBased().atHour(23).nearMinute(20).everyDays(1).inTimezone(TZ).create();
   Logger.log('installed ' + ScriptApp.getProjectTriggers().length + ' triggers (7 expected)');
 }

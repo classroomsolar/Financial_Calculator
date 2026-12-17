@@ -274,33 +274,55 @@ def test_non_2xx_dispatch_emails_sir_once_a_day():
 
 
 def test_health_check_slots_send_trigger_timer():
-    """G085: healthCheck sends trigger=timer so its run title shows the timer; G008: readerAlert dispatches the 10:30
-    reader slot once per weekday at the first 5-minute tick after 10:30 IST (flag in Script Properties)."""
-    js = apps_script()
-    hc = fn(js, "healthCheck")
+    """G085: healthCheck sends trigger=timer so its run title shows the timer."""
+    hc = fn(apps_script(), "healthCheck")
     assert "isWeekday_()" in hc and "dispatch_('health_check.yml', { trigger: 'timer', slot: 'daily' })" in hc
+
+
+def test_reader_alert_one_daily_trigger_and_a_one_off_at_1031():
+    """G008 + lead ruling (17 Dec 2026, D99 (9): the Gemini reader may use ~70 of the ~90 daily trigger-runtime
+    minutes): NO 5-minute trigger. readerAlert runs once a day (atHour(10).nearMinute(15), about 10:00-10:30 IST); before
+    10:31 it creates ONE one-off trigger readerAlertFire with after(ms until 10:31) and returns; at or after 10:31 it
+    dispatches at once. Weekdays only; a per-date flag means a re-run never dispatches twice."""
+    js = apps_script()
+    assert "everyMinutes" not in js
     ra = fn(js, "readerAlert")
-    assert "isWeekday_()" in ra and "'READER_ALERT_DAY'" in ra
-    assert "minutesIst_() < 10 * 60 + 30" in ra                            # nothing before 10:30 IST
-    assert "getProperty('READER_ALERT_DAY') === day" in ra                 # once a day
-    assert "if (dispatch_('health_check.yml', { trigger: 'timer', slot: 'reader_1030' }))" in ra
-    assert "setProperty('READER_ALERT_DAY', day)" in ra.split("if (dispatch_(")[1]   # flag only after an accepted dispatch
+    assert "if (!isWeekday_()) return;" in ra
+    assert "if (alertDone_()) return;" in ra
+    assert "minutesIst_() >= 10 * 60 + 31" in ra and "fireReaderAlert_();" in ra
+    assert "deleteReaderAlertFire_();" in ra                              # never two one-offs pending
+    assert "ScriptApp.newTrigger('readerAlertFire').timeBased().after(ms).create();" in ra
+    assert "(10 * 60 + 31 - minutesIst_()) * 60000" in ra and "secondsIst_() * 1000" in ra
+    rf = fn(js, "readerAlertFire")
+    assert rf.index("deleteReaderAlertFire_();") < rf.index("fireReaderAlert_();")   # cleans up its own trigger first
+    assert "if (!isWeekday_()) return;" in rf
+    fire = fn(js, "fireReaderAlert_")
+    assert "if (alertDone_()) return;" in fire
+    assert "if (dispatch_('health_check.yml', { trigger: 'timer', slot: 'reader_1030' }))" in fire
+    assert "setProperty('READER_ALERT_DAY', today_())" in fire.split("if (dispatch_(")[1]
+    assert "getProperty('READER_ALERT_DAY') === today_()" in fn(js, "alertDone_")
+    cleanup = fn(js, "deleteReaderAlertFire_")
+    assert "getHandlerFunction() === 'readerAlertFire'" in cleanup and "ScriptApp.deleteTrigger(t)" in cleanup
 
 
 def test_install_creates_seven_triggers_and_never_touches_another_project():
-    """Six slots + readerAlert's 5-minute trigger = 7 triggers (limit 20 per user per script). install() deletes only
-    THIS project's triggers (ScriptApp.getProjectTriggers is per project), so the Gemini reader's triggers, in its own
-    Apps Script project (D93), are never touched."""
+    """Seven daily triggers (limit 20 per user per script); on a weekday readerAlert adds one short-lived one-off
+    (readerAlertFire) between about 10:00 and 10:31. install() deletes only this project's triggers whose handler is one
+    of the script's own (getProjectTriggers is per project), so the Gemini reader's triggers, in its own Apps Script
+    project (D93), are never touched."""
     js = apps_script()
     inst = fn(js, "install")
     names = re.findall(r"newTrigger\('(\w+)'\)", inst)
     assert names == ["marketDataMain", "marketDataRetry", "morningBackup", "weeklySaturday", "healthCheck",
                      "readerAlert", "filingsLate"]
-    assert ".newTrigger('readerAlert').timeBased().everyMinutes(5).create()" in inst
-    assert "ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });" in inst
-    assert inst.count(".inTimezone(TZ)") == 6
-    assert "7 triggers" in js.split("\nvar API")[0]
-    for name in names:
+    assert ".newTrigger('readerAlert').timeBased().atHour(10).nearMinute(15).everyDays(1).inTimezone(TZ).create()" in inst
+    assert "HANDLERS.indexOf(t.getHandlerFunction()) >= 0" in inst and "ScriptApp.deleteTrigger(t)" in inst
+    m = re.search(r"^var HANDLERS = \[([^\]]*)\];", js, flags=re.M)
+    assert m and re.findall(r"'(\w+)'", m.group(1)) == names + ["readerAlertFire"]
+    assert inst.count(".inTimezone(TZ)") == 7
+    header = js.split("\nvar API")[0]
+    assert "7 triggers" in header and "readerAlertFire" in header
+    for name in names + ["readerAlertFire"]:
         assert re.search(r"^function " + name + r"\(\)", js, flags=re.M), name
     assert "probeNse" not in inst                                          # the probes are never on a trigger
 
@@ -412,13 +434,13 @@ def test_health_check_slot_windows_match_the_script_install_times():
     from ops import health_report as H
     inst = fn(apps_script(), "install")
     times = {n: (int(h), int(m)) for n, h, m in re.findall(r"newTrigger\('(\w+)'\).*?atHour\((\d+)\)\.nearMinute\((\d+)\)", inst)}
-    assert len(times) == 6
+    assert len(times) == 7
     names = {"market_data_main": "marketDataMain", "market_data_retry": "marketDataRetry",
              "morning_backup": "morningBackup", "weekly_saturday": "weeklySaturday", "health_check": "healthCheck",
              "filings_late": "filingsLate"}
     for slot, wf, _marker, _days, (h1, m1), (h2, m2) in H.TIMER_SLOTS:
-        if slot == "reader_alert":
-            assert (h1, m1) == (10, 30) and wf == "health_check.yml"
+        if slot == "reader_alert":                     # daily 10:15 +/-15, then a one-off at 10:31
+            assert times["readerAlert"] == (10, 15) and (h1, m1) == (10, 30) and wf == "health_check.yml"
             continue
         h, m = times[names[slot]]
         t = h * 60 + m

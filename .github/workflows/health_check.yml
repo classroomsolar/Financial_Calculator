@@ -11,7 +11,7 @@
 # engine/ops/health_report.py holds the rules; PROJECT_MASTER section 5.1 ("Daily health check") says how to read it.
 # It starts no other workflow and calls no outside source.
 # OH-2 (G085, G008, G089): the outside timer (.github/scripts/outside_timer.gs) starts it with inputs trigger=timer and
-# slot = daily (healthCheck, ~11:45 IST) or reader_1030 (readerAlert, first tick after 10:30 IST: ONLY today's
+# slot = daily (healthCheck, ~11:45 IST) or reader_1030 (readerAlert, one-off trigger at 10:31 IST: ONLY today's
 # news-facts line, red when missing - D64 item 7). The run title names both. A daily record also checks that the timer
 # started every slot (timer_slots, Actions API; a missing slot is a note). Every new OPERATIONAL problem opens one
 # issue in review/issues.jsonl on daily-log, committed with the record (Claude closes it: investigate / fix / verify).
