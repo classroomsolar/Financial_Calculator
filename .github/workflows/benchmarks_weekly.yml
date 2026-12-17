@@ -70,7 +70,7 @@ jobs:
           { echo "FETCH_RC=$frc"; echo "VALIDATE_RC=$vrc"; } >> "$GITHUB_ENV"
       - name: Keep the fetched files for the commit job
         if: env.DISCOVER_RC == '0' && env.FETCH_RC == '0' && env.VALIDATE_RC == '0'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmarks-fetched
           path: |
@@ -109,7 +109,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.11"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: benchmarks-fetched
           path: /tmp/bm
