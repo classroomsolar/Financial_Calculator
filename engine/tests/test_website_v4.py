@@ -1289,8 +1289,10 @@ def _today_html(fn, row, ctx, tmp_path):
         pytest.skip("node not available")
     arg = tmp_path / f"{fn}.json"
     arg.write_text(json.dumps({"fn": fn, "data": {"row": row, "ctx": ctx}}), encoding="utf-8")
-    wc = (SITE / "assets" / "wealth_core.js").read_text(encoding="utf-8")
-    harness = _TODAY_HARNESS.replace("vm.createContext(ctx);", "vm.createContext(ctx); vm.runInContext(" + json.dumps(wc) + ", ctx);")
+    # RN-5: node reads wealth_core.js itself - the file inlined into the -e argument passed Linux's 128 KiB limit for
+    # one argument (MAX_ARG_STRLEN) once wealth_core.js grew past about 128 kB ("Argument list too long")
+    wc = json.dumps(str(SITE / "assets" / "wealth_core.js"))
+    harness = _TODAY_HARNESS.replace("vm.createContext(ctx);", "vm.createContext(ctx); vm.runInContext(fs.readFileSync(" + wc + ", 'utf8'), ctx);")
     r = subprocess.run([node, "-e", harness, str(SITE / "assets" / "app.js"), str(arg)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     return r.stdout
@@ -1453,3 +1455,65 @@ def test_tick_edge_vectors_match_the_engine_band_rule():
     assert V["tick_for_edges"][0]["table"]["bands"] == live
     js = (SITE / "assets" / "app.js").read_text(encoding="utf-8")
     assert js.count("W.rowTickTable(r.nse_tick, ") == 3 and js.count("W.rowTickNote(r.nse_tick, ") == 3 and "W.tickTableOf(" not in js
+
+
+# ---------------- RN-5: the MF review card on the Planner (G071 page, G132, G155 / S12) ----------------
+_PLANNER_HARNESS = _PERF_HARNESS.replace("ctx.window.MM.perf[arg.fn](arg.data)", "ctx.window.MM.planner[arg.fn](arg.data)")
+
+
+def _planner_html(data, tmp_path, fn="mfReviewHtml"):
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if node is None:
+        import pytest
+        pytest.skip("node not available")
+    arg = tmp_path / "mf.json"
+    arg.write_text(json.dumps({"fn": fn, "data": data}), encoding="utf-8")
+    wc = json.dumps(str(SITE / "assets" / "wealth_core.js"))
+    harness = _PLANNER_HARNESS.replace("vm.createContext(ctx);", "vm.createContext(ctx); vm.runInContext(fs.readFileSync(" + wc + ", 'utf8'), ctx);")
+    r = subprocess.run([node, "-e", harness, str(SITE / "assets" / "app.js"), str(arg)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def test_mf_review_card_renders_the_sample_and_escapes_file_text(tmp_path):
+    import re
+    s = _load("sample_latest_2_1.json")
+    rows = [{"type": "MF", "id": c, "name": n} for c, n in (("999901", "Sample Momentum Fund (fictional)"),
+                                                           ("999902", "Sample Quality Fund (fictional)"),
+                                                           ("999903", "<b>Active</b> fund (fictional)"))]
+    html = _planner_html({"holdings": rows, "review": {"v": s["mf_review"], "o": "SAMPLE"}, "navs": s["mf_navs"],
+                          "portfolios": {"999903": {"label": "<script>x</script>", "weighted": False,
+                                                    "rows": [{"isin": "INE9000SMP00", "symbol": "SMPL_ALPHA"}]}}}, tmp_path)
+    assert 'class="tablewrap rt"' in html and "CORE_HOLD" in html and "median " in html
+    # lead ruling I1: the index line names its windows and dates (the fund's own windows only); a young fund: no number
+    assert re.search(r"Index, same \d+ windows \(\d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2}\)", html)
+    assert "younger than 5 years: no number" in html and "back" not in html.split("NEW_FUND_LT_5Y")[1][:300]
+    assert "<b>Active</b>" not in html and "&lt;b&gt;Active&lt;/b&gt;" in html and "<script>" not in html
+    assert "Your portfolio file (stays in this browser)" in html and "in common" in html     # overlap (c) with list (a)
+    for term in set(re.findall(r'data-term="([a-z0-9_]+)"', html)):
+        assert term in json.loads((DATA / "glossary.json").read_text(encoding="utf-8"))["terms"], term
+    empty_html = _planner_html({"holdings": [], "review": None, "navs": []}, tmp_path)
+    assert "No mutual-fund rows loaded" in empty_html
+    none_html = _planner_html({"holdings": rows[:1], "review": {"v": None, "o": "NONE", "why": "no block"}, "navs": s["mf_navs"]}, tmp_path)
+    assert "MF_REVIEW_NOT_PUBLISHED" in none_html and "no block" in none_html
+
+
+def test_mf_review_card_on_a_real_file_without_the_block_shows_no_sample(tmp_path):
+    """RN-5 fix round 2 (playwright 'SAMPLE badge(s) although the real 2.1 file has every section'): a REAL latest.json
+    without mf_review never borrows the SAMPLE block or SAMPLE NAV rows - the card shows MF_REVIEW_NOT_PUBLISHED with
+    its reason; only the SAMPLE view (real file not in use) reads the SAMPLE block."""
+    s = _load("sample_latest_2_1.json")
+    real = {"schema_version": "2.1", "mf_navs": [{"scheme_code": "120716", "scheme_name": "UTI Nifty 50 Index Fund - "
+             "Direct Plan - Growth", "nav": 150.0, "nav_date": "2026-12-16", "source": "amfi_navall", "tracks": "NIFTY 50"}]}
+    rows = [{"type": "MF", "id": "999901", "name": "Sample Momentum Fund (fictional)"},
+            {"type": "MF", "id": "120716", "name": "UTI Nifty 50 (SYNTHETIC units)"}]
+    out = json.loads(_planner_html({"real": real, "sample": s, "realMode": True, "holdings": rows}, tmp_path,
+                                   fn="mfInputsHtml"))
+    assert out["review_o"] == "NONE" and all(n["origin"] == "REAL" for n in out["navs"])
+    assert "badge sample" not in out["html"] and "SAMPLE" not in out["html"].replace("SAMPLE holdings", "")
+    assert "MF_REVIEW_NOT_PUBLISHED" in out["html"] and "has no &quot;mf_review&quot; section yet" in out["html"]
+    smp = json.loads(_planner_html({"real": real, "sample": s, "realMode": False, "holdings": rows}, tmp_path,
+                                   fn="mfInputsHtml"))
+    assert smp["review_o"] == "SAMPLE" and "badge sample" in smp["html"]

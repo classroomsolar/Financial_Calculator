@@ -1588,7 +1588,142 @@
       profile: profile || null, lot_tags: tags };
   }
 
-  var api = { parseHoldingsCsv: parseHoldingsCsv, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
+  /* ---------- RN-5: the MF review (G071 page, G132 overlap, G155 / S12 fund check) - browser only ---------- */
+  // Jay's fund portfolio file (#19 option (c)): read with FileReader on his device, never sent anywhere. A simple CSV
+  // he makes from the fund's monthly portfolio sheet: an ISIN or NSE symbol column, optional name and weight (% of
+  // NAV). Lines without a valid ISIN or symbol (cash, TREPS, net receivables) are skipped and counted.
+  var FUND_COLS = { isin: ['isin', 'isin code', 'isin_code'], symbol: ['symbol', 'nse symbol', 'nse_symbol'],
+    name: ['name', 'company', 'company name', 'name of the instrument', 'instrument', 'issuer'],
+    weight_pct: ['weight_pct', 'weight', 'weight %', '% to nav', '% of nav', '% to net assets', 'percentage to nav'] };
+  var ISIN_RE = /^IN[A-Z0-9]{10}$/, SYMBOL_RE = /^[A-Z0-9&\-_.]{1,20}$/;
+  // A weight is read only when it is a plain number (digits, one optional decimal point, an optional trailing %) from 0
+  // to 100. '-', 'NIL', a blank cell, '1,2' (1.2 or 12? never guessed), '1e1' or '0x10' are UNREADABLE: the holding is
+  // KEPT with no weight and the whole file becomes names-only (lead ruling I2) - a weighted total is never worked out
+  // on a cut-down list. A sheet whose weights add up to outside 50-101% (e.g. written as fractions) is kept as written
+  // with the status WEIGHT_TOTAL_OUT_OF_RANGE.
+  var WEIGHT_RE = /^\d+(\.\d+)?$/, WEIGHT_TOTAL_RANGE = [50, 101];
+  function parseFundPortfolioCsv(text) {
+    var lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    var out = { rows: [], errors: [], warnings: [], skipped: 0, weighted: false, total_weight_pct: null, weight_unreadable: 0, status: 'REFUSED' };
+    if (!lines.length) { out.errors.push('EMPTY_FILE'); return out; }
+    var head = splitCsvLine(lines[0]).map(function (h) { return h.toLowerCase().replace(/\s+/g, ' ').trim(); }), col = {};
+    Object.keys(FUND_COLS).forEach(function (k) {
+      for (var i = 0; i < head.length; i++) if (FUND_COLS[k].indexOf(head[i]) >= 0) { col[k] = i; break; }
+    });
+    if (col.isin === undefined && col.symbol === undefined) { out.errors.push('MISSING_COLUMNS:isin_or_symbol'); return out; }
+    var hasW = col.weight_pct !== undefined, byKey = {}, order = [];
+    for (var i = 1; i < lines.length; i++) {
+      var c = splitCsvLine(lines[i]);
+      var isin = col.isin === undefined ? '' : String(c[col.isin] || '').toUpperCase().trim();
+      var sym = col.symbol === undefined ? '' : String(c[col.symbol] || '').toUpperCase().trim();
+      if (!ISIN_RE.test(isin)) isin = '';
+      if (!SYMBOL_RE.test(sym)) sym = '';
+      if (!isin && !sym) { out.skipped++; continue; }
+      var w = null, bad = false;
+      if (hasW) {
+        var raw = String(c[col.weight_pct] || '').trim().replace(/\s*%$/, '');
+        if (WEIGHT_RE.test(raw) && Number(raw) <= 100) w = Number(raw); else bad = true;
+      }
+      var key = isin || sym, ex = byKey[key];
+      if (!ex) { byKey[key] = ex = { isin: isin || null, symbol: sym || null, name: col.name === undefined ? '' : String(c[col.name] || ''), weight_pct: w, bad: false }; order.push(key); }
+      else if (!ex.bad && !bad && hasW) {                       // the same stock on two lines: added up
+        var sum = round4(ex.weight_pct + w);
+        if (sum > 100) bad = true; else ex.weight_pct = sum;
+      }
+      if (bad && hasW) { if (!ex.bad) out.warnings.push('LINE_' + (i + 1) + '_UNREADABLE_WEIGHT'); ex.bad = true; ex.weight_pct = null; }
+    }
+    out.rows = order.map(function (k) { var r = byKey[k]; return { isin: r.isin, symbol: r.symbol, name: r.name, weight_pct: r.bad ? null : r.weight_pct }; });
+    out.weight_unreadable = order.filter(function (k) { return byKey[k].bad; }).length;
+    out.weighted = hasW && out.rows.length > 0 && out.weight_unreadable === 0;
+    if (out.weighted) out.total_weight_pct = round2(out.rows.reduce(function (a, r) { return a + r.weight_pct; }, 0));
+    if (!out.rows.length) { out.errors.push('NO_HOLDINGS_FOUND'); return out; }
+    out.status = !hasW ? 'NO_WEIGHTS' : out.weight_unreadable ? 'WEIGHTS_INCOMPLETE' :
+      (out.total_weight_pct < WEIGHT_TOTAL_RANGE[0] || out.total_weight_pct > WEIGHT_TOTAL_RANGE[1]) ? 'WEIGHT_TOTAL_OUT_OF_RANGE' : 'OK';
+    return out;
+  }
+  // Overlap of two member lists ({label, members: [{isin, symbol, weight_pct}], weighted}). A member matches on the
+  // ISIN when both sides have one, else on the NSE symbol. Weight overlap = sum over common names of the smaller of the
+  // two weights - only when BOTH sides carry weights; otherwise names only (never a guessed weight).
+  function fundOverlap(a, b) {
+    var am = (a && a.members) || [], bm = (b && b.members) || [];
+    if (!am.length || !bm.length) return { ok: false, reason: 'NO_MEMBERS', text: 'Overlap: no member list for ' + (!am.length ? (a && a.label) : (b && b.label)) + '.' };
+    var bIsin = {}, bSym = {};
+    bm.forEach(function (m, j) { if (m.isin) bIsin[m.isin] = j; if (m.symbol) bSym[m.symbol] = j; });
+    var common = [], used = {};
+    am.forEach(function (m) {
+      var j = m.isin && bIsin[m.isin] !== undefined ? bIsin[m.isin] : (m.symbol && bSym[m.symbol] !== undefined ? bSym[m.symbol] : undefined);
+      if (j !== undefined && !used[j]) { used[j] = true; common.push({ a: m, b: bm[j] }); }
+    });
+    var weights = !!(a.weighted && b.weighted), sm = Math.min(am.length, bm.length);
+    var res = { ok: true, a_label: a.label, b_label: b.label, a_count: am.length, b_count: bm.length, common_count: common.length,
+      share_of_smaller_pct: round2(100 * common.length / sm), basis: weights ? 'WEIGHTS' : 'NAMES_ONLY',
+      common: common.map(function (x) { return x.a.symbol || x.b.symbol || x.a.isin; }),
+      weight_overlap_pct: null, a_weight_in_common_pct: null, b_weight_in_common_pct: null };
+    if (a.weighted) res.a_weight_in_common_pct = round2(common.reduce(function (s, x) { return s + x.a.weight_pct; }, 0));
+    if (b.weighted) res.b_weight_in_common_pct = round2(common.reduce(function (s, x) { return s + x.b.weight_pct; }, 0));
+    if (weights) res.weight_overlap_pct = round2(common.reduce(function (s, x) { return s + Math.min(x.a.weight_pct, x.b.weight_pct); }, 0));
+    res.text = common.length + ' of ' + am.length + ' (' + a.label + ') and ' + bm.length + ' (' + b.label + ') in common = ' +
+      res.share_of_smaller_pct + '% of the smaller list' + (weights ? '; weight overlap ' + res.weight_overlap_pct + '% (sum of the smaller weight of each common stock)' :
+      '; names only - ' + (a.weighted || b.weighted ? 'one side has no weights' : 'no weights on either side') + ', so no weight overlap');
+    return res;
+  }
+  var MF_GUIDANCE_TEXT = {
+    CORE_HOLD: 'Core (D66): an index fund on NIFTY200 Momentum 30 or Quality 30, the core you decided. Compare its tracking difference with the other funds on the same index; this is not an instruction.',
+    REVIEW: 'Review: not part of the D66 core - see the reasons. No reduce / stop rule is decided yet, so this is not an instruction.',
+    REVIEW_NOT_PUBLISHED: 'Review: today\'s file has no MF review block, so the D66 core check cannot be made here.'
+  };
+  // rows: Jay's MF holdings (parseHoldingsCsv rows, type MF, id = AMFI scheme code). ctx = {navs: latest.json mf_navs,
+  // review: latest.json mf_review, portfolios: {scheme_code: parseFundPortfolioCsv result + label}}.
+  function mfReview(holdings, ctx) {
+    ctx = ctx || {};
+    var navs = ctx.navs || [], review = ctx.review && typeof ctx.review === 'object' ? ctx.review : null;
+    var core = review && Array.isArray(review.core_indices) ? review.core_indices : [];
+    var lists = (review && review.index_lists) || {}, checks = (review && review.funds) || {}, ports = ctx.portfolios || {};
+    function navOf(code) { return navs.filter(function (n) { return n && String(n.scheme_code) === String(code); })[0] || null; }
+    function td(n) { var t = n && n.tracking_diff_1y; return t && t.status === 'OK' && num(t.pct) !== null ? num(t.pct) : null; }
+    var rows = (holdings || []).filter(function (h) { return h && h.type === 'MF'; }).map(function (h) {
+      var code = String(h.id), n = navOf(code), tracks = n && n.tracks ? n.tracks : null, reasons = [], r = { code: code, name: h.name, nav: n, tracks: tracks };
+      r.category = tracks ? 'INDEX_FUND' : (n ? 'NOT_ON_LIST' : 'NO_NAV');
+      r.category_text = tracks ? 'Index fund - ' + tracks : (n ? 'Not on the engine\'s fund list: category not known from the allowed sources' :
+        'No NAV for scheme ' + code + ' in today\'s file: the engine publishes NAVs only for the funds on its list; category not known from the allowed sources');
+      r.tracking = n && n.tracking_diff_1y ? n.tracking_diff_1y : null;
+      r.same_index = null;
+      if (tracks) {
+        // review M10 + M8: peers = funds on the same index whose tracking difference ends on the SAME date, from the
+        // same file (a SAMPLE row never ranks against a REAL one)
+        var toOf = function (x) { return (x.tracking_diff_1y && x.tracking_diff_1y.to) || null; };
+        var peers = navs.filter(function (x) { return x && x.tracks === tracks && td(x) !== null && toOf(x) === toOf(n) && (x.origin || null) === (n.origin || null); });
+        if (peers.length && td(n) !== null) {
+          var best = peers.reduce(function (m, x) { return td(x) > td(m) ? x : m; }, peers[0]);
+          var rank = 1 + peers.filter(function (x) { return td(x) > td(n); }).length;
+          r.same_index = { funds: peers.length, rank: rank, best_code: String(best.scheme_code), best_pct: td(best), lag_vs_best_pp: round2(td(best) - td(n)),
+            text: 'Rank ' + rank + ' of ' + peers.length + ' funds on ' + tracks + ' by 1-year tracking difference (same dates)' + (rank === 1 ? ' (the best on the list)' : '; the best (scheme ' + best.scheme_code + ') is ' + round2(td(best) - td(n)) + ' points better') };
+        }
+      }
+      r.check = checks[code] || null;
+      if (ports[code] && ports[code].rows && ports[code].rows.length) r.members = { source: 'YOUR_FILE', label: ports[code].label || h.name, members: ports[code].rows, weighted: !!ports[code].weighted, asof: null, text: 'Your portfolio file (stays in this browser)' };
+      else if (tracks && lists[tracks] && lists[tracks].status === 'OK') r.members = { source: 'INDEX_LIST', label: tracks, members: lists[tracks].members, weighted: false, asof: lists[tracks].asof,
+        text: 'niftyindices constituent list of ' + tracks + ' (' + lists[tracks].asof + ', names only)' };
+      else if (tracks) r.members = { source: 'NONE', members: [], reason: 'INDEX_LIST_MISSING', text: 'Overlap: ' + ((lists[tracks] && lists[tracks].reason) || ('no constituent list for ' + tracks + ' in today\'s file')) + ' - or load the fund\'s portfolio file.' };
+      else r.members = { source: 'NONE', members: [], reason: 'NO_ALLOWED_SOURCE', text: 'Overlap: no allowed source for this fund\'s holdings - load its portfolio file (it stays in this browser).' };
+      if (!n) reasons.push('NAV_NOT_IN_FILE');
+      else if (!tracks) reasons.push('NOT_ON_ENGINE_LIST');
+      else if (!review) reasons.push('MF_REVIEW_NOT_PUBLISHED');      // the core list comes with the block
+      else if (core.indexOf(tracks) < 0) reasons.push('INDEX_FUND_OUTSIDE_D66_CORE');
+      var code2 = n && tracks && core.indexOf(tracks) >= 0 ? 'CORE_HOLD' : 'REVIEW';
+      r.guidance = { code: code2, reasons: reasons, text: MF_GUIDANCE_TEXT[reasons[0] === 'MF_REVIEW_NOT_PUBLISHED' ? 'REVIEW_NOT_PUBLISHED' : code2] };
+      return r;
+    });
+    // Overlap only between funds that both have a member list; each fund without one is named once, with its reason.
+    var withM = rows.filter(function (x) { return x.members.members.length; }), pairs = [];
+    for (var i = 0; i < withM.length; i++) for (var j = i + 1; j < withM.length; j++)
+      pairs.push(fundOverlap({ label: withM[i].name || withM[i].code, members: withM[i].members.members, weighted: withM[i].members.weighted },
+        { label: withM[j].name || withM[j].code, members: withM[j].members.members, weighted: withM[j].members.weighted }));
+    var noMembers = rows.filter(function (x) { return !x.members.members.length; }).map(function (x) { return { code: x.code, label: x.name || x.code, reason: x.members.reason, text: x.members.text }; });
+    return { rows: rows, pairs: pairs, no_members: noMembers, status: review ? review.status : 'NOT_PUBLISHED', computed_on: review ? review.computed_on : null, stale: review ? !!review.stale : null };
+  }
+
+  var api = { parseHoldingsCsv: parseHoldingsCsv, parseFundPortfolioCsv: parseFundPortfolioCsv, fundOverlap: fundOverlap, mfReview: mfReview, MF_GUIDANCE_TEXT: MF_GUIDANCE_TEXT, postTaxYield: postTaxYield, allocate: allocate, triage: triage,
     buildPrompt: buildPrompt, monthsBetween: monthsBetween, addMonths: addMonths, addDays: addDays, daysBetween: daysBetween,
     taxTerm: taxTerm, tradeCost: tradeCost, taxFromConstants: taxFromConstants, stopDistance: stopDistance,
     highestCloseSince: highestCloseSince, cashEventFactors: cashEventFactors, cashEntryFactor: cashEntryFactor, costBasis: costBasis, sellAlerts: sellAlerts, redFlagEffect: redFlagEffect, AVOID_NEW_BUYS_EFFECT: AVOID_NEW_BUYS_EFFECT, goalForDays: goalForDays, afterCostCheck: afterCostCheck,

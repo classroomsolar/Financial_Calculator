@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   var W = window.WealthCore, HELP = window.MMHelp;
-  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
+  var S = { real: null, realErr: null, sample: null, runStatus: null, mode: 'auto', holdings: [], holdErrors: [], mfPortfolios: {}, profile: null, holdingsAsOf: null, backedUp: false, chartView: 'daily',
     filesOrigin: null, rankSort: { key: 'rank', dir: 1 }, page: 'today', stock: null, load: {}, algoMaxPositions: null };
   var PAGES = [['today', 'Today'], ['portfolio', 'My Portfolio'], ['planner', 'Planner'], ['rankings', 'Rankings'],
     ['algo', 'Algo Lab'], ['stock', 'Stock detail'], ['experts', 'Experts & Market'], ['performance', 'Performance'], ['learn', 'Learn']];
@@ -38,7 +38,9 @@
   var PAPER_TERM = { FE: 'paper_fe', ET: 'paper_et', Mint: 'paper_mint', BS: 'paper_bs' };
   var RULE_TERM = { DATA: 'rule_data' };
   // Engine 2.1 reason codes (contract watchlist.reasons x-known-codes) and engine no-new-buy reasons.
-  var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
+  var CODE_TERM = { COMPLETENESS_GATE: 'completeness_gate',
+    // RN-5 MF review guidance reasons (one help entry explains them all)
+    NAV_NOT_IN_FILE: 'mf_guidance', NOT_ON_ENGINE_LIST: 'mf_guidance', INDEX_FUND_OUTSIDE_D66_CORE: 'mf_guidance', MF_REVIEW_NOT_PUBLISHED: 'mf_guidance', PLEDGE_GATE: 'pledge_gate', QUALITY_LISTS_STALE: 'code_quality_lists_stale',
     QUALITY_LISTS_MISSING: 'code_quality_lists_missing', SECTOR_MODEL_MISSING: 'code_sector_model_missing', PEER_GROUP_TOO_SMALL: 'code_peer_group_too_small',
     BELOW_OWN_EMA200: 'code_below_own_ema200', NEWS_VETO_REVIEW_REQUIRED: 'code_news_veto_review_required', REGIME_NO_NEW_BUYS: 'code_regime_no_new_buys',
     REGIME_UNKNOWN_NO_NEW_BUYS: 'code_regime_unknown_no_new_buys', UNIVERSE_TOO_SMALL: 'code_universe_too_small', DEMERGER_UNADJUSTED_REVIEW: 'code_demerger_unadjusted_review',
@@ -1037,9 +1039,105 @@
   }
 
   /* ---------- PLANNER ---------- */
+  /* ---------- RN-5: MF review card (Planner) - Jay's MF rows stay in this tab ---------- */
+  // The card's data, from ONE file only (fix round 2, lead ruling): with the real file in use, only the real
+  // mf_review and mf_navs - a real file without mf_review shows MF_REVIEW_NOT_PUBLISHED, never the SAMPLE block or
+  // SAMPLE NAV rows; the SAMPLE block only when the real file is not in use (Sample only mode, or it did not load).
+  // Each NAV row is a copy tagged with its origin (the same-index rank never mixes files, review M8).
+  function mfInputs(real, sample, realMode) {
+    var tag = function (o) { return function (n) { return Object.assign({}, n, { origin: o }); }; };
+    if (realMode) return { review: real && real.mf_review ? { v: real.mf_review, o: 'REAL' } : { v: null, o: 'NONE',
+        why: 'The engine\'s file has no "mf_review" section yet (it comes with the first weekly fund check, benchmarks-weekly on Saturdays).' },
+      navs: ((real && real.mf_navs) || []).map(tag('REAL')) };
+    return { review: sample && sample.mf_review ? { v: sample.mf_review, o: 'SAMPLE' } : { v: null, o: 'NONE', why: 'No file loaded.' },
+      navs: ((sample && sample.mf_navs) || []).map(tag('SAMPLE')) };
+  }
+  // read-only test hook (window.MM.planner.mfInputsHtml): the inputs the card picks and the HTML it then shows
+  function mfInputsHtml(d) {
+    var inp = mfInputs(d.real, d.sample, !!d.realMode);
+    return JSON.stringify({ review_o: inp.review.o, navs: inp.navs.map(function (n) { return { scheme_code: n.scheme_code, origin: n.origin }; }),
+      html: mfReviewHtml({ holdings: d.holdings || [], review: inp.review, navs: inp.navs, portfolios: {} }) });
+  }
+  function rollingHtml(r) {
+    if (!r) return '<small>not in the weekly file</small>';
+    if (r.status !== 'OK') {
+      var t = r.status === 'NO_DATA' ? 'no NAV history' : 'fund younger than ' + r.years + ' years: no number';
+      return '<span' + tm('rolling_return') + '>' + esc(r.status) + '</span><br><small>' + t + (r.index_note ? '; ' + esc(r.index_note) : '') + '</small>';
+    }
+    var ix = r.index;
+    return '<b>median ' + pc(r.median_pct) + '</b> a year<br><small>' + pc(r.min_pct) + ' to ' + pc(r.max_pct) + ' over ' + r.windows + ' windows, ' + esc(r.first_start) + ' to ' + esc(r.last_end) + '</small>' +
+      (ix ? '<br><small>Index, same ' + ix.windows + ' windows (' + esc(ix.first_start) + ' to ' + esc(ix.last_end) + '): median ' + pc(ix.median_pct) + '; fund vs index ' +
+        (isNum(r.median_diff_pct) ? (r.median_diff_pct > 0 ? '+' : '') + nf(r.median_diff_pct) + ' points median' : 'n/a') + '; fund beat it in ' + pc(r.beat_index_share_pct, 1) + ' of them</small>' :
+        '<br><small>index comparison not available' + (r.index_note ? ': ' + esc(r.index_note) : '') + '</small>');
+  }
+  function fallsHtml(f) {
+    if (!f) return '<small>not in the weekly file</small>';
+    if (f.status !== 'OK') return '<span' + tm('fall_capture') + '>' + esc(f.status) + '</span><br><small>' + (f.status === 'NO_FALL' ? 'no Nifty 50 fall of ' + f.min_fall_pct + '% or more since ' + esc(f.since) : 'no data') + '</small>';
+    return (f.episodes_total > f.episodes.length ? '<small>last ' + f.episodes.length + ' of ' + f.episodes_total + ' falls</small><br>' : '') + f.episodes.map(function (e) {
+      return '<small>' + esc(e.peak) + ' to ' + esc(e.trough) + (e.ongoing ? ' (still below the peak)' : '') + ': Nifty ' + pc(e.nifty_fall_pct) + ', fund ' + (isNum(e.fund_fall_pct) ? pc(e.fund_fall_pct) : 'n/a') +
+        (isNum(e.fund_fall_pct) && e.fund_fall_pct >= 0 ? ' (the fund did not fall)' : isNum(e.capture_pct) ? ' = <b>' + nf(e.capture_pct, 1) + '%</b> of the fall' : '') + (e.note ? ' (' + esc(e.note) + ')' : '') + '</small>';
+    }).join('<br>');
+  }
+  function renderMfReview() {
+    var out = el('mfReviewOut');
+    if (!out) return;
+    var inp = mfInputs(S.real, S.sample, useReal()), rs = inp.review, mf = (S.holdings || []).filter(function (h) { return h.type === 'MF'; });
+    setBadge('mfReviewBadge', rs.o);
+    var sel = el('mfPortfolioFund'), cur = sel.value;
+    sel.innerHTML = '<option value="">Pick one of your funds</option>' + mf.map(function (h) { return '<option value="' + esc(h.id) + '"' + (h.id === cur ? ' selected' : '') + '>' + esc(h.name || h.id) + ' (' + esc(h.id) + ')</option>'; }).join('');
+    out.innerHTML = mfReviewHtml({ holdings: mf, review: rs, navs: inp.navs, portfolios: S.mfPortfolios || {} });
+  }
+  // The card's HTML from its inputs (read-only test hook window.MM.planner.mfReviewHtml; display only).
+  function mfReviewHtml(d) {
+    var mf = d.holdings || [], rs = d.review || { v: null, o: 'NONE', why: 'No file loaded.' };
+    if (!mf.length) return empty('No mutual-fund rows loaded. Add MF rows (type MF, id = AMFI scheme code) to holdings.csv on My Portfolio, or press "Load SAMPLE files".');
+    var r = W.mfReview(mf, { navs: d.navs || [], review: rs.v, portfolios: d.portfolios || {} });
+    var head = '<p class="pad"><span' + tm('mf_review') + '>Weekly fund check:</span> ' + (rs.v ? esc(rs.v.status) + (rs.v.computed_on ? ' (' + esc(rs.v.computed_on) + ')' : '') + (rs.v.stale ? ' <b class="warntxt">stale</b>' : '') + (rs.v.reason ? ' - ' + esc(rs.v.reason) : '') : esc(rs.why)) + '</p>';
+    var rows = r.rows.map(function (x) {
+      var t = x.tracking;
+      var tdh = t ? (t.status === 'OK' && isNum(t.pct) ? '<b>' + (t.pct > 0 ? '+' : '') + nf(t.pct) + ' points</b><br><small>fund ' + pc(t.fund_return_pct) + ' vs index ' + pc(t.tri_return_pct) + ', ' + esc(t.from) + ' to ' + esc(t.to) + (t.stale ? '; stale' : '') + '</small>' : '<span' + tm('tracking_difference') + '>' + esc(t.status) + '</span>' + (t.reason ? '<br><small>' + esc(t.reason) + '</small>' : '')) : '<small>not computed for this fund</small>';
+      var older = x.check && x.check.computed_on && rs.v && x.check.computed_on !== rs.v.computed_on;   // review M5
+      return [esc(x.name || x.code) + '<br><small>scheme ' + esc(x.code) + '</small> ' + (x.nav && x.nav.origin ? badge(x.nav.origin) : '') + (older ? '<br><small class="warntxt">fund check of ' + esc(x.check.computed_on) + ' (older)</small>' : ''),
+        '<span' + tm('mf_category') + '>' + esc(x.category_text) + '</span>',
+        tdh + (x.same_index ? '<br><small' + tm('same_index_rank') + '>' + esc(x.same_index.text) + '</small>' : ''),
+        rollingHtml(x.check && x.check.rolling_3y), rollingHtml(x.check && x.check.rolling_5y), fallsHtml(x.check && x.check.fall_capture),
+        '<span' + tm('fund_overlap') + '>' + esc(x.members.text) + '</span>',
+        '<span class="pill ' + (x.guidance.code === 'CORE_HOLD' ? 'good' : 'amberpill') + '"' + tm('mf_guidance') + '>' + esc(x.guidance.code) + '</span><br><small>' + esc(x.guidance.text) + '</small>' + (x.guidance.reasons.length ? '<br>' + codeChips(x.guidance.reasons) : '')];
+    });
+    var tbl = rtable([['Fund', 'mf_review'], ['Category', 'mf_category'], ['1-year tracking difference', 'tracking_difference'], ['Rolling 3 years', 'rolling_return'], ['Rolling 5 years', 'rolling_return'],
+      ['Falls vs Nifty 50', 'fall_capture'], ['Overlap source', 'fund_overlap'], ['Guidance', 'mf_guidance']], rows);
+    var pairs = '<h3 class="pad"><span' + tm('fund_overlap') + '>Overlap between your funds</span></h3><ul class="pad">' +
+      (r.pairs.length ? r.pairs.map(function (p) { return '<li>' + esc(p.text) + '</li>'; }).join('') : '<li>No pair of your funds has a member list on both sides.</li>') +
+      r.no_members.map(function (x) { return '<li><small>' + esc(x.label) + ': ' + esc(x.text) + '</small></li>'; }).join('') + '</ul>';
+    return head + tbl + pairs + '<p class="tiny pad">Display only: no fund is picked by expense ratio (no allowed source for it yet) and no reduce / stop rule is decided. Your fund files never leave this browser.</p>';
+  }
+  var MF_FILE_MAX_BYTES = 2000000;                    // review M3: a monthly portfolio CSV is a few kB
+  var MF_FILE_STATUS = { OK: ['good', ''], NO_WEIGHTS: ['good', ' (no weight column: names-only overlap)'],
+    WEIGHTS_INCOMPLETE: ['warntxt', ''], WEIGHT_TOTAL_OUT_OF_RANGE: ['warntxt', ''] };
+  function setMfPortfolio(text, name) {
+    var code = el('mfPortfolioFund').value;
+    if (!code) { el('mfReviewStatus').innerHTML = '<p class="bad">Pick the fund this file belongs to first, then choose the file again.</p>'; return; }
+    var r = W.parseFundPortfolioCsv(text), had = !!(S.mfPortfolios && S.mfPortfolios[code]);
+    S.mfPortfolios = S.mfPortfolios || {};
+    if (!r.rows.length) {                              // review M4: a failed load never leaves the old file in use
+      delete S.mfPortfolios[code];
+      el('mfReviewStatus').innerHTML = '<p class="bad">' + esc(name) + ': no holdings read for scheme ' + esc(code) + ' (' + esc(r.errors.join(', ')) + ')' +
+        (r.errors.indexOf('MISSING_COLUMNS:isin_or_symbol') >= 0 ? '. The first line must be the header row with an ISIN or Symbol column - delete any title rows above it' : '') +
+        (had ? '. The earlier file for this fund is no longer used' : '') + '.</p>';
+      return;
+    }
+    S.mfPortfolios[code] = { rows: r.rows, weighted: r.weighted, label: name };
+    var st = MF_FILE_STATUS[r.status] || ['warntxt', ''];
+    var msg = r.status === 'WEIGHTS_INCOMPLETE' ? 'weights incomplete (' + r.weight_unreadable + ' row' + (r.weight_unreadable === 1 ? '' : 's') + ' unreadable: kept, names-only overlap for this file)' :
+      r.status === 'WEIGHT_TOTAL_OUT_OF_RANGE' ? 'weights add up to ' + r.total_weight_pct + '% - outside 50-101%: check the sheet (fractions instead of %?)' :
+      r.weighted ? 'weights add up to ' + r.total_weight_pct + '%' : '';
+    el('mfReviewStatus').innerHTML = '<p class="' + st[0] + '">' + esc(name) + ': ' + r.rows.length + ' holdings read for scheme ' + esc(code) +
+      (msg ? '; ' + esc(msg) : '') + st[1] + (r.skipped ? '; ' + r.skipped + ' line(s) without an ISIN or symbol skipped (cash, TREPS)' : '') + '. Kept in this tab only.</p>';
+  }
   function renderPlanner() {
     var T = taxCtx(), p = S.profile, today = todayIst();
     setBadge('planBadge', T.o);
+    renderMfReview();                                  // RN-5: needs only the MF rows, not the profile
     if (!p) {
       el('planOut').innerHTML = empty('No profile loaded. Pick your user_profile.json above, or press "Load SAMPLE files".');
       el('ratesOut').innerHTML = empty('Rates appear after you load a profile.');
@@ -1815,12 +1913,17 @@
     el('holdingsFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setHoldings(t, 'USER'); renderPage(S.page); }); });
     el('profileFile').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
     el('profileFile2').addEventListener('change', function (e) { readFile(e.target, function (t) { setProfile(t, 'USER'); renderPage(S.page); }); });
+    el('mfPortfolioFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f && f.size > MF_FILE_MAX_BYTES) { el('mfReviewStatus').innerHTML = '<p class="bad">' + esc(f.name) + ' is larger than 2 MB: not read (a fund\'s monthly portfolio CSV is a few kB).</p>'; e.target.value = ''; return; }
+      readFile(e.target, function (t, name) { setMfPortfolio(t, name); renderMfReview(); });
+    });
     el('holdingsAsOf').addEventListener('change', function () { S.holdingsAsOf = el('holdingsAsOf').value || null; renderPage(S.page); });
     el('backupFiles').addEventListener('click', downloadBackup);
     el('ticketsCard').addEventListener('click', function (e) { if (e.target && e.target.id === 'copyTickets') copyTickets(); });
     el('loadSample').addEventListener('click', loadSampleFiles);
     el('loadSample2').addEventListener('click', loadSampleFiles);
-    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
+    el('forgetFiles').addEventListener('click', function () { S.holdings = []; S.holdErrors = []; S.profile = null; S.filesOrigin = null; S.holdingsAsOf = null; S.backedUp = false; el('holdingsAsOf').value = ''; S.algoMaxPositions = null; el('algoMaxPos').value = ''; S.mfPortfolios = {}; el('mfReviewStatus').innerHTML = ''; status('Forgotten. Nothing was stored.'); renderPage(S.page); });
     el('algoFilter').addEventListener('change', renderAlgo);
     // Optional limit on the number of algo positions: kept in this tab only, never stored (WEB-10).
     el('algoMaxPos').addEventListener('input', function () { var n = Number(el('algoMaxPos').value); S.algoMaxPositions = el('algoMaxPos').value.trim() !== '' && isFinite(n) && n >= 1 ? Math.floor(n) : null; renderAlgo(); });
@@ -1903,6 +2006,7 @@
   // Test hooks (read-only; used by the Playwright check in website/tests/).
   window.MM = { state: function () { return { mode: S.mode, holdings: S.holdings.length, real: !!S.real, sample: !!S.sample, page: S.page, schema: S.real ? S.real.schema_version : null, load: S.load }; }, computePortfolio: computePortfolio,
     perf: { evidenceHtml: perfEvidenceHtml, clockHtml: paperClockHtml },
+    planner: { mfReviewHtml: mfReviewHtml, mfInputsHtml: mfInputsHtml },
     today: { buyHelpers: buyHelpersHtml, sizeHelper: sizeHelperHtml, whyCell: tlWhyCell, monthlyChart: function (r, c) { return monthlyChartHtml(r && r.symbol, c && c.history); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

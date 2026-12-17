@@ -4446,7 +4446,7 @@
    ],
    "expect": {
     "headline": "2 of 4 read",
-    "detail": "1 partly read \u00b7 1 not read",
+    "detail": "1 partly read · 1 not read",
     "all_read": false
    }
   },
@@ -12753,6 +12753,1342 @@
     "tick": 5,
     "stop_tick": 5,
     "tick_loaded": true
+   }
+  }
+ ],
+ "mf_review": [
+  {
+   "id": "mf_review_index_fund_tracking",
+   "note": "a Momentum 30 fund: D66 core -> CORE_HOLD; ranked by 1-year tracking difference among the same-index funds; the weekly fund check is attached",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "148703",
+      "category": "INDEX_FUND",
+      "guidance_code": "CORE_HOLD",
+      "reasons": [],
+      "same_index": {
+       "funds": 2,
+       "rank": 2,
+       "best_code": "150591",
+       "lag_vs_best_pp": 0.2
+      },
+      "check_rolling_3y_median": 20.1,
+      "members_source": "INDEX_LIST"
+     }
+    ],
+    "pairs": []
+   }
+  },
+  {
+   "id": "mf_review_overlap_two_index_funds",
+   "note": "Momentum 30 (3 names) and Quality 30 (4 names) share TSTB and TSTC: 2 of the smaller list's 3 = 66.67%, names only (the lists carry no weights)",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    },
+    {
+     "type": "MF",
+     "id": "152859",
+     "name": "TEST quality fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "148703",
+      "guidance_code": "CORE_HOLD",
+      "members_source": "INDEX_LIST"
+     },
+     {
+      "code": "152859",
+      "guidance_code": "CORE_HOLD",
+      "members_source": "INDEX_LIST",
+      "same_index": null
+     }
+    ],
+    "pairs": [
+     {
+      "ok": true,
+      "common_count": 2,
+      "share_of_smaller_pct": 66.67,
+      "basis": "NAMES_ONLY",
+      "weight_overlap_pct": null,
+      "common": [
+       "TSTB",
+       "TSTC"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "mf_review_active_fund_no_overlap_source",
+   "note": "an active fund not on the engine list and no portfolio file: overlap says 'no allowed source', never a guessed overlap (named once in no_members, no pair); REVIEW with the reason",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "777001",
+     "name": "TEST active fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    },
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "777001",
+      "category": "NOT_ON_LIST",
+      "guidance_code": "REVIEW",
+      "reasons": [
+       "NOT_ON_ENGINE_LIST"
+      ],
+      "members_source": "NONE",
+      "members_reason": "NO_ALLOWED_SOURCE",
+      "text_includes": "no allowed source"
+     },
+     {
+      "code": "148703",
+      "guidance_code": "CORE_HOLD"
+     }
+    ],
+    "pairs": [],
+    "no_members": [
+     {
+      "code": "777001",
+      "reason": "NO_ALLOWED_SOURCE"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mf_review_nifty50_outside_core_list_missing",
+   "note": "a Nifty 50 index fund: REVIEW (outside the D66 core); its constituent list is not committed -> INDEX_LIST_MISSING with the engine's reason",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "120716",
+     "name": "TEST nifty 50 fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "120716",
+      "category": "INDEX_FUND",
+      "guidance_code": "REVIEW",
+      "reasons": [
+       "INDEX_FUND_OUTSIDE_D66_CORE"
+      ],
+      "members_source": "NONE",
+      "members_reason": "INDEX_LIST_MISSING",
+      "text_includes": "G152"
+     }
+    ],
+    "pairs": [],
+    "no_members": [
+     {
+      "code": "120716",
+      "reason": "INDEX_LIST_MISSING"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mf_review_your_file_weights",
+   "note": "Jay's own portfolio file (weights) for the active fund vs a second file: weight overlap = sum of the smaller weight of each common stock = min(5,3) + min(2,4) = 5",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "777001",
+     "name": "TEST active fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    },
+    {
+     "type": "MF",
+     "id": "999999",
+     "name": "TEST other fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    },
+    "portfolios": {
+     "777001": {
+      "label": "active",
+      "weighted": true,
+      "rows": [
+       {
+        "isin": "INE000A01011",
+        "symbol": null,
+        "weight_pct": 5
+       },
+       {
+        "isin": "INE000B01011",
+        "symbol": null,
+        "weight_pct": 2
+       },
+       {
+        "isin": "INE000Z01011",
+        "symbol": null,
+        "weight_pct": 9
+       }
+      ]
+     },
+     "999999": {
+      "label": "other",
+      "weighted": true,
+      "rows": [
+       {
+        "isin": "INE000A01011",
+        "symbol": "TSTA",
+        "weight_pct": 3
+       },
+       {
+        "isin": "INE000B01011",
+        "symbol": "TSTB",
+        "weight_pct": 4
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "777001",
+      "members_source": "YOUR_FILE",
+      "guidance_code": "REVIEW"
+     },
+     {
+      "code": "999999",
+      "category": "NO_NAV",
+      "guidance_code": "REVIEW",
+      "reasons": [
+       "NAV_NOT_IN_FILE"
+      ],
+      "members_source": "YOUR_FILE"
+     }
+    ],
+    "pairs": [
+     {
+      "ok": true,
+      "common_count": 2,
+      "basis": "WEIGHTS",
+      "weight_overlap_pct": 5,
+      "a_weight_in_common_pct": 7,
+      "b_weight_in_common_pct": 7,
+      "share_of_smaller_pct": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "mf_review_not_published",
+   "note": "no mf_review block in latest.json: no core list, every fund REVIEW with MF_REVIEW_NOT_PUBLISHED; nothing invented",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6
+      }
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4
+      }
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     }
+    ],
+    "review": null
+   },
+   "expect": {
+    "status": "NOT_PUBLISHED",
+    "rows": [
+     {
+      "code": "148703",
+      "guidance_code": "REVIEW",
+      "reasons": [
+       "MF_REVIEW_NOT_PUBLISHED"
+      ],
+      "members_source": "NONE"
+     }
+    ],
+    "pairs": []
+   }
+  },
+  {
+   "id": "mf_review_rank_same_dates_same_origin",
+   "note": "review M10 + M8: the same-index rank counts only funds whose tracking difference ends on the SAME date and that come from the same file (a SAMPLE row never joins the peers of a REAL row): 150591 (other date) and 999901 (SAMPLE) are left out -> rank 1 of 2",
+   "holdings": [
+    {
+     "type": "MF",
+     "id": "148703",
+     "name": "TEST momentum fund",
+     "quantity": 10,
+     "avg_cost": 10,
+     "buy_date": "2025-01-01"
+    }
+   ],
+   "ctx": {
+    "navs": [
+     {
+      "scheme_code": "148703",
+      "scheme_name": "TEST NIFTY200 Momentum 30 Index Fund",
+      "nav": 10.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.6,
+       "to": "2026-12-18"
+      },
+      "origin": "REAL"
+     },
+     {
+      "scheme_code": "150591",
+      "scheme_name": "TEST2 NIFTY200 Momentum 30 Index Fund",
+      "nav": 11.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.4,
+       "to": "2026-12-11"
+      },
+      "origin": "REAL"
+     },
+     {
+      "scheme_code": "152859",
+      "scheme_name": "TEST NIFTY200 Quality 30 Index Fund",
+      "nav": 9.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Quality 30",
+      "tracking_diff_1y": {
+       "status": "NEW_FUND_LT_1Y",
+       "pct": null
+      }
+     },
+     {
+      "scheme_code": "120716",
+      "scheme_name": "TEST Nifty 50 Index Fund",
+      "nav": 200.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY 50"
+     },
+     {
+      "scheme_code": "777001",
+      "scheme_name": "TEST Active Flexi Cap Fund",
+      "nav": 50.0,
+      "nav_date": "2026-12-18",
+      "source": "TEST"
+     },
+     {
+      "scheme_code": "999901",
+      "scheme_name": "SAMPLE NIFTY200 Momentum 30 Index Fund",
+      "nav": 1,
+      "nav_date": "2026-12-18",
+      "source": "SAMPLE",
+      "tracks": "NIFTY200 Momentum 30",
+      "origin": "SAMPLE",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.1,
+       "to": "2026-12-18"
+      }
+     },
+     {
+      "scheme_code": "152430",
+      "scheme_name": "TEST3 NIFTY200 Momentum 30 Index Fund",
+      "nav": 1,
+      "nav_date": "2026-12-18",
+      "source": "TEST",
+      "tracks": "NIFTY200 Momentum 30",
+      "origin": "REAL",
+      "tracking_diff_1y": {
+       "status": "OK",
+       "pct": -0.9,
+       "to": "2026-12-18"
+      }
+     }
+    ],
+    "review": {
+     "schema": "mf-review-1",
+     "status": "OK",
+     "computed_on": "2026-12-19",
+     "stale": false,
+     "core_indices": [
+      "NIFTY200 Momentum 30",
+      "NIFTY200 Quality 30"
+     ],
+     "funds": {
+      "148703": {
+       "tracks": "NIFTY200 Momentum 30",
+       "rolling_3y": {
+        "status": "OK",
+        "median_pct": 20.1
+       }
+      }
+     },
+     "index_lists": {
+      "NIFTY200 Momentum 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTA",
+         "isin": "INE000A01011"
+        },
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY200 Quality 30": {
+       "status": "OK",
+       "asof": "2026-12-08",
+       "members": [
+        {
+         "symbol": "TSTB",
+         "isin": "INE000B01011"
+        },
+        {
+         "symbol": "TSTC",
+         "isin": "INE000C01011"
+        },
+        {
+         "symbol": "TSTD",
+         "isin": "INE000D01011"
+        },
+        {
+         "symbol": "TSTE",
+         "isin": "INE000E01011"
+        }
+       ],
+       "weights": null,
+       "reason": null
+      },
+      "NIFTY 50": {
+       "status": "MISSING",
+       "asof": null,
+       "members": [],
+       "weights": null,
+       "reason": "no committed constituent list for NIFTY 50 (the list fetch is planned with G152 (c), DH-5)"
+      }
+     }
+    }
+   },
+   "expect": {
+    "rows": [
+     {
+      "code": "148703",
+      "guidance_code": "CORE_HOLD",
+      "same_index": {
+       "funds": 2,
+       "rank": 1,
+       "best_code": "148703",
+       "lag_vs_best_pp": 0
+      }
+     }
+    ],
+    "pairs": []
+   }
+  }
+ ],
+ "fund_portfolio_csv": [
+  {
+   "id": "fund_csv_aliases_cash_and_duplicates",
+   "note": "AMC-style headers; a TREPS line without ISIN is skipped; the same ISIN on two lines is summed; this 2-stock test sheet adds up to 8%, so it carries the status WEIGHT_TOTAL_OUT_OF_RANGE (kept, weights still used)",
+   "text": "Name of the Instrument,ISIN Code,% to NAV\nTest A Ltd,INE000A01011,4.5\nTREPS,,1.2\nTest B Ltd,ine000b01011,3%\nTest A Ltd (partly paid),INE000A01011,0.5\n",
+   "expect": {
+    "errors": [],
+    "skipped": 1,
+    "weighted": true,
+    "total_weight_pct": 8,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": 5
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": 3
+     }
+    ],
+    "status": "WEIGHT_TOTAL_OUT_OF_RANGE",
+    "weight_unreadable": 0,
+    "warnings": []
+   }
+  },
+  {
+   "id": "fund_csv_symbol_only_no_weights",
+   "note": "symbols only, no weight column: names-only overlap later",
+   "text": "symbol\nTSTA\nTSTB\n",
+   "expect": {
+    "errors": [],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "rows": [
+     {
+      "symbol": "TSTA",
+      "weight_pct": null
+     },
+     {
+      "symbol": "TSTB",
+      "weight_pct": null
+     }
+    ],
+    "status": "NO_WEIGHTS",
+    "weight_unreadable": 0
+   }
+  },
+  {
+   "id": "fund_csv_bad_weight_and_missing_columns",
+   "note": "a weight above 100 is unreadable: the holding is KEPT with no weight, the file turns names-only (lead ruling I2); a file without ISIN or symbol is refused",
+   "text": "isin,weight\nINE000A01011,150\nINE000B01011,2\n",
+   "expect": {
+    "errors": [],
+    "warnings": [
+     "LINE_2_UNREADABLE_WEIGHT"
+    ],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 1,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": 2
+     }
+    ]
+   },
+   "text2": "name,weight\nX,1\n",
+   "expect2_errors": [
+    "MISSING_COLUMNS:isin_or_symbol"
+   ]
+  },
+  {
+   "id": "fund_csv_unreadable_weight_cells_keep_the_holding",
+   "note": "lead ruling I2: '-', '1,2' (comma: 1.2 or 12? never guessed), 'NIL', blank and '1e1' are unreadable - every holding is kept with no weight, the status is WEIGHTS_INCOMPLETE (5 rows) and the file is names-only",
+   "text": "Name of the Instrument,ISIN Code,% to NAV\nA Ltd,INE000A01011,9.5\nB Ltd,INE000B01011,-\nC Ltd,INE000C01011,\"1,2\"\nD Ltd,INE000D01011,NIL\nE Ltd,INE000E01011,\nF Ltd,INE000F01011,1e1\n",
+   "expect": {
+    "errors": [],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 5,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": 9.5
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000C01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000D01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000E01011",
+      "weight_pct": null
+     },
+     {
+      "isin": "INE000F01011",
+      "weight_pct": null
+     }
+    ]
+   },
+   "overlap_with": {
+    "label": "other",
+    "weighted": true,
+    "members": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": 4
+     },
+     {
+      "isin": "INE000B01011",
+      "weight_pct": 3
+     },
+     {
+      "isin": "INE000Z01011",
+      "weight_pct": 5
+     }
+    ]
+   },
+   "overlap_expect": {
+    "ok": true,
+    "common_count": 2,
+    "basis": "NAMES_ONLY",
+    "weight_overlap_pct": null,
+    "a_weight_in_common_pct": null,
+    "share_of_smaller_pct": 66.67
+   }
+  },
+  {
+   "id": "fund_csv_summed_weight_over_100_and_fraction_sheet",
+   "note": "the same ISIN summing past 100 is unreadable (kept, no weight); a sheet in fractions (0.095 = 9.5%) adds up to 0.18%: kept as written, with the warning WEIGHT_TOTAL_OUT_OF_RANGE (outside 50-101%)",
+   "text": "isin,weight\nINE000A01011,60\nINE000A01011,60\n",
+   "expect": {
+    "errors": [],
+    "skipped": 0,
+    "weighted": false,
+    "total_weight_pct": null,
+    "status": "WEIGHTS_INCOMPLETE",
+    "weight_unreadable": 1,
+    "rows": [
+     {
+      "isin": "INE000A01011",
+      "weight_pct": null
+     }
+    ]
+   },
+   "text2": "isin,weight\nINE000A01011,0.095\nINE000B01011,0.085\n",
+   "expect2_errors": [],
+   "expect2": {
+    "weighted": true,
+    "total_weight_pct": 0.18,
+    "status": "WEIGHT_TOTAL_OUT_OF_RANGE"
    }
   }
  ]

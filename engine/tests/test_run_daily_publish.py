@@ -160,7 +160,7 @@ def test_a_clean_doc_passes_untouched(res):
 
 def test_optional_display_fields_constant_cites_the_audit():
     assert set(run_daily.OPTIONAL_DISPLAY_FIELDS) == {"sector_trend", "case_against", "filing_match", "live_prices",
-                                                      "nse_tick_size", "order_helpers", "month_end_closes"}
+                                                      "nse_tick_size", "order_helpers", "month_end_closes", "mf_review"}
     src = (H.ENGINE / "run_daily.py").read_text(encoding="utf-8")
     i = src.index("OPTIONAL_DISPLAY_FIELDS =")
     assert "AR-E19" in src[max(0, i - 600):i] and "Check 2" in src[max(0, i - 600):i]

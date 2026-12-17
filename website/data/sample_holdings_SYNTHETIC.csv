@@ -7,3 +7,6 @@ STOCK,SMPL_TAU,Sample Tau Ltd (fictional),500,142,2025-01-15
 STOCK,SMPL_GAMMA,Sample Gamma Ltd (fictional),40,900,2026-10-20
 STOCK,SMPL_GAPS,Sample Gaps Ltd (fictional - not in the data),10,500,2026-02-02
 MF,120716,UTI Nifty 50 Index Fund - Direct Plan - Growth (SYNTHETIC units),400,150,2025-06-01
+MF,999901,Sample Momentum Fund (fictional),1000,10,2024-01-15
+MF,999902,Sample Quality Fund (fictional),800,12,2025-02-03
+MF,999903,Sample Active Flexi Cap Fund (fictional - not on the engine list),500,40,2024-07-01
