@@ -1361,3 +1361,149 @@ def test_month_end_last_month_partial_when_the_stock_missed_its_end():
     bars = [{"date": d.isoformat(), "close": 100.0} for d in days if d.isoformat() <= "2026-11-20"]
     s = prices.month_end_series(bars, "2026-12-04")
     assert s["months"][-1][0] == "2026-11" and s["last_partial"] is True
+
+
+# ================================================================ Q1 audit fixes I1 / M1 (17 Dec 2026)
+class _StubStore:
+    """The four PriceStore calls order_helper_data makes, over in-memory bars (adjusted = raw here)."""
+    def __init__(self, bars, flags):
+        self.bars, self.flags = bars, flags
+
+    def entry(self, sym):
+        return {"status": "ok", "flags": list(self.flags)}
+
+    def file_unreadable(self, sym):
+        return False
+
+    def adj(self, sym):
+        return copy.deepcopy(self.bars)
+
+    def raw(self, sym):
+        return copy.deepcopy(self.bars)
+
+
+def _weekday_bars(n, start=dt.date(2026, 1, 5)):
+    days = [d for d in (start + dt.timedelta(days=i) for i in range(n * 2)) if d.weekday() < 5][:n]
+    return [{"date": d.isoformat(), "high": 1010.0 + (i % 3), "low": 990.0 - (i % 2), "close": 1000.0 + (i % 4)}
+            for i, d in enumerate(days)]
+
+
+def _drop_after(bars, k, to=0.6):
+    """Price falls to `to` x from bar index k on (an unadjusted demerger: the store did not scale the older bars)."""
+    out = copy.deepcopy(bars)
+    for b in out[k:]:
+        for f in ("high", "low", "close"):
+            b[f] = round(b[f] * to, 2)
+    return out
+
+
+def _cal_and_order_day(bars):
+    cal = [b["date"] for b in bars]
+    asof = cal[-1]
+    nxt = dt.date.fromisoformat(asof) + dt.timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += dt.timedelta(days=1)
+    return cal, asof, nxt.isoformat()
+
+
+@pytest.mark.parametrize("flag", ["DEMERGER_UNADJUSTED", "CA_RESIDUAL_ABOVE_12PCT"])
+def test_order_helper_data_starts_after_an_unadjusted_demerger(flag):
+    """I1: lows_10 / atr14 never span an unadjusted demerger or a CA residual (G001), like month_end_closes and
+    peak_staircases: the series starts on the flagged date; with fewer bars after it the fields are skipped with a
+    reason naming the date. nse_tick (the RAW close of the previous month's last session) is unaffected."""
+    from decision import prices
+    bars = _drop_after(_weekday_bars(300), 295)            # the cut 5 sessions before the signal close
+    cut = bars[295]["date"]
+    cal, asof, order_day = _cal_and_order_day(bars)
+    ps = _StubStore(bars, [f"{flag} {cut}"])
+    r = prices.order_helper_data(ps, ["X"], asof, cal, order_day, _tick_costs())["X"]
+    assert "lows_10" not in r and "atr14" not in r
+    for f in ("lows_10", "atr14"):
+        assert cut in r["skipped"][f] and "SERIES_REVIEW" in r["skipped"][f], r["skipped"]
+    assert "nse_tick" in r and "nse_tick" not in r["skipped"]
+    # enough sessions after the cut: both are worked out from the bars after it only (no 400-point ex-date range)
+    long = _drop_after(_weekday_bars(300), 200)
+    cut2 = long[200]["date"]
+    cal2, asof2, od2 = _cal_and_order_day(long)
+    r2 = prices.order_helper_data(_StubStore(long, [f"{flag} {cut2}"]), ["X"], asof2, cal2, od2, _tick_costs())["X"]
+    after = [b for b in long if b["date"] >= cut2]
+    assert r2["skipped"] == {} and r2["lows_10"] == [b["low"] for b in after[-10:]]
+    assert r2["atr14"] == prices.lows_and_atr(after, asof2)["atr14"] < 14       # 0.6 x the ~21 range, no old bar
+    # a flagged date AFTER asof is not read (no look-ahead) and a flag-free store keeps the whole series
+    r3 = prices.order_helper_data(_StubStore(long, [f"{flag} 2030-01-01"]), ["X"], asof2, cal2, od2, _tick_costs())["X"]
+    assert r3["atr14"] == prices.lows_and_atr(long, asof2)["atr14"]
+
+
+def test_order_helper_data_starts_after_a_ca_residual():
+    """I1 (named case): a CA_RESIDUAL_ABOVE_12PCT date 5 sessions back skips lows_10 / atr14 with that date."""
+    test_order_helper_data_starts_after_an_unadjusted_demerger("CA_RESIDUAL_ABOVE_12PCT")
+
+
+def test_series_cut_is_one_helper_shared_by_the_three_series_readers():
+    """I1: month_end_closes, peak_staircases and order_helper_data use the same cut helper (never three copies)."""
+    from decision import prices
+    for fn in (prices.month_end_closes, prices.peak_staircases, prices.order_helper_data):
+        assert "series_cut(" in inspect.getsource(fn), fn.__name__
+    e = {"flags": ["DEMERGER_UNADJUSTED 2026-03-02", "CA_RESIDUAL_ABOVE_12PCT 2026-05-04",
+                   "CA_RESIDUAL_ABOVE_12PCT 2026-12-01"]}
+    assert prices.series_cut(e, "2026-11-30") == "2026-05-04"
+    assert prices.series_cut(e, "2026-12-01") == "2026-12-01"
+    assert prices.series_cut({"flags": []}, "2026-12-01") is None
+
+
+def test_atr14_ignores_a_bad_bar_older_than_the_window():
+    """M1: ATR(14) is worked out over the last ATR_WINDOW bars only (Wilder's seed weight (13/14)^250 < 1e-8, so the
+    value equals the whole-series one to the paisa); a bad bar older than the window no longer removes it, a bad bar
+    inside the window still does (never filled in)."""
+    from decision import prices
+    bars = _weekday_bars(400)
+    asof = bars[-1]["date"]
+    whole = prices.lows_and_atr(bars, asof)["atr14"]
+    old = copy.deepcopy(bars)
+    old[5]["high"] = None                                   # 395 bars back
+    old[6]["close"] = 0
+    r = prices.lows_and_atr(old, asof)
+    assert r["skipped"] == {} and r["atr14"] == whole
+    assert prices.ATR_WINDOW == 250
+    inside = copy.deepcopy(bars)
+    inside[-prices.ATR_WINDOW]["low"] = None
+    assert "atr14" in prices.lows_and_atr(inside, asof)["skipped"]
+
+
+@pytest.mark.parametrize("bad", [
+    lambda v: v.update(bands="x"),
+    lambda v: v.update(bands=[{"tick": 0.05, "up_to": 250, "upper_inclusive": True}, {"tick": 0, "up_to": None}]),
+    lambda v: v.pop("basis"),
+])
+def test_the_published_tick_table_is_validated_by_itself(base, tick_doc, bad):
+    """M4: tax_constants.values.nse_tick_size.value is checked as a band table on its own (costs_tax.tick_table_errors),
+    also when no BUY row carries an nse_tick (the frozen-costs base doc: every row's tick is skipped)."""
+    import costs_tax
+    good = tick_doc["tax_constants"]["values"]["nse_tick_size"]
+    assert costs_tax.tick_table_errors(good["value"]) == []
+    for doc in (base, tick_doc):
+        def f(d):
+            d["tax_constants"]["values"]["nse_tick_size"] = copy.deepcopy(good)
+            bad(d["tax_constants"]["values"]["nse_tick_size"]["value"])
+        errs = _mut(doc, f)
+        mine = [e for e in errs if e.startswith("FAIL tax_constants.values.nse_tick_size:")]
+        assert mine, errs
+        # the rows are not blamed for the table: no row error re-derived against a broken table
+        assert not [e for e in errs if "todays_list row" in e], errs
+
+
+def test_a_malformed_published_tick_table_is_dropped_alone_and_the_row_ticks_stay(tick_doc):
+    """M4: the publish gate drops only the table (its message names tax_constants.values.nse_tick_size first); the
+    BUY rows keep their nse_tick (worked out by the engine from the costs file, re-checked by the full validator)."""
+    import run_daily
+    doc = copy.deepcopy(tick_doc)
+    doc["tax_constants"]["values"]["nse_tick_size"]["value"]["bands"] = "x"
+    ticks = {r["symbol"]: r["nse_tick"] for r in doc["todays_list"]["buy"]}
+    assert ticks
+    assert any(e.startswith("FAIL tax_constants.values.nse_tick_size:") for e in V.validate(doc, "2.1"))
+    errors, lines = run_daily.publish_gate(doc)
+    assert errors == [], errors[:3]
+    assert len(lines) == 1 and "nse_tick_size dropped" in lines[0], lines
+    assert "nse_tick_size" not in doc["tax_constants"]["values"]
+    assert {r["symbol"]: r["nse_tick"] for r in doc["todays_list"]["buy"]} == ticks
+    assert V.validate(doc, "2.1") == []

@@ -1077,6 +1077,8 @@ def _check_order_helpers(doc, t, buy, watch) -> list[str]:
                           "fields only on BUY candidates (DH-2b)")
     tbl = ((doc.get("tax_constants") or {}).get("values") or {}).get("nse_tick_size")
     table = tbl.get("value") if isinstance(tbl, dict) and tbl.get("expired") is not True else None
+    if table is not None and costs_tax.tick_table_errors(table):
+        table = None     # M4 (Q1 audit): a broken published table is its own error (_check_batch3), never the rows'
     rule_on = bool((t.get("rules") or {}).get("order_helpers"))
     for r in list(buy) + moved:
         p = f"todays_list row {r.get('symbol')}"
@@ -1421,6 +1423,16 @@ def _check_batch3(doc) -> list[str]:
             kday = v.get("resolved_for", day)        # DH-2b (I2): nse_tick_size is resolved on the order day
             errors.append(f"FAIL tax_constants.values.{key}: expired is {v['expired']} but valid_until/review_by "
                           f"{min(ends)} vs resolved_for {kday} says {kday > min(ends)}")
+    # M4 (Q1 audit, 17 Dec 2026): the published NSE tick band table is checked by itself (also with no BUY row
+    # carrying an nse_tick); the message names tax_constants.values.nse_tick_size first, so the publish gate
+    # (run_daily.publish_gate, AR-E19) drops only the table.
+    nts = (tc.get("values") or {}).get("nse_tick_size") if isinstance(tc.get("values"), dict) else None
+    if isinstance(nts, dict):
+        import costs_tax
+        terr = costs_tax.tick_table_errors(nts.get("value"))
+        if terr:
+            errors.append("FAIL tax_constants.values.nse_tick_size: the published band table is not usable: "
+                          + "; ".join(terr))
     fr = doc.get("freshness") or {}
     src = (doc.get("pipeline_status") or {}).get("sources") or {}
     codes = [n.get("code") for n in fr.get("notes") or [] if isinstance(n, dict)]
