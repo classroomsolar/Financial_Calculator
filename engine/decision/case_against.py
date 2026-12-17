@@ -44,7 +44,6 @@ _ENGINE = Path(__file__).resolve().parents[1]
 if str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
-from algo import indicators as I  # noqa: E402
 
 # The fixed order (DH-3b, 16 Dec 2026): only two lines show per BUY row, so the stock-specific and sector facts
 # (6 NEGATIVE_NEWS, 7 SECTOR_AGAINST) come before the weaker concentration / model-structure notes (8 SECTOR_CROWDED,
@@ -374,12 +373,16 @@ def context(doc: dict, *, buy_rows: list[dict], stock_news: dict | None, news: d
             "stats": case_stats, "sector_trends": sector_trends, "stop_pct": _num((doc.get("sell_rules") or {}).get("stop_loss_from_entry_pct"))}
 
 
-def price_stats(bars_by_symbol: dict, asof: str, *, source: str) -> dict:
+def price_stats(bars_by_symbol: dict, asof: str, *, source: str, cuts: dict | None = None) -> dict:
     """Checks 3 and 4 from the store's split/bonus-adjusted bars ({symbol: [{date, high, low, close}]}), on bars
     dated on or before `asof` only (no look-ahead). Per symbol: stretch {pct, p95, sma50, n, from} and atr {atr, pct,
     close}, or {skip: reason} when the last bar is not dated `asof`, the history is short or high / low is missing.
     atr_cut_pct = the top-fifth cut-off of ATR(14) / close over the symbols that have one (None with atr_reason when
-    fewer than SETTINGS['atr_universe_min'])."""
+    fewer than SETTINGS['atr_universe_min']). cuts = {symbol: prices.series_cut date or None} (Q1 audit, 17 Dec 2026):
+    the ATR starts on that date (an unadjusted demerger / CA residual, G001) and reads only the last prices.ATR_WINDOW
+    bars - the same rule as the order helpers (prices.atr_window); too few bars after the cut -> {skip: SERIES_REVIEW
+    reason naming the date}, shown as a skipped HIGH_VOLATILITY check."""
+    from decision import prices
     ma, hmax, hmin = SETTINGS["stretch_ma"], SETTINGS["stretch_history_max"], SETTINGS["stretch_history_min"]
     out: dict = {}
     atr_vals = []
@@ -407,20 +410,14 @@ def price_stats(bars_by_symbol: dict, asof: str, *, source: str) -> dict:
             rec["stretch"] = {"pct": round(hist[-1][0] * 100, 2),
                               "p95": round(_rank_value(vals, SETTINGS["stretch_top_share"]) * 100, 2),
                               "sma50": round(hist[-1][2], 2), "n": len(hist), "from": hist[0][1]}
-        hl = [(_num(b.get("high")), _num(b.get("low"))) for b in bars]
-        n = SETTINGS["atr_n"]
-        if len(bars) <= n:
-            rec["atr"] = {"skip": f"short history ({len(bars)} bars; {n + 1} needed for ATR({n}))"}
-        elif any(h is None or lo is None for h, lo in hl):
-            rec["atr"] = {"skip": "high / low missing on a bar in the store"}
+        start = (cuts or {}).get(sym)
+        a, why = prices.atr_window([b for b in bars if b["date"] >= (start or "")], start, SETTINGS["atr_n"])
+        if why is not None:
+            rec["atr"] = {"skip": why}
         else:
-            a = I.atr([h for h, _ in hl], [lo for _, lo in hl], closes, n)[-1]
-            if _num(a) is None:
-                rec["atr"] = {"skip": "ATR could not be worked out"}
-            else:
-                pct = round(a / closes[-1] * 100, 2)
-                rec["atr"] = {"atr": round(a, 2), "pct": pct, "close": closes[-1]}
-                atr_vals.append(pct)
+            pct = round(a / closes[-1] * 100, 2)
+            rec["atr"] = {"atr": round(a, 2), "pct": pct, "close": closes[-1]}
+            atr_vals.append(pct)
         out[sym] = rec
     need = SETTINGS["atr_universe_min"]
     cut = _rank_value(atr_vals, SETTINGS["atr_top_share"]) if len(atr_vals) >= need else None

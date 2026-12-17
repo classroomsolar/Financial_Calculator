@@ -622,3 +622,50 @@ def test_sector_against_follows_the_bank_sub_map_and_the_rows_own_sector_trend()
     # the row's own published view wins (todays_list attaches it before the case against is built)
     r = dict(row("SBIN", "Financial Services"), sector_trend=st_.row_view("Financial Services", fs))
     assert codes(ca.case_against(r, ctx(sector_trends=tr, watchlist=wl("SBIN")))) == ["MARKET_FALL"]
+
+
+# ---------------------------------------------------------------- Q1 audit (17 Dec 2026): the G001 cut and the ATR window
+def test_atr_check_starts_after_an_unadjusted_demerger():
+    """Check 4's ATR(14) never spans an unadjusted demerger / CA residual (G001): it starts on prices.series_cut, with
+    fewer than 15 bars after the cut it is skipped ({"skip": reason}, the module's convention -> HIGH_VOLATILITY in
+    skipped) with a SERIES_REVIEW reason naming the date; and only the last prices.ATR_WINDOW bars are checked (one
+    helper with order_helper_data, never a second copy of the rule)."""
+    import inspect
+    from decision import prices
+    calm = [100.0 + (j % 3) * 0.1 for j in range(400)]
+    fell = calm[:395] + [x * 0.6 for x in calm[395:]]         # the demerger 5 sessions before the signal close
+    bars = {"DEM": _bars(fell)}
+    for i in range(24):
+        bars[f"CALM{i:02d}"] = _bars(calm)
+    asof = bars["DEM"][-1]["date"]
+    cut = bars["DEM"][395]["date"]
+    before = ca.price_stats(bars, asof, source="x")
+    assert "atr" in before["symbols"]["DEM"]["atr"]                      # without the cut: the 40% ex-date range counts
+    s = ca.price_stats(bars, asof, source="x", cuts={"DEM": cut})
+    sk = s["symbols"]["DEM"]["atr"]["skip"]
+    assert "SERIES_REVIEW" in sk and cut in sk, sk
+    assert s["atr_n"] == 24                                   # the other stocks are unchanged
+    skipped = []
+    ca._check4("DEM", row("DEM"), ctx(stats=s), [], skipped)
+    assert skipped and skipped[0]["code"] == "HIGH_VOLATILITY" and cut in skipped[0]["reason"]
+    # enough bars after the cut: the ATR is worked out from them only (no 40-point ex-date range)
+    fell2 = calm[:200] + [x * 0.6 for x in calm[200:]]
+    b2 = _bars(fell2)
+    s2 = ca.price_stats({"DEM": b2}, b2[-1]["date"], source="x", cuts={"DEM": b2[200]["date"]})
+    whole = ca.price_stats({"DEM": b2[200:]}, b2[-1]["date"], source="x")
+    assert s2["symbols"]["DEM"]["atr"] == whole["symbols"]["DEM"]["atr"]
+    # a bad high older than the ATR window no longer removes the ATR; one inside it still does
+    old = _bars(calm)
+    old[5]["high"] = None
+    assert "atr" in ca.price_stats({"X": old}, old[-1]["date"], source="x")["symbols"]["X"]["atr"]
+    new = _bars(calm)
+    new[-prices.ATR_WINDOW]["high"] = None
+    assert "skip" in ca.price_stats({"X": new}, new[-1]["date"], source="x")["symbols"]["X"]["atr"]
+    assert "prices.atr_window(" in inspect.getsource(ca.price_stats)
+
+
+def test_pipeline_passes_the_series_cut_to_the_price_statistics():
+    import inspect
+    from decision import pipeline
+    src = inspect.getsource(pipeline._case_stats)
+    assert "series_cut(" in src and "cuts=" in src

@@ -977,10 +977,13 @@ def _month_end_closes(doc, ps, asof, status):
 def _case_stats(ps, watch, asof, status):
     """DH-1 wiring (G145): the store's price statistics for the case against each BUY (checks 3 and 4: price stretched,
     high volatility). Never stops the run: on any fault the two checks are skipped with their reason."""
-    from decision import case_against
+    from decision import case_against, prices
     try:
-        st = case_against.price_stats({w["symbol"]: ps.adj(w["symbol"]) for w in watch if w.get("symbol")}, asof,
-                                      source="NSE official MCP get_stock_history (market-data store, split/bonus adjusted)")
+        syms = [w["symbol"] for w in watch if w.get("symbol")]
+        # Q1 audit (17 Dec 2026): check 4's ATR starts after an unadjusted demerger / CA residual (G001)
+        st = case_against.price_stats({s: ps.adj(s) for s in syms}, asof,
+                                      source="NSE official MCP get_stock_history (market-data store, split/bonus adjusted)",
+                                      cuts={s: prices.series_cut(ps.entry(s) or {}, asof) for s in syms})
         status["case_against_stats"] = {"status": "ok", "error": None, "asof": asof, "atr_n": st.get("atr_n")}
         return st
     except Exception as e:  # noqa: BLE001

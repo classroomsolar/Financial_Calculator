@@ -694,7 +694,6 @@ def lows_and_atr(bars: list[dict], asof: str, start: str | None = None) -> dict:
     start (series_cut: an unadjusted demerger / CA residual, G001) drops every bar before it; too few bars after it
     skips the field with a SERIES_REVIEW reason naming the date (I1). -> {"lows_10", "atr14", "store_date"} with a
     key left out and its reason in "skipped" {field: reason}."""
-    from algo import indicators as I
     # M2 (lead review): a bar with a bad close is kept, never silently dropped: it skips lows_10 when it is one of the
     # last 11 bars (the 10 lows and the close before them) and atr14 when it is in the ATR window (true range needs
     # each close)
@@ -716,21 +715,32 @@ def lows_and_atr(bars: list[dict], asof: str, start: str | None = None) -> dict:
         out["skipped"]["lows_10"] = "a close is missing in the last 11 adjusted bars"
     else:
         out["lows_10"] = [round(x, 2) for x in lows]
+    a, why = atr_window(use, start, ATR_N)
+    if why is None:
+        out["atr14"] = round(a, 2)
+    else:
+        out["skipped"]["atr14"] = why
+    return out
+
+
+def atr_window(use: list[dict], start: str | None = None, n: int = ATR_N) -> tuple[float | None, str | None]:
+    """M1 / I1 (Q1 audit): the one Wilder ATR(n) rule for the store's adjusted bars, used by lows_and_atr (order
+    helpers) and case_against.price_stats (check 4). `use` = the bars already limited to <= asof and >= start (the
+    series_cut date, G001; start only names it in the reason). Only the last ATR_WINDOW bars are read and checked.
+    -> (unrounded ATR, None) or (None, reason)."""
+    from algo import indicators as I
+    short = (f"SERIES_REVIEW: unadjusted corporate action on {start} - short history after it, " if start
+             else "short history ")
     win = use[-ATR_WINDOW:]
     hl = [(b.get("high"), b.get("low")) for b in win]
-    if len(win) <= ATR_N:
-        out["skipped"]["atr14"] = f"{short}({len(win)} bars; {ATR_N + 1} needed for ATR({ATR_N}))"
-    elif not all(_good(h) and _good(lo) for h, lo in hl):
-        out["skipped"]["atr14"] = f"high / low missing on a bar in the last {ATR_WINDOW} bars of the store"
-    elif not all(_good(b.get("close")) for b in win):
-        out["skipped"]["atr14"] = f"a close is missing on a bar in the last {ATR_WINDOW} bars of the store"
-    else:
-        a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in win], ATR_N)[-1]
-        if _good(a):
-            out["atr14"] = round(a, 2)
-        else:
-            out["skipped"]["atr14"] = "ATR could not be worked out"
-    return out
+    if len(win) <= n:
+        return None, f"{short}({len(win)} bars; {n + 1} needed for ATR({n}))"
+    if not all(_good(h) and _good(lo) for h, lo in hl):
+        return None, f"high / low missing on a bar in the last {ATR_WINDOW} bars of the store"
+    if not all(_good(b.get("close")) for b in win):
+        return None, f"a close is missing on a bar in the last {ATR_WINDOW} bars of the store"
+    a = I.atr([h for h, _ in hl], [lo for _, lo in hl], [b["close"] for b in win], n)[-1]
+    return (a, None) if _good(a) else (None, "ATR could not be worked out")
 
 
 def tick_basis(raw_bars: list[dict], calendar: list[str], asof: str, order_day: str) -> tuple[tuple[str, float] | None, str | None]:
