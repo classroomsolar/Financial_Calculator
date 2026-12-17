@@ -1,0 +1,39 @@
+Backtest run log - G250 evidence run with the families, 18 Dec 2026 (IST). No-deploy log branch.
+engine_commit: d30661fba565c725bf3f5889f340959a30fff4eb (main, after #179)
+store: origin/market-data 985078115d076658acb9a299f6cd1ac564b577e3 (store to 2026-12-17, incl. 20 sectoral indices), --end 2026-12-11 (same window as the audited 17 Dec reports)
+trial history: the 6 earlier backtest_*.json reports of this branch (AR-D31)
+command: python engine/backtest.py --store <market-data> --out <dir> --grid full --benchmarks engine/config/benchmarks --end 2026-12-11 --families --trial-history <backtest-log reports>
+evidence: python engine/research/backtest_evidence.py --report <report> --store <market-data> --benchmarks engine/config/benchmarks --out <dir> --placebos 1000 --workers 2 --trial-history <backtest-log reports> --w4 backtest_2026-12-08_788d78dea7_a7476fdb.json
+report file renamed here with suffix _g250_families (content unchanged; report_sha256 inside)
+sandbox run (not a GitHub run); NOT AUDITED until the independent india-backtest-auditor pass
+
+--- run output (backtest) ---
+window 2022-12-16 .. 2026-12-11  (last 12 months from 2025-12-11, in-sample); store first session 2021-12-07
+variant default_50q_50m
+variant variant_50q_40m_10lowvol
+variant variant_50q_40m_10news
+variant default_50q_50m (t1_vwap)
+variant variant_50q_40m_10lowvol (t1_vwap)
+variant variant_50q_40m_10news (t1_vwap)
+studies with regime=nifty50_ema200
+RN-2 families with regime=nifty50_ema200
+studies with regime=off
+RN-2 families with regime=off
+RN-2 walk-forward, grade replay, circuit-hit list
+report /home/claude/run/backtest_2026-12-11_72ce284aea_d30661fb.json
+report_sha256 4992659356e94d39527540f532bd9160cec8cda9063c04b3f690dab0095d8736  inputs_sha256 72ce284aea49bc5a4265432a84bab3e3428fe760308513beac233d7ee2c1524a
+default_50q_50m post-tax CAGR 0.11549912  max DD -0.24897911
+trials 1068 (this report 278, history 773 from 6 files, Step 4 floor not used)
+VERDICT FAIL failed [1] {}  flags 32  (135s)
+
+real	2m16.696s
+user	2m15.349s
+sys	0m0.825s
+
+--- run output (evidence) ---
+placebos: 1000 runs
+evidence evidence_2026-12-11_72ce284aea_d30661fb.json: t 0.207  DSR 0.1695 (trials 1068)  placebo pct 31.7  bootstrap 90% -0.0701..0.1171  tier PROVISIONAL_LT_10Y_NOT_PASSED  switch-on test 1 NOT_MET
+
+real	1m22.351s
+user	2m16.107s
+sys	0m1.789s
